@@ -235,8 +235,8 @@ function familyBatches(pending: readonly GlossaryTerm[], families: Readonly<Reco
 
 function familyReferences(rows: readonly TranslationGlossaryRow[], families: Readonly<Record<string, GlossaryFamily>>): Map<string, Array<readonly [string, string]>> {
   const ranked = rows
-    .filter((row) => families[row.term] && row.target.trim().length > 0)
-    .sort((a, b) => Number(b.status === "approved") - Number(a.status === "approved") || a.term.localeCompare(b.term));
+    .filter((row) => row.status === "approved" && families[row.term] && row.target.trim().length > 0)
+    .sort((a, b) => a.term.localeCompare(b.term));
   const references = new Map<string, Array<readonly [string, string]>>();
   for (const row of ranked) {
     const key = familyKey(families[row.term]);

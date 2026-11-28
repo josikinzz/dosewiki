@@ -64,7 +64,7 @@ export function translateBatchWithRetries(input: {
   onUsage?: (usage: BatchUsage, attempt: number) => void;
 }): Promise<SegmentVerdict[]>;
 
-export function retryNoteFor(defects: readonly string[]): string;
+export function retryNoteFor(defects: readonly string[], options?: { alternatives?: boolean }): string;
 
 
 export function protectModelTokens(source: string): { source: string; restore(target: string): string };

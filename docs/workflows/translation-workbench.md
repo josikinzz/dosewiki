@@ -233,9 +233,11 @@ shows the accepted variants as small chips, a **Label only** marker, and a
   community usage, or the Subjective Effect Index's own system. Only reviewers
   see it. It never reaches a prompt, the public glossary or an exported pack.
 - **Label only**: "Use this wording only where the English text is exactly this
-  term. It is not applied to sentences that merely contain the word." Mark the
-  labels of the site's scales this way: dose tiers, duration stages, evidence
-  levels and the like.
+  term. It is not applied to sentences that merely contain the word." Use it for
+  a label whose English word also has an everyday meaning, such as Negative,
+  Positive, Total, Peak or Strong. A label-only term gives the model no guidance
+  for running text, so leave the flag off when sentences should reuse the
+  label's wording.
 
 Why label only matters: in Simplified Chinese the evidence level Negative is
 阴性, the word for a negative test result. Without the flag, every sentence that
@@ -252,7 +254,10 @@ approved wording, the row's "Readers see" line also names the live details the
 draft changes, for example "Readers see: 旅程报告 (no variants)". **Approve
 all** lists each term's details change beside its wording ("+ 2 variants,
 label only") before you confirm. History shows the details of every revision,
-and restoring a revision restores its details too.
+and restoring a revision restores its details too. A revision saved before
+details existed has none recorded; restoring one keeps the term's current
+details instead of clearing them. An accepted variant cannot contain the `|`
+character, which separates variants in the CSV.
 
 A save changes only the details you touched. A detail you leave alone keeps its
 current value (the waiting draft's, or else the live row's), so editing the

@@ -39,6 +39,7 @@ export function normalizeGlossaryDetails(input: GlossaryDetailsInput | null | un
   const variants: string[] = [];
   for (const value of (raw.variants as unknown[] | undefined) ?? []) {
     const variant = text(value, "An accepted variant", GLOSSARY_DETAIL_LIMITS.variantChars).replace(/\s*\n\s*/g, " ");
+    if (variant.includes("|")) throw new GlossaryDetailsError("An accepted variant cannot contain the | character.");
     if (variant && variant !== canonical && !variants.includes(variant)) variants.push(variant);
   }
   if (variants.length > GLOSSARY_DETAIL_LIMITS.variants) {

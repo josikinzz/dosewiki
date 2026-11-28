@@ -6,6 +6,7 @@ import { roleSessionFor } from "@/test/routeSession";
 import { POST } from "./route";
 import { POST as approvePost } from "../approve/route";
 import { POST as editPost } from "../edit/route";
+import { POST as historyPost } from "../history/route";
 
 vi.setConfig({ testTimeout: 30000 });
 vi.mock("server-only", () => ({}));
@@ -124,5 +125,20 @@ describe("term details over isolated Postgres", () => {
     expect(await entry()).toEqual(before);
     expect(await history("Euphoria")).toEqual(historyBefore);
     expect(await glossaryRow("Euphoria")).toMatchObject({ target: "欣快", variants: ["欣快感"], label_only: true });
+  });
+
+  it("keeps a term's current details when restoring a revision saved before details existed", async () => {
+    await seedGlossary("Euphoria", "欣快", "approved");
+    const approve = async (revision: string) =>
+      (await (await approvePost(post("approve", { locale: LOCALE, terms: ["Euphoria"], expectedRevisions: { Euphoria: revision } }))).json()).rows[0];
+    const plain = (await (await save({ target: "欣快感", expectedRevision: "10:0" })).json()).row;
+    const first = await approve(plain.revision);
+    const detailed = (await (await save({ target: "欣快感", expectedRevision: first.revision, variants: ["欣快"], labelOnly: true })).json()).row;
+    const second = await approve(detailed.revision);
+
+    const restored = await historyPost(post("history", { locale: LOCALE, term: "Euphoria", expectedRevision: second.revision, restoreRevision: 1 }));
+    expect(restored.status).toBe(200);
+    expect((await entry()).draft).toMatchObject({ target: "欣快感", glossary: { variants: ["欣快"], labelOnly: true } });
+    expect(await glossaryRow("Euphoria")).toMatchObject({ target: "欣快感", variants: ["欣快"], label_only: true });
   });
 });

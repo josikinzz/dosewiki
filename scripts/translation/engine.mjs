@@ -204,7 +204,7 @@ export async function translateBatch({ units, locale, glossary, glosses, kinds, 
   };
 }
 
-export function retryNoteFor(defects) {
+export function retryNoteFor(defects, { alternatives = false } = {}) {
   const notes = [];
   if (defects.includes(DEFECT_CODES.NUMBER_MISMATCH)) {
     notes.push("a number, dose, or unit changed; copy every digit and unit exactly");
@@ -222,7 +222,9 @@ export function retryNoteFor(defects) {
     notes.push("an inline [tag] was dropped, added, or altered; reproduce every bracket tag exactly");
   }
   if (defects.includes(DEFECT_CODES.GLOSSARY_MISS)) {
-    notes.push("an approved glossary rendering was missed; use each required glossary rendering exactly as provided, or one of its listed alternatives, without other synonyms or spelling changes");
+    notes.push(alternatives
+      ? "an approved glossary rendering was missed; use each required glossary rendering exactly as provided, or one of its listed alternatives, without other synonyms or spelling changes"
+      : "an approved glossary rendering was missed; use each required glossary target exactly as provided, without synonyms or spelling changes");
   }
   if (defects.includes(DEFECT_CODES.REPEATED_PUNCTUATION)) {
     notes.push("a punctuation mark was doubled (such as ，，); write each full-width mark once");
@@ -286,7 +288,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     while (isBlocking(evaluation.defects) && attempts < MAX_ATTEMPTS) {
       attempts += 1;
       try {
-        const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects));
+        const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, { alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0) }));
         target = retry[0]?.target ?? null;
         evaluation = typeof target === "string"
           ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })

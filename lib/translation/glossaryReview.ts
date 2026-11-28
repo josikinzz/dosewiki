@@ -256,7 +256,11 @@ export async function mutateGlossaryReview(
           );
         },
       };
+    const waiting = reviews.get(row.term)?.draft;
+    const current = waiting ? glossaryDetailsOfSnapshot(waiting) : liveDetails(row);
     return {
+      completeRestored: (restored: ReviewSnapshot) =>
+        restored.glossary ? restored : { ...restored, ...glossaryDetailsForSnapshot(current) },
       ...(row.status === "approved"
         ? {
             seedApproved: liveSnapshot(row),
