@@ -2,6 +2,7 @@ import "server-only";
 
 import { stripMarkup } from "../../scripts/translation/markup.mjs";
 import { termMatcher } from "../../scripts/translation/term-match.mjs";
+import { acceptedRenderings, isExactTerm } from "../../scripts/translation/glossary-use.mjs";
 import type { GlossaryExample } from "../../src/features/language-glossary/languageGlossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import { getGlossaryExampleCandidates, type GlossaryExampleCandidate } from "./glossaryUsage";
@@ -26,37 +27,61 @@ export function trimAround(text: string, start: number, end: number, radius: num
   return `${from > 0 ? ELLIPSIS : ""}${text.slice(from, to).trim()}${to < text.length ? ELLIPSIS : ""}`;
 }
 
+type GlossaryExampleEntry = { term: string; target: string | null; variants?: readonly string[]; labelOnly?: boolean };
+
+type ExampleHit = { candidate: GlossaryExampleCandidate; english: string; match: RegExpExecArray; translated: string };
+
+const locate = (text: string, rendering: string) => new RegExp(escape(rendering), "iu").exec(text);
+
 export function buildGlossaryExample(
-  entry: { term: string; target: string | null },
+  entry: GlossaryExampleEntry,
   candidates: readonly GlossaryExampleCandidate[],
   translations: ReadonlyMap<string, string>,
 ): GlossaryExample | null {
+  const variants = entry.target ? acceptedRenderings(entry.target, entry).slice(1) : [];
+  let fallback: ExampleHit | null = null;
+  let variantHit: (ExampleHit & { rendering: RegExpExecArray }) | null = null;
   for (const candidate of candidates) {
     const stored = translations.get(candidate.hash);
     if (!stored?.trim()) continue;
     const english = readable(candidate.english);
+    if (entry.labelOnly && !isExactTerm(english, entry.term)) continue;
     const match = termMatcher(entry.term).exec(english);
     if (!match) continue;
     const translated = readable(stored);
-    const rendering = entry.target
-      ? new RegExp(escape(entry.target), "iu").exec(translated)
-      : null;
-    const at = rendering
-      ? rendering.index
-      : Math.round((match.index / Math.max(1, english.length)) * translated.length);
-    const radius = Math.max(12, Math.round((ENGLISH_RADIUS * translated.length) / Math.max(1, english.length)));
-    return {
-      english: trimAround(english, match.index, match.index + match[0].length, ENGLISH_RADIUS),
-      target: trimAround(translated, at, at + (rendering?.[0].length ?? 0), radius),
-      href: candidate.href,
-    };
+    const standard = entry.target ? locate(translated, entry.target) : null;
+    if (standard || !entry.target) return glossaryExample(candidate, english, match, translated, standard);
+    if (!variantHit) {
+      const rendering = variants.map((variant) => locate(translated, variant)).find(Boolean);
+      if (rendering) variantHit = { candidate, english, match, translated, rendering };
+    }
+    fallback ??= { candidate, english, match, translated };
   }
-  return null;
+  if (variantHit !== null) return glossaryExample(variantHit.candidate, variantHit.english, variantHit.match, variantHit.translated, variantHit.rendering);
+  return fallback ? glossaryExample(fallback.candidate, fallback.english, fallback.match, fallback.translated, null) : null;
+}
+
+function glossaryExample(
+  candidate: GlossaryExampleCandidate,
+  english: string,
+  match: RegExpExecArray,
+  translated: string,
+  rendering: RegExpExecArray | null,
+): GlossaryExample {
+  const at = rendering
+    ? rendering.index
+    : Math.round((match.index / Math.max(1, english.length)) * translated.length);
+  const radius = Math.max(12, Math.round((ENGLISH_RADIUS * translated.length) / Math.max(1, english.length)));
+  return {
+    english: trimAround(english, match.index, match.index + match[0].length, ENGLISH_RADIUS),
+    target: trimAround(translated, at, at + (rendering?.[0].length ?? 0), radius),
+    href: candidate.href,
+  };
 }
 
 export async function readGlossaryExamples(
   locale: string,
-  entries: readonly { term: string; target: string | null }[],
+  entries: readonly GlossaryExampleEntry[],
 ): Promise<Map<string, GlossaryExample>> {
   const candidates = await getGlossaryExampleCandidates(entries.map((entry) => entry.term));
   const hashes = [...new Set(Object.values(candidates).flat().map((candidate) => candidate.hash))];

@@ -1,5 +1,6 @@
 import type { PromptContextKind, TranslationLocale } from "./locales.mjs";
 import type { OpenRouterChatResult } from "../lib/openrouter-sdk.mjs";
+import type { GlossaryUses } from "./glossary-use.mjs";
 import type { PromptStyleGuide } from "./style-guide.mjs";
 
 export const DEFAULT_MODEL: string;
@@ -55,6 +56,7 @@ export function translateBatchWithRetries(input: {
   glossary: Readonly<Record<string, string>>;
   glosses: Readonly<Record<string, string>>;
   kinds: Readonly<Record<string, string>>;
+  uses?: GlossaryUses;
   styleGuide?: PromptStyleGuide | null;
   model: string;
   apiKey: string;
@@ -72,6 +74,7 @@ export function translateBatch(input: {
   glossary: Readonly<Record<string, string>>;
   glosses: Readonly<Record<string, string>>;
   kinds: Readonly<Record<string, string>>;
+  uses?: GlossaryUses;
   styleGuide?: PromptStyleGuide | null;
   model: string;
   apiKey: string;

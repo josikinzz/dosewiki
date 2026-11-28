@@ -8,6 +8,7 @@ import { DEFAULT_MODEL, planBatches, translateBatchWithRetries, type SegmentVerd
 import { LOCALES, glossaryTermPattern, resolveLocale, type TranslationLocale } from "../../scripts/translation/locales.mjs";
 import { assembleLocaleDataset, buildWorkUnits, extractSegments, type Segment } from "../../scripts/translation/segment-manifest.mjs";
 import { isBlocking } from "../../scripts/translation/validate.mjs";
+import { glossaryUses, glossaryUsesDigestInput, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
 import { glossaryDigestInput, readGlossaryRows, type Glossary, type TranslationGlossaryRow } from "./glossary";
 import { glossDigestInput, loadGlosses } from "./glossaryGloss";
 import { loadApprovedStyleGuide } from "./approvedStyleGuide";
@@ -206,6 +207,7 @@ export type TranslationContext = {
   glossary: Glossary;
   kinds: Readonly<Record<string, string>>;
   glosses: Readonly<Record<string, string>>;
+  uses: GlossaryUses;
   styleGuide?: StyleGuide | null;
   promptVersion: string;
 };
@@ -215,6 +217,7 @@ export function promptVersionFor(
   glossary: Glossary,
   glosses: Readonly<Record<string, string>>,
   styleGuide: Pick<StyleGuide, "revision"> | null = null,
+  uses: GlossaryUses = {},
 ): string {
   const hash = createHash("sha256")
     .update(TRANSLATION_MODEL)
@@ -225,12 +228,16 @@ export function promptVersionFor(
     .update("\u0000")
     .update(glossDigestInput(glosses));
   if (styleGuide?.revision) hash.update("\u0000style-guide\u0000").update(styleGuide.revision);
+  const usesDigest = glossaryUsesDigestInput(uses);
+  if (usesDigest) hash.update("\u0000glossary-uses\u0000").update(usesDigest);
   return hash.digest("hex").slice(0, 16);
 }
 
+export type GlossaryRowDetails = { variants?: unknown; usage_note?: string | null; label_only?: boolean | null };
+
 export function translationContextFromRows(
   localeCode: string,
-  rows: readonly Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "status">[],
+  rows: readonly (Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "status"> & GlossaryRowDetails)[],
   glosses: Readonly<Record<string, string>>,
   styleGuide: StyleGuide | null = null,
 ): TranslationContext {
@@ -238,7 +245,8 @@ export function translationContextFromRows(
   const approved = rows.filter((row) => row.status === "approved");
   const glossary: Glossary = Object.fromEntries(approved.map((row) => [row.term, row.target]));
   const kinds = Object.fromEntries(approved.map((row) => [row.term, row.kind]));
-  return { locale, glossary, kinds, glosses, styleGuide, promptVersion: promptVersionFor(locale, glossary, glosses, styleGuide) };
+  const uses = glossaryUses(approved);
+  return { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion: promptVersionFor(locale, glossary, glosses, styleGuide, uses) };
 }
 
 export async function loadTranslationContext(localeCode: string): Promise<TranslationContext> {
@@ -340,7 +348,7 @@ export async function translateUnits(
 ): Promise<Pick<RefreshOutcome, "stored" | "rejected" | "usage">> {
   const { signal, wave } = options;
   const requestPool = options.requestPool ?? createTranslationRequestPool(REFRESH_CONCURRENCY);
-  const { locale, glossary, kinds, glosses, styleGuide, promptVersion } = context;
+  const { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion } = context;
   const localeCode = locale.code;
   const usage = { prompt: 0, completion: 0, requests: 0 };
   const rows: TranslationSegmentRow[] = [];
@@ -361,6 +369,7 @@ export async function translateUnits(
           glossary,
           kinds,
           glosses,
+          uses,
           styleGuide,
           model: TRANSLATION_MODEL,
           apiKey,

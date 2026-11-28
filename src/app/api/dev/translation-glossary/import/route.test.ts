@@ -143,4 +143,17 @@ describe("POST /api/dev/translation-glossary/import", () => {
       TRANSLATOR.email,
     );
   });
+
+  it("reads detail columns only when the header names them", async () => {
+    const response = await POST(
+      post("term,target,variants,label_only,usage_note\nEuphoria,欣快,欣快感 | 快感,true,\n"),
+    );
+    expect(response.status).toBe(200);
+    expect(glossary.importGlossaryDrafts).toHaveBeenCalledWith(
+      "zh-Hans",
+      [{ term: "Euphoria", target: "欣快", kind: "effect-name", details: { variants: ["欣快感", "快感"], usageNote: "", labelOnly: true } }],
+      TRANSLATOR.email,
+    );
+    expect((await POST(post("term,target,label_only\nEuphoria,欣快,maybe\n"))).status).toBe(400);
+  });
 });

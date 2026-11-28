@@ -20,6 +20,11 @@ import { languageReadiness, type LanguageRelease } from "./languageReadiness";
 import { getGlossaryUsages } from "./glossaryUsage";
 import { readGlossaryExamples } from "./glossaryExamples";
 
+type GlossaryExampleEntry = Parameters<typeof readGlossaryExamples>[1][number] & {
+  variants?: readonly string[];
+  labelOnly?: boolean;
+};
+
 export async function readPublicGlossaryRenderings(
   locales: readonly string[],
 ): Promise<Map<string, Rendering[]>> {
@@ -75,7 +80,18 @@ const readPublicLanguageGlossaryBase = publicDataCache(
     );
     for (const row of glosses) definitions.set(row.term, row);
     const projected = projectGlossary([...definitions.values()], rows);
-    const examples = await readGlossaryExamples(locale, projected);
+    const labelOnly = new Set(
+      rows.filter((row) => row.label_only).map((row) => row.term),
+    );
+    const examples = await readGlossaryExamples(
+      locale,
+      projected.map((entry): GlossaryExampleEntry => ({
+        term: entry.term,
+        target: entry.target,
+        variants: entry.variants,
+        labelOnly: labelOnly.has(entry.term),
+      })),
+    );
     const entries = projected.map((entry) => ({
       ...entry,
       example: examples.get(entry.term) ?? null,

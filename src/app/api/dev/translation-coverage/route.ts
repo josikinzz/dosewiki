@@ -51,7 +51,7 @@ export const GET = protectedRouteOperation({
       ...coverage,
       queue,
       catalogDigest: metadata?.catalogDigest ?? null,
-      ui: getUiCatalogCoverage(locale, getCompiledUiCatalog(locale), approvedUi, metadata, UI_MESSAGE_INVENTORY, new Map(Object.entries(context.glossary))),
+      ui: getUiCatalogCoverage(locale, getCompiledUiCatalog(locale), approvedUi, metadata, UI_MESSAGE_INVENTORY, new Map(Object.entries(context.glossary)), context.uses),
     }, { headers: { "Cache-Control": "private, no-store" } });
   },
 });

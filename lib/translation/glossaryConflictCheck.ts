@@ -5,7 +5,17 @@ import { GlossaryConflictError } from "./reviewStore";
 
 export async function readGlossaryMentionIndex(locale: string): Promise<GlossaryMention[]> {
   const rows = await readGlossaryReviewRows(locale);
-  return rows.map((row) => ({ term: row.term, target: row.approved_target ?? row.target, approved: row.approved_target !== null, revision: row.revision }));
+  return rows.map((row) => {
+    const live = row.approved_details;
+    return {
+      term: row.term,
+      target: row.approved_target ?? row.target,
+      ...(live?.variants.length ? { variants: [...live.variants] } : {}),
+      ...(live?.labelOnly ? { labelOnly: true } : {}),
+      approved: row.approved_target !== null,
+      revision: row.revision,
+    };
+  });
 }
 
 export function glossaryMentionsFor(source: string, index: readonly GlossaryMention[]): GlossaryMention[] {
@@ -21,6 +31,6 @@ export function assertKeepsGlossaryIn(index: readonly GlossaryMention[], source:
   const conflicts = findGlossaryConflicts(source, target, approved);
   const excused = new Set(exceptions);
   const remaining = conflicts.filter((row) => !excused.has(row.term));
-  if (remaining.length) throw new GlossaryConflictError(remaining.map(({ term, target: rendering }) => ({ term, target: rendering })));
+  if (remaining.length) throw new GlossaryConflictError(remaining.map(({ term, target: rendering, variants }) => ({ term, target: rendering, ...(variants?.length ? { variants } : {}) })));
   return conflicts.map((row) => row.term);
 }

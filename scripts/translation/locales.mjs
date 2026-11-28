@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" with { type: "json" };
 
 import { styleGuidePromptLines } from "./style-guide.mjs";
-import { mentionsTerm, termMatcher } from "./term-match.mjs";
+import { acceptedRenderings, termApplies } from "./glossary-use.mjs";
+import { termMatcher } from "./term-match.mjs";
 
 export function glossaryPath(code) {
   return path.join(path.dirname(fileURLToPath(import.meta.url)), "../../data/i18n/glossary", `${code}.json`);
@@ -183,7 +184,7 @@ export function kindInContext(kind, contexts) {
   return true;
 }
 
-export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glosses = {}, kinds = {}, styleGuide = null } = {}) {
+export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glosses = {}, kinds = {}, uses = {}, styleGuide = null } = {}) {
   const payload = Object.fromEntries(units.map((unit) => [unit.id, unit.source]));
   const safety = units.some((unit) => unit.contextClass === "safety");
 
@@ -236,7 +237,7 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
     .map((unit) => {
       const contexts = new Set([unit.contextKind ?? "any"]);
       const source = unit.originalSource ?? unit.source;
-      return { id: unit.id, terms: entries.filter(([term]) => kindInContext(kinds[term] ?? "", contexts) && mentionsTerm(source, term)) };
+      return { id: unit.id, terms: entries.filter(([term]) => kindInContext(kinds[term] ?? "", contexts) && termApplies(source, term, uses[term])) };
     })
     .filter((unit) => unit.terms.length > 0);
   const injected = [...new Set(perUnit.flatMap((unit) => unit.terms.map(([term]) => term)))];
@@ -249,15 +250,27 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
 
   if (perUnit.length > 0) {
     const glossPrinted = new Set();
+    const alternativesOf = (term, expected) => acceptedRenderings(expected, uses[term]).filter((rendering) => rendering !== expected.trim());
     const listing = perUnit.flatMap((unit) => [
       `[${unit.id}]`,
       ...unit.terms.map(([term, expected]) => {
-        if (!glossed.has(term) || glossPrinted.has(term)) return `${term} -> ${expected}`;
+        const alternatives = alternativesOf(term, expected);
+        const rendering = alternatives.length ? `${expected} (also fine in running text: ${alternatives.join(", ")})` : expected;
+        if (!glossed.has(term) || glossPrinted.has(term)) return `${term} -> ${rendering}`;
         glossPrinted.add(term);
-        return `${term} -> ${expected}  (${glosses[term]})`;
+        return `${term} -> ${rendering}  (${glosses[term]})`;
       }),
     ]);
     lines.push("", "Use these fixed equivalents, each only in the segment it is listed under:", listing.join("\n"));
+    if (injected.some((term) => alternativesOf(term, glossary[term]).length > 0)) {
+      lines.push(
+        "The first rendering is the standard term for headings, labels and lists. A listed alternative is fine where it reads more naturally in a sentence.",
+      );
+    }
+    const notes = injected.filter((term) => uses[term]?.note?.trim()).map((term) => `${term}: ${uses[term].note.trim()}`);
+    if (notes.length > 0) {
+      lines.push("", `Usage notes for these terms, written in ${locale.label} by reviewers:`, notes.join("\n"));
+    }
   }
 
   if (retryNote) {

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import type { TranslationLocale } from "../../scripts/translation/locales.mjs";
 import { isBlocking, parseModelJson, validateSegment } from "../../scripts/translation/validate.mjs";
-import { findGlossaryConflicts, mentionedTerms } from "./glossaryConflicts";
+import { acceptedRenderings, termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { findGlossaryConflicts } from "./glossaryConflicts";
 
 export const FLUENCY_PROMPT_REVISION = "fluency-1";
 export const FLUENCY_APP_TITLE = "dose.wiki fluency review";
@@ -11,7 +12,11 @@ const MAX_SUGGESTIONS_PER_PARAGRAPH = 3;
 const MAX_REASON_CHARS = 500;
 
 export type FluencyParagraph = { id: string; field: string; source: string; target: string; markup: boolean };
-export type FluencyGlossaryTerm = { term: string; target: string; kind: string };
+export type FluencyGlossaryTerm = { term: string; target: string; kind: string; variants?: readonly string[]; labelOnly?: boolean };
+
+function alternativesOf(entry: FluencyGlossaryTerm): string[] {
+  return acceptedRenderings(entry.target, entry).filter((rendering) => rendering !== entry.target.trim());
+}
 export type FluencyChunk = { paragraphs: FluencyParagraph[] };
 
 export type FluencyProposal = { paragraphId: string; current: string; suggested: string; reason: string };
@@ -20,8 +25,11 @@ export type FluencyDropReason = "malformed" | "not-found" | "unchanged" | "valid
 export type FluencyDrops = Record<FluencyDropReason, number>;
 export const emptyFluencyDrops = (): FluencyDrops => ({ malformed: 0, "not-found": 0, unchanged: 0, validator: 0, glossary: 0, limit: 0 });
 
-export function fluencySystemPrompt(locale: TranslationLocale, styleGuide?: string): string {
+export function fluencySystemPrompt(locale: TranslationLocale, styleGuide?: string, glossary: readonly FluencyGlossaryTerm[] = []): string {
   const script = locale.scriptGate === "simplified" ? "\n- Simplified characters only." : "";
+  const keep = glossary.some((entry) => alternativesOf(entry).length > 0)
+    ? "- Keep every approved glossary rendering as listed. A listed alternative may replace its standard rendering; no other wording may."
+    : "- Keep every approved glossary rendering exactly as listed.";
   const guide = styleGuide?.trim() ? `\n\nThe ${locale.label} style guide approved by this locale's translators:\n${styleGuide.trim()}` : "";
   return `You review ${locale.label} translations of dose.wiki, a harm-reduction encyclopedia about psychoactive substances, for fluency.
 
@@ -31,13 +39,16 @@ Rules:
 - Suggest local edits only: quote the exact span of the current ${locale.label} wording and give its replacement. Never rewrite a whole paragraph.
 - Never change meaning, and never add or remove information. The English is authoritative.
 - Never change a number, dose, unit, date, citation marker such as [cite:...], bracket tag, {{placeholder}}, link, or name.
-- Keep every approved glossary rendering exactly as listed.
+${keep}
 - Leave correct, natural wording alone. An empty list is a good answer.${script}
 - Give each reason in one short English sentence.${guide}`;
 }
 
 export function fluencyPromptVersion(model: string, systemPrompt: string, glossary: readonly FluencyGlossaryTerm[]): string {
-  const terms = [...glossary].sort((a, b) => a.term.localeCompare(b.term)).map(({ term, target, kind }) => [term, target, kind]);
+  const terms = [...glossary].sort((a, b) => a.term.localeCompare(b.term)).map(({ term, target, kind, variants, labelOnly }) => [
+    term, target, kind,
+    ...(variants?.length || labelOnly ? [{ ...(variants?.length ? { variants } : {}), ...(labelOnly ? { labelOnly: true } : {}) }] : []),
+  ]);
   return createHash("sha256")
     .update(FLUENCY_PROMPT_REVISION).update("\u0000")
     .update(model).update("\u0000")
@@ -84,7 +95,7 @@ export function chunkFluencyParagraphs(
 }
 
 function termsFor(chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): FluencyGlossaryTerm[] {
-  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => mentionedTerms(paragraph.source, [entry]).length > 0));
+  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => termApplies(paragraph.source, entry.term, entry)));
 }
 
 export function buildFluencyPrompt(locale: TranslationLocale, chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): string {
@@ -92,7 +103,16 @@ export function buildFluencyPrompt(locale: TranslationLocale, chunk: FluencyChun
   const terms = termsFor(chunk, glossary);
   return [
     `Review the ${locale.label} wording of these paragraphs from one article, in reading order.`,
-    ...(terms.length ? ["", "Approved glossary renderings (keep exactly):", ...terms.map(({ term, target }) => `- ${term}: ${target}`)] : []),
+    ...(terms.length ? [
+      "",
+      terms.some((entry) => alternativesOf(entry).length > 0)
+        ? "Approved glossary renderings (keep exactly, or use a listed alternative):"
+        : "Approved glossary renderings (keep exactly):",
+      ...terms.map((entry) => {
+        const alternatives = alternativesOf(entry);
+        return alternatives.length ? `- ${entry.term}: ${entry.target} (also fine in running text: ${alternatives.join(", ")})` : `- ${entry.term}: ${entry.target}`;
+      }),
+    ] : []),
     "",
     "Input JSON:",
     JSON.stringify(input, null, 1),

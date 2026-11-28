@@ -12,7 +12,9 @@ import {
   parseLocale,
   parseTarget,
   parseTerm,
+  parseGlossaryDetails,
   parseGlossaryReason,
+  type GlossaryDetailsBody,
 } from "../glossaryRoutes";
 import type { ReviewReason } from "@server/translation/reviewReason";
 
@@ -24,6 +26,10 @@ type EditBody = {
   target?: unknown;
   expectedRevision?: unknown;
   reason?: unknown;
+  variants?: unknown;
+  usageNote?: unknown;
+  reference?: unknown;
+  labelOnly?: unknown;
 };
 type ParsedEdit = {
   locale: string;
@@ -31,6 +37,7 @@ type ParsedEdit = {
   target: string;
   expectedRevision: string;
   reason?: ReviewReason;
+  details?: GlossaryDetailsBody;
 };
 
 export const POST = protectedRouteOperation<EditBody, ParsedEdit>({
@@ -44,6 +51,7 @@ export const POST = protectedRouteOperation<EditBody, ParsedEdit>({
       target: parseTarget(raw.target),
       expectedRevision: parseExpectedRevision(raw.expectedRevision),
       reason: parseGlossaryReason(raw.reason),
+      details: parseGlossaryDetails(raw),
     }),
   },
   mapError: glossaryCollisionResponse,
@@ -61,6 +69,7 @@ export const POST = protectedRouteOperation<EditBody, ParsedEdit>({
           target: body.target,
           expectedRevision: body.expectedRevision,
           action: "save",
+          ...(body.details ? { details: body.details } : {}),
         },
       ],
       actorEmail,

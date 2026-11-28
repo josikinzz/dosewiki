@@ -11,6 +11,7 @@ import { requireRole } from "../../server/lib/auth";
 import { PostgresDatabaseReader, serialExecutor } from "../../lib/postgres/runtime/db";
 import { POOL_ACQUISITION_TIMEOUT_MS, setTransactionTimeouts } from "../../lib/postgres/transactionTimeouts";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
+import { GLOSSARY_DETAIL_LIMITS, normalizeGlossaryDetails } from "../../lib/translation/glossaryDetails";
 import { requireAdminIntentToken } from "../lib/data-ops-run-context.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
 import { guardTarget } from "../postgres/targetGuard";
@@ -27,6 +28,9 @@ const draftSchema = z.strictObject({
   kind: text(100),
   status: z.literal("draft"),
   source: z.literal("model"),
+  variants: z.array(text(GLOSSARY_DETAIL_LIMITS.variantChars)).min(1).max(GLOSSARY_DETAIL_LIMITS.variants).optional(),
+  usage_note: text(GLOSSARY_DETAIL_LIMITS.usageNoteChars).optional(),
+  label_only: z.literal(true).optional(),
 });
 const artifactSchema = z.strictObject({
   locale: text(32),
@@ -35,8 +39,9 @@ const artifactSchema = z.strictObject({
   terms: z.record(text(200), draftSchema),
 }).refine((value) => Object.keys(value.terms).length === value.counts.draft, "Draft count must equal the number of terms");
 
-type Draft = z.infer<typeof draftSchema> & { locale: string; term: string };
+type Draft = Omit<z.infer<typeof draftSchema>, "variants" | "usage_note" | "label_only"> & { locale: string; term: string; variants: string[]; usage_note: string; label_only: boolean };
 type Stored = Omit<Draft, "status" | "source"> & {
+  reference: string;
   status: "draft" | "approved";
   source: "model" | "human";
   reviewed_at: string | null;
@@ -44,7 +49,7 @@ type Stored = Omit<Draft, "status" | "source"> & {
   retranslated_at: string | null;
   updated_at: string;
 };
-const columns = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "updated_at"';
+const columns = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "updated_at", "variants", "usage_note", "reference", "label_only"';
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const key = (row: { locale: string; term: string }) => JSON.stringify([row.locale, row.term]);
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
@@ -74,7 +79,10 @@ async function loadInputs(locales: string[]) {
     if (document.locale !== locale) throw new Error(`${filename}: locale does not match ${locale}`);
     const rows: Draft[] = Object.entries(document.terms)
       .sort(([a], [b]) => compare(a, b))
-      .map(([term, row]) => ({ locale, term, ...row }));
+      .map(([term, row]) => {
+        const details = normalizeGlossaryDetails({ variants: row.variants, usageNote: row.usage_note, labelOnly: row.label_only }, row.target);
+        return { locale, term, target: row.target, kind: row.kind, status: row.status, source: row.source, variants: details.variants, usage_note: details.usageNote, label_only: details.labelOnly };
+      });
     return { locale, file: path.relative(process.cwd(), filename), sha256: digest(bytes), rows };
   }));
 }
@@ -187,11 +195,11 @@ async function main() {
       authorizeProductionWrite(command);
       const inserted = missing.length === 0 ? [] : (await client.query<Stored>(
         `INSERT INTO "public"."translationGlossary" (${columns})
-         SELECT locale, term, target, kind, 'draft', 'model', NULL, NULL, NULL, $5
-         FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[]) AS draft(locale, term, target, kind)
+         SELECT locale, term, target, kind, 'draft', 'model', NULL, NULL, NULL, $5, variants::jsonb, usage_note, '', label_only
+         FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $6::text[], $7::text[], $8::boolean[]) AS draft(locale, term, target, kind, variants, usage_note, label_only)
          ON CONFLICT ("locale", "term") DO NOTHING
          RETURNING ${columns}`,
-        [missing.map((row) => row.locale), missing.map((row) => row.term), missing.map((row) => row.target), missing.map((row) => row.kind), updatedAt],
+        [missing.map((row) => row.locale), missing.map((row) => row.term), missing.map((row) => row.target), missing.map((row) => row.kind), updatedAt, missing.map((row) => JSON.stringify(row.variants)), missing.map((row) => row.usage_note), missing.map((row) => row.label_only)],
       )).rows;
       if (inserted.length !== missing.length) throw new Error("Concurrent glossary insert changed the reviewed count; rolling back the entire import");
       await appendJournal(journal, { state: "inserted-uncommitted", rows: inserted });

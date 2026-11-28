@@ -1,4 +1,4 @@
-import { glossaryTermPattern } from "./locales.mjs";
+import { carriesRendering, termApplies } from "./glossary-use.mjs";
 import { DEFECT_CODES, isBlocking } from "./validate.mjs";
 
 const SAMPLE_SIZE = 20;
@@ -17,6 +17,7 @@ function percent(part, total) {
 export function buildQaPacket({
   locale,
   glossary = {},
+  uses = {},
   model,
   manifest,
   segments,
@@ -66,17 +67,18 @@ export function buildQaPacket({
   const safetyUnits = validated.filter((unit) => unit.contextClass === "safety");
   const glossaryDrift = [];
   for (const [term, expected] of Object.entries(glossary)) {
-    const pattern = glossaryTermPattern(term);
-    const seen = validated.filter((unit) => pattern.test(unit.source));
+    const use = uses[term];
+    const seen = validated.filter((unit) => termApplies(unit.source, term, use));
     if (seen.length === 0) continue;
-    const held = seen.filter((unit) => translations.get(unit.hash).target.includes(expected));
+    const holds = (unit) => carriesRendering(translations.get(unit.hash).target, expected, use);
+    const held = seen.filter(holds);
     glossaryDrift.push({
       term,
       expected,
       occurrences: seen.length,
       heldPercent: percent(held.length, seen.length),
       driftedSamples: seen
-        .filter((unit) => !translations.get(unit.hash).target.includes(expected))
+        .filter((unit) => !holds(unit))
         .slice(0, 3)
         .map((unit) => ({ source: unit.source.slice(0, 160), target: translations.get(unit.hash).target.slice(0, 160) })),
     });

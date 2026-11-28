@@ -3,6 +3,7 @@ import type { GlossaryReviewRow } from "@server/translation/glossaryReview";
 import type { TranslationRecordKind } from "@server/translation/liveTranslation";
 import type { TranslationJobCounts } from "@server/translation/segmentStore";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
+import type { GlossaryDetails } from "@server/translation/glossaryDetails";
 
 export type GlossaryLocaleOption = GlossaryLocaleSummary & { live: boolean };
 
@@ -21,6 +22,8 @@ export type GlossaryListResponse = {
 };
 
 export type GlossaryProgressResponse = Pick<GlossaryListResponse, "ok" | "generatedAt" | "locale" | "promptVersion" | "segments" | "jobs">;
+
+export type GlossaryDetailsPatch = Partial<GlossaryDetails>;
 
 export type GlossaryRowPatch = Pick<GlossaryListResponse, "rows" | "pending">;
 

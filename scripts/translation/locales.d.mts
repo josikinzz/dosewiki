@@ -1,3 +1,4 @@
+import type { GlossaryUses } from "./glossary-use.mjs";
 import type { PromptStyleGuide } from "./style-guide.mjs";
 
 export type TranslationLocale = {
@@ -32,6 +33,7 @@ export function buildBatchPrompt(
     glossary?: Readonly<Record<string, string>>;
     glosses?: Readonly<Record<string, string>>;
     kinds?: Readonly<Record<string, string>>;
+    uses?: GlossaryUses;
     styleGuide?: PromptStyleGuide | null;
   },
 ): string;

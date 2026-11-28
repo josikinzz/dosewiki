@@ -94,6 +94,7 @@
     "translate:locale": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/translate.mjs",
     "translate:glossary": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/build-glossary.mjs",
     "translate:glossary:import-drafts": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/import-glossary-drafts.ts",
+    "translate:glossary:propose-drafts": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/propose-glossary-drafts.ts",
     "translate:glosses": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/load-glosses.ts",
     "translate:charset": "node scripts/translation/build-traditional-charset.mjs",
     "translate:audit": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/glossary-audit.mjs",

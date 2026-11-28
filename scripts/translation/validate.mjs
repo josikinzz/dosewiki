@@ -1,7 +1,8 @@
 import traditionalCharset from "./traditional-charset.json" with { type: "json" };
 
 import { isLatinName } from "./locales.mjs";
-import { mentionsTerm, termFinder } from "./term-match.mjs";
+import { carriesRendering, termApplies } from "./glossary-use.mjs";
+import { termFinder } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
 
 export const DEFECT_CODES = Object.freeze({
@@ -204,19 +205,23 @@ function latinWords(text) {
   return text.match(/[A-Za-z]{3,}/g) ?? [];
 }
 
+const NO_USES = Object.freeze({});
 const keptFinders = new WeakMap();
-function keptFinder(glossary, latinNames) {
-  let byNames = keptFinders.get(glossary);
-  if (!byNames) keptFinders.set(glossary, (byNames = new WeakMap()));
+function keptFinder(glossary, uses, latinNames) {
+  let byUses = keptFinders.get(glossary);
+  if (!byUses) keptFinders.set(glossary, (byUses = new WeakMap()));
+  let byNames = byUses.get(uses);
+  if (!byNames) byUses.set(uses, (byNames = new WeakMap()));
   let finder = byNames.get(latinNames);
   if (!finder) {
-    finder = termFinder([...Object.values(glossary).flatMap(latinWords), ...[...latinNames].flatMap(latinWords)]);
+    const variants = Object.values(uses).flatMap((use) => use?.variants ?? []);
+    finder = termFinder([...Object.values(glossary).flatMap(latinWords), ...variants.flatMap(latinWords), ...[...latinNames].flatMap(latinWords)]);
     byNames.set(latinNames, finder);
   }
   return finder;
 }
 
-export function findLeftoverLatin({ source, target, glossary = {}, latinNames = [], markup = false }) {
+export function findLeftoverLatin({ source, target, glossary = {}, glossaryUses = NO_USES, latinNames = [], markup = false }) {
   let text = target
     .replace(CITE_MARKER, " ")
     .replace(PLACEHOLDER, " ")
@@ -229,7 +234,7 @@ export function findLeftoverLatin({ source, target, glossary = {}, latinNames = 
     .replace(/（[^（）]*）|\([^()]*\)/g, " ");
   if (markup) text = stripMarkup(text);
 
-  const keptIn = keptFinder(glossary, latinNames);
+  const keptIn = keptFinder(glossary, glossaryUses, latinNames);
   const found = [];
   for (const [token] of text.matchAll(LATIN_TOKEN)) {
     if (/\d|[A-Za-z]\.[A-Za-z]/.test(token)) continue;
@@ -251,7 +256,7 @@ function latinWordRatio(source, target) {
   return carried.length / sourceWords.length;
 }
 
-export function validateSegment({ source, target, locale, glossary = {}, markup = false, exactTarget, latinNames = [] }) {
+export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, markup = false, exactTarget, latinNames = [] }) {
   const defects = [];
   const details = {};
 
@@ -320,7 +325,7 @@ export function validateSegment({ source, target, locale, glossary = {}, markup 
     if (translatable && !hasChinese(trimmed)) {
       defects.push(DEFECT_CODES.UNTRANSLATED);
     }
-    const leftover = hasChinese(trimmed) ? findLeftoverLatin({ source, target: trimmed, glossary, latinNames, markup }) : [];
+    const leftover = hasChinese(trimmed) ? findLeftoverLatin({ source, target: trimmed, glossary, glossaryUses, latinNames, markup }) : [];
     if (leftover.length > 0) {
       defects.push(DEFECT_CODES.LEFTOVER_LATIN);
       details.leftoverLatin = leftover;
@@ -346,7 +351,8 @@ export function validateSegment({ source, target, locale, glossary = {}, markup 
 
   const glossaryMisses = [];
   for (const [term, expected] of Object.entries(glossary)) {
-    if (mentionsTerm(source, term) && !trimmed.includes(expected)) {
+    const use = glossaryUses[term];
+    if (termApplies(source, term, use) && !carriesRendering(trimmed, expected, use)) {
       glossaryMisses.push(term);
     }
   }

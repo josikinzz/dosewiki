@@ -23,6 +23,7 @@ import {
   type FluencySuggestion,
 } from "./fluencyReviewPrompt";
 import { readGlossaryRows } from "./glossary";
+import { glossaryUseOf } from "../../scripts/translation/glossary-use.mjs";
 import { loadApprovedStyleGuide } from "./approvedStyleGuide";
 import { readTranslationRecord, segmentsOf } from "./liveTranslation";
 import { narrativeIdentity, narrativeOverlayDecision, narrativeOwnSourceHash, narrativeSourceVersion } from "./narrativeIdentity";
@@ -91,7 +92,14 @@ async function readArticleSentences(reads: PublicDataReadAdapter, locale: string
 async function approvedGlossary(locale: string): Promise<FluencyGlossaryTerm[]> {
   return (await readGlossaryRows(locale, { status: "approved" }))
     .filter((row) => row.status === "approved")
-    .map((row) => ({ term: row.term, target: row.target, kind: row.kind }));
+    .map((row) => {
+      const use = glossaryUseOf(row);
+      return {
+        term: row.term, target: row.target, kind: row.kind,
+        ...(use?.variants ? { variants: use.variants } : {}),
+        ...(use?.labelOnly ? { labelOnly: true } : {}),
+      };
+    });
 }
 
 function suggestionKey(id: string, suggestion: Pick<FluencySuggestion, "current" | "suggested">): string {
@@ -143,7 +151,7 @@ export async function runFluencyReview(input: {
     const article = await readArticleSentences(input.reads, locale.code, input.slug);
     const glossary = await approvedGlossary(locale.code);
     const styleGuide = input.styleGuide ?? styleGuidePromptLines(locale, await loadApprovedStyleGuide(locale.code), article.sentences.map((sentence) => sentence.segment.source).join("\n")).join("\n");
-    const systemPrompt = fluencySystemPrompt(locale, styleGuide);
+    const systemPrompt = fluencySystemPrompt(locale, styleGuide, glossary);
     const promptVersion = fluencyPromptVersion(FLUENCY_MODEL, systemPrompt, glossary);
     const paragraphs: FluencyParagraph[] = article.sentences
       .filter((sentence) => sentence.live && !sentence.humanApproved)

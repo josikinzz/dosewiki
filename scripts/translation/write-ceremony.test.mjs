@@ -43,3 +43,13 @@ test("import-glossary-drafts refuses a write without the full ceremony before co
   assertRefused(run("scripts/translation/import-glossary-drafts.ts", [...write, "--expected-deployment=other/db"], backend), /does not match target deployment/);
   assertRefused(run("scripts/translation/import-glossary-drafts.ts", [...write, deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
 });
+
+test("propose-glossary-drafts refuses a write without the full ceremony before connecting", () => {
+  const backend = { DATA_BACKEND: "postgres" };
+  const plan = "scripts/translation/write-ceremony.test.mjs";
+  const write = ["--locale", "de", "--plan", plan, "--write"];
+  assertRefused(run("scripts/translation/propose-glossary-drafts.ts", write), /DATA_BACKEND=postgres/);
+  assertRefused(run("scripts/translation/propose-glossary-drafts.ts", [...write, deployment], backend), /requires --confirm-write=propose-glossary-drafts/);
+  assertRefused(run("scripts/translation/propose-glossary-drafts.ts", [...write, "--confirm-write=propose-glossary-drafts", "--expected-deployment=other/db"], backend), /does not match target deployment/);
+  assertRefused(run("scripts/translation/propose-glossary-drafts.ts", [...write, "--confirm-write=propose-glossary-drafts", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
+});

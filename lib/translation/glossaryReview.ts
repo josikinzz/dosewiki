@@ -21,17 +21,46 @@ import type {
   ReviewSnapshot,
 } from "./reviewTypes";
 import type { ReviewReason } from "./reviewReason";
+import {
+  GlossaryDetailsError,
+  glossaryDetailsForSnapshot,
+  glossaryDetailsOfRow,
+  glossaryDetailsOfSnapshot,
+  normalizeGlossaryDetails,
+  sameGlossaryDetails,
+  type GlossaryDetails,
+  type GlossaryDetailsInput,
+} from "./glossaryDetails";
 
 export type GlossaryReviewRow = TranslationGlossaryRow & {
   revision: string;
   approved_target: string | null;
+  approved_details: GlossaryDetails | null;
   review_provenance: "human_review" | "legacy_unverified" | "unreviewed";
 };
-const snapshot = (row: GlossaryDraft): ReviewSnapshot => ({
+const liveDetails = (row: TranslationGlossaryRow): GlossaryDetails => glossaryDetailsOfRow(row);
+const snapshot = (row: GlossaryDraft, details?: GlossaryDetails): ReviewSnapshot => ({
   source: row.term,
   target: row.target,
   context: row.kind,
+  ...glossaryDetailsForSnapshot(details),
 });
+const liveSnapshot = (row: TranslationGlossaryRow): ReviewSnapshot => snapshot(row, liveDetails(row));
+export function carryGlossaryDetails(
+  current: GlossaryDetails,
+  input: GlossaryDetailsInput | undefined,
+  target: string,
+): GlossaryDetails {
+  const merged: GlossaryDetailsInput = { ...current };
+  for (const key of ["variants", "usageNote", "reference", "labelOnly"] as const)
+    if (input && input[key] !== undefined) merged[key] = input[key];
+  try {
+    return normalizeGlossaryDetails(merged, target);
+  } catch (error) {
+    if (error instanceof GlossaryDetailsError) throw new TranslationReviewError(error.message);
+    throw error;
+  }
+}
 export function glossaryRevision(
   base: Pick<TranslationGlossaryRow, "updated_at">,
   review?: ReviewEntry,
@@ -46,14 +75,20 @@ export function projectGlossaryReviewRows(
   const reviews = new Map(entries.map((entry) => [entry.sourceId, entry]));
   return rows.map((row) => {
     const review = reviews.get(row.term);
+    const details = review?.draft ? glossaryDetailsOfSnapshot(review.draft) : liveDetails(row);
     return {
       ...row,
+      variants: details.variants,
+      usage_note: details.usageNote,
+      reference: details.reference,
+      label_only: details.labelOnly,
       target: review?.draft?.target ?? row.target,
       kind: review?.draft?.context ?? row.kind,
       status: review?.draft ? "draft" : row.status,
       source: review ? "human" : row.source,
       revision: glossaryRevision(row, review),
       approved_target: row.status === "approved" ? row.target : null,
+      approved_details: row.status === "approved" ? liveDetails(row) : null,
       review_provenance:
         humanApprovals.has(row.term) &&
         review?.approved &&
@@ -111,6 +146,7 @@ type GlossaryMutation = {
   target?: string;
   restoreRevision?: number;
   kind?: string;
+  details?: GlossaryDetailsInput;
   reason?: ReviewReason | string;
 };
 
@@ -169,6 +205,12 @@ export async function mutateGlossaryReview(
   const inputs = changes.map((change): ReviewMutation => {
     const row = base.get(change.term)!;
     const confirm = change.action === "confirm";
+    const draft = reviews.get(row.term)?.draft;
+    const glossary = change.action === "save"
+      ? carryGlossaryDetails(draft ? glossaryDetailsOfSnapshot(draft) : liveDetails(row), change.details, change.target ?? "")
+      : confirm
+        ? liveDetails(row)
+        : undefined;
     return {
       locale,
       scope: "glossary",
@@ -180,6 +222,7 @@ export async function mutateGlossaryReview(
       expectedRevision: reviews.get(row.term)?.revision ?? 0,
       action: change.action === "confirm" ? "approve" : change.action,
       target: confirm ? undefined : change.target,
+      ...(glossary ? { glossary } : {}),
       restoreRevision: change.restoreRevision,
       actor,
       reason: change.reason ?? reason,
@@ -201,11 +244,11 @@ export async function mutateGlossaryReview(
     const row = base.get(change.term)!;
     if (change.action === "confirm")
       return {
-        seedApproved: snapshot(row),
-        seedDraft: snapshot(row),
+        seedApproved: liveSnapshot(row),
+        seedDraft: liveSnapshot(row),
         beforeTransition: lockRow(row),
         onApprove: async (tx, approved) => {
-          if (approved.target !== row.target || approved.context !== row.kind)
+          if (approved.target !== row.target || approved.context !== row.kind || !sameGlossaryDetails(glossaryDetailsOfSnapshot(approved), liveDetails(row)))
             throw new TranslationReviewConflictError();
           await tx.query(
             `UPDATE "translationGlossary" SET "source" = 'human', "reviewed_by" = $3, "updated_at" = $4 WHERE "locale" = $1 AND "term" = $2`,
@@ -216,18 +259,19 @@ export async function mutateGlossaryReview(
     return {
       ...(row.status === "approved"
         ? {
-            seedApproved: snapshot(row),
+            seedApproved: liveSnapshot(row),
             ...(change.action === "approve"
-              ? { seedDraft: snapshot(row) }
+              ? { seedDraft: liveSnapshot(row) }
               : {}),
           }
-        : { seedDraft: snapshot(row) }),
+        : { seedDraft: liveSnapshot(row) }),
       beforeTransition: lockRow(row),
       onApprove: async (tx: ReviewTransaction, approved: ReviewSnapshot) => {
         const now = Math.max(Date.now(), row.updated_at + 1);
+        const details = glossaryDetailsOfSnapshot(approved);
         await tx.query(
-          `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5 WHERE "locale" = $1 AND "term" = $2`,
-          [locale, row.term, approved.target, approved.context, now, actor],
+          `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5, "variants" = $7::jsonb, "usage_note" = $8, "reference" = $9, "label_only" = $10 WHERE "locale" = $1 AND "term" = $2`,
+          [locale, row.term, approved.target, approved.context, now, actor, JSON.stringify(details.variants), details.usageNote, details.reference, details.labelOnly],
         );
       },
     };
@@ -245,7 +289,7 @@ export async function mutateGlossaryReview(
       if (changes[i].action === "confirm" && review) {
         await mutateReviewEntryInTransaction(
           tx,
-          { ...inputs[i], action: "save", target: base.get(changes[i].term)!.target },
+          { ...inputs[i], action: "save", target: base.get(changes[i].term)!.target, glossary: liveDetails(base.get(changes[i].term)!) },
           { beforeTransition: options[i].beforeTransition },
         );
         await mutateReviewEntryInTransaction(
@@ -280,9 +324,11 @@ export async function confirmLegacyGlossaryRows(
   );
 }
 
+export type GlossaryImportDraft = GlossaryDraft & { details?: GlossaryDetailsInput };
+
 export async function importGlossaryDrafts(
   locale: string,
-  rows: GlossaryDraft[],
+  rows: GlossaryImportDraft[],
   actor: string,
 ): Promise<number> {
   assertDataWritesNotFrozen("importGlossaryDrafts");
@@ -292,6 +338,12 @@ export async function importGlossaryDrafts(
   ]);
   const base = new Map(baseRows.map((row) => [row.term, row]));
   const byReview = new Map(reviews.map((row) => [row.sourceId, row]));
+  const details = new Map(rows.map((proposed) => {
+    const current = base.get(proposed.term);
+    const draft = byReview.get(proposed.term)?.draft;
+    const carried = draft ? glossaryDetailsOfSnapshot(draft) : current ? liveDetails(current) : undefined;
+    return [proposed.term, carryGlossaryDetails(carried ?? normalizeGlossaryDetails(undefined), proposed.details, proposed.target)];
+  }));
   const now = Date.now();
   await getPostgresClient().sqlTransaction(async (tx) => {
     await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
@@ -315,6 +367,7 @@ export async function importGlossaryDrafts(
           source: proposed.term,
           context: proposed.kind,
           target: proposed.target,
+          glossary: details.get(proposed.term),
           expectedRevision: byReview.get(proposed.term)?.revision ?? 0,
           action: "save",
           actor,
@@ -322,8 +375,8 @@ export async function importGlossaryDrafts(
         },
         {
           ...(current?.status === "approved"
-            ? { seedApproved: snapshot(current) }
-            : { seedDraft: snapshot(current ?? proposed) }),
+            ? { seedApproved: liveSnapshot(current) }
+            : { seedDraft: current ? liveSnapshot(current) : snapshot(proposed) }),
           beforeTransition: async (locked) => {
             const found = await locked.query(
               'SELECT "updated_at", "target", "source" FROM "translationGlossary" WHERE "locale"=$1 AND "term"=$2 FOR UPDATE',

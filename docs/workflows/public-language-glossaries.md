@@ -39,11 +39,22 @@ workbench applies. The comparison runs in the rendering SQL, so no reviewer
 identity leaves the database. Legacy approvals without that record read "Live,
 not yet checked" until someone confirms them in the workbench.
 
+An approved term can also show two reviewed details. Accepted variants are
+other wordings that read well in running text; they appear under the
+rendering on an "Also written" line, and the search box matches them. A usage
+note is a short note the language's reviewers wrote in that language; it
+appears below the English definition, labelled as the translators' note. Both
+come only from the approved row. A draft's variants or note never reach the
+page, and a term whose only rendering is a draft shows neither. The source
+field and the label-only flag stay in the workbench and are not part of the
+public payload. For a label-only term the page shows no prose example.
+
 Each term may show one in-context example: the first current usage from its
 source-usage list whose segment has a stored translation in that language, with
 the English and the stored translation both trimmed around the term (the shared
-term matcher in `scripts/translation/term-match.mjs` finds the English form). A
-term without such a usage shows no example. Status and link copy come from the
+term matcher in `scripts/translation/term-match.mjs` finds the English form).
+A passage carrying the standard rendering is preferred, then one carrying an
+accepted variant. A term without such a usage shows no example. Status and link copy come from the
 UI catalog (`languageGlossary.*` message IDs). Pages and transactional feedback validation use the same
 single-query snapshot of canonical and review rows. Feedback versions and release
 evidence include the review revision, so an intervening draft, approval or restore
@@ -157,8 +168,9 @@ checks that approved wording stays public over a pending draft, that feedback
 on stale wording is refused, that wrong credentials, unassigned reviewers and
 frozen writes are denied, and that foreign origins and rate-limited requests
 are rejected. `src/features/language-glossary/languageGlossary.test.ts` checks
-that the public projection lists missing translations and exposes only reader
-fields.
+that the public projection lists missing translations, exposes only reader
+fields, carries variants and the usage note only for approved rows, and never
+exposes the source field or the label-only flag.
 
 No automated test covers the glossary UI or website readiness. Check these by
 hand in a browser: bilingual filtering, failed drafts and retries, menu focus,

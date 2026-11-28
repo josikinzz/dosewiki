@@ -44,6 +44,8 @@ export type PublicGlossaryEntry = {
   provenance: PublicGlossaryProvenance;
   example: GlossaryExample | null;
   version: string | null;
+  variants: string[];
+  usageNote: string | null;
 };
 export type Rendering = {
   term: string;
@@ -53,6 +55,9 @@ export type Rendering = {
   provenance?: Exclude<PublicGlossaryProvenance, "missing">;
   updated_at: number;
   review_revision?: number;
+  variants?: readonly string[];
+  usage_note?: string;
+  label_only?: boolean;
 };
 export const MISSING_RENDERING_VERSION = JSON.stringify(["missing"]);
 export function renderingVersion(row: Rendering): string {
@@ -63,6 +68,11 @@ export function renderingVersion(row: Rendering): string {
     row.status,
     row.review_revision ?? 0,
   ]);
+}
+export function glossarySearchText(
+  entry: Pick<PublicGlossaryEntry, "term" | "target" | "variants">,
+): string {
+  return [entry.term, entry.target ?? "", ...entry.variants].join("\n");
 }
 export function projectGlossary(
   glosses: readonly { term: string; kind: string; gloss: string }[],
@@ -79,8 +89,11 @@ export function projectGlossary(
       provenance: "missing",
       example: null,
       version: MISSING_RENDERING_VERSION,
+      variants: [],
+      usageNote: null,
     });
-  for (const row of rows)
+  for (const row of rows) {
+    const approved = row.status === "approved" && Boolean(row.target);
     entries.set(row.term, {
       term: row.term,
       kind: row.kind,
@@ -93,7 +106,10 @@ export function projectGlossary(
           : (row.provenance ?? "legacy_unverified"),
       example: null,
       version: renderingVersion(row),
+      variants: approved ? [...(row.variants ?? [])] : [],
+      usageNote: approved ? row.usage_note?.trim() || null : null,
     });
+  }
   return [...entries.values()].sort((a, b) => a.term.localeCompare(b.term));
 }
 const REVIEW_PRIORITY: Record<PublicGlossaryProvenance, number> = {

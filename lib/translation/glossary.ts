@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
+import { glossaryDetailsOfRow } from "./glossaryDetails";
 
 export type GlossaryStatus = "draft" | "approved";
 export type GlossarySource = "model" | "human";
@@ -20,6 +21,10 @@ export type TranslationGlossaryRow = {
   retranslated_at: number | null;
   retranslation_requested_at?: number | null;
   updated_at: number;
+  variants: string[];
+  usage_note: string;
+  reference: string;
+  label_only: boolean;
 };
 
 export type Glossary = Readonly<Record<string, string>>;
@@ -28,7 +33,7 @@ export type GlossaryDraft = Pick<TranslationGlossaryRow, "term" | "target" | "ki
 
 export type GlossaryLocaleSummary = { locale: string; draft: number; approved: number };
 
-const ROW_COLUMNS = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "retranslation_requested_at", "updated_at"';
+const ROW_COLUMNS = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "retranslation_requested_at", "updated_at", "variants", "usage_note", "reference", "label_only"';
 
 export async function readGlossaryRows(locale: string, options: { status?: GlossaryStatus } = {}): Promise<TranslationGlossaryRow[]> {
   const rows = options.status
@@ -38,13 +43,20 @@ export async function readGlossaryRows(locale: string, options: { status?: Gloss
     )
     : await getPostgresClient().sql<TranslationGlossaryRow>(`SELECT ${ROW_COLUMNS} FROM "translationGlossary" WHERE "locale" = $1`, [locale]);
   return rows
-    .map((row) => ({
-      ...row,
-      reviewed_at: row.reviewed_at === null ? null : Number(row.reviewed_at),
-      retranslated_at: row.retranslated_at === null || row.retranslated_at === undefined ? null : Number(row.retranslated_at),
-      retranslation_requested_at: row.retranslation_requested_at == null ? null : Number(row.retranslation_requested_at),
-      updated_at: Number(row.updated_at),
-    }))
+    .map((row) => {
+      const details = glossaryDetailsOfRow(row);
+      return {
+        ...row,
+        reviewed_at: row.reviewed_at === null ? null : Number(row.reviewed_at),
+        retranslated_at: row.retranslated_at === null || row.retranslated_at === undefined ? null : Number(row.retranslated_at),
+        retranslation_requested_at: row.retranslation_requested_at == null ? null : Number(row.retranslation_requested_at),
+        updated_at: Number(row.updated_at),
+        variants: details.variants,
+        usage_note: details.usageNote,
+        reference: details.reference,
+        label_only: details.labelOnly,
+      };
+    })
     .sort((a, b) => a.term.localeCompare(b.term));
 }
 

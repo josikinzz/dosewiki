@@ -132,6 +132,21 @@ describe("glossary draft and approval routes", () => {
     );
     expect(await response.json()).toMatchObject({ row: { status: "draft" } });
   });
+  it("passes only the details the editor sent and refuses malformed ones", async () => {
+    const details = { variants: ["欣快感"], usageNote: "", labelOnly: true };
+    expect((await editPost(post("edit", { ...edit, ...details }))).status).toBe(200);
+    expect(review.mutateGlossaryReview).toHaveBeenCalledWith(
+      "zh-Hans",
+      [{ term: "Euphoria", target: "欣快", expectedRevision: "100:2", action: "save", details }],
+      actor.email,
+      undefined,
+      undefined,
+    );
+    review.mutateGlossaryReview.mockClear();
+    for (const bad of [{ variants: "欣快感" }, { variants: [1] }, { usageNote: 5 }, { reference: [] }, { labelOnly: "yes" }])
+      expect((await editPost(post("edit", { ...edit, ...bad }))).status).toBe(400);
+    expect(review.mutateGlossaryReview).not.toHaveBeenCalled();
+  });
   it("requires explicit approval of the exact saved revision", async () => {
     expect((await approvePost(post("approve", approve))).status).toBe(200);
     expect(review.mutateGlossaryReview).toHaveBeenCalledWith(

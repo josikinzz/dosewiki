@@ -3,6 +3,7 @@ import "server-only";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { kindInContext } from "../../scripts/translation/locales.mjs";
 import { termFinder } from "../../scripts/translation/term-match.mjs";
+import { carriesRendering, termApplies } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
   publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
@@ -101,6 +102,7 @@ export function summarizeTranslationCoverage(input: {
   queue: TranslationQueueCoverage;
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
+  const uses = context.uses ?? {};
   const termsIn = termFinder(Object.entries(context.glossary).map(([term, target]) => ({ term, target })), (entry) => entry.term);
   const latinNames = inventory.records.filter((record) => record.kind === "article").map((record) => record.slug);
   const chinese = context.locale.scriptGate === "simplified";
@@ -119,9 +121,9 @@ export function summarizeTranslationCoverage(input: {
       else if (!row || !row.target.trim()) counts.missing += 1;
       else if (row.prompt_version !== context.promptVersion) counts.stale += 1;
       else counts.current += 1;
-      if (row && termsIn(unit.source).some(({ term, target }) => kindInContext(context.kinds[term] ?? "", kinds) && !row.target.includes(target))) counts.glossaryMisses += 1;
+      if (row && termsIn(unit.source).some(({ term, target }) => kindInContext(context.kinds[term] ?? "", kinds) && termApplies(unit.source, term, uses[term]) && !carriesRendering(row.target, target, uses[term]))) counts.glossaryMisses += 1;
       if (row?.target.trim() && findRepeatedPunctuation(unit.source, row.target).length > 0) counts.repeatedPunctuation += 1;
-      if (chinese && row?.target.trim() && findLeftoverLatin({ source: unit.source, target: row.target, glossary: context.glossary, latinNames }).length > 0) counts.leftoverLatin += 1;
+      if (chinese && row?.target.trim() && findLeftoverLatin({ source: unit.source, target: row.target, glossary: context.glossary, glossaryUses: uses, latinNames }).length > 0) counts.leftoverLatin += 1;
     }
     const kindCounts = byKind.find((entry) => entry.kind === record.kind)!;
     for (const key of Object.keys(counts) as Array<keyof CoverageCounts>) { summary[key] += counts[key]; kindCounts[key] += counts[key]; }

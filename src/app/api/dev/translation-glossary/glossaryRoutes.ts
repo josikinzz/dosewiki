@@ -11,7 +11,7 @@ import { TranslationReviewError } from "@server/translation/reviewStore";
 import { parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
 import type { GlossaryReviewRow } from "@server/translation/glossaryReview";
 import { TRANSLATION_LOCALE_CODES } from "@server/translation/liveTranslation";
-import type { GlossaryRowPatch } from "@/lib/glossary/glossaryApiTypes";
+import type { GlossaryDetailsPatch, GlossaryRowPatch } from "@/lib/glossary/glossaryApiTypes";
 
 export const GLOSSARY_BODY_MAX_BYTES = 64 * 1024;
 
@@ -81,6 +81,34 @@ export function parseTarget(raw: unknown): string {
     throw new JsonBodyError(400, "A non-empty target rendering is required.");
   }
   return target;
+}
+
+export type GlossaryDetailsBody = GlossaryDetailsPatch;
+
+export function parseGlossaryDetails(raw: {
+  variants?: unknown;
+  usageNote?: unknown;
+  reference?: unknown;
+  labelOnly?: unknown;
+}): GlossaryDetailsBody | undefined {
+  const details: GlossaryDetailsBody = {};
+  if (raw.variants !== undefined) {
+    if (!Array.isArray(raw.variants) || raw.variants.some((value) => typeof value !== "string"))
+      throw new JsonBodyError(400, "Accepted variants must be a list of text values.");
+    details.variants = raw.variants as string[];
+  }
+  for (const key of ["usageNote", "reference"] as const) {
+    if (raw[key] === undefined) continue;
+    if (typeof raw[key] !== "string")
+      throw new JsonBodyError(400, `${key === "usageNote" ? "The usage note" : "The source"} must be text.`);
+    details[key] = raw[key] as string;
+  }
+  if (raw.labelOnly !== undefined) {
+    if (typeof raw.labelOnly !== "boolean")
+      throw new JsonBodyError(400, "Label only must be true or false.");
+    details.labelOnly = raw.labelOnly;
+  }
+  return Object.keys(details).length ? details : undefined;
 }
 
 export function parseGlossaryReason(raw: unknown, maxNote = 1000): ReviewReason | undefined {
