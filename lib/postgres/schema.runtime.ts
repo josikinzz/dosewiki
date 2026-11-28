@@ -123,6 +123,10 @@ export const translationGlossary = pgTable(
     retranslated_at: bigint("retranslated_at", { mode: "number" }),
     retranslation_requested_at: bigint("retranslation_requested_at", { mode: "number" }),
     updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+    variants: jsonb("variants").$type<string[]>().notNull().default([]),
+    usage_note: text("usage_note").notNull().default(""),
+    reference: text("reference").notNull().default(""),
+    label_only: boolean("label_only").notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.locale, t.term] }), index("translationGlossary_by_status").on(t.locale, t.status)],
 );
