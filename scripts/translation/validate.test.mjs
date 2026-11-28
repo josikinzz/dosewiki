@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
+import { nativeLocale } from "./native-prompts.mjs";
 import {
   DEFECT_CODES,
   compareNumbers,
@@ -74,4 +75,19 @@ test("a prompt built without glossary details is unchanged", () => {
     "Use these fixed equivalents, each only in the segment it is listed under:",
     "[s0]\ntolerance -> 耐受性  (reduced response)",
   ].join("\n"));
+});
+
+test("the native zh-Hans prompt differs from the English one in language only", () => {
+  const units = [
+    { id: "s0", source: "A strong dose of 2C-B is {{DWPROTECTA}} mg. Tolerance builds quickly.", originalSource: "A strong dose of 2C-B is 20 mg. Tolerance builds quickly.", contextClass: "safety", markup: true },
+  ];
+  const options = { glossary: { tolerance: "耐受性", dose: "剂量" }, glosses: { tolerance: "reduced response" }, uses: { tolerance: { variants: ["耐受"], note: "常用于反复使用后" } }, styleGuide: { rules: ["少用被动句"], examples: [] }, retryNote: "the reply was empty or not valid JSON" };
+  const english = buildBatchPrompt(zh, units, options);
+  const native = buildBatchPrompt(nativeLocale("zh-Hans"), units, options);
+  const termLines = (prompt) => prompt.split("\n").filter((line) => line.includes(" -> ")).map((line) => line.split(" -> ")[0]);
+  assert.notEqual(native, english);
+  assert.deepEqual(termLines(native), ["tolerance", "dose"]);
+  assert.deepEqual(termLines(native), termLines(english));
+  assert.match(native, /^dose -> 剂量$/m);
+  assert.equal(native.split("\n\n").length, english.split("\n\n").length);
 });

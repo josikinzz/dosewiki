@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" with { type: "json" };
 
-import { styleGuidePromptLines } from "./style-guide.mjs";
+import { STYLE_GUIDE_PROMPT_STRINGS, styleGuidePromptLines } from "./style-guide.mjs";
 import { acceptedRenderings, termApplies } from "./glossary-use.mjs";
 import { termMatcher } from "./term-match.mjs";
 
@@ -184,53 +184,71 @@ export function kindInContext(kind, contexts) {
   return true;
 }
 
+export const PROMPT_INSTRUCTIONS = Object.freeze({
+  translateInto: (label) => `Translate each value into ${label}.`,
+  inputHeading: "Input JSON:",
+  returnOnly: "Return ONLY a JSON object with the same keys and translated values. No preamble, no notes, no markdown fences.",
+  labelContextHeading: "Meaning and usage for these UI labels (context only, do not translate this metadata):",
+  safetyNote:
+    "These segments include dosage, legality, or harm information. Numeric values, units, and the exact strength of every warning must survive unchanged.",
+  markupNote:
+    "Some segments contain inline markup in square brackets, such as [b]...[/b], [int-link to=\"/effects/x\"]...[/int-link], and [ref to=\"3\" /]. Reproduce every bracket tag exactly as written, including its attributes, and keep each one wrapped around the same words it wraps in the source. Never add a tag, drop a tag, or translate anything inside a quoted attribute value.",
+  placeholderNote:
+    "A {{token}} in double braces is substituted with a number or a name at display time. Copy each one exactly, braces included, and place it where the Chinese sentence needs it.",
+  protectedTokenNote:
+    "Opaque {{DWPROTECT...}} tokens represent exact source syntax or digits. Copy every token exactly once and place it where the translated sentence needs it. Never alter, translate, duplicate, or omit a token.",
+  ...STYLE_GUIDE_PROMPT_STRINGS,
+  glossaryHeading: "Use these fixed equivalents, each only in the segment it is listed under:",
+  withAlternatives: (expected, alternatives) => `${expected} (also fine in running text: ${alternatives.join(", ")})`,
+  alternativesNote:
+    "The first rendering is the standard term for headings, labels and lists. A listed alternative is fine where it reads more naturally in a sentence.",
+  usageNotesHeading: (label) => `Usage notes for these terms, written in ${label} by reviewers:`,
+  retryNote: (note) => `Previous attempt was rejected: ${note}`,
+});
+
+export function promptInstructions(locale) {
+  const overrides = locale?.instructions ?? {};
+  return Object.fromEntries(
+    Object.entries(PROMPT_INSTRUCTIONS).map(([key, fallback]) => [key, typeof overrides[key] === typeof fallback ? overrides[key] : fallback]),
+  );
+}
+
 export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glosses = {}, kinds = {}, uses = {}, styleGuide = null } = {}) {
+  const say = promptInstructions(locale);
   const payload = Object.fromEntries(units.map((unit) => [unit.id, unit.source]));
   const safety = units.some((unit) => unit.contextClass === "safety");
 
   const lines = [
-    `Translate each value into ${locale.label}.`,
+    say.translateInto(locale.label),
     "",
-    "Input JSON:",
+    say.inputHeading,
     JSON.stringify(payload, null, 1),
     "",
-    `Return ONLY a JSON object with the same keys and translated values. No preamble, no notes, no markdown fences.`,
+    say.returnOnly,
   ];
 
   const labelContexts = Object.fromEntries(units.filter((unit) => unit.context).map((unit) => [unit.id, unit.context]));
   if (Object.keys(labelContexts).length > 0) {
-    lines.push("", "Meaning and usage for these UI labels (context only, do not translate this metadata):", JSON.stringify(labelContexts));
+    lines.push("", say.labelContextHeading, JSON.stringify(labelContexts));
   }
 
   if (safety) {
-    lines.push(
-      "",
-      "These segments include dosage, legality, or harm information. Numeric values, units, and the exact strength of every warning must survive unchanged.",
-    );
+    lines.push("", say.safetyNote);
   }
 
   if (units.some((unit) => unit.markup)) {
-    lines.push(
-      "",
-      "Some segments contain inline markup in square brackets, such as [b]...[/b], [int-link to=\"/effects/x\"]...[/int-link], and [ref to=\"3\" /]. Reproduce every bracket tag exactly as written, including its attributes, and keep each one wrapped around the same words it wraps in the source. Never add a tag, drop a tag, or translate anything inside a quoted attribute value.",
-    );
+    lines.push("", say.markupNote);
   }
 
   if (units.some((unit) => /\{\{\s*[A-Za-z0-9_]+\s*\}\}/.test(unit.source))) {
-    lines.push(
-      "",
-      "A {{token}} in double braces is substituted with a number or a name at display time. Copy each one exactly, braces included, and place it where the Chinese sentence needs it.",
-    );
+    lines.push("", say.placeholderNote);
   }
 
   if (units.some((unit) => unit.source.includes("{{DWPROTECT"))) {
-    lines.push(
-      "",
-      "Opaque {{DWPROTECT...}} tokens represent exact source syntax or digits. Copy every token exactly once and place it where the translated sentence needs it. Never alter, translate, duplicate, or omit a token.",
-    );
+    lines.push("", say.protectedTokenNote);
   }
 
-  lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n")));
+  lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n"), say));
 
   const entries = Object.entries(glossary);
   const perUnit = units
@@ -255,26 +273,24 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
       `[${unit.id}]`,
       ...unit.terms.map(([term, expected]) => {
         const alternatives = alternativesOf(term, expected);
-        const rendering = alternatives.length ? `${expected} (also fine in running text: ${alternatives.join(", ")})` : expected;
+        const rendering = alternatives.length ? say.withAlternatives(expected, alternatives) : expected;
         if (!glossed.has(term) || glossPrinted.has(term)) return `${term} -> ${rendering}`;
         glossPrinted.add(term);
         return `${term} -> ${rendering}  (${glosses[term]})`;
       }),
     ]);
-    lines.push("", "Use these fixed equivalents, each only in the segment it is listed under:", listing.join("\n"));
+    lines.push("", say.glossaryHeading, listing.join("\n"));
     if (injected.some((term) => alternativesOf(term, glossary[term]).length > 0)) {
-      lines.push(
-        "The first rendering is the standard term for headings, labels and lists. A listed alternative is fine where it reads more naturally in a sentence.",
-      );
+      lines.push(say.alternativesNote);
     }
     const notes = injected.filter((term) => uses[term]?.note?.trim()).map((term) => `${term}: ${uses[term].note.trim()}`);
     if (notes.length > 0) {
-      lines.push("", `Usage notes for these terms, written in ${locale.label} by reviewers:`, notes.join("\n"));
+      lines.push("", say.usageNotesHeading(locale.label), notes.join("\n"));
     }
   }
 
   if (retryNote) {
-    lines.push("", `Previous attempt was rejected: ${retryNote}`);
+    lines.push("", say.retryNote(retryNote));
   }
 
   return lines.join("\n");

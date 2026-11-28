@@ -28,6 +28,8 @@ import {
   approveTerms,
   confirmTerms,
   count,
+  detailsChanges,
+  detailsOfRow,
   DEFAULT_FILTERS,
   describeWriteRefusal,
   draftMissingTerms,
@@ -46,6 +48,7 @@ import {
   saveTermDraft,
   startMainTranslation,
   STATE_WORD,
+  type GlossaryDetailsPatch,
   type GlossaryFilters,
   type GlossaryGroup,
   type GlossaryList,
@@ -416,29 +419,38 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       return { message: `Approved ${count(approved.terms.length, "term")}.`, patch: approved.patch };
     });
 
+  const byTermOf = () => new Map((data?.rows ?? []).map((row) => [row.term, row]));
+  const changesOf = (row: GlossaryRow | undefined) => (row ? detailsChanges(detailsOfRow(row), row.approved_details) : []);
+
   const wordingList = (terms: readonly string[], heading: string) => {
-    const byTerm = new Map((data?.rows ?? []).map((row) => [row.term, row]));
+    const byTerm = byTermOf();
     return (
       <div className="space-y-2">
       <p className="type-meta-label theme-text-muted">{heading}</p>
       <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-        {terms.map((term) => (
-          <li key={term} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="theme-text-primary">{term}</span>
-            <span aria-hidden className="theme-text-faint">→</span>
-            <span className="sr-only">, </span>
-            <span lang={byTerm.get(term)?.locale} dir="auto" className="theme-text-secondary">{byTerm.get(term)?.target}</span>
-          </li>
-        ))}
+        {terms.map((term) => {
+          const changes = changesOf(byTerm.get(term));
+          return (
+            <li key={term} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="theme-text-primary">{term}</span>
+              <span aria-hidden className="theme-text-faint">→</span>
+              <span className="sr-only">, </span>
+              <span lang={byTerm.get(term)?.locale} dir="auto" className="theme-text-secondary">{byTerm.get(term)?.target}</span>
+              {changes.length ? <span className="text-xs text-[color:var(--theme-warning-text)]"><span className="sr-only">, details: </span>{changes.join(", ")}</span> : null}
+            </li>
+          );
+        })}
       </ul>
       </div>
     );
   };
 
   const confirmApprove = (terms: readonly string[], where: string) => {
+    const byTerm = byTermOf();
+    const withDetails = terms.filter((term) => changesOf(byTerm.get(term)).length > 0).length;
     confirm({
       title: `Approve the ${count(terms.length, `${STATE_WORD.draft} term`)} ${where === "shown" ? "shown" : `in ${where}`}?`,
-      description: "Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.",
+      description: `Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.${withDetails ? ` ${withDetails === 1 ? "One term also changes its" : `${withDetails} terms also change their`} term details (accepted variants, usage note, source or label only), listed beside it; those changes are approved with the wording.` : ""}`,
       confirmLabel: where === "shown" ? "Approve all shown" : `Approve ${where}`,
       body: wordingList(terms, `Approves ${count(terms.length, "term")}`),
       onConfirm: () => void approveMany(terms),
@@ -470,18 +482,18 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     });
   };
 
-  const saveTarget = (row: GlossaryRow, target: string, reason: ReviewReason) =>
+  const saveTarget = (row: GlossaryRow, target: string, reason: ReviewReason, details?: GlossaryDetailsPatch) =>
     run("approve", async (collisionConfirmation) => {
-      const { row: saved, patch } = await saveTermDraft(locale!, row.term, target, collisionConfirmation, row.revision, reason);
+      const { row: saved, patch } = await saveTermDraft(locale!, row.term, target, collisionConfirmation, row.revision, reason, details);
       termEditDrafts.delete(JSON.stringify([row.locale, row.term]));
       return { message: `Saved "${saved.term}" as ${saved.target}; awaiting approval.`, patch };
     }, row.term, undefined, true);
 
-  const saveAndApprove = (row: GlossaryRow, target: string, reason: ReviewReason) => {
+  const saveAndApprove = (row: GlossaryRow, target: string, reason: ReviewReason, details?: GlossaryDetailsPatch) => {
     let saved: GlossaryRow | null = null;
     return run("approve", async (collisionConfirmation) => {
       if (!saved) {
-        const draft = await saveTermDraft(locale!, row.term, target, collisionConfirmation, row.revision, reason);
+        const draft = await saveTermDraft(locale!, row.term, target, collisionConfirmation, row.revision, reason, details);
         saved = draft.row;
         if (draft.patch) applyPatch(draft.patch);
       }
@@ -771,13 +783,14 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   writingTerm={writingTerm}
                   glosses={data.glosses}
                   usages={data.usages ?? {}}
+                  families={data.families ?? {}}
                   rowNotice={rowNotice}
                   onApproveAll={(group: GlossaryGroup) => confirmApprove(group.rows.filter((row) => row.status === "draft").map((row) => row.term), group.category.label)}
                   onConfirmAll={(group: GlossaryGroup) => confirmLive(group.rows.filter(isLiveUnchecked).map((row) => row.term), group.category.label)}
                   onApprove={(row) => void approveOne(row)}
                   onConfirm={(row) => void confirmOne(row)}
                   onSave={saveTarget}
-                  onSaveAndApprove={(row, target, reason) => void saveAndApprove(row, target, reason)}
+                  onSaveAndApprove={(row, target, reason, details) => void saveAndApprove(row, target, reason, details)}
                   onSaveDefinition={(row, gloss) => void saveDefinition(row, gloss)}
                   onRestored={async (patch) => { if (patch) applyPatch(patch); else await load(locale); }}
                   onReload={reloadRow}

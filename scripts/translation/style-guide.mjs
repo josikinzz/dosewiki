@@ -45,19 +45,29 @@ export function selectStyleExamples(examples, text, { limit = STYLE_EXAMPLE_LIMI
   return chosen;
 }
 
-export function styleGuidePromptLines(locale, styleGuide, text) {
+export const STYLE_GUIDE_PROMPT_STRINGS = Object.freeze({
+  styleRulesHeading: (label) => `Style rules for ${label}, written by its reviewers:`,
+  styleExamplesHeading:
+    "Reviewers corrected earlier machine wording like this. Learn the lesson; do not copy these sentences into unrelated segments:",
+  styleExampleSource: (text) => `English: ${text}`,
+  styleExampleBefore: (text) => `Before: ${text}`,
+  styleExampleAfter: (text) => `After: ${text}`,
+  styleExampleWhy: (text) => `Why: ${text}`,
+});
+
+export function styleGuidePromptLines(locale, styleGuide, text, say = STYLE_GUIDE_PROMPT_STRINGS) {
   if (!styleGuide) return [];
   const rules = (styleGuide.rules ?? []).map((rule) => rule.trim()).filter(Boolean);
   const examples = selectStyleExamples(styleGuide.examples ?? [], text);
   const lines = [];
   if (rules.length > 0) {
-    lines.push("", `Style rules for ${locale.label}, written by its reviewers:`, ...rules.map((rule) => `- ${rule}`));
+    lines.push("", say.styleRulesHeading(locale.label), ...rules.map((rule) => `- ${rule}`));
   }
   if (examples.length > 0) {
-    lines.push("", "Reviewers corrected earlier machine wording like this. Learn the lesson; do not copy these sentences into unrelated segments:");
+    lines.push("", say.styleExamplesHeading);
     for (const example of examples) {
-      if (example.source) lines.push(`English: ${example.source}`);
-      lines.push(`Before: ${example.before}`, `After: ${example.after}`, `Why: ${example.why}`, "");
+      if (example.source) lines.push(say.styleExampleSource(example.source));
+      lines.push(say.styleExampleBefore(example.before), say.styleExampleAfter(example.after), say.styleExampleWhy(example.why), "");
     }
     lines.pop();
   }

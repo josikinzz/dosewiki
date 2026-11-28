@@ -5,6 +5,7 @@ import type { GlossaryDetailsPatch, GlossaryListResponse, GlossaryProgressRespon
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import { devFetch } from "@/features/dev/tools/devFetch";
 import { isWriteFreezeRefusal } from "@/features/dev/components/writeFreezeRefusal";
+import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails, type GlossaryDetails } from "@server/translation/glossaryDetails";
 
 export type GlossaryRow = GlossaryListResponse["rows"][number];
 
@@ -32,6 +33,61 @@ export function standingLabel({ drafts, unchecked }: Pick<ReviewCounts, "drafts"
 export type GlossaryList = GlossaryListResponse;
 export type GlossaryProgress = GlossaryProgressResponse;
 export type { GlossaryDetailsPatch, GlossaryRowPatch };
+
+export type GlossaryDetailsForm = { variants: string; usageNote: string; reference: string; labelOnly: boolean };
+
+export function detailsOfRow(row: Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only">): GlossaryDetails {
+  return { variants: [...(row.variants ?? [])], usageNote: row.usage_note ?? "", reference: row.reference ?? "", labelOnly: row.label_only === true };
+}
+
+export function detailsForm(details: GlossaryDetails): GlossaryDetailsForm {
+  return { variants: details.variants.join("\n"), usageNote: details.usageNote, reference: details.reference, labelOnly: details.labelOnly };
+}
+
+export function formVariants(form: GlossaryDetailsForm, target: string): string[] {
+  const standard = target.trim();
+  const variants: string[] = [];
+  for (const line of form.variants.split(/\r?\n/)) {
+    const variant = line.trim();
+    if (variant && variant !== standard && !variants.includes(variant)) variants.push(variant);
+  }
+  return variants;
+}
+
+export function detailsPatch(form: GlossaryDetailsForm, row: GlossaryRow, target: string): GlossaryDetailsPatch {
+  const saved = detailsOfRow(row);
+  const patch: GlossaryDetailsPatch = {};
+  const variants = formVariants(form, target);
+  const savedVariants = saved.variants.filter((variant) => variant !== target.trim());
+  if (variants.length !== savedVariants.length || variants.some((variant, index) => variant !== savedVariants[index])) patch.variants = variants;
+  if (form.usageNote.trim() !== saved.usageNote) patch.usageNote = form.usageNote.trim();
+  if (form.reference.trim() !== saved.reference) patch.reference = form.reference.trim();
+  if (form.labelOnly !== saved.labelOnly) patch.labelOnly = form.labelOnly;
+  return patch;
+}
+
+export function detailsProblem(form: GlossaryDetailsForm, target: string): string | null {
+  const variants = formVariants(form, target);
+  if (variants.length > GLOSSARY_DETAIL_LIMITS.variants) return `Keep at most ${GLOSSARY_DETAIL_LIMITS.variants} accepted variants; this has ${variants.length}.`;
+  if (variants.some((variant) => variant.length > GLOSSARY_DETAIL_LIMITS.variantChars)) return `An accepted variant can be at most ${GLOSSARY_DETAIL_LIMITS.variantChars} characters.`;
+  if (form.usageNote.trim().length > GLOSSARY_DETAIL_LIMITS.usageNoteChars) return `The usage note can be at most ${GLOSSARY_DETAIL_LIMITS.usageNoteChars} characters.`;
+  if (form.reference.trim().length > GLOSSARY_DETAIL_LIMITS.referenceChars) return `The source can be at most ${GLOSSARY_DETAIL_LIMITS.referenceChars} characters.`;
+  return null;
+}
+
+export function detailsChanges(next: GlossaryDetails, live: GlossaryDetails | null): string[] {
+  const before = live ?? EMPTY_GLOSSARY_DETAILS;
+  if (sameGlossaryDetails(next, before)) return [];
+  const changes: string[] = [];
+  const added = next.variants.filter((variant) => !before.variants.includes(variant)).length;
+  const removed = before.variants.filter((variant) => !next.variants.includes(variant)).length;
+  if (added) changes.push(`+ ${count(added, "variant")}`);
+  if (removed) changes.push(`- ${count(removed, "variant")}`);
+  if (next.labelOnly !== before.labelOnly) changes.push(next.labelOnly ? "label only" : "no longer label only");
+  if (next.usageNote !== before.usageNote) changes.push(!before.usageNote ? "usage note added" : !next.usageNote ? "usage note removed" : "usage note changed");
+  if (next.reference !== before.reference) changes.push(!before.reference ? "source added" : !next.reference ? "source removed" : "source changed");
+  return changes;
+}
 
 export function applyRowPatch(list: GlossaryList, patch: GlossaryRowPatch): GlossaryList {
   const written = new Map(patch.rows.map((row) => [row.term, row]));
@@ -85,7 +141,7 @@ export function filterRows(rows: readonly GlossaryRow[], filters: GlossaryFilter
     if (filters.status === "draft" && row.status !== "draft") return false;
     if (filters.status === "unchecked" && !isLiveUnchecked(row)) return false;
     if (filters.status === "approved" && (row.status !== "approved" || isLiveUnchecked(row))) return false;
-    if (needle && !row.term.toLowerCase().includes(needle) && !row.target.toLowerCase().includes(needle)) return false;
+    if (needle && !row.term.toLowerCase().includes(needle) && !row.target.toLowerCase().includes(needle) && !(row.variants ?? []).some((variant) => variant.toLowerCase().includes(needle))) return false;
     return true;
   });
 }

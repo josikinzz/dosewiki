@@ -44,6 +44,9 @@ vi.mock("@server/translation/segmentStore", () => ({
   translationSegmentCounts: async () => ({ total: 2, current: 1 }),
   translationJobCounts: async () => ({total:0,active:0,completed:0,completedWithRejections:0,exhausted:0,runId:null,requestedAt:null}),
 }));
+vi.mock("@server/data/publicData", () => ({
+  getPublicEffectIndex: vi.fn(async () => []),
+}));
 vi.mock("@server/next/localeHostPolicy", () => ({
   LIVE_LOCALE_CODES: ["zh-Hans"],
 }));

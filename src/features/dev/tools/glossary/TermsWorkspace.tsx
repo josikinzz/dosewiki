@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { EditorPanel, EditorStatusPill, useScrollToDetail, type NoticeMessage } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 
-import { GlossaryGroupSection, reviewedShare, type GlossaryEditDrafts, type GlossaryRowNotice } from "./GlossaryReviewTable";
+import { GlossaryGroupSection, reviewedShare, type GlossaryEditDrafts, type GlossaryRowNotice, type GlossarySave } from "./GlossaryReviewTable";
 import { count, filterRows, standingLabel, STATE_WORD, type GlossaryFilters, type GlossaryGroup, type GlossaryRow, type GlossaryRowPatch, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
 import { TermsOverview, type NextCategory } from "./TermsOverview";
 import { BackToList, ChoiceGrid, PaneDock, ResultNotice, SearchField } from "./workbenchParts";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
-import type { ReviewReason } from "@server/translation/reviewReason";
+import type { GlossaryFamily } from "@/lib/glossary/glossaryApiTypes";
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -49,13 +49,14 @@ export type TermsWorkspaceProps = {
   writingTerm: string | null;
   glosses: Readonly<Record<string, string>>;
   usages: GlossaryUsageMap;
+  families: Readonly<Record<string, GlossaryFamily>>;
   rowNotice: GlossaryRowNotice | null;
   onApproveAll: (group: GlossaryGroup) => void;
   onConfirmAll: (group: GlossaryGroup) => void;
   onApprove: (row: GlossaryRow) => void;
   onConfirm: (row: GlossaryRow) => void;
-  onSave: (row: GlossaryRow, target: string, reason: ReviewReason) => void;
-  onSaveAndApprove: (row: GlossaryRow, target: string, reason: ReviewReason) => void;
+  onSave: GlossarySave;
+  onSaveAndApprove: GlossarySave;
   onSaveDefinition: (row: GlossaryRow, gloss: string) => void;
   onRestored: (patch: GlossaryRowPatch | null) => Promise<void>;
   onReload: (term: string) => void;
@@ -143,7 +144,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
           </div>
           {activity && !paneShown ? <EditorStatusPill tone="info" loading live>{activity}</EditorStatusPill> : null}
           {paneShown ? null : <ResultNotice notice={notice} onDismiss={onDismissNotice} />}
-          <SearchField ref={searchRef} label="Search words" value={filters.search} onChange={onSearch} placeholder="Search terms or translations" description="Matches the English term or its translation, in every category. Interface text shares this search." />
+          <SearchField ref={searchRef} label="Search words" value={filters.search} onChange={onSearch} placeholder="Search terms or translations" description="Matches the English term, its translation or an accepted variant, in every category. Interface text shares this search." />
           <ChoiceGrid label="Status" choices={statusChoices} value={filters.status} onChange={onStatus} />
           {searching || filters.status !== "all" ? (
             <p className="theme-text-muted text-xs" aria-live="polite">
@@ -248,6 +249,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                   headingId={headingId}
                   lead={<BackToList onBack={backToList}><Button type="button" variant="ghost" size="sm" className="-mr-2" onClick={onCloseCategory}>Close</Button></BackToList>}
                   {...groupProps(open)}
+                  families={props.families}
                 />
               ) : (
                 <div className="space-y-3 px-4 py-5 sm:px-5">

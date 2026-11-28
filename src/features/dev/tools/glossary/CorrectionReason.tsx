@@ -99,7 +99,7 @@ export function CorrectionReasonFields({ value, onChange, segment, source, targe
   return <div className="space-y-2">
     <ReasonPicker value={value} onChange={(next) => onChange({ ...value, ...next })} disabled={disabled} needed={needed} noteLabel={noteLabel} noteAriaLabel={noteAriaLabel} />
     {conflicts.map((conflict) => <div key={conflict.term} role="status" className="theme-text-secondary flex flex-wrap items-center gap-2 text-sm">
-      <span>{glossaryConflictMessage(conflict)}</span>
+      <span className="min-w-0 flex-[1_1_18rem]">{glossaryConflictMessage(conflict)}</span>
       <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onChange({ ...value, segment, exceptions: [...exceptions, conflict.term] })}>Fine here</Button>
       <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => setProposal(conflict.term)}>Update the glossary</Button>
     </div>)}
@@ -145,11 +145,12 @@ function GlossaryProposal({ locale, mentions, initialTerm, disabled, onClose }: 
       <EditorSelect id={`${id}-term`} selectSize="sm" value={term} disabled={disabled || busy} options={mentions.map((entry) => ({ value: entry.term, label: entry.term }))}
         onChange={(event) => { setTerm(event.target.value); setTarget(mentions.find((entry) => entry.term === event.target.value)?.target ?? ""); setMessage(null); }} />
     </div> : <p className="theme-text-secondary text-xs">Term: {row?.term}</p>}
-    {row ? <p className="theme-text-faint text-xs">{row.approved ? `Approved translation: ${row.target}` : `Unreviewed translation: ${row.target}`}</p> : null}
+    {row ? <p className="theme-text-faint text-xs">{row.approved ? `Approved translation: ${row.target}` : `Unreviewed translation: ${row.target}`}{row.variants?.length ? `; also accepted: ${row.variants.join(", ")}` : ""}{row.labelOnly ? "; label only" : ""}</p> : null}
     <div className="space-y-1">
       <label htmlFor={`${id}-target`} className="theme-text-secondary text-xs">Proposed translation</label>
       <Input id={`${id}-target`} inputSize="sm" lang={locale} dir="auto" value={target} maxLength={400} disabled={disabled || busy} onChange={(event) => setTarget(event.target.value)} />
     </div>
+    <p className="theme-text-faint text-xs">The term&apos;s accepted variants, usage note, source and label only setting stay as they are. Change them in Terms.</p>
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" disabled={disabled || busy || !row || !target.trim()} onClick={() => void save()}>Save glossary draft</Button>
       <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose}>Close</Button>

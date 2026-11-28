@@ -4,6 +4,7 @@ import type { TranslationRecordKind } from "@server/translation/liveTranslation"
 import type { TranslationJobCounts } from "@server/translation/segmentStore";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
 import type { GlossaryDetails } from "@server/translation/glossaryDetails";
+import type { GlossaryFamily } from "@server/translation/glossaryFamilies";
 
 export type GlossaryLocaleOption = GlossaryLocaleSummary & { live: boolean };
 
@@ -19,9 +20,12 @@ export type GlossaryListResponse = {
   usages?: GlossaryUsageMap;
   pending: string[];
   glosses: Record<string, string>;
+  families: Record<string, GlossaryFamily>;
 };
 
 export type GlossaryProgressResponse = Pick<GlossaryListResponse, "ok" | "generatedAt" | "locale" | "promptVersion" | "segments" | "jobs">;
+
+export type { GlossaryFamily };
 
 export type GlossaryDetailsPatch = Partial<GlossaryDetails>;
 
