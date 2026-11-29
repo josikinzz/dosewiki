@@ -16,12 +16,14 @@ Auth.js owns browser identity and sessions. The Postgres `memberships` table own
 
 `src/lib/auth/roles.ts` defines six roles: `admin`, `editor_translator`, `editor`, `translator`, `contributor`, and `viewer`. Editor and Translator are independent capabilities. A banned account, or a session whose membership read fails, resolves to `viewer`, which passes no floor. `contributor` is the lowest floor a route can require.
 
+Two language grants sit beside the role on `memberships`. `glossaryLocales` lists the languages a Translator works in (`approvedGlossaryLocales`, `canAccessGlossaryLocale`). `proofreadLocales` lists the languages a member proofreads (`approvedProofreadLocales`, `canProofreadLocale`). Any managed role can hold proofreading languages, and a language the member already translates is dropped from the proofreading grant. A proofreading grant passes only the `contributor` floor: it lets a member suggest corrections through `/api/dev/translation-suggestions`, and never passes the `translator` floor or the glossary language check that approval, page locks, the glossary, the style guide and runs require. Accepting or declining a suggestion requires `canAccessGlossaryLocale` for its language. Both grants are re-read with the role on every request.
+
 ## Accounts
 
 Accounts come from two paths.
 
 - `scripts/auth/seed-admin-accounts.mjs` seeds the first admins from a workstation. Only that script or an existing admin grants `admin`.
-- Everyone else redeems an invite at `/invite?code=...` and chooses a username and password. An admin mints the invite in `/dev/people`, and the invite fixes one of the `MANAGED_ROLES`: `editor`, `translator`, `editor_translator`, or `contributor`.
+- Everyone else redeems an invite at `/invite?code=...` and chooses a username and password. An admin mints the invite in `/dev/people`, and the invite fixes one of the `MANAGED_ROLES`: `editor`, `translator`, `editor_translator`, or `contributor`. The invite also fixes the Translator languages and the proofreading languages, so a proofreader is invited as a Contributor with the language chosen at invite time.
 
 An admin manages roles, bans, and password-reset links in `/dev/people`, beside each account's public contributor profile. The profile's membership email links the two. A ban or role change applies on the next request because the `jwt` callback re-reads the role.
 

@@ -127,12 +127,26 @@ describe("POST /api/dev/invites", () => {
       actorEmail: "admin@example.com",
       role: "contributor",
       glossaryLocales: [],
+      proofreadLocales: [],
       codeHash: hashInviteCode(normalizeInviteCode(payload.code)),
       note: "For Ada",
       expiresInDays: 14,
       maxUses: 2,
     });
     expect(JSON.stringify(payload)).not.toContain(args.codeHash);
+  });
+
+  it("carries the proofreading language chosen at invite time and refuses unknown languages", async () => {
+    expect((await POST(mintRequest({ role: "contributor", proofreadLocales: ["zh-Hans"] }))).status).toBe(200);
+    expect(dataMocks.mutation.mock.calls[0][1]).toEqual(expect.objectContaining({ role: "contributor", glossaryLocales: [], proofreadLocales: ["zh-Hans"] }));
+    dataMocks.mutation.mockClear();
+    expect((await POST(mintRequest({ role: "contributor", proofreadLocales: ["xx"] }))).status).toBe(400);
+    expect(dataMocks.mutation).not.toHaveBeenCalled();
+  });
+
+  it("drops a proofreading language the invite already grants as a Translator", async () => {
+    expect((await POST(mintRequest({ role: "translator", glossaryLocales: ["zh-Hans"], proofreadLocales: ["zh-Hans", "ru"] }))).status).toBe(200);
+    expect(dataMocks.mutation.mock.calls[0][1]).toEqual(expect.objectContaining({ glossaryLocales: ["zh-Hans"], proofreadLocales: ["ru"] }));
   });
 });
 

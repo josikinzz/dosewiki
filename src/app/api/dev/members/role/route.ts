@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 import { api } from "@server/postgres/runtime/api";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
-import { isManagedRole, parseGlossaryLocaleGrant, type ManagedRole } from "@/lib/auth/roles";
+import { isManagedRole, parseGlossaryLocaleGrant, parseProofreadLocaleGrant, type ManagedRole } from "@/lib/auth/roles";
 import { MEMBER_BODY_MAX_BYTES, parseMemberEmail, type MemberActionBody } from "../memberRoutes";
 
 export const runtime = "nodejs";
 
-type RoleBody = MemberActionBody & { role?: unknown; glossaryLocales?: unknown };
-type ParsedRole = { email: string; role: ManagedRole; glossaryLocales: string[] };
+type RoleBody = MemberActionBody & { role?: unknown; glossaryLocales?: unknown; proofreadLocales?: unknown };
+type ParsedRole = { email: string; role: ManagedRole; glossaryLocales: string[]; proofreadLocales?: string[] };
 
 function parseRoleBody(raw: RoleBody): ParsedRole {
   const { email } = parseMemberEmail(raw);
@@ -16,7 +16,13 @@ function parseRoleBody(raw: RoleBody): ParsedRole {
     throw new JsonBodyError(400, "Choose Editor, Translator, both, or Contributor.");
   }
   try {
-    return { email, role: raw.role, glossaryLocales: parseGlossaryLocaleGrant(raw.role, raw.glossaryLocales) };
+    const glossaryLocales = parseGlossaryLocaleGrant(raw.role, raw.glossaryLocales);
+    return {
+      email,
+      role: raw.role,
+      glossaryLocales,
+      ...(raw.proofreadLocales === undefined ? {} : { proofreadLocales: parseProofreadLocaleGrant(raw.role, raw.proofreadLocales, glossaryLocales) }),
+    };
   } catch (error) {
     throw new JsonBodyError(400, error instanceof Error ? error.message : "Invalid glossary language grant.");
   }
@@ -40,6 +46,7 @@ export const POST = protectedRouteOperation<RoleBody, ParsedRole>({
       email: body.email,
       role: body.role,
       glossaryLocales: body.glossaryLocales,
+      ...(body.proofreadLocales ? { proofreadLocales: body.proofreadLocales } : {}),
     });
 
     return NextResponse.json({ ok: true, email: body.email, role: body.role });

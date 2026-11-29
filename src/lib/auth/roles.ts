@@ -66,6 +66,39 @@ export function parseGlossaryLocaleGrant(role: ManagedRole, raw: unknown): strin
   return TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale));
 }
 
+type LocaleGrantInput = { role?: unknown; glossaryLocales?: unknown; proofreadLocales?: unknown };
+
+export function approvedProofreadLocales(input: LocaleGrantInput): string[] {
+  const role = resolveSessionRole(input);
+  const locales = input.proofreadLocales;
+  if (role === "admin" || !roleMeetsFloor(role, "contributor") || !Array.isArray(locales)) return [];
+  const translating = approvedGlossaryLocales(input);
+  return TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale) && !translating.includes(locale));
+}
+
+export function canProofreadLocale(input: LocaleGrantInput, locale: string): boolean {
+  return approvedProofreadLocales(input).includes(locale);
+}
+
+export function canOpenProofreadingLocale(input: LocaleGrantInput, locale: string): boolean {
+  return canProofreadLocale(input, locale) || canAccessGlossaryLocale(input, locale);
+}
+
+export function proofreadingLocales(input: LocaleGrantInput): string[] {
+  const open = new Set([...approvedProofreadLocales(input), ...approvedGlossaryLocales(input)]);
+  return TRANSLATION_LOCALE_CODES.filter((locale) => open.has(locale));
+}
+
+export function parseProofreadLocaleGrant(role: ManagedRole, raw: unknown, glossaryLocales: readonly string[] = []): string[] {
+  const locales = raw === undefined || raw === null ? [] : raw;
+  if (!Array.isArray(locales) || locales.some((locale) => typeof locale !== "string" || !TRANSLATION_LOCALE_CODES.includes(locale))) {
+    throw new Error("Choose known proofreading languages.");
+  }
+  if (!roleMeetsFloor(role, "contributor")) return [];
+  const translating = roleMeetsFloor(role, "translator") ? glossaryLocales : [];
+  return TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale) && !translating.includes(locale));
+}
+
 export function canApprove(role: AppRole | null | undefined): boolean {
   return roleMeetsFloor(role, "admin");
 }
