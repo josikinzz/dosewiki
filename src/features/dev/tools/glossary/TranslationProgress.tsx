@@ -6,6 +6,38 @@ import { Button } from "@/components/ui/button";
 import { languageLabel, type GlossaryList } from "./glossaryModel";
 import styles from "./TranslationProgress.module.css";
 
+const compactTokens = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const usd = (value: number | null) => value === null ? "price unknown" : value < 1 ? `$${value.toFixed(3)}` : `$${value.toFixed(2)}`;
+const spendText = (figure: { prompt: number; completion: number; costUsd: number | null }) =>
+  `${compactTokens.format(figure.prompt + figure.completion)} tokens, about ${usd(figure.costUsd)}`;
+
+type CreditStop = NonNullable<Extract<NonNullable<GlossaryList["spend"]>, { ok: true }>["creditStop"]>;
+
+function creditStopText(stop: CreditStop): string {
+  const at = new Date(stop.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  if (stop.source === "check") return `A model check of ${stop.locale} stopped at ${at}: the model provider reports insufficient credits. Add credits, then start the check again for the same scope to resume.`;
+  const who = stop.source === "operator" ? "The operator run loop" : `The ${stop.mode} worker`;
+  return `${who} stopped at ${at}: the model provider reports insufficient credits. Its jobs were left queued with no attempt used; add credits and they resume on the next run.`;
+}
+
+function SpendSummary({ spend }: { spend: NonNullable<GlossaryList["spend"]> }) {
+  if (!spend.ok) return <p className="text-xs text-[color:var(--theme-warning-text)]">{spend.error}</p>;
+  return (
+    <div className="space-y-1 text-xs tabular-nums">
+      {spend.creditStop ? (
+        <p role="alert" className="text-[color:var(--theme-warning-text)]">
+          {creditStopText(spend.creditStop)}
+        </p>
+      ) : null}
+      <p className="theme-text-muted">
+        This run: {spend.run ? `${spendText(spend.run)} (${spend.run.segments.toLocaleString()} segments sent)` : "no spend recorded"}
+        {" · "}Last 24 hours, all languages: {spendText(spend.lastDay)}
+      </p>
+      <p className="theme-text-faint">Estimated at {spend.model} list prices checked {spend.pricesCheckedOn}; the provider invoice is authoritative.</p>
+    </div>
+  );
+}
+
 export function TranslationProgress({ data, starting, error, onRefresh, onRetryExhausted, retryDisabled = false }: {
   data: GlossaryList; starting: boolean; error: string | null; onRefresh: () => void;
   onRetryExhausted?: () => void; retryDisabled?: boolean;
@@ -55,6 +87,7 @@ export function TranslationProgress({ data, starting, error, onRefresh, onRetryE
           ? `${number(jobs.inFlight ?? 0)} pages being worked on${jobs.retrying ? ` · ${number(jobs.retrying)} retrying` : ""}. Progress refreshes every 5 seconds. You can close this page; translation continues on the server.`
           : "This run is saved. This is the latest saved run, not whole-site coverage; Coverage in Articles shows the whole site."}
       </p>
+      {data.spend ? <SpendSummary spend={data.spend} /> : null}
       <p className="theme-text-faint text-xs tabular-nums">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</p>
       {issues > 0 && <p className="text-xs text-[color:var(--theme-warning-text)]">{number(jobs.completedWithRejections)} pages contain segments that failed validation and retain their previous wording or fall back to English. {jobs.exhausted > 0 ? `${number(jobs.exhausted)} pages stopped after repeated failures. ` : ""}Saved translations are preserved. Review these results before running translation again.</p>}
       {!running && jobs.exhausted > 0 && onRetryExhausted ? <Button variant="outline" size="sm" disabled={retryDisabled} onClick={onRetryExhausted}>

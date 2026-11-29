@@ -815,6 +815,18 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
     }
     if (pathname === `${base}/export` && upper === "GET") return toolRead(() => json(200, { ok: true }));
     const action = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1) : null;
+    if (action === "enqueue-all" && upper === "GET") {
+      return toolRead(() => adminOnly(() => json(200, {
+        ok: true,
+        locale: params.get("locale") ?? "",
+        check: {
+          model: "fixture-model", pricesCheckedOn: "2026-11-28", segments: { unique: 38000, due: 1200 },
+          estimateUsd: 0.25, everythingUsd: 7.4, perSegment: { prompt: 810, completion: 145, source: "measured" },
+          balance: { availableUsd: 40, limitedBy: "account credits", unavailable: [] },
+          allowed: true, overridden: false, reason: "the provider balance covers the estimate",
+        },
+      })));
+    }
     if (action && upper === "POST") {
       if (action === "approve" || action === "confirm" || action === "edit") return toolWrite(() => glossaryWrite(action, body ?? {}));
       if (action === "gloss") {

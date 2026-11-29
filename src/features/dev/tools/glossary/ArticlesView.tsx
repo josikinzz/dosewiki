@@ -27,7 +27,7 @@ export type RunsProps = {
   onStart: () => void;
   onRetranslate: () => void;
   onRetryExhausted: () => void;
-  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void;
+  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void | Promise<void>;
   status: string | null;
   activity: string | null;
   notice: NoticeMessage | null;

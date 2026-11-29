@@ -12,7 +12,9 @@ import {
 import { readGlossaryReviewRows } from "@server/translation/glossaryReview";
 import { loadGlosses } from "@server/translation/glossaryGloss";
 import { loadApprovedStyleGuide } from "@server/translation/approvedStyleGuide";
-import { translationContextFromRows, type TranslationContext } from "@server/translation/liveTranslation";
+import { TRANSLATION_MODEL, translationContextFromRows, type TranslationContext } from "@server/translation/liveTranslation";
+import { readTranslationSpendView } from "@server/translation/translationSpend";
+import { roleMeetsFloor } from "@/lib/auth/roles";
 import { translationJobCounts, translationSegmentTotal } from "@server/translation/segmentStore";
 import { readSegmentCurrencyWithin } from "@server/translation/segmentCurrency";
 import { getGlossaryUsages } from "@server/translation/glossaryUsage";
@@ -78,12 +80,15 @@ export const GET = protectedRouteOperation({
     const denied = glossaryLocaleAccess(auth, locale);
     if (denied) return denied;
 
+    const spendFor = (runId: string | null) =>
+      roleMeetsFloor(auth.role, "admin") ? readTranslationSpendView(TRANSLATION_MODEL, runId) : Promise.resolve(undefined);
     if (progressVersion !== null) {
       const context = await localeContext(locale);
       const [segments, jobs] = await Promise.all([
         segmentsWithin(context),
         translationJobCounts(locale),
       ]);
+      const spend = await spendFor(jobs.runId);
       const progress: GlossaryProgressResponse = {
         ok: true,
         generatedAt: Date.now(),
@@ -91,6 +96,7 @@ export const GET = protectedRouteOperation({
         promptVersion: context.promptVersion,
         segments,
         jobs,
+        ...(spend ? { spend } : {}),
       };
       return NextResponse.json(progress);
     }
@@ -106,6 +112,7 @@ export const GET = protectedRouteOperation({
       readGlossaryReviewRows(locale, rows),
       loadGlossaryFamilies({ getPublicEffectIndex }, rows),
     ]);
+    const spend = await spendFor(jobs.runId);
     const liveCodes: readonly string[] = LIVE_LOCALE_CODES;
     const byLocale: Record<string, GlossaryLocaleOption> = {};
     for (const code of allowedLocales)
@@ -129,6 +136,7 @@ export const GET = protectedRouteOperation({
       promptVersion: context.promptVersion,
       segments,
       jobs,
+      ...(spend ? { spend } : {}),
       locales: Object.values(byLocale).sort((a, b) => a.locale.localeCompare(b.locale)),
       rows: reviewRows,
       usages: includeUsage ? await getGlossaryUsages(reviewRows.map((row) => row.term)) : undefined,

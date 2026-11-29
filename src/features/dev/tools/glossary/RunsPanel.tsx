@@ -25,7 +25,7 @@ const RECORD_KINDS: readonly { value: RecordKind; label: string }[] = [
 
 type ReapplyChoice = "record" | "kind" | "all";
 
-function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply: (scope: ReapplyScope, includeLocked: boolean) => void }) {
+function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply: (scope: ReapplyScope, includeLocked: boolean) => void | Promise<void> }) {
   const id = useId();
   const [choice, setChoice] = useState<ReapplyChoice>("record");
   const [includeLocked, setIncludeLocked] = useState(false);
@@ -61,7 +61,7 @@ function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply:
           </EditorField>
         ) : null}
         <EditorCheckbox label="Include locked pages" checked={includeLocked} disabled={disabled} onChange={(event) => setIncludeLocked(event.target.checked)} />
-        <Button type="button" variant="outline" size="sm" disabled={disabled || scope === null} onClick={() => scope && onReapply(scope, includeLocked)}>
+        <Button type="button" variant="outline" size="sm" disabled={disabled || scope === null} onClick={() => { if (scope) void onReapply(scope, includeLocked); }}>
           <Icon icon="lucide:refresh-ccw" size={14} />
           Re-apply
         </Button>
@@ -82,7 +82,7 @@ export function RunsPanel({ data, pending, reviewComplete, draftCount, locked, s
   onStart: () => void;
   onRetranslate: () => void;
   onRetryExhausted: () => void;
-  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void;
+  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void | Promise<void>;
   result?: ReactNode;
 }) {
   const nothingTranslatedYet = data.segments.total === 0;

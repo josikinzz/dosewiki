@@ -206,6 +206,7 @@ export type TranslationExecutionOptions = {
   wave?: TranslationWave;
   onUsage?: (usage: { prompt: number; completion: number }) => void;
   onStored?: (count: number) => void;
+  onSent?: (count: number) => void;
   linkFence?: RecordLinkFence;
   generation?: number;
 };
@@ -444,6 +445,7 @@ export async function translateUnits(
             options.onUsage?.(used);
           },
         }));
+        options.onSent?.(batch.length);
         const batchRows: TranslationSegmentRow[] = [];
         const batchRejected: RefreshOutcome["rejected"] = [];
         for (const verdict of verdicts) {
