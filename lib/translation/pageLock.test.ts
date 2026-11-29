@@ -273,6 +273,22 @@ describe("approvals follow their English when paragraphs move", () => {
     expect(await shownNotes()).toEqual([HUMAN[THIRD], "机器新", HUMAN[FIRST], "漂移也从视野边缘开始。", HUMAN[SECOND]]);
   });
 
+  it("keeps an approval when its paragraph moves into a slot that never held one", async () => {
+    await db.exec('TRUNCATE "translationReviewEntries", "translationReviewHistory"');
+    published = withNotes([ADDED, THIRD]);
+    reads = makeReads();
+    await correct("notes[1]", HUMAN[THIRD]);
+    published = withNotes([THIRD]);
+    reads = makeReads();
+
+    expect(await shownNotes()).toEqual([HUMAN[THIRD]]);
+    expect((await noteRows()).map((row) => [row.field, row.status, row.shown])).toEqual([["notes[0]", "recheck", HUMAN[THIRD]]]);
+    model.sent.length = 0;
+    await markSegmentsForReapply(LOCALE, [THIRD].map(segmentHash));
+    await refresh();
+    expect(model.sent).not.toContain(THIRD);
+  });
+
   it("raises an Inbox item for each unapproved paragraph on a locked page", async () => {
     await lockPage();
     published = withNotes([FIRST, ADDED, SECOND, THIRD]);

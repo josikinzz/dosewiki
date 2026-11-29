@@ -346,10 +346,16 @@ still raises a hand when its source or its terminology changes.
   and the indexing predicate and mirror sitemap all use
   `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
   cannot disagree about whether a paragraph or page is reviewed. The public
-  read stays one query: by identity for up to 1000 candidate paragraphs,
-  otherwise one read of the language's approvals. It reads the rest of the
-  page's approvals by context prefix only when an approval at its recorded
-  position no longer matches.
+  read stays one query: every approval of the page, matched by identity or by
+  the page key at the start of its context, for up to 1000 candidate
+  paragraphs, otherwise one read of the language's approvals. Because the
+  page's whole set of approvals is always read, an approval follows its
+  paragraph even when the position it was approved at no longer exists, such
+  as the old last paragraph of a field after a deletion above it. The page-key
+  match has no index, so the query reads every approval of the language once
+  per render (measured in the in-process test database at about 6 ms for
+  20,000 approvals and 18 ms for 60,000; mirror pages render through ISR, not
+  per request).
 - **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
   `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
   has an `apply` approval; the public notice, the API status
@@ -910,14 +916,10 @@ English, keeps the previous text and is reported. The rules are in the
 - The editorial article index (`localizedPublicationIndexes`) builds titles and
   short descriptions from machine rows, so an approved title shows on the
   article page but not yet in the article list.
-- After a paragraph is deleted, an approval of the field's old last paragraph
-  is found only when some other approval on the page no longer matches its
-  position. Otherwise that paragraph shows as unreviewed until approved again,
-  readers see its machine translation, and the page stops counting as fully
-  reviewed. Detecting it would need the page's stored approval count, which the
-  public render does not read: the page lock table is not on the public path,
-  and counting approvals by context prefix has no index and would scan every
-  approval of the language on each render.
+- The page-key match in the public approval read scans the language's
+  approvals on each render. An expression index on the page key, in a later
+  numbered migration, would make it an index lookup once approvals number in
+  the tens of thousands.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
 

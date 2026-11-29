@@ -58,17 +58,34 @@ export function narrativeCandidateIds(kind: string, segments: readonly Segment[]
     return [...new Set(segments.map((segment) => narrativeIdentity(kind, segment)))];
 }
 export function narrativeRecordPrefix(kind: string, slug: string): string {
-    return `${JSON.stringify({ kind, slug }).slice(0, -1)},`;
+    return `${narrativePageKey(kind, slug)},`;
+}
+export function narrativePageKey(kind: string, slug: string): string {
+    return JSON.stringify({ kind, slug }).slice(0, -1);
 }
 type Snapshot = Pick<ReviewSnapshot, "source" | "context">;
-export function recordsNeedingScan(kind: string, segments: readonly Segment[], fetched: ReadonlyMap<string, Snapshot>): string[] {
-    const slugs = new Set<string>();
-    for (const segment of segments) {
-        const snapshot = fetched.get(narrativeIdentity(kind, segment));
-        if (snapshot && snapshot.source !== segment.source)
-            slugs.add(segment.slug);
+type PageIndex = { size: number; byPage: Map<string, string[]> };
+const pageIndexes = new WeakMap<ReadonlyMap<string, Snapshot>, PageIndex>();
+function pageEntryIds(all: ReadonlyMap<string, Snapshot>, pageKey: string): readonly string[] {
+    let index = pageIndexes.get(all);
+    if (!index || index.size !== all.size) {
+        const byPage = new Map<string, string[]>();
+        for (const [id, snapshot] of all) {
+            const stored = typeof snapshot.context === "string" ? parseContext(snapshot.context) : null;
+            if (typeof stored?.kind !== "string" || typeof stored.slug !== "string")
+                continue;
+            const key = narrativePageKey(stored.kind, stored.slug);
+            const list = byPage.get(key) ?? [];
+            list.push(id);
+            byPage.set(key, list);
+        }
+        index = { size: all.size, byPage };
+        pageIndexes.set(all, index);
     }
-    return [...slugs];
+    return index.byPage.get(pageKey) ?? [];
+}
+export function narrativePageKeys(kind: string, segments: readonly Segment[]): string[] {
+    return [...new Set(segments.map((segment) => narrativePageKey(kind, segment.slug)))];
 }
 export function selectPageApprovals<S extends Snapshot>(kind: string, segments: readonly Segment[], all: ReadonlyMap<string, S>): Map<string, S> {
     const selected = new Map<string, S>();
@@ -77,12 +94,12 @@ export function selectPageApprovals<S extends Snapshot>(kind: string, segments: 
         if (snapshot)
             selected.set(id, snapshot);
     }
-    const prefixes = recordsNeedingScan(kind, segments, selected).map((slug) => narrativeRecordPrefix(kind, slug));
-    if (prefixes.length === 0)
-        return selected;
-    for (const [id, snapshot] of all) {
-        if (typeof snapshot.context === "string" && prefixes.some((prefix) => snapshot.context.startsWith(prefix)))
-            selected.set(id, snapshot);
+    for (const pageKey of narrativePageKeys(kind, segments)) {
+        for (const id of pageEntryIds(all, pageKey)) {
+            const snapshot = all.get(id);
+            if (snapshot)
+                selected.set(id, snapshot);
+        }
     }
     return selected;
 }

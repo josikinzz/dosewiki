@@ -2,7 +2,7 @@ import "server-only";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
 import { narrativeOverlayApplies, type NarrativeOverlayDecision, type ReviewSnapshot } from "./reviewTypes";
-import { narrativeCandidateIds, narrativeRecordPrefix, recordsNeedingScan, resolvePageNarratives } from "./narrativeIdentity";
+import { narrativeCandidateIds, narrativePageKeys, resolvePageNarratives } from "./narrativeIdentity";
 export type { NarrativeOverlayDecision } from "./reviewTypes";
 type ApprovedRow = { source_id: string; approved: ReviewSnapshot; approved_at: string | number };
 export type ApprovedNarratives = { approved: Map<string, ReviewSnapshot>; approvedTimes: Map<string, number> };
@@ -35,10 +35,7 @@ export async function readPageApprovals(locale: string, kind: string, segments: 
         return readLocaleApprovedNarratives(locale);
     const read = empty();
     if (ids.length > 0)
-        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND e.source_id=ANY($2::text[])`, [locale, ids]), read);
-    const prefixes = recordsNeedingScan(kind, segments, read.approved).map((slug) => narrativeRecordPrefix(kind, slug));
-    if (prefixes.length > 0)
-        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND (e.approved->>'context') ^@ ANY($2::text[])`, [locale, prefixes]), read);
+        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND (e.source_id=ANY($2::text[]) OR split_part(e.approved->>'context', ',"field":', 1)=ANY($3::text[]))`, [locale, ids, narrativePageKeys(kind, segments)]), read);
     return read;
 }
 export function humanCoveredHashes(kind: string, segments: readonly Segment[], approved: ReadonlyMap<string, ReviewSnapshot>): Set<string> {
