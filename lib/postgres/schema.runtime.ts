@@ -238,6 +238,58 @@ export const translationPageReviewHistory = pgTable("translationPageReviewHistor
   created_at: bigint("created_at", { mode: "number" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.locale, t.kind, t.slug, t.revision] })]);
 
+export const translationCheckRuns = pgTable("translationCheckRuns", {
+  id: text("id").primaryKey(),
+  locale: text("locale").notNull(),
+  check_kind: text("check_kind").notNull(),
+  scope: jsonb("scope").notNull(),
+  trigger: text("trigger").notNull(),
+  status: text("status").notNull(),
+  rules: jsonb("rules").notNull(),
+  rules_digest: text("rules_digest").notNull(),
+  cursor: text("cursor"),
+  total: integer("total").notNull().default(0),
+  processed: integer("processed").notNull().default(0),
+  checked: integer("checked").notNull().default(0),
+  found: integer("found").notNull().default(0),
+  estimate: jsonb("estimate"),
+  usage: jsonb("usage"),
+  requested_by: text("requested_by").notNull(),
+  requested_at: bigint("requested_at", { mode: "number" }).notNull(),
+  started_at: bigint("started_at", { mode: "number" }),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+  finished_at: bigint("finished_at", { mode: "number" }),
+  cancelled_by: text("cancelled_by"),
+  error: text("error"),
+}, (t) => [index("translationCheckRuns_by_locale").on(t.locale, t.status, t.requested_at)]);
+
+export const translationCheckFindings = pgTable("translationCheckFindings", {
+  locale: text("locale").notNull(),
+  key: text("key").notNull(),
+  rule_id: text("rule_id").notNull(),
+  rule_digest: text("rule_digest").notNull(),
+  layer: text("layer").notNull(),
+  paragraph: text("paragraph").notNull(),
+  hash: text("hash").notNull(),
+  target_digest: text("target_digest").notNull(),
+  source: text("source").notNull(),
+  target: text("target").notNull(),
+  detail: jsonb("detail").notNull(),
+  records: jsonb("records").notNull(),
+  pages: integer("pages").notNull(),
+  status: text("status").notNull(),
+  run_id: text("run_id").notNull(),
+  found_at: bigint("found_at", { mode: "number" }).notNull(),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+  decided_by: text("decided_by"),
+  decided_at: bigint("decided_at", { mode: "number" }),
+  decision: text("decision"),
+}, (t) => [
+  primaryKey({ columns: [t.locale, t.key] }),
+  index("translationCheckFindings_open").on(t.locale, t.status, t.rule_id),
+  index("translationCheckFindings_by_hash").on(t.locale, t.hash),
+]);
+
 export const translationSegmentHistory = pgTable("translationSegmentHistory", {
   id: bigserial("id", { mode: "bigint" }).primaryKey(),
   locale: text("locale").notNull(),

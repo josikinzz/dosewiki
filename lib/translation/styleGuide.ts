@@ -137,7 +137,7 @@ export async function promoteCorrectionToStyleGuide(reads: PublicDataReadAdapter
     const base = readStyleGuideSnapshot(current?.draft?.target) ?? readStyleGuideSnapshot(current?.approved?.target) ?? EMPTY_STYLE_GUIDE;
     if (base.examples.some((existing) => existing.id === example.id))
       throw new TranslationReviewError("This correction is already on the style guide.", 409);
-    const guide = parseStyleGuideDraft({ rules: base.rules, examples: [...base.examples, example] });
+    const guide = parseStyleGuideDraft({ rules: base.rules, examples: [...base.examples, example], ...(base.checks ? { checks: base.checks } : {}) });
     return mutateReviewEntryInTransaction(tx, {
       locale: input.locale,
       scope: "style-guide",
