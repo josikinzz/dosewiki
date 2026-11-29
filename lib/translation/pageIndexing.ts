@@ -135,6 +135,18 @@ export const getIndexableTranslatedPages = publicDataCache(
   { revalidate: 3600 },
 );
 
+const MIRROR_SITEMAP_REVALIDATE_SECONDS = 300;
+
+export const getMirrorSitemapIndexablePages = publicDataCache(
+  async (locale: string): Promise<TranslatedPage[]> => {
+    if (!isPublicLocale(locale)) return [];
+    const pages = await indexablePagesForLocale(locale);
+    return pages.sort((a, b) => a.kind.localeCompare(b.kind) || a.slug.localeCompare(b.slug));
+  },
+  ["translation-mirror-sitemap-pages-v1"],
+  { revalidate: MIRROR_SITEMAP_REVALIDATE_SECONDS },
+);
+
 export async function indexableLocalesFor(kind: TranslationRecordKind, slug: string): Promise<string[]> {
   return (await getIndexableTranslatedPages())
     .filter((page) => page.kind === kind && page.slug === slug)
