@@ -68,6 +68,48 @@ export async function checkSpend(input: {
   };
 }
 
+export type BalanceCheck = { allowed: boolean; overridden: boolean; reason: string; availableUsd: number | null; limitedBy: ProviderBalance["limitedBy"] };
+
+type BalanceReader = (apiKey: string) => Promise<ProviderBalance>;
+
+export async function checkBalanceForEstimate(input: {
+  estimateUsd: number | null;
+  apiKey: string | undefined;
+  allowLowBalance: boolean;
+  readBalance?: BalanceReader;
+}): Promise<BalanceCheck> {
+  const balance = input.apiKey ? await (input.readBalance ?? readProviderBalance)(input.apiKey) : null;
+  const available = balance?.availableUsd ?? null;
+  const decision = decideBalance(input.estimateUsd, available, input.allowLowBalance);
+  const covered = decideBalance(input.estimateUsd, available, false).allowed;
+  return {
+    allowed: decision.allowed,
+    overridden: decision.allowed && !covered,
+    reason: balance ? decision.reason : "the server has no OPENROUTER_API_KEY to read the provider balance",
+    availableUsd: available,
+    limitedBy: balance?.limitedBy ?? null,
+  };
+}
+
+export const UNCHECKED_QUEUE_LIMIT_USD = 1;
+
+export type AutomaticQueueGate = { allowed: boolean; estimateUsd: number | null; balanceChecked: boolean; reason: string };
+
+export async function gateAutomaticQueue(input: {
+  model: string;
+  segments: number;
+  apiKey: string | undefined;
+  now?: number;
+  readBalance?: BalanceReader;
+}): Promise<AutomaticQueueGate> {
+  const small = `the estimate is under ${UNCHECKED_QUEUE_LIMIT_USD} US dollar`;
+  if (input.segments <= 0) return { allowed: true, estimateUsd: 0, balanceChecked: false, reason: small };
+  const estimate = estimateSpend(input.model, input.segments, await readTokensPerSegment(input.now ?? Date.now()));
+  if (estimate.costUsd !== null && estimate.costUsd < UNCHECKED_QUEUE_LIMIT_USD) return { allowed: true, estimateUsd: estimate.costUsd, balanceChecked: false, reason: small };
+  const check = await checkBalanceForEstimate({ estimateUsd: estimate.costUsd, apiKey: input.apiKey, allowLowBalance: false, readBalance: input.readBalance });
+  return { allowed: check.allowed, estimateUsd: estimate.costUsd, balanceChecked: true, reason: check.reason };
+}
+
 export async function checkQueueSpend(input: {
   reads: PublicDataReadAdapter;
   context: TranslationContext;

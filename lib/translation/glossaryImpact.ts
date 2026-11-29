@@ -3,8 +3,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { glossaryUseOf, termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { formatUsd } from "../../scripts/translation/model-pricing.mjs";
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
-import { markRetranslationRequested, readApprovedRowsOfTerms, readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
+import { markRetranslationDeferred, markRetranslationRequested, readApprovedRowsOfTerms, readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
 import { glossaryDetailsOfSnapshot } from "./glossaryDetails";
 import { loadGlosses } from "./glossaryGloss";
 import { readReviewEntries } from "./reviewStore";
@@ -15,6 +16,7 @@ import {
   segmentsOf,
   translationJobSlug,
   workUnitsOf,
+  TRANSLATION_MODEL,
   TRANSLATION_RECORD_KINDS,
   type TranslationContext,
 } from "./liveTranslation";
@@ -27,6 +29,7 @@ import {
   scanSegmentsMentioning,
   type SegmentScanRow,
 } from "./segmentStore";
+import { gateAutomaticQueue } from "./translationSpend";
 
 export type GlossaryChange = { term: string; previous: GlossaryRowPrompt | null; next: GlossaryRowPrompt | null };
 
@@ -182,15 +185,30 @@ export function approvedChanges(
   });
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+async function deferUnaffordable(locale: string, terms: readonly string[], impact: TermImpact): Promise<GlossaryQueueOutcome | null> {
+  const gate = await gateAutomaticQueue({ model: TRANSLATION_MODEL, segments: impact.segments, apiKey: process.env.OPENROUTER_API_KEY });
+  if (gate.allowed) return null;
+  await markRetranslationDeferred(locale, terms);
+  console.warn("[glossary] retranslation:deferred", { locale, terms: terms.length, segments: impact.segments, estimateUsd: gate.estimateUsd, reason: gate.reason });
+  return {
+    status: "pending",
+    reason: `The change is saved, but retranslating ${plural(impact.segments, "paragraph")} on ${plural(impact.pages, "page")} (about ${formatUsd(gate.estimateUsd)}) was not queued because ${gate.reason}. An admin can queue it with Retranslate in Runs.`,
+  };
+}
+
 export async function queueGlossaryChanges(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryQueueOutcome> {
   const impact = await glossaryChangeImpact(locale, changes);
+  const approved = changes.filter((change) => change.next).map((change) => change.term);
   let runId: string | null = null;
   let queued = { queued: 0, skippedLocked: 0 };
   if (impact.records.length > 0) {
+    const deferred = await deferUnaffordable(locale, approved, impact.total);
+    if (deferred) return deferred;
     runId = randomUUID();
     queued = await enqueueTranslationJobs([locale], impact.records, { run: { id: runId, mode: "bulk" } });
   }
-  const approved = changes.filter((change) => change.next).map((change) => change.term);
   if (approved.length > 0) await markRetranslationRequested(locale, approved, Date.now() + 1);
   return { status: "queued", runId, pages: queued.queued, segments: impact.total.segments, lockedPages: queued.skippedLocked };
 }
@@ -246,6 +264,11 @@ async function requeueStaleMentions(term: string): Promise<GlossaryQueueOutcome[
         (await recordsMentioning(getPublicDataReadAdapter(), [row.term])).map((record) => translationJobSlug(record.kind, record.slug)));
       if (stale.records.length === 0) {
         outcomes.push({ status: "queued", runId: null, pages: 0, segments: 0 });
+        continue;
+      }
+      const deferred = await deferUnaffordable(row.locale, [row.term], { segments: stale.segments, pages: stale.records.length });
+      if (deferred) {
+        outcomes.push(deferred);
         continue;
       }
       const runId = randomUUID();
