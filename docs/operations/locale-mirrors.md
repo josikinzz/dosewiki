@@ -271,6 +271,89 @@ default, under a five-second lock timeout) before deploying the editor. An
 editor deployed first fails the new reads and writes instead of guessing. The
 public build reads no new table.
 
+## Community proofreading
+
+More native speakers can help without each of them publishing to readers.
+Machine translation gives first coverage; proofreaders suggest, and a
+translator of the language decides.
+
+- **Who proofreads.** A proofreader is any member whose `memberships` row
+  lists the language in `proofreadLocales` (migration `0033`). It is stored and
+  re-read like a Translator's `glossaryLocales`, and any managed role can hold
+  it; most proofreaders are Contributors. An admin grants it from People
+  (Permissions, Proofreading languages) or at invite time, where the invite
+  carries the language. A language the member already translates is dropped
+  from the grant. A proofreader passes only the `contributor` floor, so the
+  approve, page lock and unlock, glossary, style guide and run routes refuse
+  them like any Contributor.
+- **Suggesting.** In `/dev/proofreading`, Suggest, a proofreader opens any page
+  of any kind in their language, sees each paragraph's English and the wording
+  readers see now, and proposes a replacement with an optional note.
+  `POST /api/dev/translation-suggestions` (`action: "create"`) stores it in
+  `translationSuggestions` with the English, the wording readers saw and its
+  review revision at that moment. It never touches `translationReviewEntries`
+  or `translationSegments`, so nothing changes for readers.
+- **Limits.** A suggestion may be at most twice the English plus 80
+  characters. HTML, images and bracket tags the English does not have are
+  stripped before saving, and the stripped pieces are listed to the
+  translator. The text must pass the same blocking checks as machine output
+  (`validateSegment`): numbers, citation markers, link targets, markup,
+  placeholders and script. A suggestion that changes a number or unit relative
+  to what readers see is flagged; in a dosage, interaction or legality
+  paragraph it is refused without a note. Each proofreader may make 60
+  suggestions per 24 hours, hold 300 pending, and hold one pending suggestion
+  per paragraph.
+- **The queue.** Translators of the language and admins see To review in
+  `/dev/proofreading`: pending suggestions grouped by page, each with the
+  English, the wording readers see now, the proposal as a word-level diff
+  against it (character-level for Chinese), the proofreader, the note and the
+  flags. They accept as is, edit then accept, or decline with a reason of 3 to
+  300 characters.
+- **Accepting is a translator's approval.** Accept saves the wording as a
+  draft and approves it in one transaction, through `planNarrativeReview`, the
+  same path and checks as the translator's own approval, including the glossary
+  check with its Fine here exceptions. If the paragraph's English or the
+  wording readers see changed since the suggestion was made, the server answers
+  `SUGGESTION_STALE` with the new state, and the translator must tick that they
+  checked it; the confirmation binds to that exact state. Accepting publishes
+  the page like any approval.
+- **The proofreader's view.** My suggestions lists each suggestion with its
+  outcome, the decline reason, and the approved wording when the translator
+  edited it. A pending suggestion can be withdrawn by its proposer only.
+- **Equal standing among translators.** When an approval replaces wording that
+  another person approved (a paragraph save and approve, Approve and lock page,
+  or accepting a suggestion), the earlier wording stays in the paragraph's
+  history and `translationApprovalChanges` records both wordings. The earlier
+  approver sees it in Waiting as "Another translator changed your wording" and
+  closes it with Seen. Nothing is reverted, and neither approval needs the
+  other's consent. When the two wordings differ in a glossary rendering, the
+  item names the glossary row and its accepted variants, and the translator who
+  changed it sees the item too, so both settle it on the glossary row.
+- **Opt-in credit.** Credit is off by default. Each member may set a public
+  display name in Proofreading, Credit (`/api/dev/translation-credit`); it is
+  the only thing published, and turning it off deletes it. It lives in
+  `translationCreditNames`, apart from `memberships`, and lists the languages
+  the member approved paragraphs in or had suggestions accepted for. A fully
+  human-reviewed page names the opted-in reviewers of its paragraphs after the
+  human-reviewed line (`article.reviewedBy`). The name comes from the overlay
+  query the page already runs, joined in the same statement, so the render
+  path gains no query. The mirror About pages list opted-in contributors of
+  that language under the translation contributors
+  (`translationCredits.community`), from a cached read tagged `about`. Saving a
+  credit setting publishes the About pages; reviewed pages drop a withdrawn
+  name at their next hourly revalidation.
+- **Promotion.** In People, a member with proofreading history shows a
+  Proofreading record per language: accepted, edited then accepted, declined
+  and waiting. Make translator adds the Translator role for that language,
+  after the usual confirmation.
+
+Rollout: apply migration `0033` (three tables, four indexes, and a nullable
+`proofreadLocales` column on `memberships` and `inviteCodes`) before deploying
+the editor or a public build. The public role needs SELECT on
+`translationCreditNames`, which `bun run deploy:localization-preflight
+--surface public` checks. An editor or public build deployed first fails the
+reads that join the new tables.
+
 ## Deferred GT inputs
 
 The `gt-next` package dependency is intentionally deferred (the `gt` package
@@ -702,6 +785,12 @@ workflow; remote reads and provider/model calls retain their own authorization.
   reviewer corrects it by hand.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
+- A suggestion covers one paragraph. Proofreaders cannot yet suggest glossary
+  terms, interface text or translator's notes, and the queue has no
+  per-page bulk accept.
+- Accepted suggestions of a member who later turns credit on count toward the
+  About listing, but the page reviewer line names approvers only, not
+  proofreaders.
 
 ## Adding a locale
 

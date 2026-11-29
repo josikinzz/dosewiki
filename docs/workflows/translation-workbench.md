@@ -724,11 +724,53 @@ machine-translation notice becomes the quiet line "人工审校 · date" with th
 latest approval date and the English link; a partly reviewed page keeps the
 notice and adds "N of M paragraphs reviewed"; a page whose approved English
 changed also says so (`article.sourceUpdatedNotice`). `apply-recheck`,
-`apply-outdated` and `stale` count as not reviewed. Reviewer names never appear.
+`apply-outdated` and `stale` count as not reviewed. A fully reviewed page names
+only the reviewers who turned on public credit, after the human-reviewed line
+(`article.reviewedBy`); nobody else is ever named.
 `isPageFullyHumanReviewed(kind, slug, locale)` is the one server function for
 "fully human-reviewed".
 Approval returns cache publication receipts; failed propagation remains distinct
 from a successful saved approval. Verify the public result before claiming delivery.
+
+### Proofreaders' suggestions
+
+Proofreaders are members with proofreading languages; they suggest and never
+publish. Their suggestions come to translators in **Proofreading**
+(`/dev/proofreading`), not in the workbench, so the workbench stays the place
+for your own edits.
+
+- **To review** lists pending suggestions for your languages, grouped by page.
+  Each shows the English, what readers see now, the suggestion as a word-level
+  diff against it, who suggested it, their note, and flags: "Dosage,
+  interaction or legality", "Changes a number or unit" (check it against the
+  English before accepting), "Changed since suggested", and any markup removed
+  before saving.
+- **Accept as is** approves the suggestion as your own approval would: same
+  checks, same glossary prompt, same history (`save` then `approve` under your
+  name), and it publishes the page. **Edit, then accept** lets you adjust the
+  wording first; the proofreader sees what you approved. **Decline** needs a
+  short reason, which the proofreader sees.
+- **Changed since suggested**: the English or the current wording moved after
+  the suggestion was made. The card shows the new state, and Accept stays off
+  until you tick that you checked it. If it moves again before you accept, the
+  server refuses and the card reloads.
+- **Open in Articles** opens the paragraph in the paragraph reader, with its
+  history.
+
+Proofreaders use **Suggest** and **My suggestions** in the same tool. Everyone
+can turn public credit on or off under **Credit**; it is off by default and
+shows only the display name the member types.
+
+### When another translator changes your wording
+
+No translator is another's approver. When someone approves different wording
+for a paragraph you approved, Waiting lists it as "Another translator changed
+your wording", with your wording under "Approved for" and theirs under "Readers
+see". Your wording stays in the paragraph's history; restore it from there, or
+Edit and approve again, if you disagree. When the difference is a glossary
+rendering, the item lists the glossary row and its accepted variants, both of
+you see it, and the place to settle it is that row. **Seen** closes the item
+for both of you and changes nothing on the site.
 
 ### Translator's notes
 
