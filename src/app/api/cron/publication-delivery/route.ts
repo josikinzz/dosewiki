@@ -42,7 +42,7 @@ function reconcilePublications(client: ServerDataWriteClient): Promise<Publicati
       dispatch: (targets, revisions) => dispatchPublicationSignal(targets, "manual", { ...process.env, NODE_ENV: "production" }, revisions),
     },
     translations: {
-      enqueue: (jobSlug, row) => enqueueTranslationJobs(LIVE_LOCALE_CODES, [jobSlug], { publication: { id: row._id, generation: row.generation } }),
+      enqueue: async (jobSlug, row) => { await enqueueTranslationJobs(LIVE_LOCALE_CODES, [jobSlug], { publication: { id: row._id, generation: row.generation } }); },
     },
   });
 }

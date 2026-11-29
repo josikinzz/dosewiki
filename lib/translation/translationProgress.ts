@@ -1,7 +1,7 @@
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
-import { narrativeIdentity, narrativeOverlayDecision, type NarrativeOverlayDecision } from "./narrativeIdentity";
+import { resolvePageNarratives, type NarrativeOverlayDecision } from "./narrativeIdentity";
 import { narrativeSegmentHref } from "./reviewInboxTypes";
-import type { ReviewEntry } from "./reviewTypes";
+import type { ReviewEntry, ReviewSnapshot } from "./reviewTypes";
 import type { TranslationRecordKind } from "./liveTranslation";
 import {
   PAGE_STATES, PARAGRAPH_STATES,
@@ -42,13 +42,14 @@ export function classifyPage(paragraphs: readonly ProgressParagraph[]): PageStat
 }
 
 const emptyCounts = (): ProgressCounts => ({
-  pages: { ...Object.fromEntries(PAGE_STATES.map((state) => [state, 0])) as Record<PageState, number>, total: 0, flagged: 0 },
+  pages: { ...Object.fromEntries(PAGE_STATES.map((state) => [state, 0])) as Record<PageState, number>, total: 0, flagged: 0, locked: 0 },
   paragraphs: { ...Object.fromEntries(PARAGRAPH_STATES.map((state) => [state, 0])) as Record<ParagraphState, number>, total: 0, flagged: 0 },
 });
 
-function addPage(counts: ProgressCounts, page: PageState, paragraphs: readonly ProgressParagraph[]) {
+function addPage(counts: ProgressCounts, page: PageState, paragraphs: readonly ProgressParagraph[], locked: boolean) {
   counts.pages[page] += 1;
   counts.pages.total += 1;
+  if (locked) counts.pages.locked += 1;
   if (paragraphs.some((paragraph) => paragraph.flagged)) counts.pages.flagged += 1;
   for (const paragraph of paragraphs) {
     counts.paragraphs[paragraph.state] += 1;
@@ -79,51 +80,52 @@ export function summarizeTranslationProgress(input: {
   stored: ReadonlySet<string>;
   rejected: ReadonlySet<string>;
   reviews: readonly ReviewEntry[];
+  locked?: ReadonlySet<string>;
 }): TranslationProgress {
-  const reviewsByRecord = new Map<string, Map<string, ReviewEntry>>();
+  const reviewsByRecord = new Map<string, Map<string, ReviewSnapshot>>();
   for (const entry of input.reviews) {
     if (!entry.approved) continue;
     const key = reviewRecordKey(entry);
     if (!key) continue;
     if (!reviewsByRecord.has(key)) reviewsByRecord.set(key, new Map());
-    reviewsByRecord.get(key)!.set(entry.sourceId, entry);
+    reviewsByRecord.get(key)!.set(entry.sourceId, entry.approved);
   }
   const total = emptyCounts();
   const byKind = new Map<TranslationRecordKind, ProgressCounts>();
   const candidates: Array<ReviewNextItem & { tier: number; safetyUnreviewed: number; unreviewed: number }> = [];
   for (const record of input.records) {
     if (record.segments.length === 0) continue;
-    const reviews = reviewsByRecord.get(`${record.kind}\u0000${record.slug}`);
-    const paragraphs = record.segments.map((segment) => {
-      const entry = reviews?.get(narrativeIdentity(record.kind, segment));
-      const decision = entry?.approved ? narrativeOverlayDecision(record.kind, record.segments, segment, entry.approved) : null;
-      return { segment, ...classifyParagraph({ stored: input.stored.has(segment.hash), rejected: input.rejected.has(segment.hash), decision }) };
-    });
+    const recordKey = `${record.kind}\u0000${record.slug}`;
+    const resolved = resolvePageNarratives(record.kind, record.segments, reviewsByRecord.get(recordKey) ?? new Map<string, ReviewSnapshot>());
+    const paragraphs = resolved.map(({ segment, id, decision }) => ({
+      segment, id, ...classifyParagraph({ stored: input.stored.has(segment.hash), rejected: input.rejected.has(segment.hash), decision }),
+    }));
     const page = classifyPage(paragraphs);
-    addPage(total, page, paragraphs);
+    const locked = input.locked?.has(recordKey) ?? false;
+    addPage(total, page, paragraphs, locked);
     if (!byKind.has(record.kind)) byKind.set(record.kind, emptyCounts());
-    addPage(byKind.get(record.kind)!, page, paragraphs);
+    addPage(byKind.get(record.kind)!, page, paragraphs, locked);
     if (page === "reviewed" || page === "english") continue;
     const open = paragraphs.filter((paragraph) => paragraph.state !== "reviewed");
-    const bySection = new Map<string, { unreviewed: number; first: Segment }>();
+    const bySection = new Map<string, { unreviewed: number; first: Segment; id: string }>();
     for (const paragraph of open) {
       const section = sectionOf(paragraph.segment);
       const current = bySection.get(section);
       if (current) current.unreviewed += 1;
-      else bySection.set(section, { unreviewed: 1, first: paragraph.segment });
+      else bySection.set(section, { unreviewed: 1, first: paragraph.segment, id: paragraph.id });
     }
     const rank = (section: string) => {
       const first = FIRST_SECTIONS.indexOf(section);
       return first >= 0 ? first : open.some((paragraph) => sectionOf(paragraph.segment) === section && paragraph.segment.contextClass === "safety") ? FIRST_SECTIONS.length : FIRST_SECTIONS.length + 1;
     };
     const sections = [...bySection.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
-    const firstSegment = sections[0]?.[1].first;
+    const firstOpen = sections[0]?.[1];
     candidates.push({
       kind: record.kind,
       slug: record.slug,
       priority: record.priority,
       href: record.href,
-      reviewHref: record.kind === "article" && firstSegment ? narrativeSegmentHref(input.locale, record.slug, narrativeIdentity(record.kind, firstSegment)) : null,
+      reviewHref: firstOpen ? narrativeSegmentHref(input.locale, record.slug, firstOpen.id, record.kind) : null,
       paragraphs: paragraphs.length,
       reviewed: paragraphs.length - open.length,
       flagged: paragraphs.filter((paragraph) => paragraph.flagged).length,

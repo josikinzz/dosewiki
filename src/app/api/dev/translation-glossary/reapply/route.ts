@@ -14,8 +14,8 @@ export const maxDuration = 300;
 
 const MAX_SLUG_LENGTH = 200;
 
-type ReapplyBody = { locale?: unknown; scope?: unknown };
-type ParsedReapply = { locale: string; scope: ReapplyScope };
+type ReapplyBody = { locale?: unknown; scope?: unknown; includeLocked?: unknown };
+type ParsedReapply = { locale: string; scope: ReapplyScope; includeLocked: boolean };
 
 function parseRecordKind(raw: unknown): TranslationRecordKind {
   if (typeof raw === "string" && (TRANSLATION_RECORD_KINDS as readonly string[]).includes(raw)) return raw as TranslationRecordKind;
@@ -37,7 +37,10 @@ function parseScope(raw: unknown): ReapplyScope {
 export const POST = protectedRouteOperation<ReapplyBody, ParsedReapply>({
   auth: "admin",
   rateLimit: "editorHeavyWrite",
-  body: { maxBytes: GLOSSARY_BODY_MAX_BYTES, parse: (raw) => ({ locale: parseLocale(raw.locale), scope: parseScope(raw.scope) }) },
+  body: { maxBytes: GLOSSARY_BODY_MAX_BYTES, parse: (raw) => {
+    if (raw.includeLocked !== undefined && typeof raw.includeLocked !== "boolean") throw new JsonBodyError(400, "includeLocked must be true or false.");
+    return { locale: parseLocale(raw.locale), scope: parseScope(raw.scope), includeLocked: raw.includeLocked === true };
+  } },
   mapError: (error) => (error instanceof ReapplyRecordMissingError ? NextResponse.json({ error: error.message }, { status: 404 }) : null),
   unexpectedErrorLabel: "Failed to re-apply translations via Next route:",
   unexpectedErrorMessage: "Unable to re-apply the translation right now.",
@@ -45,8 +48,8 @@ export const POST = protectedRouteOperation<ReapplyBody, ParsedReapply>({
     getDataBackend();
     const denied = glossaryLocaleAccess(auth, body.locale);
     if (denied) return denied;
-    const outcome = await applyReapply(body.locale, await planReapply(getPublicDataReadAdapter(), body.scope));
-    const response: ReapplyResponse = { ok: true, status: "queued", locale: body.locale, scope: body.scope, ...outcome };
+    const outcome = await applyReapply(body.locale, await planReapply(getPublicDataReadAdapter(), body.locale, body.scope, { includeLocked: body.includeLocked }));
+    const response: ReapplyResponse = { ok: true, status: "queued", locale: body.locale, scope: body.scope, includeLocked: body.includeLocked, ...outcome };
     return NextResponse.json(response);
   },
 });

@@ -10,6 +10,7 @@ export type CoverageCounts = {
   glossaryMisses: number;
   repeatedPunctuation: number;
   leftoverLatin: number;
+  locked: number;
 };
 export type TranslationQueueCoverage = {
   queued: number;
@@ -59,7 +60,7 @@ export type ParagraphState = (typeof PARAGRAPH_STATES)[number];
 export const PAGE_STATES = ["reviewed", "partly-reviewed", "machine", "partly-translated", "english"] as const;
 export type PageState = (typeof PAGE_STATES)[number];
 export type ProgressCounts = {
-  pages: Record<PageState, number> & { total: number; flagged: number };
+  pages: Record<PageState, number> & { total: number; flagged: number; locked: number };
   paragraphs: Record<ParagraphState, number> & { total: number; flagged: number };
 };
 export type ReviewNextItem = {

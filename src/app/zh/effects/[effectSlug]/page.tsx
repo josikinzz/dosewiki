@@ -8,6 +8,7 @@ import { EffectArticleServer } from "@/app/_components/public-routes/EffectArtic
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 
 export const revalidate = 3600;
@@ -65,6 +66,7 @@ export default async function LocalizedEffectPage({ params }: LocalizedEffectPag
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
+        <PageTranslationNotice locale={LOCALE.code} englishUrl={buildSiteUrl(pathname)} review={result.review} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd }}

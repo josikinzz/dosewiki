@@ -1,4 +1,4 @@
-import type { PageReviewState } from "@server/translation/pageReview";
+import { isFullyReviewed, type PageReviewState } from "@server/translation/pageReview";
 import { Icon } from "@/components/common/Icon";
 import { formatMessage } from "@/i18n/messages";
 import { translateMessage } from "@/i18n/serverMessages";
@@ -43,8 +43,8 @@ function LinkedLine({ copy, englishUrl }: { copy: LinkedCopy; englishUrl: string
 }
 
 export function MachineTranslationNotice({ locale, englishUrl, review }: MachineTranslationNoticeProps) {
-  const reviewedAt = review && review.total > 0 && review.reviewed === review.total ? review.latestApprovedAt : null;
-  const partlyReviewed = review !== undefined && review.reviewed > 0 && review.reviewed < review.total;
+  const reviewedAt = review && isFullyReviewed(review) ? review.latestApprovedAt : null;
+  const partlyReviewed = review !== undefined && review.reviewed > 0 && !isFullyReviewed(review);
 
   if (reviewedAt !== null) {
     const copy = linkedCopy(locale, REVIEWED_ID, { date: formatReviewDate(locale, reviewedAt) });
@@ -64,5 +64,13 @@ export function MachineTranslationNotice({ locale, englishUrl, review }: Machine
         <span>{translateMessage(locale, COUNT_ID, { reviewed: review.reviewed, total: review.total })}</span>
       )}
     </p>
+  );
+}
+
+export function PageTranslationNotice(props: MachineTranslationNoticeProps) {
+  return (
+    <div className="px-4 pt-6 sm:px-6">
+      <MachineTranslationNotice {...props} />
+    </div>
   );
 }

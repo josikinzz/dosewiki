@@ -51,9 +51,12 @@ export type ReapplyResponse = {
   status: "queued";
   locale: string;
   scope: ReapplyScope;
+  includeLocked: boolean;
   runId: string | null;
   pages: number;
   segments: number;
+  skippedLocked: number;
+  heldForLocked: number;
 };
 
 export type RetranslateResponse = {
@@ -67,4 +70,5 @@ export type RetranslateResponse = {
   restamped: number;
   runId: string;
   jobs: Partial<Record<TranslationRecordKind, number>>;
+  lockedPages: number;
 };

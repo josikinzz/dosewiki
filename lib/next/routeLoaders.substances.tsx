@@ -24,7 +24,7 @@ import { getLocalizedPublicSubstanceBySlug } from "@server/translation/localized
 import type { PageReviewState } from "@server/translation/pageReview";
 import type { ApprovedTranslatorNotes } from "@server/translation/translatorNoteTypes";
 import {
-  getLocalizedPublicEffectWithReview,
+  getLocalizedPublicEffectPage,
 } from "@server/translation/localizedRecords";
 import { localizeRecords } from "@server/translation/liveTranslation";
 import type { LiveLocale } from "./localeHostPolicy";
@@ -237,8 +237,8 @@ const getEffectRouteIdentity = cache(async (
   locale: LiveLocale | null,
 ): Promise<{ effect: Awaited<ReturnType<typeof getPublicEffectBySlug>>; review?: PageReviewState }> => {
   if (!locale) return { effect: await getPublicEffectBySlug(effectSlug) };
-  const localized = await getLocalizedPublicEffectWithReview(effectSlug, locale.code);
-  return localized ? localized : { effect: null };
+  const localized = await getLocalizedPublicEffectPage(effectSlug, locale.code);
+  return localized ? { effect: localized.record, review: localized.review } : { effect: null };
 });
 
 export const loadEffectMetadataRoute = cache(async (effectSlug: string, locale: LiveLocale | null = null) => {

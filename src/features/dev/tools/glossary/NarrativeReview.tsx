@@ -8,11 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { SearchManifestIndex } from "@/data/builders/searchManifest";
-import { EditorPanel, EditorStatusPill, Notice, useUnsavedWork, type EditorStatusPillTone } from "@/features/dev/components";
+import type { SearchEntryType } from "@/data/builders/searchMatching";
+import { EditorField, EditorPanel, EditorSelect, EditorStatusPill, Notice, useUnsavedWork, type EditorStatusPillTone } from "@/features/dev/components";
 import { loadSearchManifestIndex } from "@/hooks/useSearchManifest";
 import { parseUiLocale } from "@/i18n/messages";
 import type { PublicationReceipt } from "@server/next/publicationDispatch";
 import type { readNarrativeReview } from "@server/translation/narrativeReview";
+import type { TranslationRecordKind } from "@server/translation/liveTranslation";
+import { coveragePagePath } from "@server/translation/pageReview";
 import { formatReviewReason } from "@server/translation/reviewReason";
 import {
   narrativeOverlayApplies,
@@ -30,6 +33,7 @@ import {
   type CorrectionDraft,
 } from "./CorrectionReason";
 import { FluencyReviewButton } from "./FluencyReviewButton";
+import { PageLockControls } from "./PageLockControls";
 import { count, languageLabel } from "./glossaryModel";
 import { PromoteToStyleGuide } from "./StyleGuidePanel";
 import { TranslatorNoteSlot, useTranslatorNotes } from "./TranslatorNotes";
@@ -47,8 +51,22 @@ const MARKS: Record<
   draft: { label: "Draft", tone: "warning" },
   approved: { label: "Human approved", tone: "success" },
   recheck: { label: "Re-check: nearby English changed", tone: "warning" },
-  stale: { label: "Source changed", tone: "danger" },
+  terms: { label: "Re-check: glossary changed", tone: "warning" },
+  stale: { label: "English changed, machine wording shown", tone: "danger" },
 };
+
+const PAGE_KINDS: readonly { value: TranslationRecordKind; label: string; one: string; search?: SearchEntryType }[] = [
+  { value: "article", label: "Substance articles", one: "substance article", search: "substance" },
+  { value: "effect", label: "Effects", one: "effect", search: "effect" },
+  { value: "library", label: "Editorial and library articles", one: "editorial article" },
+  { value: "report", label: "Trip reports", one: "trip report", search: "report" },
+  { value: "replication", label: "Replications", one: "replication" },
+  { value: "profile", label: "Contributor profiles", one: "contributor profile", search: "profile" },
+];
+
+const kindOf = (value: string | null): TranslationRecordKind =>
+  PAGE_KINDS.find((entry) => entry.value === value)?.value ?? "article";
+const kindLabelOf = (kind: TranslationRecordKind) => PAGE_KINDS.find((entry) => entry.value === kind)!;
 
 function liveText(row: Row) {
   return row.approved && narrativeOverlayApplies(row.overlay)
@@ -75,13 +93,16 @@ const MAX_MATCHES = 12;
 
 function ArticlePicker({
   locale,
+  kind,
   disabled,
   onChoose,
 }: {
   locale: string;
+  kind: TranslationRecordKind;
   disabled: boolean;
   onChoose: (slug: string) => void;
 }) {
+  const searchType = kindLabelOf(kind).search;
   const id = useId();
   const [query, setQuery] = useState(""),
     [open, setOpen] = useState(false);
@@ -109,10 +130,10 @@ function ArticlePicker({
     if (!indexes || !query.trim()) return [];
     const bySlug = new Map<string, ArticleMatch>();
     for (const s of indexes.en?.query(query, { limit: 40 }) ?? [])
-      if (s.type === "substance" && !bySlug.has(s.slug))
+      if (s.type === searchType && !bySlug.has(s.slug))
         bySlug.set(s.slug, { slug: s.slug, english: s.label });
     for (const s of indexes.local?.query(query, { limit: 40 }) ?? []) {
-      if (s.type !== "substance") continue;
+      if (s.type !== searchType) continue;
       const known = bySlug.get(s.slug);
       if (known) known.localized = s.label;
       else
@@ -123,7 +144,7 @@ function ArticlePicker({
         });
     }
     return [...bySlug.values()].slice(0, MAX_MATCHES);
-  }, [indexes, query]);
+  }, [indexes, query, searchType]);
   const failed = indexes !== null && !indexes.en && !indexes.local;
   const [activeIndex, setActiveIndex] = useState(0);
   const expanded = open && matches.length > 0,
@@ -133,9 +154,10 @@ function ArticlePicker({
     setQuery(m.english);
     onChoose(m.slug);
   }
+  if (!searchType) return null;
   return (
     <div className="relative w-full space-y-1">
-      <label htmlFor={`${id}-query`} className="theme-text-secondary block text-sm font-medium">Find article</label>
+      <label htmlFor={`${id}-query`} className="theme-text-secondary block text-sm font-medium">Find {kindLabelOf(kind).one}</label>
       <Input
         id={`${id}-query`}
         role="combobox"
@@ -175,14 +197,14 @@ function ArticlePicker({
       />
       {failed ? (
         <p className="theme-text-secondary text-sm">
-          Article search is unavailable. Enter the source slug instead.
+          Page search is unavailable. Enter the source slug instead.
         </p>
       ) : null}
       {expanded ? (
         <ul
           id={`${id}-list`}
           role="listbox"
-          aria-label="Matching articles"
+          aria-label="Matching pages"
           className="theme-frosted-control absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-card border border-[var(--theme-border-subtle)] p-1 shadow-[var(--theme-elevation-overlay)]"
         >
           {matches.map((m, index) => (
@@ -220,7 +242,7 @@ export function NarrativeReview({
   canAdmin?: boolean;
 }) {
   const formId = useId();
-  const kind = "article";
+  const [kind, setKind] = useState<TranslationRecordKind>("article");
   const [slug, setSlug] = useState("");
   const [packet, setPacket] = useState<Packet | null>(null),
     [selected, setSelected] = useState("");
@@ -241,11 +263,12 @@ export function NarrativeReview({
     id?: string,
     requestedSlug = slug,
     expectedVersion = packet?.sourceVersion,
+    requestedKind = kind,
   ) {
     setBusy(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ locale, kind, slug: requestedSlug });
+      const params = new URLSearchParams({ locale, kind: requestedKind, slug: requestedSlug });
       if (id) params.set("history", id);
       const response = await fetch(`/api/dev/translation-narrative?${params}`);
       const data = await response.json();
@@ -263,6 +286,8 @@ export function NarrativeReview({
       location.searchParams.set("translationReview", "article");
       location.searchParams.set("translationLocale", locale);
       location.searchParams.set("translationSlug", data.slug);
+      if (data.kind === "article") location.searchParams.delete("translationKind");
+      else location.searchParams.set("translationKind", data.kind);
       if (id) {
         location.searchParams.set("translationSegment", id);
         location.searchParams.set("translationVersion", data.sourceVersion);
@@ -295,12 +320,13 @@ export function NarrativeReview({
       setBusy(false);
     }
   }
-  function choose(nextSlug: string) {
+  function choose(nextSlug: string, nextKind = kind) {
     setSlug(nextSlug);
+    setKind(nextKind);
     setPacket(null);
     setSelected("");
     setHistory([]);
-    void load(undefined, nextSlug, undefined);
+    void load(undefined, nextSlug, undefined, nextKind);
   }
   function closeEditor() {
     setSelected("");
@@ -322,11 +348,14 @@ export function NarrativeReview({
       !requestedSlug
     )
       return;
+    const requestedKind = kindOf(params.get("translationKind"));
     setSlug(requestedSlug);
+    setKind(requestedKind);
     void load(
       params.get("translationSegment") ?? undefined,
       requestedSlug,
       params.get("translationVersion") ?? undefined,
+      requestedKind,
     );
   }, [locale]);
   async function send(
@@ -339,7 +368,7 @@ export function NarrativeReview({
       action === "save"
         ? "Saved the wording as it stands."
         : action === "approve"
-          ? "Reviewed the saved wording in its article."
+          ? "Reviewed the saved wording in its page."
           : `Restore revision ${restoreRevision} for review.`;
     const response = await fetch("/api/dev/translation-narrative", {
       method: "POST",
@@ -396,7 +425,7 @@ export function NarrativeReview({
         )
       )
         setNotice(
-          "Approved, but the public page may not show it yet. A reload is not proof that it is live; ask an admin to publish it again.",
+          "Approved, but the public page may not show it yet. Publishing is retried automatically; a reload is not proof that it is live.",
         );
       await load(row.id);
     } catch (cause) {
@@ -425,7 +454,7 @@ export function NarrativeReview({
     because: "Review and save this correction from the Glossary.",
     id: "glossary:article-correction",
     tab: "glossary",
-    label: `Glossary: correction to ${packet?.slug ?? "an article"}${row ? `, ${row.field}` : ""} in ${languageLabel(locale)}`,
+    label: `Glossary: correction to ${packet?.slug ?? "a page"}${row ? `, ${row.field}` : ""} in ${languageLabel(locale)}`,
     dirty: Boolean(row) && target !== openedTarget,
     discard: () => {
       setTarget(openedTarget);
@@ -451,6 +480,20 @@ export function NarrativeReview({
         </dd>
         <dt className="theme-text-muted">Approved wording</dt>
         <dd lang={row.approved ? locale : undefined} dir="auto" className="theme-text-secondary break-words">{row.approved?.target ?? <span lang="en" className="theme-text-faint">Not reviewed</span>}</dd>
+        {row.approved && row.approved.source !== row.source ? (
+          <>
+            <dt className="theme-text-muted">Approved for</dt>
+            <dd lang="en" className="theme-text-secondary break-words">{row.approved.source}</dd>
+          </>
+        ) : null}
+        {row.terms.length ? (
+          <>
+            <dt className="theme-text-muted">Glossary since approval</dt>
+            <dd className="theme-text-secondary break-words">
+              {row.terms.map((move) => `${move.term}: ${move.before ?? (move.beforeRecorded ? "not in the glossary" : "earlier rendering not recorded")} now ${move.after ?? "removed"}`).join("; ")}
+            </dd>
+          </>
+        ) : null}
         <dt className="theme-text-muted">Changes</dt>
         <dd className="theme-text-secondary">
           This paragraph only.{" "}
@@ -573,11 +616,11 @@ export function NarrativeReview({
     </div>
   ) : null;
   const openByAddress = (
-      <details className="theme-text-muted text-sm" open={Boolean(slug) || undefined}>
+      <details className="theme-text-muted text-sm" open={Boolean(slug) || !kindLabelOf(kind).search || undefined}>
               <summary className="cursor-pointer select-none text-xs">Open by address instead</summary>
               <div className="mt-2 flex flex-wrap items-end gap-2">
                 <label htmlFor={`${formId}-slug`} className="min-w-0 flex-1 space-y-1">
-                  <span className="theme-text-secondary block text-xs font-medium">Article slug</span>
+                  <span className="theme-text-secondary block text-xs font-medium">Page slug</span>
                   <Input
                     id={`${formId}-slug`}
                     inputSize="sm"
@@ -598,7 +641,7 @@ export function NarrativeReview({
                   />
                 </label>
                 <Button variant="outline" size="sm" disabled={busy || !slug.trim()} onClick={() => void load()}>
-                  Open article
+                  Open page
                 </Button>
               </div>
             </details>
@@ -609,13 +652,18 @@ export function NarrativeReview({
       {packet ? null : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start">
           <div className="min-w-0 space-y-2">
-            <ArticlesToReview locale={locale} disabled={busy} onOpen={choose} />
+            <ArticlesToReview key={`${locale}:${kind}`} locale={locale} kind={kind} kindLabel={kindLabelOf(kind).label} disabled={busy} onOpen={(next) => choose(next)} />
           </div>
           <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
+            <EditorField htmlFor={`${formId}-kind`} label="Kind of page">
+              <EditorSelect id={`${formId}-kind`} selectSize="sm" value={kind} disabled={busy}
+                options={PAGE_KINDS.map((entry) => ({ value: entry.value, label: entry.label }))}
+                onChange={(event) => { setKind(kindOf(event.target.value)); setSlug(""); }} />
+            </EditorField>
             <p className="theme-text-secondary text-sm">
-              Or open any article. A correction changes only the paragraph you choose; the same English elsewhere keeps its own wording.
+              Or open any page. A correction changes only the paragraph you choose; the same English elsewhere keeps its own wording.
             </p>
-            <ArticlePicker locale={locale} disabled={busy} onChoose={choose} />
+            <ArticlePicker locale={locale} kind={kind} disabled={busy} onChoose={(next) => choose(next)} />
             {openByAddress}
             {error ? <Notice tone="danger" placement="inline" message={error} dismiss={() => setError(null)} /> : null}
           </div>
@@ -637,17 +685,17 @@ export function NarrativeReview({
                 }}
               >
                 <Icon icon="lucide:arrow-left" size={14} />
-                Back to articles needing review
+                Back to pages needing review
               </Button>
               <div className="flex flex-wrap items-center gap-3">
                 <details className="group relative">
-                  <summary className="theme-text-secondary cursor-pointer select-none list-none text-sm hover:underline">Open another article</summary>
+                  <summary className="theme-text-secondary cursor-pointer select-none list-none text-sm hover:underline">Open another page</summary>
                   <div className="theme-portal-rule absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-3rem))] space-y-3 rounded-card border bg-[var(--editor-panel-bg)] p-3 shadow-[var(--theme-elevation-overlay)]">
-                    <ArticlePicker locale={locale} disabled={busy} onChoose={choose} />
+                    <ArticlePicker locale={locale} kind={kind} disabled={busy} onChoose={(next) => choose(next)} />
                     {openByAddress}
                   </div>
                 </details>
-                <a href={`/substances/${packet.slug}`} target="_blank" rel="noopener noreferrer" className="text-dose-accent-strong theme-accent-underline inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline">
+                <a href={packet.kind === "article" ? `/substances/${packet.slug}` : coveragePagePath(packet.kind, packet.slug)} target="_blank" rel="noopener noreferrer" className="text-dose-accent-strong theme-accent-underline inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline">
                   Open the English page
                   <Icon icon="lucide:arrow-up-right" size={13} />
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -656,6 +704,7 @@ export function NarrativeReview({
             </div>
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="min-w-0 space-y-1.5">
+                <p className="theme-text-faint text-xs">{kindLabelOf(packet.kind).label}</p>
                 <h3 className="theme-accent-heading text-xl font-semibold leading-tight">{packet.slug}</h3>
                 {packet.tally ? (
                   <p className="theme-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
@@ -669,7 +718,26 @@ export function NarrativeReview({
                   </p>
                 ) : null}
               </div>
-              {canAdmin ? (
+              <PageLockControls
+                key={`${packet.kind}:${packet.slug}`}
+                locale={locale}
+                kind={packet.kind}
+                slug={packet.slug}
+                sourceVersion={packet.sourceVersion}
+                page={packet.page}
+                tally={packet.tally}
+                busy={busy}
+                setBusy={setBusy}
+                onChanged={(message, receipts) => {
+                  setError(null);
+                  setNotice(receipts.some((receipt) => receipt.status !== "accepted") ? `${message} The public page may not show it yet; publishing is retried automatically.` : message);
+                  setPublication(receipts);
+                  closeEditor();
+                  return load(undefined, packet.slug, undefined, packet.kind);
+                }}
+                onError={(message) => { setNotice(""); setError(message); }}
+              />
+              {canAdmin && packet.kind === "article" ? (
                 <FluencyReviewButton
                   key={packet.slug}
                   locale={locale}

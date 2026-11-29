@@ -1,11 +1,23 @@
 import "server-only";
 
 import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
+import {
+  getPublicEffectBySlug,
+  getPublicEffectIndexArticleBySlug,
+  getPublicReplicationBySlug,
+  getPublicReportBySlug,
+} from "../data/publicData";
 import { publicDataCache } from "../data/publicData.cache";
 import { getPublicSubstanceBySlug } from "../data/publicData.substances";
 import { segmentsOf, type TranslationRecordKind } from "./liveTranslation";
+import {
+  getLocalizedPublicArticlePage,
+  getLocalizedPublicEffectPage,
+  getLocalizedPublicReplicationPage,
+  getLocalizedPublicReportPage,
+} from "./localizedRecords";
 import { getLocalizedPublicSubstanceBySlug } from "./localizedSubstance";
-import { applyNarrativeOverlay, readApprovedNarrative, type ApprovedNarrative } from "./narrativeOverlay";
+import { applyNarrativeOverlay, readLocaleApprovedNarratives, type ApprovedNarratives } from "./narrativeOverlay";
 import { isFullyReviewed, pageReviewState, type PageReviewState } from "./pageReview";
 
 export type TranslatedPage = { kind: TranslationRecordKind; slug: string; locale: string };
@@ -15,13 +27,28 @@ type ReviewablePage = {
   sourceRecord: (slug: string) => Promise<{ slug: string } | null>;
 };
 
+const withSlug = <T extends object>(slug: string, record: T | null): (T & { slug: string }) | null => (record ? { ...record, slug } : null);
+
 const REVIEWABLE_PAGES: Partial<Record<TranslationRecordKind, ReviewablePage>> = {
   article: {
     renderedReview: async (slug, locale) => (await getLocalizedPublicSubstanceBySlug(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => {
-      const substance = await getPublicSubstanceBySlug(slug);
-      return substance ? { ...substance, slug } : null;
-    },
+    sourceRecord: async (slug) => withSlug(slug, await getPublicSubstanceBySlug(slug)),
+  },
+  effect: {
+    renderedReview: async (slug, locale) => (await getLocalizedPublicEffectPage(slug, locale))?.review ?? null,
+    sourceRecord: async (slug) => withSlug(slug, await getPublicEffectBySlug(slug)),
+  },
+  report: {
+    renderedReview: async (slug, locale) => (await getLocalizedPublicReportPage(slug, locale))?.review ?? null,
+    sourceRecord: async (slug) => withSlug(slug, await getPublicReportBySlug(slug)),
+  },
+  library: {
+    renderedReview: async (slug, locale) => (await getLocalizedPublicArticlePage(slug, locale))?.review ?? null,
+    sourceRecord: async (slug) => withSlug(slug, await getPublicEffectIndexArticleBySlug(slug)),
+  },
+  replication: {
+    renderedReview: async (slug, locale) => (await getLocalizedPublicReplicationPage(slug, locale))?.review ?? null,
+    sourceRecord: async (slug) => getPublicReplicationBySlug(slug),
   },
 };
 
@@ -50,12 +77,16 @@ export async function isTranslatedPageFullyReviewed(
   return review ? isFullyReviewed(review) : false;
 }
 
-async function isSourceFullyReviewed(page: TranslatedPage, approved: ApprovedNarrative): Promise<boolean> {
+function sourceReviewState(kind: TranslationRecordKind, record: { slug: string }, read: ApprovedNarratives): PageReviewState {
+  const overlay = applyNarrativeOverlay(kind, segmentsOf(record, kind), new Map(), read);
+  return pageReviewState(overlay.decisions, overlay.approvedAt);
+}
+
+async function isSourceFullyReviewed(page: TranslatedPage, read: ApprovedNarratives): Promise<boolean> {
   const reviewable = REVIEWABLE_PAGES[page.kind];
   const record = reviewable ? await reviewable.sourceRecord(page.slug) : null;
   if (!record) return false;
-  const overlay = applyNarrativeOverlay(page.kind, segmentsOf(record, page.kind), new Map(), approved);
-  return isFullyReviewed(pageReviewState(overlay.decisions, overlay.approvedAt));
+  return isFullyReviewed(sourceReviewState(page.kind, record, read));
 }
 
 const TRANSLATION_KINDS: ReadonlySet<string> = new Set<TranslationRecordKind>([
@@ -76,9 +107,9 @@ function candidateOf(locale: string, context: unknown): TranslatedPage | null {
 }
 
 async function indexablePagesForLocale(locale: string): Promise<TranslatedPage[]> {
-  const approved = await readApprovedNarrative(locale);
+  const read = await readLocaleApprovedNarratives(locale);
   const candidates = new Map<string, TranslatedPage>();
-  for (const { snapshot } of approved.values()) {
+  for (const snapshot of read.approved.values()) {
     const candidate = candidateOf(locale, snapshot.context);
     if (candidate && REVIEWABLE_PAGES[candidate.kind]) candidates.set(`${candidate.kind}\u0000${candidate.slug}`, candidate);
   }
@@ -89,7 +120,7 @@ async function indexablePagesForLocale(locale: string): Promise<TranslatedPage[]
     while (cursor < queue.length) {
       const candidate = queue[cursor];
       cursor += 1;
-      if (await isSourceFullyReviewed(candidate, approved)) pages.push(candidate);
+      if (await isSourceFullyReviewed(candidate, read)) pages.push(candidate);
     }
   }));
   return pages;
@@ -100,7 +131,7 @@ export const getIndexableTranslatedPages = publicDataCache(
     const pages = (await Promise.all(PUBLIC_LOCALES.map((locale) => indexablePagesForLocale(locale.code)))).flat();
     return pages.sort((a, b) => a.locale.localeCompare(b.locale) || a.kind.localeCompare(b.kind) || a.slug.localeCompare(b.slug));
   },
-  ["translation-indexable-pages-v2"],
+  ["translation-indexable-pages-v3"],
   { revalidate: 3600 },
 );
 

@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EditorField, EditorSelect } from "@/features/dev/components";
+import { EditorCheckbox, EditorField, EditorSelect } from "@/features/dev/components";
 import type { ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
 
 import { count, type GlossaryList } from "./glossaryModel";
@@ -25,9 +25,10 @@ const RECORD_KINDS: readonly { value: RecordKind; label: string }[] = [
 
 type ReapplyChoice = "record" | "kind" | "all";
 
-function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply: (scope: ReapplyScope) => void }) {
+function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply: (scope: ReapplyScope, includeLocked: boolean) => void }) {
   const id = useId();
   const [choice, setChoice] = useState<ReapplyChoice>("record");
+  const [includeLocked, setIncludeLocked] = useState(false);
   const [recordKind, setRecordKind] = useState<RecordKind>("article");
   const [slug, setSlug] = useState("");
   const scope: ReapplyScope | null = choice === "all"
@@ -39,7 +40,7 @@ function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply:
     <fieldset className="space-y-2" aria-describedby={`${id}-hint`}>
       <legend className="theme-text-primary text-sm font-medium">Re-apply translation</legend>
       <p id={`${id}-hint`} className="theme-text-faint text-xs">
-        Retranslates every machine paragraph in the chosen scope with the current terms and style guide, even where it is already current. Use it to apply a style-guide change wholesale. Human-approved wording keeps showing on the page.
+        Retranslates every machine paragraph in the chosen scope with the current terms and style guide, even where it is already current. Use it to apply a style-guide change wholesale. Human-approved paragraphs are never sent to the model, and locked pages are left out unless you include them.
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <EditorField htmlFor={`${id}-scope`} label="Scope">
@@ -59,7 +60,8 @@ function ReapplyControl({ disabled, onReapply }: { disabled: boolean; onReapply:
             <Input id={`${id}-slug`} value={slug} disabled={disabled} placeholder="lsd" onChange={(event) => setSlug(event.target.value)} />
           </EditorField>
         ) : null}
-        <Button type="button" variant="outline" size="sm" disabled={disabled || scope === null} onClick={() => scope && onReapply(scope)}>
+        <EditorCheckbox label="Include locked pages" checked={includeLocked} disabled={disabled} onChange={(event) => setIncludeLocked(event.target.checked)} />
+        <Button type="button" variant="outline" size="sm" disabled={disabled || scope === null} onClick={() => scope && onReapply(scope, includeLocked)}>
           <Icon icon="lucide:refresh-ccw" size={14} />
           Re-apply
         </Button>
@@ -80,7 +82,7 @@ export function RunsPanel({ data, pending, reviewComplete, draftCount, locked, s
   onStart: () => void;
   onRetranslate: () => void;
   onRetryExhausted: () => void;
-  onReapply: (scope: ReapplyScope) => void;
+  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void;
   result?: ReactNode;
 }) {
   const nothingTranslatedYet = data.segments.total === 0;

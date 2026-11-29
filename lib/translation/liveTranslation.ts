@@ -18,6 +18,7 @@ import {
   readSegmentStamps,
   readTranslations,
   replaceRecordSegments,
+  STALE_MARK,
   writeTranslationRejections,
   type RecordLinkFence,
   type TranslationSegmentRow,
@@ -25,7 +26,8 @@ import {
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
-import { approvedNarrativeOverlay, type NarrativeOverlayDecision } from "./narrativeOverlay";
+import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals, type NarrativeOverlayDecision } from "./narrativeOverlay";
+import { readPageLock } from "./pageReviewStore";
 import { pageReviewState, type PageReviewState } from "./pageReview";
 import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
@@ -390,6 +392,8 @@ export type RefreshOutcome = {
   locale: string;
   segments: number;
   requested: number;
+  skippedApproved: number;
+  locked: boolean;
   stored: number;
   rejected: { hash: string; defects: string[] }[];
   usage: { prompt: number; completion: number; requests: number };
@@ -481,12 +485,27 @@ export async function translateUnits(
   return { stored: rows.length + shared.stored, rejected: [...rejected, ...shared.rejected], usage };
 }
 
-export async function dueTranslationUnits(units: readonly WorkUnit[], context: TranslationContext): Promise<WorkUnit[]> {
+export async function dueTranslationUnits(units: readonly WorkUnit[], context: TranslationContext, page: { locked?: boolean } = {}): Promise<WorkUnit[]> {
   const stored = await readSegmentStamps(context.locale.code, [...new Set(units.map((unit) => unit.hash))]);
   return units.filter((unit) => {
     const row = stored.get(unit.hash);
-    return !row || !isSegmentCurrent(row, context.stamper.stamp(unit.source).version, context.promptVersion);
+    if (!row) return true;
+    if (page.locked) return row.prompt_version === STALE_MARK;
+    return !isSegmentCurrent(row, context.stamper.stamp(unit.source).version, context.promptVersion);
   });
+}
+
+export async function recordHumanCoverage(
+  localeCode: string,
+  kind: TranslationRecordKind,
+  slug: string,
+  segments: readonly Segment[],
+): Promise<{ covered: Set<string>; locked: boolean }> {
+  const [{ approved }, lock] = await Promise.all([
+    readPageApprovals(localeCode, kind, segments),
+    readPageLock(localeCode, kind, slug),
+  ]);
+  return { covered: humanCoveredHashes(kind, segments, approved), locked: lock.locked };
 }
 
 export async function refreshRecordTranslations(
@@ -502,9 +521,14 @@ export async function refreshRecordTranslations(
   const segments = segmentsOf(record, kind);
   const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
   await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash), options.linkFence);
-  const due = await dueTranslationUnits(units, context);
+  const human = await recordHumanCoverage(localeCode, kind, record.slug, segments);
+  const machineUnits = units.filter((unit) => !human.covered.has(unit.hash));
+  const due = await dueTranslationUnits(machineUnits, context, { locked: human.locked });
   const result = due.length > 0
     ? await translateUnits(due, context, apiKey, options)
     : { stored: 0, rejected: [], usage: { prompt: 0, completion: 0, requests: 0 } };
-  return { slug: record.slug, locale: localeCode, segments: segments.length, requested: due.length, ...result };
+  return {
+    slug: record.slug, locale: localeCode, segments: segments.length, requested: due.length,
+    skippedApproved: units.length - machineUnits.length, locked: human.locked, ...result,
+  };
 }

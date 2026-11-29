@@ -1,4 +1,12 @@
 import type { NarrativeOverlayDecision } from "./reviewTypes";
+import type { TranslationRecordKind } from "./liveTranslation";
+
+export function coveragePagePath(kind: TranslationRecordKind, slug: string): string {
+  const prefix: Record<TranslationRecordKind, string> = {
+    article: "", effect: "/effects", report: "/reports", library: "/articles", replication: "/replications", profile: "/contributors",
+  };
+  return `${prefix[kind]}/${encodeURIComponent(kind === "profile" ? slug.toLowerCase() : slug)}`;
+}
 
 export type PageReviewState = {
   reviewed: number;
@@ -8,6 +16,8 @@ export type PageReviewState = {
   machine: number;
   untranslated: number;
 };
+
+export type PageReviewStatus = "machine" | "partly-reviewed" | "human-reviewed";
 
 export type PageTranslationStatus = "human_reviewed" | "machine_translated" | "untranslated";
 
@@ -39,6 +49,11 @@ export function pageReviewState(
 
 export function isFullyReviewed(state: PageReviewState): boolean {
   return state.total > 0 && state.reviewed === state.total;
+}
+
+export function pageReviewStatus(state: PageReviewState | undefined): PageReviewStatus {
+  if (!state || state.reviewed === 0) return "machine";
+  return isFullyReviewed(state) ? "human-reviewed" : "partly-reviewed";
 }
 
 export function pageTranslationStatus(state: PageReviewState): PageTranslationStatus {

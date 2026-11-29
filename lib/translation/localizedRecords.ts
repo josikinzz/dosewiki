@@ -81,31 +81,37 @@ export function getLocalizedLeavesRevision(locale: string, hashes: readonly stri
   return entry.revision;
 }
 
-export const getLocalizedPublicEffectWithReview = cache(async (
+export type LocalizedPage<T> = { record: T; review: PageReviewState };
+
+export const getLocalizedPublicEffectPage = cache(async (
   effectSlug: string,
   locale: string,
-): Promise<{ effect: SubjectiveEffectDetailRecord; review: PageReviewState } | null> => {
+): Promise<LocalizedPage<SubjectiveEffectDetailRecord> | null> => {
   const effect = await getPublicEffectBySlug(effectSlug);
   if (!effect) return null;
   const localized = await localizeRecord({ ...effect, slug: effectSlug }, locale, "effect");
-  return { effect: localized.record, review: localized.review };
+  return { record: localized.record, review: localized.review };
 });
 
 export const getLocalizedPublicEffectBySlug = cache(async (
   effectSlug: string,
   locale: string,
-): Promise<SubjectiveEffectDetailRecord | null> =>
-  (await getLocalizedPublicEffectWithReview(effectSlug, locale))?.effect ?? null);
+): Promise<SubjectiveEffectDetailRecord | null> => (await getLocalizedPublicEffectPage(effectSlug, locale))?.record ?? null);
+
+export const getLocalizedPublicReportPage = cache(async (
+  slug: string,
+  locale: string,
+): Promise<LocalizedPage<TripReportDetailRecord> | null> => {
+  const report = await getPublicReportBySlug(slug);
+  if (!report) return null;
+  const localized = await localizeRecord({ ...report, slug }, locale, "report");
+  return { record: localized.record, review: localized.review };
+});
 
 export const getLocalizedPublicReportBySlug = cache(async (
   slug: string,
   locale: string,
-): Promise<TripReportDetailRecord | null> => {
-  const report = await getPublicReportBySlug(slug);
-  if (!report) return null;
-  const localized = await localizeRecord({ ...report, slug }, locale, "report");
-  return localized.record;
-});
+): Promise<TripReportDetailRecord | null> => (await getLocalizedPublicReportPage(slug, locale))?.record ?? null);
 
 export const getLocalizedPublicContributorByKey = cache(async (
   key: string,
@@ -156,15 +162,20 @@ export const getLocalizedPublicEffects = cache(async (
   return localized.records;
 });
 
-export const getLocalizedPublicArticleBySlug = cache(async (
+export const getLocalizedPublicArticlePage = cache(async (
   slug: string,
   locale: string,
-): Promise<PublicEffectIndexArticle | null> => {
+): Promise<LocalizedPage<PublicEffectIndexArticle> | null> => {
   const article = await getPublicEffectIndexArticleBySlug(slug);
   if (!article) return null;
   const localized = await localizeRecord({ ...article, slug }, locale, "library");
-  return localized.record;
+  return { record: localized.record, review: localized.review };
 });
+
+export const getLocalizedPublicArticleBySlug = cache(async (
+  slug: string,
+  locale: string,
+): Promise<PublicEffectIndexArticle | null> => (await getLocalizedPublicArticlePage(slug, locale))?.record ?? null);
 
 export const getLocalizedPublicArticles = cache(async (
   locale: string,
@@ -191,15 +202,20 @@ export const getLocalizedPublicGalleryReplicationBySlug = cache(async (
   return localized.record;
 });
 
-export const getLocalizedPublicReplicationBySlug = cache(async (
+export const getLocalizedPublicReplicationPage = cache(async (
   slug: string,
   locale: string,
-): Promise<ReplicationWithUrl | null> => {
+): Promise<LocalizedPage<ReplicationWithUrl> | null> => {
   const replication = await getPublicReplicationBySlug(slug);
   if (!replication) return null;
   const localized = await localizeRecord(replication, locale, "replication");
-  return localized.record;
+  return { record: localized.record, review: localized.review };
 });
+
+export const getLocalizedPublicReplicationBySlug = cache(async (
+  slug: string,
+  locale: string,
+): Promise<ReplicationWithUrl | null> => (await getLocalizedPublicReplicationPage(slug, locale))?.record ?? null);
 
 export async function localizeContributorReplications(
   replications: readonly ReplicationWithUrl[],

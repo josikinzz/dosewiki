@@ -10,7 +10,7 @@ import { findLeftoverLatin } from "../../scripts/translation/validate.mjs";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
 import { readTranslationRecord, segmentsOf, type TranslationRecordKind } from "./liveTranslation";
-import { narrativeIdentity, narrativeOverlayDecision } from "./narrativeIdentity";
+import { resolvePageNarratives } from "./narrativeIdentity";
 import { decodeReviewReason } from "./reviewReason";
 import { narrativeOverlayApplies, type ReviewSnapshot, type ReviewState } from "./reviewTypes";
 import { mutateReviewEntries, readReviewEntries, TranslationReviewConflictError, TranslationReviewError } from "./reviewStore";
@@ -195,10 +195,8 @@ async function readArticleCorrections(reads: PublicDataReadAdapter, locale: stri
     const record = await readTranslationRecord(reads, "article", slug);
     if (!record) continue;
     const segments = segmentsOf({ ...record, slug }, "article");
-    for (const segment of segments) {
-      const id = narrativeIdentity("article", segment);
-      const approved = approvals.get(id);
-      if (approved && narrativeOverlayApplies(narrativeOverlayDecision("article", segments, segment, approved))) applied.push({ slug, hash: segment.hash, id, target: approved.target });
+    for (const { segment, id, decision, approved } of resolvePageNarratives("article", segments, approvals)) {
+      if (approved && narrativeOverlayApplies(decision)) applied.push({ slug, hash: segment.hash, id, target: approved.target });
       else machineShown.add(`${slug}\u0000${segment.hash}`);
     }
   }
@@ -304,6 +302,7 @@ export function qaFindingItems(locale: string, findings: readonly QaFinding[], e
 
 export async function resolveFindingLinks(reads: PublicDataReadAdapter, locale: string, items: readonly InboxItem[]): Promise<void> {
   const bySlug = new Map<string, Promise<ReturnType<typeof segmentsOf> | null>>();
+  let approvals: Promise<Map<string, ReviewSnapshot>> | null = null;
   for (const item of items) {
     const origin = articleOrigins.get(item);
     if (!origin) continue;
@@ -312,9 +311,11 @@ export async function resolveFindingLinks(reads: PublicDataReadAdapter, locale: 
       segments = readTranslationRecord(reads, "article", origin.slug).then((record) => (record ? segmentsOf({ ...record, slug: origin.slug }, "article") : null));
       bySlug.set(origin.slug, segments);
     }
-    const segment = (await segments)?.find((candidate) => candidate.hash === origin.hash);
-    if (!segment) continue;
-    item.href = narrativeSegmentHref(locale, origin.slug, narrativeIdentity("article", segment));
+    const all = await segments;
+    const segment = all?.find((candidate) => candidate.hash === origin.hash);
+    if (!all || !segment) continue;
+    approvals ??= readReviewEntries(locale, "narrative").then((entries) => new Map(entries.flatMap((entry) => (entry.approved ? [[entry.sourceId, entry.approved] as const] : []))));
+    item.href = narrativeSegmentHref(locale, origin.slug, resolvePageNarratives("article", all, await approvals)[all.indexOf(segment)].id);
     item.where = `${item.where} · ${segment.path}`;
   }
 }

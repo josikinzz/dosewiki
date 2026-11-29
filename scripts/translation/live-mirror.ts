@@ -10,8 +10,9 @@ import { glossaryLocales, markRetranslationRequested } from "../../lib/translati
 import * as live from "../../lib/translation/liveTranslation";
 import * as store from "../../lib/translation/segmentStore";
 import { staleRecordsMentioning } from "../../lib/translation/glossaryImpact";
-import { applyReapply, describeReapplyScope, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
+import { applyReapply, describeReapplyScope, machineDemand, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
 import { readSegmentCurrency } from "../../lib/translation/segmentCurrency";
+import { readLockedPages } from "../../lib/translation/pageReviewStore";
 import { unsettledStampLocales } from "../../lib/translation/segmentStampGuard";
 import { CORPORA } from "./corpora.mjs";
 import type { WorkUnit } from "./engine.mjs";
@@ -34,6 +35,7 @@ const { values, positionals } = parseArgs({
     all: { type: "boolean", default: false },
     bulk: { type: "boolean", default: false },
     reapply: { type: "boolean", default: false },
+    "include-locked": { type: "boolean", default: false },
     "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
     kind: { type: "string", default: "article" },
@@ -56,9 +58,10 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
-  enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk)
-    (forced: marks every machine segment in scope stale first; human-approved text is untouched;
-    its own write phrase is --confirm-write=live-mirror-reapply)
+  enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
+    (forced: marks every machine segment in scope stale first; human-approved text is untouched
+     and never sent to the model; locked pages are skipped unless --include-locked;
+     its own write phrase is --confirm-write=live-mirror-reapply)
   Plain enqueue retranslates only missing or stale segments; --reapply retranslates all of them.
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
@@ -207,15 +210,16 @@ function reapplyScope(): ReapplyScope {
 
 async function enqueueReapply() {
   const scope = reapplyScope();
-  const plan = await planReapply(getPublicDataReadAdapter(), scope);
+  const plan = await planReapply(getPublicDataReadAdapter(), LOCALE, scope, { includeLocked: values["include-locked"] });
   console.log(`Re-apply      ${describeReapplyScope(scope)} for ${LOCALE}: ${plan.records.length} record(s), ${plan.hashes.length} segment hash(es)`);
+  console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped, ${plan.heldForLocked} segment hash(es) they show left unmarked (pass --include-locked to refresh their machine layer)`}`);
   if (!write) {
     printWriteHint("mark them stale and queue them for the editor's bulk worker", " Human-approved text is never changed.");
     return;
   }
   const outcome = await applyReapply(LOCALE, plan);
   console.log(`Marked        ${outcome.segments} stored segment(s) stale`);
-  console.log(`Run           ${outcome.runId ?? "none"} (${outcome.pages} record(s) queued)`);
+  console.log(`Run           ${outcome.runId ?? "none"} (${outcome.pages} record(s) queued, ${outcome.skippedLocked} locked skipped)`);
 }
 
 async function enqueueTerms(terms: string[]) {
@@ -302,7 +306,7 @@ async function runQueue() {
           await store.completeTranslationJob(job);
         }
         console.log(
-          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
+          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.skippedApproved} human-approved skipped${outcome.locked ? " (page locked)" : ""}, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -332,9 +336,11 @@ async function backfill() {
     }
   }
   const missing = new Set(await store.missingTranslationHashes(LOCALE, [...unitsByHash.keys()]));
-  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash));
+  const demand = await machineDemand(reads, LOCALE);
+  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash) && demand.needed.has(unit.hash));
   console.log(`Records       ${records} across ${kinds.join(", ")}`);
-  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing`);
+  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing and needed`);
+  console.log(`Held          ${demand.humanOnly} shown only as human-approved wording, ${demand.lockedOnly} used only on locked pages; not sent`);
   if (pending.length === 0) return;
   if (!write) {
     printWriteHint("translate");
@@ -367,8 +373,11 @@ async function retranslateStale() {
     const marked = await store.markSegmentsForReapply(LOCALE, mentioning.map((row) => row.hash));
     console.log(`Forced        ${marked} marked stale`);
   }
-  const hashes = (await readSegmentCurrency(context)).staleHashes;
-  console.log(`Stale rows    ${hashes.length} (segment stamp differs from the glossary rows its English uses today)`);
+  const demand = await machineDemand(getPublicDataReadAdapter(), LOCALE);
+  const staleHashes = (await readSegmentCurrency(context)).staleHashes;
+  const hashes = staleHashes.filter((hash) => demand.needed.has(hash));
+  console.log(`Stale rows    ${staleHashes.length} (segment stamp differs from the glossary rows its English uses today)`);
+  console.log(`Held          ${staleHashes.length - hashes.length} shown only as human-approved wording, used only on locked pages, or no longer public; not sent`);
   if (hashes.length === 0) return;
   if (!write) {
     printWriteHint("retranslate");
@@ -442,6 +451,11 @@ async function status() {
   const refused = (await unsettledStampLocales(null, [LOCALE])).length > 0;
   console.log(`Approvals     ${refused ? "refused until translate:segment-stamps stamps the unstamped current rows (storage upgrade in progress)" : "open"}; pages ${(await store.localeSegmentsLinked(LOCALE)) ? "come from the record links (backfill recorded)" : "are found by rescanning public records (no complete backfill recorded)"}`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
+  const locked = await readLockedPages(LOCALE);
+  console.log(`Locked pages  ${locked.length}${locked.length ? ` (${[...new Set(locked.map((page) => page.kind))].map((kind) => `${locked.filter((page) => page.kind === kind).length} ${kind}`).join(", ")})` : ""}`);
+  for (const run of await store.readLatestTranslationWorkerRuns()) {
+    console.log(`Last ${run.mode.padEnd(8)} ${new Date(run.startedAt).toISOString()}: ${run.completed} completed, ${run.usage.requests} model request(s), ${run.skippedApproved} human-approved segment(s) skipped`);
+  }
 }
 
 try {

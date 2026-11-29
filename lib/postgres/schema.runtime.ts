@@ -101,6 +101,7 @@ export const translationWorkerRuns = pgTable(
     prompt_tokens: bigint("prompt_tokens", { mode: "number" }).notNull(),
     completion_tokens: bigint("completion_tokens", { mode: "number" }).notNull(),
     requests: integer("requests").notNull(),
+    skipped_approved: integer("skipped_approved").notNull().default(0),
     first_error: text("first_error"),
   },
   (t) => [index("translationWorkerRuns_by_mode").on(t.mode, t.started_at)],
@@ -223,6 +224,29 @@ export const translationReviewHistory = pgTable("translationReviewHistory", {
   reason: text("reason").notNull(),
   created_at: bigint("created_at", { mode: "number" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.locale, t.scope, t.source_id, t.revision] })]);
+
+export const translationPageReviews = pgTable("translationPageReviews", {
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  revision: integer("revision").notNull(),
+  locked: boolean("locked").notNull(),
+  locked_at: bigint("locked_at", { mode: "number" }),
+  locked_by: text("locked_by"),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.locale, t.kind, t.slug] }), index("translationPageReviews_locked").on(t.locale, t.locked)]);
+
+export const translationPageReviewHistory = pgTable("translationPageReviewHistory", {
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  revision: integer("revision").notNull(),
+  action: text("action").notNull(),
+  actor: text("actor").notNull(),
+  reason: text("reason").notNull(),
+  detail: jsonb("detail").notNull(),
+  created_at: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.locale, t.kind, t.slug, t.revision] })]);
 
 export const translationSegmentHistory = pgTable("translationSegmentHistory", {
   id: bigserial("id", { mode: "bigint" }).primaryKey(),

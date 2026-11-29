@@ -159,10 +159,12 @@ with every request, but changing them marks nothing stale.
   so after a complete backfill the refusal can come back only through rows that
   old-format code wrote. It has no switch: it ends when the backfill has
   stamped those rows.
-- **Human approvals are never overwritten.** Approved narrative sentences live
-  in `translationReviewEntries` and are applied over the machine row at render
-  time. Retranslation and re-apply write only the machine row in
-  `translationSegments`.
+- **Human approvals are never overwritten and never sent to the model.**
+  Approved paragraphs live in `translationReviewEntries` and are applied over
+  the machine row at render time. Retranslation and re-apply write only the
+  machine row in `translationSegments`, and the worker leaves out every
+  paragraph whose approved wording readers see; see
+  [Human-approved text and page locks](#human-approved-text-and-page-locks).
 
 `readSegmentCurrency` (`lib/translation/segmentCurrency.ts`) counts current
 and stale rows for `live-mirror.ts status`, `stale`, and the Glossary tab's
@@ -187,9 +189,22 @@ costs no model call. A forced re-apply (**Re-apply** in the Runs drawer, or
 in its scope stale (`prompt_version = 'stale'`, `segment_version` cleared),
 then queues the scope's records in one bulk run, so every segment goes back to
 the model with today's glossary and style guide. The scope is one record, one
-kind, or everything. Human-approved sentences stay as they are. Re-apply is
-admin only and runs under the same write freeze as every other write. From the
-workstation it has its own write phrase, `--confirm-write=live-mirror-reapply`;
+kind, or everything. Human-approved paragraphs are not marked and are never
+sent to the model. Locked pages are left out unless the admin ticks **Include
+locked pages** (`--include-locked` on the command line); even then only the
+machine paragraphs under a locked page are refreshed. Stored machine
+translations are shared by sentence across pages, so a re-apply that leaves
+locked pages out also leaves unmarked every sentence a locked page shows in
+machine translation, even where an unlocked page in scope uses it too
+(`heldForLocked` in the plan and outcome). The rule: a locked page's
+reader-visible text changes only when a person acts (an approval, an English
+edit, a glossary or style-guide approval, or a re-apply that includes locked
+pages). Locking approves every paragraph as shown, so a locked page shows no
+machine text at lock time; a paragraph that later shows machine text on a
+locked page (new or changed English) is an Inbox item until someone approves
+it. Re-apply is admin only
+and runs under the same write freeze as every other write. From the workstation
+it has its own write phrase, `--confirm-write=live-mirror-reapply`;
 `live-mirror-enqueue` does not authorize it. A bulk worker does not share a
 finished translation with a job requested later in the same run, so a re-apply
 during a run is not answered from that run's earlier result.
@@ -261,6 +276,119 @@ Out of order:
 - Skipping step 5 leaves approvals refused if old workers wrote any rows, and
   leaves their forced retranslations unapplied.
 
+## Human-approved text and page locks
+
+Once a person has reviewed a page it stays put, costs nothing to keep, and
+still raises a hand when its source or its terminology changes.
+
+- **The model never sees approved paragraphs.** `refreshRecordTranslations`
+  reads the record's approvals and lock before it plans work. A paragraph whose
+  approved wording readers see (overlay decision `apply` or `apply-recheck`) is
+  left out, including under forced re-apply. A hash is
+  skipped only when every occurrence of it on the page is covered this way; the
+  same English on another page keeps its own machine translation. Each worker
+  run records `skipped_approved` in `translationWorkerRuns` (migration `0031`),
+  and `live-mirror.ts status` prints it for the latest run of each mode. The
+  workstation `live-mirror.ts stale` and `backfill` commands apply the same
+  rule by hash: they send only English that some unlocked public page renders
+  without approved wording, and print how many they held back.
+- **Page locks.** `translationPageReviews(locale, kind, slug)` holds the lock,
+  its revision, and who locked it and when; `translationPageReviewHistory`
+  keeps every lock and unlock with actor, time and reason. **Approve and lock
+  page** in the paragraph reader approves every paragraph exactly as readers
+  see it now (machine wording where nothing was approved) and locks the page in
+  one transaction. It refuses with a conflict when the page, any paragraph's
+  revision, or the record changed since the reviewer loaded it, and refuses
+  when a paragraph has no translation yet. A paragraph whose English changed
+  after approval is approved as readers see it, which is the machine
+  translation of the new English. Translators of that language and admins can lock and unlock;
+  `POST /api/dev/translation-page` enforces the translator floor and the
+  language scope like every other review write.
+- **A locked page is excluded from automatic retranslation.** Bulk enqueues
+  (glossary approval, gloss saves, **Retranslate**, the main run, re-apply)
+  leave locked pages out in the same `INSERT` and report how many were left
+  out. A publication still queues a locked page, so new English gets a first
+  machine translation, but on a locked page the worker translates only English
+  with no stored row, or rows a forced re-apply marked. A row that is merely
+  stale under a newer glossary stays as it is.
+- **Approvals remember their glossary rows.** An approval stores the approved
+  glossary rows its English uses, with each row's digest and rendering, in
+  `approved.terms`. Approvals made before this change fall back to the machine
+  row's `glossary_terms`, which has no earlier rendering.
+- **Flag, do not rewrite.** The Waiting inbox lists, for every kind of page,
+  approved paragraphs whose English changed (`narrative-source-changed`),
+  whose neighbouring English changed (`narrative-recheck`), or whose glossary
+  rows changed, newly match, or were removed (`narrative-glossary-changed`,
+  with the term and its old and new rendering). On a locked page, every
+  paragraph without an approval readers see is listed too
+  (`narrative-locked-new`, "New or changed paragraph on a locked page"), so new
+  English on a locked page always raises a hand. Items on locked pages say so.
+  The Inbox reads every page's approvals, records and stored rows in a fixed
+  number of queries per locale, whatever the number of approved pages.
+- **What readers see when approved English changes.** Approved wording is shown
+  to readers only when the English it was approved for is identical to the
+  paragraph's English now (after the segment manifest's normalisation). This
+  holds for every kind of page and every section; there is no exception that
+  keeps old wording. When the English changed, the approval goes `stale`:
+  readers see the machine translation of the new English (or the English
+  itself until one exists), the paragraph counts as unreviewed in "N of M
+  paragraphs reviewed", the page stops counting as human-reviewed, and the
+  worker translates the new English like any unreviewed paragraph. The Inbox
+  item shows a word diff of the old and new English next to the earlier
+  approved wording, and **Accept** approves that earlier wording for the new
+  English in one action, for a change that does not affect the meaning.
+- **Approvals follow their English when paragraphs move.** Paragraph identity
+  is positional (field path and span index), so inserting or deleting a
+  paragraph shifts every later one. When an approval's English no longer
+  matches the paragraph at its recorded position, it moves to a paragraph in
+  the same field of the same page whose English is identical, if exactly as
+  many such paragraphs are unclaimed as there are moved approvals with that
+  English; identical paragraphs pair in order of position. No approval ever
+  attaches to two paragraphs, and no paragraph ever shows approved text for
+  other English. A moved approval applies as approved; the existing neighbour
+  rule marks it, and the rest of its field, for re-check
+  (`narrative-recheck`), because the field changed. When a moved approval
+  leaves its old position, a paragraph that lands there writes its own review
+  record under a second identity (`narrativeSlotIdentity`, which adds the
+  English hash), so approving it never overwrites the moved approval. The
+  reader, the Inbox, the worker, re-apply, coverage, the progress view, the
+  public overlay and notice, the API translation status, the open-data exports,
+  and the indexing predicate and mirror sitemap all use
+  `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
+  cannot disagree about whether a paragraph or page is reviewed. The public
+  read stays one query: every approval of the page, matched by identity or by
+  the page key at the start of its context, for up to 1000 candidate
+  paragraphs, otherwise one read of the language's approvals. Because the
+  page's whole set of approvals is always read, an approval follows its
+  paragraph even when the position it was approved at no longer exists, such
+  as the old last paragraph of a field after a deletion above it. The page-key
+  match has no index, so the query reads every approval of the language once
+  per render (measured in the in-process test database at about 6 ms for
+  20,000 approvals and 18 ms for 60,000; mirror pages render through ISR, not
+  per request).
+- **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
+  `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
+  has an `apply` approval; the public notice, the API status
+  (`human_reviewed`) and search indexing use the same rule (`isFullyReviewed`
+  in `lib/translation/pageReview.ts`). Locking is not part of it: a locked page
+  with any unreviewed, changed (`stale`) or re-check paragraph is not fully
+  reviewed.
+- **The notice on every page.** Substance, effect, trip report, editorial
+  article and replication pages on the mirrors show the machine-translation
+  notice, "N of M paragraphs reviewed by a person", or the human-reviewed line.
+  The state comes from the overlay query the page already runs and is cached
+  with the page; no query was added to the render path. Contributor profiles
+  are reviewable but show no notice, because the bio is a small part of the
+  page.
+- **Coverage counts locked pages** per kind (`locked` in `byKind` and
+  `summary`). The coverage cache key includes the lock revision, so a lock shows
+  at the next read.
+
+Rollout: apply migration `0031` (two tables, one index, one column with a
+default, under a five-second lock timeout) before deploying the editor. An
+editor deployed first fails the new reads and writes instead of guessing. The
+public build reads no new table.
+
 ## Search indexing and agent access
 
 Agents and search engines are treated differently. Agents get every
@@ -278,14 +406,20 @@ record lists `available_languages`. The approved glossary is
 
 **The rule.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
 `lib/translation/pageIndexing.ts` is the only place that decides whether a
-translated page may be indexed. Today it is true only for a substance article
-(`kind = "article"`) whose every paragraph has a current human approval
-(`isFullyReviewed` over the page's review state). It reads the same
-React-cached `getLocalizedPublicSubstanceBySlug` result the page renders from,
-so it adds no query to a page render. Extending review to another kind means
-adding an entry to `REVIEWABLE_PAGES` in the same file (how to read the
-rendered page's review state, and how to read the English record for the
-sitemap batch); every caller follows.
+translated page may be indexed. It covers substance articles, effects,
+editorial (library) articles, trip reports and replications, and is true when
+every paragraph has a current human approval (`isFullyReviewed` over the
+page's review state, as resolved by `resolvePageNarratives`). It reads the same
+React-cached localized page result the page renders from
+(`getLocalizedPublicSubstanceBySlug`, `getLocalizedPublicEffectPage`,
+`getLocalizedPublicReportPage`, `getLocalizedPublicArticlePage`,
+`getLocalizedPublicReplicationPage`), so it adds no query to a page render.
+Each of those mirror routes and its English route call the helpers in
+`lib/next/translatedPageIndexing.ts`. Contributor profiles stay
+`noindex, follow` on the mirrors. Extending review to another kind means adding
+an entry to `REVIEWABLE_PAGES` in the same file (how to read the rendered
+page's review state, and how to read the English record for the sitemap batch);
+every caller follows.
 
 **What each page gets.**
 
@@ -789,6 +923,16 @@ English, keeps the previous text and is reported. The rules are in the
   `live-mirror.ts`, `mirror-coverage.ts`, `ui-catalog.ts`, and
   `backfill-publication-index.ts` accept `--locale`; their default remains
   `zh-Hans`. Domain readiness is separate from completed translation jobs.
+- The editorial article index (`localizedPublicationIndexes`) builds titles and
+  short descriptions from machine rows, so an approved title shows on the
+  article page but not yet in the article list.
+- The page-key match in the public approval read scans the language's
+  approvals on each render. An expression index on the page key, in a later
+  numbered migration, would make it an index lookup once approvals number in
+  the tens of thousands.
+- Coverage stale counts on a locked page describe the hidden machine rows
+  under approved paragraphs, but a new or changed paragraph on a locked page
+  shows readers its machine translation, so a stale count there is visible.
 
 ## Adding a language
 

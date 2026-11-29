@@ -2,11 +2,14 @@ import "server-only";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { readGlossaryReviewRows } from "./glossaryReview";
-import { readTranslationRecord, segmentsOf } from "./liveTranslation";
-import { narrativeIdentity, narrativeOverlayDecision, narrativeSourceVersion } from "./narrativeIdentity";
+import { loadTranslationContext, readTranslationRecord, segmentsOf, TRANSLATION_RECORD_KINDS, type TranslationRecordKind } from "./liveTranslation";
+import { narrativeOverlayDecision, narrativeSourceVersion, resolvePageNarratives, type ResolvedNarrative } from "./narrativeIdentity";
+import { movedTerms, recordedTerms } from "./approvedTerms";
+import { readLockedPages } from "./pageReviewStore";
+import { narrativeOverlayApplies } from "./reviewTypes";
 import { readReviewEntries } from "./reviewStore";
 import { modelSuggestionItems } from "./fluencyReview";
-import { readTranslationCoverageRows } from "./segmentStore";
+import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { readUiTranslations } from "./uiTranslationStore";
 import { presentTranslatorNoteSections, translatorNoteLocation, translatorNoteSectionLabel } from "./translatorNotes";
 import {
@@ -18,7 +21,7 @@ import {
   type InboxItem,
   type InboxReason,
 } from "./reviewInboxTypes";
-import type { ReviewEntry } from "./reviewTypes";
+import type { ReviewEntry, ReviewSnapshot } from "./reviewTypes";
 import {
   getInboxFindings,
   qaFindingItems,
@@ -32,13 +35,15 @@ const INBOX_ORDER: Record<InboxReason, number> = {
   "reader-suggestion": 0,
   "segment-rejected": 1,
   "narrative-source-changed": 2,
-  "ui-source-changed": 3,
-  "narrative-recheck": 4,
-  "glossary-disagreement": 5,
-  "leftover-latin": 6,
-  "note-orphaned": 7,
-  "model-suggestion": 8,
-  "glossary-never-checked": 9,
+  "narrative-locked-new": 3,
+  "ui-source-changed": 4,
+  "narrative-recheck": 5,
+  "narrative-glossary-changed": 6,
+  "glossary-disagreement": 7,
+  "leftover-latin": 8,
+  "note-orphaned": 9,
+  "model-suggestion": 10,
+  "glossary-never-checked": 11,
 };
 export const INBOX_CHECKS: readonly InboxReason[] = (Object.keys(INBOX_ORDER) as InboxReason[]).sort((a, b) => INBOX_ORDER[a] - INBOX_ORDER[b]);
 
@@ -84,46 +89,97 @@ function recordOf(entry: ReviewEntry): { kind: unknown; slug: unknown } | null {
   }
 }
 
-async function narrativeItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
-  const bySlug = new Map<string, ReviewEntry[]>();
-  for (const entry of await readReviewEntries(locale, "narrative")) {
-    const record = recordOf(entry);
-    if (!entry.approved || record?.kind !== "article" || typeof record.slug !== "string") continue;
-    bySlug.set(record.slug, [...(bySlug.get(record.slug) ?? []), entry]);
-  }
-  const items: InboxItem[] = [];
-  for (const [slug, entries] of bySlug) {
-    const record = await readTranslationRecord(reads, "article", slug);
-    if (!record) continue;
-    const segments = segmentsOf({ ...record, slug }, "article");
-    const sourceVersion = narrativeSourceVersion(segments);
-    const byId = new Map(segments.map((segment) => [narrativeIdentity("article", segment), segment]));
-    const listed = entries.flatMap((entry) => {
-      const segment = byId.get(entry.sourceId);
-      if (!segment) return [];
-      const decision = narrativeOverlayDecision("article", segments, segment, entry.approved!);
-      if (decision === "apply") return [];
-      if (entry.draft && narrativeOverlayDecision("article", segments, segment, entry.draft) !== "stale") return [];
-      return [{ entry, segment, decision }];
-    });
-    const machine = new Map((await readTranslationCoverageRows(locale, listed.map(({ segment }) => segment.hash))).map((row) => [row.hash, row.target]));
-    for (const { entry, segment, decision } of listed) {
-      const approved = entry.approved!;
-      const recheck = decision === "apply-recheck";
-      const live = recheck ? approved.target : (machine.get(segment.hash) ?? null);
-      items.push({
-        scope: "narrative",
-        id: entry.sourceId,
-        reason: recheck ? "narrative-recheck" : "narrative-source-changed",
-        english: segment.source,
-        live,
-        ...(approved.source === segment.source ? {} : { previous: { english: approved.source, target: approved.target } }),
-        where: `${slug} · ${segment.path}`,
-        revision: String(entry.revision),
-        href: narrativeSegmentHref(locale, slug, entry.sourceId),
-        accept: live ? { kind: "narrative-approve", slug, id: entry.sourceId, sourceVersion, expectedRevision: entry.revision, target: live } : null,
-      });
+const KIND_LABEL: Record<TranslationRecordKind, string> = {
+  article: "Substance", effect: "Effect", report: "Trip report", library: "Article", replication: "Replication", profile: "Profile",
+};
+
+const RECORD_READS = 8;
+async function readRecords<T>(pages: readonly T[], read: (page: T) => Promise<object | null>): Promise<(object | null)[]> {
+  const out: (object | null)[] = new Array(pages.length).fill(null);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(RECORD_READS, pages.length) }, async () => {
+    while (next < pages.length) {
+      const index = next++;
+      out[index] = await read(pages[index]);
     }
+  }));
+  return out;
+}
+
+type Listed = { kind: TranslationRecordKind; slug: string; sourceVersion: string; locked: boolean; resolved: ResolvedNarrative<ReviewSnapshot>; entry: ReviewEntry | undefined };
+
+async function narrativeItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
+  const [all, lockedPages] = await Promise.all([readReviewEntries(locale, "narrative"), readLockedPages(locale)]);
+  const pages = new Map<string, { kind: TranslationRecordKind; slug: string }>();
+  const approvedAll = new Map<string, ReviewSnapshot>();
+  for (const entry of all) {
+    if (!entry.approved || typeof entry.approved !== "object") continue;
+    approvedAll.set(entry.sourceId, entry.approved);
+    const record = recordOf(entry);
+    if (!(TRANSLATION_RECORD_KINDS as readonly unknown[]).includes(record?.kind) || typeof record?.slug !== "string") continue;
+    pages.set(`${record.kind}\u0000${record.slug}`, { kind: record.kind as TranslationRecordKind, slug: record.slug });
+  }
+  const locked = new Set<string>();
+  for (const page of lockedPages) {
+    if (!(TRANSLATION_RECORD_KINDS as readonly string[]).includes(page.kind)) continue;
+    const key = `${page.kind}\u0000${page.slug}`;
+    locked.add(key);
+    pages.set(key, { kind: page.kind as TranslationRecordKind, slug: page.slug });
+  }
+  if (pages.size === 0) return [];
+  const chosen = [...pages.entries()];
+  const [context, records] = await Promise.all([loadTranslationContext(locale), readRecords(chosen, ([, page]) => readTranslationRecord(reads, page.kind, page.slug))]);
+  const entries = new Map(all.map((entry) => [entry.sourceId, entry]));
+  const listed: Listed[] = [];
+  chosen.forEach(([key, { kind, slug }], index) => {
+    const record = records[index];
+    if (!record) return;
+    const segments = segmentsOf({ ...record, slug }, kind);
+    const sourceVersion = narrativeSourceVersion(segments);
+    const pageLocked = locked.has(key);
+    for (const resolved of resolvePageNarratives(kind, segments, approvedAll)) {
+      const entry = entries.get(resolved.id);
+      const applies = narrativeOverlayApplies(resolved.decision);
+      if (!resolved.approved && !pageLocked) continue;
+      const drafting = entry?.draft && narrativeOverlayDecision(kind, segments, resolved.segment, entry.draft) !== "stale";
+      if (drafting && (applies || !pageLocked)) continue;
+      listed.push({ kind, slug, sourceVersion, locked: pageLocked, resolved, entry });
+    }
+  });
+  const hashes = [...new Set(listed.map(({ resolved }) => resolved.segment.hash))];
+  const [machineRows, machineTerms] = await Promise.all([readTranslationCoverageRows(locale, hashes), readSegmentGlossaryTerms(locale, hashes)]);
+  const machine = new Map(machineRows.map((row) => [row.hash, row.target]));
+  const items: InboxItem[] = [];
+  for (const { kind, slug, sourceVersion, locked: pageLocked, resolved, entry } of listed) {
+    const { segment, decision, approved, id } = resolved;
+    const terms = decision === "apply" && approved ? movedTerms(recordedTerms(approved.terms, machineTerms.get(segment.hash)), context, segment.source) : [];
+    if (decision === "apply" && terms.length === 0) continue;
+    const humanShown = narrativeOverlayApplies(decision);
+    const shownMachine = machine.get(segment.hash)?.trim() ? machine.get(segment.hash)! : null;
+    const live = humanShown && approved ? approved.target : shownMachine;
+    const reason: InboxReason = decision === "apply-recheck" ? "narrative-recheck" : decision === "apply" ? "narrative-glossary-changed" : decision === "stale" ? "narrative-source-changed" : "narrative-locked-new";
+    const fallback = segment.contextClass === "safety" ? "A safety section: readers see" : "Readers see";
+    const detail = decision === "stale"
+      ? `${fallback} the machine translation of the new English, or the English itself, and the page is not counted as reviewed until a person approves again. Accept approves the earlier wording for the new English.`
+      : decision === null
+        ? `No person has approved this paragraph on a locked page. ${fallback} the machine translation, or the English itself.`
+        : undefined;
+    const acceptTarget = decision === "stale" && approved ? approved.target : live;
+    items.push({
+      scope: "narrative",
+      id,
+      reason,
+      english: segment.source,
+      live,
+      ...(detail ? { detail } : {}),
+      ...(approved && approved.source !== segment.source ? { previous: { english: approved.source, target: approved.target } } : {}),
+      ...(terms.length ? { terms } : {}),
+      ...(pageLocked ? { locked: true } : {}),
+      where: `${KIND_LABEL[kind]} ${slug} · ${segment.path}${pageLocked ? " · locked page" : ""}`,
+      revision: String(entry?.revision ?? 0),
+      href: narrativeSegmentHref(locale, slug, id, kind),
+      accept: acceptTarget ? { kind: "narrative-approve", recordKind: kind, slug, id, sourceVersion, expectedRevision: entry?.revision ?? 0, target: acceptTarget } : null,
+    });
   }
   return items;
 }

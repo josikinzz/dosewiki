@@ -33,7 +33,7 @@ export const POST = protectedRouteOperation<RetranslateBody, ParsedRetranslate>(
     const stale = await staleRecordsMentioning(context, body.terms, async () =>
       (await recordsMentioning(getPublicDataReadAdapter(), body.terms)).map((record) => translationJobSlug(record.kind, record.slug)));
     const runId = randomUUID();
-    await enqueueTranslationJobs([body.locale], stale.records, { run: { id: runId, mode: "bulk" } });
+    const queued = await enqueueTranslationJobs([body.locale], stale.records, { run: { id: runId, mode: "bulk" } });
     await markRetranslationRequested(body.locale, body.terms, requestedThrough);
 
     const jobs: RetranslateResponse["jobs"] = {};
@@ -52,6 +52,7 @@ export const POST = protectedRouteOperation<RetranslateBody, ParsedRetranslate>(
       restamped: 0,
       runId,
       jobs,
+      lockedPages: queued.skippedLocked,
     };
     return NextResponse.json(response);
   },

@@ -73,7 +73,7 @@ export function LanguageProgress({ locale }: { locale: string }) {
       {!progress ? (busy ? <RowSkeletons rows={3} label="review progress" /> : null) : <>
         <div className="space-y-3 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] p-4">
           <p className="theme-text-primary text-base font-semibold tabular-nums">
-            {number(progress.total.pages.reviewed)} of {number(progress.total.pages.total)} pages human-reviewed ({share(progress.total.pages.reviewed, progress.total.pages.total)})
+            {number(progress.total.pages.reviewed)} of {number(progress.total.pages.total)} pages human-reviewed ({share(progress.total.pages.reviewed, progress.total.pages.total)}) · {number(progress.total.pages.locked)} locked
           </p>
           <Bar counts={progress.total.paragraphs} />
           <p className="theme-text-secondary text-sm tabular-nums">
@@ -81,11 +81,11 @@ export function LanguageProgress({ locale }: { locale: string }) {
           </p>
         </div>
         <p className="theme-text-faint text-xs">
-          Reviewed means a person approved the text and the English has not changed since. Flagged means the text was rejected and shows English, or the English changed after review.
+          Reviewed means a person approved the text and the English has not changed since. Flagged means the text was rejected and shows English, or the English changed after review. Locked pages are left out of automatic retranslation; a locked page still counts as reviewed only when every paragraph is.
           Counted <When at={data!.generatedAt} withTime />; figures can be up to five minutes old.
         </p>
         <EditorTable>
-          <EditorTableHead>{["Kind", "Pages reviewed", "Partly reviewed", "Fully machine-translated", "Partly translated", "Still English", "Pages flagged", "Paragraphs reviewed", "Paragraphs flagged"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
+          <EditorTableHead>{["Kind", "Pages reviewed", "Partly reviewed", "Fully machine-translated", "Partly translated", "Still English", "Locked", "Pages flagged", "Paragraphs reviewed", "Paragraphs flagged"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
           <EditorTableBody>{progress.byKind.map((row) => <EditorTableRow key={row.kind}>
             <EditorTableCell wide>{KIND_LABELS[row.kind] ?? row.kind}<p className="theme-text-faint text-xs tabular-nums">{number(row.pages.total)} pages · {number(row.paragraphs.total)} paragraphs</p></EditorTableCell>
             <EditorTableCell label="Pages reviewed">{number(row.pages.reviewed)}</EditorTableCell>
@@ -93,6 +93,7 @@ export function LanguageProgress({ locale }: { locale: string }) {
             <EditorTableCell label="Fully machine-translated">{number(row.pages.machine)}</EditorTableCell>
             <EditorTableCell label="Partly translated">{number(row.pages["partly-translated"])}</EditorTableCell>
             <EditorTableCell label="Still English">{number(row.pages.english)}</EditorTableCell>
+            <EditorTableCell label="Locked">{number(row.pages.locked)}</EditorTableCell>
             <EditorTableCell label="Pages flagged">{number(row.pages.flagged)}</EditorTableCell>
             <EditorTableCell label="Paragraphs reviewed">{number(row.paragraphs.reviewed)} of {number(row.paragraphs.total)}</EditorTableCell>
             <EditorTableCell label="Paragraphs flagged">{number(row.paragraphs.flagged)}</EditorTableCell>
