@@ -70,9 +70,9 @@ export const GET = protectedRouteOperation({
     if (denied) return denied;
     const reads = getPublicDataReadAdapter();
     const context = await loadTranslationContext(locale);
-    const slugs = await reapplyEstimateSlugs(reads, locale, scope);
+    const { slugs, outdated } = await reapplyEstimateSlugs(reads, locale, scope);
     const check = await checkQueueSpend({
-      reads, context, kinds: reapplyKinds(scope), slugs, lockedPages: includeLocked ? "include" : "skip", forced: true,
+      reads, context, kinds: reapplyKinds(scope), slugs, outdated, lockedPages: includeLocked ? "include" : "skip", forced: true,
       model: TRANSLATION_MODEL, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: false,
     });
     const response: MainRunSpendResponse = { ok: true, locale, check: queueSpendCheckView(TRANSLATION_MODEL, check) };

@@ -471,7 +471,10 @@ the stamp currency report uses. The scan is keyed by the approved glossary and
 by one aggregate read of the stored segments, rejections, links and narrative
 reviews, so it is rebuilt as soon as any of them changes and reused across
 editor instances until then. Only the paragraphs on the page being shown are
-read in full. Findings list their pages by kind of page, then slug. An article finding's
+read in full. If a paragraph's stored text or rejection changed after the scan,
+that finding is left off the page instead of showing the new text beside a
+reason computed from the old one; the changed text changes the scan key, so the
+next load rescans. Findings list their pages by kind of page, then slug. An article finding's
 **Edit** opens the article reader in Articles at that sentence; a glossary finding on
 another record kind opens the term; other findings link to the page.
 
@@ -709,12 +712,20 @@ reader, for every kind of page.
 
 ## Coverage and propagation
 
-Coverage (a section of Articles) runs on demand. It counts all six published record kinds from the
-page-to-segment links and the stored segments, and the current UI source
-inventory. The number of public records per kind comes from the record
-inventory and is cached for five minutes. The counts are cached for five
-minutes per language, prompt version, glossary kinds and page-lock revision;
-the response includes the link read's timestamp. Affected pages are listed by
+Coverage (a section of Articles) runs on demand. It counts all six published
+record kinds and the current UI source inventory. For a language with a
+recorded link backfill (`translationSegmentBackfills`), each page's paragraphs
+come from the page-to-segment links. A record census, built from the public
+record inventory and cached for five minutes, lists every public page with a
+digest of its paragraphs. A public page with no links, or whose links no longer
+match that digest, is read from the public source instead, so its paragraphs
+still count as missing or stale and the page still appears among the affected
+pages. Above 300 such pages, and for every language without a backfill marker,
+Coverage reads every public record, as before the links existed. A stored
+paragraph is current or stale by its own stamp, judged the same way as the
+stamp currency report. The counts are cached for five minutes per language,
+prompt version, glossary kinds and page-lock revision; the response includes
+the older of the census and link read timestamps. Affected pages are listed by
 kind of page, then slug. It counts never-stored segments,
 stale translations, recorded rejections, and glossary disagreements. Article
 counts use occurrences per record; deduplicated hashes are storage identities.

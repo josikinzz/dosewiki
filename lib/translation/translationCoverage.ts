@@ -5,21 +5,23 @@ import { kindInContext } from "../../scripts/translation/locales.mjs";
 import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
-  parseTranslationJobSlug, publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
+  parseTranslationJobSlug, publicRecords, segmentsOf, translationJobSlug, workUnitsOf, TRANSLATION_RECORD_KINDS,
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
 import { readLockedPages } from "./pageReviewStore";
 import { coveragePagePath } from "./pageReview";
-import { readRecordsOfSegments, readTranslationRejections, translationQueueCoverage } from "./segmentStore";
+import { localeSegmentsLinked, readRecordsOfSegments, readTranslationRejections, translationQueueCoverage } from "./segmentStore";
 import type { CoverageCounts, TranslationCoverageResponse } from "./translationCoverageTypes";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
 import { readReviewEntries } from "./reviewStore";
 import { summarizeTranslationProgress } from "./translationProgress";
 import type { TranslationProgress } from "./translationCoverageTypes";
-import { compareLinkedRecords, readLinkedInventory } from "./linkedInventory";
+import { compareLinkedRecords } from "./linkedInventory";
 import { readLocaleSegmentRows } from "./localeSegmentRows";
-import { readPublicArticleSlugs, readPublicRecordCounts } from "./publicRecordCensus";
+import { readPublicArticleSlugs, type PublicRecordCounts } from "./publicRecordCensus";
+import { readPublicRecordUnits, type RecordUnits } from "./publicRecordUnits";
 import { readSegmentTermIndex } from "./segmentCurrency";
+import { isSegmentCurrent } from "./segmentStamp";
 
 export type CoverageSourceRecord = {
   kind: TranslationRecordKind;
@@ -131,14 +133,32 @@ export type TranslationCoverageCounts = Omit<TranslationCoverageResponse, "progr
 
 type UnitFacts = { repeatedPunctuation: boolean; leftoverLatin: boolean };
 
+type CoverageRecords = { generatedAt: number; counts: PublicRecordCounts; records: readonly RecordUnits[] };
+
+async function readCoverageRecords(reads: PublicDataReadAdapter, locale: string): Promise<CoverageRecords> {
+  if (await localeSegmentsLinked(locale)) {
+    const linked = await readPublicRecordUnits(reads, TRANSLATION_RECORD_KINDS);
+    if (linked) return linked;
+  }
+  const inventory = await getCoverageInventory(reads);
+  const counts = Object.fromEntries(TRANSLATION_RECORD_KINDS.map((kind) => [kind, 0])) as PublicRecordCounts;
+  const records: RecordUnits[] = [];
+  for (const record of inventory.records) {
+    counts[record.kind] += 1;
+    if (record.units.length) records.push({ kind: record.kind, slug: record.slug, jobSlug: translationJobSlug(record.kind, record.slug), hashes: record.units.map((unit) => unit.hash) });
+  }
+  records.sort(compareLinkedRecords);
+  return { generatedAt: inventory.generatedAt, counts, records };
+}
+
 export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter, context: TranslationContext): Promise<TranslationCoverageCounts> {
   const locale = context.locale.code;
-  const [linked, counts, latinNames, termIndex, { rows }, rejections, queue, lockedPages] = await Promise.all([
-    readLinkedInventory(), readPublicRecordCounts(reads), readPublicArticleSlugs(reads), readSegmentTermIndex(context, { maxAgeMs: 5000 }),
+  const [inventory, latinNames, termIndex, { rows }, rejections, queue, lockedPages] = await Promise.all([
+    readCoverageRecords(reads, locale), readPublicArticleSlugs(reads), readSegmentTermIndex(context, { maxAgeMs: 5000 }),
     readLocaleSegmentRows(locale), readTranslationRejections(locale), translationQueueCoverage(locale), readLockedPages(locale),
   ]);
+  const { counts } = inventory;
   const locked = new Set(lockedPages.map((page) => lockedPageKey(page.kind, page.slug)));
-  const stale = new Set(termIndex.report.staleHashes);
   const uses = context.uses ?? {};
   const chinese = context.locale.scriptGate === "simplified";
   const summary = emptyCounts();
@@ -163,7 +183,7 @@ export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter,
   const pages: TranslationCoverageResponse["pages"] = [];
   const unique = new Set<string>();
   let affectedPagesTotal = 0;
-  for (const record of linked.records) {
+  for (const record of inventory.records) {
     const recordCounts = emptyCounts();
     if (locked.has(lockedPageKey(record.kind, record.slug))) recordCounts.locked = 1;
     const kinds = new Set([record.kind]);
@@ -171,12 +191,12 @@ export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter,
       unique.add(hash);
       recordCounts.units += 1;
       const row = rows.get(hash);
+      const matched = row ? termIndex.matched.get(hash) ?? context.stamper.matchedTerms(row.source) : [];
       if (rejections.has(hash)) recordCounts.rejected += 1;
       else if (!row || !row.target.trim()) recordCounts.missing += 1;
-      else if (stale.has(hash)) recordCounts.stale += 1;
+      else if (!isSegmentCurrent(row, context.stamper.stampOfTerms(matched).version, context.promptVersion)) recordCounts.stale += 1;
       else recordCounts.current += 1;
       if (!row) continue;
-      const matched = termIndex.matched.get(hash) ?? context.stamper.matchedTerms(row.source);
       if (matched.some((term) => kindInContext(context.kinds[term] ?? "", kinds) && !carriesRendering(row.target, context.glossary[term], uses[term]))) recordCounts.glossaryMisses += 1;
       const unit = factsOf(hash, row.source, row.target);
       if (unit.repeatedPunctuation) recordCounts.repeatedPunctuation += 1;
@@ -194,7 +214,7 @@ export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter,
     }
   }
   return {
-    ok: true, locale, generatedAt: Date.now(), inventoryGeneratedAt: linked.generatedAt,
+    ok: true, locale, generatedAt: Date.now(), inventoryGeneratedAt: inventory.generatedAt,
     scope: "public-records", uniqueHashes: unique.size, summary, byKind, pages, affectedPagesTotal, pagesLimit: PAGES_LIMIT, queue,
     exclusions: COVERAGE_EXCLUSIONS,
     publication: { status: "unverified", message: "Stored coverage and completed jobs do not establish what is deployed or rendered. Verify the public mirror separately." },

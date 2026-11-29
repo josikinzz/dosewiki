@@ -1281,9 +1281,15 @@ currency report says so, the same report the progress card uses. Only pages
 with no links yet, such as a page published since the last run, are read,
 and above 300 such pages the count falls back to reading every public record.
 The re-apply estimate in the workbench ("Every page" and one kind of page)
-takes its pages from the links themselves once the marker exists, because a
-public page without links has no translatable text, so it never reads a
-public record. Without a marker it reads every public record, as before. A re-apply counts its
+takes its pages from the record census once the marker exists: every public
+page with translatable text, the same pages the re-apply itself plans. A public
+page without any segment has no links and no units, so it is skipped. A page
+with links that match its census digest is counted from the links. A page with
+translatable text but no links, such as one published since the last run, and a
+page whose links no longer match its text are read from the public source, and
+the read replaces that page's links in the count. Above 300 such pages the
+estimate takes every public record, as before. Without a marker it reads every
+public record, as before. A re-apply counts its
 plan exactly: every machine paragraph in scope, without locked pages and the
 paragraphs they show unless `--include-locked` is given. The count
 multiplies them by tokens per segment measured over the last 7 days of worker
