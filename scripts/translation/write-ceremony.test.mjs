@@ -37,6 +37,18 @@ test("live-mirror refuses each mutating subcommand without its own confirmation"
   assertRefused(run("scripts/translation/live-mirror.ts", ["status", "--write"], backend), /status is read-only/);
 });
 
+test("backfill-segment-stamps refuses a write without the full ceremony before connecting", () => {
+  const backend = { DATA_BACKEND: "postgres" };
+  const script = "scripts/translation/backfill-segment-stamps.ts";
+  const plan = `--confirm-plan=${"0".repeat(64)}`;
+  assertRefused(run(script, ["--write", plan]), /DATA_BACKEND=postgres/);
+  assertRefused(run(script, ["--write", plan, deployment], backend), /requires --confirm-write=backfill-segment-stamps/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=live-mirror-stale", deployment], backend), /requires --confirm-write=backfill-segment-stamps/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=backfill-segment-stamps", "--expected-deployment=other/db"], backend), /does not match target deployment/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=backfill-segment-stamps", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
+  assertRefused(run(script, ["--write", "--confirm-write=backfill-segment-stamps", deployment], backend), /--confirm-plan/);
+});
+
 test("import-glossary-drafts refuses a write without the full ceremony before connecting", () => {
   const backend = { DATA_BACKEND: "postgres" };
   const write = ["--locales", "de", "--write", "--confirm-write=import-glossary-drafts"];
