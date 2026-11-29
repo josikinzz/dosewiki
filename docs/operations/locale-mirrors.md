@@ -271,6 +271,100 @@ default, under a five-second lock timeout) before deploying the editor. An
 editor deployed first fails the new reads and writes instead of guessing. The
 public build reads no new table.
 
+## Consistency checks
+
+A style-guide or glossary change rarely means every stored translation is
+wrong. A consistency check finds the paragraphs that break the approved rules
+and lists them for a person. It never changes text readers see, and it costs
+nothing unless someone starts the priced model check.
+
+- **Mechanical checks live in the style guide.** The style guide document
+  carries an optional `checks` list next to its prose `rules` and `examples`
+  (`lib/translation/styleChecks.ts`). Each check has an id, a kind, a short
+  description, an optional link to the prose rule it enforces, an optional
+  list of kinds of page, and an on/off switch. Translators edit the list in
+  the Style guide view, and it goes through the same Save, Approve and history
+  as the rest of the guide. The checks are not sent to the translation model
+  and are not part of the guide revision or the segment stamp, so editing them
+  changes no prompt. While a guide has no `checks` list, zh-Hans uses the
+  suggested checks below; saving the guide stores them as shown.
+- **What the suggested zh-Hans checks look for** (rule numbers refer to the
+  approved guide): half-width `, ; : ? ! .` and straight quotes in Chinese text
+  (24); half-width brackets in Chinese text, leaving legal citations such as
+  `812(a)` and chemical locants such as `1-(…)` alone (24); no single
+  half-width space between a number and a Latin unit, as in `5mg` (24); a
+  space before `%` (24); number ranges with a hyphen instead of the en dash,
+  leaving dates, article numbers and descending pairs alone (24); numbers in
+  the English missing from the translation, or numbers the English does not
+  have, allowing for months, number words and centuries (24); dates written
+  `年 月 日` with an impossible month or day, such as `28 年 2026 月` (24);
+  abbreviations whose capitalisation differs from the English (24); “滥用”
+  where the English does not say abuse or misuse (21); a few English sentence
+  patterns (6); and an emergency instruction without “立即就医” or an
+  emergency word (23). Spacing between Chinese and Latin letters or digits is
+  available but off, because the guide's rule does not ask for it. Translators
+  can add wording to avoid or expect, with `…` as a short wildcard and an
+  English condition. Rules that need judgement stay with the model check.
+- **Glossary rendering** is checked continuously by Waiting's existing
+  "Disagrees with the glossary" finding, which reruns whenever the approved
+  glossary changes. The check run does not duplicate it.
+- **Check runs.** `translationCheckRuns` (migration `0032`) holds each run:
+  locale, kind (`mechanical` or `model`), scope (one page, one kind of page,
+  or the whole language), trigger, the rule snapshot and its digest, a cursor,
+  and progress counts. Every approval of the style guide through the
+  workbench queues a mechanical run of the whole language and replaces any
+  queued one. Translators of the language and admins also start runs on
+  demand (`POST /api/dev/translation-checks`). The editor cron
+  `/api/cron/translation-checks` runs every minute. It takes the
+  `consistency-checks` worker lease, works through 1,000 stored paragraphs per
+  batch on one connection, saves the cursor after each batch, and stops at
+  its time budget. The next invocation resumes from the cursor. Cancel stops a
+  run at its next batch, and findings already written stay. The route and the
+  cron fail closed under the write freeze.
+- **What is checked.** A run checks what readers see: the approved wording
+  where a person's approval applies, else the stored machine row. Machine
+  rows are checked once per English hash, with the pages that show them;
+  approved wording is checked per paragraph. A run writes only to
+  `translationCheckFindings`; it never writes `translationSegments`,
+  `translationReviewEntries`, page locks or jobs.
+- **Findings and dismissals.** A finding's key is a digest of the rule id, the
+  rule digest (kind, logic revision, wording, English condition and kinds of
+  page), the paragraph (the machine hash or the approval id) and a digest of
+  the checked wording. A rerun that finds the same key leaves its status
+  alone, so a dismissal stays until the rule, the English (a new hash) or the
+  wording changes. A rerun removes open findings that no longer apply; a full
+  run also removes open findings of rules that are gone. Waiting shows only
+  findings of the rules currently approved.
+- **No flood.** Waiting shows one entry per check with its count (machine and
+  approved), a sample of three, and the time of the last full run. Opening it
+  lists the paragraphs 50 at a time, each rechecked against the current
+  wording. Waiting reads the groups in one indexed query.
+- **Acting on findings.** On unlocked machine wording, **Retranslate** marks
+  the row like a forced re-apply and queues the pages that show it in a bulk
+  run, so the current guide and glossary are used. Before anything is queued
+  the reviewer sees the paragraph and page count and an estimated cost, and
+  the write needs that count's digest; a changed selection is refused (409).
+  Bulk apply takes a selection or every machine finding of one check, at most
+  2,000 paragraphs. Approved wording, wording that readers see on a locked
+  page, and wording that changed since the check are suggestions: the
+  reviewer edits and approves in the reader, or dismisses. A retranslated row
+  is checked again by the next run.
+- **Model check.** The fluency check runs over a chosen scope on every kind of
+  page. Before it starts, the view shows the paragraph and page count, the
+  number of requests and an estimated cost; starting needs that estimate's
+  digest and fails if the scope changed. One model run per language at a
+  time. Approved paragraphs are not sent. Suggestions arrive in Waiting as
+  drafts, as before. Nothing starts it automatically. The estimate uses the
+  prices in `lib/translation/checkEstimate.ts`, which mirror the price table
+  in the pending spend change; when that lands, `estimateModelCost` should
+  call it.
+
+Rollout: apply migration `0032` (two tables and three indexes under a
+five-second lock timeout) before deploying the editor, and stage the new cron
+with the editor's writer crons. An editor deployed first fails check reads and
+writes, and Waiting with them, instead of guessing. The public build reads no
+new table.
+
 ## Deferred GT inputs
 
 The `gt-next` package dependency is intentionally deferred (the `gt` package
@@ -656,7 +750,7 @@ workflow; remote reads and provider/model calls retain their own authorization.
 - Vercel invokes crons on the deployment URL, not a custom domain. The admin
   project's Deployment Protection is therefore `preview` only (production
   deployment URLs open; the app's own session gate still applies), and
-  `src/middleware.ts` lets the two cron GETs through the host gate. With
+  `src/middleware.ts` lets the service cron GETs through the host gate. With
   protection on `all_except_custom_domains` every cron on the project silently
   never ran (2026-01 to 2026-09-11).
 - Production builds must run with `DATA_BACKEND=postgres`, or the prerendered
@@ -702,6 +796,13 @@ workflow; remote reads and provider/model calls retain their own authorization.
   reviewer corrects it by hand.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
+- A style-guide approval made from the workstation
+  (`translate:style-guide:apply`) does not queue a consistency check; start
+  one from the Style guide view.
+- Dismissed and applied findings are kept. Nothing prunes them yet.
+- A retranslation queued from a finding uses the same model, so a systematic
+  error such as scrambled dates can come back; the next check lists it again
+  under its new wording.
 
 ## Adding a locale
 
