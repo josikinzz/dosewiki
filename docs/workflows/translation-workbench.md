@@ -51,8 +51,10 @@ Terms opens with its categories closed and all review states included.
   running.
 - **Interface text** holds the UI labels. It shares the search with Terms, so
   a search carries across both.
-- **Articles** has five sections: **Reader** (the article reader, see
-  [Substance narrative review](#substance-narrative-review)), **Coverage**
+- **Articles** has six sections: **Reader** (the article reader, see
+  [Substance narrative review](#substance-narrative-review)), **Progress**
+  (how much a person has reviewed and what to review next, see
+  [Review progress](#review-progress)), **Coverage**
   (per-page coverage and the release evidence import), **Recent changes**
   (recorded automatic changes, grouped by day), and **Reactions** (reactions
   and website readiness). Admins also
@@ -100,9 +102,9 @@ Deep links keep working across the layout change. `translationView=inbox`,
 `labels`, or `style` opens that list (so `translationWords=style` opens the
 style guide). Older values map onto them: `glossary`
 (with `translationTerm`) and `labels` (with `translationLabel`) open Terms or
-Interface text, searched to the term or label; `narrative`, `coverage`, and
-`changes` open Articles, on the Coverage or Recent changes section for the
-latter two; `translationReview=article` (with `translationSlug`,
+Interface text, searched to the term or label; `narrative`, `progress`, `coverage`, and
+`changes` open Articles, on the Progress, Coverage or Recent changes section for
+the latter three; `translationReview=article` (with `translationSlug`,
 `translationSegment`, `translationVersion`, or `translationNote`) opens the
 article reader in Articles. `parseWorkbenchDeepLink` in
 `lib/translation/reviewInboxTypes.ts` owns the mapping.
@@ -537,6 +539,41 @@ not necessarily wrong. The miss check uses the same term matcher as the prompt,
 so plural and inflected English forms of a term count as mentions. Number, citation, markup, and placeholder
 integrity checks continue to apply. Automated QA does not certify linguistic
 or medical accuracy.
+
+## Review progress
+
+Progress (a section of Articles) is visible to Translators for their languages
+and to admins. It loads when opened and reuses the Coverage computation: the
+same source inventory, one batched read of stored and rejected segments, and one
+read of narrative reviews, cached for five minutes per language and prompt
+version. It counts, per kind of page:
+
+- paragraphs that are **reviewed** (a person approved the text and the English
+  has not changed since), **machine-translated**, or **still English**
+  (nothing stored, or rejected);
+- pages that are fully reviewed, partly reviewed, fully machine-translated
+  (every paragraph has machine text, none reviewed), partly translated (some
+  paragraphs machine-translated, the rest still English, none reviewed), or
+  still English; pages with no translatable text are left out;
+- **flagged** paragraphs and pages: rejected text, or a review whose English
+  changed or whose neighbouring text changed (the inbox's "source changed" and
+  "recheck" items). Flags overlap the other counts.
+
+`lib/translation/translationProgress.ts` owns the rules: `classifyParagraph`
+and `classifyPage` decide every state, and `PARAGRAPH_STATES` and
+`PAGE_STATES` in `translationCoverageTypes.ts` list them. A locked-page count
+becomes a new state there and a rule in those two functions.
+
+**Review next** lists pages that are not fully reviewed. The repository
+records no readership data, so it ranks by the substance `priority` field and
+kind: high-priority substances, effects, normal-priority substances, library
+articles, low-priority substances, trip reports, replications, then contributor
+profiles. Within a group, pages with more unreviewed dosage and interaction
+paragraphs come first. Each row names the sections to start with, dosage and
+interactions first, and links a substance to its first unreviewed paragraph in
+the reader. Other kinds link to the English page until their review screens
+exist. Narrative review covers substance articles only today, so other kinds
+show no reviewed paragraphs yet.
 
 ## Coverage and propagation
 

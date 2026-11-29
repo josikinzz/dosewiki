@@ -652,7 +652,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     window.scrollTo({ top: 0 });
   };
   const changeArticlesSection = (next: ArticlesSection) => {
-    updateLocation({ translationView: next === "coverage" || next === "changes" ? next : "pages" });
+    updateLocation({ translationView: next === "progress" || next === "coverage" || next === "changes" ? next : "pages" });
   };
 
   const status = data ? operationalStatus(data, busy === "start", refreshError) : null;

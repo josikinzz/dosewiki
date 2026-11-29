@@ -14,11 +14,17 @@ import {
   type TranslationRejectionRow,
 } from "./segmentStore";
 import type { CoverageCounts, TranslationCoverageResponse, TranslationQueueCoverage } from "./translationCoverageTypes";
+import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
+import { readReviewEntries } from "./reviewStore";
+import { summarizeTranslationProgress } from "./translationProgress";
+import type { ReviewEntry } from "./reviewTypes";
 
 export type CoverageSourceRecord = {
   kind: TranslationRecordKind;
   slug: string;
   units: Array<{ hash: string; source: string }>;
+  segments: Segment[];
+  priority: string | null;
 };
 export type CoverageInventory = { generatedAt: number; records: CoverageSourceRecord[] };
 export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string };
@@ -37,10 +43,12 @@ export async function buildCoverageInventory(reads: PublicDataReadAdapter): Prom
         ? await reads.getPublicEffectArticles()
         : await publicRecords(reads, kind);
     for (const source of sources) {
-      const recordUnits = workUnitsOf(segmentsOf(source, kind), kind).map(({ hash, source: text }) => ({ hash, source: text }));
+      const segments = segmentsOf(source, kind);
+      const recordUnits = workUnitsOf(segments, kind).map(({ hash, source: text }) => ({ hash, source: text }));
       units += recordUnits.length;
       if (units > MAX_INVENTORY_UNITS) throw new Error("Translation inventory exceeds the interactive audit limit. Run the offline coverage audit.");
-      records.push({ kind, slug: source.slug, units: recordUnits });
+      const priority = (source as { priority?: unknown }).priority;
+      records.push({ kind, slug: source.slug, units: recordUnits, segments, priority: typeof priority === "string" ? priority : null });
     }
   }
   return { generatedAt: Date.now(), records };
@@ -100,6 +108,7 @@ export function summarizeTranslationCoverage(input: {
   stored: ReadonlyMap<string, CoverageStoredUnit>;
   rejections: ReadonlyMap<string, TranslationRejectionRow>;
   queue: TranslationQueueCoverage;
+  reviews?: readonly ReviewEntry[];
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
   const uses = context.uses ?? {};
@@ -134,6 +143,13 @@ export function summarizeTranslationCoverage(input: {
   }
   return {
     ok: true, locale: context.locale.code, generatedAt: Date.now(), inventoryGeneratedAt: inventory.generatedAt,
+    progress: summarizeTranslationProgress({
+      locale: context.locale.code,
+      records: inventory.records.map((record) => ({ kind: record.kind, slug: record.slug, priority: record.priority, href: coveragePagePath(record.kind, record.slug), segments: record.segments })),
+      stored: new Set([...stored.values()].filter((row) => row.target.trim()).map((row) => row.hash)),
+      rejected: new Set(rejections.keys()),
+      reviews: input.reviews ?? [],
+    }),
     scope: "public-records", uniqueHashes: new Set(inventory.records.flatMap((record) => record.units.map((unit) => unit.hash))).size, summary, byKind, pages, affectedPagesTotal, pagesLimit: PAGES_LIMIT, queue,
     exclusions: [
       "This inventory covers the six runtime record corpora, not every rendered page or UI string.",
@@ -161,6 +177,6 @@ export async function getTranslationCoverage(reads: PublicDataReadAdapter, conte
     for (const row of rows) stored.set(row.hash, row);
     for (const [hash, row] of rejected) rejections.set(hash, row);
   }
-  const queue = await translationQueueCoverage(context.locale.code);
-  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue });
+  const [queue, reviews] = await Promise.all([translationQueueCoverage(context.locale.code), readReviewEntries(context.locale.code, "narrative")]);
+  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue, reviews });
 }
