@@ -12,7 +12,6 @@ export type PageReviewState = {
   reviewed: number;
   total: number;
   latestApprovedAt: number | null;
-  sourceChanged?: number;
   reviewers?: string[];
 };
 
@@ -24,16 +23,14 @@ export function pageReviewState(
   reviewerCredits: readonly (string | null)[] = [],
 ): PageReviewState {
   let reviewed = 0;
-  let sourceChanged = 0;
   let latestApprovedAt: number | null = null;
   decisions.forEach((decision, index) => {
-    if (decision === "apply-outdated" || decision === "stale") sourceChanged += 1;
     if (decision !== "apply") return;
     reviewed += 1;
     const at = approvedAt[index];
     if (at !== null && at !== undefined && (latestApprovedAt === null || at > latestApprovedAt)) latestApprovedAt = at;
   });
-  const state: PageReviewState = { reviewed, total: decisions.length, latestApprovedAt, sourceChanged };
+  const state: PageReviewState = { reviewed, total: decisions.length, latestApprovedAt };
   if (!isFullyReviewed(state)) return state;
   const reviewers = [...new Set(reviewerCredits.filter((name): name is string => typeof name === "string" && name.length > 0))].sort();
   return reviewers.length ? { ...state, reviewers } : state;

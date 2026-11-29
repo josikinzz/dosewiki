@@ -103,7 +103,9 @@ matched rows and their digests are stored next to the translation in
 term" is one indexed query. `translationRecordSegments` maps every public
 record to the segment hashes it renders, so "which pages use them" is a second
 indexed query. Every record refresh rewrites its own map; a record that is no
-longer public clears it.
+longer public clears it. A refresh skips the rewrite when a newer job for the
+same record was requested after it read the record, so an older read never
+replaces the links a newer publication wrote.
 
 The stamp leaves out the style guide and its examples, the page context line,
 the batch layout, retry notes and the gloss length cap. They are still sent
@@ -116,19 +118,37 @@ with every request, but changing them marks nothing stale.
   only the segments whose stamp changed to the model; the rest of each page
   keeps its stored translation. A removed or demoted term affects the segments
   that listed it. Saving a gloss in Definitions queues the same scoped run for
-  every language that has the term approved. Approving through the workstation
-  script `translate:glossary:approve-drafts` records the approval only; queue
-  its retranslation with **Retranslate** or `live-mirror.ts enqueue --term`.
-- **Saving or approving a style guide does nothing by itself.** No stored
+  every language that has the term approved; saving an unchanged gloss queues
+  the pages whose segments for that term are still stale, so a failed queue
+  can be retried. The workstation scripts `translate:glossary:approve-drafts`
+  and `translate:glosses` queue through the same functions after their write
+  commits and print the exact `live-mirror.ts enqueue --term` command if
+  queueing fails.
+- **Pages come from the record map only after a complete backfill.** The stamp
+  backfill records each language it has fully linked in
+  `translationSegmentBackfills`. With that marker, approvals, previews and
+  **Retranslate** read pages from `translationRecordSegments`. Without it they
+  rescan the public records for the paragraphs that have no link, so they never
+  queue fewer pages than the paragraphs need, and a term leaves the pending
+  list only once its pages were queued. Records published after the marker are
+  linked by the worker as before.
+- **Saving or approving a style guide does nothing by itself.** No stamped
   translation becomes stale and nothing is queued. Text translated afterwards
   uses the new guide. To carry the guide into existing text, force a re-apply
   for the pages that need it (below).
 - **Rows written before migration `0030`** have no `segment_version`. They
   count as current while their `prompt_version` equals the language digest
   (`promptVersionFor`: model, system prompt, the whole approved glossary,
-  glosses and style-guide revision), exactly as before. Any glossary or
-  style-guide approval changes that digest, so run the backfill below before
-  the first approval after rollout.
+  glosses and style-guide revision), exactly as before. Any glossary, gloss or
+  style-guide approval changes that digest and would make every such row stale
+  for good, because the backfill only stamps rows that are still current.
+- **Approvals wait for the backfill.** While a language still has an unstamped
+  row that is current under its language digest, glossary approval, gloss
+  saves (for every language, since glosses are shared) and style-guide approval
+  are refused with a 409 and "Translation storage upgrade in progress, try
+  again shortly", in the workbench and in the workstation scripts. The check is
+  one `EXISTS` on the partial index `translationSegments_unstamped`. It has no
+  switch: it ends when the backfill has stamped those rows.
 - **Human approvals are never overwritten and never sent to the model.**
   Approved paragraphs live in `translationReviewEntries` and are applied over
   the machine row at render time. Retranslation and re-apply write only the
@@ -138,10 +158,16 @@ with every request, but changing them marks nothing stale.
 
 `readSegmentCurrency` (`lib/translation/segmentCurrency.ts`) counts current
 and stale rows for `live-mirror.ts status`, `stale`, and the Glossary tab's
-status line. It keeps the matched terms per hash in memory and rescans only
-the terms whose definition changed, so a warm count of 45,000 rows takes about
-70 ms and a cold one under two seconds. The tab's list response waits at most
-1.5 seconds for it and otherwise says the count is still running.
+status line and progress poll. It keeps each language's stamp rows and the
+matched terms per hash in memory. Each count is one aggregate statement: it
+returns the row count, a checksum of every row's stamp computed in SQL, and
+only the rows written in the last two minutes; when the checksum agrees after
+merging those rows the cached rows are used, otherwise all rows are read again
+(after a re-apply or a backfill). The tab reuses a count for five seconds and
+waits at most 1.5 seconds for a new one, answering with the last count or
+"Counting ..." when it is late. A cold count of 45,000 rows takes about 1.5
+seconds; a poll costs one aggregate statement, comparable to the single count
+query it replaced.
 
 ### Plain enqueue and forced re-apply
 
@@ -157,7 +183,11 @@ kind, or everything. Human-approved paragraphs are not marked and are never
 sent to the model. Locked pages are left out unless the admin ticks **Include
 locked pages** (`--include-locked` on the command line); even then only the
 machine paragraphs under a locked page are refreshed. Re-apply is admin only
-and runs under the same write freeze as every other write.
+and runs under the same write freeze as every other write. From the workstation
+it has its own write phrase, `--confirm-write=live-mirror-reapply`;
+`live-mirror-enqueue` does not authorize it. A bulk worker does not share a
+finished translation with a job requested later in the same run, so a re-apply
+during a run is not answered from that run's earlier result.
 
 ### Stamp backfill
 
@@ -165,34 +195,56 @@ and runs under the same write freeze as every other write.
 `0030` without calling the model. It reads the locale's rows in hash order,
 `--batch` rows per page (default 500, at most 2000), and stamps only rows
 that have no stamp and whose `prompt_version` equals today's language digest;
-stale rows stay stale. Each batch is one short `UPDATE` that rechecks both
-conditions, so a row the worker rewrites meanwhile is left alone. Then it
+stale rows stay stale. A stamped row whose `prompt_version` is `stale` (an old
+worker's forced retranslation, which did not know the stamp column) loses its
+stamp so it reads stale again. Each batch is one short `UPDATE` that rechecks
+its conditions, so a row the worker rewrites meanwhile is left alone. Then it
 rewrites `translationRecordSegments` for every public record, one record per
-statement (`--skip-records` skips this). It holds one pool connection,
-`--pause-ms` spaces the batches, `--after=<hash>` resumes, and a rerun stamps
-nothing new. The dry run, the default, prints the counts and a `planDigest`
-that binds the target, locale, language digest, stamp base and glossary
-digests; a glossary or style-guide approval after the dry run makes the write
-refuse. A write adds `DATA_BACKEND=postgres --write
+statement (`--skip-records` skips this, and then no marker is written), and
+records the language in `translationSegmentBackfills`. It holds one pool
+connection, `--pause-ms` spaces the batches, `--after=<hash>` resumes, and a
+rerun only picks up what changed. It needs migration `0030` but not the new
+editor, so it runs before the editor deploy. The dry run, the default, prints
+the counts, whether a complete run is already recorded, whether approvals are
+refused, and a `planDigest` that binds the target, locale, language digest,
+stamp base and glossary digests; a glossary or style-guide approval after the
+dry run makes the write refuse. A write adds `DATA_BACKEND=postgres --write
 --confirm-write=backfill-segment-stamps --expected-deployment=<host/database>
 --confirm-plan=<planDigest>` under the ceremony in
-[data-credentials.md](data-credentials.md).
+[data-credentials.md](data-credentials.md). Run it for every language that has
+stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows and `ru`
+with 40,894).
 
 ### Rollout order
 
 1. Apply migration `0030` with the migration credential. It adds two nullable
-   columns, one GIN index and one table, under a five-second lock timeout.
+   columns, two indexes, the record map and the backfill marker table, under a
+   five-second lock timeout. The running editor ignores them.
 2. Run `bun run deploy:localization-preflight` to confirm the runtime role has
-   DML on `translationRecordSegments`.
-3. Drain the old workers, then deploy the editor. An editor without the
-   migration fails its reads and writes instead of guessing.
-4. Before any glossary or style-guide approval, run the stamp backfill dry
-   run, review it, then write with its `planDigest`.
+   DML on `translationRecordSegments` and `translationSegmentBackfills`.
+3. For each language with stored translations, run the stamp backfill dry
+   run, review it, then write with its `planDigest`. Do not approve glossary
+   terms, glosses or style guides from now until step 5: the old editor has no
+   guard.
+4. Drain the old workers (no translation run in flight), then deploy the
+   editor. From here the guard refuses approvals while unstamped current rows
+   exist.
+5. Rerun the backfill (dry run, then write) for each language. It stamps the
+   rows old workers wrote between steps 3 and 4, clears the stamps of rows they
+   forced stale, and relinks records they refreshed. A further rerun reports 0
+   stamped and 0 cleared. The storage upgrade refusal ends by itself; approvals
+   resume.
 
-Until the backfill runs, an approval behaves as it did before: it changes the
-language digest and every unstamped row reads as stale. Approval also reports
-"not linked yet" instead of queueing pages while `translationRecordSegments`
-is empty; **Retranslate** falls back to rescanning the public records.
+Out of order:
+- Deploying before the migration makes the new reads and writes fail loudly.
+- Deploying before the first backfill is safe: approvals are refused as a
+  storage upgrade in progress until the backfill runs, and no row turns stale.
+- An approval in the old editor between steps 3 and 5 changes the language
+  digest; unstamped rows written by old workers afterwards then read stale and
+  are retranslated (cost, not wrong text). Stamped rows are judged by their
+  stamps.
+- Skipping step 5 leaves approvals refused if old workers wrote any rows, and
+  leaves their forced retranslations unapplied.
 
 ## Human-approved text and page locks
 
@@ -201,8 +253,8 @@ still raises a hand when its source or its terminology changes.
 
 - **The model never sees approved paragraphs.** `refreshRecordTranslations`
   reads the record's approvals and lock before it plans work. A paragraph whose
-  approved wording readers see (overlay decision `apply`, `apply-recheck` or
-  `apply-outdated`) is left out, including under forced re-apply. A hash is
+  approved wording readers see (overlay decision `apply` or `apply-recheck`) is
+  left out, including under forced re-apply. A hash is
   skipped only when every occurrence of it on the page is covered this way; the
   same English on another page keeps its own machine translation. Each worker
   run records `skipped_approved` in `translationWorkerRuns` (migration `0031`),
@@ -217,8 +269,9 @@ still raises a hand when its source or its terminology changes.
   see it now (machine wording where nothing was approved) and locks the page in
   one transaction. It refuses with a conflict when the page, any paragraph's
   revision, or the record changed since the reviewer loaded it, and refuses
-  when a paragraph has no translation yet or its English changed after
-  approval. Translators of that language and admins can lock and unlock;
+  when a paragraph has no translation yet. A paragraph whose English changed
+  after approval is approved as readers see it, which is the machine
+  translation of the new English. Translators of that language and admins can lock and unlock;
   `POST /api/dev/translation-page` enforces the translator floor and the
   language scope like every other review write.
 - **A locked page is excluded from automatic retranslation.** Bulk enqueues
@@ -236,20 +289,43 @@ still raises a hand when its source or its terminology changes.
   approved paragraphs whose English changed (`narrative-source-changed`),
   whose neighbouring English changed (`narrative-recheck`), or whose glossary
   rows changed, newly match, or were removed (`narrative-glossary-changed`,
-  with the term and its old and new rendering). Items on locked pages say so.
-  Readers keep seeing the approved wording until a person acts, with one
-  exception for safety.
-- **What readers see when approved English changes.** Outside the safety
-  sections (dosage, interactions, legality), readers keep the approved wording
-  (`apply-outdated`) and the page notice adds "The English original changed
-  after a person reviewed this page." That holds only when the paragraph stayed
-  in place: the old English must not appear elsewhere on the page, the new
-  English must not be another paragraph's approved English, and the numbers in
-  both must match. Otherwise, and always in a safety section, the approval goes
-  `stale`: readers see the machine translation of the new English, or the
-  English itself, and the page stops counting as human-reviewed until a person
-  approves again. Stale dosage, interaction or legality text is never shown as
-  reviewed.
+  with the term and its old and new rendering). On a locked page, every
+  paragraph without an approval readers see is listed too
+  (`narrative-locked-new`, "New or changed paragraph on a locked page"), so new
+  English on a locked page always raises a hand. Items on locked pages say so.
+  The Inbox reads every page's approvals, records and stored rows in a fixed
+  number of queries per locale, whatever the number of approved pages.
+- **What readers see when approved English changes.** Approved wording is shown
+  to readers only when the English it was approved for is identical to the
+  paragraph's English now (after the segment manifest's normalisation). This
+  holds for every kind of page and every section; there is no exception that
+  keeps old wording. When the English changed, the approval goes `stale`:
+  readers see the machine translation of the new English (or the English
+  itself until one exists), the paragraph counts as unreviewed in "N of M
+  paragraphs reviewed", the page stops counting as human-reviewed, and the
+  worker translates the new English like any unreviewed paragraph. The Inbox
+  item shows a word diff of the old and new English next to the earlier
+  approved wording, and **Accept** approves that earlier wording for the new
+  English in one action, for a change that does not affect the meaning.
+- **Approvals follow their English when paragraphs move.** Paragraph identity
+  is positional (field path and span index), so inserting or deleting a
+  paragraph shifts every later one. When an approval's English no longer
+  matches the paragraph at its recorded position, it moves to a paragraph in
+  the same field of the same page whose English is identical, if exactly as
+  many such paragraphs are unclaimed as there are moved approvals with that
+  English; identical paragraphs pair in order of position. No approval ever
+  attaches to two paragraphs, and no paragraph ever shows approved text for
+  other English. A moved approval applies as approved; the existing neighbour
+  rule marks it, and the rest of its field, for re-check
+  (`narrative-recheck`), because the field changed. When a moved approval
+  leaves its old position, a paragraph that lands there writes its own review
+  record under a second identity (`narrativeSlotIdentity`, which adds the
+  English hash), so approving it never overwrites the moved approval. The
+  reader, the Inbox, the worker, re-apply, coverage and the public overlay all
+  use `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`. The
+  public read stays one indexed query by identity; it reads the rest of the
+  page's approvals by context prefix only when an approval at its recorded
+  position no longer matches.
 - **One predicate.** `isPageFullyHumanReviewed(kind, slug, locale)` in
   `lib/translation/translationCoverage.ts` answers whether every paragraph of a
   page has an `apply` approval; the public notice uses the same rule
@@ -631,7 +707,8 @@ Every command reports only by default, and `status` never writes. A write
 by `import`, `backfill`, `enqueue`, `run`, or `stale` repeats the reviewed
 report under `DATA_BACKEND=postgres` with `--write`,
 `--confirm-write=live-mirror-<command>` (for example
-`--confirm-write=live-mirror-enqueue`), and
+`--confirm-write=live-mirror-enqueue`; `enqueue --reapply` takes
+`--confirm-write=live-mirror-reapply`), and
 `--expected-deployment=<host/database>`. The script refuses before connecting
 when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
 `--write` alone is not authorization: the owner approves each production
@@ -651,8 +728,9 @@ default. A write adds `--write --confirm-write=load-glosses
 also overwrites glosses that already exist.
 
 `status` prints the language digest, current and stale counts, how many rows
-carry a segment stamp, and how many are current only under the language
-digest and wait for the stamp backfill.
+carry a segment stamp, how many are current only under the language digest
+and wait for the stamp backfill, whether approvals are refused for that
+reason, and whether pages come from the record map.
 
 `stale` replays every stale row directly, without queueing records.
 `stale --term` first forces the rows that mention the term stale (`Matched
@@ -662,8 +740,9 @@ other stale rows.
 `enqueue --term=<term>` queues, in one bulk run, only the records whose stale
 segments mention the term. The `/dev/glossary` workbench's **Retranslate** (in
 the admin Runs drawer in Articles) does the same for the pending terms. Neither
-marks anything stale: a segment is stale when its stamp says so. Before the
-record map is populated both fall back to rescanning the public records.
+marks anything stale: a segment is stale when its stamp says so. Until the
+stamp backfill has recorded the language both fall back to rescanning the
+public records.
 
 `enqueue --reapply` forces a re-apply: `--slug=<slug> --kind=<kind>` for one
 record, `--all --kind=<kind>` for one kind, `--all --bulk` for every kind. It
@@ -780,9 +859,9 @@ workflow; remote reads and provider/model calls retain their own authorization.
 - The editorial article index (`localizedPublicationIndexes`) builds titles and
   short descriptions from machine rows, so an approved title shows on the
   article page but not yet in the article list.
-- An approved paragraph whose English changed in place has no machine draft of
-  the new English, because the worker does not send covered paragraphs. The
-  reviewer corrects it by hand.
+- After a paragraph is deleted, an approval of the field's old last paragraph
+  is found only when some other approval on the page no longer matches its
+  position. Otherwise that paragraph shows as unreviewed until approved again.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
 - A suggestion covers one paragraph. Proofreaders cannot yet suggest glossary

@@ -8,11 +8,11 @@ export type ReviewState = { revision: number; draft: ReviewSnapshot | null; appr
 export type ReviewEntry = ReviewState & { locale: string; scope: ReviewScope; sourceId: string; updatedAt: number };
 export type ReviewAction = "save" | "approve" | "restore";
 export type ReviewHistoryAction = ReviewAction | "page-approve";
-export type NarrativeOverlayDecision = "apply" | "apply-recheck" | "apply-outdated" | "stale";
-export function narrativeOverlayApplies(decision: NarrativeOverlayDecision | null | undefined): decision is "apply" | "apply-recheck" | "apply-outdated" {
-  return decision === "apply" || decision === "apply-recheck" || decision === "apply-outdated";
+export type NarrativeOverlayDecision = "apply" | "apply-recheck" | "stale";
+export function narrativeOverlayApplies(decision: NarrativeOverlayDecision | null | undefined): decision is "apply" | "apply-recheck" {
+  return decision === "apply" || decision === "apply-recheck";
 }
-export type NarrativeRowStatus = "unreviewed" | "draft" | "approved" | "recheck" | "terms" | "outdated" | "stale";
+export type NarrativeRowStatus = "unreviewed" | "draft" | "approved" | "recheck" | "terms" | "stale";
 export type ReviewHistoryEntry = {
   revision: number;
   action: ReviewHistoryAction;

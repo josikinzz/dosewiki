@@ -15,6 +15,10 @@ export class TranslationReviewError extends Error {
 export class TranslationReviewConflictError extends TranslationReviewError {
   constructor() { super("This translation changed since you opened it. Reload and review the latest revision.", 409, "TRANSLATION_REVIEW_CONFLICT"); }
 }
+export const SEGMENT_STAMP_UPGRADE_MESSAGE = "Translation storage upgrade in progress, try again shortly. Stored translations are being moved to per-paragraph stamps; approving now would mark them all outdated.";
+export class SegmentStampUpgradeError extends TranslationReviewError {
+  constructor(readonly locales: readonly string[]) { super(SEGMENT_STAMP_UPGRADE_MESSAGE, 409, "TRANSLATION_STORAGE_UPGRADE"); }
+}
 export class GlossaryConflictError extends TranslationReviewError {
   constructor(readonly conflicts: GlossaryRendering[]) { super(conflicts.map(glossaryConflictMessage).join(" "), 409, "GLOSSARY_CONFLICT"); }
 }

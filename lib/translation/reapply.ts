@@ -16,7 +16,6 @@ import { readLockedPages } from "./pageReviewStore";
 import { readReviewEntries } from "./reviewStore";
 import { enqueueTranslationJobs, markSegmentsForReapply } from "./segmentStore";
 import { getCoverageInventory } from "./translationCoverage";
-import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { humanCoveredHashes } from "./narrativeOverlay";
 import type { ReviewSnapshot } from "./reviewTypes";
 
@@ -53,17 +52,16 @@ function recordOfContext(context: string): string | null {
   }
 }
 
-async function approvedHashesByRecord(locale: string): Promise<Map<string, Set<string>>> {
-  const byRecord = new Map<string, Set<string>>();
+async function approvalsByRecord(locale: string): Promise<{ all: Map<string, ReviewSnapshot>; records: Set<string> }> {
+  const all = new Map<string, ReviewSnapshot>();
+  const records = new Set<string>();
   for (const entry of await readReviewEntries(locale, "narrative")) {
-    if (!entry.approved) continue;
+    if (!entry.approved || typeof entry.approved !== "object") continue;
+    all.set(entry.sourceId, entry.approved);
     const record = recordOfContext(entry.approved.context);
-    if (!record) continue;
-    const hashes = byRecord.get(record) ?? new Set<string>();
-    hashes.add(segmentHash(entry.approved.source));
-    byRecord.set(record, hashes);
+    if (record) records.add(record);
   }
-  return byRecord;
+  return { all, records };
 }
 
 export type MachineDemand = { needed: Set<string>; humanOnly: number; lockedOnly: number };
@@ -127,7 +125,7 @@ export async function planReapply(
       includeLocked,
     };
   }
-  const [inventory, approved] = await Promise.all([getCoverageInventory(reads), approvedHashesByRecord(locale)]);
+  const [inventory, approved] = await Promise.all([getCoverageInventory(reads), approvalsByRecord(locale)]);
   const chosen = inventory.records.filter((record) => scope.kind === "all" || record.kind === scope.recordKind);
   const skippedLocked: string[] = [];
   const records: string[] = [];
@@ -139,8 +137,12 @@ export async function planReapply(
       continue;
     }
     records.push(jobSlug);
-    const human = approved.get(jobSlug);
-    for (const unit of record.units) if (!human?.has(unit.hash)) hashes.add(unit.hash);
+    let covered = new Set<string>();
+    if (approved.records.has(jobSlug)) {
+      const source = await readTranslationRecord(reads, record.kind, record.slug);
+      if (source) covered = humanCoveredHashes(record.kind, segmentsOf({ ...(source as Record<string, unknown>), slug: record.slug }, record.kind), approved.all);
+    }
+    for (const unit of record.units) if (!covered.has(unit.hash)) hashes.add(unit.hash);
   }
   return { records, hashes: [...hashes], skippedLocked, includeLocked };
 }

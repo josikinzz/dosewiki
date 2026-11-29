@@ -32,7 +32,11 @@ if (values.help) {
   console.log(`Usage: translate:segment-stamps --locale <code> --target <postgres-url> [--allow-remote] [--dry-run]
 Computes the per-segment stamp and matched glossary terms for every stored segment of the locale that is
 current under the language-wide digest today, and links every public record to its segment hashes.
-Segments that are already stale, or already stamped, are left exactly as they are. Nothing calls the model.
+Segments that are already stale, or already stamped, are left exactly as they are, except that a stamped
+row an old worker forced stale (prompt_version 'stale') loses its stamp so it reads stale again. Nothing
+calls the model. It needs migration 0030 only, not the new editor, so it runs before the editor deploy;
+run it again after the deploy to pick up rows old workers wrote in between. A complete write run records
+the locale in translationSegmentBackfills, which approvals and previews read as "every page is linked".
 The dry run, the default, prints counts and a planDigest that binds the locale, the language digest and
 the stamp base, so a glossary or style-guide approval after the review refuses the write.
 Writes additionally require DATA_BACKEND=postgres --write --confirm-write=${OPERATION}
@@ -78,10 +82,14 @@ const STAMP = `UPDATE "translationSegments" AS s SET "segment_version" = x.v, "g
   FROM UNNEST($2::text[], $3::text[], $4::text[]) AS x(h, v, g)
   WHERE s."locale" = $1 AND s."hash" = x.h AND s."segment_version" IS NULL AND s."prompt_version" = $5
   RETURNING s."hash"`;
+const FORCED_STALE = "stale";
+const UNSTAMP = `UPDATE "translationSegments" SET "segment_version" = NULL
+  WHERE "locale" = $1 AND "hash" = ANY($2::text[]) AND "segment_version" IS NOT NULL AND "prompt_version" = $3
+  RETURNING "hash"`;
 
 async function stampSegments(context: Awaited<ReturnType<typeof live.loadTranslationContext>>) {
   const client = getPostgresClient();
-  const totals = { scanned: 0, alreadyStamped: 0, eligible: 0, stale: 0, written: 0, skippedByRace: 0 };
+  const totals = { scanned: 0, alreadyStamped: 0, eligible: 0, stale: 0, written: 0, skippedByRace: 0, forced: 0, unstamped: 0 };
   let after = values.after;
   for (;;) {
     const rows = await client.sql<StoredRow>(PAGE, [context.locale.code, after, batchSize]);
@@ -89,8 +97,10 @@ async function stampSegments(context: Awaited<ReturnType<typeof live.loadTransla
     after = rows[rows.length - 1].hash;
     totals.scanned += rows.length;
     const eligible: Array<{ hash: string; version: string; terms: string }> = [];
+    const forced: string[] = [];
     for (const row of rows) {
-      if (row.segment_version) totals.alreadyStamped += 1;
+      if (row.segment_version && row.prompt_version === FORCED_STALE) forced.push(row.hash);
+      else if (row.segment_version) totals.alreadyStamped += 1;
       else if (row.prompt_version !== context.promptVersion) totals.stale += 1;
       else {
         const stamp = context.stamper.stamp(row.source);
@@ -98,6 +108,10 @@ async function stampSegments(context: Awaited<ReturnType<typeof live.loadTransla
       }
     }
     totals.eligible += eligible.length;
+    totals.forced += forced.length;
+    if (write && forced.length > 0) {
+      totals.unstamped += (await client.sql<{ hash: string }>(UNSTAMP, [context.locale.code, forced, FORCED_STALE])).length;
+    }
     if (write && eligible.length > 0) {
       const written = await client.sql<{ hash: string }>(STAMP, [
         context.locale.code,
@@ -117,14 +131,15 @@ async function stampSegments(context: Awaited<ReturnType<typeof live.loadTransla
 
 async function linkRecords() {
   const reads = getPublicDataReadAdapter();
-  const totals = { records: 0, links: 0 };
+  const totals = { records: 0, links: 0, superseded: 0 };
   for (const kind of live.TRANSLATION_RECORD_KINDS) {
+    const readAt = Date.now();
     const records = await live.publicRecords(reads, kind);
     let links = 0;
     for (const record of records) {
       const hashes = [...new Set(live.workUnitsOf(live.segmentsOf(record, kind), kind).map((unit) => unit.hash))];
       links += hashes.length;
-      if (write) await store.replaceRecordSegments(live.translationJobSlug(kind, record.slug), hashes);
+      if (write && !(await store.replaceRecordSegments(live.translationJobSlug(kind, record.slug), hashes, { readAt }))) totals.superseded += 1;
     }
     totals.records += records.length;
     totals.links += links;
@@ -132,6 +147,14 @@ async function linkRecords() {
     if (write && pauseMs > 0) await sleep(pauseMs);
   }
   return totals;
+}
+
+async function unsettledCount(locale: string, languageVersion: string): Promise<number> {
+  const [row] = await getPostgresClient().sql<{ n: string }>(
+    'SELECT COUNT(*)::text AS n FROM "translationSegments" WHERE "locale" = $1 AND "segment_version" IS NULL AND "prompt_version" = $2',
+    [locale, languageVersion],
+  );
+  return Number(row?.n ?? 0);
 }
 
 try {
@@ -152,13 +175,25 @@ try {
   if (write && values["confirm-plan"] !== planDigest) {
     throw new Error("The plan changed since the dry run (a glossary, gloss or style-guide approval, or a different target). Run the dry run again and review the new planDigest.");
   }
+  const marker = (await getPostgresClient().sql<{ completed_at: string; records: number }>(
+    'SELECT "completed_at", "records" FROM "translationSegmentBackfills" WHERE "locale" = $1',
+    [context.locale.code],
+  ))[0];
+  console.log(`Marker        ${marker ? `a complete run was recorded at ${new Date(Number(marker.completed_at)).toISOString()} (${marker.records} records linked); this is a rerun` : "no complete run recorded yet"}`);
   const stamped = await stampSegments(context);
   console.log(`Segments      ${stamped.scanned} scanned: ${stamped.alreadyStamped} already stamped, ${stamped.eligible} current under ${context.promptVersion} and ${write ? "eligible" : "would be stamped"}, ${stamped.stale} stale and left stale`);
-  if (write) console.log(`Stamped       ${stamped.written}; ${stamped.skippedByRace} changed under the run and were left to the worker`);
+  console.log(`Forced stale  ${stamped.forced} stamped row(s) carry prompt_version '${FORCED_STALE}' from an old worker or re-apply and ${write ? "had" : "would have"} their stamp cleared`);
+  if (write) console.log(`Stamped       ${stamped.written}; ${stamped.skippedByRace} changed under the run and were left to the worker; ${stamped.unstamped} forced row(s) unstamped`);
   if (!values["skip-records"]) {
     const linked = await linkRecords();
-    console.log(`Records       ${linked.records} public record(s), ${linked.links} record-to-segment link(s)${write ? " written" : ""}`);
+    console.log(`Records       ${linked.records} public record(s), ${linked.links} record-to-segment link(s)${write ? ` written; ${linked.superseded} record(s) changed during the run and were left to their queued refresh` : ""}`);
+    if (write) {
+      await store.recordSegmentBackfill({ locale: context.locale.code, languageVersion: context.promptVersion, stampBase: context.stamper.base, records: linked.records });
+      console.log(`Marker        recorded: approvals and previews for ${context.locale.code} now read pages from the record links`);
+    }
   }
+  const left = await unsettledCount(context.locale.code, context.promptVersion);
+  console.log(`Guard         ${left === 0 ? "no unstamped current rows remain; approvals are open" : `${left} unstamped row(s) are current under ${context.promptVersion}; glossary, gloss and style-guide approvals stay refused until a write run stamps them`}`);
   if (!write) {
     console.log(`Dry run: to write, add DATA_BACKEND=postgres --write --confirm-write=${OPERATION} --expected-deployment=${command.deploymentFingerprint} --confirm-plan=${planDigest}.`);
   }
