@@ -13,11 +13,13 @@ import type { ReviewReason } from "./reviewReason";
 import { assertCorrectionKeepsGlossary, glossaryMentionsFor, readGlossaryMentionIndex } from "./glossaryConflictCheck";
 import { approvedTermsFor, movedTerms, recordedTerms, type TermMove } from "./approvedTerms";
 import { mutatePageLockInTransaction, readPageLock, readPageReviewHistory, type PageLock, type PageReviewHistoryEntry } from "./pageReviewStore";
+import { recordApprovalChangeInTransaction } from "./approvalChanges";
 import { enqueuePublications } from "../postgres/publicationOutboxStore";
 import type { PublicationTarget } from "../next/publicationWire";
 import type { SqlClient } from "../postgres/documentStore";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { validateSegment, BLOCKING_DEFECTS } from "../../scripts/translation/validate.mjs";
+import { checkWording } from "./wordingChecks";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
 
 async function sourceRecord(reads: PublicDataReadAdapter, kind: TranslationRecordKind, slug: string) {
@@ -112,7 +114,7 @@ export async function readNarrativeReview(reads: PublicDataReadAdapter, locale: 
         readPageReviewHistory(locale, kind, canonicalSlug),
     ]);
     const rows = plans.map((p) => ({
-        id: p.id, hash: p.segment.hash, field: p.segment.path, source: p.segment.source, context: p.context, safety: p.segment.contextClass === "safety",
+        id: p.id, hash: p.segment.hash, field: p.segment.path, source: p.segment.source, context: p.context, safety: p.segment.contextClass === "safety", markup: p.segment.markup,
         machine: p.machine, revision: p.revision, draft: p.draft, approved: p.approved, overlay: p.overlay, status: p.status,
         shown: p.shown, terms: p.moved, usages: usages[p.segment.hash] ?? null, glossary: glossaryMentionsFor(p.segment.source, glossary),
     }));
@@ -122,6 +124,28 @@ export async function readNarrativeReview(reads: PublicDataReadAdapter, locale: 
         blockers: { untranslated: plans.filter((p) => p.shown === null).length },
     };
     return { locale, kind, slug: canonicalSlug, sourceVersion, rows, tally, page };
+}
+
+export type ReviewRowState = {
+    id: string;
+    field: string;
+    source: string;
+    shown: string | null;
+    revision: number;
+    safety: boolean;
+    markup: boolean;
+    status: NarrativeRowStatus;
+};
+
+export async function readReviewRows(reads: PublicDataReadAdapter, locale: string, kind: TranslationRecordKind, slug: string, context?: TranslationContext): Promise<{ slug: string; sourceVersion: string; rows: ReviewRowState[] }> {
+    const code = resolveLocale(locale).code;
+    const current = await sourceRecord(reads, kind, slug);
+    const plans = await planRows(code, kind, current.segments, context ?? await loadTranslationContext(code));
+    return {
+        slug: current.slug,
+        sourceVersion: current.sourceVersion,
+        rows: plans.map((p) => ({ id: p.id, field: p.segment.path, source: p.segment.source, shown: p.shown, revision: p.revision, safety: p.segment.contextClass === "safety", markup: p.segment.markup, status: p.status })),
+    };
 }
 
 export type NarrativeMutation = {
@@ -166,19 +190,26 @@ export async function planNarrativeReview(reads: PublicDataReadAdapter, input: N
         ? await assertCorrectionKeepsGlossary(input.locale, segment.source, input.target, input.glossaryExceptions)
         : [];
     const termContext = input.action === "approve" ? await loadTranslationContext(locale.code) : null;
+    const glossaryIndex = input.action === "approve" ? await readGlossaryMentionIndex(locale.code) : null;
     const mutation: ReviewMutation = { ...input, glossaryExceptions, scope: "narrative", sourceId: input.id, source: segment.source, context: narrativeContext(input.kind, segment, current.segments) };
     return { mutation, slug: current.slug, options: {
-        beforeTransition: async (tx) => {
+        beforeTransition: async (tx, entry) => {
             const fresh = await sourceRecord(reads, input.kind, input.slug);
             if (fresh.sourceVersion !== input.sourceVersion)
                 throw new TranslationReviewError("Source context changed. Reload before reviewing.", 409);
             if (segmentForRow(input.kind, fresh.segments, input.id, await approvedInTransaction(tx, locale.code))?.path !== segment.path)
                 throw new TranslationReviewError("This paragraph's review record changed. Reload before reviewing.", 409);
+            if (glossaryIndex && entry.draft) {
+                await recordApprovalChangeInTransaction(tx, {
+                    locale: locale.code, kind: input.kind, slug: current.slug, sourceId: input.id, field: segment.path, english: segment.source,
+                    earlier: entry.approved, nextTarget: entry.draft.target, actor: input.actor, revision: entry.revision + 1, glossary: glossaryIndex,
+                });
+            }
         },
         onApprove: async (_tx, snapshot) => {
-            const defects = validateSegment({ source: snapshot.source, target: snapshot.target, locale, markup: segment.markup }).defects.filter(code => BLOCKING_DEFECTS.includes(code));
-            if (defects.length)
-                throw new TranslationReviewError(`Translation validation failed: ${defects.join(", ")}.`);
+            const wording = checkWording({ source: snapshot.source, target: snapshot.target, locale, markup: segment.markup });
+            if (wording.message)
+                throw new TranslationReviewError(wording.message);
         },
         completeApproved: termContext ? (snapshot) => ({ ...snapshot, terms: approvedTermsFor(termContext, snapshot.source) }) : undefined,
     } };
@@ -223,10 +254,15 @@ export async function approveAndLockPage(reads: PublicDataReadAdapter, input: Pa
     const invalid = due.filter((p) => validateSegment({ source: p.segment.source, target: p.shown!, locale, markup: p.segment.markup }).defects.some((code) => BLOCKING_DEFECTS.includes(code)));
     if (invalid.length)
         throw new PageApprovalBlockedError(`${plural(invalid.length, "paragraph fails", "paragraphs fail")} the translation checks: ${invalid.slice(0, 5).map((p) => p.segment.path).join(", ")}. Correct ${invalid.length === 1 ? "it" : "them"} before approving the page.`);
+    const glossaryIndex = due.some((p) => p.approved && p.approved.target.trim() !== p.shown!.trim()) ? await readGlossaryMentionIndex(locale.code) : [];
     const lock = await getPostgresClient().sqlTransaction(async (tx) => {
         if ((await sourceRecord(reads, input.kind, input.slug)).sourceVersion !== input.sourceVersion)
             throw new TranslationReviewConflictError();
         for (const p of due) {
+            await recordApprovalChangeInTransaction(tx, {
+                locale: locale.code, kind: input.kind, slug: current.slug, sourceId: p.id, field: p.segment.path, english: p.segment.source,
+                earlier: p.approved, nextTarget: p.shown!, actor: input.actor, revision: p.revision + 1, glossary: glossaryIndex,
+            });
             await approveShownInTransaction(tx, {
                 locale: locale.code, scope: "narrative", sourceId: p.id, expectedRevision: p.revision, actor: input.actor, reason: input.reason,
                 snapshot: { source: p.segment.source, context: p.context, target: p.shown!, terms: approvedTermsFor(context, p.segment.source) },

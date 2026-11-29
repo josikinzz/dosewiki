@@ -293,6 +293,20 @@ const REGISTRY = [
     badge: "glossary-feedback",
   },
   {
+    id: "proofreading",
+    label: "Proofreading",
+    icon: "lucide:spell-check",
+    group: "site",
+    aliases: ["proofread", "suggestions"],
+    keywords: ["translation", "suggest", "proofreader", "credit", "languages"],
+    role: "proofreader",
+    data: NO_DATA,
+    saveModel: "instant",
+    saveLine: "none",
+    layout: "shell",
+    destination: SHELL,
+  },
+  {
     id: "my-reports",
     label: "My reports",
     icon: "lucide:book-open-text",
@@ -360,7 +374,7 @@ export const HOME_DEV_TAB = "home" satisfies DevModeTab;
 
 export const INBOX_ROLLUP_BADGE = "inbox" satisfies NonNullable<DevTabDescriptor["badge"]>;
 
-const LANDING_FLOORS: readonly RoleFloor[] = ["admin", "editor", "translator", "contributor"];
+const LANDING_FLOORS: readonly RoleFloor[] = ["admin", "editor", "translator", "contributor", "proofreader"];
 
 export function firstUsableTab(role: AppRole | null | undefined): DevModeTab {
   for (const floor of LANDING_FLOORS) {

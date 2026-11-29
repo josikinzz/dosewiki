@@ -4,7 +4,7 @@ import { formatLocaleNames } from "./membersModel";
 import type { InviteCodeSummary } from "./inviteCodeRequests";
 
 type InviteMessageInput = {
-  invite: Pick<InviteCodeSummary, "role" | "glossaryLocales" | "expiresAt" | "maxUses">;
+  invite: Pick<InviteCodeSummary, "role" | "glossaryLocales" | "proofreadLocales" | "expiresAt" | "maxUses">;
   code: string;
   url: string;
 };
@@ -26,6 +26,9 @@ export function composeInviteMessage({ invite, code, url }: InviteMessageInput):
   ];
   if (roleMeetsFloor(invite.role, "translator")) {
     lines.push(`Approved glossary languages: ${formatLocaleNames(invite.glossaryLocales ?? [])}.`);
+  }
+  if (invite.proofreadLocales?.length) {
+    lines.push(`Proofreading languages: ${formatLocaleNames(invite.proofreadLocales)}. You can suggest corrections on any translated page; a translator of the language accepts them before readers see them.`);
   }
   lines.push(
     "",
