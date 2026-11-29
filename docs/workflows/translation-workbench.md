@@ -496,10 +496,12 @@ messages, in `src/i18n/catalogProvenance/<locale>.json`. On the next build:
 - a human-approved UI override, or a label that takes its wording straight
   from the glossary, is never re-queued.
 
-A string with no recorded provenance (the first build after this file appears,
-or a locale never compiled online) treats as renamed only the rows approved
-after the previous online compile (`compiledAt`). Every other mention is
-recorded at its current rendering.
+A string with no recorded provenance entry keeps its wording. Its current
+renderings are recorded and its mentions are advisory, so a language with no
+earlier online build, or a string added by an offline compile, is not sent back
+to the model on its first online build. Only a locale that has no provenance
+file at all but was last compiled online treats as renamed the rows approved
+after that compile (`compiledAt`).
 
 Each model output must keep the source's `{{placeholders}}`, ICU arguments,
 Markdown links and their destinations, numbers, and, for zh-Hans, every
@@ -513,8 +515,11 @@ The **Waiting for glossary refresh** mode of the UI labels list lists the
 strings in `pendingRefresh` with their current wording, term, and approved
 rendering. **Review** opens a string in the one-at-a-time view, where approving
 the current wording takes it off the list. An offline compile reads no
-provenance and re-queues nothing; it keeps the previous list and records
-`pendingRefreshStatus: "not-refreshed"`, which the view states. Records compiled
+glossary and re-queues nothing; it keeps the previous list and records
+`pendingRefreshStatus: "not-refreshed"`, which the view states. It still writes
+the provenance file: recorded entries are carried over unchanged, entries for
+removed strings are dropped, and a declared message without an entry gets its
+source digest. Records compiled
 before terms were recorded list bare keys; the view takes their term from
 `qaGlossaryMisses` and shows "Not recorded" when none names the key. Leaving the
 list requires an online build and a deployment; the list is not evidence of

@@ -95,7 +95,7 @@ function refreshFor(
   target: string,
   current: UiCatalogEntryProvenance | null,
   recorded: UiCatalogEntryProvenance | undefined,
-  changedSinceLastCompile: ReadonlySet<string>,
+  changedSinceLastCompile: ReadonlySet<string> | null,
   uses: Record<string, GlossaryUse>,
 ): UiCatalogPendingRefresh | null {
   if (!current) return null;
@@ -104,9 +104,10 @@ function refreshFor(
       ? { catalogKey: key, reason: "source-changed", term: null, previousTarget: null, expectedTarget: null }
       : null;
   }
+  if (!recorded && !changedSinceLastCompile) return null;
   for (const [term, rendering] of Object.entries(current.terms ?? {})) {
     const previous = recorded ? recorded.terms?.[term] : undefined;
-    const changed = recorded ? previous !== undefined && previous !== rendering : changedSinceLastCompile.has(term);
+    const changed = recorded ? previous !== undefined && previous !== rendering : changedSinceLastCompile!.has(term);
     if (changed && !carriesRendering(target, rendering, uses[term])) {
       return { catalogKey: key, reason: "glossary-rename", term, previousTarget: previous || null, expectedTarget: rendering };
     }
@@ -124,7 +125,7 @@ export function compileUiCatalog(input: {
   approvedOverrides: Readonly<Record<string, string>>;
   seed?: ReadonlyMap<string, string>;
   provenance?: UiCatalogProvenance | null;
-  changedSinceLastCompile?: ReadonlySet<string>;
+  changedSinceLastCompile?: ReadonlySet<string> | null;
 }): {
   catalog: Record<string, string>;
   pending: string[];
@@ -137,7 +138,7 @@ export function compileUiCatalog(input: {
   const auditGlossary = input.auditGlossary ?? input.glossary;
   const entries = auditEntriesOf(auditGlossary, input.uses);
   const expandedUses = expandUiGlossaryUses(auditGlossary, input.uses);
-  const changedSinceLastCompile = input.changedSinceLastCompile ?? new Set<string>();
+  const changedSinceLastCompile = input.provenance ? null : input.changedSinceLastCompile ?? null;
   const foldedGlossary = new Map([...input.glossary].map(([term, target]) => [term.toLocaleLowerCase("en-US"), target]));
   const keys = new Set([...input.keys, ...Object.keys(UI_MESSAGE_DEFINITIONS)]);
   for (const key of keys) {
@@ -168,15 +169,20 @@ export function compileUiCatalog(input: {
 export function buildUiCatalogProvenance(input: {
   locale: string;
   catalog: Readonly<Record<string, string>>;
-  auditGlossary: ReadonlyMap<string, string>;
+  auditGlossary: ReadonlyMap<string, string> | null;
   uses?: GlossaryUses;
   recorded?: UiCatalogProvenance | null;
   kept: ReadonlyMap<string, UiCatalogPendingRefresh>;
 }): UiCatalogProvenance {
-  const entries = auditEntriesOf(input.auditGlossary, input.uses);
+  const entries = input.auditGlossary ? auditEntriesOf(input.auditGlossary, input.uses) : null;
   const out: Record<string, UiCatalogEntryProvenance> = {};
   for (const key of Object.keys(input.catalog).sort((a, b) => a.localeCompare(b))) {
     if (UI_MESSAGE_ALIASES[key]) continue;
+    if (!entries) {
+      const carried = input.recorded?.entries[key] ?? provenanceOf(key, []) ?? undefined;
+      if (carried) out[key] = carried;
+      continue;
+    }
     const current = provenanceOf(key, entries) ?? undefined;
     const refresh = input.kept.get(key);
     const entry = refresh ? keepStaleProvenance(current, input.recorded?.entries[key], refresh) : current;

@@ -191,14 +191,14 @@ async function loadSeed(): Promise<Map<string, string>> {
   return seed;
 }
 
-async function loadGlossaryKeys(lastCompiledAt: number | null): Promise<{ glossary: Map<string, string>; changedSinceLastCompile: Set<string> }> {
+async function loadGlossaryKeys(lastCompiledAt: number | null): Promise<{ glossary: Map<string, string>; changedSinceLastCompile: Set<string> | null }> {
   const out = new Map<string, string>();
   const changedSinceLastCompile = new Set<string>();
   for (const row of await readGlossaryRows(localeCode, { status: "approved" })) {
     if (GLOSSARY_KINDS.has(row.kind) || row.label_only) out.set(row.term, row.target);
-    if (lastCompiledAt === null || (row.reviewed_at ?? row.updated_at) > lastCompiledAt) changedSinceLastCompile.add(row.term);
+    if (lastCompiledAt !== null && (row.reviewed_at ?? row.updated_at) > lastCompiledAt) changedSinceLastCompile.add(row.term);
   }
-  return { glossary: expandUiGlossaryAliases(out), changedSinceLastCompile };
+  return { glossary: expandUiGlossaryAliases(out), changedSinceLastCompile: lastCompiledAt === null ? null : changedSinceLastCompile };
 }
 
 async function readProvenance() {
@@ -269,10 +269,11 @@ async function main() {
   }));
   const publications: Record<string, UiCatalogPublication> = existsSync(publicationPath)
     ? JSON.parse(await readFile(publicationPath, "utf8")) : {};
-  const previousCompiledAt = publications[localeCode]?.approvedUiSource === "store" ? Date.parse(publications[localeCode].compiledAt) : NaN;
-  const loaded = values.offline ? null : await loadGlossaryKeys(Number.isFinite(previousCompiledAt) ? previousCompiledAt : null);
+  const recordedProvenance = await readProvenance();
+  const previousCompiledAt = !recordedProvenance && publications[localeCode]?.approvedUiSource === "store" ? Date.parse(publications[localeCode].compiledAt) : NaN;
+  const onlineBaseline = Number.isFinite(previousCompiledAt) ? previousCompiledAt : null;
+  const loaded = values.offline ? null : await loadGlossaryKeys(onlineBaseline);
   const glossary = loaded?.glossary ?? new Map<string, string>();
-  const recordedProvenance = values.offline ? null : await readProvenance();
   const translationContext = values.offline ? undefined : await live.loadTranslationContext(localeCode);
   const auditGlossary = values.offline ? baselineGlossary : new Map([
     ...Object.entries(translationContext!.glossary), ...glossary,
@@ -315,7 +316,7 @@ async function main() {
   const { catalog: next, pending: pendingKeys, pendingRefresh, glossaryMisses } = compileUiCatalog({
     locale: localeCode, keys: keys.keys(), existing, glossary,
     approvedOverrides, auditGlossary, uses, seed: await loadSeed(),
-    provenance: recordedProvenance, changedSinceLastCompile: loaded?.changedSinceLastCompile,
+    provenance: values.offline ? null : recordedProvenance, changedSinceLastCompile: loaded?.changedSinceLastCompile ?? null,
   });
   const refreshByKey = new Map(pendingRefresh.map((entry) => [entry.catalogKey, entry]));
   const kept = new Map<string, UiCatalogPendingRefresh>();
@@ -338,7 +339,7 @@ async function main() {
   console.log(`Keys     ${keys.size} in source, ${Object.keys(existing).length} in catalog`);
   console.log(`Plan     ${Object.keys(next).length} resolved, ${pending.length} to translate, ${dropped} dropped`);
   const advisory = glossaryMisses.filter((miss) => !refreshByKey.has(miss.catalogKey));
-  console.log(`Refresh  ${pendingRefresh.length} existing entries re-queued (${values.offline ? "offline: no glossary provenance read, text preserved" : recordedProvenance ? "renamed glossary rows or changed source since each entry was translated" : "no provenance recorded yet; rows approved after the last compile count as renamed"}; human overrides excluded)`);
+  console.log(`Refresh  ${pendingRefresh.length} existing entries re-queued (${values.offline ? "offline: no glossary read, text preserved" : recordedProvenance ? "renamed glossary rows or changed source since each entry was translated; entries without provenance are recorded, not re-queued" : onlineBaseline !== null ? "no provenance recorded yet; rows approved after the last online compile count as renamed" : "no provenance and no earlier online compile; existing entries are recorded, not re-queued"}; human overrides excluded)`);
   console.log(`Advisory ${advisory.length} glossary mentions not carried in ${new Set(advisory.map((miss) => miss.catalogKey)).size} entries (reported, not re-queued)`);
 
   if (!values.write) {
@@ -476,11 +477,9 @@ async function main() {
     }])),
   };
   await writeFile(publicationPath, `${JSON.stringify(publications, null, 2)}\n`);
-  if (!values.offline) {
-    await mkdir(path.dirname(provenancePath), { recursive: true });
-    const provenance = buildUiCatalogProvenance({ locale: localeCode, catalog: sorted, auditGlossary, uses, recorded: recordedProvenance, kept });
-    await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
-  }
+  await mkdir(path.dirname(provenancePath), { recursive: true });
+  const provenance = buildUiCatalogProvenance({ locale: localeCode, catalog: sorted, auditGlossary: values.offline ? null : auditGlossary, uses, recorded: recordedProvenance, kept });
+  await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
   await writeFile(digestPath, `${JSON.stringify(Object.fromEntries(Object.entries(publications).map(([locale, publication]) => [locale, publication.catalogDigest])), null, 2)}\n`);
   if (values.offline) console.log("Offline artifact: current human approvals and deployment have not been verified.");
   console.log(`Wrote    ${path.relative(repoRoot, catalogPath)} (${Object.keys(sorted).length} entries)`);
