@@ -4,7 +4,7 @@ import { PostgresError, v } from "../lib/postgres/runtime/values";
 import { requireRole } from "./lib/auth";
 
 import { membershipRoleValidator as roleValidator } from "./lib/accessSchemaValidators";
-import { parseGlossaryLocaleGrant, parseProofreadLocaleGrant } from "../src/lib/auth/roles";
+import { parseGlossaryLocaleGrant, proofreadLocalesAfterRoleChange } from "../src/lib/auth/roles";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (username: string) => username.trim().toLowerCase();
@@ -369,7 +369,7 @@ export const setRole = mutation({
   handler: async (ctx, args) => {
     const membership = await requireManagedTarget(ctx, args);
     const glossaryLocales = parseGlossaryLocaleGrant(args.role, args.glossaryLocales);
-    const proofreadLocales = parseProofreadLocaleGrant(args.role, args.proofreadLocales ?? membership.proofreadLocales ?? [], glossaryLocales);
+    const proofreadLocales = proofreadLocalesAfterRoleChange(args.role, args.proofreadLocales, membership.proofreadLocales, glossaryLocales);
     await ctx.db.patch(membership._id, { role: args.role, glossaryLocales, proofreadLocales, updatedAt: new Date().toISOString() });
     return null;
   },

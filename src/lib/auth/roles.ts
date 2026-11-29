@@ -102,6 +102,18 @@ export function parseProofreadLocaleGrant(role: ManagedRole, raw: unknown, gloss
   return granted;
 }
 
+export function proofreadLocalesAfterRoleChange(
+  role: ManagedRole,
+  requested: unknown,
+  previous: readonly string[] | null | undefined,
+  glossaryLocales: readonly string[] = [],
+): string[] {
+  if (requested !== undefined) return parseProofreadLocaleGrant(role, requested, glossaryLocales);
+  if (!roleMeetsFloor(role, "proofreader")) return [];
+  const kept = (previous ?? []).filter((locale) => TRANSLATION_LOCALE_CODES.includes(locale));
+  return parseProofreadLocaleGrant(role, kept, glossaryLocales);
+}
+
 export function canApprove(role: AppRole | null | undefined): boolean {
   return roleMeetsFloor(role, "admin");
 }
