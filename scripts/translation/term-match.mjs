@@ -52,20 +52,28 @@ const ROUTE_BEFORE = [
   /\d\s*(?:mg|µg|μg|ug|mcg|g|ml|mL|IU|units?)(?:\s*\/\s*(?:kg|ml|mL))?[\s,;()/]*(?:(?:or|and|vs\.?)\s+)?$/,
   /\b(?:IM|SC|SQ|PO|IN)[\s,;()/]*(?:(?:or|and|vs\.?)\s+)?$/,
   /\ban\s+$/,
+  /%\s*\(?\s*$/,
   /\b(?:start(?:ed|s)?|plac(?:e|ed|es)|insert(?:ed|s)?|hooked\s+up\s+to)\s+(?:an?\s+|the\s+|my\s+|his\s+|her\s+|their\s+)?$/i,
-  /\b(?:oral(?:ly)?|intranasal(?:ly)?|intramuscular(?:ly)?|intravenous(?:ly)?|subcutaneous(?:ly)?|rectal(?:ly)?|sublingual(?:ly)?|insufflated|smoked|vaporized|injected|administered|given|dosed|via|by)[\s,;()/]*(?:(?:or|and|vs\.?)\s+)?$/i,
+  /\b(?:oral(?:ly)?|intranasal(?:ly)?|intramuscular(?:ly)?|intravenous(?:ly)?|subcutaneous(?:ly)?|rectal(?:ly)?|sublingual(?:ly)?|insufflated|smoked|vaporized|injected|administered|given|taken|used|dosed|via|by)[\s,;()/]*(?:(?:or|and|vs\.?)\s+)?$/i,
 ];
 const ROUTE_AFTER = [
   /^[\s,;()/]*(?:(?:or|and|vs\.?)\s+)?(?:IM|SC|SQ|PO|IN)\b/,
   /^[\s,;()/-]*(?:(?:or|and|vs\.?)\s+)?(?:inject(?:ion|ions|ed|ing)?|infusions?|bolus|drip|push|administration|administered|routes?|doses?|dosing|dosages?|drug\s+use(?:rs?)?|use(?:rs?)?|lines?|access|catheters?|cannulas?|fluids?|bags?|drips?|tubes?|needles?|formulations?|solutions?)\b/i,
+  /^\s*:?\s*\d[\d.,\s\u2013-]*(?:mg|µg|μg|ug|mcg|g|ml|mL|IU|units?|sec|seconds?|min|minutes?|hours?)\b/,
 ];
 const ROUTE_WINDOW = 32;
+const SENTENCE_START = /(?:^\s*|[.!?:;]\s+)$/;
+const SENTENCE_HEAD = /^\s*:?\s*(?!(?:and|or|of|in|to|under)\b)(?:[a-z]{3,}|\d)/;
+const CELL_START = /[(|]\s*$/;
+const DOSE_NEAR = /(?<![A-Za-z])(?:mg|µg|μg|ug|mcg|ml|mL)(?![A-Za-z])|\d\s*g\b/;
 
 function inRouteContext(text, start, end) {
   if (!text.slice(0, start).trim() && !text.slice(end).replace(/[\s.:;,]+$/, "")) return true;
   const before = text.slice(Math.max(0, start - ROUTE_WINDOW), start);
   const after = text.slice(end, end + ROUTE_WINDOW);
-  return ROUTE_BEFORE.some((pattern) => pattern.test(before)) || ROUTE_AFTER.some((pattern) => pattern.test(after));
+  if (ROUTE_BEFORE.some((pattern) => pattern.test(before)) || ROUTE_AFTER.some((pattern) => pattern.test(after))) return true;
+  if (SENTENCE_START.test(before) && SENTENCE_HEAD.test(after)) return true;
+  return CELL_START.test(before) && (DOSE_NEAR.test(before) || DOSE_NEAR.test(after));
 }
 
 const NON_PROSE = [

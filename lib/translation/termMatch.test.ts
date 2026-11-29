@@ -92,6 +92,9 @@ describe("Roman numerals are not the route IV", () => {
     expect(matched("Listed in Schedule IV of the 1971 Convention.")).toEqual([]);
     expect(matched("Group IV-P psychotropic substance")).toEqual([]);
     expect(matched("A DSM-IV review noted that almost no cases")).toEqual([]);
+    expect(matched("Placed in Schedule (IV) of the Act.")).toEqual([]);
+    expect(matched("| Germany | IV | Anlage III |")).toEqual([]);
+    expect(matched("Schedules I, II; IV and V are unaffected.")).toEqual([]);
   });
 
   it("matches IV as a route of administration", () => {
@@ -101,6 +104,13 @@ describe("Roman numerals are not the route IV", () => {
     expect(matched("Daily 1mg/kg IV injections for six months.")).toEqual(["IV"]);
     expect(matched("The nurse started an IV and fluids.")).toEqual(["IV"]);
     expect(matched("IV")).toEqual(["IV"]);
+    expect(matched("Doses by route. IV: 10 mg")).toEqual(["IV"]);
+    expect(matched("| IV | 5-10 mg |")).toEqual(["IV"]);
+    expect(matched("IV ketamine produces a faster onset.")).toEqual(["IV"]);
+    expect(matched("When taken IV the onset is immediate.")).toEqual(["IV"]);
+    expect(matched("Bioavailability: 100% (IV)")).toEqual(["IV"]);
+    expect(matched("Onset: IV 30 seconds, IM 5 minutes")).toEqual(["IV", "IM"]);
+    expect(matched("Dosing (IV, mg/kg)")).toEqual(["IV"]);
   });
 });
 

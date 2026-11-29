@@ -62,11 +62,15 @@ The translator review UI and release checks are documented in the
     SEI, NBOH) only in capitals, plus a plural "s"; every other term matches in
     any case. So "im Sport" and "im not sure" do not mention IM.
   - An exact-case term that is also a Roman numeral (IV) counts only next to a
-    route of administration: after a dose ("80 mg IV"), "an", "via",
-    "intravenous" and similar, next to another route abbreviation, before
-    "injection", "drug users", "administration", "fluids" and similar, or when
-    the text is the term alone. "Schedule IV", "List IV", "Group IV-P" and
-    "DSM-IV" do not mention IV.
+    route of administration: after a dose ("80 mg IV"), "an", "via", "taken",
+    "intravenous" and similar, after a percentage ("100% (IV)"), next to
+    another route abbreviation, before "injection", "drug users",
+    "administration", "fluids" and similar, before a dose or a time ("IV: 10
+    mg"), at the start of a sentence or after a colon when a word or number
+    follows ("IV ketamine", "Onset: IV 30 seconds"), in a table cell or
+    bracket with a dose unit nearby, or when the text is the term alone.
+    "Schedule IV", "List IV", "Group IV-P", "Schedule (IV)" and "DSM-IV" do
+    not mention IV.
   - The longest approved term wins at a position: "Respiratory depression"
     does not also report Depression, and "IV/IM" does not report IV or IM. The
     shorter term is still reported where it also stands alone. A longer term
@@ -1347,6 +1351,12 @@ stamps then differ, so exactly those paragraphs become stale; nothing is queued
 or sent by the deploy. Pages republished later retranslate their own stale
 paragraphs as usual. To refresh the rest at once, run `stale` (dry run first)
 for each language; it sends only stale rows, never missing ones.
+
+Migration `0035` (the `match_case` column) must be applied before an editor
+that reads the column is deployed. This order is mandatory: the glossary read
+names the column, so an editor deployed first fails every glossary read, and
+translation jobs claimed in that window use up their attempts and end as
+failed instead of waiting.
 `stale --term` first forces the rows that mention the term stale (`Matched
 rows  29 mentioning "Entactogen"` on 2026-09-12), then replays them with the
 other stale rows.
