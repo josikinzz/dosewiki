@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EditorSegmentedControl, EditorStatusPill, type NoticeMessage } from "@/features/dev/components";
 
 import { GlossaryReaderFeedback } from "./GlossaryReaderFeedback";
+import { LanguageProgress } from "./LanguageProgress";
 import type { GlossaryList } from "./glossaryModel";
 import { NarrativeReview } from "./NarrativeReview";
 import { RunsPanel } from "./RunsPanel";
@@ -11,7 +12,7 @@ import { TranslationChanges } from "./TranslationChanges";
 import { TranslationCoverage } from "./TranslationCoverage";
 import { ResultNotice } from "./workbenchParts";
 
-export type ArticlesSection = "reader" | "coverage" | "changes" | "feedback" | "runs";
+export type ArticlesSection = "reader" | "progress" | "coverage" | "changes" | "feedback" | "runs";
 
 export type RunsProps = {
   data: GlossaryList;
@@ -61,6 +62,7 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
   };
   const options = [
     { value: "reader", label: "Reader" },
+    { value: "progress", label: "Progress" },
     { value: "coverage", label: "Coverage" },
     { value: "changes", label: "Recent changes" },
     { value: "feedback", label: "Reactions" },
@@ -73,6 +75,11 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
       <div hidden={section !== "reader"}>
         <NarrativeReview key={`${locale}:${articleLink}`} locale={locale} canAdmin={canAdmin} />
       </div>
+      {visited.has("progress") ? (
+        <div hidden={section !== "progress"}>
+          <LanguageProgress locale={locale} />
+        </div>
+      ) : null}
       {visited.has("coverage") ? (
         <div hidden={section !== "coverage"}>
           <TranslationCoverage locale={locale} />
