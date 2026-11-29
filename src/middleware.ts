@@ -91,6 +91,8 @@ function getPublicSecurityHeaderSet(
   return headerSet;
 }
 
+const MIRROR_CRAWLER_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt"]);
+
 function getBrowserPolicyContext(request: NextRequest, appPath: string, privateResponse = false) {
   const pathname = appPath;
   const isDevRoute = pathname.startsWith("/dev");
@@ -483,9 +485,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (delivery === "editor" || !request.nextUrl.pathname.startsWith("/dev")) {
-    return browserPolicy.secure(
-      NextResponse.next({ request: { headers: browserPolicy.requestHeaders } }),
-    );
+    const response = NextResponse.next({ request: { headers: browserPolicy.requestHeaders } });
+    if (localeHost && !MIRROR_CRAWLER_FILES.has(appPath)) response.headers.set("X-Robots-Tag", "noindex, follow");
+    return browserPolicy.secure(response);
   }
 
   if (admitsDevScreenshotViewer({ method: request.method, pathname: request.nextUrl.pathname, headers: request.headers })) {
