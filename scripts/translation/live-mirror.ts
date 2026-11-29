@@ -16,8 +16,8 @@ import { guardTarget } from "../postgres/targetGuard";
 import { extractSegments, buildWorkUnits, type Segment } from "./segment-manifest.mjs";
 import { isBlocking } from "./validate.mjs";
 import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
-import { decideBalance, isInsufficientCredits, readProviderBalance } from "../../lib/translation/providerBalance";
-import { estimateSpend, readTokensPerSegment } from "../../lib/translation/translationSpend";
+import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "../../lib/translation/providerBalance";
+import { checkQueueSpend } from "../../lib/translation/translationSpend";
 
 const STALE_CHUNK = 200;
 const STALE_CONCURRENCY = 6;
@@ -166,29 +166,22 @@ function spendLine(usage: { prompt: number; completion: number; requests?: numbe
 }
 
 async function checkSpendBeforeQueue(kinds: readonly live.TranslationRecordKind[]): Promise<void> {
-  const reads = getPublicDataReadAdapter();
-  const hashes = new Set<string>();
-  for (const kind of kinds) {
-    for (const record of await live.publicRecords(reads, kind)) {
-      for (const unit of live.workUnitsOf(live.segmentsOf(record, kind), kind)) hashes.add(unit.hash);
-    }
-  }
-  const due = (await store.pendingTranslationHashes(LOCALE, [...hashes], promptVersion)).length;
-  const perSegment = await readTokensPerSegment();
-  const estimate = estimateSpend(live.TRANSLATION_MODEL, due, perSegment);
-  const everything = estimateSpend(live.TRANSLATION_MODEL, hashes.size, perSegment);
-  console.log(`Segments      ${hashes.size} unique, ${due} missing or stale on the current prompt`);
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const check = await checkQueueSpend({
+    reads: getPublicDataReadAdapter(), locale: LOCALE, promptVersion, kinds, model: live.TRANSLATION_MODEL,
+    apiKey, allowLowBalance: values["allow-low-balance"],
+  });
+  const { estimate, everything, balance, decision } = check;
+  const perSegment = estimate.perSegment;
+  console.log(`Segments      ${check.uniqueSegments} unique, ${estimate.segments} missing or stale on the current prompt`);
   console.log(`Per segment   ${Math.round(perSegment.prompt)} prompt + ${Math.round(perSegment.completion)} completion tokens (${perSegment.source === "measured" ? `measured over ${perSegment.segments} segments in the last 7 days` : "recorded default; no recent worker measurement"})`);
   console.log(`Estimate      ${spendLine(estimate)} (list prices checked ${PRICES_CHECKED_ON})`);
   console.log(`If forced     ${spendLine(everything)} to retranslate every segment`);
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const balance = apiKey ? await readProviderBalance(apiKey) : null;
   if (!balance) console.log("Balance       not read (OPENROUTER_API_KEY is not set)");
   else {
     for (const reading of balance.readings) console.log(`Balance       ${formatUsd(reading.remainingUsd)} remaining (${reading.source})`);
     for (const reason of balance.unavailable) console.log(`Balance       not available: ${reason}`);
   }
-  const decision = decideBalance(estimate.costUsd, balance?.availableUsd ?? null, values["allow-low-balance"]);
   if (!write) {
     if (!decision.allowed) console.log(`Would refuse  ${decision.reason}; a write needs --allow-low-balance`);
     return;
@@ -196,7 +189,7 @@ async function checkSpendBeforeQueue(kinds: readonly live.TranslationRecordKind[
   if (!decision.allowed) {
     throw new Error(`Refusing to queue: ${decision.reason} (estimate ${formatUsd(estimate.costUsd)}, available ${formatUsd(balance?.availableUsd ?? null)}). Add credits, or pass --allow-low-balance to queue anyway.`);
   }
-  if (values["allow-low-balance"] && decision.reason !== "the provider balance covers the estimate") console.log(`Override      queuing although ${decision.reason}`);
+  if (check.overridden) console.log(`Override      queuing although ${decision.reason}`);
 }
 
 async function enqueueMainRun() {
@@ -263,10 +256,11 @@ async function runQueue() {
     printWriteHint("process them");
     return;
   }
-  while (processed < limit) {
+  let creditStop = false;
+  while (processed < limit && !creditStop) {
     const jobs = await store.claimTranslationJobs(Math.min(3, limit - processed), "incremental", LOCALE);
     if (jobs.length === 0) break;
-    for (const job of jobs) {
+    for (const [index, job] of jobs.entries()) {
       processed += 1;
       try {
         const { kind, slug } = live.parseTranslationJobSlug(job.slug);
@@ -288,9 +282,12 @@ async function runQueue() {
         );
       } catch (error) {
         if (isInsufficientCredits(error)) {
-          await store.releaseTranslationJob(job);
-          console.log(`  ${job.slug}: released untouched; the provider reports insufficient credits`);
-          processed = limit;
+          creditStop = true;
+          processed -= 1;
+          for (const pending of jobs.slice(index)) {
+            const released = await store.releaseTranslationJob(pending);
+            console.log(`  ${pending.slug}: ${released ? "released untouched, no attempt used" : "lease moved on, left as it is"}; the provider reports insufficient credits`);
+          }
           break;
         }
         const message = error instanceof Error ? error.message : String(error);
@@ -300,6 +297,7 @@ async function runQueue() {
     }
   }
   console.log(`Processed     ${processed} job(s)`);
+  if (creditStop) console.log("Stopped       the provider reports insufficient credits; add credits and run again");
   console.log("Caches on the public deployments expire on the next editorial publish or ISR interval; run the cron or the revalidate route for an immediate refresh.");
 }
 
@@ -427,11 +425,13 @@ async function status() {
   console.log(`Segments      ${segments.total} stored, ${segments.current} on the current prompt`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
   const now = Date.now();
-  const [lanes, day, runs] = await Promise.all([
-    store.readLatestTranslationLaneRuns(),
+  const [lanes, day, runs, creditStop] = await Promise.all([
+    store.readLatestTranslationLaneRuns(INSUFFICIENT_CREDITS_ERROR),
     store.readTranslationSpendSince(now - 24 * 60 * 60 * 1000),
     store.readTranslationRunSpend({ limit: 5 }),
+    store.readActiveTranslationCreditStop(INSUFFICIENT_CREDITS_ERROR),
   ]);
+  if (creditStop) console.log(`Credit stop   the ${creditStop.mode} worker stopped at ${new Date(creditStop.startedAt).toISOString()} on insufficient credits and has not completed a job since; its jobs are still due`);
   console.log(`Prices        ${live.TRANSLATION_MODEL} at list price checked ${PRICES_CHECKED_ON}; estimates, not invoices`);
   for (const lane of lanes) {
     console.log(`${`Last ${lane.mode}`.padEnd(13)} ${new Date(lane.startedAt).toISOString()}: ${spendLine({ ...lane.usage, segments: lane.segmentsSent })}${lane.firstError ? `; first error: ${lane.firstError}` : ""}`);

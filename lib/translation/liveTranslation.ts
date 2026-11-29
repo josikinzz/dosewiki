@@ -372,7 +372,6 @@ export async function translateUnits(
   const claim = wave ? wave.claim(localeCode, promptVersion, units) : soloClaim(units);
 
   const batches = planBatches(claim.owned);
-  if (claim.owned.length > 0) options.onSent?.(claim.owned.length);
   let cursor = 0;
   const results = await Promise.allSettled(
     Array.from({ length: Math.min(requestPool.limit, batches.length) }, async () => {
@@ -398,6 +397,7 @@ export async function translateUnits(
             options.onUsage?.(used);
           },
         }));
+        options.onSent?.(batch.length);
         const batchRows: TranslationSegmentRow[] = [];
         const batchRejected: RefreshOutcome["rejected"] = [];
         for (const verdict of verdicts) {

@@ -545,12 +545,13 @@ export async function readMeasuredTokensPerSegment(since: number): Promise<{ pro
   return { prompt: window.prompt / window.segments, completion: window.completion / window.segments, segments: window.segments };
 }
 
-export async function readLatestTranslationLaneRuns(): Promise<TranslationLaneRun[]> {
+export async function readLatestTranslationLaneRuns(creditStopError: string): Promise<TranslationLaneRun[]> {
   const rows = await getPostgresClient().sql<{
     mode: TranslationJobMode; started_at: string; prompt_tokens: string; completion_tokens: string; requests: number; segments_sent: number; first_error: string | null;
   }>(
     `SELECT DISTINCT ON ("mode") "mode", "started_at"::text, "prompt_tokens"::text, "completion_tokens"::text, "requests", "segments_sent", "first_error"
-     FROM "translationWorkerRuns" WHERE "lease_held" AND "claimed" > 0 ORDER BY "mode", "started_at" DESC, "id"`,
+     FROM "translationWorkerRuns" WHERE "lease_held" AND ("claimed" > 0 OR "first_error" = $1) ORDER BY "mode", "started_at" DESC, "id"`,
+    [creditStopError],
   );
   return rows.map((row) => ({
     mode: row.mode,
@@ -559,6 +560,28 @@ export async function readLatestTranslationLaneRuns(): Promise<TranslationLaneRu
     segmentsSent: row.segments_sent,
     firstError: row.first_error,
   }));
+}
+
+export type TranslationCreditStop = { mode: TranslationJobMode; startedAt: number };
+
+export async function readActiveTranslationCreditStop(creditStopError: string): Promise<TranslationCreditStop | null> {
+  const [row] = await getPostgresClient().sql<{ mode: TranslationJobMode; started_at: string }>(
+    `SELECT stop."mode", stop."started_at"::text
+       FROM "translationWorkerRuns" stop
+      WHERE stop."first_error" = $1
+        AND NOT EXISTS (
+          SELECT 1 FROM "translationWorkerRuns" later
+           WHERE later."mode" = stop."mode" AND later."started_at" > stop."started_at" AND later."completed" > 0
+        )
+        AND EXISTS (
+          SELECT 1 FROM "translationJobs" job
+           WHERE job."mode" = stop."mode" AND job."completed_at" IS NULL AND job."attempts" < $2::int
+        )
+      ORDER BY stop."started_at" DESC, stop."id"
+      LIMIT 1`,
+    [creditStopError, MAX_TRANSLATION_JOB_ATTEMPTS],
+  );
+  return row ? { mode: row.mode, startedAt: Number(row.started_at) } : null;
 }
 
 export async function readTranslationRunSpend(options: { runIds?: readonly string[]; limit?: number } = {}): Promise<TranslationRunSpend[]> {
