@@ -129,7 +129,7 @@ function promptFor(locale: TranslationLocale, batch: readonly WorkUnit[], sample
   const payloadUnits = batch.map((unit, index) => ({
     ...unit,
     originalSource: unit.source,
-    source: protectModelTokens(unit.source).source,
+    source: protectModelTokens(unit.source, { locale }).source,
     id: `s${index}`,
   }));
   return buildBatchPrompt(locale, payloadUnits, {

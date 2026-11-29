@@ -74,7 +74,7 @@ export function translateBatchWithRetries(input: {
 export function retryNoteFor(defects: readonly string[], options?: { alternatives?: boolean }): string;
 
 
-export function protectModelTokens(source: string): { source: string; restore(target: string): string };
+export function protectModelTokens(source: string, options?: { locale?: string | { code: string } | null }): { source: string; restore(target: string): string };
 export function translateBatch(input: {
   units: readonly WorkUnit[];
   locale: TranslationLocale;

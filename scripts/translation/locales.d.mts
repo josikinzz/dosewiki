@@ -23,6 +23,7 @@ export type PromptInstructions = {
   markupNote: string;
   placeholderNote: string;
   protectedTokenNote: string;
+  dateTokenNote: string;
   styleRulesHeading: (label: string) => string;
   styleExamplesHeading: string;
   styleExampleSource: (text: string) => string;

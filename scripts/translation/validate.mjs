@@ -4,7 +4,7 @@ import { isLatinName } from "./locales.mjs";
 import { carriesRendering, termApplies } from "./glossary-use.mjs";
 import { termFinder } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
-import { checkDates } from "./dates.mjs";
+import { checkDates, dateDefectCount } from "./dates.mjs";
 
 export const DEFECT_CODES = Object.freeze({
   EMPTY_OUTPUT: "EMPTY_OUTPUT",
@@ -287,7 +287,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
   }
 
   const dates = checkDates({ source, target: trimmed, locale });
-  if (dates.impossible.length > 0 || dates.mismatched.length > 0) {
+  if (dateDefectCount(dates) > 0) {
     defects.push(DEFECT_CODES.DATE_MISMATCH);
     details.dates = dates;
   }

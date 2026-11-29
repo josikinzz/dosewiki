@@ -103,3 +103,15 @@ test("apply-style-guide refuses a write without the full ceremony before connect
   assertRefused(run(script, [...ceremony, "--reason", "Reviewed guide"], backend), /Missing admin token for editorArticleWrite/);
   assertRefused(run(script, ceremony, { ...backend, DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE: "example-token" }), /Pass --reason/);
 });
+
+test("repair-scrambled-dates refuses a write without the full ceremony before connecting", () => {
+  const backend = { DATA_BACKEND: "postgres" };
+  const script = "scripts/translation/repair-scrambled-dates.ts";
+  const plan = `--confirm-plan=${"0".repeat(64)}`;
+  assertRefused(run(script, ["--write", plan]), /DATA_BACKEND=postgres/);
+  assertRefused(run(script, ["--write", plan, deployment], backend), /requires --confirm-write=repair-scrambled-dates/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=backfill-segment-stamps", deployment], backend), /requires --confirm-write=repair-scrambled-dates/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=repair-scrambled-dates", "--expected-deployment=other/db"], backend), /does not match target deployment/);
+  assertRefused(run(script, ["--write", plan, "--confirm-write=repair-scrambled-dates", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
+  assertRefused(run(script, ["--write", "--confirm-write=repair-scrambled-dates", deployment], backend), /--confirm-plan/);
+});

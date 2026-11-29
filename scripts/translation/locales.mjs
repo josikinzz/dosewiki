@@ -225,6 +225,8 @@ export const PROMPT_INSTRUCTIONS = Object.freeze({
     "A {{token}} in double braces is substituted with a number or a name at display time. Copy each one exactly, braces included, and place it where the Chinese sentence needs it.",
   protectedTokenNote:
     "Opaque {{DWPROTECT...}} tokens represent exact source syntax or digits. Copy every token exactly once and place it where the translated sentence needs it. Never alter, translate, duplicate, or omit a token.",
+  dateTokenNote:
+    "A {{DWDATE...}} token is a complete calendar date, already written in the target language. Copy it exactly once where the sentence needs that date, with any preposition the sentence needs. Never add a year, month or day, or a word for one, next to it.",
   ...STYLE_GUIDE_PROMPT_STRINGS,
   glossaryHeading: "Use these fixed equivalents, each only in the segment it is listed under:",
   withAlternatives: (expected, alternatives) => `${expected} (also fine in running text: ${alternatives.join(", ")})`,
@@ -306,6 +308,10 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
 
   if (units.some((unit) => unit.source.includes("{{DWPROTECT"))) {
     lines.push("", say.protectedTokenNote);
+  }
+
+  if (units.some((unit) => unit.source.includes("{{DWDATE"))) {
+    lines.push("", say.dateTokenNote);
   }
 
   lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n"), say));

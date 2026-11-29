@@ -2,7 +2,7 @@ import { callOpenRouterChat } from "../lib/openrouter-sdk.mjs";
 import { buildBatchPrompt } from "./locales.mjs";
 import { markupTokens } from "./markup.mjs";
 import { validateSegment, isBlocking, parseModelJson, DEFECT_CODES } from "./validate.mjs";
-import { repairDates } from "./dates.mjs";
+import { absorbStrayUnits, precedingLatinWord, protectableDates, renderDate, repairDates } from "./dates.mjs";
 
 export const DEFAULT_MODEL = "z-ai/glm-5.3-flash";
 export const APP_TITLE = "dose.wiki locale translation";
@@ -26,10 +26,44 @@ function alphabeticIndex(index) {
   return label;
 }
 
-export function protectModelTokens(source) {
+const DATE_TOKEN = /(?:\{\{|｛｛)\s*DWDATE\s*([A-Za-z]+)\s*(?:\}\}|｝｝)/gi;
+const NEXT_DATE_TOKEN = new RegExp(DATE_TOKEN.source, "i");
+const HAN_DIGIT_GAP = /\p{Script=Han}[ \t]+\d|\d[ \t]+\p{Script=Han}/u;
+
+function keepsSourceSpelling(entry, before) {
+  const word = precedingLatinWord(before);
+  return word !== null && (!entry.english || word === entry.precedingWord);
+}
+
+function restoreDates(text, byLabel, locale) {
+  const spaced = HAN_DIGIT_GAP.test(text.replace(DATE_TOKEN, "0"));
+  let out = "";
+  let rest = text;
+  for (let match = NEXT_DATE_TOKEN.exec(rest); match; match = NEXT_DATE_TOKEN.exec(rest)) {
+    const entry = byLabel.get(match[1].toUpperCase());
+    const before = out + rest.slice(0, match.index);
+    const after = rest.slice(match.index + match[0].length);
+    if (!entry) {
+      out = before + match[0];
+      rest = after;
+    } else if (keepsSourceSpelling(entry, before)) {
+      out = before + entry.text;
+      rest = after;
+    } else {
+      const fixed = absorbStrayUnits({ before, after, date: entry.date, locale });
+      out = fixed.before + renderDate(entry.date, locale, { spaced, yearWord: fixed.yearWord });
+      rest = fixed.after;
+    }
+  }
+  return out + rest;
+}
+
+export function protectModelTokens(source, { locale = null } = {}) {
   const replacements = [];
+  const dates = [];
+  const nextLabel = () => alphabeticIndex(replacements.length + dates.length).toUpperCase();
   const protect = (value) => {
-    const token = `${PROTECTED_TOKEN_PREFIX}${alphabeticIndex(replacements.length).toUpperCase()}}}`;
+    const token = `${PROTECTED_TOKEN_PREFIX}${nextLabel()}}}`;
     replacements.push([token, value]);
     return token;
   };
@@ -42,8 +76,20 @@ export function protectModelTokens(source) {
   for (const token of [...new Set(markupTokens(protectedSource))].sort((a, b) => b.length - a.length)) {
     protectedSource = protectedSource.replaceAll(token, () => protect(token));
   }
-  protectedSource = protectedSource.replace(/[\uff10-\uff19\d]+(?:[.,][\uff10-\uff19\d]+)*/g, protect);
 
+  let dated = "";
+  let at = 0;
+  for (const found of protectableDates(protectedSource, locale)) {
+    const label = nextLabel();
+    dates.push({ label, text: found.text, date: found.date, english: found.english, precedingWord: found.precedingWord });
+    dated += `${protectedSource.slice(at, found.start)}{{DWDATE${label}}}`;
+    at = found.end;
+  }
+  protectedSource = dated + protectedSource.slice(at);
+
+  protectedSource = protectedSource.replace(/[０-９\d]+(?:[.,][０-９\d]+)*/g, protect);
+
+  const byLabel = new Map(dates.map((entry) => [entry.label, entry]));
   return {
     source: protectedSource,
     restore(target) {
@@ -53,7 +99,7 @@ export function protectModelTokens(source) {
         const variant = new RegExp(`(?:\\{\\{|｛｛)\\s*DWPROTECT\\s*${label}\\s*(?:\\}\\}|｝｝)`, "gi");
         restored = restored.replace(variant, value);
       }
-      return restored;
+      return byLabel.size === 0 ? restored : restoreDates(restored, byLabel, locale);
     },
   };
 }
@@ -172,7 +218,7 @@ export async function sendBatch({ locale, model, apiKey, userMessage, temperatur
 
 export async function translateBatch({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, retryNote, temperature, signal }) {
   const idByHash = new Map(units.map((unit, index) => [unit.hash, `s${index}`]));
-  const protections = new Map(units.map((unit) => [unit.hash, protectModelTokens(unit.source)]));
+  const protections = new Map(units.map((unit) => [unit.hash, protectModelTokens(unit.source, { locale })]));
   const payloadUnits = units.map((unit) => ({
     ...unit,
     originalSource: unit.source,

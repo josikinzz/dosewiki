@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -19,7 +19,10 @@ import type { WorkUnit } from "./engine.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
 import { guardTarget } from "../postgres/targetGuard";
 import { extractSegments, buildWorkUnits, type Segment } from "./segment-manifest.mjs";
-import { isBlocking } from "./validate.mjs";
+import { isBlocking, validateSegment } from "./validate.mjs";
+import { resolveLocale } from "./locales.mjs";
+import { buildCoverageInventory } from "../../lib/translation/translationCoverage";
+import { approvedParagraphHashes } from "./approved-paragraphs";
 import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
 import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "../../lib/translation/providerBalance";
 import { checkQueueSpend, checkSpend } from "../../lib/translation/translationSpend";
@@ -60,6 +63,7 @@ const command = positionals[0];
 if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].includes(command)) {
   throw new Error(`Usage: bun scripts/translation/live-mirror.ts <command> [options]
   import --run=<batch run directory> [--corpus=<corpus>]
+    (each row is revalidated first; rows approved by a person or changed after the checkpoint are skipped)
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
@@ -127,10 +131,14 @@ async function importRun() {
   const dataset = JSON.parse(await readFile(exportPath, "utf8"));
   const { segments } = extractSegments(dataset, corpus);
   const sourceByHash = new Map<string, string>(segments.map((segment: Segment) => [segment.hash, segment.source]));
+  const markupByHash = new Map<string, boolean>(segments.map((segment: Segment) => [segment.hash, segment.markup]));
+  const locale = resolveLocale(LOCALE);
+  const runTime = (await stat(checkpointPath)).mtimeMs;
 
   const rows = new Map<string, { target: string }>();
   let rejected = 0;
   let unknown = 0;
+  let invalid = 0;
   for (const line of (await readFile(checkpointPath, "utf8")).split("\n")) {
     if (!line.trim()) continue;
     const entry = JSON.parse(line) as { hash: string; target: string; defects?: string[] };
@@ -138,15 +146,45 @@ async function importRun() {
       rejected += 1;
       continue;
     }
-    if (!sourceByHash.has(entry.hash)) {
+    const source = sourceByHash.get(entry.hash);
+    if (source === undefined) {
       unknown += 1;
+      continue;
+    }
+    if (isBlocking(validateSegment({ source, target: entry.target, locale, markup: markupByHash.get(entry.hash) ?? false }).defects)) {
+      invalid += 1;
       continue;
     }
     rows.set(entry.hash, { target: entry.target });
   }
 
-  console.log(`Run           ${runDir}`);
+  const hashes = [...rows.keys()];
+  const approved = await approvedParagraphHashes(LOCALE, await buildCoverageInventory(getPublicDataReadAdapter()));
+  const changed = await getPostgresClient().sql<{ hash: string; changed_at: string }>(
+    `SELECT s."hash", GREATEST(s."created_at", COALESCE(h."latest", 0)) AS "changed_at"
+       FROM "translationSegments" s
+       LEFT JOIN (SELECT "hash", MAX("created_at") AS "latest" FROM "translationSegmentHistory"
+                   WHERE "locale" = $1 AND "hash" = ANY($2::text[]) GROUP BY "hash") h ON h."hash" = s."hash"
+      WHERE s."locale" = $1 AND s."hash" = ANY($2::text[])`,
+    [LOCALE, hashes],
+  );
+  const newer = new Set(changed.filter((row) => Number(row.changed_at) > runTime).map((row) => row.hash));
+  let heldApproved = 0;
+  let heldNewer = 0;
+  for (const hash of hashes) {
+    if (approved.has(hash)) {
+      heldApproved += 1;
+      rows.delete(hash);
+    } else if (newer.has(hash)) {
+      heldNewer += 1;
+      rows.delete(hash);
+    }
+  }
+
+  console.log(`Run           ${runDir} (checkpoint written ${new Date(runTime).toISOString()})`);
   console.log(`Checkpoint    ${rows.size} usable, ${rejected} rejected, ${unknown} without a source segment`);
+  console.log(`Revalidated   ${invalid} skipped: they fail a blocking check today, such as the date check`);
+  console.log(`Held          ${heldApproved} approved by a person, ${heldNewer} whose stored text changed after the checkpoint`);
   console.log(`Prompt        ${promptVersion} (language digest; each imported row also gets its own segment stamp)`);
   if (!write) {
     printWriteHint("import");
