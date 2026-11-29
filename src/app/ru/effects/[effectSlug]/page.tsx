@@ -58,7 +58,7 @@ export default async function LocalizedEffectPage({ params }: LocalizedEffectPag
     {
       inLanguage: LOCALE.htmlLang,
       englishUrl: buildSiteUrl(pathname),
-      status: result.review ? pageTranslationStatus(result.review) : "machine_translated",
+      status: result.review ? pageTranslationStatus(result.review) : "untranslated",
     },
   ));
 

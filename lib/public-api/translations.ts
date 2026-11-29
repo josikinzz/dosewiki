@@ -5,6 +5,7 @@ import { PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, publicDataCache } from "../data/p
 import {
   PUBLIC_DATA_CACHE_TAGS,
   PUBLIC_TRANSLATIONS_TAG,
+  publicReplicationTranslationTag,
   publicSubstanceTag,
   publicSubstanceTranslationTag,
 } from "../data/publicData.cacheTags";
@@ -46,6 +47,11 @@ export const getPublicApiLocalizedReplication = publicDataCache(
   ["public-api-localized-replication-v1"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
-    tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications, PUBLIC_TRANSLATIONS_TAG],
+    tags: (slug, locale) => [
+      PUBLIC_DATA_CACHE_TAGS.all,
+      PUBLIC_DATA_CACHE_TAGS.replications,
+      PUBLIC_TRANSLATIONS_TAG,
+      publicReplicationTranslationTag(locale, slug),
+    ],
   },
 );
