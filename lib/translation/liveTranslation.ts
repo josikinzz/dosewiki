@@ -200,6 +200,7 @@ export type TranslationExecutionOptions = {
   wave?: TranslationWave;
   onUsage?: (usage: { prompt: number; completion: number }) => void;
   onStored?: (count: number) => void;
+  onSent?: (count: number) => void;
 };
 
 export type TranslationContext = {
@@ -371,6 +372,7 @@ export async function translateUnits(
   const claim = wave ? wave.claim(localeCode, promptVersion, units) : soloClaim(units);
 
   const batches = planBatches(claim.owned);
+  if (claim.owned.length > 0) options.onSent?.(claim.owned.length);
   let cursor = 0;
   const results = await Promise.allSettled(
     Array.from({ length: Math.min(requestPool.limit, batches.length) }, async () => {

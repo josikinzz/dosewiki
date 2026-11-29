@@ -409,6 +409,18 @@ export async function failTranslationJob(job: TranslationJobRow, error: string, 
   });
 }
 
+export async function releaseTranslationJob(job: TranslationJobRow): Promise<boolean> {
+  assertDataWritesNotFrozen("releaseTranslationJob");
+  const rows = await getPostgresClient().sql<{ slug: string }>(
+    `UPDATE "translationJobs" SET "claimed_at" = NULL, "attempts" = GREATEST(0, "attempts" - 1)
+     WHERE "locale" = $1 AND "slug" = $2 AND "mode" = $3 AND "completed_at" IS NULL
+       AND "requested_at" = $4::bigint AND "claimed_at" = $5::bigint AND "attempts" = $6::int
+     RETURNING "slug"`,
+    [job.locale, job.slug, job.mode, job.requested_at, job.claimed_at, job.attempts],
+  );
+  return rows.length > 0;
+}
+
 export async function acquireTranslationWorkerLease(lane: string, owner: string, leaseMs: number): Promise<boolean> {
   assertDataWritesNotFrozen("acquireTranslationWorkerLease");
   const now = Date.now();
@@ -443,19 +455,25 @@ export type TranslationWorkerRunRecord = {
   cachePending: number;
   usage: { prompt: number; completion: number; requests: number };
   firstError: string | null;
+  segmentsSent?: number;
+  usageByRun?: Record<string, TranslationRunUsage>;
 };
+
+export type TranslationRunUsage = { prompt: number; completion: number; requests: number; segments: number };
 
 export async function recordTranslationWorkerRun(run: TranslationWorkerRunRecord): Promise<void> {
   assertDataWritesNotFrozen("recordTranslationWorkerRun");
   await getPostgresClient().sqlTransaction(async (client) => {
     await client.query(
       `INSERT INTO "translationWorkerRuns" ("id", "mode", "lease_held", "started_at", "duration_ms", "claimed", "completed",
-         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error")
-       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14)`,
+         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error",
+         "segments_sent", "usage_by_run")
+       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14,
+         $15::int, $16::jsonb)`,
       [
         run.id, run.mode, run.leaseHeld, run.startedAt, Math.round(run.durationMs), run.claimed, run.completed,
         run.failed, run.exhausted, run.cachePending, run.usage.prompt, run.usage.completion, run.usage.requests,
-        run.firstError?.slice(0, 2000) ?? null,
+        run.firstError?.slice(0, 2000) ?? null, run.segmentsSent ?? 0, JSON.stringify(run.usageByRun ?? {}),
       ],
     );
     await client.query(
@@ -490,5 +508,87 @@ export async function readLatestTranslationWorkerRuns(): Promise<TranslationWork
     cachePending: row.cache_pending,
     usage: { prompt: Number(row.prompt_tokens), completion: Number(row.completion_tokens), requests: row.requests },
     firstError: row.first_error,
+  }));
+}
+
+export type TranslationSpendWindow = { prompt: number; completion: number; requests: number; segments: number; runs: number };
+export type TranslationRunSpend = TranslationRunUsage & { runId: string; firstSeenAt: number; lastSeenAt: number; locale: string | null; jobs: number | null };
+export type TranslationLaneRun = { mode: TranslationJobMode; startedAt: number; usage: TranslationWorkerRunRecord["usage"]; segmentsSent: number; firstError: string | null };
+
+const SPEND_SUM_COLUMNS = `COALESCE(SUM("prompt_tokens"), 0)::text AS prompt, COALESCE(SUM("completion_tokens"), 0)::text AS completion,
+  COALESCE(SUM("requests"), 0)::text AS requests, COALESCE(SUM("segments_sent"), 0)::text AS segments, COUNT(*) FILTER (WHERE "requests" > 0)::text AS runs`;
+
+type SpendSumRow = { prompt: string; completion: string; requests: string; segments: string; runs: string };
+
+function spendWindow(row: SpendSumRow | undefined): TranslationSpendWindow {
+  return {
+    prompt: Number(row?.prompt ?? 0), completion: Number(row?.completion ?? 0), requests: Number(row?.requests ?? 0),
+    segments: Number(row?.segments ?? 0), runs: Number(row?.runs ?? 0),
+  };
+}
+
+export async function readTranslationSpendSince(since: number): Promise<TranslationSpendWindow> {
+  const [row] = await getPostgresClient().sql<SpendSumRow>(
+    `SELECT ${SPEND_SUM_COLUMNS} FROM "translationWorkerRuns" WHERE "started_at" >= $1::bigint`,
+    [since],
+  );
+  return spendWindow(row);
+}
+
+export async function readMeasuredTokensPerSegment(since: number): Promise<{ prompt: number; completion: number; segments: number } | null> {
+  const [row] = await getPostgresClient().sql<SpendSumRow>(
+    `SELECT ${SPEND_SUM_COLUMNS} FROM "translationWorkerRuns" WHERE "started_at" >= $1::bigint AND "segments_sent" > 0`,
+    [since],
+  );
+  const window = spendWindow(row);
+  if (window.segments === 0) return null;
+  return { prompt: window.prompt / window.segments, completion: window.completion / window.segments, segments: window.segments };
+}
+
+export async function readLatestTranslationLaneRuns(): Promise<TranslationLaneRun[]> {
+  const rows = await getPostgresClient().sql<{
+    mode: TranslationJobMode; started_at: string; prompt_tokens: string; completion_tokens: string; requests: number; segments_sent: number; first_error: string | null;
+  }>(
+    `SELECT DISTINCT ON ("mode") "mode", "started_at"::text, "prompt_tokens"::text, "completion_tokens"::text, "requests", "segments_sent", "first_error"
+     FROM "translationWorkerRuns" WHERE "lease_held" AND "claimed" > 0 ORDER BY "mode", "started_at" DESC, "id"`,
+  );
+  return rows.map((row) => ({
+    mode: row.mode,
+    startedAt: Number(row.started_at),
+    usage: { prompt: Number(row.prompt_tokens), completion: Number(row.completion_tokens), requests: row.requests },
+    segmentsSent: row.segments_sent,
+    firstError: row.first_error,
+  }));
+}
+
+export async function readTranslationRunSpend(options: { runIds?: readonly string[]; limit?: number } = {}): Promise<TranslationRunSpend[]> {
+  const rows = await getPostgresClient().sql<{
+    run_id: string; prompt: string; completion: string; requests: string; segments: string; first_seen: string; last_seen: string;
+    locale: string | null; jobs: string | null;
+  }>(
+    `WITH spend AS (
+       SELECT usage.key AS run_id,
+              SUM((usage.value->>'prompt')::bigint) AS prompt, SUM((usage.value->>'completion')::bigint) AS completion,
+              SUM((usage.value->>'requests')::bigint) AS requests, SUM((usage.value->>'segments')::bigint) AS segments,
+              MIN(runs."started_at") AS first_seen, MAX(runs."started_at") AS last_seen
+         FROM "translationWorkerRuns" runs, jsonb_each(runs."usage_by_run") AS usage
+        WHERE $1::text[] IS NULL OR usage.key = ANY($1::text[])
+        GROUP BY usage.key
+        ORDER BY MIN(runs."started_at") DESC
+        LIMIT $2::int
+     )
+     SELECT spend.run_id, spend.prompt::text, spend.completion::text, spend.requests::text, spend.segments::text,
+            spend.first_seen::text, spend.last_seen::text, jobs.locale, jobs.jobs::text
+       FROM spend LEFT JOIN LATERAL (
+         SELECT MIN(j."locale") AS locale, COUNT(*) AS jobs FROM "translationJobs" j WHERE j."run_id" = spend.run_id
+       ) jobs ON TRUE
+      ORDER BY spend.first_seen DESC`,
+    [options.runIds ? [...options.runIds] : null, options.limit ?? 5],
+  );
+  return rows.map((row) => ({
+    runId: row.run_id,
+    prompt: Number(row.prompt), completion: Number(row.completion), requests: Number(row.requests), segments: Number(row.segments),
+    firstSeenAt: Number(row.first_seen), lastSeenAt: Number(row.last_seen),
+    locale: row.locale, jobs: row.jobs === null || Number(row.jobs) === 0 ? null : Number(row.jobs),
   }));
 }

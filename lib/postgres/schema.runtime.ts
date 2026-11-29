@@ -77,6 +77,8 @@ export const translationWorkerRuns = pgTable(
     completion_tokens: bigint("completion_tokens", { mode: "number" }).notNull(),
     requests: integer("requests").notNull(),
     first_error: text("first_error"),
+    segments_sent: integer("segments_sent").notNull().default(0),
+    usage_by_run: jsonb("usage_by_run").$type<Record<string, { prompt: number; completion: number; requests: number; segments: number }>>().notNull().default({}),
   },
   (t) => [index("translationWorkerRuns_by_mode").on(t.mode, t.started_at)],
 );
