@@ -5,6 +5,7 @@ import { Icon } from "@/components/common/Icon";
 import { LoadErrorState } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 import type { TranslationCoveragePage, TranslationCoverageResponse } from "@lib/translation/translationCoverageTypes";
+import type { TranslationRecordKind } from "@lib/translation/liveTranslation";
 import { count } from "./glossaryModel";
 import { RowSkeletons } from "./workbenchParts";
 
@@ -15,8 +16,8 @@ export function openWork(page: TranslationCoveragePage): number {
   return page.missing + page.stale + page.rejected + page.glossaryMisses + page.repeatedPunctuation + page.leftoverLatin;
 }
 
-export function rankArticles(pages: readonly TranslationCoveragePage[]): TranslationCoveragePage[] {
-  return pages.filter((page) => page.kind === "article" && openWork(page) > 0).sort((a, b) => openWork(b) - openWork(a));
+export function rankArticles(pages: readonly TranslationCoveragePage[], kind: TranslationRecordKind = "article"): TranslationCoveragePage[] {
+  return pages.filter((page) => page.kind === kind && !page.locked && openWork(page) > 0).sort((a, b) => openWork(b) - openWork(a));
 }
 
 function breakdown(page: TranslationCoveragePage): string {
@@ -31,7 +32,7 @@ function breakdown(page: TranslationCoveragePage): string {
   return parts.filter(([n]) => n > 0).map(([n, one, many]) => count(n, one, many)).join(" · ");
 }
 
-export function ArticlesToReview({ locale, disabled, onOpen }: { locale: string; disabled: boolean; onOpen: (slug: string) => void }) {
+export function ArticlesToReview({ locale, kind = "article", kindLabel = "Articles", disabled, onOpen }: { locale: string; kind?: TranslationRecordKind; kindLabel?: string; disabled: boolean; onOpen: (slug: string) => void }) {
   const [pages, setPages] = useState<{ ranked: TranslationCoveragePage[]; checked: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -45,22 +46,22 @@ export function ArticlesToReview({ locale, disabled, onOpen }: { locale: string;
         const result = await response.json() as Partial<TranslationCoverageResponse> & { error?: string };
         if (!response.ok) throw new Error(result.error ?? "Unable to find articles needing review.");
         const all = Array.isArray(result.pages) ? result.pages : [];
-        if (live) setPages({ ranked: rankArticles(all), checked: all.length, total: result.affectedPagesTotal ?? all.length });
+        if (live) setPages({ ranked: rankArticles(all, kind), checked: all.length, total: result.affectedPagesTotal ?? all.length });
       } catch (cause) {
         if (live) setError(cause instanceof Error ? cause.message : "Unable to find articles needing review.");
       }
     })();
     return () => { live = false; };
-  }, [locale, attempt]);
+  }, [locale, attempt, kind]);
 
-  const heading = <h3 id={`articles-to-review-${locale}`} className="type-meta-label theme-text-muted">Articles needing review</h3>;
-  if (error) return <div className="space-y-2">{heading}<LoadErrorState what="the articles needing review" message={error} onRetry={() => setAttempt((n) => n + 1)} /></div>;
-  if (!pages) return <div className="space-y-2">{heading}<RowSkeletons rows={4} label="articles needing review" /></div>;
+  const heading = <h3 id={`articles-to-review-${locale}`} className="type-meta-label theme-text-muted">{kindLabel} needing review</h3>;
+  if (error) return <div className="space-y-2">{heading}<LoadErrorState what="the pages needing review" message={error} onRetry={() => setAttempt((n) => n + 1)} /></div>;
+  if (!pages) return <div className="space-y-2">{heading}<RowSkeletons rows={4} label="pages needing review" /></div>;
   if (pages.ranked.length === 0) {
     return (
       <div className="space-y-2">
         {heading}
-        <p className="theme-text-secondary flex items-center gap-2 text-sm"><Icon icon="lucide:check-check" size={16} className="text-[color:var(--theme-success-text)]" />No article has open work in this language. Find one to read it anyway.</p>
+        <p className="theme-text-secondary flex items-center gap-2 text-sm"><Icon icon="lucide:check-check" size={16} className="text-[color:var(--theme-success-text)]" />No unlocked page of this kind has open work in this language. Find one to read it anyway.</p>
       </div>
     );
   }
@@ -69,9 +70,9 @@ export function ArticlesToReview({ locale, disabled, onOpen }: { locale: string;
   return <section aria-labelledby={`articles-to-review-${locale}`} className="space-y-2">
     <div className="flex items-baseline justify-between gap-3">
       {heading}
-      <span className="theme-text-muted text-xs tabular-nums">{count(pages.ranked.length, "article")}</span>
+      <span className="theme-text-muted text-xs tabular-nums">{count(pages.ranked.length, "page")}</span>
     </div>
-    <ol id={`articles-to-review-list-${locale}`} aria-label="Articles needing review" className="theme-dev-link-list -mx-2.5">
+    <ol id={`articles-to-review-list-${locale}`} aria-label={`${kindLabel} needing review`} className="theme-dev-link-list -mx-2.5">
       {visible.map((page, index) => <li key={page.slug}>
         <button
           type="button"
@@ -92,7 +93,7 @@ export function ArticlesToReview({ locale, disabled, onOpen }: { locale: string;
     {listed.length > CAP ? (
       <ExpandButton variant="count" isExpanded={showAll} onToggle={() => setShowAll(!showAll)} ariaControls={`articles-to-review-list-${locale}`} label={showAll ? "Show fewer" : "Show all"} count={listed.length - CAP} />
     ) : null}
-    {pages.ranked.length > SHOWN ? <p className="theme-text-faint text-xs">Showing the {SHOWN} with the most to check of {count(pages.ranked.length, "article")}.</p> : null}
+    {pages.ranked.length > SHOWN ? <p className="theme-text-faint text-xs">Showing the {SHOWN} with the most to check of {count(pages.ranked.length, "page")}.</p> : null}
     {pages.total > pages.checked ? <p className="theme-text-faint text-xs">Ranked from the first {pages.checked} of {count(pages.total, "page")} with open work.</p> : null}
   </section>;
 }

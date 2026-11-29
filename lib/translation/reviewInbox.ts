@@ -2,11 +2,14 @@ import "server-only";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { readGlossaryReviewRows } from "./glossaryReview";
-import { readTranslationRecord, segmentsOf } from "./liveTranslation";
-import { narrativeIdentity, narrativeOverlayDecision, narrativeSourceVersion } from "./narrativeIdentity";
+import { loadTranslationContext, readTranslationRecord, segmentsOf, TRANSLATION_RECORD_KINDS, type TranslationRecordKind } from "./liveTranslation";
+import { approvedNarrativeDecisions, narrativeIdentity, narrativeOverlayDecision, narrativeSourceVersion } from "./narrativeIdentity";
+import { movedTerms, recordedTerms } from "./approvedTerms";
+import { readLockedPages } from "./pageReviewStore";
+import { narrativeOverlayApplies } from "./reviewTypes";
 import { readReviewEntries } from "./reviewStore";
 import { modelSuggestionItems } from "./fluencyReview";
-import { readTranslationCoverageRows } from "./segmentStore";
+import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { readUiTranslations } from "./uiTranslationStore";
 import { presentTranslatorNoteSections, translatorNoteLocation, translatorNoteSectionLabel } from "./translatorNotes";
 import {
@@ -34,11 +37,12 @@ const INBOX_ORDER: Record<InboxReason, number> = {
   "narrative-source-changed": 2,
   "ui-source-changed": 3,
   "narrative-recheck": 4,
-  "glossary-disagreement": 5,
-  "leftover-latin": 6,
-  "note-orphaned": 7,
-  "model-suggestion": 8,
-  "glossary-never-checked": 9,
+  "narrative-glossary-changed": 5,
+  "glossary-disagreement": 6,
+  "leftover-latin": 7,
+  "note-orphaned": 8,
+  "model-suggestion": 9,
+  "glossary-never-checked": 10,
 };
 export const INBOX_CHECKS: readonly InboxReason[] = (Object.keys(INBOX_ORDER) as InboxReason[]).sort((a, b) => INBOX_ORDER[a] - INBOX_ORDER[b]);
 
@@ -84,44 +88,70 @@ function recordOf(entry: ReviewEntry): { kind: unknown; slug: unknown } | null {
   }
 }
 
+const KIND_LABEL: Record<TranslationRecordKind, string> = {
+  article: "Substance", effect: "Effect", report: "Trip report", library: "Article", replication: "Replication", profile: "Profile",
+};
+
 async function narrativeItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
-  const bySlug = new Map<string, ReviewEntry[]>();
+  const byRecord = new Map<string, { kind: TranslationRecordKind; slug: string; entries: ReviewEntry[] }>();
   for (const entry of await readReviewEntries(locale, "narrative")) {
     const record = recordOf(entry);
-    if (!entry.approved || record?.kind !== "article" || typeof record.slug !== "string") continue;
-    bySlug.set(record.slug, [...(bySlug.get(record.slug) ?? []), entry]);
+    if (!entry.approved || !(TRANSLATION_RECORD_KINDS as readonly unknown[]).includes(record?.kind) || typeof record?.slug !== "string") continue;
+    const kind = record.kind as TranslationRecordKind;
+    const key = `${kind}\u0000${record.slug}`;
+    const group = byRecord.get(key) ?? { kind, slug: record.slug, entries: [] };
+    group.entries.push(entry);
+    byRecord.set(key, group);
   }
+  if (byRecord.size === 0) return [];
+  const [context, lockedPages] = await Promise.all([loadTranslationContext(locale), readLockedPages(locale)]);
+  const locked = new Set(lockedPages.map((page) => `${page.kind}\u0000${page.slug}`));
   const items: InboxItem[] = [];
-  for (const [slug, entries] of bySlug) {
-    const record = await readTranslationRecord(reads, "article", slug);
+  for (const [key, { kind, slug, entries }] of byRecord) {
+    const record = await readTranslationRecord(reads, kind, slug);
     if (!record) continue;
-    const segments = segmentsOf({ ...record, slug }, "article");
+    const segments = segmentsOf({ ...record, slug }, kind);
     const sourceVersion = narrativeSourceVersion(segments);
-    const byId = new Map(segments.map((segment) => [narrativeIdentity("article", segment), segment]));
-    const listed = entries.flatMap((entry) => {
-      const segment = byId.get(entry.sourceId);
-      if (!segment) return [];
-      const decision = narrativeOverlayDecision("article", segments, segment, entry.approved!);
-      if (decision === "apply") return [];
-      if (entry.draft && narrativeOverlayDecision("article", segments, segment, entry.draft) !== "stale") return [];
-      return [{ entry, segment, decision }];
+    const byId = new Map(segments.map((segment) => [narrativeIdentity(kind, segment), segment]));
+    const present = entries.filter((entry) => byId.has(entry.sourceId));
+    const decisions = approvedNarrativeDecisions(kind, segments, new Map(present.map((entry) => [entry.sourceId, entry.approved!])));
+    const machineTerms = await readSegmentGlossaryTerms(locale, present.map((entry) => byId.get(entry.sourceId)!.hash));
+    const listed = present.flatMap((entry) => {
+      const segment = byId.get(entry.sourceId)!;
+      const decision = decisions.get(entry.sourceId) ?? "stale";
+      if (entry.draft && narrativeOverlayDecision(kind, segments, segment, entry.draft) !== "stale") return [];
+      const terms = decision === "apply" ? movedTerms(recordedTerms(entry.approved!.terms, machineTerms.get(segment.hash)), context, segment.source) : [];
+      if (decision === "apply" && terms.length === 0) return [];
+      return [{ entry, segment, decision, terms }];
     });
     const machine = new Map((await readTranslationCoverageRows(locale, listed.map(({ segment }) => segment.hash))).map((row) => [row.hash, row.target]));
-    for (const { entry, segment, decision } of listed) {
+    const pageLocked = locked.has(key);
+    for (const { entry, segment, decision, terms } of listed) {
       const approved = entry.approved!;
-      const recheck = decision === "apply-recheck";
-      const live = recheck ? approved.target : (machine.get(segment.hash) ?? null);
+      const humanShown = narrativeOverlayApplies(decision);
+      const live = humanShown ? approved.target : (machine.get(segment.hash) ?? null);
+      const reason = decision === "apply-recheck" ? "narrative-recheck" : decision === "apply" ? "narrative-glossary-changed" : "narrative-source-changed";
+      const detail = decision === "apply-outdated"
+        ? "Readers still see the approved wording. Correct it for the new English, then approve."
+        : decision === "stale"
+          ? segment.contextClass === "safety"
+            ? "A safety section: readers see the machine translation of the new English, or the English itself, until a person approves again."
+            : "Readers see the machine translation of the new English, or the English itself, until a person approves again."
+          : undefined;
       items.push({
         scope: "narrative",
         id: entry.sourceId,
-        reason: recheck ? "narrative-recheck" : "narrative-source-changed",
+        reason,
         english: segment.source,
         live,
+        ...(detail ? { detail } : {}),
         ...(approved.source === segment.source ? {} : { previous: { english: approved.source, target: approved.target } }),
-        where: `${slug} · ${segment.path}`,
+        ...(terms.length ? { terms } : {}),
+        ...(pageLocked ? { locked: true } : {}),
+        where: `${KIND_LABEL[kind]} ${slug} · ${segment.path}${pageLocked ? " · locked page" : ""}`,
         revision: String(entry.revision),
-        href: narrativeSegmentHref(locale, slug, entry.sourceId),
-        accept: live ? { kind: "narrative-approve", slug, id: entry.sourceId, sourceVersion, expectedRevision: entry.revision, target: live } : null,
+        href: narrativeSegmentHref(locale, slug, entry.sourceId, kind),
+        accept: live && decision !== "apply-outdated" ? { kind: "narrative-approve", recordKind: kind, slug, id: entry.sourceId, sourceVersion, expectedRevision: entry.revision, target: live } : null,
       });
     }
   }

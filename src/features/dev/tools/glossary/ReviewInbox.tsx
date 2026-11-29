@@ -45,7 +45,9 @@ const acceptMeans = (item: InboxItem) => {
   switch (item.accept?.kind) {
     case "glossary-confirm": return "Accept records that you checked this wording as readers see it. Nothing on the site changes.";
     case "ui-approve": return "Accept approves the wording readers see now for the changed English. It ships with the next site release.";
-    case "narrative-approve": return "Accept approves the wording readers see now for this sentence.";
+    case "narrative-approve": return item.reason === "narrative-glossary-changed"
+      ? "Accept keeps the approved wording and records today's glossary for this paragraph."
+      : "Accept approves the wording readers see now for this paragraph.";
     case "feedback-resolve": return "Resolve closes the reader's suggestion. To use their wording, Edit the term first.";
     case "suggestion-accept": return "Accept as draft saves the model's sentence as a Fluency draft in Articles. It never approves.";
     default: return item.exception ? "Nothing to accept here. Mark it fine here, or Edit the wording." : "Nothing to accept here. Edit opens the place to fix it.";
@@ -508,6 +510,25 @@ function InboxItemDetail({ item, locale, position, onMove, onBack }: {
               <span lang="en">{item.previous.english}</span>
               <span className="theme-text-faint"> approved as </span>
               <span lang={locale} dir="auto">{item.previous.target}</span>
+            </dd>
+          </div>
+        ) : null}
+        {item.terms?.length ? (
+          <div className="min-w-0 space-y-1 md:col-span-2">
+            <dt className="type-meta-label theme-text-muted">Glossary since approval</dt>
+            <dd className="theme-text-secondary">
+              <ul className="space-y-0.5">
+                {item.terms.map((move) => (
+                  <li key={move.term} className="break-words">
+                    <span lang="en" className="theme-text-primary">{move.term}</span>
+                    <span className="theme-text-faint">: </span>
+                    {move.before === null && move.beforeRecorded ? <span className="theme-text-faint">not in the glossary</span> : move.before === null ? <span className="theme-text-faint">earlier rendering not recorded</span> : <span lang={locale} dir="auto">{move.before}</span>}
+                    <span className="theme-text-faint"> now </span>
+                    {move.after === null ? <span className="theme-text-faint">removed</span> : <span lang={locale} dir="auto">{move.after}</span>}
+                    {move.before !== null && move.before === move.after ? <span className="theme-text-faint"> (variants or note changed)</span> : null}
+                  </li>
+                ))}
+              </ul>
             </dd>
           </div>
         ) : null}

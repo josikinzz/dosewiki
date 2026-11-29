@@ -56,7 +56,7 @@ export function TranslationCoverage({ locale }: { locale: string }) {
         )
       ) : <>
         <div className="space-y-3 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] p-4" data-testid="coverage-strip">
-          <p className="theme-text-primary text-base font-semibold tabular-nums">{data.summary.current} of {data.summary.units} source units current across {data.summary.records} records</p>
+          <p className="theme-text-primary text-base font-semibold tabular-nums">{data.summary.current} of {data.summary.units} source units current across {data.summary.records} records{data.summary.locked ? `, ${data.summary.locked} locked` : ""}</p>
           <div aria-hidden className="flex h-2 overflow-hidden rounded-full theme-progress-track">
             <span className="block h-full bg-[var(--theme-accent)]" style={{ width: `${data.summary.units ? (data.summary.current / data.summary.units) * 100 : 0}%` }} />
           </div>
@@ -65,10 +65,11 @@ export function TranslationCoverage({ locale }: { locale: string }) {
         </div>
         <p className="theme-text-faint text-xs">Current means stored against the current source and translation instructions. Counts are source units, not pages; {data.uniqueHashes} unique source hashes. Checked <When at={data.generatedAt} withTime />; source inventory from <When at={data.inventoryGeneratedAt} withTime />.</p>
         <EditorTable>
-          <EditorTableHead>{["Content", "Records", "Current / required", "Missing", "Outdated", "Rejected", "Glossary", "Punctuation", "English"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
+          <EditorTableHead>{["Content", "Records", "Locked", "Current / required", "Missing", "Outdated", "Rejected", "Glossary", "Punctuation", "English"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
           <EditorTableBody>{data.byKind.map((kind) => <EditorTableRow key={kind.kind}>
             <EditorTableCell wide>{kind.kind}</EditorTableCell>
             <EditorTableCell label="Records">{kind.records}</EditorTableCell>
+            <EditorTableCell label="Locked">{kind.locked ?? 0}</EditorTableCell>
             <EditorTableCell label="Current / required">{kind.current} / {kind.units}</EditorTableCell>
             <EditorTableCell label="Missing">{kind.missing}</EditorTableCell>
             <EditorTableCell label="Outdated">{kind.stale}</EditorTableCell>

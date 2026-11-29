@@ -591,17 +591,18 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     });
   };
 
-  const reapply = (scope: ReapplyScope) => {
+  const reapply = (scope: ReapplyScope, includeLocked: boolean) => {
     const where = scope.kind === "all" ? "every page" : scope.kind === "kind" ? `every page of this kind (${scope.recordKind})` : `the ${scope.recordKind} page "${scope.slug}"`;
     confirm({
       title: `Re-apply the translation of ${where} in ${languageLabel(locale!)}?`,
-      description: "Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved wording keeps showing on the page.",
+      description: `Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved paragraphs are never sent to the model and keep showing on the page. ${includeLocked ? "Locked pages are included: only the machine paragraphs under them are refreshed." : "Locked pages are left out."}`,
       confirmLabel: "Re-apply",
-      destructive: scope.kind === "all",
+      destructive: scope.kind === "all" || includeLocked,
       onConfirm: () =>
         void run("reapply", async () => {
-          const result = await reapplyTranslations(locale!, scope);
-          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.`;
+          const result = await reapplyTranslations(locale!, scope, includeLocked);
+          const skipped = result.skippedLocked > 0 ? ` Left out ${count(result.skippedLocked, "locked page")}.` : "";
+          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.${skipped}`;
         }),
     });
   };
@@ -617,8 +618,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       onConfirm: () =>
         void run("retranslate", async () => {
           const result = await retranslateTerms(locale!, terms);
-          const pages = Object.values(result.jobs).reduce((sum, n) => sum + n, 0);
-          return `Queued ${count(result.segments, "translation")} across ${count(pages, "page")}.`;
+          const pages = Object.values(result.jobs).reduce((sum, n) => sum + n, 0) - (result.lockedPages ?? 0);
+          const locked = result.lockedPages ? ` Left out ${count(result.lockedPages, "locked page")}; the Inbox lists ${result.lockedPages === 1 ? "it" : "them"}.` : "";
+          return `Queued ${count(result.segments, "translation")} across ${count(pages, "page")}.${locked}`;
         }),
     });
   };

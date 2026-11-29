@@ -312,8 +312,9 @@ export function impactSentence(impact: GlossaryTermImpact, lead = "Approving"): 
 export function retranslationNote(outcome: GlossaryRetranslation | null | undefined): string {
   if (!outcome) return "";
   if (outcome.status === "pending") return ` ${outcome.reason}`;
-  if (outcome.segments === 0) return " No stored paragraph needed retranslating.";
-  return ` Retranslating ${count(outcome.segments, "paragraph")} on ${count(outcome.pages, "page")} in the background.`;
+  const locked = outcome.lockedPages ? ` ${count(outcome.lockedPages, "locked page")} kept ${outcome.lockedPages === 1 ? "its" : "their"} wording and went to the Inbox instead.` : "";
+  if (outcome.segments === 0) return ` No stored paragraph needed retranslating.${locked}`;
+  return ` Retranslating ${count(outcome.segments, "paragraph")} on ${count(outcome.pages, "page")} in the background.${locked}`;
 }
 
 export async function fetchGlossaryImpact(locale: string, terms?: readonly string[]): Promise<GlossaryImpactResponse> {
@@ -330,8 +331,8 @@ export function impactMapOf(response: GlossaryImpactResponse): GlossaryImpactMap
   return Object.fromEntries(Object.entries(response.terms).map(([term, impact]) => [term, { ...impact, linked: response.linked }]));
 }
 
-export async function reapplyTranslations(locale: string, scope: ReapplyScope): Promise<ReapplyResponse> {
-  const payload = await postJson("reapply", { locale, scope }, "Unable to re-apply the translation.");
+export async function reapplyTranslations(locale: string, scope: ReapplyScope, includeLocked = false): Promise<ReapplyResponse> {
+  const payload = await postJson("reapply", { locale, scope, includeLocked }, "Unable to re-apply the translation.");
   return payload as unknown as ReapplyResponse;
 }
 

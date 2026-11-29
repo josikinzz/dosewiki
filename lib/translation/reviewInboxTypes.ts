@@ -1,3 +1,6 @@
+import type { TranslationRecordKind } from "./liveTranslation";
+import type { TermMove } from "./approvedTerms";
+
 export type InboxScope = "glossary" | "ui" | "narrative" | "segment" | "feedback" | "note" | "model";
 
 export type InboxReason =
@@ -5,6 +8,7 @@ export type InboxReason =
   | "ui-source-changed"
   | "narrative-source-changed"
   | "narrative-recheck"
+  | "narrative-glossary-changed"
   | "segment-rejected"
   | "glossary-disagreement"
   | "leftover-latin"
@@ -23,7 +27,7 @@ export function qaExceptionKey(exception: InboxException): string {
 export type InboxAccept =
   | { kind: "glossary-confirm"; term: string; expectedRevision: string }
   | { kind: "ui-approve"; id: string; expectedRevision: number; target: string }
-  | { kind: "narrative-approve"; slug: string; id: string; sourceVersion: string; expectedRevision: number; target: string }
+  | { kind: "narrative-approve"; recordKind?: TranslationRecordKind; slug: string; id: string; sourceVersion: string; expectedRevision: number; target: string }
   | { kind: "feedback-resolve"; id: string }
   | { kind: "suggestion-accept"; id: string; expectedRevision: number };
 
@@ -40,6 +44,8 @@ export type InboxItem = {
   detail?: string;
   exception?: InboxException;
   previous?: { english: string; target: string };
+  terms?: TermMove[];
+  locked?: boolean;
   where: string;
   revision: string;
   href: string;
@@ -65,6 +71,7 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "ui-source-changed": "English changed since approval",
   "narrative-source-changed": "English changed since approval",
   "narrative-recheck": "Re-check: nearby English changed",
+  "narrative-glossary-changed": "Glossary changed since approval",
   "segment-rejected": "Rejected, readers see English",
   "glossary-disagreement": "Disagrees with the glossary",
   "leftover-latin": "English left in",
@@ -76,8 +83,9 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
 export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
   "glossary-never-checked": "glossary terms that are live but never checked",
   "ui-source-changed": "UI labels whose English changed after approval",
-  "narrative-source-changed": "article sentences whose English changed after approval",
-  "narrative-recheck": "article sentences whose neighbouring English changed",
+  "narrative-source-changed": "approved paragraphs whose English changed after approval, on every kind of page",
+  "narrative-recheck": "approved paragraphs whose neighbouring English changed",
+  "narrative-glossary-changed": "approved paragraphs whose glossary terms changed, were added, or were removed since approval",
   "segment-rejected": "rejected translations that fell back to English",
   "glossary-disagreement": "stored translations that disagree with the glossary",
   "leftover-latin": "stored translations with English left in",
@@ -89,7 +97,7 @@ export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
 export const INBOX_SCOPE_LABEL: Record<InboxScope, string> = {
   glossary: "Glossary",
   ui: "UI label",
-  narrative: "Article",
+  narrative: "Page",
   segment: "Translation",
   feedback: "Reader",
   note: "Translator's note",
@@ -106,8 +114,8 @@ export function readerSuggestionsHref(locale?: string): string {
 export function uiLabelHref(locale: string, id: string): string {
   return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationView: "words", translationLabel: id })}`;
 }
-export function narrativeSegmentHref(locale: string, slug: string, id: string): string {
-  return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationReview: "article", translationLocale: locale, translationSlug: slug, translationSegment: id })}`;
+export function narrativeSegmentHref(locale: string, slug: string, id: string, kind: TranslationRecordKind = "article"): string {
+  return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationReview: "article", translationLocale: locale, ...(kind === "article" ? {} : { translationKind: kind }), translationSlug: slug, translationSegment: id })}`;
 }
 
 export function translatorNoteHref(locale: string, slug: string, section: string): string {
