@@ -1,7 +1,7 @@
 {
   "zh-Hans": {
-    "compiledAt": "2026-11-29T03:13:16.639Z",
-    "catalogDigest": "c98b1b88f33c7937b38ba49529fdef1d9144cacdb4fef98b9a3885add7603698",
+    "compiledAt": "2026-11-29T05:20:10.331Z",
+    "catalogDigest": "0a71cdd6112d5f50dbfcd8c08240ea0ee9cdcfb2449250f5bef806ad0c72e56c",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
     "sourceInventoryDigest": "ccef4766382cd8672bba13428d0915cea7b83d77298207184b100d2995d293cf",
@@ -576,6 +576,12 @@
         "catalogKey": "Physical amplifications are defined as any subjective effect that increases, enhances, accelerates, or intensifies a facet of a person's physical body.",
         "term": "Amplifications",
         "expectedTarget": "放大",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical autonomy",
+        "term": "Physical",
+        "expectedTarget": "躯体",
         "humanApproved": false
       },
       {
