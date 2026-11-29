@@ -1,0 +1,337 @@
+import { PUBLIC_API_LOCALES, type PublicApiLocale } from "../public-api/locales";
+
+const LANGUAGE_NAMES: Readonly<Record<string, { native: string; en: string }>> = {
+  en: { native: "English", en: "English" },
+  "zh-Hans": { native: "简体中文", en: "Simplified Chinese" },
+  ru: { native: "Русский", en: "Russian" },
+};
+
+function languageName(code: string): string {
+  const names = LANGUAGE_NAMES[code];
+  return names ? (names.native === names.en ? names.en : `${names.native} (${names.en})`) : code;
+}
+
+function mirrorLines(current: string): string {
+  return PUBLIC_API_LOCALES.map((locale) => {
+    const marker = locale.code === current ? " *" : "";
+    return `- https://${locale.host}/ - ${languageName(locale.code)}, locale code \`${locale.code}\`${marker}`;
+  }).join("\n");
+}
+
+const translatedLocales = (): PublicApiLocale[] => PUBLIC_API_LOCALES.filter((locale) => locale.code !== "en");
+
+function exampleMirror(current: string): PublicApiLocale {
+  return translatedLocales().find((locale) => locale.code === current) ?? translatedLocales()[0];
+}
+
+function englishLlmsTxt(): string {
+  const mirror = exampleMirror("en");
+  return `# dose.wiki - Substance Information Database for Harm Reduction
+
+## Purpose
+dose.wiki is a harm reduction focused reference database providing dosage, duration,
+effects, and safety information for psychoactive substances. The goal is to provide
+accurate, evidence-based information to help people make informed decisions.
+Content is educational and is not medical advice.
+
+## Languages
+English is the source language. Every other language is a mirror of the same
+records on its own host. Lines marked * are the host serving this file.
+
+${mirrorLines("en")}
+
+URLs map one to one: replace the host and keep the path. For example
+https://dose.wiki/lsd is https://${mirror.host}/lsd, and
+https://dose.wiki/effects/visual-drifting is https://${mirror.host}/effects/visual-drifting.
+A paragraph that has not been translated yet is shown in English on the mirror.
+Each host serves its own /llms.txt in its own language.
+
+### Translation status labels
+Translated records carry one of these labels, in the public API and the
+translated open data files:
+- human_reviewed - every paragraph of the record has a current approval from a
+  human translator for that language.
+- machine_translated - at least part of the record is machine translated and not
+  every paragraph is human-reviewed. The segment counts say how many paragraphs
+  are human_reviewed, human_needs_recheck (a human text whose English context
+  changed since approval), machine_translated, or untranslated.
+- untranslated - nothing is stored for that language yet; the text is English.
+reviewed_at is the most recent human approval on the record, when there is one.
+The English record is the reference when the two disagree.
+
+## Site Structure
+
+### Main Pages
+- / - Home page with search and featured content
+- /substances - Index of publicly listed substances
+- /effects - Index of subjective effects
+- /interactions - Redirects to /substances
+- /reports - Structured trip report index
+- /blog - Editorial articles
+- /glossary - Translation glossaries for each language
+- /about - About, contributors, downloads, and reuse information
+- /data - Redirects to /about
+- /api/v1 - Public API documentation
+
+### Substance Articles
+Each publicly listed substance has a canonical page at /{substance-slug} (for
+example, /lsd, /mdma, and /ketamine). Slugs are lowercase and hyphenated. Known
+aliases redirect to the canonical substance slug.
+
+### Classification Pages
+- /category/{key} - Psychoactive category pages (e.g., /category/psychedelic)
+- /chemical-classes/{slug} - Chemical class pages (e.g., /chemical-classes/tryptamine)
+- /psychoactive/{slug} - Psychoactive class pages
+- /mechanism/{slug} - Mechanism of action pages
+- /effect/{slug} redirects to /effects/{slug}
+- /chemical/{key} redirects to /chemical-classes/{key}
+
+## Data Structure
+
+Each substance article contains structured data in the following format:
+
+### Identification
+- Common name, alternative names, and synonyms
+- IUPAC name and molecular formula
+- CAS number and SMILES notation
+
+### Classification
+- Psychoactive class (e.g., Psychedelic, Stimulant, Depressant)
+- Chemical class (e.g., Tryptamine, Phenethylamine, Benzodiazepine)
+
+### Dosage Information
+- Route-specific dosing (oral, insufflated, intravenous, etc.)
+- Dose ranges: threshold, light, moderate, strong, heavy
+- Bioavailability by route
+- Dosage notes and warnings
+
+### Duration Information
+- Route-specific timing
+- Stages: onset, come-up, peak, offset, after-effects
+- Total duration estimates
+
+### Effects
+- Subjective effects organized by category
+- Sensory, cognitive, and physical effects
+- Effect intensity notes
+
+### Pharmacology
+- Mechanism of action
+- Half-life and metabolism
+- Drug interactions
+
+### Safety Information
+- Harm potential assessment
+- Addiction liability
+- Toxicity information
+- Risk factors and contraindications
+
+### Legality
+- International scheduling status
+- Country-specific legal status
+
+### Citations
+- Academic and institutional sources
+- Links to primary research
+
+## Machine Access
+
+- /api/v1 - Human-readable API documentation
+- /api/v1/openapi.json - OpenAPI 3.1 specification
+- /api/v1/substances - Cursor-paginated JSON previews of publicly listed
+  substances; accepts \`limit\` (1-100) and the opaque \`cursor\` returned by the
+  previous page
+- /api/v1/substances/{slug}?locale={code} - One complete article. Without
+  \`locale\` the response is English. With a mirror locale code it is the
+  translated record plus a \`translation\` object (status, segment counts,
+  reviewed_at, the mirror URL, and the English URLs). Every record lists
+  \`available_languages\`. An unsupported locale returns 400 with the supported list.
+- /api/v1/replications/{slug}?locale={code} - One replication, same locale rules
+- /api/v1/search?q={text}&locale={code} - Search across substances, effects,
+  categories, reports and contributors. In a mirror locale it also matches
+  approved glossary renderings, accepted variants and translated names, and
+  returns the canonical page for each match.
+- /api/v1/glossary?locale={code} - The approved translation glossary: English
+  term, approved rendering, accepted variants, English aliases, and kind
+- /open-data/SubstanceIndex.json - Substance dataset download
+- /open-data/EffectIndex.json - Subjective-effect dataset download
+- /open-data/TripReports.json - Published trip-report dataset download
+- /open-data/Glossary.json - Approved translation glossary for every language
+- /open-data/{locale}/{dataset}.json - Translated copy of a dataset (for example
+  /open-data/${mirror.code}/EffectIndex.json), each item labelled with its
+  translation status
+- /sitemap.xml - Canonical public URL inventory
+- Substance and effect pages - Server-rendered content and schema.org JSON-LD
+
+There is no /open-data index page. The /data route redirects to the Downloads
+section on /about.
+
+## Content Guidelines
+
+- Information is provided for harm reduction purposes only
+- Content is sourced from academic literature and established databases
+- Dosage information should not be interpreted as recommendations
+- Users should always verify information from multiple sources
+
+## Technical Notes
+
+- The site uses server-rendered Next.js routes
+- Substance and effect pages expose readable HTML without client-side JavaScript
+- Substance pages include Article JSON-LD with public citation URLs; translated
+  substance pages carry the same JSON-LD with inLanguage, translationOfWork
+  pointing at the English page, and the translation status
+- Index pages include ItemList JSON-LD
+- Sitemap available at /sitemap.xml
+
+## Contact
+
+For questions or corrections, please visit the About page at /about.
+`;
+}
+
+function chineseLlmsTxt(current: PublicApiLocale): string {
+  return `# dose.wiki 简体中文镜像 - 面向减害的精神活性物质资料库
+
+## 用途
+dose.wiki 是一个以减害为目的的参考资料库，提供精神活性物质的剂量、持续时间、
+效果和安全信息。本站内容仅供教育参考，不构成医疗建议。
+
+## 语言
+英文是源语言。其他语言是同一批记录在各自主机上的镜像。标有 * 的是提供本文件的主机。
+
+${mirrorLines(current.code)}
+
+各语言的网址一一对应：换主机名，保留路径。例如 https://dose.wiki/lsd 对应
+https://${current.host}/lsd，https://dose.wiki/effects/visual-drifting 对应
+https://${current.host}/effects/visual-drifting。尚未翻译的段落在镜像上以英文显示。
+每个主机都用自己的语言提供 /llms.txt。
+
+### 翻译状态标签
+公共 API 和翻译后的开放数据文件为每条翻译记录标注以下状态之一（标签值保持英文）：
+- human_reviewed：该记录的每个段落都有这一语言的人工译者的有效审核。
+- machine_translated：记录至少部分为机器翻译，且并非每个段落都经人工审核。
+  段落计数分别给出 human_reviewed（人工审核）、human_needs_recheck（人工译文，
+  但审核后英文上下文有变动）、machine_translated（机器翻译）和 untranslated（未翻译）的数量。
+- untranslated：这一语言尚无存储的译文，显示英文。
+reviewed_at 是该记录最近一次人工审核的时间（如有）。两种语言不一致时，以英文记录为准。
+
+## 网站结构
+- / - 首页，含搜索和精选内容
+- /substances - 公开物质索引
+- /effects - 主观效果索引
+- /reports - 体验报告索引
+- /glossary - 各语言的翻译术语表
+- /about - 关于本站、贡献者、下载和再利用信息
+- /{物质 slug} - 每种物质的文章页，例如 /lsd、/mdma、/ketamine。slug 为小写英文，用连字符连接。
+- /category/{key}、/chemical-classes/{slug}、/psychoactive/{slug} - 分类页面
+
+每篇物质文章包含：识别信息（名称、别名、分子式、CAS、SMILES）、分类、按给药途径的剂量、
+持续时间、主观效果、药理学、相互作用、耐受性、危害评估、法律地位和参考文献。
+
+## 机器访问
+- https://dose.wiki/api/v1 - API 说明文档（英文）
+- https://dose.wiki/api/v1/openapi.json - OpenAPI 3.1 规范
+- https://dose.wiki/api/v1/substances/{slug}?locale=${current.code} - 一篇完整文章的${languageName(current.code)}版本，
+  附带 \`translation\` 对象（状态、段落计数、reviewed_at、镜像网址和英文网址）。
+  不带 \`locale\` 时返回英文。每条记录都列出 \`available_languages\`。
+  不支持的 locale 返回 400 和支持列表。
+- https://dose.wiki/api/v1/replications/{slug}?locale=${current.code} - 单个效果重现作品，规则相同
+- https://dose.wiki/api/v1/search?q={文本}&locale=${current.code} - 搜索物质、效果、分类、报告和贡献者；
+  也匹配已批准的术语译名、可接受的异体译名和翻译后的名称，并返回对应的规范页面
+- https://dose.wiki/api/v1/glossary?locale=${current.code} - 已批准的翻译术语表：英文术语、批准译名、
+  可接受的异体译名、英文别名和类别
+- https://dose.wiki/open-data/Glossary.json - 所有语言的已批准术语表下载
+- https://dose.wiki/open-data/${current.code}/SubstanceIndex.json、EffectIndex.json、TripReports.json -
+  翻译后的数据集，每条记录带翻译状态
+- https://dose.wiki/open-data/SubstanceIndex.json 等 - 英文原始数据集
+
+## 内容说明
+- 信息仅用于减害目的
+- 剂量信息不应被理解为推荐
+- 请始终从多个来源核实信息
+`;
+}
+
+function russianLlmsTxt(current: PublicApiLocale): string {
+  return `# dose.wiki на русском - справочник о психоактивных веществах для снижения вреда
+
+## Назначение
+dose.wiki - справочная база, ориентированная на снижение вреда: дозировки,
+продолжительность, эффекты и сведения о безопасности психоактивных веществ.
+Материалы носят образовательный характер и не являются медицинской рекомендацией.
+
+## Языки
+Исходный язык - английский. Остальные языки - зеркала тех же записей, каждое на
+своём хосте. Звёздочкой (*) отмечен хост, который отдаёт этот файл.
+
+${mirrorLines(current.code)}
+
+Адреса соответствуют один к одному: меняется хост, путь остаётся прежним. Например,
+https://dose.wiki/lsd - это https://${current.host}/lsd, а
+https://dose.wiki/effects/visual-drifting - это https://${current.host}/effects/visual-drifting.
+Абзацы, которые ещё не переведены, показываются на зеркале по-английски.
+Каждый хост отдаёт свой /llms.txt на своём языке.
+
+### Метки статуса перевода
+Публичный API и переведённые файлы открытых данных помечают каждую переведённую
+запись одной из меток (значения меток остаются английскими):
+- human_reviewed - каждый абзац записи имеет действующее одобрение переводчика-человека
+  для этого языка.
+- machine_translated - запись хотя бы частично переведена машиной, и не каждый абзац
+  проверен человеком. Счётчики сегментов показывают, сколько абзацев human_reviewed
+  (проверено человеком), human_needs_recheck (текст человека, у которого после одобрения
+  изменился английский контекст), machine_translated (машинный перевод) и untranslated
+  (не переведено).
+- untranslated - для этого языка ничего не сохранено, текст английский.
+reviewed_at - время последнего одобрения человеком, если оно есть. При расхождении
+ориентиром служит английская запись.
+
+## Структура сайта
+- / - главная страница с поиском
+- /substances - указатель веществ
+- /effects - указатель субъективных эффектов
+- /reports - указатель отчётов о трипах
+- /glossary - глоссарии перевода для каждого языка
+- /about - о проекте, участники, загрузки и условия повторного использования
+- /{slug вещества} - статья о веществе, например /lsd, /mdma, /ketamine. Slug пишется
+  латиницей в нижнем регистре через дефис.
+- /category/{key}, /chemical-classes/{slug}, /psychoactive/{slug} - страницы классификации
+
+Каждая статья о веществе содержит: идентификацию (названия, синонимы, формулу, CAS,
+SMILES), классификацию, дозировки по способам введения, продолжительность, субъективные
+эффекты, фармакологию, взаимодействия, толерантность, оценку вреда, правовой статус и
+источники.
+
+## Машинный доступ
+- https://dose.wiki/api/v1 - документация API (на английском)
+- https://dose.wiki/api/v1/openapi.json - спецификация OpenAPI 3.1
+- https://dose.wiki/api/v1/substances/{slug}?locale=${current.code} - полная статья на языке
+  ${languageName(current.code)} с объектом \`translation\` (статус, счётчики сегментов,
+  reviewed_at, адрес на зеркале и английские адреса). Без \`locale\` ответ английский.
+  Каждая запись перечисляет \`available_languages\`. Неподдерживаемый locale даёт 400
+  со списком поддерживаемых.
+- https://dose.wiki/api/v1/replications/{slug}?locale=${current.code} - одна репликация, те же правила
+- https://dose.wiki/api/v1/search?q={текст}&locale=${current.code} - поиск по веществам, эффектам,
+  категориям, отчётам и участникам; также находит одобренные переводы терминов глоссария,
+  допустимые варианты и переведённые названия и возвращает каноническую страницу
+- https://dose.wiki/api/v1/glossary?locale=${current.code} - одобренный глоссарий перевода:
+  английский термин, одобренный перевод, допустимые варианты, английские синонимы и вид
+- https://dose.wiki/open-data/Glossary.json - одобренный глоссарий для всех языков
+- https://dose.wiki/open-data/${current.code}/SubstanceIndex.json, EffectIndex.json, TripReports.json -
+  переведённые наборы данных, у каждой записи есть статус перевода
+- https://dose.wiki/open-data/SubstanceIndex.json и другие - исходные английские наборы данных
+
+## О содержании
+- Информация предназначена только для снижения вреда
+- Сведения о дозировках не являются рекомендацией
+- Всегда сверяйтесь с несколькими источниками
+`;
+}
+
+export function buildLlmsTxt(localeCode: string): string {
+  const locale = PUBLIC_API_LOCALES.find((entry) => entry.code === localeCode);
+  if (!locale || locale.code === "en") return englishLlmsTxt();
+  if (locale.code === "zh-Hans") return chineseLlmsTxt(locale);
+  if (locale.code === "ru") return russianLlmsTxt(locale);
+  return englishLlmsTxt();
+}
