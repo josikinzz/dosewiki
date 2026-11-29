@@ -10,22 +10,25 @@ import { ApprovalActions, EMPTY_REASON, ReasonPicker, reasonFor, type ReasonDraf
 import { languageLabel } from "./glossaryModel";
 import { PaneDock, RowSkeletons, When } from "./workbenchParts";
 import { EMPTY_STYLE_GUIDE, STYLE_GUIDE_LIMITS, type StyleGuideDocument, type StyleGuideExample, type StyleGuidePacket } from "../../../../../lib/translation/styleGuideTypes";
+import { defaultStyleChecks, type StyleCheck } from "../../../../../lib/translation/styleChecks";
+import { ConsistencyRuns, StyleChecksEditor } from "./ConsistencyChecks";
 
 const ENDPOINT = "/api/dev/translation-style-guide";
 
 type NewExample = Omit<StyleGuideExample, "id" | "addedAt"> & Partial<Pick<StyleGuideExample, "id" | "addedAt">>;
-type Working = { rulesText: string; examples: NewExample[] };
+type Working = { rulesText: string; examples: NewExample[]; checks?: StyleCheck[] };
 
 function working(document: StyleGuideDocument | null): Working {
   const source = document ?? EMPTY_STYLE_GUIDE;
-  return { rulesText: source.rules.join("\n"), examples: source.examples };
+  return { rulesText: source.rules.join("\n"), examples: source.examples, ...(source.checks ? { checks: source.checks } : {}) };
 }
 
 function documentOf(value: Working) {
-  return { rules: value.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean), examples: value.examples };
+  return { rules: value.rulesText.split("\n").map((rule) => rule.trim()).filter(Boolean), examples: value.examples, ...(value.checks ? { checks: value.checks } : {}) };
 }
 
-const sameDocument = (a: ReturnType<typeof documentOf>, b: StyleGuideDocument | null) => Boolean(b) && JSON.stringify(a) === JSON.stringify({ rules: b!.rules, examples: b!.examples });
+const sameDocument = (a: ReturnType<typeof documentOf>, b: StyleGuideDocument | null) =>
+  Boolean(b) && JSON.stringify(a) === JSON.stringify({ rules: b!.rules, examples: b!.examples, ...(b!.checks ? { checks: b!.checks } : {}) });
 
 function ExampleView({ example, locale }: { example: NewExample; locale: string }) {
   return (
@@ -82,7 +85,7 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
       if (action === "save-approve") await send("approve", saved.revision);
       setReason(EMPTY_REASON);
       setNotice(action === "approve" || action === "save-approve"
-        ? "Approved. The next translation run follows this guide. Existing translations are marked for an update; nothing was queued."
+        ? "Approved. New and edited paragraphs follow this guide; nothing is retranslated. A mechanical check of the whole language is queued, and what it finds lands in Waiting."
         : action === "restore" ? "Restored as a draft. Translations still follow the approved guide." : "Draft saved. Translations still follow the approved guide.");
       await load();
     } catch (cause) {
@@ -177,6 +180,9 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
               </div>
             </fieldset>
 
+            <StyleChecksEditor checks={value.checks ?? defaultStyleChecks(locale)} defaults={!value.checks} disabled={busy}
+              rules={proposed.rules.length} onChange={(checks) => setValue((current) => ({ ...current, checks }))} />
+
             <div className="space-y-2">
               <h4 className="theme-text-primary font-medium">Why you are changing it</h4>
               <ReasonPicker value={reason} onChange={setReason} disabled={busy} needed={unsaved} />
@@ -217,6 +223,10 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
           ) : <p className="theme-text-muted text-sm">No saved revisions yet.</p>}
         </aside>
       </div>
+
+      <EditorPanel className="overflow-visible">
+        <div className="px-4 py-5 sm:px-5"><ConsistencyRuns locale={locale} /></div>
+      </EditorPanel>
     </section>
   );
 }
