@@ -432,8 +432,11 @@ order within the whole list:
    sentence and term.
 4. **English left in**: the validator's `LEFTOVER_LATIN` finding over stored
    zh-Hans targets.
-5. Live, never checked glossary rows.
-6. **Reader suggestion** (last): new or in-review suggestions from the public
+5. **Model fluency suggestion**, then **Style guide check**: one entry per
+   mechanical check of the style guide, with its count and a sample (see
+   [Consistency checks](#consistency-checks)).
+6. Live, never checked glossary rows.
+7. **Reader suggestion** (last): new or in-review suggestions from the public
    glossary feedback queue, read through the existing feedback query.
 
 Findings run the validator over stored targets with the coverage inventory's
@@ -462,7 +465,10 @@ reader's wording, use Edit to open the term first.
 
 An admin can press **Review fluency** on the article open in Articles
 (`POST /api/dev/translation-fluency { locale, slug }`, admin only, one article
-per request). The model reads the article's English beside the wording readers
+per request). Translators of the language can run the same check over one
+page, one kind of page or the whole language from the Style guide view, after
+seeing its count and estimated cost (see
+[Consistency checks](#consistency-checks)). The model reads the article's English beside the wording readers
 see now, section by section (at most 12 requests of about 8,000 characters),
 and returns local edits: paragraph, current wording, suggested wording, reason.
 Paragraphs whose human approval applies are not sent. Each edit must quote a
@@ -477,8 +483,10 @@ and the pool's `review` share.
 Suggestions are stored as drafts in `translationReviewEntries` under scope
 `model-suggestion`, each carrying the model, run id, prompt version, and the
 token use of its request; the `run:<slug>` entry's history records every run's
-summary. They are listed as **Model fluency suggestion** after the QA
-findings. A suggestion expires, and leaves Waiting, when the sentence's
+summary; a scoped model run records its totals on its check run instead of
+one entry per page. They are listed as **Model fluency suggestion** after the
+QA findings. Suggestions now come from every kind of page, and their Edit
+opens that page's reader. A suggestion expires, and leaves Waiting, when the sentence's
 English or the wording readers see changes. **Accept as draft**
 (`POST /api/dev/translation-inbox/suggestion`, Translator and up) saves the
 suggested sentence as a narrative draft with reason `{ kind: "fluency" }` and
@@ -956,7 +964,65 @@ stale and enqueues nothing: text translated afterwards uses it, and
 still depends on the language-wide digest, which includes the guide's
 revision; approval is therefore refused while any such row is current (see
 the storage upgrade refusal above), so an approval never turns them stale. A
-draft never reaches a prompt.
+draft never reaches a prompt. Approval in this view queues a mechanical
+consistency check instead, so the paragraphs that break the new rules land in
+Waiting.
+
+### Consistency checks
+
+Under the guide's rules and examples, **Mechanical checks** lists the rules a
+program can check on stored translations at no cost: full-width punctuation
+and brackets, number and unit spacing, percent signs, ranges, numbers kept,
+real dates, capitalisation of abbreviations, wording to avoid, and wording an
+English phrase calls for. Each check can be switched off, limited to some
+kinds of page, linked to a rule number, and given wording and an English
+condition (`…` is a short wildcard). A new language starts with no checks;
+zh-Hans starts with checks suggested from its rules. Changes to the list are
+part of the guide and follow Save, Approve and history; the checks never reach
+a prompt.
+
+**Consistency checks**, below the guide, starts a mechanical check of one
+page, one kind of page or the whole language, or estimates a model fluency
+check of the same scope. The estimate shows paragraphs, pages, requests,
+tokens, an estimated cost and the spend ceiling (1.25 times the estimate);
+**Start the model check** sends that estimate's digest, a changed scope is
+refused, and the page list is fixed from then on. A run stops by itself on
+insufficient provider credits, rate limiting or the ceiling, and shows why;
+starting a check of the same scope again resumes after the pages it already
+reviewed, and the estimate says so. A page that runs past its own deadline is
+skipped and counted. Recent runs show their progress, findings and token use,
+and a running or queued run can be cancelled. Every
+approval of the guide in this view queues a mechanical check of the whole
+language. A workstation approval does not; start one here.
+
+In Waiting, each check with open findings is one entry. Numbers kept, dates
+and required safety wording appear first, under **Meaning may have changed**;
+the other checks appear under **Style guide check**. Inside each entry,
+paragraphs in dosage, duration, interaction, harm potential and legality
+sections come first and carry a **Safety section** mark.
+**Show all** lists its paragraphs 50 at a time with the English, the wording
+readers see, what was found, and a suggested fix for typography. On unlocked
+machine wording, **Retranslate** (one paragraph, a selection, or every machine
+paragraph in the check) first shows the paragraph and page count and an
+estimated cost, then queues those pages with the current guide and glossary.
+Readers keep the current wording until the new one is stored. Approved wording
+and wording on a locked page are suggestions: **Open in the reader** to edit
+and approve, or **Dismiss**. A dismissal holds until the check, the English or
+the wording changes. A paragraph that a check still flags after its
+retranslation finished carries **Retranslation did not fix this** and offers
+no second Retranslate; edit it by hand in the reader. A machine translation
+whose date does not match the English is now refused before it is stored, and
+a scrambled date is repaired from the English when that is unambiguous, so
+retranslating a date finding fixes it or reports the paragraph as rejected.
+
+`GET /api/dev/translation-checks?locale=<code>` returns the recent runs and
+the number of checks switched on; `&rule=<id>&offset=<n>` returns one page of
+findings. `POST /api/dev/translation-checks` takes `{ locale, action }` with
+`start-mechanical` or `estimate-model` and a `scope`, `start-model` with a
+`scope` and the estimate's `confirm` digest, `cancel` with a `runId`,
+`dismiss` with `keys`, and `estimate-apply` or `apply` with `keys` or a
+`ruleId` (apply also needs the estimate's `confirm` digest). Every action needs
+Translator access to that language, or an admin, and obeys the write freeze.
 
 `GET /api/dev/translation-style-guide?locale=<code>[&history=1]` returns
 `{ revision, draft, approved, approvedRevision, history? }`; `POST` takes
@@ -966,6 +1032,7 @@ draft never reaches a prompt.
 From a workstation, `translate:style-guide:apply` saves a reviewed guide file
 as the draft, approves it, or both in one transaction. The file is
 `{ locale, rules: string[], examples: [{ source?, before, after, why }], note? }`.
+The stored mechanical checks are carried forward unchanged.
 The command calls the same store functions as the route, so the limits,
 validation, revision check, freeze and history are the same. An example whose
 content matches a stored example keeps that example's id, time and origin.

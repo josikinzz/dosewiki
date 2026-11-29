@@ -9,6 +9,7 @@ import { readLockedPages } from "./pageReviewStore";
 import { narrativeOverlayApplies } from "./reviewTypes";
 import { readReviewEntries } from "./reviewStore";
 import { modelSuggestionItems } from "./fluencyReview";
+import { readCheckGroups } from "./consistencyChecks";
 import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { readOpenApprovalChanges } from "./approvalChanges";
 import { readUiTranslations } from "./uiTranslationStore";
@@ -17,6 +18,7 @@ import {
   glossaryTermHref,
   INBOX_PAGE_SIZE,
   narrativeSegmentHref,
+  styleGuideHref,
   translatorNoteHref,
   uiLabelHref,
   type InboxItem,
@@ -33,19 +35,21 @@ import {
 } from "./reviewInboxFindings";
 
 const INBOX_ORDER: Record<InboxReason, number> = {
-  "reader-suggestion": 0,
-  "segment-rejected": 1,
-  "narrative-source-changed": 2,
-  "narrative-locked-new": 3,
-  "ui-source-changed": 4,
-  "narrative-recheck": 5,
-  "narrative-glossary-changed": 6,
-  "narrative-approval-changed": 7,
-  "glossary-disagreement": 8,
-  "leftover-latin": 9,
-  "note-orphaned": 10,
-  "model-suggestion": 11,
-  "glossary-never-checked": 12,
+  "safety-check": 0,
+  "reader-suggestion": 1,
+  "segment-rejected": 2,
+  "narrative-source-changed": 3,
+  "narrative-locked-new": 4,
+  "ui-source-changed": 5,
+  "narrative-recheck": 6,
+  "narrative-glossary-changed": 7,
+  "narrative-approval-changed": 8,
+  "glossary-disagreement": 9,
+  "leftover-latin": 10,
+  "note-orphaned": 11,
+  "model-suggestion": 12,
+  "style-check": 13,
+  "glossary-never-checked": 14,
 };
 export const INBOX_CHECKS: readonly InboxReason[] = (Object.keys(INBOX_ORDER) as InboxReason[]).sort((a, b) => INBOX_ORDER[a] - INBOX_ORDER[b]);
 
@@ -177,6 +181,7 @@ async function narrativeItems(reads: PublicDataReadAdapter, locale: string): Pro
       ...(approved && approved.source !== segment.source ? { previous: { english: approved.source, target: approved.target } } : {}),
       ...(terms.length ? { terms } : {}),
       ...(pageLocked ? { locked: true } : {}),
+      priority: segment.contextClass === "safety" ? 0 : 1,
       where: `${KIND_LABEL[kind]} ${slug} · ${segment.path}${pageLocked ? " · locked page" : ""}`,
       revision: String(entry?.revision ?? 0),
       href: narrativeSegmentHref(locale, slug, id, kind),
@@ -237,6 +242,28 @@ async function findingItems(reads: PublicDataReadAdapter, locale: string): Promi
   return qaFindingItems(locale, findings, exceptions);
 }
 
+async function checkItems(locale: string): Promise<InboxItem[]> {
+  return (await readCheckGroups(locale)).map((group) => {
+    const parts = [group.machine ? `${group.machine} machine` : "", group.approved ? `${group.approved} approved` : ""].filter(Boolean).join(", ");
+    const safety = group.safety ? ` · ${group.safety} in safety sections` : "";
+    const reopened = group.reopened ? ` · ${group.reopened} still wrong after retranslation` : "";
+    return {
+      scope: "check",
+      id: `check:${group.ruleId}`,
+      reason: group.safetyKind ? "safety-check" : "style-check",
+      english: group.label,
+      live: group.sample[0]?.target ?? null,
+      detail: `${group.count} ${group.count === 1 ? "paragraph" : "paragraphs"} (${parts})${safety}${reopened}${group.rule ? ` · style guide rule ${group.rule}` : ""}`,
+      group,
+      priority: group.safety ? 0 : 1,
+      where: "Style guide check",
+      revision: group.digest,
+      href: styleGuideHref(locale),
+      accept: null,
+    };
+  });
+}
+
 export type ReviewInboxOptions = {
   suggestions?: readonly ReaderSuggestionRow[] | null;
   reason?: InboxReason | null;
@@ -251,7 +278,7 @@ export async function readReviewInbox(
 ): Promise<{ items: InboxItem[]; total: number; checked: InboxReason[]; counts: Partial<Record<InboxReason, number>>; reason: InboxReason | null }> {
   const chinese = resolveLocale(locale).scriptGate === "simplified";
   const suggestions = options.suggestions ?? null;
-  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), approvalChangeItems(locale, options.viewer ?? null)]);
+  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale), approvalChangeItems(locale, options.viewer ?? null)]);
   const order = (item: InboxItem) => INBOX_ORDER[item.reason];
   const every = [...scopes.flat(), ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
   const counts: Partial<Record<InboxReason, number>> = {};
@@ -259,7 +286,7 @@ export async function readReviewInbox(
   const reason = options.reason ?? null;
   const all = every
     .filter((item) => !reason || item.reason === reason)
-    .sort((a, b) => order(a) - order(b) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id));
+    .sort((a, b) => order(a) - order(b) || (a.priority ?? 1) - (b.priority ?? 1) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id));
   const items = all.slice(offset, offset + INBOX_PAGE_SIZE);
   await resolveFindingLinks(reads, locale, items);
   const checked = INBOX_CHECKS.filter((check) => (check !== "leftover-latin" || chinese) && (check !== "reader-suggestion" || suggestions));

@@ -1,7 +1,8 @@
 import type { TranslationRecordKind } from "./liveTranslation";
 import type { TermMove } from "./approvedTerms";
+import type { CheckGroup } from "./consistencyCheckTypes";
 
-export type InboxScope = "glossary" | "ui" | "narrative" | "segment" | "feedback" | "note" | "model";
+export type InboxScope = "glossary" | "ui" | "narrative" | "segment" | "feedback" | "note" | "model" | "check";
 
 export type InboxReason =
   | "glossary-never-checked"
@@ -16,7 +17,9 @@ export type InboxReason =
   | "leftover-latin"
   | "reader-suggestion"
   | "note-orphaned"
-  | "model-suggestion";
+  | "model-suggestion"
+  | "safety-check"
+  | "style-check";
 
 export type QaFindingKind = "glossary-disagreement" | "leftover-latin";
 
@@ -50,6 +53,8 @@ export type InboxItem = {
   terms?: TermMove[];
   glossary?: { term: string; target: string; variants: string[]; earlier: string | null; next: string | null; href: string }[];
   locked?: boolean;
+  priority?: number;
+  group?: CheckGroup;
   where: string;
   revision: string;
   href: string;
@@ -84,6 +89,8 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "reader-suggestion": "Reader suggestion",
   "note-orphaned": "Note's section removed",
   "model-suggestion": "Model fluency suggestion",
+  "safety-check": "Meaning may have changed",
+  "style-check": "Style guide check",
 };
 
 export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
@@ -100,6 +107,8 @@ export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
   "reader-suggestion": "new reader suggestions from the public glossary",
   "note-orphaned": "translator's notes whose section left the English article",
   "model-suggestion": "model fluency suggestions waiting for a person",
+  "safety-check": "paragraphs where a number, a date or required safety wording may not match the English, one entry per check",
+  "style-check": "paragraphs the style guide's mechanical checks flagged, one entry per check",
 };
 
 export const INBOX_SCOPE_LABEL: Record<InboxScope, string> = {
@@ -110,6 +119,7 @@ export const INBOX_SCOPE_LABEL: Record<InboxScope, string> = {
   feedback: "Reader",
   note: "Translator's note",
   model: "Model",
+  check: "Style check",
 };
 
 export const WORKBENCH_PATH = "/dev/glossary";
@@ -124,6 +134,14 @@ export function uiLabelHref(locale: string, id: string): string {
 }
 export function narrativeSegmentHref(locale: string, slug: string, id: string, kind: TranslationRecordKind = "article"): string {
   return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationReview: "article", translationLocale: locale, ...(kind === "article" ? {} : { translationKind: kind }), translationSlug: slug, translationSegment: id })}`;
+}
+
+export function narrativePageHref(locale: string, slug: string, kind: TranslationRecordKind = "article"): string {
+  return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationReview: "article", translationLocale: locale, ...(kind === "article" ? {} : { translationKind: kind }), translationSlug: slug })}`;
+}
+
+export function styleGuideHref(locale: string): string {
+  return `${WORKBENCH_PATH}?${new URLSearchParams({ locale, translationView: "words", translationWords: "style" })}`;
 }
 
 export function translatorNoteHref(locale: string, slug: string, section: string): string {

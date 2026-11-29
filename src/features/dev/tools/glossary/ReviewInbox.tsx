@@ -24,6 +24,7 @@ import {
   writeSkipped,
 } from "./reviewInboxModel";
 import { BackToList, KeyCap, PaneDock, RowSkeletons } from "./workbenchParts";
+import { CheckGroupDetail } from "./ConsistencyChecks";
 
 export const UNDO_WINDOW_MS = 10_000;
 
@@ -40,6 +41,7 @@ const SCOPE_ICON: Record<InboxScope, IconName> = {
   feedback: "lucide:message-square-text",
   note: "lucide:sticky-note",
   model: "lucide:sparkles",
+  check: "lucide:list-checks",
 };
 const acceptLabel = (item: InboxItem) => (item.accept?.kind === "feedback-resolve" ? "Resolve" : item.accept?.kind === "suggestion-accept" ? "Accept as draft" : item.accept?.kind === "approval-change-seen" ? "Seen" : "Accept");
 const acceptMeans = (item: InboxItem) => {
@@ -54,7 +56,7 @@ const acceptMeans = (item: InboxItem) => {
     case "feedback-resolve": return "Resolve closes the reader's suggestion. To use their wording, Edit the term first.";
     case "suggestion-accept": return "Accept as draft saves the model's sentence as a Fluency draft in Articles. It never approves.";
     case "approval-change-seen": return "Seen closes this note for both of you. Nothing on the site changes. To keep your wording, Edit the paragraph and approve it again.";
-    default: return item.exception ? "Nothing to accept here. Mark it fine here, or Edit the wording." : "Nothing to accept here. Edit opens the place to fix it.";
+    default: return item.group ? "Show the paragraphs to retranslate machine wording or dismiss findings. Edit opens the style guide." : item.exception ? "Nothing to accept here. Mark it fine here, or Edit the wording." : "Nothing to accept here. Edit opens the place to fix it.";
   }
 };
 const acceptedMessage = (item: InboxItem) =>
@@ -506,6 +508,7 @@ function InboxItemDetail({ item, locale, position, onMove, onBack }: {
           <span className="hidden lg:contents">{pager}</span>
         </div>
       </header>
+      {item.group ? <CheckGroupDetail group={item.group} locale={locale} /> : (
       <dl className="grid gap-x-6 gap-y-4 px-4 py-5 text-sm sm:px-5 md:grid-cols-2">
         <div className="min-w-0 space-y-1">
           <dt className="type-meta-label theme-text-muted">English</dt>
@@ -584,6 +587,7 @@ function InboxItemDetail({ item, locale, position, onMove, onBack }: {
           </div>
         ) : null}
       </dl>
+      )}
     </>
   );
 }

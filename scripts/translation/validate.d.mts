@@ -6,6 +6,7 @@ export const BLOCKING_DEFECTS: readonly string[];
 export function isBlocking(defects: readonly string[]): boolean;
 export function hasChinese(text: string): boolean;
 export function extractNumbers(text: string): string[];
+export function compareNumbers(source: string, target: string): { dropped: string[]; added: string[]; sourceNumbers: string[] };
 export function validateSegment(input: {
   source: string;
   target: unknown;
