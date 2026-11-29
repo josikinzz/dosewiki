@@ -930,8 +930,9 @@ English, keeps the previous text and is reported. The rules are in the
   approvals on each render. An expression index on the page key, in a later
   numbered migration, would make it an index lookup once approvals number in
   the tens of thousands.
-- Coverage stale counts on a locked page describe the machine rows under it,
-  not what readers see.
+- Coverage stale counts on a locked page describe the hidden machine rows
+  under approved paragraphs, but a new or changed paragraph on a locked page
+  shows readers its machine translation, so a stale count there is visible.
 
 ## Adding a language
 

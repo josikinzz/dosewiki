@@ -23,7 +23,7 @@ import { roleMeetsFloor, type AppRole } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { parseWorkbenchDeepLink, type PagesSection, type WorkbenchView, type WordsList } from "@server/translation/reviewInboxTypes";
 import type { ReviewReason } from "@server/translation/reviewReason";
-import type { ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
+import type { GlossaryRetranslation, ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
 import {
   applyRowPatch,
   approveTerms,
@@ -80,7 +80,9 @@ import { useReaderSuggestionCount } from "./readerSuggestionCount";
 import { useHeldInPlace } from "./useHeldInPlace";
 import { workbenchTabs, type WorkbenchSection } from "./workbenchSections";
 
-type WriteResult = { message: string; patch: GlossaryRowPatch | null };
+type WriteResult = { message: string; patch: GlossaryRowPatch | null; queued?: boolean };
+
+const queuedPages = (outcome: GlossaryRetranslation | null | undefined) => outcome?.status === "queued" && outcome.pages > 0;
 
 type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "start" | "retry" | "reapply" | "import" | null;
 
@@ -195,6 +197,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const loadVersion = useRef(0);
   const localeRef = useRef<string | null>(null);
+  const confirmRequest = useRef(0);
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
@@ -213,7 +216,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const uiSearchRef = useRef<HTMLInputElement>(null);
   const [inboxTotal, setInboxTotal] = useState<number | null>(null);
-  const [impacts, setImpacts] = useState<GlossaryImpactMap>({});
+  const [impactsRead, setImpactsRead] = useState<{ signature: string; map: GlossaryImpactMap }>({ signature: "", map: {} });
   const [labelsWaiting, setLabelsWaiting] = useState<number | null>(null);
   const suggestionsWaiting = useReaderSuggestionCount(locale, view);
   const pending = data?.pending ?? [];
@@ -322,17 +325,15 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   useEffect(() => {
     if (!draftSignature) return;
     const [code, drafts] = JSON.parse(draftSignature) as [string, unknown[]];
-    if (drafts.length === 0) {
-      setImpacts({});
-      return;
-    }
+    if (drafts.length === 0) return;
     let cancelled = false;
     fetchGlossaryImpact(code).then(
-      (response) => { if (!cancelled) setImpacts(impactMapOf(response)); },
-      () => { if (!cancelled) setImpacts({}); },
+      (response) => { if (!cancelled) setImpactsRead({ signature: draftSignature, map: impactMapOf(response) }); },
+      () => { if (!cancelled) setImpactsRead({ signature: draftSignature, map: {} }); },
     );
     return () => { cancelled = true; };
   }, [draftSignature]);
+  const impacts = useMemo(() => (impactsRead.signature === draftSignature ? impactsRead.map : {}), [impactsRead, draftSignature]);
 
   const counting = data?.segments.current === null;
   const [countAttempt, setCountAttempt] = useState(0);
@@ -435,8 +436,11 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
         const order = Array.from(document.querySelectorAll<HTMLElement>("[data-term]"), (row) => row.dataset.term ?? "");
         const result = await action(collisionConfirmation);
         if (version !== actionVersion.current) return;
-        const { message, patch } = typeof result === "string" ? { message: result, patch: null } : result;
-        if (patch) applyPatch(patch); else await load(locale);
+        const { message, patch, queued } = typeof result === "string" ? { message: result, patch: null, queued: false } : result;
+        if (patch) {
+          applyPatch(patch);
+          if (queued && pollVersion) void pollProgress(locale, pollVersion);
+        } else await load(locale);
         if (term) handoff.current = { order, index: order.indexOf(term), stay };
         if (term) setRowNotice({ term, tone: "success", message }); else setNotice({ tone: "success", message, where });
       } catch (error) {
@@ -452,21 +456,21 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
         if (term) setWriting(null); else setBusy(null);
       }
     },
-    [applyPatch, load, locale],
+    [applyPatch, load, locale, pollProgress, pollVersion],
   );
 
   const approveOne = (row: GlossaryRow) =>
     run("approve", async (collisionConfirmation) => {
       const { patch, retranslation } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: row.revision });
       holdInPlace([row.term]);
-      return { message: `Approved "${row.term}".${retranslationNote(retranslation)}`, patch };
+      return { message: `Approved "${row.term}".${retranslationNote(retranslation)}`, patch, queued: queuedPages(retranslation) };
     }, row.term);
 
   const approveMany = (terms: readonly string[]) =>
     run("approve", async (collisionConfirmation) => {
       const approved = await approveTerms(locale!, terms, collisionConfirmation, Object.fromEntries((data?.rows ?? []).filter((row) => terms.includes(row.term)).map((row) => [row.term, row.revision])));
       holdInPlace(approved.terms);
-      return { message: `Approved ${count(approved.terms.length, "term")}.${retranslationNote(approved.retranslation)}`, patch: approved.patch };
+      return { message: `Approved ${count(approved.terms.length, "term")}.${retranslationNote(approved.retranslation)}`, patch: approved.patch, queued: queuedPages(approved.retranslation) };
     });
 
   const byTermOf = () => new Map((data?.rows ?? []).map((row) => [row.term, row]));
@@ -514,8 +518,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     const byTerm = byTermOf();
     const withDetails = terms.filter((term) => changesOf(byTerm.get(term)).length > 0).length;
     const askedFor = locale;
+    const request = ++confirmRequest.current;
     const estimate = await estimateApproval(terms);
-    if (askedFor !== localeRef.current) return;
+    if (askedFor !== localeRef.current || request !== confirmRequest.current) return;
     confirm({
       title: `Approve the ${count(terms.length, `${STATE_WORD.draft} term`)} ${where === "shown" ? "shown" : `in ${where}`}?`,
       description: `Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.${withDetails ? ` ${withDetails === 1 ? "One term also changes its" : `${withDetails} terms also change their`} term details (accepted variants, usage note, source or label only), listed beside it; those changes are approved with the wording.` : ""}${estimate}`,
@@ -568,7 +573,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       termEditDrafts.delete(JSON.stringify([row.locale, row.term]));
       const { patch, retranslation } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: saved.revision }, reason);
       holdInPlace([row.term]);
-      return { message: `Approved "${row.term}" as ${saved.target}.${retranslationNote(retranslation)}`, patch };
+      return { message: `Approved "${row.term}" as ${saved.target}.${retranslationNote(retranslation)}`, patch, queued: queuedPages(retranslation) };
     }, row.term);
   };
 

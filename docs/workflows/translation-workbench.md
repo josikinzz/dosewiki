@@ -355,8 +355,9 @@ needs `--confirm-collisions=<collisionConfirmation>` when renderings would be
 shared. The approve digest covers the actor and reason, so pass both to its dry
 run. Both run in one serializable transaction under the locale's glossary lock,
 verify what they wrote before committing, and roll back on any difference.
-Neither enqueues or marks retranslation; do that separately once the wording is
-live.
+Proposing drafts queues nothing. Approving queues the affected pages after the
+commit, as described above; run the printed `live-mirror.ts enqueue --term`
+command only when that queueing fails.
 
 ### Concept families
 
