@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
 import { getStaticSubstanceParams } from "@server/next/staticParams";
+import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
@@ -35,9 +36,14 @@ export async function generateMetadata({ params }: SubstancePageProps) {
   const socialCardPath =
     result.kind === "ok" && !isEffectIndex() ? substanceSocialCardUrl(slug) : null;
 
+  const languages = result.kind === "ok"
+    ? await englishPageAlternates("article", slug, getPublicRoutePath(result.canonicalRoute))
+    : undefined;
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
+    languages,
     socialImage: socialCardPath
       ? {
           path: socialCardPath,

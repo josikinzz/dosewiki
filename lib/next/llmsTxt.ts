@@ -46,6 +46,14 @@ https://dose.wiki/effects/visual-drifting is https://${mirror.host}/effects/visu
 A paragraph that has not been translated yet is shown in English on the mirror.
 Each host serves its own /llms.txt in its own language.
 
+### Search engines
+A translated page is open to search engines only when every paragraph on it is
+human-reviewed; it is then its own canonical URL and names its English original
+(and the English page names it) with hreflang. Every other translated page is
+noindex, follow, with its canonical pointing at the English page. This applies
+only to search engines: the API and open data always serve every translation
+with its status label.
+
 ### Translation status labels
 Translated records carry one of these labels, in the public API and the
 translated open data files:
@@ -160,7 +168,8 @@ Each substance article contains structured data in the following format:
 - /open-data/{locale}/{dataset}.json - Translated copy of a dataset (for example
   /open-data/${mirror.code}/EffectIndex.json), each item labelled with its
   translation status
-- /sitemap.xml - Canonical public URL inventory
+- /sitemap.xml - Canonical public URL inventory. Each mirror host serves its
+  own /sitemap.xml listing only its human-reviewed pages.
 - Substance and effect pages - Server-rendered content and schema.org JSON-LD
 
 There is no /open-data index page. The /data route redirects to the Downloads
@@ -244,6 +253,13 @@ reviewed_at 是该记录最近一次人工审核的时间（如有）。两种�
 - https://dose.wiki/open-data/${current.code}/SubstanceIndex.json、EffectIndex.json、TripReports.json -
   翻译后的数据集，每条记录带翻译状态
 - https://dose.wiki/open-data/SubstanceIndex.json 等 - 英文原始数据集
+- https://${current.host}/sitemap.xml - 本镜像中已人工审核、可被搜索引擎收录的页面
+
+## 收录说明
+只有全部段落都经过人工审核的翻译页面才允许搜索引擎收录，并以自身网址为规范网址，
+与英文原页通过 hreflang 互相标注；其余翻译页面标记为 noindex, follow，规范网址指向英文页面。
+这一限制只针对搜索引擎，API 和开放数据始终提供全部译文及其状态标签。
+
 
 ## 内容说明
 - 信息仅用于减害目的
@@ -320,6 +336,16 @@ SMILES), классификацию, дозировки по способам в
 - https://dose.wiki/open-data/${current.code}/SubstanceIndex.json, EffectIndex.json, TripReports.json -
   переведённые наборы данных, у каждой записи есть статус перевода
 - https://dose.wiki/open-data/SubstanceIndex.json и другие - исходные английские наборы данных
+- https://${current.host}/sitemap.xml - страницы этого зеркала, проверенные человеком и открытые
+  для поисковых систем
+
+## Индексация
+Поисковым системам открыты только переведённые страницы, у которых все абзацы проверены
+человеком; их канонический адрес - собственный, а с английской страницей они связаны
+через hreflang. Остальные переведённые страницы помечены noindex, follow, а канонический
+адрес указывает на английскую страницу. Это ограничение касается только поисковых систем:
+API и открытые данные всегда отдают все переводы с метками статуса.
+
 
 ## О содержании
 - Информация предназначена только для снижения вреда

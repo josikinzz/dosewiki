@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
+import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
 import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }: EffectPageProps) {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
+    languages: await englishPageAlternates("effect", effectSlug, getPublicRoutePath(result.canonicalRoute)),
     socialImage: entitySocialCardImage(
       "effects",
       effectSlug,

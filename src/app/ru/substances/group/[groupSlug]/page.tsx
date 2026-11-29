@@ -35,7 +35,6 @@ export async function generateMetadata({ params }: LocalizedSubstanceGroupPagePr
   }
   const englishPathname = substanceIndexViewPath(initialView);
   return getSubstancesIndexMetadata(englishPathname, {
-    noIndex: true,
     canonicalPathname: englishPathname,
   });
 }

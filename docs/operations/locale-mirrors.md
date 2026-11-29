@@ -1,7 +1,8 @@
 # Locale mirrors (zh.dose.wiki and ru.dose.wiki)
 
-Unlisted, machine-translated mirrors of dose.wiki for readers who share the
-language. One subdomain per locale. The route registry includes Simplified
+Machine-translated mirrors of dose.wiki for readers who share the
+language, kept out of search engines page by page until a person has reviewed
+the page (see [Search indexing and agent access](#search-indexing-and-agent-access)). One subdomain per locale. The route registry includes Simplified
 Chinese and Russian. A new mirror needs its catalog, compact publication index,
 production build, and verified domain binding before it can serve readers.
 
@@ -85,6 +86,99 @@ The translator review UI and release checks are documented in the
   retain reviewer identity and time. API retries carry `collisionConfirmation`
   for JSON requests or `X-Glossary-Collision-Confirmation` for raw CSV; both
   accept only the 64-character digest supplied by the refused request.
+
+## Search indexing and agent access
+
+Agents and search engines are treated differently. Agents get every
+translation now, labelled; search engines get a translated page only once a
+person has reviewed all of it.
+
+**Agents.** Every host serves `/llms.txt` in its own language
+(`lib/next/llmsTxt.ts`), listing all mirrors and the host-swap URL mapping. The
+public API defaults to English on every host; `?locale=` on
+`/api/v1/substances/{slug}`, `/api/v1/replications/{slug}` and `/api/v1/search`
+returns the translated record with a `translation` status object, and every
+record lists `available_languages`. The approved glossary is
+`/api/v1/glossary` and `/open-data/Glossary.json`; translated datasets are
+`/open-data/{locale}/{Dataset}.json`. See [the API contract](../api.md#languages).
+
+**The rule.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
+`lib/translation/pageIndexing.ts` is the only place that decides whether a
+translated page may be indexed. Today it is true only for a substance article
+(`kind = "article"`) whose every paragraph has a current human approval
+(`isFullyReviewed` over the page's review state). It reads the same
+React-cached `getLocalizedPublicSubstanceBySlug` result the page renders from,
+so it adds no query to a page render. Extending review to another kind means
+adding an entry to `REVIEWABLE_PAGES` in the same file (how to read the
+rendered page's review state, and how to read the English record for the
+sitemap batch); every caller follows.
+
+**What each page gets.**
+
+| Page | Robots | Canonical | hreflang |
+| --- | --- | --- | --- |
+| English page | indexable | itself | itself, each mirror where the predicate is true, `x-default` to English |
+| Reviewed translated page | indexable | itself | the same set |
+| Unreviewed translated page | `noindex, follow` | the English page | none |
+| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, reports, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+
+The mirror default lives in one place: `src/app/zh/layout.tsx` and
+`src/app/ru/layout.tsx` export `MIRROR_PAGE_DEFAULT_METADATA`
+(`lib/next/translatedPageIndexing.ts`), which is `noindex, follow`. A mirror
+page sets no robots of its own. Next replaces `robots` whole when a page
+returns the key, so `buildPublicPageMetadata` returns it only for English
+`noIndex` pages (`noindex, nofollow`) and for a reviewed translated page
+(`index, follow`, set by `translatedPageIndexing`). Shared English helpers that
+mirror pages reuse must not set `noIndex` for a mirror. A new mirror locale
+needs the same layout.
+
+Index and listing pages on mirrors stay `noindex, follow` because their
+interface catalog has no human-reviewed marker (`src/i18n/catalogPublication.json`
+records compilation, not review). Revisit when one exists.
+
+**Sitemaps and robots.** A mirror host's `/sitemap.xml` lists only its pages
+where the predicate is true (it is empty until the first page is reviewed), each
+with its hreflang set, and its `/robots.txt` points to that sitemap. The English
+sitemap adds the same hreflang set to each English URL that has a reviewed
+translation. Both read `getIndexableTranslatedPages()`, a `publicDataCache`
+entry with a one-hour revalidate and no tag. For each mirror locale it reads
+every approved narrative review entry in one query, takes the distinct pages
+named in their contexts, and decides each one in memory against the English
+record, using the same overlay and `isFullyReviewed` rule as the page.
+
+The entry has no tag on purpose. A cached read's tags attach to every page that
+renders it, and every English substance and effect page reads this one for its
+hreflang. A tag that translation publications expire would regenerate every
+English page on each completed translation, hundreds a minute during a bulk
+run. So the sitemaps and hreflang follow the hourly revalidate. The mirror page
+itself is revalidated by path when its translation is published or approved, so
+its own robots and canonical change on its next render.
+
+If the review read fails, English pages and the English sitemap log the error
+once and render without hreflang alternates. Mirror pages and mirror sitemaps
+fail the request instead, so a failed read never makes a page indexable and
+never serves an empty sitemap as if it were correct.
+
+**How a page becomes indexable.** A translator approves every paragraph of the
+page in the review workbench. Nothing else is needed: no deploy, flag or
+script. If an English edit or a neighbouring change leaves any paragraph without
+a current approval, the page drops back to `noindex, follow` on its next render.
+The mirror sitemap and the English hreflang catch up within the hour.
+
+**Search console registration (owner only).** Search engines learn about a
+mirror only when it is registered. For each mirror host:
+
+1. Google Search Console: add `https://zh.dose.wiki/` (and `ru`) as a URL-prefix
+   property or the `dose.wiki` domain property, then submit
+   `https://<mirror>/sitemap.xml`.
+2. Bing Webmaster Tools: add the site (it can import from Google Search Console)
+   and submit the same sitemap.
+3. For Chinese, Baidu Search Resource Platform (ziyuan.baidu.com): add
+   `https://zh.dose.wiki/`, verify by DNS or file, and submit the sitemap.
+   Baidu only lists pages it can fetch from mainland China.
+
+This needs the owner's search engine accounts and DNS access. An empty mirror
+sitemap is correct until the first page is fully reviewed.
 
 ## Deferred GT inputs
 
