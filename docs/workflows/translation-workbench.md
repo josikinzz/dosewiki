@@ -640,12 +640,16 @@ version. It counts, per kind of page:
   still English; pages with no translatable text are left out;
 - **flagged** paragraphs and pages: rejected text, or a review whose English
   changed or whose neighbouring text changed (the inbox's "source changed" and
-  "recheck" items). Flags overlap the other counts.
+  "recheck" items). Flags overlap the other counts;
+- **locked** pages, the same per-kind count Coverage shows. A locked page is
+  also counted in its review state, and counts as fully reviewed only when
+  every paragraph is.
 
 `lib/translation/translationProgress.ts` owns the rules: `classifyParagraph`
 and `classifyPage` decide every state, and `PARAGRAPH_STATES` and
-`PAGE_STATES` in `translationCoverageTypes.ts` list them. A locked-page count
-becomes a new state there and a rule in those two functions.
+`PAGE_STATES` in `translationCoverageTypes.ts` list them. Which approval
+belongs to which paragraph comes from `resolvePageNarratives`, the same
+resolver the public page uses.
 
 **Review next** lists pages that are not fully reviewed. The repository
 records no readership data, so it ranks by the substance `priority` field and
@@ -653,10 +657,8 @@ kind: high-priority substances, effects, normal-priority substances, library
 articles, low-priority substances, trip reports, replications, then contributor
 profiles. Within a group, pages with more unreviewed dosage and interaction
 paragraphs come first. Each row names the sections to start with, dosage and
-interactions first, and links a substance to its first unreviewed paragraph in
-the reader. Other kinds link to the English page until their review screens
-exist. Narrative review covers substance articles only today, so other kinds
-show no reviewed paragraphs yet.
+interactions first, and links to the page's first unreviewed paragraph in the
+reader, for every kind of page.
 
 ## Coverage and propagation
 
@@ -837,8 +839,11 @@ machine-translation notice becomes the quiet line "人工审校 · date" with th
 latest approval date and the English link; a partly reviewed page keeps the
 notice and adds "N of M paragraphs reviewed". `apply-recheck` and `stale` count
 as not reviewed. Reviewer names never appear.
-`isPageFullyHumanReviewed(kind, slug, locale)` is the one server function for
-"fully human-reviewed".
+`isTranslatedPageFullyReviewed(kind, slug, locale)` in
+`lib/translation/pageIndexing.ts` is the one server function for "fully
+human-reviewed". The same page is then indexable on its mirror, listed in the
+mirror sitemap and labelled `human_reviewed` by the API. **Progress** counts
+locked pages per kind next to the review states.
 Approval returns cache publication receipts; failed propagation remains distinct
 from a successful saved approval. Verify the public result before claiming delivery.
 

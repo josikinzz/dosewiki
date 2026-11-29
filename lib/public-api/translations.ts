@@ -24,7 +24,7 @@ export const getPublicApiLocalizedSubstance = publicDataCache(
     const localized = await localizeRecord({ ...substance, slug }, locale, "article");
     return { record: localized.record, review: localized.review };
   },
-  ["public-api-localized-substance-v1"],
+  ["public-api-localized-substance-v2"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: (slug, locale) => [
@@ -44,7 +44,7 @@ export const getPublicApiLocalizedReplication = publicDataCache(
     const localized = await localizeRecord(replication, locale, "replication");
     return { record: localized.record, review: localized.review };
   },
-  ["public-api-localized-replication-v1"],
+  ["public-api-localized-replication-v2"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: (slug, locale) => [

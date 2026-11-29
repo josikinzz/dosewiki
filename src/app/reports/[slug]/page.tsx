@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, getPublicRoutePath } from "@server/next/publicSite";
+import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { loadReportRoute, REPORT_FALLBACK_METADATA } from "@server/next/routeLoaders.reports";
 import { getStaticReportParams } from "@server/next/staticParams";
 import { buildReportSubstanceLinks } from "@server/next/reportSubstanceLinks";
@@ -37,6 +38,7 @@ export async function generateMetadata({ params }: ReportPageProps) {
       result.pageProps.report.slug,
       `${result.pageProps.report.title} experience report card`,
     ),
+    languages: await englishPageAlternates("report", slug, getPublicRoutePath(result.canonicalRoute)),
   });
 }
 

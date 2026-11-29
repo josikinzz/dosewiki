@@ -5,14 +5,11 @@ import { kindInContext } from "../../scripts/translation/locales.mjs";
 import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
-  publicRecords, readTranslationRecord, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
+  publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
-import { getPublicDataReadAdapter } from "../data/publicData.reads";
-import { resolvePageNarratives } from "./narrativeIdentity";
-import { readPageApprovals } from "./narrativeOverlay";
 import { readLockedPages } from "./pageReviewStore";
-import { coveragePagePath, isFullyReviewed, pageReviewState } from "./pageReview";
+import { coveragePagePath } from "./pageReview";
 import {
   readTranslationCoverageRows, readTranslationRejections, translationQueueCoverage,
   type TranslationRejectionRow,

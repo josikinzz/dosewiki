@@ -7,6 +7,7 @@ import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailP
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
 export const revalidate = 3600;
@@ -35,6 +36,7 @@ export async function generateMetadata({ params }: LocalizedReportPageProps) {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
+    ...(await translatedPageIndexing("report", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 

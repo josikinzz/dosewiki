@@ -341,16 +341,22 @@ still raises a hand when its source or its terminology changes.
   leaves its old position, a paragraph that lands there writes its own review
   record under a second identity (`narrativeSlotIdentity`, which adds the
   English hash), so approving it never overwrites the moved approval. The
-  reader, the Inbox, the worker, re-apply, coverage and the public overlay all
-  use `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`. The
-  public read stays one indexed query by identity; it reads the rest of the
+  reader, the Inbox, the worker, re-apply, coverage, the progress view, the
+  public overlay and notice, the API translation status, the open-data exports,
+  and the indexing predicate and mirror sitemap all use
+  `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
+  cannot disagree about whether a paragraph or page is reviewed. The public
+  read stays one query: by identity for up to 1000 candidate paragraphs,
+  otherwise one read of the language's approvals. It reads the rest of the
   page's approvals by context prefix only when an approval at its recorded
   position no longer matches.
-- **One predicate.** `isPageFullyHumanReviewed(kind, slug, locale)` in
-  `lib/translation/translationCoverage.ts` answers whether every paragraph of a
-  page has an `apply` approval; the public notice uses the same rule
-  (`isFullyReviewed` in `lib/translation/pageReview.ts`). Locking is not part of
-  it.
+- **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
+  `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
+  has an `apply` approval; the public notice, the API status
+  (`human_reviewed`) and search indexing use the same rule (`isFullyReviewed`
+  in `lib/translation/pageReview.ts`). Locking is not part of it: a locked page
+  with any unreviewed, changed (`stale`) or re-check paragraph is not fully
+  reviewed.
 - **The notice on every page.** Substance, effect, trip report, editorial
   article and replication pages on the mirrors show the machine-translation
   notice, "N of M paragraphs reviewed by a person", or the human-reviewed line.
@@ -384,14 +390,20 @@ record lists `available_languages`. The approved glossary is
 
 **The rule.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
 `lib/translation/pageIndexing.ts` is the only place that decides whether a
-translated page may be indexed. Today it is true only for a substance article
-(`kind = "article"`) whose every paragraph has a current human approval
-(`isFullyReviewed` over the page's review state). It reads the same
-React-cached `getLocalizedPublicSubstanceBySlug` result the page renders from,
-so it adds no query to a page render. Extending review to another kind means
-adding an entry to `REVIEWABLE_PAGES` in the same file (how to read the
-rendered page's review state, and how to read the English record for the
-sitemap batch); every caller follows.
+translated page may be indexed. It covers substance articles, effects,
+editorial (library) articles, trip reports and replications, and is true when
+every paragraph has a current human approval (`isFullyReviewed` over the
+page's review state, as resolved by `resolvePageNarratives`). It reads the same
+React-cached localized page result the page renders from
+(`getLocalizedPublicSubstanceBySlug`, `getLocalizedPublicEffectPage`,
+`getLocalizedPublicReportPage`, `getLocalizedPublicArticlePage`,
+`getLocalizedPublicReplicationPage`), so it adds no query to a page render.
+Each of those mirror routes and its English route call the helpers in
+`lib/next/translatedPageIndexing.ts`. Contributor profiles stay
+`noindex, follow` on the mirrors. Extending review to another kind means adding
+an entry to `REVIEWABLE_PAGES` in the same file (how to read the rendered
+page's review state, and how to read the English record for the sitemap batch);
+every caller follows.
 
 **What each page gets.**
 
@@ -900,7 +912,12 @@ English, keeps the previous text and is reported. The rules are in the
   article page but not yet in the article list.
 - After a paragraph is deleted, an approval of the field's old last paragraph
   is found only when some other approval on the page no longer matches its
-  position. Otherwise that paragraph shows as unreviewed until approved again.
+  position. Otherwise that paragraph shows as unreviewed until approved again,
+  readers see its machine translation, and the page stops counting as fully
+  reviewed. Detecting it would need the page's stored approval count, which the
+  public render does not read: the page lock table is not on the public path,
+  and counting approvals by context prefix has no index and would scan every
+  approval of the language on each render.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
 
