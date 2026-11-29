@@ -28,8 +28,23 @@ export const translationSegments = pgTable(
     model: text("model").notNull(),
     prompt_version: text("prompt_version").notNull(),
     created_at: bigint("created_at", { mode: "number" }).notNull(),
+    segment_version: text("segment_version"),
+    glossary_terms: jsonb("glossary_terms").$type<Record<string, string>>(),
   },
-  (t) => [primaryKey({ columns: [t.locale, t.hash] }), index("translationSegments_by_prompt").on(t.locale, t.prompt_version)],
+  (t) => [
+    primaryKey({ columns: [t.locale, t.hash] }),
+    index("translationSegments_by_prompt").on(t.locale, t.prompt_version),
+    index("translationSegments_by_glossary_terms").using("gin", t.glossary_terms),
+  ],
+);
+
+export const translationRecordSegments = pgTable(
+  "translationRecordSegments",
+  {
+    slug: text("slug").notNull(),
+    hash: text("hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.slug, t.hash] }), index("translationRecordSegments_by_hash").on(t.hash)],
 );
 
 export const translationJobs = pgTable(
