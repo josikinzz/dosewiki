@@ -8,6 +8,8 @@ import { guardTarget } from "../postgres/targetGuard";
 const OPERATION = "backfill-segment-stamps";
 const DEFAULT_BATCH = 500;
 const MAX_BATCH = 2000;
+const DEFAULT_LINK_BATCH = 200;
+const LINK_CONCURRENCY = 2;
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -21,6 +23,7 @@ const { values } = parseArgs({
     "expected-deployment": { type: "string" },
     "confirm-plan": { type: "string" },
     batch: { type: "string", default: String(DEFAULT_BATCH) },
+    "link-batch": { type: "string", default: String(DEFAULT_LINK_BATCH) },
     "pause-ms": { type: "string", default: "0" },
     after: { type: "string", default: "" },
     "skip-records": { type: "boolean", default: false },
@@ -36,15 +39,18 @@ current under the language-wide digest today, and links every public record to i
 An unstamped segment that is not current gets the explicit stale marker (prompt_version 'stale'), so it
 can never read current again if the language digest later returns to an older value. A stamped row an
 old worker forced stale (prompt_version 'stale') loses its stamp so it reads stale again. Already
-stamped rows and their text are left exactly as they are. Nothing calls the model. It needs migration 0030 only, not the new editor, so it runs before the editor deploy;
-run it again after the deploy to pick up rows old workers wrote in between. A write run that linked every
+stamped rows and their text are left exactly as they are. Nothing calls the model. It needs migration 0030; the
+release order runs it after the editor deploy, and a rerun picks up rows old workers wrote. A write run that linked every
 public record records the locale in translationSegmentBackfills, which approvals and previews read as
 "every page is linked"; if a record changed under the run, no marker is written and the run says to rerun.
 The dry run, the default, prints counts and a planDigest that binds the locale, the language digest and
 the stamp base, so a glossary or style-guide approval after the review refuses the write.
 Writes additionally require DATA_BACKEND=postgres --write --confirm-write=${OPERATION}
 --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest>.
-Options: --batch <rows per statement, default ${DEFAULT_BATCH}, max ${MAX_BATCH}> --pause-ms <ms between batches>
+Record links are read in bulk; only records whose links differ are written, many per transaction, and a record
+superseded during the run is read again and retried once at the end before the marker is decided.
+Options: --batch <rows per statement, default ${DEFAULT_BATCH}, max ${MAX_BATCH}> --link-batch <records per link transaction,
+default ${DEFAULT_LINK_BATCH}> --pause-ms <ms between batches>
 --after <hash> (resume after this hash, single locale only; reruns are safe without it) --skip-records (stamps only).`);
   process.exit(0);
 }
@@ -64,6 +70,7 @@ const batchSize = Number(values.batch);
 const pauseMs = Number(values["pause-ms"]);
 if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > MAX_BATCH) throw new Error(`--batch must be an integer from 1 to ${MAX_BATCH}`);
 if (!Number.isInteger(pauseMs) || pauseMs < 0) throw new Error("--pause-ms must be a non-negative integer");
+const linkBatchSize = Number(values["link-batch"]);
 
 process.env.DATA_BACKEND = "postgres";
 process.env.POSTGRES_POOLED_URL = target;
@@ -80,6 +87,10 @@ const [live, store, stamps, { getPublicDataReadAdapter }, { getPostgresClient },
   import("../../lib/postgres/runtime/backend"),
   import("./locales.mjs"),
 ]);
+
+if (!Number.isInteger(linkBatchSize) || linkBatchSize < 1 || linkBatchSize > store.RECORD_LINK_BATCH_MAX) {
+  throw new Error(`--link-batch must be an integer from 1 to ${store.RECORD_LINK_BATCH_MAX}`);
+}
 
 type StoredRow = { hash: string; source: string; prompt_version: string; segment_version: string | null };
 
@@ -157,22 +168,78 @@ async function stampSegments(context: Context, resumeAfter: string) {
   return totals;
 }
 
-async function linkRecords() {
-  const reads = getPublicDataReadAdapter();
-  const totals = { records: 0, links: 0, superseded: 0 };
-  for (const kind of live.TRANSLATION_RECORD_KINDS) {
-    const readAt = Date.now();
-    const records = await live.publicRecords(reads, kind);
-    let links = 0;
-    for (const record of records) {
-      const hashes = [...new Set(live.workUnitsOf(live.segmentsOf(record, kind), kind).map((unit) => unit.hash))];
-      links += hashes.length;
-      if (write && !(await store.replaceRecordSegments(live.translationJobSlug(kind, record.slug), hashes, { readAt }))) totals.superseded += 1;
+const seconds = (since: number) => `${((performance.now() - since) / 1000).toFixed(1)}s`;
+
+type RecordLinks = { kind: (typeof live.TRANSLATION_RECORD_KINDS)[number]; slug: string; hashes: string[] };
+
+function sameLinks(stored: readonly string[] | undefined, wanted: readonly string[]): boolean {
+  const have = stored ?? [];
+  return have.length === wanted.length && have.every((hash, index) => hash === wanted[index]);
+}
+
+async function recordLinksOf(kind: RecordLinks["kind"]): Promise<RecordLinks[]> {
+  const records = await live.publicRecords(getPublicDataReadAdapter(), kind);
+  return records.map((record) => ({
+    kind,
+    slug: live.translationJobSlug(kind, record.slug),
+    hashes: [...new Set(live.workUnitsOf(live.segmentsOf(record, kind), kind).map((unit) => unit.hash))].sort(),
+  }));
+}
+
+async function changedLinks(wanted: readonly RecordLinks[]): Promise<RecordLinks[]> {
+  const stored = await store.readRecordSegmentSets(wanted.map((record) => record.slug));
+  return wanted.filter((record) => !sameLinks(stored.get(record.slug), record.hashes));
+}
+
+async function writeLinks(records: readonly RecordLinks[], readAt: number): Promise<{ written: number; superseded: string[] }> {
+  const batches: RecordLinks[][] = [];
+  for (let start = 0; start < records.length; start += linkBatchSize) batches.push(records.slice(start, start + linkBatchSize));
+  let written = 0;
+  const superseded: string[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(LINK_CONCURRENCY, batches.length) }, async () => {
+    while (next < batches.length) {
+      const batch = batches[next];
+      next += 1;
+      const result = await store.replaceRecordSegmentsBatch(batch, { readAt });
+      written += result.written.length;
+      superseded.push(...result.superseded);
+      if (pauseMs > 0) await sleep(pauseMs);
     }
-    totals.records += records.length;
+  }));
+  return { written, superseded };
+}
+
+async function linkRecords() {
+  const totals = { records: 0, links: 0, unchanged: 0, written: 0, retried: 0, superseded: 0 };
+  const retry = new Map<RecordLinks["kind"], Set<string>>();
+  for (const kind of live.TRANSLATION_RECORD_KINDS) {
+    const startedAt = performance.now();
+    const readAt = Date.now();
+    const wanted = await recordLinksOf(kind);
+    const links = wanted.reduce((sum, record) => sum + record.hashes.length, 0);
+    const changed = await changedLinks(wanted);
+    totals.records += wanted.length;
     totals.links += links;
-    console.log(`  ${kind}: ${records.length} record(s), ${links} link(s)${write ? " written" : ""}`);
-    if (write && pauseMs > 0) await sleep(pauseMs);
+    totals.unchanged += wanted.length - changed.length;
+    let note = `${changed.length} need new links`;
+    if (write && changed.length > 0) {
+      const result = await writeLinks(changed, readAt);
+      totals.written += result.written;
+      if (result.superseded.length > 0) retry.set(kind, new Set(result.superseded));
+      note = `${result.written} written, ${result.superseded.length} changed during the run`;
+    }
+    console.log(`  ${kind}: ${wanted.length} record(s), ${links} link(s), ${wanted.length - changed.length} already correct, ${note} (${seconds(startedAt)})`);
+  }
+  for (const [kind, slugs] of retry) {
+    const readAt = Date.now();
+    const again = (await recordLinksOf(kind)).filter((record) => slugs.has(record.slug));
+    const changed = await changedLinks(again);
+    const result = await writeLinks(changed, readAt);
+    totals.retried += slugs.size;
+    totals.written += result.written;
+    totals.superseded += result.superseded.length;
+    console.log(`  ${kind} retry: ${slugs.size} record(s) read again, ${slugs.size - again.length} no longer public, ${again.length - changed.length} already correct, ${result.written} written, ${result.superseded.length} still changing`);
   }
   return totals;
 }
@@ -217,8 +284,9 @@ async function stampLocale(context: Context, resumeAfter: string): Promise<void>
     [locale],
   ))[0];
   console.log(`Marker        ${marker ? `a complete run was recorded at ${new Date(Number(marker.completed_at)).toISOString()} (${marker.records} records linked); this is a rerun` : "no complete run recorded yet"}`);
+  const startedAt = performance.now();
   const stamped = await stampSegments(context, resumeAfter);
-  console.log(`Segments      ${stamped.scanned} scanned: ${stamped.alreadyStamped} already stamped, ${stamped.eligible} current under ${context.promptVersion} and ${write ? "eligible" : "would be stamped"}, ${stamped.stale} unstamped and not current`);
+  console.log(`Segments      ${stamped.scanned} scanned in ${seconds(startedAt)}: ${stamped.alreadyStamped} already stamped, ${stamped.eligible} current under ${context.promptVersion} and ${write ? "eligible" : "would be stamped"}, ${stamped.stale} unstamped and not current`);
   console.log(`Stale marker  ${stamped.outdated} unstamped row(s) carry an older language digest and ${write ? `got prompt_version '${FORCED_STALE}' (${stamped.marked} written; the rest changed under the run)` : `would get prompt_version '${FORCED_STALE}'`}; ${stamped.stale - stamped.outdated} already carried it`);
   console.log(`Forced stale  ${stamped.forced} stamped row(s) carry prompt_version '${FORCED_STALE}' from an old worker or re-apply and ${write ? "had" : "would have"} their stamp cleared`);
   if (write) console.log(`Stamped       ${stamped.written}; ${stamped.skippedByRace} changed under the run and were left to the worker; ${stamped.unstamped} forced row(s) unstamped`);
@@ -228,7 +296,7 @@ async function linkAndMark(contexts: readonly Context[]): Promise<string[]> {
   const locales = contexts.map((context) => context.locale.code);
   console.log(`\n== record links (shared by ${locales.join(", ")})`);
   const linked = await linkRecords();
-  console.log(`Records       ${linked.records} public record(s), ${linked.links} record-to-segment link(s)${write ? ` written; ${linked.superseded} record(s) changed during the run and were left to their queued refresh` : ""}`);
+  console.log(`Records       ${linked.records} public record(s), ${linked.links} record-to-segment link(s), ${linked.unchanged} record(s) already correct${write ? `; ${linked.written} record(s) written, ${linked.retried} retried after changing during the run, ${linked.superseded} still changing and left to their queued refresh` : ""}`);
   if (!write) return [];
   if (linked.superseded > 0) {
     console.log(`Marker        not recorded: ${linked.superseded} record(s) still lack current links. Rerun the backfill for ${locales.join(", ")} after their queued refreshes finish; until then approvals and previews rescan public records for every affected paragraph`);
