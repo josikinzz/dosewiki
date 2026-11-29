@@ -288,9 +288,13 @@ export async function readReviewInbox(
   const all = every
     .filter((item) => !reason || item.reason === reason)
     .sort((a, b) => order(a) - order(b) || (a.priority ?? 1) - (b.priority ?? 1) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id));
-  const items = all.slice(offset, offset + INBOX_PAGE_SIZE);
-  await hydrateFindingTexts(locale, items);
+  const page = all.slice(offset, offset + INBOX_PAGE_SIZE);
+  const items = await hydrateFindingTexts(locale, page);
+  if (items.length < page.length) {
+    const kept = new Set(items);
+    for (const item of page) if (!kept.has(item)) counts[item.reason] = Math.max(0, (counts[item.reason] ?? 1) - 1);
+  }
   await resolveFindingLinks(reads, locale, items);
   const checked = INBOX_CHECKS.filter((check) => (check !== "leftover-latin" || chinese) && (check !== "reader-suggestion" || suggestions));
-  return { items, total: all.length, checked, counts, reason };
+  return { items, total: all.length - (page.length - items.length), checked, counts, reason };
 }

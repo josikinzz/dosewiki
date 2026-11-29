@@ -4,7 +4,6 @@ import { createHash } from "node:crypto";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { SegmentGlossaryTerms } from "./segmentStamp";
-import { SEGMENT_STAMP_FINGERPRINT_SQL } from "./segmentStore";
 
 export type LocaleSegmentRow = {
   hash: string;
@@ -29,8 +28,10 @@ const FRESH_MARGIN_MS = 120_000;
 const stores = new Map<string, Store>();
 const pending = new Map<string, Promise<LocaleSegmentRows>>();
 
-export function segmentStampFingerprint(hash: string, segmentVersion: string | null, promptVersion: string): number {
-  return Number.parseInt(createHash("md5").update(`${hash}\u001f${segmentVersion ?? ""}\u001f${promptVersion}`).digest("hex").slice(0, 8), 16);
+const ROW_FINGERPRINT_SQL = `('x' || left(md5("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target"), 8))::bit(32)::bigint`;
+
+export function segmentRowFingerprint(row: Pick<LocaleSegmentRow, "hash" | "segment_version" | "prompt_version" | "target">): number {
+  return Number.parseInt(createHash("md5").update(`${row.hash}\u001f${row.segment_version ?? ""}\u001f${row.prompt_version}\u001f${row.target}`).digest("hex").slice(0, 8), 16);
 }
 
 type RawRow = Omit<LocaleSegmentRow, "created_at"> & { created_at: string | number };
@@ -42,7 +43,7 @@ function decode(row: RawRow): LocaleSegmentRow {
 }
 
 function put(store: Store, row: LocaleSegmentRow): void {
-  const fingerprint = segmentStampFingerprint(row.hash, row.segment_version, row.prompt_version);
+  const fingerprint = segmentRowFingerprint(row);
   const previous = store.fingerprints.get(row.hash);
   if (previous !== undefined) store.fingerprint -= previous;
   store.fingerprints.set(row.hash, fingerprint);
@@ -63,7 +64,7 @@ async function sync(locale: string): Promise<LocaleSegmentRows> {
   if (known) {
     const since = Math.max(0, known.watermark - FRESH_MARGIN_MS);
     const [summary] = await getPostgresClient().sql<{ total: string; fingerprint: string; fresh: RawRow[] }>(
-      `SELECT COUNT(*)::text AS total, COALESCE(SUM(${SEGMENT_STAMP_FINGERPRINT_SQL}), 0)::text AS fingerprint,
+      `SELECT COUNT(*)::text AS total, COALESCE(SUM(${ROW_FINGERPRINT_SQL}), 0)::text AS fingerprint,
          COALESCE(json_agg(json_build_object('hash', "hash", 'source', "source", 'target', "target", 'segment_version', "segment_version",
            'prompt_version', "prompt_version", 'glossary_terms', "glossary_terms", 'created_at', "created_at")) FILTER (WHERE "created_at" >= $2), '[]'::json) AS fresh
        FROM "translationSegments" WHERE "locale" = $1`,

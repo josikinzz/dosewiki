@@ -162,7 +162,8 @@ export function scanInboxFindings(input: {
 }
 
 type FindingsScan = { key: string; findings: QaFinding[] };
-const scanCache = new Map<string, { value?: FindingsScan; pending?: { key: string; scan: Promise<FindingsScan> } }>();
+type ScanEntry = { value?: FindingsScan; pending?: { key: string; scan: Promise<FindingsScan> } };
+const scanCache = new WeakMap<PublicDataReadAdapter, Map<string, ScanEntry>>();
 
 function approvedTerms(rows: readonly TranslationGlossaryRow[]): ScanGlossaryTerm[] {
   return rows
@@ -273,7 +274,7 @@ async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossa
 async function readFindingsRevision(locale: string): Promise<string> {
   const [row] = await getPostgresClient().sql<{ revision: string }>(
     `SELECT concat_ws('|',
-       (SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version", 0)), 0)
+       (SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0)
           FROM "translationSegments" WHERE "locale" = $1),
        (SELECT COUNT(*) || ':' || COALESCE(MAX("last_tried_at"), 0) || ':' || COALESCE(SUM("attempts"), 0) FROM "translationRejections" WHERE "locale" = $1),
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) FROM "translationRecordSegments"),
@@ -297,8 +298,10 @@ export async function getInboxFindings(reads: PublicDataReadAdapter, locale: str
   const [rows, revision] = await Promise.all([readGlossaryRows(locale, { status: "approved" }), readFindingsRevision(locale)]);
   const glossary = approvedTerms(rows);
   const key = createHash("sha256").update(JSON.stringify([glossary, revision])).digest("hex");
-  let entry = scanCache.get(locale);
-  if (!entry) { entry = {}; scanCache.set(locale, entry); }
+  let byLocale = scanCache.get(reads);
+  if (!byLocale) { byLocale = new Map(); scanCache.set(reads, byLocale); }
+  let entry = byLocale.get(locale);
+  if (!entry) { entry = {}; byLocale.set(locale, entry); }
   if (entry.value?.key === key) return entry.value.findings;
   if (entry.pending?.key !== key) {
     const current = entry;
@@ -324,7 +327,13 @@ const KIND_LABEL: Record<TranslationRecordKind, string> = {
   article: "article", effect: "effect", report: "report", library: "library", replication: "replication", profile: "profile",
 };
 const articleOrigins = new WeakMap<InboxItem, { slug: string; hash: string }>();
-const textOrigins = new WeakMap<InboxItem, { hash: string; machine: boolean }>();
+type TextOrigin = { hash: string; machine: boolean; revision: string };
+const textOrigins = new WeakMap<InboxItem, TextOrigin>();
+
+function scannedTextRevision(finding: QaFinding): string {
+  if (finding.reason !== "glossary-disagreement") return finding.revision;
+  return finding.revision.slice(finding.revision.lastIndexOf(":") + 1);
+}
 
 function findingItem(locale: string, finding: QaFinding): InboxItem {
   const record = finding.records.find((candidate) => candidate.kind === "article") ?? finding.records[0];
@@ -361,29 +370,38 @@ function findingItem(locale: string, finding: QaFinding): InboxItem {
       break;
   }
   if (record.kind === "article") articleOrigins.set(item, { slug: record.slug, hash: finding.hash });
-  if (finding.hydrate) textOrigins.set(item, { hash: finding.hash, machine: finding.reason !== "segment-rejected" });
+  if (finding.hydrate) textOrigins.set(item, { hash: finding.hash, machine: finding.reason !== "segment-rejected", revision: scannedTextRevision(finding) });
   return item;
 }
 
-export async function hydrateFindingTexts(locale: string, items: readonly InboxItem[]): Promise<void> {
+export async function hydrateFindingTexts(locale: string, items: readonly InboxItem[]): Promise<InboxItem[]> {
   const pending = items.flatMap((item) => {
     const origin = textOrigins.get(item);
     return origin ? [{ item, ...origin }] : [];
   });
-  if (!pending.length) return;
-  const rows = await getPostgresClient().sql<{ hash: string; source: string | null; target: string | null; rejected: string | null }>(
-    `SELECT h AS "hash", s."source", s."target", r."source" AS "rejected"
+  if (!pending.length) return [...items];
+  const rows = await getPostgresClient().sql<{ hash: string; source: string | null; target: string | null; rejected: string | null; tried: string | null }>(
+    `SELECT h AS "hash", s."source", s."target", r."source" AS "rejected", r."last_tried_at"::text AS "tried"
        FROM UNNEST($2::text[]) AS h
        LEFT JOIN "translationSegments" s ON s."locale" = $1 AND s."hash" = h
        LEFT JOIN "translationRejections" r ON r."locale" = $1 AND r."hash" = h`,
     [locale, [...new Set(pending.map(({ hash }) => hash))]],
   );
   const byHash = new Map(rows.map((row) => [row.hash, row]));
-  for (const { item, hash, machine } of pending) {
+  const outdated = new Set<InboxItem>();
+  for (const { item, hash, machine, revision } of pending) {
     const row = byHash.get(hash);
+    const current = machine
+      ? typeof row?.target === "string" && storedTargetRevision(row.target) === revision
+      : row?.rejected != null && row.tried === revision && !row.target?.trim();
+    if (!current) {
+      outdated.add(item);
+      continue;
+    }
     item.english = row?.source ?? row?.rejected ?? "";
     item.live = machine ? row?.target ?? null : null;
   }
+  return items.filter((item) => !outdated.has(item));
 }
 
 export function qaFindingItems(locale: string, findings: readonly QaFinding[], exceptions: ReadonlySet<string>): InboxItem[] {
