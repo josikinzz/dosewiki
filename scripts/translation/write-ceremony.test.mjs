@@ -35,6 +35,8 @@ test("live-mirror refuses each mutating subcommand without its own confirmation"
   assertRefused(run("scripts/translation/live-mirror.ts", ["enqueue", "--slug=example", "--write", "--confirm-write=live-mirror-run", deployment], backend), /requires --confirm-write=live-mirror-enqueue/);
   assertRefused(run("scripts/translation/live-mirror.ts", ["import", "--run=missing", "--write", "--confirm-write=live-mirror-import", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
   assertRefused(run("scripts/translation/live-mirror.ts", ["status", "--write"], backend), /status is read-only/);
+  assertRefused(run("scripts/translation/live-mirror.ts", ["enqueue", "--reapply", "--all", "--bulk", "--write", "--confirm-write=live-mirror-enqueue", deployment], backend), /requires --confirm-write=live-mirror-reapply/);
+  assertRefused(run("scripts/translation/live-mirror.ts", ["enqueue", "--slug=example", "--write", "--confirm-write=live-mirror-reapply", deployment], backend), /requires --confirm-write=live-mirror-enqueue/);
 });
 
 test("backfill-segment-stamps refuses a write without the full ceremony before connecting", () => {

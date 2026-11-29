@@ -19,6 +19,7 @@ import {
   readTranslations,
   replaceRecordSegments,
   writeTranslationRejections,
+  type RecordLinkFence,
   type TranslationSegmentRow,
 } from "./segmentStore";
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
@@ -202,6 +203,8 @@ export type TranslationExecutionOptions = {
   wave?: TranslationWave;
   onUsage?: (usage: { prompt: number; completion: number }) => void;
   onStored?: (count: number) => void;
+  linkFence?: RecordLinkFence;
+  generation?: number;
 };
 
 export type TranslationContext = {
@@ -380,7 +383,8 @@ export async function translateUnits(
   const usage = { prompt: 0, completion: 0, requests: 0 };
   const rows: TranslationSegmentRow[] = [];
   const rejected: RefreshOutcome["rejected"] = [];
-  const claim = wave ? wave.claim(localeCode, units, (unit) => stamper.stamp(unit.source).version) : soloClaim(units);
+  const generation = options.generation === undefined ? "" : `\u0000${options.generation}`;
+  const claim = wave ? wave.claim(localeCode, units, (unit) => `${stamper.stamp(unit.source).version}${generation}`) : soloClaim(units);
 
   const batches = planBatches(claim.owned);
   let cursor = 0;
@@ -472,7 +476,7 @@ export async function refreshRecordTranslations(
   const localeCode = context.locale.code;
   const segments = segmentsOf(record, kind);
   const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
-  await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash));
+  await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash), options.linkFence);
   const due = await dueTranslationUnits(units, context);
   const result = due.length > 0
     ? await translateUnits(due, context, apiKey, options)
