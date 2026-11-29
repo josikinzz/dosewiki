@@ -55,7 +55,7 @@ const MARKS: Record<
   stale: { label: "English changed, machine wording shown", tone: "danger" },
 };
 
-const PAGE_KINDS: readonly { value: TranslationRecordKind; label: string; one: string; search?: SearchEntryType }[] = [
+export const PAGE_KINDS: readonly { value: TranslationRecordKind; label: string; one: string; search?: SearchEntryType }[] = [
   { value: "article", label: "Substance articles", one: "substance article", search: "substance" },
   { value: "effect", label: "Effects", one: "effect", search: "effect" },
   { value: "library", label: "Editorial and library articles", one: "editorial article" },
@@ -91,7 +91,7 @@ type ArticleMatch = { slug: string; english: string; localized?: string };
 
 const MAX_MATCHES = 12;
 
-function ArticlePicker({
+export function ArticlePicker({
   locale,
   kind,
   disabled,

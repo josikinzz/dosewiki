@@ -3,6 +3,7 @@ import {
   getPublicAboutPreviewSubstances,
   getPublicAboutData,
   getPublicDataOverview,
+  getPublicCommunityTranslationCredits,
   getPublicTranslationCredits,
 } from "@server/data/publicData";
 import { getMoleculePackDownloadStats } from "@server/open-data/downloadStats";
@@ -59,6 +60,7 @@ export default async function LocalizedAboutPage() {
     chemicalLayout,
     mechanismLayout,
     translationCredits,
+    communityCredits,
   ] = await Promise.all([
     getCopyByKeys(ABOUT_COPY_KEYS),
     getPublicAboutData(),
@@ -67,6 +69,7 @@ export default async function LocalizedAboutPage() {
     getIndexLayoutByType("chemical"),
     getIndexLayoutByType("mechanism"),
     getPublicTranslationCredits(LOCALE.code),
+    getPublicCommunityTranslationCredits(LOCALE.code),
   ]);
 
   const previewSnapshots = buildAboutPreviewSnapshots(
@@ -108,7 +111,11 @@ export default async function LocalizedAboutPage() {
           contributorRoster={contributors.roster}
           contributorsSectionTitle={contributors.sectionTitle}
           translationCreditsContent={
-            <TranslationCredits title={t("translationCredits.title")} credits={translationCredits} />
+            <TranslationCredits
+              title={t("translationCredits.title")}
+              credits={translationCredits}
+              community={{ title: t("translationCredits.community"), names: communityCredits }}
+            />
           }
           previewSnapshots={previewSnapshots}
           reuseContent={

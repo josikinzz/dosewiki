@@ -15,6 +15,7 @@ vi.setConfig({ testTimeout: 60_000 });
 const transport = vi.hoisted(() => ({ sql: vi.fn(), sqlTransaction: vi.fn() }));
 const model = vi.hoisted(() => ({ sent: [] as string[] }));
 vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "postgres", getPostgresClient: () => transport }));
+vi.mock("../data/publicData.cache", async (original) => ({ ...(await original<object>()), publicDataCache: <T>(read: T) => read }));
 vi.mock("@server/data/publicData", async (original) => ({
   ...await original<typeof import("../data/publicData")>(),
   getPublicEffectBySlug: async (slug: string) => [published, ...others].find((effect) => effect.slug === slug) ?? null,

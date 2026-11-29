@@ -7,6 +7,7 @@ import { UI_MESSAGE_DEFINITIONS, type UiMessageId } from "@/i18n/uiMessageDefini
 const NOTICE_ID = "article.machineTranslationNotice";
 const REVIEWED_ID = "article.humanReviewedNotice";
 const COUNT_ID = "article.paragraphsReviewed";
+const REVIEWERS_ID = "article.reviewedBy";
 
 type LinkedCopy = { before: string; linkLabel: string; after: string };
 
@@ -52,6 +53,9 @@ export function MachineTranslationNotice({ locale, englishUrl, review }: Machine
       <p className="theme-text-secondary mx-auto flex w-fit items-center gap-2 text-center text-sm text-balance">
         <Icon icon="lucide:user-check" size="1rem" aria-hidden="true" className="shrink-0" />
         <LinkedLine copy={copy} englishUrl={englishUrl} />
+        {review?.reviewers?.length ? (
+          <span>{translateMessage(locale, REVIEWERS_ID, { names: review.reviewers.join(/^(zh|ja)/.test(locale) ? "、" : ", ") })}</span>
+        ) : null}
       </p>
     );
   }

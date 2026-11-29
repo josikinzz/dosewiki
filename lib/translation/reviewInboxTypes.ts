@@ -11,6 +11,7 @@ export type InboxReason =
   | "narrative-recheck"
   | "narrative-locked-new"
   | "narrative-glossary-changed"
+  | "narrative-approval-changed"
   | "segment-rejected"
   | "glossary-disagreement"
   | "leftover-latin"
@@ -33,7 +34,8 @@ export type InboxAccept =
   | { kind: "ui-approve"; id: string; expectedRevision: number; target: string }
   | { kind: "narrative-approve"; recordKind?: TranslationRecordKind; slug: string; id: string; sourceVersion: string; expectedRevision: number; target: string }
   | { kind: "feedback-resolve"; id: string }
-  | { kind: "suggestion-accept"; id: string; expectedRevision: number };
+  | { kind: "suggestion-accept"; id: string; expectedRevision: number }
+  | { kind: "approval-change-seen"; id: number };
 
 export type InboxOrigin = { model: string; runId: string; promptVersion: string };
 
@@ -49,6 +51,7 @@ export type InboxItem = {
   exception?: InboxException;
   previous?: { english: string; target: string };
   terms?: TermMove[];
+  glossary?: { term: string; target: string; variants: string[]; earlier: string | null; next: string | null; href: string }[];
   locked?: boolean;
   priority?: number;
   group?: CheckGroup;
@@ -79,6 +82,7 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "narrative-recheck": "Re-check: nearby English changed",
   "narrative-locked-new": "New or changed paragraph on a locked page",
   "narrative-glossary-changed": "Glossary changed since approval",
+  "narrative-approval-changed": "Another translator changed your wording",
   "segment-rejected": "Rejected, readers see English",
   "glossary-disagreement": "Disagrees with the glossary",
   "leftover-latin": "English left in",
@@ -96,6 +100,7 @@ export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
   "narrative-recheck": "approved paragraphs whose neighbouring English changed",
   "narrative-locked-new": "paragraphs on a locked page that no person has approved, such as new or moved English",
   "narrative-glossary-changed": "approved paragraphs whose glossary terms changed, were added, or were removed since approval",
+  "narrative-approval-changed": "paragraphs you approved that another translator approved with different wording, and term differences you are part of",
   "segment-rejected": "rejected translations that fell back to English",
   "glossary-disagreement": "stored translations that disagree with the glossary",
   "leftover-latin": "stored translations with English left in",

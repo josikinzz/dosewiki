@@ -121,6 +121,14 @@ describe("glossary draft and approval routes", () => {
     expect(review.mutateGlossaryReview).not.toHaveBeenCalled();
     expect(glossary.readGlossaryRows).not.toHaveBeenCalled();
   });
+  it("refuses glossary edits and approvals to a proofreader of the language", async () => {
+    auth.requireRoleSession.mockImplementation(
+      roleSessionFor("contributor", { email: "proofreader@example.com", proofreadLocales: ["zh-Hans"] }),
+    );
+    expect((await editPost(post("edit", edit))).status).toBe(403);
+    expect((await approvePost(post("approve", approve))).status).toBe(403);
+    expect(review.mutateGlossaryReview).not.toHaveBeenCalled();
+  });
   it("saves a draft with the authenticated actor and exact expected revision", async () => {
     const response = await editPost(
       post("edit", { ...edit, reviewedBy: "forged@example.test" }),

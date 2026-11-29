@@ -57,7 +57,7 @@ export const GET = protectedRouteOperation({
     getDataBackend();
     const suggestions = await readSuggestions(locale, actorEmail);
     const suggestionsRead = performance.now();
-    const inbox = await readReviewInbox(getPublicDataReadAdapter(), locale, offset, { suggestions, reason });
+    const inbox = await readReviewInbox(getPublicDataReadAdapter(), locale, offset, { suggestions, reason, viewer: actorEmail });
     const inboxRead = performance.now();
     const body: InboxResponse = { ok: true, locale, offset, pageSize: INBOX_PAGE_SIZE, ...inbox };
     return NextResponse.json(body, { headers: {

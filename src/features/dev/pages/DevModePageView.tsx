@@ -95,6 +95,10 @@ const GlossaryTab = dynamic(
   () => import("../tools/glossary/GlossaryTab").then((m) => m.GlossaryTab),
   { ssr: false, loading },
 );
+const ProofreadingTab = dynamic(
+  () => import("../tools/proofreading/ProofreadingTab").then((m) => m.ProofreadingTab),
+  { ssr: false, loading },
+);
 const MyReportsTab = dynamic(
   () => import("../tools/my-reports/MyReportsTab").then((m) => m.MyReportsTab),
   { ssr: false, loading },
@@ -198,6 +202,9 @@ const TOOL_RENDERERS: Record<DevShellTab, ToolRenderer> = {
   ),
   "glossary": (controller) => (
     <GlossaryTab viewerRole={controller.role} />
+  ),
+  "proofreading": (controller) => (
+    <ProofreadingTab viewerRole={controller.role} />
   ),
   "my-reports": (controller) => (
     <MyReportsTab canApprove={controller.canApprove} />

@@ -12,6 +12,7 @@ import {
   translationCreditsFor,
   type PublicTranslationCredit,
 } from "../../src/data/content/translationCredits";
+export { getPublicCommunityTranslationCredits } from "../translation/reviewerCredits";
 
 const getPublicAboutConfig = cache(publicDataCache(async () => {
   return await getPublicDataReadAdapter().getPublicAboutConfig();
@@ -47,3 +48,4 @@ export const getPublicTranslationCredits = cache(async (locale: string): Promise
   );
   return projectTranslationCredits(credits, (key) => byKey.get(key) ?? null);
 });
+

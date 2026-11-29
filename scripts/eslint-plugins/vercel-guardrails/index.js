@@ -467,7 +467,7 @@ const MODULE_ALIASES = [
 ];
 
 const ROUTE_ACCESS_KINDS = ['public', 'intake', 'bootstrap', 'service', 'local-fixture'];
-const ROLE_FLOORS = new Set(['admin', 'editor', 'translator', 'contributor']);
+const ROLE_FLOORS = new Set(['admin', 'editor', 'translator', 'contributor', 'proofreader']);
 
 const FUNCTION_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression']);

@@ -15,7 +15,8 @@ import {
   type SearchablePickerOption,
 } from "@/features/dev/components";
 import { SearchablePicker } from "@/features/dev/components/SearchablePicker";
-import { getRoleDisplayName, type ManagedRole } from "@/lib/auth/roles";
+import { getRoleDisplayName } from "@/lib/auth/roles";
+import type { MemberPermissionChange } from "../members/MemberPermissionFields";
 import { cn } from "@/lib/utils";
 
 import { ContributorProfileEditor } from "../contributors/ContributorProfileEditor";
@@ -42,7 +43,7 @@ type PersonPaneProps = {
   titleRef: RefObject<HTMLHeadingElement | null>;
   accountNotices: ReactNode;
   pending: MemberPendingKind | null;
-  onChangeRole: (row: MemberRow, role: ManagedRole, glossaryLocales: string[]) => void;
+  onChangeRole: (row: MemberRow, change: MemberPermissionChange) => void;
   onToggleBan: (row: MemberRow) => void;
   onIssueReset: (row: MemberRow) => void;
   controller: ContributorsController;

@@ -8,6 +8,7 @@ export type InviteCodeSummary = {
   id: string;
   role: InviteCodeRole;
   glossaryLocales?: string[];
+  proofreadLocales?: string[];
   createdBy: string;
   createdAt: string;
   expiresAt: string;
@@ -21,6 +22,7 @@ export type InviteCodeSummary = {
 export type MintInviteInput = {
   role: InviteCodeRole;
   glossaryLocales?: string[];
+  proofreadLocales?: string[];
   note?: string;
   expiresInDays: number;
   maxUses: number;

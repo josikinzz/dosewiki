@@ -15,6 +15,7 @@ export type PageReviewState = {
   needsRecheck: number;
   machine: number;
   untranslated: number;
+  reviewers?: string[];
 };
 
 export type PageReviewStatus = "machine" | "partly-reviewed" | "human-reviewed";

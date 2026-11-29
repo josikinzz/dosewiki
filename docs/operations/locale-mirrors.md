@@ -626,6 +626,129 @@ mirror only when it is registered. For each mirror host:
 This needs the owner's search engine accounts and DNS access. An empty mirror
 sitemap is correct until the first page is fully reviewed.
 
+## Community proofreading
+
+More native speakers can help without each of them publishing to readers.
+Machine translation gives first coverage; proofreaders suggest, and a
+translator of the language decides.
+
+- **Who proofreads.** A proofreader is any member whose `memberships` row
+  lists the language in `proofreadLocales` (migration `0033`). It is stored and
+  re-read like a Translator's `glossaryLocales`, and any managed role can hold
+  it. A member invited only to proofread gets the `proofreader` role (untick
+  Contributor), which passes only the `proofreader` floor: the proofreading
+  tool and their own credit setting, and none of the contributor routes
+  (profile, playlists, trip reports, index layouts). An admin grants it from
+  People (Permissions, Proofreading languages) or at invite time, where the
+  invite carries the language. A language the member already translates is
+  dropped from the grant. The approve, page lock and unlock, glossary, style
+  guide and run routes refuse every proofreader.
+- **Suggesting.** In `/dev/proofreading`, Suggest, a proofreader opens any page
+  of any kind in their language, sees each paragraph's English and the wording
+  readers see now, and proposes a replacement with an optional note.
+  `POST /api/dev/translation-suggestions` (`action: "create"`) stores it in
+  `translationSuggestions` with the English, the wording readers saw and its
+  review revision at that moment. It never touches `translationReviewEntries`
+  or `translationSegments`, so nothing changes for readers.
+- **Limits.** A suggestion may be at most twice the English plus 80
+  characters. HTML, images and bracket tags the English does not have are
+  stripped before saving, and the stripped pieces are listed to the
+  translator. The text must pass the same blocking checks as machine output
+  (`validateSegment`): numbers, dates, citation markers, link targets, markup,
+  placeholders and script. A refusal names the failing check; for a date it
+  quotes the date that is not real or does not match the English. A suggestion that changes a number or unit relative
+  to what readers see is flagged; in a dosage, interaction or legality
+  paragraph it is refused without a note. Each proofreader may make 60
+  suggestions per 24 hours, hold 300 pending, and hold one pending suggestion
+  per paragraph.
+- **The queue.** Translators of the language and admins see To review in
+  `/dev/proofreading`: pending suggestions grouped by page, each with the
+  English, the wording readers see now, the proposal as a word-level diff
+  against it (character-level for Chinese), the proofreader's credit name or
+  "a proofreader" (never a username or email), the note and the flags. The
+  queue reads twenty pages per request and loads the translation context once
+  for all of them. They accept as is, edit then accept, or decline with a
+  reason of 3 to 300 characters.
+- **Accepting is a translator's approval.** Accept saves the wording as a
+  draft and approves it in one transaction, through `planNarrativeReview`, the
+  same path and checks as the translator's own approval, including the glossary
+  check with its Fine here exceptions. The wording being accepted, the
+  proposal or the translator's edit of it, is checked again first, so a
+  suggestion made before a check existed, or an edit that breaks a date or
+  number, is refused with `SUGGESTION_FAILS_CHECKS` and nothing changes. If the
+  paragraph's English or the
+  wording readers see changed since the suggestion was made, the server answers
+  `SUGGESTION_STALE` with the new state, and the translator must tick that they
+  checked it; the confirmation binds to that exact state. Accepting publishes
+  the page like any approval.
+- **The proofreader's view.** My suggestions lists each suggestion with its
+  outcome, the decline reason, and the approved wording when the translator
+  edited it. A pending suggestion can be withdrawn by its proposer only.
+- **Equal standing among translators.** When an approval replaces wording that
+  another person approved (a paragraph save and approve, Approve and lock page,
+  or accepting a suggestion), the earlier wording stays in the paragraph's
+  history and `translationApprovalChanges` records both wordings. The earlier
+  approver sees it in Waiting as "Another translator changed your wording" and
+  closes it with Seen. Nothing is reverted, and neither approval needs the
+  other's consent. When the two wordings differ in a glossary rendering, the
+  item names the glossary row and its accepted variants, and the translator who
+  changed it sees the item too, so both settle it on the glossary row.
+- **Opt-in credit.** Credit is off by default. Each member may set a public
+  display name in Proofreading, Credit (`/api/dev/translation-credit`); it is
+  the only thing published, and turning it off deletes it. It lives in
+  `translationCreditNames`, keyed by membership id (no email or username),
+  with a unique normalised `name_key`, and lists the languages the member
+  approved paragraphs in or had suggestions accepted for. A name is public for
+  a language only once it is in that list. Names are refused when they suggest
+  staff (dose, wiki, admin, team, translator, editor and their Chinese and
+  Russian equivalents), look like a domain or link, match a contributor
+  profile's name, key or alias, or differ from a name in use only by case,
+  spacing or lookalike characters. Each approval records the approver's
+  membership id in `translationReviewEntries.approved_by`.
+- **Where names render.** A fully human-reviewed page names the opted-in
+  approvers of the paragraphs readers see after the human-reviewed line
+  (`article.reviewedBy`). The names never ride on the approved-overlay query:
+  `lib/translation/reviewerCredits.ts` reads them in a separate per-language
+  `publicDataCache` entry (`translationReviewEntries.approved_by` joined to
+  `translationCreditNames`), and only fully reviewed pages read it. The mirror
+  About pages list opted-in contributors of that language
+  (`translationCredits.community`) from a second cached read. If either read
+  fails because the table, a column or the SELECT grant is missing, the page
+  renders without names and the server logs it once; any other failure
+  surfaces as an error. Both entries carry the
+  `data-public:translation-credits` tag. Saving or clearing a credit name,
+  a ban, and a role change that removes every language publish the
+  `translation-credits` target, which expires only that tag, so reviewed pages
+  and About pages show the change on their next render. A new approval by an
+  opted-in translator reaches the name list within the 15-minute cache window.
+- **Removing a name.** A ban, or a role change that leaves the member no
+  translation and no proofreading language, deletes their credit name. An
+  admin can clear any member's name from the member's page in People
+  (Translation credit, Clear name). Deleting a membership cascades to its
+  name.
+- **Promotion.** In People, a member with proofreading history shows a
+  Proofreading record per language: accepted, edited then accepted, declined
+  and waiting. Make translator adds the Translator role for that language,
+  after the usual confirmation.
+
+Rollout: apply migrations `0030` through `0033` in one run (their journal
+`when` values increase strictly; `drizzle-kit migrate` skips any migration
+older than the last one applied). `0033` adds three tables, five indexes, a
+nullable `proofreadLocales` column on `memberships` and `inviteCodes`, the
+nullable `approved_by` column on `translationReviewEntries`, and backfills
+`approved_by` from each current approval's latest approve history row. Grant
+SELECT on `translationCreditNames` to the public deployment's runtime role and
+to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`).
+The editor runtime role needs SELECT, INSERT, UPDATE and DELETE on
+`translationCreditNames`, `translationSuggestions` and
+`translationApprovalChanges`, plus USAGE on the sequences
+`translationSuggestions_id_seq` and `translationApprovalChanges_id_seq`, without
+which a suggestion or an approval change fails to insert. `bun run
+deploy:localization-preflight --surface public` and `--surface editor` check
+them. Then deploy the editor and the public build. An editor deployed before
+the migration fails approvals, because they write `approved_by`. A public build
+deployed before the grant renders pages without reviewer names and logs once.
+
 ## Deferred GT inputs
 
 The `gt-next` package dependency is intentionally deferred (the `gt` package
@@ -1070,6 +1193,12 @@ English, keeps the previous text and is reported. The rules are in the
 - Coverage stale counts on a locked page describe the hidden machine rows
   under approved paragraphs, but a new or changed paragraph on a locked page
   shows readers its machine translation, so a stale count there is visible.
+- A suggestion covers one paragraph. Proofreaders cannot yet suggest glossary
+  terms, interface text or translator's notes, and the queue has no
+  per-page bulk accept.
+- Accepted suggestions of a member who later turns credit on count toward the
+  About listing, but the page reviewer line names approvers only, not
+  proofreaders.
 - A style-guide approval made from the workstation
   (`translate:style-guide:apply`) does not queue a consistency check; start
   one from the Style guide view.

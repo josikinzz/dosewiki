@@ -9,6 +9,7 @@ export type MembershipRecord = {
   email: string;
   role: AppRole;
   glossaryLocales?: string[];
+  proofreadLocales?: string[];
   name?: string;
   image?: string;
   bannedAt?: string;
@@ -109,6 +110,7 @@ export async function getMembershipByEmail(email: string): Promise<MembershipRec
     email: membership.email,
     role: membership.role,
     glossaryLocales: membership.glossaryLocales,
+    proofreadLocales: membership.proofreadLocales,
     name: membership.name,
     image: membership.image,
     bannedAt: membership.bannedAt,
