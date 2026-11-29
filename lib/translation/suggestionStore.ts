@@ -7,12 +7,15 @@ import type { PublicationTarget } from "../next/publicationWire";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { loadTranslationContext, type TranslationRecordKind } from "./liveTranslation";
 import { planNarrativeReview, readReviewRows, type ReviewRowState } from "./narrativeReview";
+import { checkWording } from "./wordingChecks";
+import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { mutateReviewEntryInTransaction, TranslationReviewError, type ReviewTransaction } from "./reviewStore";
 import type { ReviewEntry } from "./reviewTypes";
 import type { ReviewReason } from "./reviewReason";
 import { noteCreditLocaleInTransaction, PROPOSER_FALLBACK, PROPOSER_LABEL_SQL, proposerLabelInTransaction } from "./translationCredit";
 import {
   checkProposal,
+  SuggestionRuleError,
   SUGGESTION_DAILY_LIMIT,
   SUGGESTION_PENDING_LIMIT,
   type SuggestionFlags,
@@ -186,6 +189,8 @@ export async function acceptSuggestion(reads: PublicDataReadAdapter, input: Acce
   if (input.confirmedVersion !== undefined ? input.confirmedVersion !== current.version : changedSince(suggestion, row)) throw new SuggestionStaleError(current);
   const edited = typeof input.target === "string" && input.target.trim() !== "" && input.target.trim() !== suggestion.proposal;
   const target = edited ? input.target!.trim() : suggestion.proposal;
+  const wording = checkWording({ source: row.source, target, locale: resolveLocale(input.locale), markup: row.markup });
+  if (wording.message) throw new SuggestionRuleError(wording.message, "SUGGESTION_FAILS_CHECKS");
   const base = { locale: input.locale, kind: suggestion.kind, slug: page.slug, id: suggestion.source_id, sourceVersion: page.sourceVersion, actor: input.actor, reason: input.reason };
   const save = await planNarrativeReview(reads, { ...base, action: "save", expectedRevision: row.revision, target, glossaryExceptions: input.glossaryExceptions });
   const approve = await planNarrativeReview(reads, { ...base, action: "approve", expectedRevision: row.revision + 1 });

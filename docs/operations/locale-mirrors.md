@@ -654,8 +654,9 @@ translator of the language decides.
   characters. HTML, images and bracket tags the English does not have are
   stripped before saving, and the stripped pieces are listed to the
   translator. The text must pass the same blocking checks as machine output
-  (`validateSegment`): numbers, citation markers, link targets, markup,
-  placeholders and script. A suggestion that changes a number or unit relative
+  (`validateSegment`): numbers, dates, citation markers, link targets, markup,
+  placeholders and script. A refusal names the failing check; for a date it
+  quotes the date that is not real or does not match the English. A suggestion that changes a number or unit relative
   to what readers see is flagged; in a dosage, interaction or legality
   paragraph it is refused without a note. Each proofreader may make 60
   suggestions per 24 hours, hold 300 pending, and hold one pending suggestion
@@ -671,7 +672,11 @@ translator of the language decides.
 - **Accepting is a translator's approval.** Accept saves the wording as a
   draft and approves it in one transaction, through `planNarrativeReview`, the
   same path and checks as the translator's own approval, including the glossary
-  check with its Fine here exceptions. If the paragraph's English or the
+  check with its Fine here exceptions. The wording being accepted, the
+  proposal or the translator's edit of it, is checked again first, so a
+  suggestion made before a check existed, or an edit that breaks a date or
+  number, is refused with `SUGGESTION_FAILS_CHECKS` and nothing changes. If the
+  paragraph's English or the
   wording readers see changed since the suggestion was made, the server answers
   `SUGGESTION_STALE` with the new state, and the translator must tick that they
   checked it; the confirmation binds to that exact state. Accepting publishes

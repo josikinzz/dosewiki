@@ -19,6 +19,7 @@ import type { PublicationTarget } from "../next/publicationWire";
 import type { SqlClient } from "../postgres/documentStore";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { validateSegment, BLOCKING_DEFECTS } from "../../scripts/translation/validate.mjs";
+import { checkWording } from "./wordingChecks";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
 
 async function sourceRecord(reads: PublicDataReadAdapter, kind: TranslationRecordKind, slug: string) {
@@ -206,9 +207,9 @@ export async function planNarrativeReview(reads: PublicDataReadAdapter, input: N
             }
         },
         onApprove: async (_tx, snapshot) => {
-            const defects = validateSegment({ source: snapshot.source, target: snapshot.target, locale, markup: segment.markup }).defects.filter(code => BLOCKING_DEFECTS.includes(code));
-            if (defects.length)
-                throw new TranslationReviewError(`Translation validation failed: ${defects.join(", ")}.`);
+            const wording = checkWording({ source: snapshot.source, target: snapshot.target, locale, markup: segment.markup });
+            if (wording.message)
+                throw new TranslationReviewError(wording.message);
         },
         completeApproved: termContext ? (snapshot) => ({ ...snapshot, terms: approvedTermsFor(termContext, snapshot.source) }) : undefined,
     } };

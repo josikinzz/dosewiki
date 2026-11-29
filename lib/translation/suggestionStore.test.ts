@@ -164,6 +164,27 @@ describe("accept re-checks the paragraph", () => {
       .rejects.toMatchObject({ code: "SUGGESTION_FAILS_CHECKS" });
     expect((await db.query('SELECT count(*)::int AS n FROM "translationSuggestions"')).rows).toEqual([{ n: 0 }]);
   });
+
+  it("refuses an impossible or mismatched date in a suggestion and in an accept or edit-then-accept", async () => {
+    const english = "It was first described on 12 March 1998.";
+    const dated = { ...published, summary: english };
+    const datedReads = { ...reads, getPublicEffectBySlug: async () => dated } as unknown as PublicDataReadAdapter;
+    await writeTranslations([{ locale: LOCALE, hash: segmentHash(english), source: english, target: "它于1998年3月12日首次被描述。", model: "test-model", prompt_version: "test" }]);
+    const review = await readNarrativeReview(datedReads, LOCALE, "effect", published.slug);
+    const row = review.rows.find((candidate) => candidate.field === "summary")!;
+    const propose = (proposal: string) => createSuggestion(datedReads, { locale: LOCALE, kind: "effect", slug: published.slug, id: row.id, sourceVersion: review.sourceVersion, proposal, note: null, proposer: PROOFREADER });
+
+    await expect(propose("它于1998年2月30日首次被描述。")).rejects.toMatchObject({ code: "SUGGESTION_FAILS_CHECKS", message: expect.stringContaining('"1998年2月30日" is not a real date') });
+    await expect(propose("它于1998年12月3日首次被描述。")).rejects.toMatchObject({ code: "SUGGESTION_FAILS_CHECKS", message: expect.stringContaining('"1998年12月3日" does not match a date in the English') });
+
+    const pending = await propose("它在1998年3月12日首次被描述。");
+    await db.query(`UPDATE "translationSuggestions" SET "proposal" = '它在1998年12月3日首次被描述。' WHERE "id" = $1`, [pending.id]);
+    await expect(acceptSuggestion(datedReads, { id: pending.id, locale: LOCALE, actor: TRANSLATOR, reason: "x" })).rejects.toMatchObject({ code: "SUGGESTION_FAILS_CHECKS" });
+    await expect(acceptSuggestion(datedReads, { id: pending.id, locale: LOCALE, actor: TRANSLATOR, reason: "x", target: "它在1998年2月30日首次被描述。" }))
+      .rejects.toMatchObject({ code: "SUGGESTION_FAILS_CHECKS", message: expect.stringContaining("is not a real date") });
+    expect((await localizeRecord(dated, LOCALE, "effect")).record.summary).toBe("它于1998年3月12日首次被描述。");
+    expect((await db.query('SELECT "status" FROM "translationSuggestions" WHERE "id" = $1', [pending.id])).rows).toEqual([{ status: "pending" }]);
+  });
 });
 
 describe("opt-in credit", () => {

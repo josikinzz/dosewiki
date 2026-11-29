@@ -1,5 +1,6 @@
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
-import { BLOCKING_DEFECTS, DEFECT_CODES, extractNumbers, validateSegment } from "../../scripts/translation/validate.mjs";
+import { DEFECT_CODES, extractNumbers } from "../../scripts/translation/validate.mjs";
+import { checkWording } from "./wordingChecks";
 
 export const SUGGESTION_STATUSES = ["pending", "accepted", "edited", "declined", "withdrawn"] as const;
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
@@ -122,17 +123,6 @@ export type ProposalInput = {
 
 export type CheckedProposal = { text: string; note: string | null; flags: SuggestionFlags };
 
-const DEFECT_MESSAGE: Partial<Record<string, string>> = {
-  [DEFECT_CODES.NUMBER_MISMATCH]: "a number from the English is missing",
-  [DEFECT_CODES.CITATION_LOSS]: "a citation marker was dropped or added",
-  [DEFECT_CODES.MARKUP_LOSS]: "a link target or formatting tag differs from the English",
-  [DEFECT_CODES.PLACEHOLDER_LOSS]: "a {{placeholder}} differs from the English",
-  [DEFECT_CODES.SCRIPT_LEAK]: "it uses traditional characters",
-  [DEFECT_CODES.UNTRANSLATED]: "it is not in the target language",
-  [DEFECT_CODES.REPEATED_PUNCTUATION]: "it repeats punctuation",
-  [DEFECT_CODES.EMPTY_OUTPUT]: "it is empty",
-};
-
 export function checkProposal(input: ProposalInput): CheckedProposal {
   if (typeof input.proposal !== "string") throw new SuggestionRuleError("Enter your suggested wording.");
   const { text, stripped } = sanitizeProposal(input.source, input.proposal);
@@ -141,17 +131,13 @@ export function checkProposal(input: ProposalInput): CheckedProposal {
   if (text.length > limit) throw new SuggestionRuleError(`Keep the suggestion within ${limit} characters: twice the English, plus 80.`, "SUGGESTION_TOO_LONG");
   if (input.current !== null && text === input.current.trim()) throw new SuggestionRuleError("That is the wording readers already see.", "SUGGESTION_UNCHANGED");
   const note = sanitizeNote(input.note);
-  const { defects } = validateSegment({ source: input.source, target: text, locale: resolveLocale(input.locale), markup: input.markup });
-  const blocking = defects.filter((code) => BLOCKING_DEFECTS.includes(code));
-  if (blocking.length) {
-    const reasons = blocking.map((code) => DEFECT_MESSAGE[code] ?? code);
-    throw new SuggestionRuleError(`This wording fails the checks every translation passes: ${reasons.join("; ")}.`, "SUGGESTION_FAILS_CHECKS");
-  }
-  const numbersChanged = changesNumbers(input.current, text) || defects.includes(DEFECT_CODES.NUMBER_ADDED);
+  const wording = checkWording({ source: input.source, target: text, locale: resolveLocale(input.locale), markup: input.markup });
+  if (wording.message) throw new SuggestionRuleError(wording.message, "SUGGESTION_FAILS_CHECKS");
+  const numbersChanged = changesNumbers(input.current, text) || wording.advisory.includes(DEFECT_CODES.NUMBER_ADDED);
   if (input.safety && numbersChanged && !note) {
     throw new SuggestionRuleError("This changes a number or unit in a dosage, interaction or legality paragraph. Add a note saying why, so the translator can check it.", "SUGGESTION_NOTE_REQUIRED");
   }
-  return { text, note, flags: { safety: input.safety, numbersChanged, stripped, defects: defects.filter((code) => !BLOCKING_DEFECTS.includes(code)) } };
+  return { text, note, flags: { safety: input.safety, numbersChanged, stripped, defects: wording.advisory } };
 }
 
 export function parseDeclineReason(raw: unknown): string {

@@ -32,6 +32,7 @@ const REASON_TONE: Partial<Record<InboxReason, "info" | "warning" | "danger">> =
   "segment-rejected": "danger",
   "glossary-never-checked": "info",
   "reader-suggestion": "info",
+  "narrative-approval-changed": "info",
 };
 const SCOPE_ICON: Record<InboxScope, IconName> = {
   glossary: "lucide:book-a",
