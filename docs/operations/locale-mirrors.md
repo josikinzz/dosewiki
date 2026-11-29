@@ -129,7 +129,7 @@ with every request, but changing them marks nothing stale.
   backfill records each language it has fully linked in
   `translationSegmentBackfills`. With that marker, approvals, previews and
   **Retranslate** read pages from `translationRecordSegments`. Without it they
-  rescan the public records for the paragraphs that have no link, so they never
+  rescan the public records for every affected paragraph (a paragraph shared by a linked and an unlinked page is found on both), so they never
   queue fewer pages than the paragraphs need, and a term leaves the pending
   list only once its pages were queued. Records published after the marker are
   linked by the worker as before.
