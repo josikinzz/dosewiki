@@ -46,6 +46,15 @@
     ],
     "glossaryTerms": []
   },
+  "article.reviewedBy": {
+    "catalogKey": "article.reviewedBy",
+    "source": "Reviewers: {{names}}",
+    "context": "Follows the human-reviewed line on a localized page every paragraph of which a person approved. {{names}} is a list of display names the reviewers chose to show, already joined for the locale. Keep the placeholder; do not translate or transliterate the names.",
+    "locations": [
+      "src/features/article/components/MachineTranslationNotice.tsx"
+    ],
+    "glossaryTerms": []
+  },
   "article.translatorNote.disclaimer": {
     "catalogKey": "article.translatorNote.disclaimer",
     "source": "Added by a translator for readers of this language. It is not in the English original.",
@@ -29207,6 +29216,17 @@
     "context": "The drink (ethanol) named as a substance, for example the heading of a trip report group. Not the chemical class Alcohol, which has its own catalog entry and follows the approved glossary.",
     "locations": [
       "src/features/reports/pages/TripReportsPresentation.tsx"
+    ],
+    "glossaryTerms": []
+  },
+  "translationCredits.community": {
+    "catalogKey": "translationCredits.community",
+    "source": "Proofreading and review",
+    "context": "Label before a list of community proofreaders and translators who chose to be credited for this language edition, shown under the translation contributors heading on the About page. A short noun phrase.",
+    "locations": [
+      "src/app/ru/about/page.tsx",
+      "src/app/zh/about/page.tsx",
+      "src/features/language-glossary/TranslationCredits.tsx"
     ],
     "glossaryTerms": []
   },
