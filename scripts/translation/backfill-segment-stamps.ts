@@ -231,7 +231,7 @@ async function linkAndMark(contexts: readonly Context[]): Promise<string[]> {
   console.log(`Records       ${linked.records} public record(s), ${linked.links} record-to-segment link(s)${write ? ` written; ${linked.superseded} record(s) changed during the run and were left to their queued refresh` : ""}`);
   if (!write) return [];
   if (linked.superseded > 0) {
-    console.log(`Marker        not recorded: ${linked.superseded} record(s) still lack current links. Rerun the backfill for ${locales.join(", ")} after their queued refreshes finish; until then approvals and previews rescan public records for unlinked paragraphs`);
+    console.log(`Marker        not recorded: ${linked.superseded} record(s) still lack current links. Rerun the backfill for ${locales.join(", ")} after their queued refreshes finish; until then approvals and previews rescan public records for every affected paragraph`);
     return locales;
   }
   for (const context of contexts) {

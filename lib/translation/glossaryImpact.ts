@@ -74,9 +74,9 @@ export async function readPagesOfSegments(locale: string, hashes: readonly strin
   if (hashes.length === 0) return { linked, rows: [] };
   const rows = await readRecordsOfSegments(hashes);
   if (linked) return { linked, rows };
-  const known = new Set(rows.map((row) => row.hash));
-  const missing = new Set(hashes.filter((hash) => !known.has(hash)));
-  return { linked, rows: missing.size > 0 ? [...rows, ...await rescanRecordsRendering(missing)] : rows };
+  const pairs = new Map(rows.map((row) => [`${row.slug}\u0000${row.hash}`, row]));
+  for (const row of await rescanRecordsRendering(new Set(hashes))) pairs.set(`${row.slug}\u0000${row.hash}`, row);
+  return { linked, rows: [...pairs.values()] };
 }
 
 export async function glossaryChangeImpact(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryImpact> {
