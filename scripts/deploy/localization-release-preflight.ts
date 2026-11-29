@@ -53,6 +53,7 @@ const PUBLIC_GRANTS: Record<string, Privilege[]> = {
   translationGlossary: ["SELECT"],
   translationGlossaryTerms: ["SELECT"],
   translationReviewEntries: ["SELECT"],
+  translationCreditNames: ["SELECT"],
   glossaryFeedback: ["SELECT", "INSERT"],
   glossaryReactionEvents: ["SELECT", "INSERT"],
   documentIds: ["SELECT", "INSERT"],

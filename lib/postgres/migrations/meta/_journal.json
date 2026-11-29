@@ -225,6 +225,13 @@
       "when": 1795938727689,
       "tag": "0031_page_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795940693188,
+      "tag": "0033_community_proofreading",
+      "breakpoints": true
     }
   ]
 }
