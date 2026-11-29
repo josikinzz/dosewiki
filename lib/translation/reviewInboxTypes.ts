@@ -77,7 +77,7 @@ export type InboxResponse = {
 
 export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "glossary-never-checked": "Live, never checked",
-  "ui-source-changed": "English changed since approval",
+  "ui-source-changed": "Interface English changed since approval",
   "narrative-source-changed": "English changed since approval",
   "narrative-recheck": "Re-check: nearby English changed",
   "narrative-locked-new": "New or changed paragraph on a locked page",
