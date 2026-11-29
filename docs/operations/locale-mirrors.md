@@ -67,7 +67,11 @@ The translator review UI and release checks are documented in the
   of the first page that claims it; a sentence used in two sections of one page
   gets the page without a section, and in `translate:locale`, where batches mix
   records, a sentence found on several pages gets no context. Callers that pass
-  no page, such as the interface catalog, get the old prompt unchanged.
+  no page, such as the interface catalog, get no context line. A language with
+  an approved style guide also sees a changed style-rules heading in every
+  prompt, with or without a page: it now says that a rule naming a kind of page
+  or text takes precedence over the general register rule for that text. The
+  heading is not part of `prompt_version` either.
 - **Source context.** Public/editor glossary links load on demand and are derived
   from canonical registries and public article content rather than stored alongside
   definitions. Counts describe unique source locations, not repeated mentions.

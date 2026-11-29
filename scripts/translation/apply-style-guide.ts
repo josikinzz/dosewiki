@@ -242,7 +242,7 @@ async function main() {
         saved: values.save,
         approved: values.approve,
         entryRevision: expectedRevision,
-        approvedRevision: approvedNow?.revision ?? currentApproved?.revision ?? null,
+        approvedRevision: values.approve ? approvedNow?.revision ?? null : currentApproved?.revision ?? null,
         staleOnApproval: values.approve && approvedNow?.revision !== currentApproved?.revision ? segments : 0,
         enqueued: 0,
         recoveryFile: path.resolve(values["recovery-out"]!),
