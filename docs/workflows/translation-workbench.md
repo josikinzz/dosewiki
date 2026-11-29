@@ -470,32 +470,65 @@ The UI labels list shows compiled wording separately from human approval.
 Compilation is not evidence that that wording is deployed. Approved UI overrides
 are tied to the current source and context. Source changes require a new review.
 The compiler uses human-approved UI wording first, applicable approved glossary
-terms second, then existing machine translations and baseline seeds. Existing
-machine UI prose that disagrees with current glossary terms enters targeted
-refresh during online compilation. Human overrides remain authoritative.
-Drafts do not enter the compiled catalog.
+terms second, then existing machine translations and baseline seeds. Human
+overrides remain authoritative. Drafts do not enter the compiled catalog.
 
 ### Waiting for glossary refresh
 
 The compiler checks every longer UI string against the approved glossary with
 the shared term matcher, so "Back to replications" and "Tutorials and resources
-for replicating ..." both mention Replication. A string whose compiled wording
-lacks the approved rendering (返回复现 while Replication is 体验再现) keeps its
-wording and enters `pendingRefresh` in `src/i18n/catalogPublication.json`, one
-entry per key naming the `term` and `expectedTarget` behind it. A human-approved
-UI override is never queued, even when it keeps the old rendering on purpose.
+for replicating ..." both mention Replication. A mention whose rendering the
+compiled wording lacks is advisory: it is listed in `qaGlossaryMisses` in
+`src/i18n/catalogPublication.json` and the string keeps its wording. Many
+glossary rows are ordinary words (Other, Drug, Media, Sources, Artist), and
+prose can rightly use another word for them, so a mention alone never sends a
+string back to the model.
 
-The **Waiting for glossary refresh** mode of the UI labels list lists those
-strings with their current wording, term, and approved rendering. **Review**
-opens a string in the one-at-a-time view, where approving the current wording
-takes it off the list. An online catalog build sends every waiting entry to the
-model and records the list as refreshed. An offline compile cannot refresh:
-it keeps the previous list, adds what its baseline terminology finds, and records
+A string is re-queued for the model only when something it was translated
+under has changed. An online build records, per string, the glossary rows that
+matched it and their renderings at the time, plus a source digest for declared
+messages, in `src/i18n/catalogProvenance/<locale>.json`. On the next build:
+
+- a row whose rendering differs from the recorded one, and which the wording
+  does not carry yet, re-queues that string and only that string (a rename);
+- a declared message whose English source changed re-queues that message;
+- a row that newly matches, or a variant added to a row, is advisory;
+- a human-approved UI override, or a label that takes its wording straight
+  from the glossary, is never re-queued.
+
+A string with no recorded provenance (the first build after this file appears,
+or a locale never compiled online) treats as renamed only the rows approved
+after the previous online compile (`compiledAt`). Every other mention is
+recorded at its current rendering.
+
+Each model output must keep the source's `{{placeholders}}`, ICU arguments,
+Markdown links and their destinations, numbers, and, for zh-Hans, every
+month-name date as `N月`, `N日` and `YYYY年`; a multi-word link label returned
+in English also fails. A failed output of a re-queued string keeps the previous
+wording, is printed under `kept`, stays in `pendingRefresh`, and is re-queued
+by the next build. A failed output for a string with no wording still stops the
+build, as before.
+
+The **Waiting for glossary refresh** mode of the UI labels list lists the
+strings in `pendingRefresh` with their current wording, term, and approved
+rendering. **Review** opens a string in the one-at-a-time view, where approving
+the current wording takes it off the list. An offline compile reads no
+provenance and re-queues nothing; it keeps the previous list and records
 `pendingRefreshStatus: "not-refreshed"`, which the view states. Records compiled
 before terms were recorded list bare keys; the view takes their term from
 `qaGlossaryMisses` and shows "Not recorded" when none names the key. Leaving the
 list requires an online build and a deployment; the list is not evidence of
 either.
+
+To see what an online build would send to the model, and why, without calling a
+model or writing a file:
+
+```sh
+bun run translate:ui -- --locale=zh-Hans --live-copy --report --allow-remote
+```
+
+with the same read target settings as a build. It prints each re-queued string
+with its reason and a count of advisory mentions per glossary row.
 
 ### Short labels
 
