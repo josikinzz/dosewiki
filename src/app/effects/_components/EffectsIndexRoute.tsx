@@ -43,7 +43,7 @@ function tabBlob(copy: CopyResolver, tabId: TabId): string | undefined {
 
 export async function getEffectsIndexMetadata(
   pathname: string,
-  options: { noIndex?: boolean; follow?: boolean; canonicalPathname?: string; locale?: LiveLocale | null } = {},
+  options: { canonicalPathname?: string; locale?: LiveLocale | null } = {},
 ) {
   const [result, copy] = await Promise.all([loadEffectsIndexRoute(options.locale), getCopyByKeys(EFFECT_INDEX_COPY_KEYS)]);
   const template =
@@ -57,8 +57,6 @@ export async function getEffectsIndexMetadata(
       siteName: SITE_FLAVOR_CONFIG.name,
     }),
     pathname: options.canonicalPathname ?? pathname,
-    noIndex: options.noIndex,
-    follow: options.follow,
     socialImage: pageSocialCardImage(
       "effects",
       `${SITE_FLAVOR_CONFIG.name} Subjective Effect Index`,

@@ -6,7 +6,7 @@ import {
   getPublicRouteSitemapPaths,
 } from "./publicRoutePlan";
 import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from "./publicSite";
-import { mirrorSitemapPages, translationAlternatesByPath } from "./translatedPageIndexing";
+import { englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
 import {
   getPublicEffectIndexPosts,
   getPublishedEffectIndexArticles,
@@ -95,7 +95,7 @@ export async function buildSitemapEntries(
   const [plan, flavorInput, alternates] = await Promise.all([
     getPublicRoutePlan(),
     loadFlavorGatedSitemapInput(config),
-    translationAlternatesByPath(),
+    englishSitemapAlternatesByPath(),
   ]);
 
   return [

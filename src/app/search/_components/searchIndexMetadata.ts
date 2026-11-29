@@ -7,7 +7,7 @@ export function searchQueryFromParam(value: string | string[] | undefined): stri
   return raw?.trim() ?? "";
 }
 
-export function getSearchIndexMetadata(query: string) {
+export function getSearchIndexMetadata(query: string, { mirror = false }: { mirror?: boolean } = {}) {
   const siteName = SITE_FLAVOR_CONFIG.name;
   return buildPageMetadata({
     title: query ? t('Search Results for "{{query}}"', { query }) : t("Search"),
@@ -18,6 +18,6 @@ export function getSearchIndexMetadata(query: string) {
         })
       : t("Search {{siteName}} for substances, effects, reports, and profiles.", { siteName }),
     pathname: "/search",
-    noIndex: true,
+    noIndex: !mirror,
   });
 }

@@ -16,8 +16,6 @@ const ENGLISH_PATHNAME = reportsIndexViewPath(REPORTS_INDEX_DEFAULT_VIEW);
 export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   return getReportsIndexMetadata(ENGLISH_PATHNAME, {
-    noIndex: true,
-    follow: true,
     canonicalPathname: ENGLISH_PATHNAME,
     locale: LOCALE,
   });

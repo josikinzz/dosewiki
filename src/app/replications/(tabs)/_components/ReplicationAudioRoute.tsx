@@ -17,7 +17,7 @@ import {
 } from "@/features/effects/audioReplicationIndex";
 import { t } from "@/i18n/server";
 
-export async function getReplicationAudioMetadata(locale: LiveLocale | null = null) {
+export async function getReplicationAudioMetadata() {
   const copy = await getCopyByKeys(["seo-replications-audio-description"]);
 
   return buildPublicPageMetadata({
@@ -26,7 +26,6 @@ export async function getReplicationAudioMetadata(locale: LiveLocale | null = nu
       copy.text("seo-replications-audio-description") ||
       "Audio recreations of subjective effects, credited to the artists who made them and preserved from the Effect Index archive.",
     route: { family: "replicationAudio" },
-    noIndex: locale !== null,
   });
 }
 

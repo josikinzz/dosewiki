@@ -16,8 +16,6 @@ const ENGLISH_PATHNAME = substanceIndexViewPath(SUBSTANCE_INDEX_DEFAULT_VIEW);
 export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   return getSubstancesIndexMetadata(ENGLISH_PATHNAME, {
-    noIndex: true,
-    follow: true,
     canonicalPathname: ENGLISH_PATHNAME,
   });
 }

@@ -33,16 +33,12 @@ export async function generateMetadata({ params }: LocalizedReplicationPageProps
       title: "Replication",
       description: `Browse subjective effect replications on ${SITE_FLAVOR_CONFIG.name}.`,
       route: result.kind === "redirect" ? result.canonicalRoute : { family: "replication", params: { slug } },
-      noIndex: true,
-      follow: true,
     });
   }
 
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
-    follow: true,
     socialImage: entitySocialCardImage(
       "replications",
       result.pageProps.replication.slug,

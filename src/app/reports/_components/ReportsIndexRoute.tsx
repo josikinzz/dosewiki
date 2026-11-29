@@ -23,7 +23,7 @@ const REPORTS_COPY_KEYS = [
 
 export async function getReportsIndexMetadata(
   pathname: string,
-  options: { noIndex?: boolean; follow?: boolean; canonicalPathname?: string; locale?: LiveLocale | null } = {},
+  options: { canonicalPathname?: string; locale?: LiveLocale | null } = {},
 ) {
   const [result, copy] = await Promise.all([
     loadReportsIndexRoute(options.locale),
@@ -40,8 +40,6 @@ export async function getReportsIndexMetadata(
       siteName: SITE_FLAVOR_CONFIG.name,
     }),
     pathname: options.canonicalPathname ?? pathname,
-    noIndex: options.noIndex,
-    follow: options.follow,
   });
 }
 

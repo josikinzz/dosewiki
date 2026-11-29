@@ -35,8 +35,6 @@ export async function generateMetadata({ params }: LocalizedEffectGroupPageProps
   }
   const englishPathname = effectIndexViewPath(initialView);
   return getEffectsIndexMetadata(englishPathname, {
-    noIndex: true,
-    follow: true,
     canonicalPathname: englishPathname,
     locale: LOCALE,
   });

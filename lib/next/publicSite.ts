@@ -92,7 +92,7 @@ export type PublicPageMetadataInput = {
   route?: PublicRouteIdentity;
   pathname?: string;
   noIndex?: boolean;
-  follow?: boolean;
+  indexable?: boolean;
   canonicalUrl?: string;
   languages?: Record<string, string>;
   socialImage?: PublicPageSocialImage;
@@ -130,7 +130,7 @@ function composePageTitle(title: string, site: PublicSiteIdentity): string {
 }
 
 export function buildPublicPageMetadata(
-  { title, description, route, pathname, noIndex = false, follow = false, canonicalUrl, languages, socialImage }: PublicPageMetadataInput,
+  { title, description, route, pathname, noIndex = false, indexable = false, canonicalUrl, languages, socialImage }: PublicPageMetadataInput,
   site: PublicSiteIdentity = PUBLIC_SITE,
 ): Metadata {
   const canonicalPath = buildCanonicalPath(pathname ?? (route ? getPublicRoutePath(route) : "/"));
@@ -174,12 +174,11 @@ export function buildPublicPageMetadata(
       description: metaDescription,
       images: [socialCardUrl],
     },
-    robots: noIndex
-      ? {
-          index: false,
-          follow,
-        }
-      : undefined,
+    ...(noIndex
+      ? { robots: { index: false, follow: false } }
+      : indexable
+        ? { robots: { index: true, follow: true } }
+        : {}),
   };
 }
 
