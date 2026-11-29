@@ -220,19 +220,25 @@ is not touched and it stays stale. A stamped row whose `prompt_version` is `stal
 worker's forced retranslation, which did not know the stamp column) loses its
 stamp so it reads stale again. Each batch is one short `UPDATE` that rechecks
 its conditions, so a row the worker rewrites meanwhile is left alone. Then it
-rewrites `translationRecordSegments` for every public record, one record per
-statement (`--skip-records` skips this, and then no marker is written), and
-records the language in `translationSegmentBackfills`. If any record changed
-under the run (a newer job for it was queued), its links are left to that job
-and no marker is written: the run names the languages, says to rerun after
-the queued refreshes finish, and exits with status 2. `--locale=all` runs every
+links every public record in `translationRecordSegments` (`--skip-records`
+skips this, and then no marker is written), and records the language in
+`translationSegmentBackfills`. It reads the existing links of each kind in
+bulk and leaves records whose links are already correct untouched, so a rerun
+writes almost nothing. The records that need new links are written many per
+transaction with multi-row statements (`--link-batch` records per
+transaction, default 200), on two pool connections. Each transaction takes
+the per-record advisory locks the worker takes and skips a record for which a
+newer job was queued after the run read it. Those records are read again at
+the end of the same run and written under a fresh read time. Only if a record
+is still superseded after that retry is no marker written: the run names the
+languages, says to rerun after the queued refreshes finish, and exits with
+status 2. `--locale=all` runs every
 language that has stored translations in one command under one `planDigest`
 (stamps per language, then the shared record links once, then a marker for
 each language); `--after` resumes a single `--locale`, and a rerun of either
-form only picks up what changed. It holds one pool
-connection, `--pause-ms` spaces the batches, `--after=<hash>` resumes, and a
-rerun only picks up what changed. It needs migration `0030` but not the new
-editor, so it runs before the editor deploy. The dry run, the default, prints
+form only picks up what changed. `--pause-ms` spaces the batches and
+`--after=<hash>` resumes. It needs migration `0030`; the release order runs it
+after the editor deploy. The dry run, the default, prints
 the counts, whether a complete run is already recorded, whether approvals are
 refused, and a `planDigest` that binds the target, locale, language digest,
 stamp base and glossary digests; a glossary or style-guide approval after the
@@ -246,35 +252,13 @@ marker, and `ru` with 40,894), most simply with `--locale=all`.
 
 ### Rollout order
 
-1. Apply migration `0030` with the migration credential. It adds two nullable
-   columns, two indexes, the record map and the backfill marker table, under a
-   five-second lock timeout. The running editor ignores them.
-2. Run `bun run deploy:localization-preflight` to confirm the runtime role has
-   DML on `translationRecordSegments` and `translationSegmentBackfills`.
-3. Run the stamp backfill with `--locale=all` (dry run, review, then write
-   with its `planDigest`). If it exits with status 2, rerun it until it records
-   a marker for every language. Do not approve glossary
-   terms, glosses or style guides from now until step 5: the old editor has no
-   guard.
-4. Drain the old workers (no translation run in flight), then deploy the
-   editor. From here the guard refuses approvals while unstamped current rows
-   exist.
-5. Rerun the backfill with `--locale=all` (dry run, then write). It stamps the
-   rows old workers wrote between steps 3 and 4, clears the stamps of rows they
-   forced stale, and relinks records they refreshed. A further rerun reports 0
-   stamped and 0 cleared. The storage upgrade refusal ends by itself; approvals
-   resume.
-
-Out of order:
-- Deploying before the migration makes the new reads and writes fail loudly.
-- Deploying before the first backfill is safe: approvals are refused as a
-  storage upgrade in progress until the backfill runs, and no row turns stale.
-- An approval in the old editor between steps 3 and 5 changes the language
-  digest; unstamped rows written by old workers afterwards then read stale and
-  are retranslated (cost, not wrong text). Stamped rows are judged by their
-  stamps.
-- Skipping step 5 leaves approvals refused if old workers wrote any rows, and
-  leaves their forced retranslations unapplied.
+Segment stamps ship with migrations `0031` to `0034` as one release; follow
+[Release rollout for migrations 0030 to 0034](#release-rollout-for-migrations-0030-to-0034).
+In short: migrate, grant, preflight, drain the old workers and deploy the
+editor, then run the backfill. The new editor's guard refuses approvals while
+unstamped current rows exist, so deploying it before the backfill is safe and
+no row turns stale; the old editor has no guard, so the backfill no longer
+runs before the deploy.
 
 ## Human-approved text and page locks
 
@@ -730,23 +714,160 @@ translator of the language decides.
   and waiting. Make translator adds the Translator role for that language,
   after the usual confirmation.
 
-Rollout: apply migrations `0030` through `0033` in one run (their journal
-`when` values increase strictly; `drizzle-kit migrate` skips any migration
-older than the last one applied). `0033` adds three tables, five indexes, a
-nullable `proofreadLocales` column on `memberships` and `inviteCodes`, the
-nullable `approved_by` column on `translationReviewEntries`, and backfills
-`approved_by` from each current approval's latest approve history row. Grant
-SELECT on `translationCreditNames` to the public deployment's runtime role and
-to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`).
-The editor runtime role needs SELECT, INSERT, UPDATE and DELETE on
-`translationCreditNames`, `translationSuggestions` and
-`translationApprovalChanges`, plus USAGE on the sequences
-`translationSuggestions_id_seq` and `translationApprovalChanges_id_seq`, without
-which a suggestion or an approval change fails to insert. `bun run
-deploy:localization-preflight --surface public` and `--surface editor` check
-them. Then deploy the editor and the public build. An editor deployed before
-the migration fails approvals, because they write `approved_by`. A public build
-deployed before the grant renders pages without reviewer names and logs once.
+Rollout: migration `0033` adds three tables, five indexes, a nullable
+`proofreadLocales` column on `memberships` and `inviteCodes`, the nullable
+`approved_by` column on `translationReviewEntries`, and backfills
+`approved_by` from each current approval's latest approve history row. It ships
+with `0030` through `0032` and `0034`; follow
+[Release rollout for migrations 0030 to 0034](#release-rollout-for-migrations-0030-to-0034).
+An editor deployed before the migration fails approvals, because they write
+`approved_by`. A public build deployed before the grant renders pages without
+reviewer names and logs once.
+
+## Release rollout for migrations 0030 to 0034
+
+Segment stamps (`0030`), page reviews (`0031`), consistency checks (`0032`),
+community proofreading (`0033`) and worker spend (`0034`) ship as one release.
+A rehearsal on a copy of production data validated this order. Every step
+that writes to production needs its own human approval and the ceremony in
+[data-credentials.md](data-credentials.md); a passing dry run or preflight is
+not that approval. The queries below are read-only. Angle-bracket names stand
+for the real database, branch and roles, which this document does not name.
+
+1. **Backup.** Take a branch backup before any DDL:
+   `pscale backup create <database> <branch> --name pre-0030-0034`.
+   Verify: `pscale backup list <database> <branch> --format json` shows the
+   backup with `state` `success`.
+2. **Apply `0030` to `0034` in one run** with the temporary migration role
+   (`bun run postgres:migrate`, plan first, then `--write
+   --confirm-write=postgres-migrate`). Their journal `when` values increase
+   strictly, and `drizzle-kit migrate` skips any migration older than the last
+   one applied, so never apply them one release at a time out of order.
+   Verify: the plan rerun lists nothing pending, and
+
+   ```sql
+   SELECT count(*) FROM drizzle.__drizzle_migrations;
+   SELECT to_regclass('public."translationRecordSegments"') IS NOT NULL AS stamps,
+          to_regclass('public."translationPageReviews"') IS NOT NULL AS reviews,
+          to_regclass('public."translationCheckRuns"') IS NOT NULL AS checks,
+          to_regclass('public."translationSuggestions"') IS NOT NULL AS proofreading,
+          EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_name = 'translationWorkerRuns' AND column_name = 'usage_by_run') AS spend;
+   ```
+
+   returns five more migrations than before and `true` in every column.
+3. **Grant privileges in the same session**, while the temporary role still
+   owns the new tables. Grant exact lists, never `ALL`:
+
+   ```sql
+   GRANT INSERT, UPDATE, DELETE ON
+     "translationRecordSegments", "translationSegmentBackfills",
+     "translationPageReviews", "translationPageReviewHistory",
+     "translationCheckFindings", "translationSuggestions",
+     "translationApprovalChanges", "translationCreditNames"
+     TO "<editor runtime role>";
+   GRANT INSERT, UPDATE ON "translationCheckRuns" TO "<editor runtime role>";
+   GRANT USAGE ON SEQUENCE "translationSuggestions_id_seq",
+     "translationApprovalChanges_id_seq" TO "<editor runtime role>";
+   ```
+
+   The public runtime role and the read-only role the release build uses
+   (`POSTGRES_POOLED_READONLY_URL`) need `SELECT` on `translationCreditNames`
+   when they do not already read every table; they get no write grant.
+   Verify:
+
+   ```sql
+   SELECT grantee, table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
+   FROM information_schema.role_table_grants
+   WHERE table_name IN ('translationRecordSegments', 'translationSegmentBackfills',
+     'translationPageReviews', 'translationPageReviewHistory', 'translationCheckFindings',
+     'translationCheckRuns', 'translationSuggestions', 'translationApprovalChanges',
+     'translationCreditNames')
+   GROUP BY grantee, table_name ORDER BY grantee, table_name;
+   SELECT has_sequence_privilege('<editor runtime role>', 'public."translationSuggestions_id_seq"', 'USAGE'),
+          has_sequence_privilege('<editor runtime role>', 'public."translationApprovalChanges_id_seq"', 'USAGE');
+   ```
+
+   lists exactly the privileges above for the editor runtime role and `true`
+   twice. Without the sequence grant a suggestion or an approval change fails
+   to insert.
+4. **Localization preflight** for both surfaces, each with that surface's
+   runtime credential: `bun run deploy:localization-preflight --surface
+   editor` and `--surface public`. Verify: the last line of each is
+   `"check":"language-runtime-preflight","ok":true` with no `failures`. The
+   editor check also fails on an unexpected privilege, which is how a grant of
+   `ALL` shows up.
+5. **Delete the temporary migration role** with the table owner as successor
+   (`pscale role delete <database> <branch> <temporary role> --successor
+   <table owner>`), then rerun the editor preflight from step 4, because
+   ownership moved. Verify:
+
+   ```sql
+   SELECT count(*) FROM pg_roles WHERE rolname = '<temporary role>';
+   SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> '<table owner>';
+   ```
+
+   both return `0`, and the editor preflight again ends `"ok":true`.
+6. **Drain the old workers, then deploy the editor, before the backfill.**
+   Let any translation run finish, then release the editor build. The new editor is safe before the backfill: its
+   approval guard refuses glossary, gloss and style-guide approvals as a
+   storage upgrade while unstamped current rows exist, so unstamped rows stay
+   protected. The old editor has no guard, which is why it must not run past
+   the migration longer than needed. Verify the drain with
+
+   ```sql
+   SELECT count(*) FROM "translationWorkerLeases"
+   WHERE "expires_at" > (extract(epoch FROM now()) * 1000)::bigint;
+   ```
+
+   returning `0` (no worker holds a live lease; `live-mirror.ts status` shows
+   the same), and
+   the deploy with the deployment's own evidence (its deployment id and the
+   commit it serves), never with a local build.
+7. **Backfill**, `bun run translate:segment-stamps -- --locale=all --target
+   ...`: the dry run first, review it, then the write with
+   `--confirm-plan=<planDigest>` and the ceremony. If it exits with status 2 (a
+   record changed under the run and stayed superseded after the in-run retry),
+   rerun it the same way. Verify:
+
+   ```sql
+   SELECT "locale", "language_version", "records", "completed_at" FROM "translationSegmentBackfills" ORDER BY "locale";
+   ```
+
+   has one row per language with stored translations, and a further dry run
+   prints `Guard ... no unstamped current rows remain; approvals are open` for
+   each language and reports almost nothing to write.
+8. **Approvals resume by themselves.** Nothing to switch: the guard is
+   computed from the stored rows. Verify: a translator's glossary approval no
+   longer answers "Translation storage upgrade in progress".
+9. **Deploy the public and Effect Index builds** at any time after step 4.
+   They read no table the editor writes for the first time here, apart from
+   the credit names, which degrade to no names until the grant exists.
+   Verify with each deployment's own evidence.
+10. **Interface catalog build.** Run the report mode,
+    `translate:ui --locale=<code> --live-copy --report`, then the online build
+    and its review, as in step 5 of
+    [Adding a language](#adding-a-language). It calls the model and needs its
+    own approval.
+
+Rolling the editor back is safe only until the first glossary or style-guide
+approval under the new code. That approval changes the language digest, and
+the old editor judges every row by that digest alone, so after it every
+stored row would read stale to the old editor and its workers would
+retranslate the whole language. After that point, fix forward.
+
+Out of order:
+- Deploying the editor before step 2 makes the new reads and writes fail
+  loudly; approvals fail because they write `approved_by`.
+- Skipping step 3 or deploying before it makes suggestions, approval changes,
+  page locks, check runs and record links fail to write; the preflight in
+  step 4 names each missing privilege.
+- Running the backfill before the editor deploy also works, but any approval
+  in the old editor until the deploy changes the language digest, and rows old
+  workers write after it read stale (cost, not wrong text). Rerun the
+  backfill after the deploy in that case.
+- A public build deployed before the `translationCreditNames` grant renders
+  pages without reviewer names and logs once.
 
 ## Deferred GT inputs
 
