@@ -6,6 +6,7 @@ import {
   getPublicRouteSitemapPaths,
 } from "./publicRoutePlan";
 import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from "./publicSite";
+import { mirrorSitemapPages, translationAlternatesByPath } from "./translatedPageIndexing";
 import {
   getPublicEffectIndexPosts,
   getPublishedEffectIndexArticles,
@@ -91,13 +92,27 @@ export async function buildSitemapEntries(
   site: PublicSiteIdentity = PUBLIC_SITE,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
 ): Promise<MetadataRoute.Sitemap> {
-  const [plan, flavorInput] = await Promise.all([
+  const [plan, flavorInput, alternates] = await Promise.all([
     getPublicRoutePlan(),
     loadFlavorGatedSitemapInput(config),
+    translationAlternatesByPath(),
   ]);
 
   return [
     ...getPublicRouteSitemapPaths(plan),
     ...buildFlavorGatedSitemapPaths(flavorInput, config),
-  ].map((pathname) => buildPublicSitemapEntry(pathname, site));
+  ].map((pathname) => {
+    const entry = buildPublicSitemapEntry(pathname, site);
+    const languages = alternates.get(pathname);
+    return languages ? { ...entry, alternates: { languages } } : entry;
+  });
+}
+
+export async function buildMirrorSitemapEntries(localeCode: string): Promise<MetadataRoute.Sitemap> {
+  return (await mirrorSitemapPages(localeCode)).map(({ url, languages }) => ({
+    url,
+    changeFrequency: "weekly",
+    priority: 0.8,
+    ...(languages ? { alternates: { languages } } : {}),
+  }));
 }
