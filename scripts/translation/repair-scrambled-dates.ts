@@ -60,13 +60,11 @@ process.env.DATA_BACKEND = "postgres";
 process.env.POSTGRES_POOLED_URL = target;
 delete process.env.POSTGRES_DIRECT_URL;
 
-const [{ getPostgresClient }, { getPublicDataReadAdapter }, { buildCoverageInventory }, { readReviewEntries }, { resolvePageNarratives }, { narrativeOverlayApplies }, live, { translationPublicationTargets }, { refreshLocalizedPublicationIndexes }, { enqueuePublications, lockPublications }, { assertDataWritesNotFrozen }] = await Promise.all([
+const [{ getPostgresClient }, { getPublicDataReadAdapter }, { buildCoverageInventory }, { approvedParagraphHashes }, live, { translationPublicationTargets }, { refreshLocalizedPublicationIndexes }, { enqueuePublications, lockPublications }, { assertDataWritesNotFrozen }] = await Promise.all([
   import("../../lib/postgres/runtime/backend"),
   import("../../lib/data/publicData.reads"),
   import("../../lib/translation/translationCoverage"),
-  import("../../lib/translation/reviewStore"),
-  import("../../lib/translation/narrativeIdentity"),
-  import("../../lib/translation/reviewTypes"),
+  import("./approved-paragraphs"),
   import("../../lib/translation/liveTranslation"),
   import("../../lib/translation/jobWorker"),
   import("../../lib/translation/publicationIndexStore"),
@@ -92,38 +90,6 @@ function usagesOf(inventory: Inventory): Map<string, Usage> {
     }
   }
   return uses;
-}
-
-function recordOfContext(context: string): RecordRef | null {
-  try {
-    const value = JSON.parse(context) as { kind?: unknown; slug?: unknown };
-    return (live.TRANSLATION_RECORD_KINDS as readonly unknown[]).includes(value.kind) && typeof value.slug === "string"
-      ? { kind: value.kind as RecordRef["kind"], slug: value.slug }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-async function approvedHashes(locale: string, inventory: Inventory): Promise<Set<string>> {
-  const byRecord = new Map<string, Map<string, NonNullable<Awaited<ReturnType<typeof readReviewEntries>>[number]["approved"]>>>();
-  for (const entry of await readReviewEntries(locale, "narrative")) {
-    if (!entry.approved) continue;
-    const record = recordOfContext(entry.approved.context);
-    if (!record) continue;
-    const approvals = byRecord.get(recordKey(record)) ?? new Map();
-    approvals.set(entry.sourceId, entry.approved);
-    byRecord.set(recordKey(record), approvals);
-  }
-  const held = new Set<string>();
-  for (const record of inventory.records) {
-    const approvals = byRecord.get(recordKey(record));
-    if (!approvals) continue;
-    for (const resolved of resolvePageNarratives(record.kind, record.segments, approvals)) {
-      if (resolved.approved && narrativeOverlayApplies(resolved.decision)) held.add(resolved.segment.hash);
-    }
-  }
-  return held;
 }
 
 async function lockedHashes(locale: string, inventory: Inventory): Promise<{ hashes: Set<string>; available: boolean }> {
@@ -155,7 +121,7 @@ async function planLocale(locale: string, inventory: Inventory, uses: Map<string
     'SELECT "hash", "source", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[]) ORDER BY "hash"',
     [locale, shown],
   );
-  const approved = await approvedHashes(locale, inventory);
+  const approved = await approvedParagraphHashes(locale, inventory);
   const locks = await lockedHashes(locale, inventory);
   const held = new Map<string, DateRepairHold>();
   for (const hash of locks.hashes) held.set(hash, "locked");
