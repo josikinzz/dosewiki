@@ -47,7 +47,8 @@ export function segmentStampFingerprint(hash: string, segmentVersion: string | n
 
 function contextKey(context: TranslationContext): string {
   const digests = Object.entries(context.stamper.digests).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return createHash("sha256").update(JSON.stringify([context.promptVersion, context.stamper.base, digests])).digest("hex");
+  const cases = Object.entries(context.uses).filter(([, use]) => use?.matchCase).map(([term, use]) => [term, use.matchCase]).sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
+  return createHash("sha256").update(JSON.stringify([context.promptVersion, context.stamper.base, digests, cases])).digest("hex");
 }
 
 function putRow(set: LocaleRows, entry: SegmentStampEntry): void {

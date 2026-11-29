@@ -18,6 +18,16 @@ export function mentionedTerms<T extends MentionCandidate>(source: string, terms
   return find(source) as T[];
 }
 
+const subsets = new WeakMap<readonly object[], Map<string, readonly object[]>>();
+
+export function memoizedSubset<T extends object>(rows: readonly T[], key: string, keep: (row: T) => boolean): readonly T[] {
+  let byKey = subsets.get(rows);
+  if (!byKey) subsets.set(rows, (byKey = new Map()));
+  let subset = byKey.get(key) as readonly T[] | undefined;
+  if (!subset) byKey.set(key, (subset = rows.filter(keep)));
+  return subset;
+}
+
 export function findGlossaryConflicts<T extends GlossaryRendering>(source: string, target: string, approved: readonly T[], exceptions: readonly string[] = []): T[] {
   const excused = new Set(exceptions);
   return mentionedTerms(source, approved).filter((entry) => entry.target.trim() && !carriesRendering(target, entry.target, entry) && !excused.has(entry.term));

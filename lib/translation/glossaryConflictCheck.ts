@@ -1,6 +1,6 @@
 import "server-only";
 import { readGlossaryReviewRows } from "./glossaryReview";
-import { findGlossaryConflicts, mentionedTerms, type GlossaryMention } from "./glossaryConflicts";
+import { findGlossaryConflicts, memoizedSubset, mentionedTerms, type GlossaryMention } from "./glossaryConflicts";
 import { GlossaryConflictError } from "./reviewStore";
 
 export async function readGlossaryMentionIndex(locale: string): Promise<GlossaryMention[]> {
@@ -29,7 +29,7 @@ export async function assertCorrectionKeepsGlossary(locale: string, source: stri
 }
 
 export function assertKeepsGlossaryIn(index: readonly GlossaryMention[], source: string, target: string, exceptions: readonly string[] = []): string[] {
-  const approved = index.filter((row) => row.approved);
+  const approved = memoizedSubset(index, "approved", (row) => row.approved);
   const conflicts = findGlossaryConflicts(source, target, approved);
   const excused = new Set(exceptions);
   const remaining = conflicts.filter((row) => !excused.has(row.term));

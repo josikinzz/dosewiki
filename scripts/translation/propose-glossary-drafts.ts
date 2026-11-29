@@ -26,7 +26,7 @@ import { resolveLocale } from "./locales.mjs";
 
 const OPERATION = "propose-glossary-drafts";
 const INTENT = "editorArticleWrite";
-const ROWS_READ = 'SELECT "term", "target", "kind", "status", "source", "updated_at", "variants", "usage_note", "reference", "label_only" FROM "public"."translationGlossary" WHERE "locale" = $1 AND lower("term") = ANY($2::text[]) ORDER BY "term"';
+const ROWS_READ = 'SELECT "term", "target", "kind", "status", "source", "updated_at", "variants", "usage_note", "reference", "label_only", "match_case" FROM "public"."translationGlossary" WHERE "locale" = $1 AND lower("term") = ANY($2::text[]) ORDER BY "term"';
 const ROWS_LOCK = `${ROWS_READ} FOR UPDATE`;
 const ENTRIES_READ = `SELECT "source_id", "revision", "draft", "approved" FROM "public"."translationReviewEntries" WHERE "locale" = $1 AND "scope" = 'glossary' AND lower("source_id") = ANY($2::text[]) ORDER BY "source_id"`;
 const text = (max: number) => z.string().min(1).max(max).refine(
@@ -45,11 +45,12 @@ const planSchema = z.strictObject({
     usageNote: z.string().max(GLOSSARY_DETAIL_LIMITS.usageNoteChars).optional(),
     reference: z.string().max(GLOSSARY_DETAIL_LIMITS.referenceChars).optional(),
     labelOnly: z.boolean().optional(),
+    matchCase: z.enum(["auto", "exact", "any"]).optional(),
     replaceDraft: text(400).optional(),
   })).min(1).max(200),
 });
 
-type StoredRow = { term: string; target: string; kind: string; status: string; source: string; updated_at: string; variants: unknown; usage_note: string; reference: string; label_only: boolean };
+type StoredRow = { term: string; target: string; kind: string; status: string; source: string; updated_at: string; variants: unknown; usage_note: string; reference: string; label_only: boolean; match_case: string };
 type StoredEntry = { source_id: string; revision: string | number; draft: ReviewSnapshot | null; approved: ReviewSnapshot | null };
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const readerCtx = (client: PoolClient) => ({ db: new PostgresDatabaseReader(serialExecutor(client), new Map()) }) as unknown as QueryCtx;
@@ -89,7 +90,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`Usage: translate:glossary:propose-drafts --locale <code> --plan <changes.json> --target <postgres-url> [--dry-run]\nSaves each proposed wording and its details (variants, usageNote, reference, labelOnly) as a workbench draft on an approved glossary term. Omitted details keep their current value. Live wording does not change until a reviewer approves the draft. A row with a waiting draft is refused unless the change names that draft's exact rendering in replaceDraft.\nA change with "current": null (or no current) introduces a term the code lists but this locale has no row for: it creates a draft row through the same path as the workbench CSV import, so the term feeds no prompt until a reviewer approves it. Omitted details start empty.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --actor-email=<admin> --recovery-out=<new journal>.`);
+    console.log(`Usage: translate:glossary:propose-drafts --locale <code> --plan <changes.json> --target <postgres-url> [--dry-run]\nSaves each proposed wording and its details (variants, usageNote, reference, labelOnly, matchCase) as a workbench draft on an approved glossary term. Omitted details keep their current value. Live wording does not change until a reviewer approves the draft. A row with a waiting draft is refused unless the change names that draft's exact rendering in replaceDraft.\nA change with "current": null (or no current) introduces a term the code lists but this locale has no row for: it creates a draft row through the same path as the workbench CSV import, so the term feeds no prompt until a reviewer approves it. Omitted details start empty.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --actor-email=<admin> --recovery-out=<new journal>.`);
     return;
   }
   const command = createProductionWriteCommand({ operation: OPERATION, loadsEnvLocal: false });
