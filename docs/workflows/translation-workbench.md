@@ -933,13 +933,22 @@ a prompt.
 **Consistency checks**, below the guide, starts a mechanical check of one
 page, one kind of page or the whole language, or estimates a model fluency
 check of the same scope. The estimate shows paragraphs, pages, requests,
-tokens and an estimated cost; **Start the model check** sends that estimate's
-digest, and a changed scope is refused. Recent runs show their progress,
-findings and token use, and a running or queued run can be cancelled. Every
+tokens, an estimated cost and the spend ceiling (1.25 times the estimate);
+**Start the model check** sends that estimate's digest, a changed scope is
+refused, and the page list is fixed from then on. A run stops by itself on
+insufficient provider credits, rate limiting or the ceiling, and shows why;
+starting a check of the same scope again resumes after the pages it already
+reviewed, and the estimate says so. A page that runs past its own deadline is
+skipped and counted. Recent runs show their progress, findings and token use,
+and a running or queued run can be cancelled. Every
 approval of the guide in this view queues a mechanical check of the whole
 language. A workstation approval does not; start one here.
 
-In Waiting, each check with open findings is one **Style guide check** entry.
+In Waiting, each check with open findings is one entry. Numbers kept, dates
+and required safety wording appear first, under **Meaning may have changed**;
+the other checks appear under **Style guide check**. Inside each entry,
+paragraphs in dosage, duration, interaction, harm potential and legality
+sections come first and carry a **Safety section** mark.
 **Show all** lists its paragraphs 50 at a time with the English, the wording
 readers see, what was found, and a suggested fix for typography. On unlocked
 machine wording, **Retranslate** (one paragraph, a selection, or every machine
@@ -948,7 +957,12 @@ estimated cost, then queues those pages with the current guide and glossary.
 Readers keep the current wording until the new one is stored. Approved wording
 and wording on a locked page are suggestions: **Open in the reader** to edit
 and approve, or **Dismiss**. A dismissal holds until the check, the English or
-the wording changes.
+the wording changes. A paragraph that a check still flags after its
+retranslation finished carries **Retranslation did not fix this** and offers
+no second Retranslate; edit it by hand in the reader. A machine translation
+whose date does not match the English is now refused before it is stored, and
+a scrambled date is repaired from the English when that is unambiguous, so
+retranslating a date finding fixes it or reports the paragraph as rejected.
 
 `GET /api/dev/translation-checks?locale=<code>` returns the recent runs and
 the number of checks switched on; `&rule=<id>&offset=<n>` returns one page of

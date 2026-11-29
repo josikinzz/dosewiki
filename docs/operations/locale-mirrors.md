@@ -399,7 +399,8 @@ nothing unless someone starts the priced model check.
   leaving dates, article numbers and descending pairs alone (24); numbers in
   the English missing from the translation, or numbers the English does not
   have, allowing for months, number words and centuries (24); dates written
-  `年 月 日` with an impossible month or day, such as `28 年 2026 月` (24);
+  `年 月 日` with an impossible month or day, such as `28 年 2026 月`, or
+  whose year, month and day differ from the English date (24);
   abbreviations whose capitalisation differs from the English (24); “滥用”
   where the English does not say abuse or misuse (21); a few English sentence
   patterns (6); and an emergency instruction without “立即就医” or an
@@ -432,11 +433,26 @@ nothing unless someone starts the priced model check.
 - **Findings and dismissals.** A finding's key is a digest of the rule id, the
   rule digest (kind, logic revision, wording, English condition and kinds of
   page), the paragraph (the machine hash or the approval id) and a digest of
-  the checked wording. A rerun that finds the same key leaves its status
-  alone, so a dismissal stays until the rule, the English (a new hash) or the
-  wording changes. A rerun removes open findings that no longer apply; a full
-  run also removes open findings of rules that are gone. Waiting shows only
-  findings of the rules currently approved.
+  the English and a digest of the checked wording. A rerun that finds the
+  same key leaves a dismissal alone, so it stays until the rule, the English
+  or the wording changes; this holds for approved wording too, whose
+  paragraph identity does not change with its English. A finding marked
+  applied returns to open when a later run still finds the same wording after
+  the retranslation settled (no job still waiting for its pages): the
+  retranslation returned the same text, failed or was cancelled. It then
+  carries the mark "Retranslation did not fix this" and offers no second
+  Retranslate, so the reviewer edits it by hand. Only a full run removes
+  findings: open findings that no longer apply, and findings of rules that
+  are gone. A run for one page or one kind of page only adds or updates
+  findings, and records every page that shows a shared paragraph, not just
+  the pages in its scope. Waiting shows only findings of the rules currently
+  approved.
+- **Safety first.** Each finding stores the section of the page it came from.
+  Findings in dosage, duration, interaction, harm potential and legality
+  sections sort first within their check, and Waiting puts a check with such
+  findings ahead of others of its reason. The checks that can change meaning,
+  numbers kept, dates and required safety wording, form their own Waiting
+  reason, "Meaning may have changed", ranked first.
 - **No flood.** Waiting shows one entry per check with its count (machine and
   approved), a sample of three, and the time of the last full run. Opening it
   lists the paragraphs 50 at a time, each rechecked against the current
@@ -448,22 +464,49 @@ nothing unless someone starts the priced model check.
   the write needs that count's digest; a changed selection is refused (409).
   Bulk apply takes a selection or every machine finding of one check, at most
   2,000 paragraphs. Approved wording, wording that readers see on a locked
-  page, and wording that changed since the check are suggestions: the
-  reviewer edits and approves in the reader, or dismisses. A retranslated row
-  is checked again by the next run.
+  page, wording that changed since the check, and findings a retranslation
+  did not fix are suggestions: the reviewer edits and approves in the reader,
+  or dismisses. Apply leaves out every page where a person's approval covers
+  the paragraph, locked or not. A retranslated row is checked again by the
+  next run.
 - **Model check.** The fluency check runs over a chosen scope on every kind of
   page. Before it starts, the view shows the paragraph and page count, the
   number of requests and an estimated cost; starting needs that estimate's
-  digest and fails if the scope changed. One model run per language at a
-  time. Approved paragraphs are not sent. Suggestions arrive in Waiting as
+  digest and fails if the scope changed. Starting freezes the page list, so
+  the run cannot grow. Each page has its own deadline; a page that times out
+  is skipped and counted. The run stops cleanly, keeping its reason and the
+  usage so far, when the provider answers 402 (insufficient credits) or 429
+  (rate limited), or when counted requests or counted token cost pass 1.25
+  times the approved estimate. A check started again for the same scope
+  resumes after the last page the stopped, failed or cancelled run finished,
+  and its estimate counts only the pages left. One model run per language at
+  a time. Approved paragraphs are not sent. Suggestions arrive in Waiting as
   drafts, as before. Nothing starts it automatically. The estimate uses the
   prices in `lib/translation/checkEstimate.ts`, which mirror the price table
   in the pending spend change; when that lands, `estimateModelCost` should
   call it.
 
+- **Dates are checked before they are stored.** The shared date check
+  (`scripts/translation/dates.mjs`) runs inside `validateSegment`, next to the
+  number comparison, for zh-Hans and ru. A translated date with an impossible
+  month or day, or whose year, month and day differ from the English date it
+  was built from, is the blocking defect `DATE_MISMATCH`. Before validating,
+  the engine repairs a scrambled date when the English date is unambiguous
+  (exactly one English date accounts for the scrambled numbers); otherwise it
+  retries with a note naming the scrambled date, and after the retry limit
+  the previous text stays and the paragraph is reported as rejected. Human
+  approvals and fluency suggestions are refused on the same defect. The
+  check is not part of the system prompt or any stamp, so no stored
+  translation turns stale. The UI catalog's resume checkpoint key includes
+  the validator files, so a partly built UI catalog checkpoint is rebuilt.
+
 Rollout: apply migration `0032` (two tables and three indexes under a
-five-second lock timeout) before deploying the editor, and stage the new cron
-with the editor's writer crons. An editor deployed first fails check reads and
+five-second lock timeout) before deploying the editor, then have the table
+owner grant the editor runtime role `SELECT, INSERT, UPDATE` on
+`translationCheckRuns` and `SELECT, INSERT, UPDATE, DELETE` on
+`translationCheckFindings`; new tables get no runtime grant by default, and
+the public read-only role gets none. Stage the new cron with the editor's
+writer crons. An editor deployed first fails check reads and
 writes, and Waiting with them, instead of guessing. The public build reads no
 new table.
 
