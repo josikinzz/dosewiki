@@ -244,6 +244,27 @@ stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows, of which
 772 are unstamped on three older digests and 107 already carry the stale
 marker, and `ru` with 40,894), most simply with `--locale=all`.
 
+### Date repair
+
+`bun run translate:repair-dates` repairs stored machine paragraphs whose date
+is scrambled or impossible, without calling the model. It reads every
+paragraph shown on a public page in zh-Hans and ru (`--locale` picks one), runs
+the same date check as the validator, and repairs a paragraph only when exactly
+one English date explains each scrambled date, every date in it repairs, and the
+repair adds no other blocking defect. A paragraph that a person approved on any
+page, or that appears on a locked page, is never touched. Everything else is
+counted as left for retranslation; use Retranslate on the "Meaning may have
+changed" date finding in Waiting for those. Only `target` changes: model,
+`prompt_version`, `segment_version` and `glossary_terms` stay, so no paragraph
+turns stale. Each batch of 200 is one transaction that rechecks the old text,
+records before and after in `translationSegmentHistory`, refreshes the
+localized publication indexes and queues a cache refresh for every page that
+shows the paragraph. The dry run, the default, prints counts per language,
+samples and a `planDigest` over every planned text. A write takes
+`DATA_BACKEND=postgres --write --confirm-write=repair-scrambled-dates
+--expected-deployment=<host/database> --confirm-plan=<planDigest>`, and is
+refused if any planned paragraph changed since the dry run.
+
 ### Rollout order
 
 1. Apply migration `0030` with the migration credential. It adds two nullable
@@ -515,6 +536,26 @@ nothing unless someone starts the priced model check.
   check is not part of the system prompt or any stamp, so no stored
   translation turns stale. The UI catalog's resume checkpoint key includes
   the validator files, so a partly built UI catalog checkpoint is rebuilt.
+- **Dates reach the model as one unit.** Before every request the engine
+  (`protectModelTokens` in `scripts/translation/engine.mjs`) masks each digit
+  run as an opaque `{{DWPROTECT…}}` token, so numbers, doses and units cannot
+  change. That masking was the cause of the scrambled dates: for "22 février
+  1990" the model saw two identical-looking tokens around a month name,
+  dropped the month and wrote `22年1990月`. For zh-Hans and ru, a date the
+  date check recognises with a month name (day, month and year; month and
+  year in zh-Hans; day and month, except where the month word is also an
+  English word such as May) is now replaced first by one `{{DWDATE…}}` token.
+  The model only places it; on the way back the engine writes the date from
+  the English in the target format: `2022年9月8日` in zh-Hans (with spaces,
+  `2022 年 9 月 8 日`, when the paragraph spaces digits from Chinese) and
+  `8 сентября 2022 года` in ru, without a second `года` when the model wrote
+  one. A token placed straight after a Latin-script word, such as a statute
+  title kept in French, gets the English spelling back. Russian month-and-year
+  dates and numeric dates keep the digit masking, because their form depends
+  on the sentence. Other languages keep the digit masking until they get a
+  renderer in `scripts/translation/dates.mjs`. The token note is part of the
+  user message, not the system prompt, so no stamp changes. The validator and
+  repair above still run on the result.
 
 Rollout: apply migration `0032` (two tables and three indexes under a
 five-second lock timeout) before deploying the editor, then have the table
