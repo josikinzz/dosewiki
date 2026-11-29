@@ -10,6 +10,7 @@ export type CoverageCounts = {
   glossaryMisses: number;
   repeatedPunctuation: number;
   leftoverLatin: number;
+  locked: number;
 };
 export type TranslationQueueCoverage = {
   queued: number;

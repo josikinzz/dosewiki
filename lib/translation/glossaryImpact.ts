@@ -32,7 +32,7 @@ export type GlossaryImpact = {
 };
 
 export type GlossaryQueueOutcome =
-  | { status: "queued"; runId: string | null; pages: number; segments: number }
+  | { status: "queued"; runId: string | null; pages: number; segments: number; lockedPages?: number }
   | { status: "pending"; reason: string };
 
 type PromptSource = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "variants" | "usage_note" | "label_only">;
@@ -158,13 +158,14 @@ export async function queueGlossaryChanges(locale: string, changes: readonly Glo
     return { status: "pending", reason: "Stored translations are not yet linked to their pages; use Retranslate in Runs." };
   }
   let runId: string | null = null;
+  let queued = { queued: 0, skippedLocked: 0 };
   if (impact.records.length > 0) {
     runId = randomUUID();
-    await enqueueTranslationJobs([locale], impact.records, { run: { id: runId, mode: "bulk" } });
+    queued = await enqueueTranslationJobs([locale], impact.records, { run: { id: runId, mode: "bulk" } });
   }
   const approved = changes.filter((change) => change.next).map((change) => change.term);
   if (approved.length > 0) await markRetranslationRequested(locale, approved, Date.now() + 1);
-  return { status: "queued", runId, pages: impact.records.length, segments: impact.total.segments };
+  return { status: "queued", runId, pages: queued.queued, segments: impact.total.segments, lockedPages: queued.skippedLocked };
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));

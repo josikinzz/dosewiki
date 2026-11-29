@@ -46,3 +46,38 @@ export function narrativeOverlayDecision(kind: string, segments: readonly Segmen
         return "stale";
     return stored.neighbourVersion === narrativeNeighbourVersion(segments, segment) ? "apply" : "apply-recheck";
 }
+
+const NUMBER = /\d+(?:[.,]\d+)*/g;
+function numbersOf(text: string): string {
+    return (text.match(NUMBER) ?? []).sort().join(" ");
+}
+function keepsOutdatedApproval(kind: string, segments: readonly Segment[], segment: Segment, snapshot: Pick<ReviewSnapshot, "source" | "context">, approvedSources: ReadonlyMap<string, number>): boolean {
+    if (segment.contextClass === "safety" || snapshot.source === segment.source)
+        return false;
+    const stored = parseContext(snapshot.context);
+    if (!stored || stored.kind !== kind || stored.slug !== segment.slug || stored.field !== segment.path)
+        return false;
+    if (numbersOf(snapshot.source) !== numbersOf(segment.source))
+        return false;
+    if (segments.some((candidate) => candidate.source === snapshot.source))
+        return false;
+    return (approvedSources.get(segment.source) ?? 0) === 0;
+}
+export function approvedNarrativeDecisions(kind: string, segments: readonly Segment[], approvedById: ReadonlyMap<string, Pick<ReviewSnapshot, "source" | "context">>): Map<string, NarrativeOverlayDecision> {
+    const decisions = new Map<string, NarrativeOverlayDecision>();
+    const approvedSources = new Map<string, number>();
+    for (const snapshot of approvedById.values()) approvedSources.set(snapshot.source, (approvedSources.get(snapshot.source) ?? 0) + 1);
+    for (const segment of segments) {
+        const id = narrativeIdentity(kind, segment);
+        const snapshot = approvedById.get(id);
+        if (!snapshot)
+            continue;
+        const decision = narrativeOverlayDecision(kind, segments, segment, snapshot);
+        if (decision !== "stale") {
+            decisions.set(id, decision);
+            continue;
+        }
+        decisions.set(id, keepsOutdatedApproval(kind, segments, segment, snapshot, approvedSources) ? "apply-outdated" : "stale");
+    }
+    return decisions;
+}

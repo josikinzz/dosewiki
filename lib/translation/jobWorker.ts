@@ -80,7 +80,7 @@ export async function runTranslationJobs(
   const started = Date.now();
   const run: TranslationWorkerRun = {
     mode: config.mode, leaseHeld: false, durationMs: 0, claimed: 0, completed: 0, failed: 0, exhausted: 0, cachePending: 0,
-    usage: { prompt: 0, completion: 0, requests: 0 }, firstError: null, outcomes: [],
+    usage: { prompt: 0, completion: 0, requests: 0 }, skippedApproved: 0, firstError: null, outcomes: [],
   };
   const leaseOwner = crypto.randomUUID();
   try {
@@ -170,6 +170,7 @@ async function processTranslationJobs(
         apiKey,
         { signal, requestPool, wave, onUsage, onStored: (count) => { stored += count; } },
       );
+      run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();
       const terminalDetail = outcome.rejected.length > 0
         ? `Translation completed with ${outcome.rejected.length} rejected ${outcome.rejected.length === 1 ? "segment" : "segments"}`

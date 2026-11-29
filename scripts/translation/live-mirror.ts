@@ -12,6 +12,7 @@ import * as store from "../../lib/translation/segmentStore";
 import { staleRecordsMentioning } from "../../lib/translation/glossaryImpact";
 import { applyReapply, describeReapplyScope, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
 import { readSegmentCurrency } from "../../lib/translation/segmentCurrency";
+import { readLockedPages } from "../../lib/translation/pageReviewStore";
 import { CORPORA } from "./corpora.mjs";
 import type { WorkUnit } from "./engine.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
@@ -33,6 +34,7 @@ const { values, positionals } = parseArgs({
     all: { type: "boolean", default: false },
     bulk: { type: "boolean", default: false },
     reapply: { type: "boolean", default: false },
+    "include-locked": { type: "boolean", default: false },
     "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
     kind: { type: "string", default: "article" },
@@ -55,8 +57,9 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
-  enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk)
-    (forced: marks every machine segment in scope stale first; human-approved text is untouched)
+  enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
+    (forced: marks every machine segment in scope stale first; human-approved text is untouched
+     and never sent to the model; locked pages are skipped unless --include-locked)
   Plain enqueue retranslates only missing or stale segments; --reapply retranslates all of them.
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
@@ -204,15 +207,16 @@ function reapplyScope(): ReapplyScope {
 
 async function enqueueReapply() {
   const scope = reapplyScope();
-  const plan = await planReapply(getPublicDataReadAdapter(), scope);
+  const plan = await planReapply(getPublicDataReadAdapter(), LOCALE, scope, { includeLocked: values["include-locked"] });
   console.log(`Re-apply      ${describeReapplyScope(scope)} for ${LOCALE}: ${plan.records.length} record(s), ${plan.hashes.length} segment hash(es)`);
+  console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped (pass --include-locked to refresh their machine layer)`}`);
   if (!write) {
     printWriteHint("mark them stale and queue them for the editor's bulk worker", " Human-approved text is never changed.");
     return;
   }
   const outcome = await applyReapply(LOCALE, plan);
   console.log(`Marked        ${outcome.segments} stored segment(s) stale`);
-  console.log(`Run           ${outcome.runId ?? "none"} (${outcome.pages} record(s) queued)`);
+  console.log(`Run           ${outcome.runId ?? "none"} (${outcome.pages} record(s) queued, ${outcome.skippedLocked} locked skipped)`);
 }
 
 async function enqueueTerms(terms: string[]) {
@@ -298,7 +302,7 @@ async function runQueue() {
           await store.completeTranslationJob(job);
         }
         console.log(
-          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
+          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.skippedApproved} human-approved skipped${outcome.locked ? " (page locked)" : ""}, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -436,6 +440,11 @@ async function status() {
   console.log(`Segments      ${segments.total} stored, ${segments.current} current, ${segments.stale} stale`);
   console.log(`Stamps        ${segments.stamped} carry a segment stamp; ${segments.legacyCurrent} are current only under the language digest and await backfill-segment-stamps`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
+  const locked = await readLockedPages(LOCALE);
+  console.log(`Locked pages  ${locked.length}${locked.length ? ` (${[...new Set(locked.map((page) => page.kind))].map((kind) => `${locked.filter((page) => page.kind === kind).length} ${kind}`).join(", ")})` : ""}`);
+  for (const run of await store.readLatestTranslationWorkerRuns()) {
+    console.log(`Last ${run.mode.padEnd(8)} ${new Date(run.startedAt).toISOString()}: ${run.completed} completed, ${run.usage.requests} model request(s), ${run.skippedApproved} human-approved segment(s) skipped`);
+  }
 }
 
 try {

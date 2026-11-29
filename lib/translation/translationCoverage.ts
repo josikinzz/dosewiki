@@ -5,9 +5,14 @@ import { kindInContext } from "../../scripts/translation/locales.mjs";
 import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
-  publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
+  publicRecords, readTranslationRecord, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
+import { getPublicDataReadAdapter } from "../data/publicData.reads";
+import { approvedNarrativeDecisions, narrativeIdentity } from "./narrativeIdentity";
+import { readApprovedNarratives } from "./narrativeOverlay";
+import { readLockedPages } from "./pageReviewStore";
+import { coveragePagePath, isFullyReviewed, pageReviewState } from "./pageReview";
 import {
   readTranslationCoverageRows, readTranslationRejections, translationQueueCoverage,
   type TranslationRejectionRow,
@@ -57,12 +62,7 @@ export async function getCoverageInventory(reads: PublicDataReadAdapter): Promis
   return entry.pending;
 }
 
-export function coveragePagePath(kind: TranslationRecordKind, slug: string): string {
-  const prefix: Record<TranslationRecordKind, string> = {
-    article: "", effect: "/effects", report: "/reports", library: "/articles", replication: "/replications", profile: "/contributors",
-  };
-  return `${prefix[kind]}/${encodeURIComponent(kind === "profile" ? slug.toLowerCase() : slug)}`;
-}
+export { coveragePagePath } from "./pageReview";
 export type TranslationHashUsage = {
   pages: Array<{ label: string; href: string; kind: TranslationRecordKind; slug: string }>;
   total: number;
@@ -92,7 +92,9 @@ export async function getTranslationHashUsages(
   return result;
 }
 
-const emptyCounts = (): CoverageCounts => ({ records: 0, units: 0, current: 0, missing: 0, stale: 0, rejected: 0, glossaryMisses: 0, repeatedPunctuation: 0, leftoverLatin: 0 });
+const emptyCounts = (): CoverageCounts => ({ records: 0, units: 0, current: 0, missing: 0, stale: 0, rejected: 0, glossaryMisses: 0, repeatedPunctuation: 0, leftoverLatin: 0, locked: 0 });
+
+export const lockedPageKey = (kind: string, slug: string) => `${kind}\u0000${slug}`;
 
 export function summarizeTranslationCoverage(input: {
   inventory: CoverageInventory;
@@ -100,8 +102,10 @@ export function summarizeTranslationCoverage(input: {
   stored: ReadonlyMap<string, CoverageStoredUnit>;
   rejections: ReadonlyMap<string, TranslationRejectionRow>;
   queue: TranslationQueueCoverage;
+  locked?: ReadonlySet<string>;
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
+  const locked = input.locked ?? new Set<string>();
   const uses = context.uses ?? {};
   const latinNames = inventory.records.filter((record) => record.kind === "article").map((record) => record.slug);
   const chinese = context.locale.scriptGate === "simplified";
@@ -112,6 +116,7 @@ export function summarizeTranslationCoverage(input: {
   for (const record of inventory.records) {
     const counts = emptyCounts();
     counts.records = 1;
+    if (locked.has(lockedPageKey(record.kind, record.slug))) counts.locked = 1;
     const kinds = new Set([record.kind]);
     for (const unit of record.units) {
       counts.units += 1;
@@ -140,6 +145,7 @@ export function summarizeTranslationCoverage(input: {
       "Blog publications, unpublished records, and non-publishable replications are outside these public translation corpora.",
       "Copy blocks, About content, warning datasets, UI catalogs, and generated labels need separate catalog or rendered-page verification.",
       "Current means the stored translation's own stamp matches the glossary rows its English uses today. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Locked counts pages a translator approved and locked. Their machine rows are no longer refreshed automatically, so stale counts on a locked page describe the hidden machine layer, not what readers see.",
       "Glossary disagreements are advisory and may need a contextual exception; they overlap storage states.",
       "Doubled punctuation and leftover English count stored targets and overlap storage states. Doubled punctuation blocks new output; leftover English is a review finding.",
     ],
@@ -160,6 +166,24 @@ export async function getTranslationCoverage(reads: PublicDataReadAdapter, conte
     for (const row of rows) stored.set(row.hash, row);
     for (const [hash, row] of rejected) rejections.set(hash, row);
   }
-  const queue = await translationQueueCoverage(context.locale.code);
-  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue });
+  const [queue, lockedPages] = await Promise.all([translationQueueCoverage(context.locale.code), readLockedPages(context.locale.code)]);
+  const locked = new Set(lockedPages.map((page) => lockedPageKey(page.kind, page.slug)));
+  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue, locked });
+}
+
+export async function isPageFullyHumanReviewed(
+  kind: TranslationRecordKind,
+  slug: string,
+  locale: string,
+  reads: PublicDataReadAdapter = getPublicDataReadAdapter(),
+): Promise<boolean> {
+  if (locale === "en") return false;
+  const record = await readTranslationRecord(reads, kind, slug);
+  if (!record) return false;
+  const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
+  const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: canonical }, kind);
+  const ids = segments.map((segment) => narrativeIdentity(kind, segment));
+  const { approved } = await readApprovedNarratives(locale, ids);
+  const decisions = approvedNarrativeDecisions(kind, segments, approved);
+  return isFullyReviewed(pageReviewState(ids.map((id) => decisions.get(id) ?? null), ids.map(() => null)));
 }
