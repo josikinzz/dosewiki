@@ -63,6 +63,7 @@
       "lib/auth/authOptions.test.ts",
       "lib/auth/devScreenshotViewer.test.ts",
       "lib/auth/inviteCodes.test.ts",
+      "lib/auth/memberships.test.ts",
       "lib/auth/passwords.test.ts",
       "lib/data/publicData.effects.replicationGate.test.ts",
       "lib/data/replicationWrites.test.ts",

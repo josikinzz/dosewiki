@@ -463,9 +463,22 @@ order within the whole list:
 7. **Reader suggestion** (last): new or in-review suggestions from the public
    glossary feedback queue, read through the existing feedback query.
 
-Findings run the validator over stored targets with the coverage inventory's
-bounded, batched reads. The scan is cached for at most five minutes and is
-rebuilt at once when the approved glossary changes. An article finding's
+Findings run the validator over stored targets without reading the public
+records: the pages come from the page-to-segment links
+(`translationRecordSegments`), the text from the stored segments, and the
+glossary terms each paragraph matches from the same per-language term index
+the stamp currency report uses. The scan is keyed by the approved glossary and
+by one aggregate read of the stored segments, rejections, links and narrative
+reviews, so it is rebuilt as soon as any of them changes and reused across
+editor instances until then. The shared copy is stored in chunks of 2,000
+findings, because a whole scan can exceed the 2 MB item limit of the Next data
+cache (ru's was 7 MB on 2026-11-29). A chunk that does not fit or no longer
+matches its manifest is not used: that instance runs the scan itself and keeps
+it in memory. Only the paragraphs on the page being shown are
+read in full. If a paragraph's stored text or rejection changed after the scan,
+that finding is left off the page instead of showing the new text beside a
+reason computed from the old one; the changed text changes the scan key, so the
+next load rescans. Findings list their pages by kind of page, then slug. An article finding's
 **Edit** opens the article reader in Articles at that sentence; a glossary finding on
 another record kind opens the term; other findings link to the page.
 
@@ -659,10 +672,11 @@ or medical accuracy.
 ## Review progress
 
 Progress (a section of Articles) is visible to Translators for their languages
-and to admins. It loads when opened and reuses the Coverage computation: the
-same source inventory, one batched read of stored and rejected segments, and one
-read of narrative reviews, cached for five minutes per language and prompt
-version. It counts, per kind of page:
+and to admins. It loads when opened with Coverage. It reads the public records
+(it needs every paragraph's section and position), the stored and rejected
+segments, and the narrative reviews, and is cached for five minutes per
+language and page-lock revision. A glossary change does not invalidate it,
+because no Progress count depends on the glossary. It counts, per kind of page:
 
 - paragraphs that are **reviewed** (a person approved the text and the English
   has not changed since), **machine-translated**, or **still English**
@@ -702,9 +716,21 @@ reader, for every kind of page.
 
 ## Coverage and propagation
 
-Coverage (a section of Articles) runs on demand. It inventories all six published record kinds and the
-current UI source inventory. The source traversal is cached for at most five
-minutes; the response includes its timestamp. It counts never-stored segments,
+Coverage (a section of Articles) runs on demand. It counts all six published
+record kinds and the current UI source inventory. For a language with a
+recorded link backfill (`translationSegmentBackfills`), each page's paragraphs
+come from the page-to-segment links. A record census, built from the public
+record inventory and cached for five minutes, lists every public page with a
+digest of its paragraphs. A public page with no links, or whose links no longer
+match that digest, is read from the public source instead, so its paragraphs
+still count as missing or stale and the page still appears among the affected
+pages. Above 300 such pages, and for every language without a backfill marker,
+Coverage reads every public record, as before the links existed. A stored
+paragraph is current or stale by its own stamp, judged the same way as the
+stamp currency report. The counts are cached for five minutes per language,
+prompt version, glossary kinds and page-lock revision; the response includes
+the older of the census and link read timestamps. Affected pages are listed by
+kind of page, then slug. It counts never-stored segments,
 stale translations, recorded rejections, and glossary disagreements. Article
 counts use occurrences per record; deduplicated hashes are storage identities.
 Affected-page lists are bounded and disclose their total.

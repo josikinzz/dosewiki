@@ -880,6 +880,7 @@ export type SegmentDemandQuery = {
   useLinks: boolean;
   lockedPages: "skip" | "missing-only" | "include";
   forced: boolean;
+  replaced?: readonly string[];
 };
 
 export type SegmentDemandCount = { machine: number; due: number; unlinked: string[] };
@@ -892,7 +893,7 @@ export async function countSegmentDemand(query: SegmentDemandQuery): Promise<Seg
      stale AS (SELECT DISTINCT h AS hash FROM UNNEST($6::text[]) AS h),
      extra AS (SELECT e.slug, e.hash FROM UNNEST($7::text[], $8::text[]) AS e(slug, hash)),
      links AS (
-       SELECT rs."slug", rs."hash" FROM "translationRecordSegments" rs JOIN wanted ON wanted.slug = rs."slug" WHERE $9::boolean
+       SELECT rs."slug", rs."hash" FROM "translationRecordSegments" rs JOIN wanted ON wanted.slug = rs."slug" WHERE $9::boolean AND NOT (rs."slug" = ANY($13::text[]))
        UNION
        SELECT extra.slug, extra.hash FROM extra JOIN wanted ON wanted.slug = extra.slug
      ),
@@ -927,7 +928,7 @@ export async function countSegmentDemand(query: SegmentDemandQuery): Promise<Seg
        ) ELSE ARRAY[]::text[] END AS "unlinked"`,
     [
       query.locale, [...query.slugs], [...query.locked], [...query.covered.slugs], [...query.covered.hashes], [...query.stale],
-      [...query.extra.slugs], [...query.extra.hashes], query.useLinks, STALE_MARK, query.lockedPages, query.forced,
+      [...query.extra.slugs], [...query.extra.hashes], query.useLinks, STALE_MARK, query.lockedPages, query.forced, [...(query.replaced ?? [])],
     ],
   );
   return { machine: Number(row?.machine ?? 0), due: Number(row?.due ?? 0), unlinked: row?.unlinked ?? [] };

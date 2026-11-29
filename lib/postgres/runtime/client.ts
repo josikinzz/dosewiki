@@ -11,6 +11,7 @@ import { parsePostgresTarget } from "./target";
 import { postgresApplicationName, queryTag } from "./querySource";
 import { classifyPostgresError, isConnectionLoss } from "../postgresErrors";
 import { assertDataWritesNotFrozen, isDataWriteFreezeActive } from "../../runtime/dataWriteFreeze";
+import { notifyCommittedMutation } from "./mutationEvents";
 
 type Registered = RegisteredFunction;
 
@@ -209,7 +210,7 @@ export class PostgresClient {
     const { name, fn } = await resolveFunction(reference);
     if (!fn.isMutation) throw new Error(`${name} is not a mutation`);
     validateValue(fn.args, args, `${name} args`);
-    return retryTransient(async (attempt) => {
+    const result = await retryTransient(async (attempt) => {
       const client = await this.pool.connect();
       try {
         await beginWithTimeouts(client, "BEGIN ISOLATION LEVEL SERIALIZABLE");
@@ -229,6 +230,8 @@ export class PostgresClient {
         client.release();
       }
     });
+    notifyCommittedMutation(name);
+    return result;
   }
 
   async action<Action extends FunctionReference<"action">>(reference: Action, ..._rest: OptionalRestArgs<Action>): Promise<FunctionReturnType<Action>> {

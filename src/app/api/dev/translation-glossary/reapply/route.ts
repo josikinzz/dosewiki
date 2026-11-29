@@ -6,7 +6,7 @@ import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { loadTranslationContext, TRANSLATION_MODEL, TRANSLATION_RECORD_KINDS, type TranslationRecordKind } from "@server/translation/liveTranslation";
 import { applyReapply, planReapply, ReapplyRecordMissingError, type ReapplyScope } from "@server/translation/reapply";
-import { reapplyJobSlugs } from "@server/translation/segmentDemand";
+import { reapplyEstimateSlugs } from "@server/translation/segmentDemand";
 import { checkQueueSpend, checkSpend, queueSpendCheckView } from "@server/translation/translationSpend";
 import type { MainRunSpendResponse, ReapplyResponse } from "@/lib/glossary/glossaryApiTypes";
 import { GLOSSARY_BODY_MAX_BYTES, glossaryLocaleAccess, parseLocale } from "../glossaryRoutes";
@@ -69,9 +69,10 @@ export const GET = protectedRouteOperation({
     const denied = glossaryLocaleAccess(auth, locale);
     if (denied) return denied;
     const reads = getPublicDataReadAdapter();
-    const [context, slugs] = await Promise.all([loadTranslationContext(locale), reapplyJobSlugs(reads, scope)]);
+    const context = await loadTranslationContext(locale);
+    const { slugs, outdated } = await reapplyEstimateSlugs(reads, locale, scope);
     const check = await checkQueueSpend({
-      reads, context, kinds: reapplyKinds(scope), slugs, lockedPages: includeLocked ? "include" : "skip", forced: true,
+      reads, context, kinds: reapplyKinds(scope), slugs, outdated, lockedPages: includeLocked ? "include" : "skip", forced: true,
       model: TRANSLATION_MODEL, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: false,
     });
     const response: MainRunSpendResponse = { ok: true, locale, check: queueSpendCheckView(TRANSLATION_MODEL, check) };

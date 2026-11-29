@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const memberships = vi.hoisted(() => ({
   getCredentialsByUsername: vi.fn(),
-  getMembershipByEmail: vi.fn(),
+  readSessionMembership: vi.fn(),
   touchSignIn: vi.fn(async () => undefined),
 }));
 
@@ -111,11 +111,11 @@ describe("jwt callback", () => {
     jwt({ token, user: undefined as never, account: null, profile: undefined, trigger: undefined, isNewUser: undefined, session: undefined });
 
   beforeEach(() => {
-    memberships.getMembershipByEmail.mockReset();
+    memberships.readSessionMembership.mockReset();
   });
 
   it("revokes a session after its password revision changes", async () => {
-    memberships.getMembershipByEmail.mockResolvedValue({
+    memberships.readSessionMembership.mockResolvedValue({
       email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"],
       passwordUpdatedAt: "2026-09-22T10:00:00.001Z",
     });
@@ -129,7 +129,7 @@ describe("jwt callback", () => {
 
   it("grants a newly signed-in session at the current password revision", async () => {
     const passwordUpdatedAt = new Date(Date.UTC(2026, 8, 22, 10, 0, 0, 1)).toISOString();
-    memberships.getMembershipByEmail.mockResolvedValue({
+    memberships.readSessionMembership.mockResolvedValue({
       email: "josie@example.com", role: "editor", passwordUpdatedAt,
     });
     const token = await jwt({
@@ -142,7 +142,7 @@ describe("jwt callback", () => {
   });
 
   it("keeps the sign-in revision when a reset races with the membership read", async () => {
-    memberships.getMembershipByEmail.mockResolvedValue({
+    memberships.readSessionMembership.mockResolvedValue({
       email: "josie@example.com", role: "admin", passwordUpdatedAt: "2026-09-22T10:00:00.001Z",
     });
     const token = await jwt({
@@ -155,15 +155,15 @@ describe("jwt callback", () => {
   });
 
   it("replaces both capabilities and glossary scope on every refresh", async () => {
-    memberships.getMembershipByEmail.mockResolvedValue({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"] });
+    memberships.readSessionMembership.mockResolvedValue({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"] });
     const granted = await call({ email: "josie@example.com", role: "admin", glossaryLocales: ["zh-Hans"] });
     expect(granted).toMatchObject({ role: "editor_translator", glossaryLocales: ["nl"] });
-    memberships.getMembershipByEmail.mockResolvedValue({ email: "josie@example.com", role: "editor" });
+    memberships.readSessionMembership.mockResolvedValue({ email: "josie@example.com", role: "editor" });
     await expect(call(granted)).resolves.toMatchObject({ role: "editor", glossaryLocales: [] });
   });
 
   it("degrades a banned member to viewer", async () => {
-    memberships.getMembershipByEmail.mockResolvedValue({
+    memberships.readSessionMembership.mockResolvedValue({
       email: "josie@example.com",
       role: "admin",
       bannedAt: "2026-09-01T00:00:00.000Z",
@@ -172,20 +172,33 @@ describe("jwt callback", () => {
     await expect(call({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"] })).resolves.toMatchObject({ role: "viewer", glossaryLocales: [] });
   });
 
-  it("fails closed to viewer, and logs, when the membership read fails", async () => {
+  it("keeps the stored role but marks the session unverified when the membership read fails", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    memberships.getMembershipByEmail.mockRejectedValue(new Error("offline"));
+    memberships.readSessionMembership.mockRejectedValue(new Error("timeout exceeded when trying to connect"));
 
-    await expect(call({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"] })).resolves.toMatchObject({
-      email: "josie@example.com",
-      role: "viewer",
-      glossaryLocales: [],
-    });
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining("degraded to viewer"), expect.any(Error));
+    const token = await call({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"] });
+    expect(token).toMatchObject({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"], membershipUnavailable: true });
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("refused as retryable"), expect.any(Error));
+
+    const session = await authOptions.callbacks!.session!({ session: { expires: "", user: {} }, token, user: undefined as never, newSession: undefined, trigger: "update" });
+    expect(session.user).toMatchObject({ role: "editor_translator", membershipUnavailable: true });
+  });
+
+  it("clears the unverified mark on the next successful read and applies the row it reads", async () => {
+    memberships.readSessionMembership.mockResolvedValue({ email: "josie@example.com", role: "admin", bannedAt: "2026-11-29T00:00:00.000Z" });
+    const token = await call({ email: "josie@example.com", role: "editor_translator", glossaryLocales: ["nl"], membershipUnavailable: true });
+    expect(token.membershipUnavailable).toBeUndefined();
+    expect(token).toMatchObject({ role: "viewer", glossaryLocales: [] });
+  });
+
+  it("reads the membership at the token's password revision", async () => {
+    memberships.readSessionMembership.mockResolvedValue({ email: "josie@example.com", role: "editor", passwordUpdatedAt: "2026-09-22T10:00:00.000Z" });
+    await call({ email: "josie@example.com", passwordUpdatedAt: "2026-09-22T10:00:00.000Z" });
+    expect(memberships.readSessionMembership).toHaveBeenCalledWith("josie@example.com", "2026-09-22T10:00:00.000Z");
   });
 
   it("treats an email with no membership row as viewer", async () => {
-    memberships.getMembershipByEmail.mockResolvedValue(null);
+    memberships.readSessionMembership.mockResolvedValue(null);
 
     await expect(call({ email: "gone@example.com", role: "editor" })).resolves.toMatchObject({ role: "viewer" });
   });

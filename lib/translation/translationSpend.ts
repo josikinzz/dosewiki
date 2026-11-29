@@ -115,6 +115,7 @@ export async function checkQueueSpend(input: {
   context: TranslationContext;
   kinds: readonly TranslationRecordKind[];
   slugs: readonly string[];
+  outdated?: readonly string[];
   lockedPages: LockedPagesRule;
   forced?: boolean;
   model: string;
@@ -123,7 +124,7 @@ export async function checkQueueSpend(input: {
   now?: number;
 }): Promise<QueueSpendCheck> {
   const demand = await countSegmentsToSend({
-    reads: input.reads, context: input.context, kinds: input.kinds, slugs: input.slugs,
+    reads: input.reads, context: input.context, kinds: input.kinds, slugs: input.slugs, outdated: input.outdated,
     lockedPages: input.lockedPages, forced: input.forced === true, now: input.now,
   });
   return checkSpend({ model: input.model, demand, apiKey: input.apiKey, allowLowBalance: input.allowLowBalance, now: input.now });

@@ -146,7 +146,7 @@ function report({ plan, uses, locksAvailable }: LocalePlan) {
   for (const entry of left.slice(0, samples)) console.log(`  ${entry.hash}  left: ${entry.outcome} ${JSON.stringify(entry.found.slice(0, 3))}`);
 }
 
-const UPDATE = `UPDATE "translationSegments" AS s SET "target" = x.t
+const UPDATE = `UPDATE "translationSegments" AS s SET "target" = x.t, "created_at" = $5
   FROM UNNEST($2::text[], $3::text[], $4::text[]) AS x(h, f, t)
   WHERE s."locale" = $1 AND s."hash" = x.h AND s."target" = x.f
   RETURNING s."hash", s."source", s."model", s."prompt_version"`;
@@ -164,7 +164,8 @@ async function writeLocale({ plan, uses }: LocalePlan): Promise<{ written: numbe
     assertDataWritesNotFrozen("repairScrambledDates");
     const updated = await getPostgresClient().sqlTransaction(async (client) => {
       if (publications.length > 0) await lockPublications(client, publications);
-      const result = await client.query(UPDATE, [plan.locale, batch.map((r) => r.hash), batch.map((r) => r.from), batch.map((r) => r.to)]);
+      const now = Date.now();
+      const result = await client.query(UPDATE, [plan.locale, batch.map((r) => r.hash), batch.map((r) => r.from), batch.map((r) => r.to), now]);
       const rows = result.rows as Array<{ hash: string; source: string; model: string; prompt_version: string }>;
       if (rows.length === 0) return 0;
       const changes = rows.map((row) => {
@@ -172,7 +173,7 @@ async function writeLocale({ plan, uses }: LocalePlan): Promise<{ written: numbe
         const state = (text: string) => ({ source: row.source, target: text, model: row.model, promptVersion: row.prompt_version });
         return { locale: plan.locale, hash: row.hash, before: state(repair.from), after: state(repair.to) };
       });
-      await client.query(HISTORY, [JSON.stringify(changes), Date.now()]);
+      await client.query(HISTORY, [JSON.stringify(changes), now]);
       await refreshLocalizedPublicationIndexes(client, { segments: rows.map((row) => ({ locale: plan.locale, hash: row.hash })) });
       const touched = new Set(rows.map((row) => row.hash));
       const due = [...new Map(batch.filter((repair) => touched.has(repair.hash)).flatMap((repair) => (uses.get(repair.hash)?.records ?? []))

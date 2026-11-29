@@ -21,3 +21,15 @@ export function getPostgresClient(): PostgresClient {
   }
   return cached;
 }
+
+let authCached: PostgresClient | null = null;
+let authCachedUrl: string | null = null;
+
+export function getAuthPostgresClient(): PostgresClient {
+  const { url } = resolveRuntimePostgresTarget();
+  if (!authCached || authCachedUrl !== url) {
+    authCached = PostgresClient.fromUrl(url, 1);
+    authCachedUrl = url;
+  }
+  return authCached;
+}

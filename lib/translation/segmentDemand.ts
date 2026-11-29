@@ -3,7 +3,6 @@ import "server-only";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import {
-  parseTranslationJobSlug,
   publicRecords,
   publicRecordSlugs,
   readTranslationRecord,
@@ -19,6 +18,7 @@ import { ReapplyRecordMissingError, recordOfContext, type ReapplyScope } from ".
 import { readReviewEntries } from "./reviewStore";
 import { readSegmentCurrency } from "./segmentCurrency";
 import { countSegmentDemand, localeSegmentsLinked, type SegmentDemandQuery } from "./segmentStore";
+import { classifyPublicRecordLinks, readRecordUnits, UNLINKED_READ_LIMIT } from "./publicRecordUnits";
 
 export type LockedPagesRule = SegmentDemandQuery["lockedPages"];
 
@@ -29,8 +29,6 @@ export type SegmentDemand = {
   recordsRead: number;
 };
 
-const UNLINKED_READ_LIMIT = 300;
-const READ_CONCURRENCY = 8;
 const CORPUS_MEMO_MS = 10 * 60 * 1000;
 
 type Pairs = { slugs: string[]; hashes: string[] };
@@ -66,16 +64,12 @@ async function corpusPairs(reads: PublicDataReadAdapter, kinds: readonly Transla
 
 async function readRecordPairs(reads: PublicDataReadAdapter, jobSlugs: readonly string[]): Promise<Pairs> {
   const found: Pairs = { slugs: [], hashes: [] };
-  let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, jobSlugs.length) }, async () => {
-    while (cursor < jobSlugs.length) {
-      const jobSlug = jobSlugs[cursor];
-      cursor += 1;
-      const { kind, slug } = parseTranslationJobSlug(jobSlug);
-      const record = await readTranslationRecord(reads, kind, slug);
-      if (record) unitPairs(found, jobSlug, kind, { ...(record as Record<string, unknown>), slug: canonicalSlug(record, slug) });
+  for (const [jobSlug, hashes] of await readRecordUnits(reads, jobSlugs)) {
+    for (const hash of hashes) {
+      found.slugs.push(jobSlug);
+      found.hashes.push(hash);
     }
-  }));
+  }
   return found;
 }
 
@@ -96,6 +90,7 @@ export async function countSegmentsToSend(input: {
   context: TranslationContext;
   kinds: readonly TranslationRecordKind[];
   slugs: readonly string[];
+  outdated?: readonly string[];
   lockedPages: LockedPagesRule;
   forced: boolean;
   now?: number;
@@ -117,12 +112,14 @@ export async function countSegmentsToSend(input: {
     forced: input.forced,
   };
   if (linked) {
+    const outdated = input.outdated ?? [];
     const first = await countSegmentDemand({ ...base, extra: { slugs: [], hashes: [] }, useLinks: true });
-    if (first.unlinked.length === 0) return { machine: first.machine, due: first.due, countedFrom: "record links", recordsRead: 0 };
-    if (first.unlinked.length <= UNLINKED_READ_LIMIT) {
-      const extra = await readRecordPairs(input.reads, first.unlinked);
-      const counted = await countSegmentDemand({ ...base, extra, useLinks: true });
-      return { machine: counted.machine, due: counted.due, countedFrom: "record links", recordsRead: first.unlinked.length };
+    if (first.unlinked.length === 0 && outdated.length === 0) return { machine: first.machine, due: first.due, countedFrom: "record links", recordsRead: 0 };
+    const pending = [...new Set([...first.unlinked, ...outdated])];
+    if (pending.length <= UNLINKED_READ_LIMIT) {
+      const extra = await readRecordPairs(input.reads, pending);
+      const counted = await countSegmentDemand({ ...base, extra, useLinks: true, replaced: outdated });
+      return { machine: counted.machine, due: counted.due, countedFrom: "record links", recordsRead: pending.length };
     }
   }
   const extra = await corpusPairs(input.reads, input.kinds, input.now ?? Date.now());
@@ -150,4 +147,13 @@ export async function reapplyJobSlugs(reads: PublicDataReadAdapter, scope: Reapp
   const record = await readTranslationRecord(reads, scope.recordKind, scope.slug);
   if (!record) throw new ReapplyRecordMissingError(scope.recordKind, scope.slug);
   return [translationJobSlug(scope.recordKind, canonicalSlug(record, scope.slug))];
+}
+
+export type ReapplyEstimatePages = { slugs: string[]; outdated: string[] };
+
+export async function reapplyEstimateSlugs(reads: PublicDataReadAdapter, locale: string, scope: ReapplyScope): Promise<ReapplyEstimatePages> {
+  if (scope.kind === "record" || !(await localeSegmentsLinked(locale))) return { slugs: await reapplyJobSlugs(reads, scope), outdated: [] };
+  const links = await classifyPublicRecordLinks(reads, scope.kind === "all" ? TRANSLATION_RECORD_KINDS : [scope.recordKind]);
+  if (links.unlinked.length + links.outdated.length > UNLINKED_READ_LIMIT) return { slugs: await reapplyJobSlugs(reads, scope), outdated: [] };
+  return { slugs: [...links.current.map((record) => record.jobSlug), ...links.unlinked, ...links.outdated], outdated: [...links.outdated] };
 }

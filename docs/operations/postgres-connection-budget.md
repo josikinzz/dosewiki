@@ -42,6 +42,10 @@ from several regions. PlanetScale reported 58 instances of Postgres error 25001
   `lib/postgres/transactionTimeouts.test.ts`.
 - `PostgresClient.fromUrl` caps each runtime pool at 2 connections
   (`POSTGRES_RUNTIME_POOL_MAX`, 1–4). Pools queue rather than multiply.
+- Session membership reads use a second pool of one connection per instance
+  (`getAuthPostgresClient` in `lib/postgres/runtime/backend.ts`), so an editor
+  instance can hold three connections while it serves sign-in checks. The
+  connection closes after 5 s idle like the others.
 
 The once-per-minute schedule is unchanged. With the due-job probe, an idle
 queue costs one read per minute; changing the schedule would only delay real
