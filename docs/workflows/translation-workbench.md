@@ -223,8 +223,19 @@ approval dialog repeats the total for the terms it approves. A row whose label
 only setting changes shows no estimate, because the change alters which text
 matches. After approval the server queues exactly those pages in one bulk run
 and the success message says how many paragraphs and pages are being
-retranslated; only the affected paragraphs go to the
-model. See
+retranslated; only the affected paragraphs go to the model. Until the stamp
+backfill has recorded the language, pages come from rescanning the public
+records instead of the record map, which gives the same pages more slowly.
+If the approval is saved but its retranslation cannot be queued, the message
+says so instead: no background run has started, the term stays in the
+pending list, and **Retranslate** in Runs queues it.
+
+While the stamp backfill has not yet stamped every stored translation that is
+current under the language-wide digest, approving a term, saving a definition,
+or approving a style guide is refused with "Translation storage upgrade in
+progress, try again shortly". Approving then would mark every unstamped
+translation outdated. The refusal ends by itself when the backfill has run.
+See
 [Segment stamps and scoped invalidation](../operations/locale-mirrors.md#segment-stamps-and-scoped-invalidation).
 
 ### Term details
@@ -320,7 +331,12 @@ review entry already exists for it, or when it names `replaceDraft`.
   equals the plan; the dry run reports it as `approve-new-term` with `live:
   null`. The same plan file serves both commands. One blocked row refuses the
   whole write, and a draft outside the plan is never touched. `--reason` (up to
-  500 characters) is the history note. `replaceDraft` is ignored.
+  500 characters) is the history note. `replaceDraft` is ignored. The dry run
+  also prints the retranslation the approval would queue (stored paragraphs and
+  pages). After the commit the write queues those pages in one bulk run through
+  the same function as the workbench approval; if queueing fails it prints the
+  exact `live-mirror.ts enqueue --term` command and exits with status 2. The
+  write is refused while the storage upgrade is in progress (see above).
 
 Each command prints a dry run by default: per term the live wording and details,
 what the write would save or put live, blocked rows, and a `planDigest`. The
@@ -726,9 +742,13 @@ are chosen per batch in a fixed order: the most words shared with the batch's
 English (through the shared term matcher, so inflections count), then the most
 recent, then id, within a 2,400-character cap
 (`scripts/translation/style-guide.mjs`). The style guide is not part of the
-segment stamp. Saving or approving a change marks nothing stale and enqueues
-nothing: text translated afterwards uses it, and **Re-apply** in Runs carries
-it into existing pages. A draft never reaches a prompt.
+segment stamp, so saving or approving a change makes no stamped translation
+stale and enqueues nothing: text translated afterwards uses it, and
+**Re-apply** in Runs carries it into existing pages. A row without a stamp
+still depends on the language-wide digest, which includes the guide's
+revision; approval is therefore refused while any such row is current (see
+the storage upgrade refusal above), so an approval never turns them stale. A
+draft never reaches a prompt.
 
 `GET /api/dev/translation-style-guide?locale=<code>[&history=1]` returns
 `{ revision, draft, approved, approvedRevision, history? }`; `POST` takes
@@ -747,7 +767,8 @@ counts, the proposed counts and rules, every validation problem,
 `storedSegments` and `staleIfApproved`, and a `planDigest` that covers the
 actions, actor and reason. `staleIfApproved` counts only rows without a
 segment stamp, which still depend on the language-wide digest; once the stamp
-backfill has run it is 0. Approval enqueues nothing.
+backfill has run it is 0. While unstamped rows are still current the write is
+refused as a storage upgrade in progress. Approval enqueues nothing.
 
 ```sh
 DATA_BACKEND=postgres bun run translate:style-guide:apply --locale zh-Hans \
