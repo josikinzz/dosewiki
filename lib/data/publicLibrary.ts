@@ -53,6 +53,7 @@ import { buildSubstanceRecord, type SubstanceRecord } from "../../src/data/build
 
 const LIBRARY_CACHE_TTL_MS = 60 * 60 * 1000;
 const SEARCH_INDEX_CACHE_TTL_MS = 10 * 60 * 1000;
+const LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type PublicDerivedDataCacheInvalidation = {
   source: PublicationSource;
@@ -101,6 +102,9 @@ let libraryGeneration = 0;
 let searchGeneration = 0;
 const publicLibraryInFlight = new Map<string, Promise<LibraryData>>();
 const publicSearchInFlight = new Map<string, Promise<SearchIndex>>();
+type LocalizedSearchIndexSlot = { canonical: SearchIndex; generation: number; value: Promise<SearchIndex> };
+const localizedSearchIndexCache = new Map<string, LocalizedSearchIndexSlot & { expiresAt: number }>();
+const localizedSearchInFlight = new Map<string, LocalizedSearchIndexSlot>();
 
 type EffectMembership = {
   effectMap: Map<string, { name: string; records: Set<SubstanceRecord> }>;
@@ -137,6 +141,7 @@ export function invalidatePublicDerivedDataCache(
   if (invalidatesSearch) {
     searchGeneration += 1;
     publicSearchIndexCache = null;
+    localizedSearchIndexCache.clear();
   }
 }
 
@@ -240,6 +245,36 @@ export const getPublicSearchIndex = cache(async (): Promise<SearchIndex> => {
 const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<SearchIndex> => {
   const canonicalIndex = await getPublicSearchIndex();
   if (locale === "en") return canonicalIndex;
+  const generation = searchGeneration;
+  const cached = localizedSearchIndexCache.get(locale);
+  if (
+    cached &&
+    cached.canonical === canonicalIndex &&
+    cached.generation === generation &&
+    cached.expiresAt > Date.now()
+  ) {
+    return cached.value;
+  }
+  const existing = localizedSearchInFlight.get(locale);
+  if (existing && existing.canonical === canonicalIndex && existing.generation === generation) return existing.value;
+
+  const slot: LocalizedSearchIndexSlot = {
+    canonical: canonicalIndex,
+    generation,
+    value: buildPublicLocalizedSearchIndex(canonicalIndex, locale),
+  };
+  localizedSearchInFlight.set(locale, slot);
+  void slot.value.then(() => {
+    if (searchGeneration === generation) {
+      localizedSearchIndexCache.set(locale, { ...slot, expiresAt: Date.now() + LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS });
+    }
+  }, () => undefined).finally(() => {
+    if (localizedSearchInFlight.get(locale) === slot) localizedSearchInFlight.delete(locale);
+  });
+  return slot.value;
+});
+
+async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, locale: string): Promise<SearchIndex> {
   const entries = canonicalIndex.entries;
   const [previews, effectSummaries, reportSummaries, glossary] = await Promise.all([
     getPublicSubstanceSearchSummaries(),
@@ -302,7 +337,7 @@ const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<Sear
   }));
 
   return localizeSearchIndex(canonicalIndex, locale, localizedEntries);
-});
+}
 
 export const getPublicSearchManifest = cache(
   async (locale = "en"): Promise<SearchManifest> =>
