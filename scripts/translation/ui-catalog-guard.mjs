@@ -44,14 +44,91 @@ function rendersChineseDate(target, date) {
   return true;
 }
 
-const ICU_ARGUMENT = /(?<!\{)\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:,\s*(plural|selectordinal|select|number|date|time)\s*)?[,}]/g;
+const ICU_HEADER = /\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:,\s*([A-Za-z]+)\s*)?/y;
+const ICU_SELECTOR = /\s*(=?[A-Za-z0-9_:-]+)\s*/y;
+const ICU_BRANCHING = new Set(["plural", "selectordinal", "select"]);
 
 export function icuArguments(text) {
-  return [...text.matchAll(ICU_ARGUMENT)].map((match) => `${match[1]}:${match[2] ?? "arg"}`).sort();
-}
-
-function icuBranchesLackOther(text) {
-  return /\{\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*(?:plural|selectordinal|select)\s*,/.test(text) && !/\bother\s*\{/.test(text);
+  const args = [];
+  let index = 0;
+  const skipDoubleBraces = () => {
+    const end = text.indexOf("}}", index + 2);
+    index = end < 0 ? text.length : end + 2;
+  };
+  const closingBrace = () => {
+    let depth = 0;
+    for (let at = index; at < text.length; at += 1) {
+      if (text[at] === "{") depth += 1;
+      else if (text[at] === "}" && --depth < 0) return at;
+    }
+    return text.length;
+  };
+  const message = (nested) => {
+    while (index < text.length) {
+      const char = text[index];
+      if (char === "{" && text[index + 1] === "{") skipDoubleBraces();
+      else if (char === "}") {
+        if (nested) return;
+        index += 1;
+      } else if (char === "{") argument();
+      else index += 1;
+    }
+  };
+  const branches = (name) => {
+    let hasOther = false;
+    while (index < text.length) {
+      while (/\s/.test(text[index] ?? "")) index += 1;
+      if (text[index] === "}") {
+        index += 1;
+        break;
+      }
+      ICU_SELECTOR.lastIndex = index;
+      const selector = ICU_SELECTOR.exec(text);
+      if (!selector) {
+        index = closingBrace() + 1;
+        break;
+      }
+      index = ICU_SELECTOR.lastIndex;
+      if (selector[1].startsWith("offset:")) continue;
+      if (text[index] !== "{") {
+        index = closingBrace() + 1;
+        break;
+      }
+      index += 1;
+      message(true);
+      index += 1;
+      if (selector[1] === "other") hasOther = true;
+    }
+    if (hasOther) args.push(`${name}:other`);
+  };
+  const argument = () => {
+    const start = index;
+    ICU_HEADER.lastIndex = index + 1;
+    const header = ICU_HEADER.exec(text);
+    if (!header) {
+      index = start + 1;
+      return;
+    }
+    const [, name, rawType] = header;
+    const type = rawType?.toLowerCase();
+    index = ICU_HEADER.lastIndex;
+    if (!type) {
+      if (text[index] === "}") {
+        args.push(`${name}:arg`);
+        index += 1;
+      } else index = start + 1;
+      return;
+    }
+    args.push(`${name}:${type}`);
+    if (ICU_BRANCHING.has(type) && text[index] === ",") {
+      index += 1;
+      branches(name);
+      return;
+    }
+    index = closingBrace() + 1;
+  };
+  message(false);
+  return args.sort();
 }
 
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -70,7 +147,7 @@ export function catalogOutputDamage({ source, target, locale, glossary = {}, glo
   if (!sameTokens(placeholderTokens(source), placeholderTokens(target))) {
     damage.push({ code: CATALOG_DAMAGE.PLACEHOLDER_LOSS, detail: `expected ${placeholderTokens(source).join(" ") || "none"}` });
   }
-  if (!sameTokens(icuArguments(source), icuArguments(target)) || (icuBranchesLackOther(source) === false && icuBranchesLackOther(target))) {
+  if (!sameTokens(icuArguments(source), icuArguments(target))) {
     damage.push({ code: CATALOG_DAMAGE.ICU_ARGUMENT_LOSS, detail: `expected ${icuArguments(source).join(" ") || "none"}` });
   }
   if (!sameTokens(linkTargets(source), linkTargets(target)) || markdownLinks(source).length !== markdownLinks(target).length) {
