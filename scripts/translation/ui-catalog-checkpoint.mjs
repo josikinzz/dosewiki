@@ -31,5 +31,7 @@ export async function writeCatalogCheckpoint(filename, entries) {
 }
 export function acceptedCheckpointTarget(entries, key, validate) {
   const target = entries[key];
-  return typeof target === "string" && target.trim() && !isBlocking(validate(target).defects) ? target : null;
+  if (typeof target !== "string" || !target.trim()) return null;
+  const result = validate(target);
+  return isBlocking(result.defects) || result.damage?.length ? null : target;
 }

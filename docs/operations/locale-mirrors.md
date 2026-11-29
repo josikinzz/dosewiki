@@ -446,6 +446,14 @@ or durations.
 After a UI string change, inspect `scripts/translation/ui-catalog.ts` and its
 package command. Review generated catalog changes through the producer-owned
 workflow; remote reads and provider/model calls retain their own authorization.
+Run the build with `--report` first: it lists every string the build would send
+to the model and why (a glossary rename recorded in
+`src/i18n/catalogProvenance/<locale>.json`, a changed declared source, or a
+missing entry) and makes no model call. A glossary row that merely appears in a
+string is advisory and never re-queues it. A model output that drops a
+placeholder, ICU argument, link, number or date marker, or leaves a link label in
+English, keeps the previous text and is reported. The rules are in the
+[translation workbench runbook](../workflows/translation-workbench.md#waiting-for-glossary-refresh).
 
 ## Deployment requirements
 
