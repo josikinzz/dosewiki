@@ -42,7 +42,9 @@ export const POST = protectedRouteOperation({ auth: "translator", rateLimit: "ed
         if (denied)
             return denied;
         getDataBackend();
-        const entry = await writeNarrativeReview(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
+        const entry = await writeNarrativeReview(getPublicDataReadAdapter(), { ...body, actor: actorEmail }, {
+            publications: (slug) => reviewPublicationTargets(body.kind, slug, body.locale),
+        });
         const targets = reviewPublicationTargets(body.kind, body.slug, body.locale);
         const publication = body.action === "approve" && targets.length ? await publishPublicCache({ targets, source: "manual" }) : [];
         return NextResponse.json({ ok: true, entry, publication });

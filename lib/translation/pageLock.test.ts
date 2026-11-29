@@ -86,7 +86,7 @@ beforeEach(async () => {
   others = [];
   reads = makeReads();
   model.sent.length = 0;
-  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationJobs", "translationRecordSegments"');
+  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationJobs", "translationRecordSegments", "publicCachePublications"');
   await storeMachine(MACHINE);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -184,6 +184,32 @@ describe("page approve and lock", () => {
     await unlockPage(reads, { locale: LOCALE, kind: "effect", slug: published.slug, expectedPageRevision: 1, actor: "admin@example.test", reason: "Unlocked." });
     const history = (await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.history;
     expect(history.map((entry) => [entry.action, entry.actor])).toEqual([["unlock", "admin@example.test"], ["lock", ACTOR]]);
+  });
+
+  it("schedules the public refresh in the same transaction as a page or paragraph approval, so delivery is retried", async () => {
+    const outbox = async () => (await db.query<{ target: { kind: string; slug: string }; pending: boolean }>('SELECT "target", "pending" FROM "publicCachePublications"')).rows;
+    const publications = (slug: string) => [{ kind: "effect" as const, slug }];
+    const seen = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const input = { locale: LOCALE, kind: "effect" as const, slug: published.slug, sourceVersion: seen.sourceVersion, pageVersion: seen.page.version, expectedPageRevision: 0, actor: ACTOR, reason: "Approve" };
+
+    await db.exec('ALTER TABLE "publicCachePublications" ADD CONSTRAINT "refuse" CHECK (false)');
+    await expect(approveAndLockPage(reads, input, { publications })).rejects.toThrow();
+    await db.exec('ALTER TABLE "publicCachePublications" DROP CONSTRAINT "refuse"');
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.lock.locked).toBe(false);
+
+    await approveAndLockPage(reads, input, { publications });
+    expect(await outbox()).toEqual([{ target: { kind: "effect", slug: published.slug }, pending: true }]);
+
+    await db.exec('TRUNCATE "publicCachePublications"');
+    published = effect({ detail: "It is most visible on carpets and wallpaper." });
+    await storeMachine({ [published.detail]: "在地毯和墙纸上最明显。" });
+    const review = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const row = review.rows.find((candidate) => candidate.field === "detail")!;
+    const base = { locale: LOCALE, kind: "effect" as const, slug: published.slug, id: row.id, sourceVersion: review.sourceVersion, actor: ACTOR, reason: "Clearer wording" };
+    await writeNarrativeReview(reads, { ...base, action: "save", expectedRevision: row.revision, target: "在地毯和墙纸上最明显。" }, { publications });
+    expect(await outbox()).toEqual([]);
+    await writeNarrativeReview(reads, { ...base, action: "approve", expectedRevision: row.revision + 1 }, { publications });
+    expect(await outbox()).toEqual([{ target: { kind: "effect", slug: published.slug }, pending: true }]);
   });
 
   it("refuses a stale page approval instead of approving text the reviewer did not see", async () => {
