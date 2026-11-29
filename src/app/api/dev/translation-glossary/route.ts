@@ -14,7 +14,7 @@ import { loadGlosses } from "@server/translation/glossaryGloss";
 import { loadApprovedStyleGuide } from "@server/translation/approvedStyleGuide";
 import { translationContextFromRows, type TranslationContext } from "@server/translation/liveTranslation";
 import { translationJobCounts, translationSegmentTotal } from "@server/translation/segmentStore";
-import { readSegmentCurrency, readSegmentCurrencyWithin } from "@server/translation/segmentCurrency";
+import { readSegmentCurrencyWithin } from "@server/translation/segmentCurrency";
 import { getGlossaryUsages } from "@server/translation/glossaryUsage";
 import { loadGlossaryFamilies } from "@server/translation/glossaryFamilies";
 import { getPublicEffectIndex } from "@server/data/publicData";
@@ -80,8 +80,8 @@ export const GET = protectedRouteOperation({
 
     if (progressVersion !== null) {
       const context = await localeContext(locale);
-      const [currency, jobs] = await Promise.all([
-        readSegmentCurrency(context),
+      const [segments, jobs] = await Promise.all([
+        segmentsWithin(context),
         translationJobCounts(locale),
       ]);
       const progress: GlossaryProgressResponse = {
@@ -89,7 +89,7 @@ export const GET = protectedRouteOperation({
         generatedAt: Date.now(),
         locale,
         promptVersion: context.promptVersion,
-        segments: { total: currency.total, current: currency.current },
+        segments,
         jobs,
       };
       return NextResponse.json(progress);
