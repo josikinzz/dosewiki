@@ -239,7 +239,7 @@ Every record in every response lists `available_languages`, one entry per publis
 
 ### Translated open data
 
-`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Each file is generated on first request and cached for a day.
+`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Like the English files, each one is regenerated once a day by a scheduled request and served from cache in between.
 
 ## Pagination
 
