@@ -1,4 +1,4 @@
-import type { PageReviewState } from "@server/translation/pageReview";
+import { isFullyReviewed, type PageReviewState } from "@server/translation/pageReview";
 import { Icon } from "@/components/common/Icon";
 import { formatMessage } from "@/i18n/messages";
 import { translateMessage } from "@/i18n/serverMessages";
@@ -7,6 +7,7 @@ import { UI_MESSAGE_DEFINITIONS, type UiMessageId } from "@/i18n/uiMessageDefini
 const NOTICE_ID = "article.machineTranslationNotice";
 const REVIEWED_ID = "article.humanReviewedNotice";
 const COUNT_ID = "article.paragraphsReviewed";
+const SOURCE_UPDATED_ID = "article.sourceUpdatedNotice";
 
 type LinkedCopy = { before: string; linkLabel: string; after: string };
 
@@ -43,8 +44,9 @@ function LinkedLine({ copy, englishUrl }: { copy: LinkedCopy; englishUrl: string
 }
 
 export function MachineTranslationNotice({ locale, englishUrl, review }: MachineTranslationNoticeProps) {
-  const reviewedAt = review && review.total > 0 && review.reviewed === review.total ? review.latestApprovedAt : null;
-  const partlyReviewed = review !== undefined && review.reviewed > 0 && review.reviewed < review.total;
+  const reviewedAt = review && isFullyReviewed(review) ? review.latestApprovedAt : null;
+  const partlyReviewed = review !== undefined && review.reviewed > 0 && !isFullyReviewed(review);
+  const sourceUpdated = review !== undefined && (review.sourceChanged ?? 0) > 0;
 
   if (reviewedAt !== null) {
     const copy = linkedCopy(locale, REVIEWED_ID, { date: formatReviewDate(locale, reviewedAt) });
@@ -63,6 +65,15 @@ export function MachineTranslationNotice({ locale, englishUrl, review }: Machine
       {partlyReviewed && (
         <span>{translateMessage(locale, COUNT_ID, { reviewed: review.reviewed, total: review.total })}</span>
       )}
+      {sourceUpdated && <span>{translateMessage(locale, SOURCE_UPDATED_ID)}</span>}
     </p>
+  );
+}
+
+export function PageTranslationNotice(props: MachineTranslationNoticeProps) {
+  return (
+    <div className="px-4 pt-6 sm:px-6">
+      <MachineTranslationNotice {...props} />
+    </div>
   );
 }

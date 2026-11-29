@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -50,6 +51,7 @@ export default async function LocalizedEffectPage({ params }: LocalizedEffectPag
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
+        <PageTranslationNotice locale={LOCALE.code} englishUrl={buildSiteUrl(getPublicRoutePath(result.canonicalRoute))} review={result.review} />
         <EffectArticleServer {...pageProps} effectSlug={effectSlug} />
       </div>
     </UiLocaleProvider>

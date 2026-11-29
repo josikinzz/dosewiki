@@ -11,7 +11,8 @@ import {
 } from "@server/data/publicData";
 import { getPublicContributorIdentitiesByLookupKeys } from "../data/publicData.contributors";
 import type { ArticleIndexEntry } from "../../src/features/articles/domain/articlesIndex";
-import { getLocalizedPublicArticleBySlug, getLocalizedPublicArticles } from "@server/translation/localizedRecords";
+import { getLocalizedPublicArticlePage, getLocalizedPublicArticles } from "@server/translation/localizedRecords";
+import type { PageReviewState } from "@server/translation/pageReview";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { buildBlogPostExcerpt, toBlogPostViewModel, type BlogPostViewModel } from "../../src/features/blog/domain/blogPostModel";
 import { toWritingBlogPost, toWritingBlogIndexPost, writingBlogPostSummary, type WritingBlogPost, type WritingBlogIndexPost } from "../../src/features/blog/domain/writingBlogModel";
@@ -23,10 +24,10 @@ import { getPublicRoutePath } from "./publicSite";
 import type { NotFoundRouteResult, OkRouteResult } from "./routeLoaderResults";
 
 export type ArticleRouteResult =
-  | OkRouteResult<{
+  | (OkRouteResult<{
       article: PublicEffectIndexArticle;
       bylineAuthors: ArticleBylineAuthor[];
-    }>
+    }> & { review?: PageReviewState })
   | NotFoundRouteResult;
 
 export async function resolveArticleBylineAuthors(
@@ -70,8 +71,9 @@ function isBlogKind(article: Pick<PublicEffectIndexArticle, "kind">): boolean {
 }
 
 export const loadArticleRoute = cache(async (slug: string, locale: LiveLocale | null = null): Promise<ArticleRouteResult> => {
+  const localized = locale ? await getLocalizedPublicArticlePage(slug, locale.code) : null;
   const article = locale
-    ? await getLocalizedPublicArticleBySlug(slug, locale.code)
+    ? localized?.record ?? null
     : await getPublicEffectIndexArticleBySlug(slug);
 
   if (!article || !isArticleKind(article)) {
@@ -82,6 +84,7 @@ export const loadArticleRoute = cache(async (slug: string, locale: LiveLocale | 
 
   return {
     kind: "ok",
+    ...(localized ? { review: localized.review } : {}),
     pageProps: { article, bylineAuthors },
     metadata: {
       title: article.title,

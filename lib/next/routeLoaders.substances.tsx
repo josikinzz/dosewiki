@@ -25,6 +25,7 @@ import type { PageReviewState } from "@server/translation/pageReview";
 import type { ApprovedTranslatorNotes } from "@server/translation/translatorNoteTypes";
 import {
   getLocalizedPublicEffectBySlug,
+  getLocalizedPublicEffectPage,
 } from "@server/translation/localizedRecords";
 import { localizeRecords } from "@server/translation/liveTranslation";
 import type { LiveLocale } from "./localeHostPolicy";
@@ -229,11 +230,11 @@ export const loadSubstanceRoute = cache(async (slug: string, locale: LiveLocale 
 });
 
 export type EffectRouteResult =
-  | OkRouteResult<EffectArticleViewModel["pageProps"]>
+  | (OkRouteResult<EffectArticleViewModel["pageProps"]> & { review?: PageReviewState })
   | NotFoundRouteResult;
 
 const getEffectRouteIdentity = cache(async (effectSlug: string, locale: LiveLocale | null) =>
-  locale ? getLocalizedPublicEffectBySlug(effectSlug, locale.code) : getPublicEffectBySlug(effectSlug),
+  locale ? (await getLocalizedPublicEffectPage(effectSlug, locale.code))?.record ?? null : getPublicEffectBySlug(effectSlug),
 );
 
 export const loadEffectMetadataRoute = cache(async (effectSlug: string, locale: LiveLocale | null = null) => {
@@ -255,9 +256,10 @@ export const loadEffectRoute = cache(async (effectSlug: string, locale: LiveLoca
     return { kind: "not-found" };
   }
 
-  const [linkableSubstanceSlugs, linkableEffectSlugs] = await Promise.all([
+  const [linkableSubstanceSlugs, linkableEffectSlugs, localized] = await Promise.all([
     getPublicSubstanceSlugs(),
     getPublicEffectSlugs(),
+    locale ? getLocalizedPublicEffectPage(effectSlug, locale.code) : null,
   ]);
 
   const viewModel = buildEffectArticleViewModel({
@@ -269,6 +271,7 @@ export const loadEffectRoute = cache(async (effectSlug: string, locale: LiveLoca
 
   return {
     kind: "ok",
+    ...(localized ? { review: localized.review } : {}),
     pageProps: viewModel.pageProps,
     metadata: toRouteMetadata(viewModel.metadata),
     canonicalRoute: { family: "effect", params: { effectSlug } },

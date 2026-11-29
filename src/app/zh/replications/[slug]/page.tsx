@@ -8,6 +8,7 @@ import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -96,6 +97,7 @@ export default async function LocalizedReplicationPage({ params }: LocalizedRepl
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd }}
         />
+        <PageTranslationNotice locale={LOCALE.code} englishUrl={canonicalUrl} review={result.review} />
         <ReplicationDetailPage {...result.pageProps} />
       </div>
     </UiLocaleProvider>

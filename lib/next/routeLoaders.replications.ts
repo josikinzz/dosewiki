@@ -9,7 +9,8 @@ import {
   getPublicReplicationBySlug,
   type PublicReplicationIdentityAttribution,
 } from "@server/data/publicData";
-import { getLocalizedPublicEffectBySlug, getLocalizedPublicReplicationBySlug } from "@server/translation/localizedRecords";
+import { getLocalizedPublicEffectBySlug, getLocalizedPublicReplicationPage } from "@server/translation/localizedRecords";
+import type { PageReviewState } from "@server/translation/pageReview";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
 import {
   isPublishableReplication,
@@ -41,7 +42,7 @@ interface ReplicationPageProps {
 }
 
 export type ReplicationRouteResult =
-  | OkRouteResult<ReplicationPageProps>
+  | (OkRouteResult<ReplicationPageProps> & { review?: PageReviewState })
   | RedirectRouteResult
   | NotFoundRouteResult;
 
@@ -67,8 +68,9 @@ export const loadReplicationRoute = cache(
       };
     }
 
+    const localized = locale ? await getLocalizedPublicReplicationPage(slug, locale.code) : null;
     const replication = locale
-      ? await getLocalizedPublicReplicationBySlug(slug, locale.code)
+      ? localized?.record ?? null
       : await getPublicReplicationBySlug(slug);
     if (
       !replication ||
@@ -107,6 +109,7 @@ export const loadReplicationRoute = cache(
 
     return {
       kind: "ok",
+      ...(localized ? { review: localized.review } : {}),
       pageProps: {
         replication,
         effectName: subject,
