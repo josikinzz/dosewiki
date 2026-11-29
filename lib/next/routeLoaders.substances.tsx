@@ -24,7 +24,6 @@ import { getLocalizedPublicSubstanceBySlug } from "@server/translation/localized
 import type { PageReviewState } from "@server/translation/pageReview";
 import type { ApprovedTranslatorNotes } from "@server/translation/translatorNoteTypes";
 import {
-  getLocalizedPublicEffectBySlug,
   getLocalizedPublicEffectPage,
 } from "@server/translation/localizedRecords";
 import { localizeRecords } from "@server/translation/liveTranslation";

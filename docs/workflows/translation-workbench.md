@@ -52,7 +52,7 @@ Terms opens with its categories closed and all review states included.
 - **Interface text** holds the UI labels. It shares the search with Terms, so
   a search carries across both.
 - **Articles** has five sections: **Reader** (the article reader, see
-  [Substance narrative review](#substance-narrative-review)), **Coverage**
+  [Paragraph review on every kind of page](#paragraph-review-on-every-kind-of-page)), **Coverage**
   (per-page coverage and the release evidence import), **Recent changes**
   (recorded automatic changes, grouped by day), and **Reactions** (reactions
   and website readiness). Admins also
@@ -362,9 +362,16 @@ fails to load with an error rather than showing terms without their families.
 The **Waiting** view lists, in one place, everything in the locale that needs a
 person. This first slice checks three things: glossary rows that are live but
 never checked, UI labels whose English or context changed after a human
-approved them, and article sentences whose approval went stale (own English
-changed) or needs a re-check (a neighbouring sentence changed). Stale approvals
-come first, then re-checks, then never-checked terms.
+approved them, and approved paragraphs on every kind of page whose own English
+changed, whose neighbouring English changed, or whose glossary rows changed,
+newly match, or were removed since approval ("Glossary changed since
+approval", listing each term with its old and new rendering). Items on a
+locked page say "locked page". Changed English comes first, then re-checks,
+then glossary changes, then never-checked terms. Accept on a glossary change
+keeps the approved wording and records today's glossary for that paragraph;
+the glossary check may ask you to mark a term fine here first. A paragraph
+whose English changed but whose approved wording readers still see has no
+Accept; Edit it for the new English.
 
 Each item shows the English, the wording readers see now, why it is listed,
 and **Accept**, **Edit**, **Skip**. Accept calls the existing mutation at the
@@ -572,8 +579,10 @@ the changed term. **Retranslate** queues the records whose stale segments
 mention the pending terms and marks nothing itself. **Re-apply** (admin, in
 Runs) is the forced path: it marks every machine segment of one page, one kind,
 or every kind stale and queues those pages, so the current glossary and style
-guide reach text that is otherwise current. It never changes a human-approved
-sentence. Rows from before the stamps count as current only under the old
+guide reach text that is otherwise current. It never changes or resends a
+human-approved paragraph, and it leaves locked pages out unless **Include locked
+pages** is ticked. Coverage counts locked pages per kind in the **Locked**
+column. Rows from before the stamps count as current only under the old
 language-wide digest until the stamp backfill runs.
 
 Attribution names, identifiers, URLs, canonical numbers, and explicitly excluded
@@ -632,25 +641,68 @@ Cantonese activation is outside this release. Choose written language and script
 with its reviewers before adding a locale; script conversion alone is not a new
 language translation.
 
-## Substance narrative review
+## Paragraph review on every kind of page
 
-The article reader in Articles shows one public substance article side by side. Find article
-searches substance titles and aliases in the public search manifests for English
-and, for a UI locale, the reviewed locale; **Article slug** with **Open article** remains as an exact fallback.
+The reader in Articles shows one public page side by side. **Kind of page**
+chooses substance articles, effects, editorial and library articles, trip
+reports, replications or contributor profiles; every kind uses the same review
+tables, keyed by kind and slug. The list on the left ranks unlocked pages of
+that kind with open work. Find searches titles and aliases in the public search
+manifests for English and, for a UI locale, the reviewed locale, for the kinds
+the manifest covers (substances, effects, trip reports, profiles); **Page slug**
+with **Open page** works for every kind and is the only way to open editorial
+articles and replications.
 English and the wording a reader sees now sit in two columns, paragraph by
 paragraph, and stack as pairs below 768px. Each translated paragraph carries one
 mark: Machine, Draft, Human approved, Re-check: nearby English changed, or Source
-changed. The header reads "N of M paragraphs human approved", counted by the read
-response from approvals whose overlay decision is `apply`; a re-check paragraph
-still shows the human wording but is not counted. Clicking a translated paragraph opens its
+changed, plus two marks for approved paragraphs: "Re-check: glossary changed"
+when a glossary row its English uses changed, was added or was removed since
+approval (the editor lists each term with its old and new rendering), and
+"English changed, approved wording shown" when the English changed and readers
+still see the approved wording. The header reads "N of M paragraphs human
+approved", counted by the read response from approvals whose overlay decision is
+`apply`; a re-check paragraph still shows the human wording but is not counted. Clicking a translated paragraph opens its
 correction editor in place and focuses it. The URL records `translationSlug`, and
 for an open paragraph `translationSegment` and `translationVersion`, so a link
 reopens that paragraph; a link to an older source version shows the refreshed text
 without opening the editor. Save draft, Approve saved draft,
 and Restore as draft use the same locale capability and revision history as the
-other workbench scopes. The initial HTTP surface accepts `article` only; other
-record kinds and independently produced publication indexes need separate rollout
-verification before they are enabled.
+other workbench scopes. The HTTP surface accepts every record kind. The editorial
+article list on the mirror still reads machine titles; see the known gaps in
+[locale mirrors](../operations/locale-mirrors.md#known-gaps). The model fluency
+check stays on substance articles.
+
+### Approve and lock a page
+
+**Approve and lock page** in the reader header approves every paragraph exactly
+as readers see it now and locks the page for this language. The dialog says how
+many paragraphs it will approve. A paragraph with an open draft keeps the draft;
+the approval records the wording readers see. The button is disabled, with the
+reason underneath, while a paragraph has no translation yet or its English
+changed after approval; correct those one by one first. If anything on the page
+changed since you opened it, the approval fails with a conflict and nothing is
+approved; reload and look again.
+
+A locked page is left out of automatic retranslation: glossary approvals, gloss
+saves, **Retranslate** and **Re-apply** skip it and say how many locked pages
+they left out. When its English or a glossary term saved against one of its
+paragraphs changes, the page goes to Waiting with the reason instead of being
+rewritten. On a locked page that is already approved, **Approve changes and keep
+locked** approves what changed since. **Unlock** returns the page's unapproved
+paragraphs to automatic retranslation and keeps every approved wording.
+Translators of the language and admins can lock and unlock. **Page history**
+lists every lock and unlock with who and when; each paragraph's own history
+shows a page approval as `page-approve`.
+
+The model never receives a paragraph whose approved wording readers see, even
+under a forced **Re-apply**. **Include locked pages** in Runs (admin) refreshes
+only the machine paragraphs under locked pages.
+
+When the English of an approved paragraph changes outside dosage, interactions
+and legality, readers keep the approved wording and the page notice says the
+English changed after review. In those three safety sections readers see the
+machine translation of the new English instead, and the page stops counting as
+reviewed until someone approves again.
 
 Human corrections use scope `narrative` in the existing review tables. Their
 identity includes canonical record, field/span, exact source, an own-source hash,
@@ -665,12 +717,16 @@ reviewed until someone saves and approves it again. Approvals stored before this
 split carry the old whole-group fingerprint and go stale on any change in their
 field group until their next approval. Shared English in another record does not
 inherit a correction.
-The public article notice reads page review state from the same overlay at
-render, cached with the page: when every paragraph (segment) of a substance
-article has an `apply` approval, the machine-translation notice becomes the quiet
-line "人工审校 · date" with the latest approval date and the English link; a
-partly reviewed article keeps the notice and adds "N of M paragraphs reviewed".
-`apply-recheck` and `stale` count as not reviewed. Reviewer names never appear.
+The public notice reads page review state from the same overlay at render,
+cached with the page, on substance, effect, trip report, editorial article and
+replication pages: when every paragraph (segment) has an `apply` approval, the
+machine-translation notice becomes the quiet line "人工审校 · date" with the
+latest approval date and the English link; a partly reviewed page keeps the
+notice and adds "N of M paragraphs reviewed"; a page whose approved English
+changed also says so (`article.sourceUpdatedNotice`). `apply-recheck`,
+`apply-outdated` and `stale` count as not reviewed. Reviewer names never appear.
+`isPageFullyHumanReviewed(kind, slug, locale)` is the one server function for
+"fully human-reviewed".
 Approval returns cache publication receipts; failed propagation remains distinct
 from a successful saved approval. Verify the public result before claiming delivery.
 
