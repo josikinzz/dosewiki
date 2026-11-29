@@ -30,14 +30,12 @@ export async function generateMetadata({ params }: ContributorPageProps) {
       title: "Contributor",
       description: `Browse contributor profile ${result.normalizedKey}.`,
       route: { family: "contributor", params: { profileKey: result.normalizedKey } },
-      noIndex: true,
     });
   }
 
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
     socialImage: entitySocialCardImage(
       "contributors",
       result.socialCardProfileKey,

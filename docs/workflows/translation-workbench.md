@@ -51,8 +51,10 @@ Terms opens with its categories closed and all review states included.
   running.
 - **Interface text** holds the UI labels. It shares the search with Terms, so
   a search carries across both.
-- **Articles** has five sections: **Reader** (the article reader, see
-  [Substance narrative review](#substance-narrative-review)), **Coverage**
+- **Articles** has six sections: **Reader** (the article reader, see
+  [Substance narrative review](#substance-narrative-review)), **Progress**
+  (how much a person has reviewed and what to review next, see
+  [Review progress](#review-progress)), **Coverage**
   (per-page coverage and the release evidence import), **Recent changes**
   (recorded automatic changes, grouped by day), and **Reactions** (reactions
   and website readiness). Admins also
@@ -101,9 +103,9 @@ Deep links keep working across the layout change. `translationView=inbox`,
 `labels`, or `style` opens that list (so `translationWords=style` opens the
 style guide). Older values map onto them: `glossary`
 (with `translationTerm`) and `labels` (with `translationLabel`) open Terms or
-Interface text, searched to the term or label; `narrative`, `coverage`, and
-`changes` open Articles, on the Coverage or Recent changes section for the
-latter two; `translationReview=article` (with `translationSlug`,
+Interface text, searched to the term or label; `narrative`, `progress`, `coverage`, and
+`changes` open Articles, on the Progress, Coverage or Recent changes section for
+the latter three; `translationReview=article` (with `translationSlug`,
 `translationSegment`, `translationVersion`, or `translationNote`) opens the
 article reader in Articles. `parseWorkbenchDeepLink` in
 `lib/translation/reviewInboxTypes.ts` owns the mapping.
@@ -500,32 +502,70 @@ The UI labels list shows compiled wording separately from human approval.
 Compilation is not evidence that that wording is deployed. Approved UI overrides
 are tied to the current source and context. Source changes require a new review.
 The compiler uses human-approved UI wording first, applicable approved glossary
-terms second, then existing machine translations and baseline seeds. Existing
-machine UI prose that disagrees with current glossary terms enters targeted
-refresh during online compilation. Human overrides remain authoritative.
-Drafts do not enter the compiled catalog.
+terms second, then existing machine translations and baseline seeds. Human
+overrides remain authoritative. Drafts do not enter the compiled catalog.
 
 ### Waiting for glossary refresh
 
 The compiler checks every longer UI string against the approved glossary with
 the shared term matcher, so "Back to replications" and "Tutorials and resources
-for replicating ..." both mention Replication. A string whose compiled wording
-lacks the approved rendering (返回复现 while Replication is 体验再现) keeps its
-wording and enters `pendingRefresh` in `src/i18n/catalogPublication.json`, one
-entry per key naming the `term` and `expectedTarget` behind it. A human-approved
-UI override is never queued, even when it keeps the old rendering on purpose.
+for replicating ..." both mention Replication. A mention whose rendering the
+compiled wording lacks is advisory: it is listed in `qaGlossaryMisses` in
+`src/i18n/catalogPublication.json` and the string keeps its wording. Many
+glossary rows are ordinary words (Other, Drug, Media, Sources, Artist), and
+prose can rightly use another word for them, so a mention alone never sends a
+string back to the model.
 
-The **Waiting for glossary refresh** mode of the UI labels list lists those
-strings with their current wording, term, and approved rendering. **Review**
-opens a string in the one-at-a-time view, where approving the current wording
-takes it off the list. An online catalog build sends every waiting entry to the
-model and records the list as refreshed. An offline compile cannot refresh:
-it keeps the previous list, adds what its baseline terminology finds, and records
-`pendingRefreshStatus: "not-refreshed"`, which the view states. Records compiled
+A string is re-queued for the model only when something it was translated
+under has changed. An online build records, per string, the glossary rows that
+matched it and their renderings at the time, plus a source digest for declared
+messages, in `src/i18n/catalogProvenance/<locale>.json`. On the next build:
+
+- a row whose rendering differs from the recorded one, and which the wording
+  does not carry yet, re-queues that string and only that string (a rename);
+- a declared message whose English source changed re-queues that message;
+- a row that newly matches, or a variant added to a row, is advisory;
+- a human-approved UI override, or a label that takes its wording straight
+  from the glossary, is never re-queued.
+
+A string with no recorded provenance entry keeps its wording. Its current
+renderings are recorded and its mentions are advisory, so a language with no
+earlier online build, or a string added by an offline compile, is not sent back
+to the model on its first online build. Only a locale that has no provenance
+file at all but was last compiled online treats as renamed the rows approved
+after that compile (`compiledAt`).
+
+Each model output must keep the source's `{{placeholders}}`, ICU arguments,
+Markdown links and their destinations, numbers, and, for zh-Hans, every
+month-name date as `N月`, `N日` and `YYYY年`; a multi-word link label returned
+in English also fails. A failed output of a re-queued string keeps the previous
+wording, is printed under `kept`, stays in `pendingRefresh`, and is re-queued
+by the next build. A failed output for a string with no wording still stops the
+build, as before.
+
+The **Waiting for glossary refresh** mode of the UI labels list lists the
+strings in `pendingRefresh` with their current wording, term, and approved
+rendering. **Review** opens a string in the one-at-a-time view, where approving
+the current wording takes it off the list. An offline compile reads no
+glossary and re-queues nothing; it keeps the previous list and records
+`pendingRefreshStatus: "not-refreshed"`, which the view states. It still writes
+the provenance file: recorded entries are carried over unchanged, entries for
+removed strings are dropped, and a declared message without an entry gets its
+source digest. Records compiled
 before terms were recorded list bare keys; the view takes their term from
 `qaGlossaryMisses` and shows "Not recorded" when none names the key. Leaving the
 list requires an online build and a deployment; the list is not evidence of
 either.
+
+To see what an online build would send to the model, and why, without calling a
+model or writing a file:
+
+```sh
+bun run translate:ui -- --locale=zh-Hans --live-copy --report --allow-remote
+```
+
+with the same read target settings as a build. It prints each re-queued string
+with its reason and a count of advisory mentions per glossary row.
 
 ### Short labels
 
@@ -567,6 +607,41 @@ not necessarily wrong. The miss check uses the same term matcher as the prompt,
 so plural and inflected English forms of a term count as mentions. Number, citation, markup, and placeholder
 integrity checks continue to apply. Automated QA does not certify linguistic
 or medical accuracy.
+
+## Review progress
+
+Progress (a section of Articles) is visible to Translators for their languages
+and to admins. It loads when opened and reuses the Coverage computation: the
+same source inventory, one batched read of stored and rejected segments, and one
+read of narrative reviews, cached for five minutes per language and prompt
+version. It counts, per kind of page:
+
+- paragraphs that are **reviewed** (a person approved the text and the English
+  has not changed since), **machine-translated**, or **still English**
+  (nothing stored, or rejected);
+- pages that are fully reviewed, partly reviewed, fully machine-translated
+  (every paragraph has machine text, none reviewed), partly translated (some
+  paragraphs machine-translated, the rest still English, none reviewed), or
+  still English; pages with no translatable text are left out;
+- **flagged** paragraphs and pages: rejected text, or a review whose English
+  changed or whose neighbouring text changed (the inbox's "source changed" and
+  "recheck" items). Flags overlap the other counts.
+
+`lib/translation/translationProgress.ts` owns the rules: `classifyParagraph`
+and `classifyPage` decide every state, and `PARAGRAPH_STATES` and
+`PAGE_STATES` in `translationCoverageTypes.ts` list them. A locked-page count
+becomes a new state there and a rule in those two functions.
+
+**Review next** lists pages that are not fully reviewed. The repository
+records no readership data, so it ranks by the substance `priority` field and
+kind: high-priority substances, effects, normal-priority substances, library
+articles, low-priority substances, trip reports, replications, then contributor
+profiles. Within a group, pages with more unreviewed dosage and interaction
+paragraphs come first. Each row names the sections to start with, dosage and
+interactions first, and links a substance to its first unreviewed paragraph in
+the reader. Other kinds link to the English page until their review screens
+exist. Narrative review covers substance articles only today, so other kinds
+show no reviewed paragraphs yet.
 
 ## Coverage and propagation
 

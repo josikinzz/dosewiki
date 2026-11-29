@@ -160,6 +160,7 @@ export default async function AboutPage() {
           substances: showOpenData ? true : undefined,
           effects: showOpenData ? true : undefined,
           reports: showOpenData ? true : undefined,
+          glossary: showOpenData ? true : undefined,
           molecules: showOpenData ? getMoleculePackDownloadStats() : undefined,
         }}
       />
