@@ -62,7 +62,7 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
     {
       inLanguage: LOCALE.htmlLang,
       englishUrl,
-      status: result.review ? pageTranslationStatus(result.review) : "machine_translated",
+      status: result.review ? pageTranslationStatus(result.review) : "untranslated",
     },
   ));
 

@@ -150,6 +150,10 @@ export type StructuredDataTranslation = {
 
 const SOURCE_LANGUAGE = "en-US";
 
+function claimedTranslation(translation: StructuredDataTranslation | undefined) {
+  return translation && translation.status !== "untranslated" ? translation : undefined;
+}
+
 function translationFields(translation: StructuredDataTranslation | undefined) {
   if (!translation) return { inLanguage: SOURCE_LANGUAGE };
   return {
@@ -309,8 +313,9 @@ export function buildSubstanceSchema(
   article: SubstanceArticle,
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
-  translation?: StructuredDataTranslation,
+  translationInput?: StructuredDataTranslation,
 ): ArticleSchema {
+  const translation = claimedTranslation(translationInput);
   const pageUrl = url ?? config.launchSiteUrl;
   const name = article.identification?.common_name || article.title;
   const alternateNames = unique(article.identification?.alternative_names ?? []);
@@ -378,8 +383,9 @@ export function buildSubjectiveEffectSchema(
   effect: SubjectiveEffectArticle,
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
-  translation?: StructuredDataTranslation,
+  translationInput?: StructuredDataTranslation,
 ): ArticleSchema {
+  const translation = claimedTranslation(translationInput);
   const pageUrl = url ?? new URL("/effects", config.launchSiteUrl).toString();
   const description = cleanText(effect.summary) ?? `${effect.name} subjective effect entry in ${config.name}.`;
   const keywords = unique(effect.tags ?? []);
