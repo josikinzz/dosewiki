@@ -19,7 +19,7 @@ import {
 import { useWriteFreeze } from "@/features/dev/components/writeFreeze";
 import { ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
 import { languageNames } from "@/features/language-glossary/languageGlossary";
-import { getRoleDisplayName, parseGlossaryLocaleGrant, roleMeetsFloor } from "@/lib/auth/roles";
+import { getRoleDisplayName, parseGlossaryLocaleGrant, parseProofreadLocaleGrant, roleMeetsFloor } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { LINK_LIST_CLASS, RelativeDay, RowSkeletons } from "../home/homeParts";
 import { countNoun } from "../home/homeModel";
@@ -114,6 +114,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
   const loadGeneration = useRef(0);
   const [role, setRole] = useState<InviteCodeRole>("contributor");
   const [glossaryLocales, setGlossaryLocales] = useState<string[]>([]);
+  const [proofreadLocales, setProofreadLocales] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("7");
   const [maxUses, setMaxUses] = useState("1");
@@ -224,6 +225,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
       const result = await mintInviteCode({
         role,
         glossaryLocales: parseGlossaryLocaleGrant(role, glossaryLocales),
+        proofreadLocales: parseProofreadLocaleGrant(role, proofreadLocales, glossaryLocales),
         note: note.trim() || undefined,
         expiresInDays: Number(expiresInDays),
         maxUses: Number(maxUses),
@@ -386,6 +388,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                 {minted.invite.maxUses}{" "}
                 {minted.invite.maxUses === 1 ? "use" : "uses"}.
                 {roleMeetsFloor(minted.invite.role, "translator") && ` Translation languages: ${languageNames(minted.invite.glossaryLocales) || "none"}.`}
+                {minted.invite.proofreadLocales?.length ? ` Proofreading languages: ${languageNames(minted.invite.proofreadLocales)}.` : null}
               </p>
             </div>
           </EditorPanel>
@@ -406,10 +409,12 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                   label="Invite permissions"
                   role={role}
                   glossaryLocales={glossaryLocales}
+                  proofreadLocales={proofreadLocales}
                   disabled={isMinting}
-                  onChange={(nextRole, nextLocales) => {
-                    setRole(nextRole);
-                    setGlossaryLocales(nextLocales);
+                  onChange={(next) => {
+                    setRole(next.role);
+                    setGlossaryLocales(next.glossaryLocales);
+                    setProofreadLocales(next.proofreadLocales);
                   }}
                 />
                 <p className="theme-text-muted text-xs">
@@ -554,6 +559,9 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                   </div>
                   {roleMeetsFloor(invite.role, "translator") ? (
                     <p className="theme-text-muted text-xs">Translation languages: {languageNames(invite.glossaryLocales) || "none"}</p>
+                  ) : null}
+                  {invite.proofreadLocales?.length ? (
+                    <p className="theme-text-muted text-xs">Proofreading languages: {languageNames(invite.proofreadLocales)}</p>
                   ) : null}
                   <p className="theme-text-faint flex flex-wrap items-center gap-x-1.5 text-xs">
                     <span className="tabular-nums">{`${invite.redemptions.length} of ${invite.maxUses} used`}</span>

@@ -1,5 +1,6 @@
 import translationLocaleNames from "@/i18n/translationLocaleNames.json";
-import { approvedGlossaryLocales, getRoleDisplayName, roleMeetsFloor, type AppRole, type ManagedRole } from "@/lib/auth/roles";
+import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, roleMeetsFloor, type AppRole } from "@/lib/auth/roles";
+import type { MemberPermissionChange } from "./MemberPermissionFields";
 import { devFetch } from "@/features/dev/tools/devFetch";
 
 const LOCALE_NAMES: Record<string, string> = translationLocaleNames;
@@ -14,6 +15,7 @@ export type MemberRow = {
   name?: string;
   role: AppRole;
   glossaryLocales?: string[];
+  proofreadLocales?: string[];
   lastSeenAt?: string;
   bannedAt?: string;
   invitedBy?: string;
@@ -54,13 +56,18 @@ export function formatSeen(iso: string | undefined): string {
   return new Date(time).toISOString().slice(0, 10);
 }
 
-export function describePermissions(role: AppRole, glossaryLocales: readonly string[]): string {
+export function describePermissions(role: AppRole, glossaryLocales: readonly string[], proofreadLocales: readonly string[] = []): string {
   const name = getRoleDisplayName(role);
-  return roleMeetsFloor(role, "translator") && role !== "admin" ? `${name} (${formatLocaleNames(glossaryLocales, "no languages")})` : name;
+  const base = roleMeetsFloor(role, "translator") && role !== "admin" ? `${name} (${formatLocaleNames(glossaryLocales, "no languages")})` : name;
+  return proofreadLocales.length ? `${base}, proofreader (${formatLocaleNames(proofreadLocales)})` : base;
 }
 
-export function describePermissionChange(row: MemberRow, role: AppRole, glossaryLocales: readonly string[]): string {
-  return `From ${describePermissions(row.role, approvedGlossaryLocales(row))} to ${describePermissions(role, glossaryLocales)}, once you confirm.`;
+export function describeMemberPermissions(row: MemberRow): string {
+  return describePermissions(row.role, approvedGlossaryLocales(row), approvedProofreadLocales(row));
+}
+
+export function describePermissionChange(row: MemberRow, change: MemberPermissionChange): string {
+  return `From ${describeMemberPermissions(row)} to ${describePermissions(change.role, change.glossaryLocales, change.proofreadLocales)}, once you confirm.`;
 }
 
 const BASE_PATH = "/api/dev/members";
@@ -76,8 +83,8 @@ export async function fetchRoster(): Promise<MemberRoster> {
   };
 }
 
-export async function setMemberRole(email: string, role: ManagedRole, glossaryLocales: string[]): Promise<void> {
-  await postJson("role", { email, role, glossaryLocales }, "Unable to change that member's permissions.");
+export async function setMemberRole(email: string, change: MemberPermissionChange): Promise<void> {
+  await postJson("role", { email, ...change }, "Unable to change that member's permissions.");
 }
 
 export async function banMember(email: string): Promise<void> {

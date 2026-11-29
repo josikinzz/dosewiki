@@ -6,10 +6,11 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
 import { EditorStatusPill, useUnsavedWork, type EditorStatusPillTone } from "@/features/dev/components";
-import { approvedGlossaryLocales, getRoleDisplayName, isManagedRole, roleMeetsFloor, type AppRole, type ManagedRole } from "@/lib/auth/roles";
+import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, isManagedRole, roleMeetsFloor, type AppRole, type ManagedRole } from "@/lib/auth/roles";
 
 import { describeDay } from "../home/homeModel";
-import { MemberPermissionFields } from "./MemberPermissionFields";
+import { MemberPermissionFields, type MemberPermissionChange } from "./MemberPermissionFields";
+import { ProofreadingRecord } from "./ProofreadingRecord";
 import { describePermissionChange, formatLocaleNames, formatSeen, memberRowLock, type MemberRow } from "./membersModel";
 import { MEMBER_PENDING_LABEL, type MemberPendingKind } from "./useMemberActions";
 
@@ -29,7 +30,7 @@ type MemberAccountPanelProps = {
   row: MemberRow;
   self: string;
   pending: MemberPendingKind | null;
-  onChangeRole: (row: MemberRow, role: ManagedRole, glossaryLocales: string[]) => void;
+  onChangeRole: (row: MemberRow, change: MemberPermissionChange) => void;
   onToggleBan: (row: MemberRow) => void;
   onIssueReset: (row: MemberRow) => void;
   onShowRoles?: () => void;
@@ -55,6 +56,11 @@ export function MemberAccountPanel({ row, self, pending, onShowRoles, nameOf, ..
         {translating ? (
           <Fact label="Languages">
             <span className="theme-text-secondary">{formatLocaleNames(approvedGlossaryLocales(row), "No approved languages")}</span>
+          </Fact>
+        ) : null}
+        {approvedProofreadLocales(row).length ? (
+          <Fact label="Proofreads">
+            <span className="theme-text-secondary">{formatLocaleNames(approvedProofreadLocales(row))}</span>
           </Fact>
         ) : null}
         <Fact label="Status">
@@ -86,7 +92,7 @@ export function MemberAccountPanel({ row, self, pending, onShowRoles, nameOf, ..
         <PendingPill kind="reset" />
       ) : (
         <MemberAccountControls
-          key={`${row.email}:${row.role}:${(row.glossaryLocales ?? []).join(",")}:${row.bannedAt ?? ""}`}
+          key={`${row.email}:${row.role}:${(row.glossaryLocales ?? []).join(",")}:${(row.proofreadLocales ?? []).join(",")}:${row.bannedAt ?? ""}`}
           row={row}
           busy={pending !== null}
           onShowRoles={onShowRoles}
@@ -136,11 +142,16 @@ function MemberAccountControls({
   const savedRole: ManagedRole = isManagedRole(row.role) ? row.role : "contributor";
   const [role, setRole] = useState<ManagedRole>(savedRole);
   const [glossaryLocales, setGlossaryLocales] = useState<string[]>(approvedGlossaryLocales(row));
-  const changed = role !== row.role || glossaryLocales.join(",") !== approvedGlossaryLocales(row).join(",");
+  const [proofreadLocales, setProofreadLocales] = useState<string[]>(approvedProofreadLocales(row));
+  const changed = role !== row.role
+    || glossaryLocales.join(",") !== approvedGlossaryLocales(row).join(",")
+    || proofreadLocales.join(",") !== approvedProofreadLocales(row).join(",");
   const missingLanguages = roleMeetsFloor(role, "translator") && glossaryLocales.length === 0;
+  const change: MemberPermissionChange = { role, glossaryLocales, proofreadLocales };
   const discard = () => {
     setRole(savedRole);
     setGlossaryLocales(approvedGlossaryLocales(row));
+    setProofreadLocales(approvedProofreadLocales(row));
   };
   useUnsavedWork({
     kind: "discard-only",
@@ -166,8 +177,9 @@ function MemberAccountControls({
           label={`Permissions for ${label}`}
           role={role}
           glossaryLocales={glossaryLocales}
+          proofreadLocales={proofreadLocales}
           disabled={busy}
-          onChange={(nextRole, nextLocales) => { setRole(nextRole); setGlossaryLocales(nextLocales); }}
+          onChange={(next) => { setRole(next.role); setGlossaryLocales(next.glossaryLocales); setProofreadLocales(next.proofreadLocales); }}
         />
         <p className="theme-text-muted text-xs">
           <span className="theme-text-secondary font-medium">{`${getRoleDisplayName(role)}: `}</span>
@@ -179,7 +191,7 @@ function MemberAccountControls({
             variant="accent"
             size="sm"
             disabled={!changed || missingLanguages || busy}
-            onClick={() => onChangeRole(row, role, glossaryLocales)}
+            onClick={() => onChangeRole(row, change)}
           >
             Save permissions
           </Button>
@@ -192,7 +204,7 @@ function MemberAccountControls({
             {changed ? (
               <>
                 <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
-                <span>{describePermissionChange(row, role, glossaryLocales)}</span>
+                <span>{describePermissionChange(row, change)}</span>
               </>
             ) : (
               <span className="theme-text-faint">No changes yet</span>
@@ -200,6 +212,8 @@ function MemberAccountControls({
           </p>
         </div>
       </section>
+
+      <ProofreadingRecord row={row} busy={busy} onGrant={(next) => onChangeRole(row, next)} />
 
       <section className="space-y-3 theme-divider-border border-t pt-4" aria-label="Sign-in">
         <h5 className="theme-text-secondary text-sm font-semibold">Sign-in</h5>

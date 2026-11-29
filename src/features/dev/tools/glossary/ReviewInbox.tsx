@@ -40,7 +40,7 @@ const SCOPE_ICON: Record<InboxScope, IconName> = {
   note: "lucide:sticky-note",
   model: "lucide:sparkles",
 };
-const acceptLabel = (item: InboxItem) => (item.accept?.kind === "feedback-resolve" ? "Resolve" : item.accept?.kind === "suggestion-accept" ? "Accept as draft" : "Accept");
+const acceptLabel = (item: InboxItem) => (item.accept?.kind === "feedback-resolve" ? "Resolve" : item.accept?.kind === "suggestion-accept" ? "Accept as draft" : item.accept?.kind === "approval-change-seen" ? "Seen" : "Accept");
 const acceptMeans = (item: InboxItem) => {
   switch (item.accept?.kind) {
     case "glossary-confirm": return "Accept records that you checked this wording as readers see it. Nothing on the site changes.";
@@ -50,12 +50,14 @@ const acceptMeans = (item: InboxItem) => {
       : "Accept approves the wording readers see now for this paragraph.";
     case "feedback-resolve": return "Resolve closes the reader's suggestion. To use their wording, Edit the term first.";
     case "suggestion-accept": return "Accept as draft saves the model's sentence as a Fluency draft in Articles. It never approves.";
+    case "approval-change-seen": return "Seen closes this note for both of you. Nothing on the site changes. To keep your wording, Edit the paragraph and approve it again.";
     default: return item.exception ? "Nothing to accept here. Mark it fine here, or Edit the wording." : "Nothing to accept here. Edit opens the place to fix it.";
   }
 };
 const acceptedMessage = (item: InboxItem) =>
   item.accept?.kind === "feedback-resolve" ? `Resolved the suggestion on "${item.english}".`
     : item.accept?.kind === "suggestion-accept" ? "Saved as a Fluency draft. Review and approve it in Articles; published wording is unchanged."
+      : item.accept?.kind === "approval-change-seen" ? "Marked as seen."
       : `Accepted "${item.english}".`;
 const whereOf = (item: InboxItem) => (item.scope === "glossary" ? kindLabel(item.where) : item.where);
 
@@ -526,6 +528,23 @@ function InboxItemDetail({ item, locale, position, onMove, onBack }: {
                     <span className="theme-text-faint"> now </span>
                     {move.after === null ? <span className="theme-text-faint">removed</span> : <span lang={locale} dir="auto">{move.after}</span>}
                     {move.before !== null && move.before === move.after ? <span className="theme-text-faint"> (variants or note changed)</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ) : null}
+        {item.glossary?.length ? (
+          <div className="min-w-0 space-y-1 md:col-span-2">
+            <dt className="type-meta-label theme-text-muted">Glossary rows involved</dt>
+            <dd className="theme-text-secondary">
+              <ul className="space-y-0.5">
+                {item.glossary.map((row) => (
+                  <li key={row.term} className="break-words">
+                    <a href={row.href} lang="en" className="theme-text-primary underline decoration-dotted underline-offset-2">{row.term}</a>
+                    <span className="theme-text-faint">: </span>
+                    <span lang={locale} dir="auto">{[row.target, ...row.variants].join(" / ")}</span>
+                    <span className="theme-text-faint">{` (earlier used ${row.earlier ?? "none"}, now ${row.next ?? "none"})`}</span>
                   </li>
                 ))}
               </ul>

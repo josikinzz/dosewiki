@@ -6,10 +6,11 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Notice, useConfirm, type NoticeMessage } from "@/features/dev/components";
 import { useWriteFreeze } from "@/features/dev/components/writeFreeze";
-import { approvedGlossaryLocales, getRoleDisplayName, type ManagedRole } from "@/lib/auth/roles";
+import { getRoleDisplayName } from "@/lib/auth/roles";
+import type { MemberPermissionChange } from "./MemberPermissionFields";
 import {
   banMember,
-  describePermissions,
+  describeMemberPermissions,
   formatLocaleNames,
   issueMemberReset,
   setMemberRole,
@@ -60,13 +61,13 @@ export function useMemberActions(reload: () => Promise<void>) {
     [frozen, reload],
   );
 
-  const changeRole = (row: MemberRow, role: ManagedRole, glossaryLocales: string[]) => {
+  const changeRole = (row: MemberRow, change: MemberPermissionChange) => {
     const label = row.username ?? row.email;
     confirm({
       title: `Change permissions for ${label}?`,
-      description: `${label} goes from ${describePermissions(row.role, approvedGlossaryLocales(row))} to ${getRoleDisplayName(role)}. Approved glossary languages: ${formatLocaleNames(glossaryLocales)}. These permissions replace the current grant on their next request.`,
+      description: `${label} goes from ${describeMemberPermissions(row)} to ${getRoleDisplayName(change.role)}. Approved glossary languages: ${formatLocaleNames(change.glossaryLocales)}. Proofreading languages: ${formatLocaleNames(change.proofreadLocales)}. These permissions replace the current grant on their next request.`,
       confirmLabel: "Save permissions",
-      onConfirm: () => void run(row.email, "role", () => setMemberRole(row.email, role, glossaryLocales), `Permissions saved for ${label}.`),
+      onConfirm: () => void run(row.email, "role", () => setMemberRole(row.email, change), `Permissions saved for ${label}.`),
     });
   };
 
