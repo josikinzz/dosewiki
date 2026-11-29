@@ -3,18 +3,18 @@ const MONTHS = [
   ["July", "Jul"], ["August", "Aug"], ["September", "Sept", "Sep"], ["October", "Oct"], ["November", "Nov"], ["December", "Dec"],
 ];
 const FOREIGN_MONTHS = [
-  ["janvier", "januar", "enero", "gennaio", "janeiro", "januari", "styczeń", "stycznia", "leden", "ledna", "ocak", "tammikuuta"],
-  ["février", "fevrier", "februar", "febrero", "febbraio", "fevereiro", "februari", "lutego", "únor", "února", "şubat", "helmikuuta"],
-  ["mars", "märz", "marz", "marzo", "março", "maart", "marca", "březen", "března", "mart", "maaliskuuta"],
-  ["avril", "abril", "aprile", "kwietnia", "duben", "dubna", "nisan", "huhtikuuta"],
-  ["mai", "mayo", "maggio", "maio", "mei", "maja", "květen", "května", "mayıs", "toukokuuta"],
-  ["juin", "juni", "junio", "giugno", "junho", "czerwca", "červen", "června", "haziran", "kesäkuuta"],
-  ["juillet", "juli", "julio", "luglio", "julho", "lipca", "červenec", "července", "temmuz", "heinäkuuta"],
-  ["août", "aout", "agosto", "augustus", "sierpnia", "srpen", "srpna", "ağustos", "elokuuta"],
-  ["septembre", "septiembre", "settembre", "setembro", "wrzesień", "września", "září", "eylül", "syyskuuta"],
-  ["octobre", "oktober", "octubre", "ottobre", "outubro", "października", "říjen", "října", "ekim", "lokakuuta"],
-  ["novembre", "noviembre", "novembro", "listopada", "listopad", "listopadu", "kasım", "marraskuuta"],
-  ["décembre", "decembre", "dezember", "diciembre", "dicembre", "dezembro", "grudnia", "prosinec", "prosince", "aralık", "joulukuuta"],
+  ["janvier", "januar", "enero", "gennaio", "janeiro", "januari", "styczeń", "stycznia", "leden", "ledna", "ocak", "tammikuuta", "января", "січня", "януари"],
+  ["février", "fevrier", "februar", "febrero", "febbraio", "fevereiro", "februari", "lutego", "únor", "února", "şubat", "helmikuuta", "февраля", "лютого", "февруари"],
+  ["mars", "märz", "marz", "marzo", "março", "maart", "marca", "březen", "března", "mart", "maaliskuuta", "marts", "марта", "березня", "март"],
+  ["avril", "abril", "aprile", "kwietnia", "duben", "dubna", "nisan", "huhtikuuta", "april", "апреля", "квітня", "април"],
+  ["mai", "mayo", "maggio", "maio", "mei", "maja", "květen", "května", "mayıs", "toukokuuta", "maj", "мая", "травня", "май"],
+  ["juin", "juni", "junio", "giugno", "junho", "czerwca", "červen", "června", "haziran", "kesäkuuta", "июня", "червня", "юни"],
+  ["juillet", "juli", "julio", "luglio", "julho", "lipca", "červenec", "července", "temmuz", "heinäkuuta", "июля", "липня", "юли"],
+  ["août", "aout", "agosto", "augustus", "sierpnia", "srpen", "srpna", "ağustos", "elokuuta", "august", "augusti", "августа", "серпня", "август"],
+  ["septembre", "septiembre", "settembre", "setembro", "wrzesień", "września", "září", "eylül", "syyskuuta", "september", "сентября", "вересня", "септември"],
+  ["octobre", "oktober", "octubre", "ottobre", "outubro", "października", "říjen", "října", "ekim", "lokakuuta", "октября", "жовтня", "октомври"],
+  ["novembre", "noviembre", "novembro", "listopada", "listopad", "listopadu", "kasım", "marraskuuta", "november", "ноября", "листопада", "ноември"],
+  ["décembre", "decembre", "dezember", "diciembre", "dicembre", "dezembro", "grudnia", "prosinec", "prosince", "aralık", "joulukuuta", "december", "desember", "декабря", "грудня", "декември"],
 ];
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -54,28 +54,36 @@ function monthNumber(token) {
   return monthOf.get(name) ?? monthOf.get(name.toLowerCase()) ?? monthOf.get(name[0].toUpperCase() + name.slice(1).toLowerCase());
 }
 
-export function sourceDates(source) {
+function scanDates(source) {
   let text = String(source ?? "").replace(/\[cite:[^\]]+\]|https?:\/\/\S+|\]\([^)\s]+\)/g, (token) => " ".repeat(token.length));
-  const dates = [];
+  const found = [];
   for (const { pattern, parts } of SOURCE_PATTERNS) {
     pattern.lastIndex = 0;
     text = text.replace(pattern, (whole, ...groups) => {
+      const start = groups[parts.length];
       const values = {};
       parts.forEach((part, index) => {
         const raw = groups[index];
         values[part] = part === "m" && /\D/.test(raw) ? monthNumber(raw) : Number(raw);
       });
+      const span = { start, end: start + whole.length, text: whole };
       if (parts.includes("a")) {
         const options = [{ d: values.a, m: values.b, y: values.y }, { m: values.a, d: values.b, y: values.y }].filter(possible);
-        if (options.length) dates.push(options);
+        if (options.length) found.push({ ...span, options, monthWord: null });
       } else {
         const date = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
-        if (date.m !== undefined && possible(date)) dates.push([date]);
+        const monthIndex = parts.indexOf("m");
+        const monthWord = /\D/.test(groups[monthIndex]) ? groups[monthIndex] : null;
+        if (date.m !== undefined && possible(date)) found.push({ ...span, options: [date], monthWord });
       }
       return " ".repeat(whole.length);
     });
   }
-  return dates;
+  return found;
+}
+
+export function sourceDates(source) {
+  return scanDates(source).map((match) => match.options);
 }
 
 const ZH_TOKEN = /(?<![\d.,／/:：\-–~～])(\d+)(\s*)([年月日])(?![龄期])/gu;
@@ -198,14 +206,31 @@ export function checkDates({ source, target, locale }) {
   return { impossible, mismatched };
 }
 
-function render(date, code, spaced) {
-  if (code === "ru") return `${date.d} ${RU_GENITIVE[date.m - 1]}${date.y ? ` ${date.y}` : ""}`;
+export function renderDate(date, locale, { spaced = false, yearWord = false } = {}) {
+  const code = dateLocaleOf(locale);
+  if (code === "ru") return `${date.d} ${RU_GENITIVE[date.m - 1]}${date.y ? ` ${date.y}${yearWord ? " года" : ""}` : ""}`;
   const gap = spaced ? " " : "";
   const parts = [];
   if (date.y !== undefined) parts.push(`${date.y}${gap}年`);
   parts.push(`${date.m}${gap}月`);
   if (date.d !== undefined) parts.push(`${date.d}${gap}日`);
   return parts.join(gap);
+}
+
+const YEARLESS_WORDS = new Set(["May", "Mar", "Mars", "mars", "Mart", "mart", "august"]);
+
+export function protectableDates(text, locale) {
+  const code = dateLocaleOf(locale);
+  if (!code) return [];
+  return scanDates(text)
+    .filter((match) => match.monthWord !== null && match.options.length === 1)
+    .flatMap(({ start, end, text: original, options: [date], monthWord }) => {
+      if (date.y !== undefined && (date.y < 1000 || date.y > 2999)) return [];
+      if (date.y === undefined && (date.d === undefined || YEARLESS_WORDS.has(monthWord.replace(/\.$/, "")))) return [];
+      if (code === "ru" && date.d === undefined) return [];
+      return [{ start, end, text: original, date }];
+    })
+    .sort((a, b) => a.start - b.start);
 }
 
 function repairCandidate(run, dates, code) {
@@ -233,7 +258,7 @@ export function repairDates({ source, target, locale }) {
     if (!judgeRun(run, dates, code)) continue;
     const date = repairCandidate(run, dates, code);
     if (!date) continue;
-    const replacement = render(date, code, run.spaced);
+    const replacement = renderDate(date, code, { spaced: run.spaced });
     if (replacement !== run.text) edits.push({ start: run.start, end: run.end, from: run.text, to: replacement });
   }
   if (!edits.length) return { target, repaired: [] };
