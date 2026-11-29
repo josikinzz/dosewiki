@@ -110,3 +110,28 @@ describe("a forced re-apply checks the provider balance first", () => {
     expect(await promptVersion()).toBe("current");
   });
 });
+
+describe("with a link backfill marker the estimate still covers every page the re-apply plans", () => {
+  const jobSlug = "profile/fixture-artist";
+  const estimated = async () => (await (await estimate()).json()).check.segments;
+  beforeEach(async () => {
+    await database.query(`INSERT INTO "translationSegmentBackfills" ("locale", "language_version", "stamp_base", "records", "completed_at") VALUES ($1, 'v', 'b', 1, 1)`, [LOCALE]);
+  });
+  afterEach(async () => {
+    await database.exec('TRUNCATE "translationSegmentBackfills", "translationRecordSegments";');
+  });
+
+  it("counts a public page that has no link rows", async () => {
+    expect(await estimated()).toMatchObject({ unique: 1, due: 1, countedFrom: "record links" });
+  });
+
+  it("counts a page whose links no longer match its text from the page, not from the old links", async () => {
+    await database.query('INSERT INTO "translationRecordSegments" ("slug", "hash") VALUES ($1, $2), ($1, $3)', [jobSlug, segmentHash("An older biography."), segmentHash("A removed paragraph.")]);
+    expect(await estimated()).toMatchObject({ unique: 1, due: 1, countedFrom: "record links" });
+  });
+
+  it("counts a page whose links match from the links", async () => {
+    await database.query('INSERT INTO "translationRecordSegments" ("slug", "hash") VALUES ($1, $2)', [jobSlug, segmentHash(ARTIST.bio)]);
+    expect(await estimated()).toMatchObject({ unique: 1, due: 1, countedFrom: "record links" });
+  });
+});
