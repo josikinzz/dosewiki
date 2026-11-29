@@ -1,4 +1,6 @@
-export type GlossaryUse = { variants?: readonly string[]; labelOnly?: boolean; note?: string };
+export type MatchCase = "auto" | "exact" | "any";
+
+export type GlossaryUse = { variants?: readonly string[]; labelOnly?: boolean; note?: string; matchCase?: MatchCase };
 
 export type GlossaryUses = Readonly<Record<string, GlossaryUse>>;
 
@@ -13,15 +15,18 @@ export function carriesRendering(
 
 export function isExactTerm(source: string, term: string): boolean;
 
-export function termApplies(source: string, term: string, use?: Pick<GlossaryUse, "labelOnly"> | null): boolean;
+export function matchCaseOf(value: unknown): MatchCase;
+
+export function termApplies(source: string, term: string, use?: Pick<GlossaryUse, "labelOnly" | "matchCase"> | null): boolean;
 
 export function glossaryMatcher(
   glossary: Readonly<Record<string, string>> | null | undefined,
   uses?: GlossaryUses | null,
+  kinds?: Readonly<Record<string, string>> | null,
 ): (source: string) => string[];
 
-export function glossaryUseOf(row: { variants?: unknown; usage_note?: string | null; label_only?: boolean | null } | null | undefined): GlossaryUse | undefined;
+export function glossaryUseOf(row: { variants?: unknown; usage_note?: string | null; label_only?: boolean | null; match_case?: string | null } | null | undefined): GlossaryUse | undefined;
 
-export function glossaryUses(rows: readonly { term: string; variants?: unknown; usage_note?: string | null; label_only?: boolean | null }[]): Record<string, GlossaryUse>;
+export function glossaryUses(rows: readonly { term: string; variants?: unknown; usage_note?: string | null; label_only?: boolean | null; match_case?: string | null }[]): Record<string, GlossaryUse>;
 
 export function glossaryUsesDigestInput(uses: GlossaryUses | null | undefined): string;

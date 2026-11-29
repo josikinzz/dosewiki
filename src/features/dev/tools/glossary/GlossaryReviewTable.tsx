@@ -8,8 +8,9 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { EditorCheckbox, EditorStatusPill } from "@/features/dev/components";
+import { EditorCheckbox, EditorSelect, EditorStatusPill } from "@/features/dev/components";
 import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, type GlossaryDetails } from "@server/translation/glossaryDetails";
+import { termIsExactCase } from "../../../../../scripts/translation/term-match.mjs";
 import type { GlossaryFamily } from "@/lib/glossary/glossaryApiTypes";
 import {
   count,
@@ -22,6 +23,7 @@ import {
   impactSentence,
   isLiveUnchecked,
   kindLabel,
+  MATCH_CASE_LABEL,
   standingLabel,
   STATE_WORD,
   type GlossaryDetailsForm,
@@ -222,6 +224,16 @@ type GlossaryTermRowProps = {
   notice: GlossaryRowNotice | null;
 };
 
+const MATCH_CASE_HINT: Record<GlossaryDetailsForm["matchCase"], string> = {
+  auto: "Short all-capital abbreviations such as IV or SEI match only in capitals; every other term matches in any case.",
+  exact: "Match the English only when its capitals are written exactly as in the term.",
+  any: "Match the English in any case, even for a short abbreviation.",
+};
+
+function autoCaseNote(term: string): string {
+  return termIsExactCase(term, "auto") ? `Automatic treats ${term} as exact case.` : `Automatic treats ${term} as any case.`;
+}
+
 const VARIANT_LIMIT_NEAR = GLOSSARY_DETAIL_LIMITS.variants - 2;
 const NOTE_LIMIT_NEAR = GLOSSARY_DETAIL_LIMITS.usageNoteChars - 100;
 const REFERENCE_LIMIT_NEAR = GLOSSARY_DETAIL_LIMITS.referenceChars - 100;
@@ -236,6 +248,7 @@ function liveDetailsNote(draft: GlossaryDetails, live: GlossaryDetails | null, l
   const sameVariants = draft.variants.length === before.variants.length && draft.variants.every((variant, index) => variant === before.variants[index]);
   if (!sameVariants) parts.push(before.variants.length ? <span key="variants">also <span lang={locale} dir="auto" className="theme-text-primary">{before.variants.join(", ")}</span></span> : "no variants");
   if (draft.labelOnly !== before.labelOnly) parts.push(before.labelOnly ? "label only" : "not label only");
+  if (draft.matchCase !== before.matchCase) parts.push(`letter case ${MATCH_CASE_LABEL[before.matchCase].toLowerCase()}`);
   if (draft.usageNote !== before.usageNote) parts.push(before.usageNote ? "the earlier usage note" : "no usage note");
   if (parts.length === 0) return null;
   return <span className="theme-text-muted"> ({parts.map((part, index) => <span key={index}>{index ? "; " : ""}{part}</span>)})</span>;
@@ -317,7 +330,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
   };
   const writtenBy = row.review_provenance === "legacy_unverified" ? "Older import" : row.source === "human" ? "A person" : "Machine";
   const shownVariants = formVariants(form, target || row.target);
-  const hasDetails = shownVariants.length > 0 || form.usageNote.trim().length > 0 || form.reference.trim().length > 0 || form.labelOnly;
+  const hasDetails = shownVariants.length > 0 || form.usageNote.trim().length > 0 || form.reference.trim().length > 0 || form.labelOnly || form.matchCase !== "auto";
   const panelId = `${fieldId}-details`;
   const readersSee = row.approved_target && row.status === "draft" ? liveDetailsNote(savedDetails, row.approved_details, row.locale) : null;
   return (
@@ -379,6 +392,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
                 <EditorStatusPill key={variant} tone="neutral" inline className="font-normal!"><span lang={row.locale} dir="auto">{variant}</span></EditorStatusPill>
               ))}
               {form.labelOnly ? <EditorStatusPill tone="info" inline icon="lucide:tag">Label only</EditorStatusPill> : null}
+              {form.matchCase !== "auto" ? <EditorStatusPill tone="info" inline icon="lucide:type">{MATCH_CASE_LABEL[form.matchCase]}</EditorStatusPill> : null}
               {form.usageNote.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:sticky-note" size={12} />Note</span> : null}
               {form.reference.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:book-marked" size={12} />Source</span> : null}
             </span>
@@ -455,13 +469,30 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
               disabled={held}
               onChange={(event) => editForm({ labelOnly: event.target.checked })}
             />
+            <div className="space-y-1">
+              <label htmlFor={`${fieldId}-case`} className="theme-text-secondary text-xs font-medium">Letter case</label>
+              <div className="max-w-56">
+                <EditorSelect
+                  id={`${fieldId}-case`}
+                  selectSize="sm"
+                  aria-describedby={`${fieldId}-case-hint`}
+                  value={form.matchCase}
+                  disabled={held || form.labelOnly}
+                  options={(Object.keys(MATCH_CASE_LABEL) as GlossaryDetailsForm["matchCase"][]).map((mode) => ({ value: mode, label: MATCH_CASE_LABEL[mode] }))}
+                  onChange={(event) => editForm({ matchCase: event.target.value as GlossaryDetailsForm["matchCase"] })}
+                />
+              </div>
+              <p id={`${fieldId}-case-hint`} className="theme-text-faint text-xs">
+                {MATCH_CASE_HINT[form.matchCase]} {autoCaseNote(row.term)}
+              </p>
+            </div>
             {problem ? <p className="text-xs text-[color:var(--theme-danger-text)]">{problem}</p> : null}
           </div>
         ) : problem ? (
           <p className="text-xs text-[color:var(--theme-danger-text)]">{problem}</p>
         ) : null}
         {unchecked && !dirty ? <p className="theme-text-muted text-xs">Readers already see this wording. Confirm it as it stands, or edit it and save a draft.</p> : null}
-        {row.status === "draft" && impact && form.labelOnly === savedDetails.labelOnly ? <p className="theme-text-muted text-xs">{impactSentence(impact)}</p> : null}
+        {row.status === "draft" && impact && form.labelOnly === savedDetails.labelOnly && form.matchCase === savedDetails.matchCase ? <p className="theme-text-muted text-xs">{impactSentence(impact)}</p> : null}
         {dirty ? <ReasonPicker value={reason} onChange={editReason} disabled={held} needed noteAriaLabel={`Note for ${row.term}`} /> : null}
         <ApprovalActions
           label={`Actions for ${row.term}`}

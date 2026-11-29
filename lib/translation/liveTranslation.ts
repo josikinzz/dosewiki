@@ -5,10 +5,10 @@ import { createHash } from "node:crypto";
 import { parseRawVCodeContent } from "../../src/features/effects/vcode/normalize";
 import { CORPORA, type CorpusDescriptor } from "../../scripts/translation/corpora.mjs";
 import { DEFAULT_MODEL, planBatches, translateBatchWithRetries, type SegmentVerdict, type WorkUnit } from "../../scripts/translation/engine.mjs";
-import { LOCALES, glossaryTermPattern, resolveLocale, type TranslationLocale } from "../../scripts/translation/locales.mjs";
+import { LOCALES, resolveLocale, type TranslationLocale } from "../../scripts/translation/locales.mjs";
 import { assembleLocaleDataset, buildWorkUnits, extractSegments, type Segment } from "../../scripts/translation/segment-manifest.mjs";
 import { isBlocking } from "../../scripts/translation/validate.mjs";
-import { glossaryUses, glossaryUsesDigestInput, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
+import { glossaryUses, glossaryUsesDigestInput, termApplies, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
 import { glossaryDigestInput, readGlossaryRows, type Glossary, type TranslationGlossaryRow } from "./glossary";
 import { glossDigestInput, loadGlosses } from "./glossaryGloss";
 import { loadApprovedStyleGuide } from "./approvedStyleGuide";
@@ -95,13 +95,13 @@ export function translationJobSlug(kind: TranslationRecordKind, slug: string): s
 export async function recordsMentioning(
   reads: PublicDataReadAdapter,
   terms: readonly string[],
+  uses: GlossaryUses = {},
 ): Promise<Array<{ kind: TranslationRecordKind; slug: string }>> {
-  const patterns = terms.map((term) => glossaryTermPattern(term));
   const hits: Array<{ kind: TranslationRecordKind; slug: string }> = [];
   for (const kind of TRANSLATION_RECORD_KINDS) {
     for (const record of await publicRecords(reads, kind)) {
       const segments = segmentsOf(record, kind);
-      if (segments.some((segment) => patterns.some((pattern) => pattern.test(segment.source)))) hits.push({ kind, slug: record.slug });
+      if (segments.some((segment) => terms.some((term) => termApplies(segment.source, term, uses[term])))) hits.push({ kind, slug: record.slug });
     }
   }
   return hits;

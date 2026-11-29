@@ -3,6 +3,7 @@ import "server-only";
 import { CORPORA } from "../../scripts/translation/corpora.mjs";
 import { extractSegments } from "../../scripts/translation/segment-manifest.mjs";
 import { stripMarkup } from "../../scripts/translation/markup.mjs";
+import { mentionsTerm, termFragments } from "../../scripts/translation/term-match.mjs";
 import { EFFECT_CATEGORY_DEFINITIONS } from "../../src/data/effectCategoryDefinitions";
 import chemicalIndex from "@data/substances/chemicalIndexManual.json";
 import psychoactiveIndex from "@data/substances/psychoactiveIndexManual.json";
@@ -38,17 +39,18 @@ const present = (value: unknown): boolean => {
   return value != null && value !== "" && value !== false;
 };
 
-type IndexedNode = GlossaryUsageNode & { text: string; segment?: { hash: string; english: string } };
+type IndexedNode = GlossaryUsageNode & { text: string; prose?: string; segment?: { hash: string; english: string } };
 export type GlossaryUsageIndex = {
   nodes: IndexedNode[];
   labels: Map<string, number[]>;
   postings: Map<string, number[]>;
+  keys?: string[];
 };
 
 function addNode(index: GlossaryUsageIndex, seen: Set<string>, node: GlossaryUsageNode, text: string, hash?: string) {
   if (seen.has(node.id) || !text.trim()) return;
   seen.add(node.id);
-  const position = index.nodes.push({ ...node, text: normalize(text), ...(hash ? { segment: { hash, english: text.replace(/\s+/g, " ").trim() } } : {}) }) - 1;
+  const position = index.nodes.push({ ...node, text: normalize(text), ...(node.kind === "label" ? {} : { prose: text }), ...(hash ? { segment: { hash, english: text.replace(/\s+/g, " ").trim() } } : {}) }) - 1;
   const keys = node.kind === "label"
     ? new Set([normalize(text), normalize(text.replace(/^\d+\.\s+/, ""))])
     : new Set(words(text));
@@ -174,14 +176,34 @@ export async function buildGlossaryUsageIndex(reads: GlossaryUsageReads): Promis
   return index;
 }
 
+function sortedKeys(index: GlossaryUsageIndex): string[] {
+  index.keys ??= [...index.postings.keys()].sort();
+  return index.keys;
+}
+
+function postingsFrom(index: GlossaryUsageIndex, prefix: string): number[] {
+  const keys = sortedKeys(index);
+  let low = 0;
+  let high = keys.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (keys[middle] < prefix) low = middle + 1;
+    else high = middle;
+  }
+  const found: number[] = [];
+  for (let at = low; at < keys.length && keys[at].startsWith(prefix); at += 1) found.push(...index.postings.get(keys[at])!);
+  return found;
+}
+
 function matchingNodes(index: GlossaryUsageIndex, term: string): IndexedNode[] {
   const key = normalize(term);
   const matches = new Set(index.labels.get(key) ?? []);
-  const tokens = [...new Set(words(term))];
-  const candidates = tokens.map((token) => index.postings.get(token) ?? []).sort((a, b) => a.length - b.length)[0] ?? [];
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, "u");
-  for (const position of candidates) if (pattern.test(index.nodes[position].text)) matches.add(position);
+  const stems = [...new Set(termFragments(term).flatMap((fragment) => words(fragment)))];
+  const candidates = stems.map((stem) => postingsFrom(index, stem)).sort((a, b) => a.length - b.length)[0] ?? [];
+  for (const position of candidates) {
+    const node = index.nodes[position];
+    if (node.prose !== undefined && mentionsTerm(node.prose, term)) matches.add(position);
+  }
   return [...matches].map((position) => index.nodes[position]).sort((a, b) => a.kind.localeCompare(b.kind) * -1 || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 

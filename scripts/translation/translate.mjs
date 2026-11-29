@@ -206,7 +206,7 @@ async function main() {
     for (const unit of units) {
       const entry = checkpoint.get(unit.hash);
       if (!entry) continue;
-      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, markup: unit.markup });
+      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup });
       if (isBlocking(evaluation.defects)) {
         checkpoint.delete(unit.hash);
         revalidated += 1;
@@ -223,7 +223,7 @@ async function main() {
     for (const unit of units) {
       const entry = checkpoint.get(unit.hash);
       if (!entry || typeof entry.target !== "string") continue;
-      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, markup: unit.markup });
+      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup });
       if (!evaluation.defects.includes(DEFECT_CODES.GLOSSARY_MISS)) continue;
       checkpoint.delete(unit.hash);
       reglossaried += 1;

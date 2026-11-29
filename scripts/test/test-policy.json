@@ -143,7 +143,8 @@
       "src/middleware.test.ts",
       "src/schema/substance/editorialReviewVisibilityPolicy.test.ts",
       "src/schema/substance/reviewFlagsMutation.test.ts",
-      "src/schema/substance/substanceVisibilityPolicy.test.ts"
+      "src/schema/substance/substanceVisibilityPolicy.test.ts",
+      "lib/translation/actorLabels.test.ts"
     ],
     "revision-conflicts": [
       "lib/dataArticleAliasWrites.test.ts",
@@ -238,7 +239,8 @@
       "src/features/dev/forms/rhf/DurationStageStringInput.test.tsx",
       "src/hooks/useArticleForm.test.tsx",
       "src/lib/article/generatedSectionUpdate.test.ts",
-      "src/schema/substance/dosageDurationPresence.test.ts"
+      "src/schema/substance/dosageDurationPresence.test.ts",
+      "lib/translation/termMatch.test.ts"
     ]
   },
   "exceptions": {

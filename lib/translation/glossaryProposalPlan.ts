@@ -1,4 +1,4 @@
-import { EMPTY_GLOSSARY_DETAILS, GlossaryDetailsError, normalizeGlossaryDetails, sameGlossaryDetails, type GlossaryDetails, type GlossaryDetailsInput } from "./glossaryDetails";
+import { EMPTY_GLOSSARY_DETAILS, GlossaryDetailsError, normalizeGlossaryDetails, sameGlossaryDetails, type GlossaryDetails, type GlossaryDetailsInput, type MatchCase } from "./glossaryDetails";
 
 export type GlossaryProposal = {
   term: string;
@@ -9,6 +9,7 @@ export type GlossaryProposal = {
   usageNote?: string;
   reference?: string;
   labelOnly?: boolean;
+  matchCase?: MatchCase;
   replaceDraft?: string;
 };
 export type GlossaryProposalRow = { term: string; target: string; kind: string; status: string; updatedAt: number; details: GlossaryDetails };
@@ -29,7 +30,7 @@ export type PlannedGlossaryProposal = {
 };
 export type BlockedGlossaryProposal = { term: string; reason: string };
 
-const DETAIL_KEYS = ["variants", "usageNote", "reference", "labelOnly"] as const;
+const DETAIL_KEYS = ["variants", "usageNote", "reference", "labelOnly", "matchCase"] as const;
 
 function carried(base: GlossaryDetails, proposal: GlossaryProposal, target: string): GlossaryDetails {
   const merged: GlossaryDetailsInput = { ...base };

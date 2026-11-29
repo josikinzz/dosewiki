@@ -10,6 +10,7 @@ import { GlossaryCollisionError, pendingRetranslation } from "@server/translatio
 import { SegmentStampUpgradeError, segmentStampUpgradePayload, TranslationReviewError } from "@server/translation/reviewStore";
 import { parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
 import type { GlossaryReviewRow } from "@server/translation/glossaryReview";
+import { MATCH_CASE_OPTIONS, type MatchCase } from "@server/translation/glossaryDetails";
 import { TRANSLATION_LOCALE_CODES } from "@server/translation/liveTranslation";
 import type { GlossaryDetailsPatch, GlossaryRowPatch } from "@/lib/glossary/glossaryApiTypes";
 
@@ -41,9 +42,15 @@ export function glossaryLocaleAccess(
     )
   )
     return null;
+  const allowedLocales = glossaryAccessibleLocales(auth);
   return NextResponse.json(
     {
-      error: `You are not approved to access the ${locale} translation glossary. Ask an admin to assign this language.`,
+      error: allowedLocales.length
+        ? `You are not approved to access the ${locale} translation glossary. You can open ${allowedLocales.join(", ")}; ask an admin to assign another language.`
+        : `You are not approved to access the ${locale} translation glossary. Ask an admin to assign this language.`,
+      code: "GLOSSARY_LOCALE_DENIED",
+      locale,
+      allowedLocales,
     },
     { status: 403 },
   );
@@ -90,6 +97,7 @@ export function parseGlossaryDetails(raw: {
   usageNote?: unknown;
   reference?: unknown;
   labelOnly?: unknown;
+  matchCase?: unknown;
 }): GlossaryDetailsBody | undefined {
   const details: GlossaryDetailsBody = {};
   if (raw.variants !== undefined) {
@@ -107,6 +115,11 @@ export function parseGlossaryDetails(raw: {
     if (typeof raw.labelOnly !== "boolean")
       throw new JsonBodyError(400, "Label only must be true or false.");
     details.labelOnly = raw.labelOnly;
+  }
+  if (raw.matchCase !== undefined) {
+    if (!MATCH_CASE_OPTIONS.includes(raw.matchCase as MatchCase))
+      throw new JsonBodyError(400, "Letter case must be auto, exact or any.");
+    details.matchCase = raw.matchCase as MatchCase;
   }
   return Object.keys(details).length ? details : undefined;
 }

@@ -49,7 +49,6 @@ export function isLatinName(word: string, source: string): boolean;
 
 export function glossaryPath(code: string): string;
 
-export function glossaryTermPattern(term: string): RegExp;
 
 export type PromptContextKind = "article" | "effect" | "report" | "library" | "replication" | "profile" | "any";
 

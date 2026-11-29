@@ -4,7 +4,7 @@ import { count, parseGlossaryCsv, STATE_WORD } from "./glossaryModel";
 
 export type GlossaryImportRead = { name: string; csv: string; terms: string[]; details: string[] } | { error: string };
 
-const DETAIL_NAMES: Readonly<Record<string, string>> = { variants: "accepted variants", usageNote: "usage notes", reference: "sources", labelOnly: "label only" };
+const DETAIL_NAMES: Readonly<Record<string, string>> = { variants: "accepted variants", usageNote: "usage notes", reference: "sources", labelOnly: "label only", matchCase: "letter case" };
 
 export async function readGlossaryImport(file: File): Promise<GlossaryImportRead> {
   try {
@@ -25,7 +25,7 @@ export function importConfirmation(read: { name: string; terms: string[]; detail
   const details = read.details ?? [];
   return {
     title: `Rewrite ${count(read.terms.length, "term")} in ${locale} from ${read.name}?`,
-    description: `Every listed term takes the rendering in the file and becomes ${STATE_WORD.draft}, whatever its status column says; each still needs an explicit approval. Terms the file does not list are untouched.${details.length ? ` The file also carries ${listed(details)}: for every listed term those columns replace the current values in the draft, and an empty cell clears that value. Term details the file has no column for stay as they are.` : " The file has no term details columns, so accepted variants, usage notes, sources and label only stay as they are."}`,
+    description: `Every listed term takes the rendering in the file and becomes ${STATE_WORD.draft}, whatever its status column says; each still needs an explicit approval. Terms the file does not list are untouched.${details.length ? ` The file also carries ${listed(details)}: for every listed term those columns replace the current values in the draft, and an empty cell clears that value. Term details the file has no column for stay as they are.` : " The file has no term details columns, so accepted variants, usage notes, sources, label only and letter case stay as they are."}`,
     confirmLabel: `Import ${count(read.terms.length, "row")}`,
     affected: read.terms,
     onConfirm,
