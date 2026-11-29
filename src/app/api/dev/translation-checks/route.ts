@@ -26,6 +26,7 @@ import {
 } from "@server/translation/consistencyCheckTypes";
 import { TRANSLATION_RECORD_KINDS, type TranslationRecordKind } from "@server/translation/liveTranslation";
 import { TranslationReviewError } from "@server/translation/reviewStore";
+import { checkBalanceForEstimate } from "@server/translation/translationSpend";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 import { workbenchError } from "../translation-workbench/workbenchRoutes";
 
@@ -75,7 +76,7 @@ function parseDigest(raw: unknown, what: string): string {
 type ChecksRequest =
   | { locale: string; action: "start-mechanical"; scope: CheckScope }
   | { locale: string; action: "estimate-model"; scope: CheckScope }
-  | { locale: string; action: "start-model"; scope: CheckScope; confirm: string }
+  | { locale: string; action: "start-model"; scope: CheckScope; confirm: string; allowLowBalance: boolean }
   | { locale: string; action: "cancel"; runId: string }
   | { locale: string; action: "dismiss"; keys: string[]; note: string }
   | { locale: string; action: "estimate-apply"; selection: FindingSelection }
@@ -89,7 +90,8 @@ function parse(raw: Record<string, unknown>): ChecksRequest {
     case "estimate-model":
       return { locale, action: raw.action, scope: parseScope(raw.scope) };
     case "start-model":
-      return { locale, action: "start-model", scope: parseScope(raw.scope), confirm: parseDigest(raw.confirm, "estimate") };
+      if (raw.allowLowBalance !== undefined && typeof raw.allowLowBalance !== "boolean") throw new JsonBodyError(400, "allowLowBalance must be true or false.");
+      return { locale, action: "start-model", scope: parseScope(raw.scope), confirm: parseDigest(raw.confirm, "estimate"), allowLowBalance: raw.allowLowBalance === true };
     case "cancel":
       if (typeof raw.runId !== "string" || !/^[0-9a-f-]{36}$/.test(raw.runId)) throw new JsonBodyError(400, "Choose a check run to cancel.");
       return { locale, action: "cancel", runId: raw.runId };
@@ -159,8 +161,16 @@ export const POST = protectedRouteOperation<Record<string, unknown>, ChecksReque
         if (plan.digest !== body.confirm)
           return NextResponse.json({ error: "The paragraph count changed since the estimate. Review the new estimate before starting.", code: "CHECK_ESTIMATE_CHANGED", estimate }, { status: 409 });
         if (plan.paragraphs === 0) throw new TranslationReviewError("Nothing in this scope has machine wording to check.", 409, "CHECK_NOTHING_TO_CHECK");
+        const canOverride = auth.role === "admin";
+        if (body.allowLowBalance && !canOverride) return NextResponse.json({ error: "Only an admin can start a model check past the balance check." }, { status: 403 });
+        const balance = await checkBalanceForEstimate({ estimateUsd: plan.usd, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: body.allowLowBalance });
+        if (!balance.allowed) {
+          const next = canOverride ? "Add credits, or tick the override to start anyway." : "Add credits, or ask an admin to start it.";
+          return NextResponse.json({ error: `Not started: ${balance.reason}. ${next}`, code: "TRANSLATION_BALANCE_LOW", estimate, balance, canOverride }, { status: 409 });
+        }
         const run = await queueCheckRun({ locale: body.locale, check: "model", scope: body.scope, trigger: "manual", actor: actorEmail, model: plan });
-        return NextResponse.json({ ok: true, run });
+        if (balance.overridden) console.warn("[translation-checks] model check started with the balance override", { locale: body.locale, reason: balance.reason });
+        return NextResponse.json({ ok: true, run, overridden: balance.overridden });
       }
       case "cancel":
         return NextResponse.json({ ok: true, run: await cancelCheckRun(body.locale, body.runId, actorEmail) });

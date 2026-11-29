@@ -94,6 +94,17 @@ export async function markRetranslationRequested(locale: string, terms: readonly
   return updated.length;
 }
 
+export async function markRetranslationDeferred(locale: string, terms: readonly string[]): Promise<number> {
+  assertDataWritesNotFrozen("markRetranslationDeferred");
+  if (terms.length === 0) return 0;
+  const updated = await getPostgresClient().sql<{ term: string }>(
+    `UPDATE "translationGlossary" SET "retranslation_requested_at" = NULL
+     WHERE "locale" = $1 AND "status" = 'approved' AND "term" = ANY($2::text[]) RETURNING "term"`,
+    [locale, [...terms]],
+  );
+  return updated.length;
+}
+
 export async function markRetranslated(locale: string, terms?: readonly string[]): Promise<number> {
   assertDataWritesNotFrozen("markRetranslated");
   const now = Date.now();

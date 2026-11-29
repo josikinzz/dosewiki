@@ -5,6 +5,7 @@ import {
   approvedGlossaryLocales,
   canAccessGlossaryLocale,
   parseGlossaryLocaleGrant,
+  proofreadLocalesAfterRoleChange,
   canApprove,
   canDraft,
   canUseSelfProfileRoute,
@@ -121,5 +122,29 @@ describe("role policy", () => {
       const decision = getDevRouteDecision({ pathname: "/review", email: "member@example.com", role, floor });
       expect(decision.type).toBe(roleMeetsFloor(role, floor) ? "allow" : "unauthorized");
     }
+  });
+
+  describe("proofreading languages on a role change", () => {
+    it("keeps the earlier languages when the new role can proofread and the change names none", () => {
+      expect(proofreadLocalesAfterRoleChange("contributor", undefined, ["zh-Hans"])).toEqual(["zh-Hans"]);
+      expect(proofreadLocalesAfterRoleChange("editor", undefined, ["zh-Hans"])).toEqual(["zh-Hans"]);
+    });
+
+    it("drops the languages the member now translates and any retired language code", () => {
+      expect(proofreadLocalesAfterRoleChange("translator", undefined, ["zh-Hans", "ru", "xx-Retired"], ["zh-Hans"])).toEqual(["ru"]);
+    });
+
+    it("clears them for a role that cannot proofread", () => {
+      expect(proofreadLocalesAfterRoleChange("viewer" as never, undefined, ["zh-Hans"])).toEqual([]);
+    });
+
+    it("uses the languages the change names over the earlier ones", () => {
+      expect(proofreadLocalesAfterRoleChange("contributor", [], ["zh-Hans"])).toEqual([]);
+      expect(proofreadLocalesAfterRoleChange("contributor", ["ru"], ["zh-Hans"])).toEqual(["ru"]);
+    });
+
+    it("still requires a language for a proofreader", () => {
+      expect(() => proofreadLocalesAfterRoleChange("proofreader", undefined, [])).toThrow(/at least one proofreading language/);
+    });
   });
 });

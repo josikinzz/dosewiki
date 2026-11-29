@@ -394,6 +394,69 @@ export async function replaceRecordSegments(slug: string, hashes: readonly strin
   });
 }
 
+export const RECORD_LINK_BATCH_MAX = 1000;
+
+export async function readRecordSegmentSets(slugs: readonly string[]): Promise<Map<string, string[]>> {
+  const sets = new Map<string, string[]>();
+  const unique = [...new Set(slugs)];
+  for (let start = 0; start < unique.length; start += RECORD_LOOKUP_CHUNK) {
+    const rows = await getPostgresClient().sql<{ slug: string; hashes: string[] }>(
+      'SELECT "slug", array_agg("hash" ORDER BY "hash" COLLATE "C") AS "hashes" FROM "translationRecordSegments" WHERE "slug" = ANY($1::text[]) GROUP BY "slug"',
+      [unique.slice(start, start + RECORD_LOOKUP_CHUNK)],
+    );
+    for (const row of rows) sets.set(row.slug, row.hashes);
+  }
+  return sets;
+}
+
+export type RecordLinkBatchResult = { written: string[]; superseded: string[] };
+
+export async function replaceRecordSegmentsBatch(
+  records: ReadonlyArray<{ slug: string; hashes: readonly string[] }>,
+  fence: Pick<RecordLinkFence, "readAt">,
+): Promise<RecordLinkBatchResult> {
+  assertDataWritesNotFrozen("replaceRecordSegmentsBatch");
+  const bySlug = new Map<string, string[]>();
+  for (const record of records) bySlug.set(record.slug, [...new Set(record.hashes)].sort());
+  if (bySlug.size === 0) return { written: [], superseded: [] };
+  if (bySlug.size > RECORD_LINK_BATCH_MAX) throw new Error(`A record link batch holds at most ${RECORD_LINK_BATCH_MAX} records`);
+  const slugs = [...bySlug.keys()].sort();
+  return getPostgresClient().sqlTransaction(async (client) => {
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtextextended('translation-record-segments:' || s.slug, 0)) FROM UNNEST($1::text[]) WITH ORDINALITY AS s(slug, n) ORDER BY s.n",
+      [slugs],
+    );
+    const newer = await client.query(
+      'SELECT DISTINCT "slug" FROM "translationJobs" WHERE "locale" = ANY($2::text[]) AND "slug" = ANY($1::text[]) AND "requested_at" >= $3::bigint',
+      [slugs, JOB_LOCALES, fence.readAt],
+    );
+    const superseded = new Set(newer.rows.map((row) => String(row.slug)));
+    const written = slugs.filter((slug) => !superseded.has(slug));
+    if (written.length > 0) {
+      const pairSlugs: string[] = [];
+      const pairHashes: string[] = [];
+      for (const slug of written) {
+        for (const hash of bySlug.get(slug)!) {
+          pairSlugs.push(slug);
+          pairHashes.push(hash);
+        }
+      }
+      await client.query(
+        `DELETE FROM "translationRecordSegments" AS r WHERE r."slug" = ANY($1::text[])
+           AND NOT EXISTS (SELECT 1 FROM UNNEST($2::text[], $3::text[]) AS d(slug, hash) WHERE d.slug = r."slug" AND d.hash = r."hash")`,
+        [written, pairSlugs, pairHashes],
+      );
+      if (pairSlugs.length > 0) {
+        await client.query(
+          'INSERT INTO "translationRecordSegments" ("slug", "hash") SELECT d.slug, d.hash FROM UNNEST($1::text[], $2::text[]) AS d(slug, hash) ON CONFLICT DO NOTHING',
+          [pairSlugs, pairHashes],
+        );
+      }
+    }
+    return { written, superseded: [...superseded].sort() };
+  });
+}
+
 const RECORD_LOOKUP_CHUNK = 5000;
 
 export async function readRecordsOfSegments(hashes: readonly string[]): Promise<Array<{ slug: string; hash: string }>> {

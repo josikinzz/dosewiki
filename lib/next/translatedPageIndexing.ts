@@ -6,6 +6,7 @@ import { LOCALE_REGISTRY, PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.m
 import type { TranslationRecordKind } from "../translation/liveTranslation";
 import {
   getIndexableTranslatedPages,
+  getMirrorSitemapIndexablePages,
   indexableLocalesFor,
   isTranslatedPageFullyReviewed,
   translatedPagePath,
@@ -95,12 +96,16 @@ export function englishSitemapAlternatesByPath(): Promise<Map<string, Record<str
 }
 
 export async function mirrorSitemapPages(localeCode: string): Promise<Array<{ url: string; languages: Record<string, string> | undefined }>> {
-  const alternates = await translationAlternatesByPath();
-  return (await getIndexableTranslatedPages())
-    .filter((page) => page.locale === localeCode)
-    .flatMap((page) => {
-      const path = translatedPagePath(page.kind, page.slug);
-      const url = mirrorUrl(localeCode, path);
-      return url ? [{ url, languages: alternates.get(path) }] : [];
-    });
+  const [pages, everyLocale] = await Promise.all([getMirrorSitemapIndexablePages(localeCode), getIndexableTranslatedPages()]);
+  const othersByPath = new Map<string, string[]>();
+  for (const page of everyLocale) {
+    if (page.locale === localeCode) continue;
+    const path = translatedPagePath(page.kind, page.slug);
+    othersByPath.set(path, [...(othersByPath.get(path) ?? []), page.locale]);
+  }
+  return pages.flatMap((page) => {
+    const path = translatedPagePath(page.kind, page.slug);
+    const url = mirrorUrl(localeCode, path);
+    return url ? [{ url, languages: hreflangAlternates(path, [localeCode, ...(othersByPath.get(path) ?? [])]) }] : [];
+  });
 }

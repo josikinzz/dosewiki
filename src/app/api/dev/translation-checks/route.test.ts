@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roleSessionFor } from "@/test/routeSession";
 import { TranslationReviewError } from "@server/translation/reviewStore";
 import { POST } from "./route";
@@ -21,6 +21,9 @@ vi.mock("@server/http/nextRateLimit", () => ({ enforceRateLimit: vi.fn(async () 
 vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "postgres", getPostgresClient: vi.fn() }));
 vi.mock("@server/data/publicData.reads", () => ({ getPublicDataReadAdapter: () => ({}) }));
 vi.mock("@server/translation/consistencyChecks", () => checks);
+const balance = vi.hoisted(() => ({ readProviderBalance: vi.fn() }));
+vi.mock("@server/translation/providerBalance", async (original) => ({ ...(await original<object>()), ...balance }));
+const funded = (availableUsd: number | null) => ({ availableUsd, limitedBy: availableUsd === null ? null : "account credits", readings: [], unavailable: [] });
 
 const url = "https://dev.dose.wiki/api/dev/translation-checks";
 const KEY = "a".repeat(40);
@@ -37,10 +40,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   auth.requireRoleSession.mockImplementation(translator(["zh-Hans"]));
   checks.queueCheckRun.mockResolvedValue({ id: "run" });
-  checks.planModelCheck.mockResolvedValue({ digest: "b".repeat(16), paragraphs: 3, pageList: [{ kind: "effect", slug: "a" }], cursor: null });
+  checks.planModelCheck.mockResolvedValue({ digest: "b".repeat(16), paragraphs: 3, usd: 0.4, pageList: [{ kind: "effect", slug: "a" }], cursor: null });
+  vi.stubEnv("OPENROUTER_API_KEY", "test-key");
+  balance.readProviderBalance.mockResolvedValue(funded(10));
   checks.applyFindings.mockResolvedValue({ runId: "run", applied: 1, paragraphs: 1, pages: 1, refused: [] });
   checks.dismissFindings.mockResolvedValue(1);
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("consistency check actions", () => {
   it.each([["start a check", start], ["start a model check", startModel], ["apply", apply], ["dismiss", dismiss]])(
@@ -72,6 +79,34 @@ describe("consistency check actions", () => {
   it("lets an admin act in any language", async () => {
     auth.requireRoleSession.mockImplementation(roleSessionFor("admin", { email: "admin@example.com" }));
     for (const body of [start, apply, dismiss]) expect((await POST(post({ ...body, locale: "ru" }))).status).toBe(200);
+  });
+
+  it.each([["below the estimate", funded(0.1)], ["unreadable", funded(null)]])("refuses a model check when the balance is %s, and starts nothing", async (_name, reading) => {
+    balance.readProviderBalance.mockResolvedValue(reading);
+    const response = await POST(post(startModel));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "TRANSLATION_BALANCE_LOW", canOverride: false, error: expect.stringContaining("ask an admin") });
+    expect(checks.queueCheckRun).not.toHaveBeenCalled();
+  });
+
+  it("refuses a model check when the server has no provider key", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    expect((await POST(post(startModel))).status).toBe(409);
+    expect(checks.queueCheckRun).not.toHaveBeenCalled();
+  });
+
+  it("lets only an admin override the balance check", async () => {
+    balance.readProviderBalance.mockResolvedValue(funded(0.1));
+    expect((await POST(post({ ...startModel, allowLowBalance: true }))).status).toBe(403);
+    expect(checks.queueCheckRun).not.toHaveBeenCalled();
+    auth.requireRoleSession.mockImplementation(roleSessionFor("admin", { email: "admin@example.com" }));
+    const refused = await POST(post(startModel));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ canOverride: true });
+    const response = await POST(post({ ...startModel, allowLowBalance: true }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ overridden: true });
+    expect(checks.queueCheckRun).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a model check whose estimate changed, and starts nothing", async () => {

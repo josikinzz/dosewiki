@@ -128,8 +128,16 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<CheckScope | null>({ kind: "all" });
   const [estimate, setEstimate] = useState<ModelCheckEstimate | null>(null);
+  const [overrideOffered, setOverrideOffered] = useState(false);
+  const [override, setOverride] = useState(false);
+  const overrideId = useId();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
+  const showEstimate = (next: ModelCheckEstimate | null) => {
+    setEstimate(next);
+    setOverrideOffered(false);
+    setOverride(false);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -156,8 +164,9 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
       if (message) setNotice({ tone: "success", message });
       await load();
     } catch (cause) {
-      const payload = (cause as { payload?: { estimate?: ModelCheckEstimate } }).payload;
-      if (payload?.estimate) setEstimate(payload.estimate);
+      const payload = (cause as { payload?: { estimate?: ModelCheckEstimate; code?: string; canOverride?: boolean } }).payload;
+      if (payload?.estimate) showEstimate(payload.estimate);
+      if (payload?.code === "TRANSLATION_BALANCE_LOW") setOverrideOffered(payload.canOverride === true);
       setNotice({ tone: "danger", message: describeWriteRefusal(cause, "That did not go through.").message });
     } finally {
       setBusy(false);
@@ -173,14 +182,14 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
           A check reads the stored translations and lists the paragraphs that break the approved guide in Waiting, one entry per check. It never changes what readers see. Each approval of the guide starts a mechanical check of the whole language.
         </p>
       </div>
-      <ScopePicker value={scope} disabled={busy} onChange={(next) => { setScope(next); setEstimate(null); }} />
+      <ScopePicker value={scope} disabled={busy} onChange={(next) => { setScope(next); showEstimate(null); }} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" variant="outline" disabled={busy || !scope || data.rules === 0}
           onClick={() => scope && void act({ action: "start-mechanical", scope }, () => `Mechanical check of ${scopeText(scope)} queued. It costs nothing and usually finishes within a few minutes.`)}>
           <Icon icon="lucide:list-checks" size={14} />Run mechanical check
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={busy || !scope}
-          onClick={() => scope && void act({ action: "estimate-model", scope }, (result) => { setEstimate(result.estimate as ModelCheckEstimate); return null; })}>
+          onClick={() => scope && void act({ action: "estimate-model", scope }, (result) => { showEstimate(result.estimate as ModelCheckEstimate); return null; })}>
           <Icon icon="lucide:sparkles" size={14} />Estimate a model fluency check
         </Button>
       </div>
@@ -194,12 +203,18 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
           <p className="theme-text-muted text-xs">
             Approved paragraphs are not sent. Suggestions arrive in Waiting as drafts; nothing is applied. The run stops by itself if it passes {plural(estimate.ceiling.requests, "request")}{estimate.ceiling.usd !== null ? ` or ${formatUsd(estimate.ceiling.usd)}` : ""}, and the page list is fixed when you start it.
           </p>
+          {overrideOffered ? (
+            <label htmlFor={overrideId} className="theme-text-secondary flex items-start gap-2 text-xs">
+              <input id={overrideId} type="checkbox" className="mt-0.5" checked={override} disabled={busy} onChange={(event) => setOverride(event.target.checked)} />
+              <span>Start anyway. I have checked the balance with the provider.</span>
+            </label>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="accent" disabled={busy || estimate.paragraphs === 0}
-              onClick={() => void act({ action: "start-model", scope, confirm: estimate.digest }, () => { setEstimate(null); return "Model fluency check queued."; })}>
-              Start the model check
+            <Button type="button" size="sm" variant="accent" disabled={busy || estimate.paragraphs === 0 || (overrideOffered && !override)}
+              onClick={() => void act({ action: "start-model", scope, confirm: estimate.digest, ...(override ? { allowLowBalance: true } : {}) }, (result) => { showEstimate(null); return result.overridden ? "Model fluency check queued with the balance override." : "Model fluency check queued."; })}>
+              {overrideOffered ? "Start with override" : "Start the model check"}
             </Button>
-            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setEstimate(null)}>Not now</Button>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => showEstimate(null)}>Not now</Button>
           </div>
         </div>
       ) : null}
