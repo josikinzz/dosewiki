@@ -35,7 +35,7 @@ export function memberRowLock(row: MemberRow, self: string): MemberRowLock {
   return row.email === self.trim().toLowerCase() ? "self" : null;
 }
 
-const ROLE_RANK: Record<AppRole, number> = { admin: 0, editor_translator: 1, editor: 2, translator: 3, contributor: 4, viewer: 5 };
+const ROLE_RANK: Record<AppRole, number> = { admin: 0, editor_translator: 1, editor: 2, translator: 3, contributor: 4, proofreader: 5, viewer: 6 };
 
 export function sortRoster(rows: readonly MemberRow[]): MemberRow[] {
   return [...rows].sort(
@@ -85,6 +85,18 @@ export async function fetchRoster(): Promise<MemberRoster> {
 
 export async function setMemberRole(email: string, change: MemberPermissionChange): Promise<void> {
   await postJson("role", { email, ...change }, "Unable to change that member's permissions.");
+}
+
+export async function fetchMemberCreditName(email: string): Promise<string | null> {
+  const payload = await requestJson(`${BASE_PATH}/translation-credit?${new URLSearchParams({ email })}`, undefined, {
+    network: "Network error while loading the credit name.",
+    failure: "Unable to load the credit name.",
+  });
+  return typeof payload.displayName === "string" ? payload.displayName : null;
+}
+
+export async function clearMemberCreditName(email: string): Promise<void> {
+  await postJson("translation-credit", { email }, "Unable to clear that member's credit name.");
 }
 
 export async function banMember(email: string): Promise<void> {

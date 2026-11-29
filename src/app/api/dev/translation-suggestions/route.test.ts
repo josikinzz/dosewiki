@@ -35,7 +35,7 @@ const accept = { action: "accept", locale: "zh-Hans", id: 7 };
 const decline = { action: "decline", locale: "zh-Hans", id: 7, reason: "The glossary uses a different term." };
 const withdraw = { action: "withdraw", locale: "zh-Hans", id: 7 };
 
-const proofreader = (locales: string[] = ["zh-Hans"]) => roleSessionFor("contributor", { email: "proofreader@example.com", proofreadLocales: locales });
+const proofreader = (locales: string[] = ["zh-Hans"]) => roleSessionFor("proofreader", { email: "proofreader@example.com", proofreadLocales: locales });
 const translator = (locales: string[] = ["zh-Hans"]) => roleSessionFor("translator", { email: "translator@example.com", glossaryLocales: locales });
 
 beforeEach(() => {
@@ -57,6 +57,12 @@ describe("creating a suggestion", () => {
     auth.requireRoleSession.mockImplementation(proofreader());
     expect((await POST(post({ ...create, proposer: "someone-else@example.com" }))).status).toBe(200);
     expect(store.createSuggestion).toHaveBeenCalledWith({}, expect.objectContaining({ proposer: "proofreader@example.com", locale: "zh-Hans" }));
+  });
+
+  it("lets a contributor who also holds a proofreading language suggest", async () => {
+    auth.requireRoleSession.mockImplementation(roleSessionFor("contributor", { email: "contributor@example.com", proofreadLocales: ["zh-Hans"] }));
+    expect((await POST(post(create))).status).toBe(200);
+    expect(store.createSuggestion).toHaveBeenCalledWith({}, expect.objectContaining({ proposer: "contributor@example.com" }));
   });
 
   it.each([

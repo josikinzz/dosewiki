@@ -144,6 +144,13 @@ describe("POST /api/dev/invites", () => {
     expect(dataMocks.mutation).not.toHaveBeenCalled();
   });
 
+  it("mints a proofreading-only invite only with a proofreading language", async () => {
+    expect((await POST(mintRequest({ role: "proofreader" }))).status).toBe(400);
+    expect(dataMocks.mutation).not.toHaveBeenCalled();
+    expect((await POST(mintRequest({ role: "proofreader", proofreadLocales: ["ru"] }))).status).toBe(200);
+    expect(dataMocks.mutation.mock.calls[0][1]).toEqual(expect.objectContaining({ role: "proofreader", glossaryLocales: [], proofreadLocales: ["ru"] }));
+  });
+
   it("drops a proofreading language the invite already grants as a Translator", async () => {
     expect((await POST(mintRequest({ role: "translator", glossaryLocales: ["zh-Hans"], proofreadLocales: ["zh-Hans", "ru"] }))).status).toBe(200);
     expect(dataMocks.mutation.mock.calls[0][1]).toEqual(expect.objectContaining({ glossaryLocales: ["zh-Hans"], proofreadLocales: ["ru"] }));

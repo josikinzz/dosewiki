@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { getDevRouteDecision } from "@/lib/auth/roles";
+import { editorPathFloor, getDevRouteDecision } from "@/lib/auth/roles";
 import { authSecret } from "@server/auth/runtimePolicy";
 import { admitsDevScreenshotViewer } from "@server/auth/devScreenshotViewer";
 import {
@@ -333,6 +333,7 @@ export async function middleware(request: NextRequest) {
       search: request.nextUrl.search,
       email: token?.email,
       role: token?.role,
+      floor: editorPathFloor(appPath),
     });
     if (decision.type !== "allow") {
       if (appPath.startsWith("/api/") || request.headers.get("rsc") === "1" || requestPath.startsWith("/_next/data/")) {
@@ -506,6 +507,7 @@ export async function middleware(request: NextRequest) {
     search: request.nextUrl.search,
     email: token?.email,
     role: token?.role,
+    floor: editorPathFloor(request.nextUrl.pathname),
   });
 
   if (decision.type === "sign-in") {

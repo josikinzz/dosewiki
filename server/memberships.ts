@@ -290,7 +290,7 @@ export const retireViewerMemberships = mutation({
   },
 });
 
-const rosterRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"));
+const rosterRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"), v.literal("proofreader"));
 
 const rosterRow = v.object({
   email: v.string(),

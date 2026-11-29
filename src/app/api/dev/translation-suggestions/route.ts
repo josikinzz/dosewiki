@@ -81,7 +81,7 @@ function parseAction(raw: Record<string, unknown>): SuggestionAction {
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
 export const GET = protectedRouteOperation({
-  auth: "contributor",
+  auth: "proofreader",
   rateLimit: "editorPolledRead",
   mapError: suggestionError,
   unexpectedErrorLabel: "Translation suggestions read failed",
@@ -117,7 +117,7 @@ export const GET = protectedRouteOperation({
 });
 
 export const POST = protectedRouteOperation({
-  auth: "contributor",
+  auth: "proofreader",
   rateLimit: "editorSmallWrite",
   body: { maxBytes: 160 * 1024, parse: parseAction },
   mapError: suggestionError,

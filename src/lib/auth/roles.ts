@@ -2,11 +2,11 @@ import { safeAuthReturnPath } from "./returnPath";
 import translationLocaleNames from "../../i18n/translationLocaleNames.json";
 const TRANSLATION_LOCALE_CODES = Object.keys(translationLocaleNames);
 
-const APP_ROLES = ["admin", "editor_translator", "editor", "translator", "contributor", "viewer"] as const;
+const APP_ROLES = ["admin", "editor_translator", "editor", "translator", "contributor", "proofreader", "viewer"] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];
 
-const ROLE_FLOORS = ["admin", "editor", "translator", "contributor"] as const;
+const ROLE_FLOORS = ["admin", "editor", "translator", "contributor", "proofreader"] as const;
 
 export type RoleFloor = (typeof ROLE_FLOORS)[number];
 
@@ -15,15 +15,16 @@ export function isRoleFloor(value: unknown): value is RoleFloor {
 }
 
 const ROLE_CAPABILITIES: Record<AppRole, readonly RoleFloor[]> = {
-  admin: ["admin", "editor", "translator", "contributor"],
-  editor_translator: ["editor", "translator", "contributor"],
-  editor: ["editor", "contributor"],
-  translator: ["translator", "contributor"],
-  contributor: ["contributor"],
+  admin: ["admin", "editor", "translator", "contributor", "proofreader"],
+  editor_translator: ["editor", "translator", "contributor", "proofreader"],
+  editor: ["editor", "contributor", "proofreader"],
+  translator: ["translator", "contributor", "proofreader"],
+  contributor: ["contributor", "proofreader"],
+  proofreader: ["proofreader"],
   viewer: [],
 };
 
-export const MANAGED_ROLES = ["editor", "translator", "editor_translator", "contributor"] as const;
+export const MANAGED_ROLES = ["editor", "translator", "editor_translator", "contributor", "proofreader"] as const;
 
 export type ManagedRole = (typeof MANAGED_ROLES)[number];
 
@@ -35,8 +36,8 @@ export function roleMeetsFloor(role: AppRole | null | undefined, floor: RoleFloo
   return role != null && ROLE_CAPABILITIES[role]?.includes(floor) === true;
 }
 
-export function managedRoleFor(editor: boolean, translator: boolean): ManagedRole {
-  return editor ? (translator ? "editor_translator" : "editor") : translator ? "translator" : "contributor";
+export function managedRoleFor(editor: boolean, translator: boolean, contributor = true): ManagedRole {
+  return editor ? (translator ? "editor_translator" : "editor") : translator ? "translator" : contributor ? "contributor" : "proofreader";
 }
 
 export function approvedGlossaryLocales(input: { role?: unknown; glossaryLocales?: unknown }): string[] {
@@ -71,7 +72,7 @@ type LocaleGrantInput = { role?: unknown; glossaryLocales?: unknown; proofreadLo
 export function approvedProofreadLocales(input: LocaleGrantInput): string[] {
   const role = resolveSessionRole(input);
   const locales = input.proofreadLocales;
-  if (role === "admin" || !roleMeetsFloor(role, "contributor") || !Array.isArray(locales)) return [];
+  if (role === "admin" || !roleMeetsFloor(role, "proofreader") || !Array.isArray(locales)) return [];
   const translating = approvedGlossaryLocales(input);
   return TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale) && !translating.includes(locale));
 }
@@ -94,9 +95,11 @@ export function parseProofreadLocaleGrant(role: ManagedRole, raw: unknown, gloss
   if (!Array.isArray(locales) || locales.some((locale) => typeof locale !== "string" || !TRANSLATION_LOCALE_CODES.includes(locale))) {
     throw new Error("Choose known proofreading languages.");
   }
-  if (!roleMeetsFloor(role, "contributor")) return [];
+  if (!roleMeetsFloor(role, "proofreader")) return [];
   const translating = roleMeetsFloor(role, "translator") ? glossaryLocales : [];
-  return TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale) && !translating.includes(locale));
+  const granted = TRANSLATION_LOCALE_CODES.filter((locale) => locales.includes(locale) && !translating.includes(locale));
+  if (role === "proofreader" && !granted.length) throw new Error("Choose at least one proofreading language for a Proofreader.");
+  return granted;
 }
 
 export function canApprove(role: AppRole | null | undefined): boolean {
@@ -117,6 +120,17 @@ export function resolveSessionRole(input: { role?: unknown }): AppRole | null {
 
 export function canAccessDev(role: AppRole | null | undefined): boolean {
   return roleMeetsFloor(role, "contributor");
+}
+
+export function canOpenEditorShell(role: AppRole | null | undefined): boolean {
+  return roleMeetsFloor(role, "proofreader");
+}
+
+const PROOFREADER_PATHS = ["/api/dev/translation-suggestions", "/api/dev/translation-credit"];
+
+export function editorPathFloor(pathname: string): RoleFloor {
+  if (pathname === "/dev" || pathname.startsWith("/dev/")) return "proofreader";
+  return PROOFREADER_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ? "proofreader" : "contributor";
 }
 
 export function canUseSelfProfileRoute(input: { email: unknown }): boolean {

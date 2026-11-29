@@ -44,7 +44,7 @@ export default async function NextDevPage({ params, searchParams }: DevPageProps
   const { session, screenshotViewer } = await getDevShellSession();
   const email = session?.user?.email ?? null;
   const role = session?.user?.role ?? null;
-  const decision = getDevRouteDecision({ pathname: STATUS_PAGE_PATHS.dev, email, role });
+  const decision = getDevRouteDecision({ pathname: STATUS_PAGE_PATHS.dev, email, role, floor: "proofreader" });
   const redirectTarget = getProtectedRouteRedirectTarget(decision);
 
   if (redirectTarget.type === "sign-in") {

@@ -10,6 +10,7 @@ import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, 
 
 import { describeDay } from "../home/homeModel";
 import { MemberPermissionFields, type MemberPermissionChange } from "./MemberPermissionFields";
+import { MemberCreditName } from "./MemberCreditName";
 import { ProofreadingRecord } from "./ProofreadingRecord";
 import { describePermissionChange, formatLocaleNames, formatSeen, memberRowLock, type MemberRow } from "./membersModel";
 import { MEMBER_PENDING_LABEL, type MemberPendingKind } from "./useMemberActions";
@@ -20,6 +21,7 @@ const ROLE_PILL_TONE: Record<AppRole, EditorStatusPillTone> = {
   editor_translator: "neutral",
   translator: "neutral",
   contributor: "neutral",
+  proofreader: "neutral",
   viewer: "caution",
 };
 
@@ -146,7 +148,7 @@ function MemberAccountControls({
   const changed = role !== row.role
     || glossaryLocales.join(",") !== approvedGlossaryLocales(row).join(",")
     || proofreadLocales.join(",") !== approvedProofreadLocales(row).join(",");
-  const missingLanguages = roleMeetsFloor(role, "translator") && glossaryLocales.length === 0;
+  const missingLanguages = (roleMeetsFloor(role, "translator") && glossaryLocales.length === 0) || (role === "proofreader" && proofreadLocales.length === 0);
   const change: MemberPermissionChange = { role, glossaryLocales, proofreadLocales };
   const discard = () => {
     setRole(savedRole);
@@ -214,6 +216,8 @@ function MemberAccountControls({
       </section>
 
       <ProofreadingRecord row={row} busy={busy} onGrant={(next) => onChangeRole(row, next)} />
+
+      <MemberCreditName row={row} busy={busy} />
 
       <section className="space-y-3 theme-divider-border border-t pt-4" aria-label="Sign-in">
         <h5 className="theme-text-secondary text-sm font-semibold">Sign-in</h5>

@@ -34,7 +34,7 @@ function parsePositiveInteger(raw: unknown, fallback: number, label: string): nu
 
 function parseMintBody(raw: MintBody): MintInviteInput {
   if (!isManagedRole(raw?.role)) {
-    throw new JsonBodyError(400, "Choose Editor, Translator, both, or Contributor.");
+    throw new JsonBodyError(400, "Choose Editor, Translator, both, Contributor, or Proofreader.");
   }
   const role = raw.role;
   let glossaryLocales: string[];

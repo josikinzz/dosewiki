@@ -5,7 +5,7 @@ import { mutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
 import { approvedGlossaryLocales, approvedProofreadLocales, parseGlossaryLocaleGrant, parseProofreadLocaleGrant } from "../src/lib/auth/roles";
 
-const inviteRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"));
+const inviteRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"), v.literal("proofreader"));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_EXPIRES_IN_DAYS = 7;

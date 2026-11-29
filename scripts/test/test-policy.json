@@ -103,6 +103,7 @@
       "src/app/api/dev/translation-note/route.test.ts",
       "src/app/api/dev/translation-page/route.test.ts",
       "src/app/api/dev/translation-suggestions/route.test.ts",
+      "src/app/api/dev/proofreaderAccess.test.ts",
       "src/app/api/dev/translation-style-guide/route.test.ts",
       "src/app/api/dev/translation-workbench/route.test.ts",
       "src/app/api/dev/trip-reports/mine/route.test.ts",

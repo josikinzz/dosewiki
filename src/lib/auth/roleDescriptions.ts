@@ -83,6 +83,20 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, RoleDescription> = {
       "Delete anything outright. Removing a playlist they own hides it everywhere, and the server keeps an archived copy.",
     ],
   },
+  proofreader: {
+    role: "proofreader",
+    summary: "Suggests corrections to translated pages in the languages an admin chose, and nothing else.",
+    can: [
+      "Suggest corrections to any translated paragraph in their proofreading languages, in Proofreading, and see each suggestion's outcome.",
+      "Choose whether to show a public display name for translation credit.",
+    ],
+    cannot: [
+      "Publish a translation. A suggestion reaches readers only after a translator of the language accepts it.",
+      "Approve, lock or unlock pages, edit the glossary or style guide, or start translation runs.",
+      "Edit a contributor profile, replication playlists, trip reports or index layouts.",
+      "Open any other editor tool.",
+    ],
+  },
   viewer: {
     role: "viewer",
     summary: "A leftover from before invites. Signs in and sees nothing until an admin picks a real role.",
@@ -96,4 +110,5 @@ export const INVITABLE_ROLE_DESCRIPTIONS: readonly RoleDescription[] = [
   ROLE_DESCRIPTIONS.translator,
   ROLE_DESCRIPTIONS.editor_translator,
   ROLE_DESCRIPTIONS.contributor,
+  ROLE_DESCRIPTIONS.proofreader,
 ];

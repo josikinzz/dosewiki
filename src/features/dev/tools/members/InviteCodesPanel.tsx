@@ -303,7 +303,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
     }
   };
 
-  const missingLanguages = roleMeetsFloor(role, "translator") && glossaryLocales.length === 0;
+  const missingLanguages = (roleMeetsFloor(role, "translator") && glossaryLocales.length === 0) || (role === "proofreader" && proofreadLocales.length === 0);
   const terms = describeInviteTerms(role, glossaryLocales, expiresInDays, maxUses);
 
   return (
