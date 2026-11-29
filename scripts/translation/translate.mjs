@@ -13,6 +13,7 @@ import { resolveLocale } from "./locales.mjs";
 import { validateSegment, isBlocking, DEFECT_CODES } from "./validate.mjs";
 import { buildQaPacket } from "./qa-packet.mjs";
 import { DEFAULT_MODEL, planBatches, translateBatchWithRetries } from "./engine.mjs";
+import { glossaryUses } from "./glossary-use.mjs";
 import { readGlossaryRows } from "../../lib/translation/glossary.ts";
 import { loadGlosses } from "../../lib/translation/glossaryGloss.ts";
 import { loadApprovedStyleGuide } from "../../lib/translation/approvedStyleGuide.ts";
@@ -163,6 +164,7 @@ async function main() {
   ]);
   const glossary = Object.fromEntries(approvedRows.map((row) => [row.term, row.target]));
   const kinds = Object.fromEntries(approvedRows.map((row) => [row.term, row.kind]));
+  const uses = glossaryUses(approvedRows);
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey && !options.dryRun) {
     console.error("Error: OPENROUTER_API_KEY environment variable is required");
@@ -197,7 +199,7 @@ async function main() {
     for (const unit of units) {
       const entry = checkpoint.get(unit.hash);
       if (!entry) continue;
-      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, markup: unit.markup });
+      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, markup: unit.markup });
       if (isBlocking(evaluation.defects)) {
         checkpoint.delete(unit.hash);
         revalidated += 1;
@@ -214,7 +216,7 @@ async function main() {
     for (const unit of units) {
       const entry = checkpoint.get(unit.hash);
       if (!entry || typeof entry.target !== "string") continue;
-      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, markup: unit.markup });
+      const evaluation = validateSegment({ source: unit.source, target: entry.target, locale, glossary, glossaryUses: uses, markup: unit.markup });
       if (!evaluation.defects.includes(DEFECT_CODES.GLOSSARY_MISS)) continue;
       checkpoint.delete(unit.hash);
       reglossaried += 1;
@@ -281,6 +283,7 @@ async function main() {
         glossary,
         kinds,
         glosses,
+        uses,
         styleGuide,
         model: options.model,
         apiKey,
@@ -334,6 +337,7 @@ async function main() {
   const packet = buildQaPacket({
     locale,
     glossary,
+    uses,
     model: options.model,
     manifest,
     segments,

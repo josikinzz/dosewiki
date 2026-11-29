@@ -4,6 +4,9 @@ import { PostgresClient } from "@server/postgres/runtime/client";
 import { migratedPGlite, pglitePool } from "@/test/pglite";
 import { roleSessionFor } from "@/test/routeSession";
 import { POST } from "./route";
+import { POST as approvePost } from "../approve/route";
+import { POST as editPost } from "../edit/route";
+import { POST as historyPost } from "../history/route";
 
 vi.setConfig({ testTimeout: 30000 });
 vi.mock("server-only", () => ({}));
@@ -86,5 +89,56 @@ describe("confirming live wording nobody has checked, over isolated Postgres", (
     auth.requireRoleSession.mockImplementation(roleSessionFor("translator", actor));
     expect((await POST(post("confirm", { locale: LOCALE, terms: ["Euphoria"] }))).status).toBe(400);
     expect(await history("Euphoria")).toEqual([]);
+  });
+});
+
+describe("term details over isolated Postgres", () => {
+  const entry = async () =>
+    (await database.query<{ revision: number; draft: Record<string, unknown> | null }>(
+      `SELECT revision, draft FROM "translationReviewEntries" WHERE locale = $1 AND source_id = 'Euphoria'`,
+      [LOCALE],
+    )).rows[0];
+  const save = async (body: Record<string, unknown>) => editPost(post("edit", { locale: LOCALE, term: "Euphoria", ...body }));
+
+  it("approves details with the rendering, carries them into a rendering-only draft, and refuses a stale save", async () => {
+    await seedGlossary("Euphoria", "欣快", "approved");
+    const drafted = await save({ target: "欣快", expectedRevision: "10:0", variants: ["欣快感"], labelOnly: true });
+    expect(drafted.status).toBe(200);
+    const draftRow = (await drafted.json()).row;
+    expect(draftRow).toMatchObject({ status: "draft", variants: ["欣快感"], label_only: true, approved_details: { variants: [], labelOnly: false } });
+    expect(await glossaryRow("Euphoria")).toMatchObject({ variants: [], label_only: false });
+
+    const approved = await approvePost(post("approve", { locale: LOCALE, terms: ["Euphoria"], expectedRevisions: { Euphoria: draftRow.revision } }));
+    expect(approved.status).toBe(200);
+    const live = (await approved.json()).rows[0];
+    expect(await glossaryRow("Euphoria")).toMatchObject({ target: "欣快", variants: ["欣快感"], usage_note: "", reference: "", label_only: true, status: "approved" });
+
+    const carried = await save({ target: "欣快状态", expectedRevision: live.revision });
+    expect(carried.status).toBe(200);
+    expect((await carried.json()).row).toMatchObject({ target: "欣快状态", variants: ["欣快感"], label_only: true });
+    const before = await entry();
+    expect(before.draft).toMatchObject({ target: "欣快状态", glossary: { variants: ["欣快感"], labelOnly: true } });
+    const historyBefore = await history("Euphoria");
+
+    const stale = await save({ target: "快感", expectedRevision: live.revision, variants: [] });
+    expect(stale.status).toBe(409);
+    expect(await entry()).toEqual(before);
+    expect(await history("Euphoria")).toEqual(historyBefore);
+    expect(await glossaryRow("Euphoria")).toMatchObject({ target: "欣快", variants: ["欣快感"], label_only: true });
+  });
+
+  it("keeps a term's current details when restoring a revision saved before details existed", async () => {
+    await seedGlossary("Euphoria", "欣快", "approved");
+    const approve = async (revision: string) =>
+      (await (await approvePost(post("approve", { locale: LOCALE, terms: ["Euphoria"], expectedRevisions: { Euphoria: revision } }))).json()).rows[0];
+    const plain = (await (await save({ target: "欣快感", expectedRevision: "10:0" })).json()).row;
+    const first = await approve(plain.revision);
+    const detailed = (await (await save({ target: "欣快感", expectedRevision: first.revision, variants: ["欣快"], labelOnly: true })).json()).row;
+    const second = await approve(detailed.revision);
+
+    const restored = await historyPost(post("history", { locale: LOCALE, term: "Euphoria", expectedRevision: second.revision, restoreRevision: 1 }));
+    expect(restored.status).toBe(200);
+    expect((await entry()).draft).toMatchObject({ target: "欣快感", glossary: { variants: ["欣快"], labelOnly: true } });
+    expect(await glossaryRow("Euphoria")).toMatchObject({ target: "欣快感", variants: ["欣快"], label_only: true });
   });
 });

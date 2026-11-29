@@ -547,6 +547,17 @@
       "Benzylpiperazine (piperazines)"
     ]
   },
+  "legacy.033d2c65b0134750228b0688f98315be3918e96a2ab71e4373d64d6a6d341fbd": {
+    "catalogKey": "Also written",
+    "source": "Also written",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/language-glossary/LanguageGlossaryPage.tsx"
+    ],
+    "glossaryTerms": [
+      "Also written"
+    ]
+  },
   "legacy.033f09a1453891fb57830cc12dad82d685e62f3dfb4a68a3d5fbf3e6891545b2": {
     "catalogKey": "2-Benzylpiperidine",
     "source": "2-Benzylpiperidine",
@@ -10620,7 +10631,7 @@
   "legacy.670a802ebaeca78e4f3185acc4de191c6f41fdece8c93dd7f060f34a23cec436": {
     "catalogKey": "Alcohol",
     "source": "Alcohol",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "context": "Chemical class: the alcohols, compounds with a hydroxyl group on a saturated carbon. Follows the approved glossary. The drink has a separate substance.alcohol message.",
     "locations": [
       "chemicalIndexManual"
     ],
@@ -17465,6 +17476,17 @@
     ],
     "glossaryTerms": [
       "N-(4-Methoxybenzyl)phenethylamine (x-NB4OMe)"
+    ]
+  },
+  "legacy.ae2618c718abc61f54ad84e3b1aff471dad4e9d91aba3d51374f75ca087b0e03": {
+    "catalogKey": "Translators' note",
+    "source": "Translators' note",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/language-glossary/LanguageGlossaryPage.tsx"
+    ],
+    "glossaryTerms": [
+      "Translators' note"
     ]
   },
   "legacy.ae4bd091df6f15fc70ecf9f50787bf76ad66b7e5e544b7b586de1024edf48896": {
@@ -25781,6 +25803,15 @@
     "glossaryTerms": [
       "By effect"
     ]
+  },
+  "substance.alcohol": {
+    "catalogKey": "substance.alcohol",
+    "source": "Alcohol",
+    "context": "The drink (ethanol) named as a substance, for example the heading of a trip report group. Not the chemical class Alcohol, which has its own catalog entry and follows the approved glossary.",
+    "locations": [
+      "src/features/reports/pages/TripReportsPresentation.tsx"
+    ],
+    "glossaryTerms": []
   },
   "translationCredits.title": {
     "catalogKey": "translationCredits.title",

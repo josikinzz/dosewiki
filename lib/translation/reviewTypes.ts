@@ -1,6 +1,7 @@
 import type { ReviewReason } from "./reviewReason";
+import type { GlossaryDetails } from "./glossaryDetails";
 export type ReviewScope = "ui" | "glossary" | "narrative" | "qa-exception" | "note" | "model-suggestion" | "style-guide";
-export type ReviewSnapshot = { source: string; target: string; context: string; provenance?: "compiled" | "human" };
+export type ReviewSnapshot = { source: string; target: string; context: string; provenance?: "compiled" | "human"; glossary?: GlossaryDetails };
 export type ReviewState = { revision: number; draft: ReviewSnapshot | null; approved: ReviewSnapshot | null };
 export type ReviewEntry = ReviewState & { locale: string; scope: ReviewScope; sourceId: string; updatedAt: number };
 export type ReviewAction = "save" | "approve" | "restore";
@@ -28,6 +29,7 @@ export type ReviewMutation = {
   source: string;
   context: string;
   target?: string;
+  glossary?: GlossaryDetails;
   restoreRevision?: number;
   actor: string;
   reason: ReviewReason | string;

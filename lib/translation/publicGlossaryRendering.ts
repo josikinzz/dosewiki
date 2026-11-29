@@ -17,9 +17,33 @@ export const PUBLIC_GLOSSARY_RENDERING_SELECT = `SELECT g."term",
   CASE WHEN ${LIVE} THEN g."target" ELSE COALESCE(r."draft"->>'target', g."target") END AS "target",
   CASE WHEN ${LIVE} THEN 'approved' WHEN r."draft"->>'target' IS NOT NULL THEN 'draft' ELSE g."status" END AS "status",
   ${PROVENANCE} AS "provenance",
+  CASE WHEN ${LIVE} THEN g."variants" ELSE '[]'::jsonb END AS "variants",
+  CASE WHEN ${LIVE} THEN g."usage_note" ELSE '' END AS "usage_note",
+  CASE WHEN ${LIVE} THEN g."label_only" ELSE false END AS "label_only",
   g."updated_at", COALESCE(r."revision", 0) AS "review_revision", g."locale"
   FROM "translationGlossary" g LEFT JOIN "translationReviewEntries" r
     ON r."locale" = g."locale" AND r."scope" = 'glossary' AND r."source_id" = g."term"`;
+
+function publicVariants(value: unknown): string[] {
+  const list = typeof value === "string" ? safeJson(value) : value;
+  if (!Array.isArray(list)) return [];
+  return [
+    ...new Set(
+      list
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function safeJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
 
 export function publicGlossaryRendering(
   row: Record<string, unknown>,
@@ -36,5 +60,10 @@ export function publicGlossaryRendering(
         : "machine_suggestion",
     updated_at: Number(row.updated_at),
     review_revision: Number(row.review_revision ?? 0),
+    variants: publicVariants(row.variants).filter(
+      (variant) => variant !== String(row.target),
+    ),
+    usage_note: typeof row.usage_note === "string" ? row.usage_note.trim() : "",
+    label_only: row.label_only === true,
   };
 }

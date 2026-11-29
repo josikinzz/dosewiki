@@ -1,3 +1,4 @@
+import type { GlossaryUses } from "./glossary-use.mjs";
 import type { PromptStyleGuide } from "./style-guide.mjs";
 
 export type TranslationLocale = {
@@ -6,7 +7,34 @@ export type TranslationLocale = {
   scriptGate: "simplified" | "none";
   lengthBand: [number, number];
   systemPrompt: string;
+  instructions?: Partial<PromptInstructions>;
 };
+
+export type PromptInstructions = {
+  translateInto: (label: string) => string;
+  inputHeading: string;
+  returnOnly: string;
+  labelContextHeading: string;
+  safetyNote: string;
+  markupNote: string;
+  placeholderNote: string;
+  protectedTokenNote: string;
+  styleRulesHeading: (label: string) => string;
+  styleExamplesHeading: string;
+  styleExampleSource: (text: string) => string;
+  styleExampleBefore: (text: string) => string;
+  styleExampleAfter: (text: string) => string;
+  styleExampleWhy: (text: string) => string;
+  glossaryHeading: string;
+  withAlternatives: (expected: string, alternatives: readonly string[]) => string;
+  alternativesNote: string;
+  usageNotesHeading: (label: string) => string;
+  retryNote: (note: string) => string;
+};
+
+export const PROMPT_INSTRUCTIONS: Readonly<PromptInstructions>;
+
+export function promptInstructions(locale: Pick<TranslationLocale, "instructions"> | null | undefined): PromptInstructions;
 
 export const LOCALES: Readonly<Record<string, TranslationLocale>>;
 
@@ -32,6 +60,7 @@ export function buildBatchPrompt(
     glossary?: Readonly<Record<string, string>>;
     glosses?: Readonly<Record<string, string>>;
     kinds?: Readonly<Record<string, string>>;
+    uses?: GlossaryUses;
     styleGuide?: PromptStyleGuide | null;
   },
 ): string;

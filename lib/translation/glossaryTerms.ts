@@ -31,15 +31,8 @@ import {
   getCatalogSchemaSections,
   getSubstanceSectionManifestEntries,
 } from "../../src/schema/substance/sectionCatalog";
+import { FREQUENCY_TERMS } from "../../src/lib/glossary/glossaryCategories";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
-
-const FREQUENCY_TERMS = [
-  "Rare",
-  "Uncommon",
-  "Common",
-  "Frequent",
-  "Near universal",
-];
 
 const REGISTER_TERMS = [
   "come-up",

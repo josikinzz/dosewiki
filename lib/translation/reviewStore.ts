@@ -5,6 +5,7 @@ import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import type { ReviewEntry, ReviewHistoryEntry, ReviewMutation, ReviewScope, ReviewSnapshot, ReviewState } from "./reviewTypes";
 import { decodeReviewReason, encodeReviewReason, parseReviewReason } from "./reviewReason";
 import { glossaryConflictMessage, type GlossaryRendering } from "./glossaryConflicts";
+import { glossaryDetailsForSnapshot } from "./glossaryDetails";
 
 export type ReviewTransaction = Pick<SqlExecutor, "query">;
 export class TranslationReviewError extends Error {
@@ -32,6 +33,7 @@ export async function readReviewHistory(locale: string, scope: ReviewScope, sour
 export type ReviewMutationOptions = {
   seedApproved?: ReviewSnapshot | null;
   seedDraft?: ReviewSnapshot | null;
+  completeRestored?: (snapshot: ReviewSnapshot) => ReviewSnapshot;
   beforeTransition?: (tx: ReviewTransaction, current: ReviewEntry) => Promise<void>;
   onApprove?: (tx: ReviewTransaction, snapshot: ReviewSnapshot) => Promise<void>;
 };
@@ -59,7 +61,7 @@ export async function mutateReviewEntryInTransaction(tx: ReviewTransaction, inpu
   await options.beforeTransition?.(tx, current);
   const before: ReviewState = { revision: current.revision, draft: current.draft, approved: current.approved };
   const after: ReviewState = { ...before, revision: before.revision + 1 };
-  if (input.action === "save") after.draft = { source: input.source, context: input.context, target: (input.target ?? "").trim() };
+  if (input.action === "save") after.draft = { source: input.source, context: input.context, target: (input.target ?? "").trim(), ...(input.scope === "glossary" ? glossaryDetailsForSnapshot(input.glossary) : {}) };
   if (input.action === "restore") {
     const history = input.restoreRevision === 0
       ? await tx.query('SELECT "before_state" AS "restore_state" FROM "translationReviewHistory" WHERE "locale" = $1 AND "scope" = $2 AND "source_id" = $3 AND "revision" = 1', keys)
@@ -67,7 +69,7 @@ export async function mutateReviewEntryInTransaction(tx: ReviewTransaction, inpu
     const old = history.rows[0]?.restore_state as ReviewState | undefined;
     const snapshot = old?.draft ?? old?.approved;
     if (!snapshot) throw new TranslationReviewError("That revision has no translation to restore.", 404);
-    after.draft = snapshot;
+    after.draft = options.completeRestored ? options.completeRestored(snapshot) : snapshot;
   }
   if (input.action === "approve") {
     if (!before.draft) throw new TranslationReviewError("Save a draft before approving it.");

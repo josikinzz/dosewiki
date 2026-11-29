@@ -15,6 +15,8 @@ import { loadApprovedStyleGuide } from "@server/translation/approvedStyleGuide";
 import { translationContextFromRows } from "@server/translation/liveTranslation";
 import { translationJobCounts, translationSegmentCounts } from "@server/translation/segmentStore";
 import { getGlossaryUsages } from "@server/translation/glossaryUsage";
+import { loadGlossaryFamilies } from "@server/translation/glossaryFamilies";
+import { getPublicEffectIndex } from "@server/data/publicData";
 import {
   glossaryAccessibleLocales,
   glossaryLocaleAccess,
@@ -86,10 +88,11 @@ export const GET = protectedRouteOperation({
       loadApprovedStyleGuide(locale),
     ]);
     const context = translationContextFromRows(locale, rows, glosses, styleGuide);
-    const [segments, jobs, reviewRows] = await Promise.all([
+    const [segments, jobs, reviewRows, families] = await Promise.all([
       translationSegmentCounts(locale, context.promptVersion),
       translationJobCounts(locale),
       readGlossaryReviewRows(locale, rows),
+      loadGlossaryFamilies({ getPublicEffectIndex }, rows),
     ]);
     const liveCodes: readonly string[] = LIVE_LOCALE_CODES;
     const byLocale: Record<string, GlossaryLocaleOption> = {};
@@ -119,6 +122,7 @@ export const GET = protectedRouteOperation({
       usages: includeUsage ? await getGlossaryUsages(reviewRows.map((row) => row.term)) : undefined,
       pending: pendingRetranslation(rows),
       glosses: context.glosses,
+      families,
     };
     return NextResponse.json(body);
   },

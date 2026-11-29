@@ -3,6 +3,19 @@ import {
   projectGlossary,
 } from "./languageGlossary";
 
+const READER_FIELDS = [
+  "example",
+  "gloss",
+  "kind",
+  "provenance",
+  "status",
+  "target",
+  "term",
+  "usageNote",
+  "variants",
+  "version",
+];
+
 describe("public language glossary", () => {
   it("includes missing translations and exposes only reader fields", () => {
     const rows = [
@@ -14,6 +27,24 @@ describe("public language glossary", () => {
         status: "draft" as const,
         updated_at: 42,
         reviewed_by: "private@example.com",
+        variants: ["سكينة"],
+        usage_note: "draft note",
+        reference: "private source",
+        label_only: true,
+      },
+      {
+        locale: "ar",
+        term: "Euphoria",
+        kind: "effect-name",
+        target: "نشوة",
+        status: "approved" as const,
+        provenance: "human_review" as const,
+        updated_at: 43,
+        reviewed_by: "private@example.com",
+        variants: ["انتشاء"],
+        usage_note: "  ملاحظة  ",
+        reference: "private source",
+        label_only: true,
       },
     ];
     const entries = projectGlossary(
@@ -23,10 +54,14 @@ describe("public language glossary", () => {
       ],
       rows,
     );
+    for (const entry of entries)
+      expect(Object.keys(entry).sort()).toEqual(READER_FIELDS);
     expect(entries[0]).toMatchObject({
       term: "Calm",
       target: "هدوء",
       status: "draft",
+      variants: [],
+      usageNote: null,
     });
     expect(entries[0]).not.toHaveProperty("reviewed_by");
     expect(entries[1]).toMatchObject({
@@ -35,6 +70,16 @@ describe("public language glossary", () => {
       status: "missing",
       provenance: "missing",
       example: null,
+      variants: [],
+      usageNote: null,
     });
+    expect(entries[2]).toMatchObject({
+      term: "Euphoria",
+      target: "نشوة",
+      status: "approved",
+      variants: ["انتشاء"],
+      usageNote: "ملاحظة",
+    });
+    expect(JSON.stringify(entries)).not.toContain("private");
   });
 });

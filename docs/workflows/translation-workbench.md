@@ -41,7 +41,9 @@ Terms opens with its categories closed and all review states included.
   (admin-only) **Draft missing terms**, then one row per category with its
   progress) and the open category fills the pane beside it: its name and
   counts, its own **Approve all** and **Confirm all**, and the rows, the
-  English on the left and the translation on the right. Opening a category
+  English on the left and the translation on the right. Inside an open
+  category the rows are grouped by concept family (see
+  [Concept families](#concept-families)). Opening a category
   closes the previous one. Search lists matching terms across categories, each
   category with its own bulk actions, and says where matches hide when the
   status filter empties it. A dock at the bottom of the pane holds the result
@@ -160,11 +162,16 @@ made there, in place of the fixed "Glossary review".
 
 Every correction save runs a glossary check on the server, through the shared
 term matcher (`scripts/translation/term-match.mjs`). If the English mentions an
-approved term and the correction does not contain its rendering, the save is
+approved term and the correction contains neither its rendering nor any of its
+accepted variants, the save is
 refused with `409 GLOSSARY_CONFLICT` and a `conflicts` list naming each term. The
 editor runs the same check while the reviewer types and shows, for example,
 "This sentence mentions Replication (体验再现). Your wording does not use it."
-with two choices:
+When the term has accepted variants the message names them too, for example
+"This sentence mentions Euphoria (欣快感, or 欣快, 愉悦感). Your wording uses none
+of them." Any one of them satisfies the check. A term marked **Label only** is
+checked only when the English text is exactly that term, so a sentence that
+merely contains the word is never flagged for it. The check offers two choices:
 
 - **Fine here** adds the term to the save's `glossaryExceptions`. The server
   saves and records the exception in that history row. It applies to that
@@ -172,7 +179,9 @@ with two choices:
 - **Update the glossary** opens a glossary draft prefilled with the term and its
   current rendering. **Save glossary draft** goes through the glossary's own
   draft save (`/api/dev/translation-glossary/edit`). It never approves. The new
-  rendering waits in Words like any other draft.
+  rendering waits in Words like any other draft. The draft keeps the term's
+  accepted variants, usage note, source and label only setting as they are;
+  change those in Terms.
 
 With the Terminology chip chosen, **Propose glossary change** opens the same
 draft form for any glossary term the sentence mentions. Batch approval of short
@@ -203,6 +212,119 @@ Bulk **Confirm all** on a category header names the exact count and terms in a
 dialog first. A category header reads, for
 example, "3 drafts, 2 never checked"; its **Approve all** approves the drafts
 only, and its **Confirm all** confirms the never-checked rows only.
+
+### Term details
+
+Each glossary row can carry four details beside its translation. All four are
+optional and belong to one language. Open them with **Term details** under the
+translation. The disclosure starts closed; it opens by itself when a waiting
+draft changes a detail, or when you change one. While it is closed, the row
+shows the accepted variants as small chips, a **Label only** marker, and a
+**Note** or **Source** mark when one exists.
+
+- **Accepted variants**: other wordings that are fine in running text, one per
+  line. The translation itself stays the standard term, used for labels,
+  headings and the glossary page. A term holds at most 8 variants of up to 400
+  characters each; the field shows the count as you approach the limit.
+- **Usage note**: a short note in the language under review, up to 500
+  characters: a definition, a word-building rule, or when a variant fits.
+  Reviewers, the translation model and readers of the public glossary see it.
+- **Source**: where the wording comes from, such as professional literature,
+  community usage, or the Subjective Effect Index's own system. Only reviewers
+  see it. It never reaches a prompt, the public glossary or an exported pack.
+- **Label only**: "Use this wording only where the English text is exactly this
+  term. It is not applied to sentences that merely contain the word." Use it for
+  a label whose English word also has an everyday meaning, such as Negative,
+  Positive, Total, Peak or Strong. A label-only term gives the model no guidance
+  for running text, so leave the flag off when sentences should reuse the
+  label's wording. A label-only term also sets the interface label that is exactly
+  that English text when the catalog is built, whatever the term's kind.
+
+Why label only matters: in Simplified Chinese the evidence level Negative is
+阴性, the word for a negative test result. Without the flag, every sentence that
+mentions "negative effects" was told to use 阴性, and readers saw 阴性效应, a test
+result, where the English meant unwanted effects. With the flag, 阴性 is used
+for the label Negative itself and nowhere else.
+
+Details are reviewed with the translation. They are part of the same draft:
+editing any of them marks the row **Unsaved**, **Save draft** and **Save and
+approve** save them with the wording, and the reason chips apply as for a
+wording change. A saved draft changes nothing readers or the model see; only
+approving that exact revision puts the details in use. While a draft waits over
+approved wording, the row's "Readers see" line also names the live details the
+draft changes, for example "Readers see: 旅程报告 (no variants)". **Approve
+all** lists each term's details change beside its wording ("+ 2 variants,
+label only") before you confirm. History shows the details of every revision,
+and restoring a revision restores its details too. A revision saved before
+details existed has none recorded; restoring one keeps the term's current
+details instead of clearing them. An accepted variant cannot contain the `|`
+character, which separates variants in the CSV.
+
+A save changes only the details you touched. A detail you leave alone keeps its
+current value (the waiting draft's, or else the live row's), so editing the
+translation never wipes variants, a note, a source or the flag. To remove a
+detail, clear the field or untick the box and save. Search in Terms also
+matches accepted variants.
+
+**Export CSV** writes four more columns: `variants` (separated by ` | `),
+`usage_note`, `reference` (the source) and `label_only` (`true` or empty).
+**Import CSV** reads them when present. The confirmation says which of them the
+file carries. For every listed term a present column replaces the value in the
+new draft and an empty cell clears it; a column the file does not have leaves
+that detail as it is.
+
+### Reviewed plans from the workstation
+
+Two workstation commands read the same plan file, a JSON object
+`{ locale, note?, changes: [{ term, current, proposed, reason, variants?, usageNote?, reference?, labelOnly?, replaceDraft? }] }`.
+A detail the plan leaves out keeps its current value.
+
+- `translate:glossary:propose-drafts` saves each change as a workbench draft on
+  an approved term. It never approves. A term with a waiting draft is refused
+  unless `replaceDraft` names that draft's exact wording.
+- `translate:glossary:approve-drafts` approves exactly a reviewed plan, through
+  the same review transition as **Approve** in the workbench, so history and
+  provenance read as a person's approval. A change is approvable only when the
+  live wording still equals `current`, a draft is waiting, and that draft's
+  wording and details equal the plan (omitted details carried forward from the
+  live row). One blocked row refuses the whole write, and a draft outside the
+  plan is never touched. `--reason` (up to 500 characters) is the history
+  note. `replaceDraft` is ignored.
+
+Each command prints a dry run by default: per term the live wording and details,
+what the write would save or put live, blocked rows, and a `planDigest`. The
+approve dry run also lists shared renderings with their `collisionConfirmation`.
+A write needs the full ceremony in
+[data credentials](../operations/data-credentials.md): `DATA_BACKEND=postgres`,
+an explicit target, the `editorArticleWrite` admin-intent token, an admin
+`--actor-email`, `--confirm-write=<operation>`, `--expected-deployment`,
+`--confirm-plan=<planDigest>` and a new `--recovery-out` journal; approve also
+needs `--confirm-collisions=<collisionConfirmation>` when renderings would be
+shared. The approve digest covers the actor and reason, so pass both to its dry
+run. Both run in one serializable transaction under the locale's glossary lock,
+verify what they wrote before committing, and roll back on any difference.
+Neither enqueues or marks retranslation; do that separately once the wording is
+live.
+
+### Concept families
+
+Inside an open category, rows are grouped into concept families, each with a
+small heading and its own count of terms left. Effects follow the Subjective
+Effect Index: the families appear in the Index's own order, category then
+subcategory (for example "Visual · Distortions", then "Cognitive · Novel
+States"), and the category or subcategory term that names a family leads its
+group, so you see the heading term before the effects under it. The scales in
+Article labels and scales each form a family (Dose tier, Duration stage,
+Evidence level and so on), listed in the order the scale defines rather than
+alphabetically, so Threshold, Light, Moderate, Strong and Heavy read in that
+order. Rows without a family sit in a
+final **Other** group; a category with no families at all stays one flat list.
+
+Families are for reading only. **Approve all** and **Confirm all** still act on
+the whole category, the category counts are unchanged, and search results stay
+one flat list per category. The list request works the families out from the
+published effect index (one cached read); if that read fails, the glossary
+fails to load with an error rather than showing terms without their families.
 
 ### Waiting
 
@@ -319,7 +441,9 @@ Glossary and UI label history support restoration directly as a new draft.
 ## Contextual UI wording
 
 `src/i18n/uiMessageDefinitions.ts` names contexts that must not share a rendering.
-For example, `appearance.light` is independent of the dosage label `Light`.
+For example, `appearance.light` is independent of the dosage label `Light`, and
+`substance.alcohol` (the drink, as a trip report group heading) is independent
+of the chemical class `Alcohol`, which follows the approved glossary.
 The complete source inventory is generated by `scripts/translation/ui-catalog.ts`
 into `src/i18n/uiWorkbenchInventory.generated.json`. Uncategorized entries retain
 source-derived legacy IDs until a meaning-specific definition is introduced.

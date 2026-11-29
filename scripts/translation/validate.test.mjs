@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { resolveLocale } from "./locales.mjs";
+import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
 import {
   DEFECT_CODES,
   compareNumbers,
@@ -39,4 +39,39 @@ test("chemical labels do not exempt a changed or dropped dose", () => {
 test("receptor names do not count as measurements", () => {
   assert.deepEqual(extractNumbers("Binding at 5-HT2A and 5-HT2C receptors"), []);
   assert.deepEqual(extractNumbers("Doses of 330-650 mg"), ["330", "650"]);
+});
+
+const glossaryMisses = (source, target, glossary, glossaryUses) =>
+  validateSegment({ source, target, locale: zh, glossary, glossaryUses }).details.glossaryMisses ?? [];
+
+test("an accepted glossary variant satisfies the glossary check", () => {
+  const glossary = { tolerance: "耐受性" };
+  assert.deepEqual(glossaryMisses("Tolerance builds quickly.", "很快产生耐受。", glossary), ["tolerance"]);
+  assert.deepEqual(glossaryMisses("Tolerance builds quickly.", "很快产生耐受。", glossary, { tolerance: { variants: ["耐受"] } }), []);
+});
+
+test("a label-only rendering is required only where the source is exactly the term", () => {
+  const glossary = { negative: "阴性" };
+  const uses = { negative: { labelOnly: true } };
+  assert.deepEqual(glossaryMisses("Negative effects are rare.", "负面效应很少见。", glossary, uses), []);
+  assert.deepEqual(glossaryMisses("Negative", "负面", glossary, uses), ["negative"]);
+});
+
+test("a prompt built without glossary details is unchanged", () => {
+  const units = [
+    { id: "s0", source: "Tolerance builds quickly.", contextClass: "prose" },
+    { id: "s1", source: "No match here.", contextClass: "prose" },
+  ];
+  const prompt = buildBatchPrompt(zh, units, { glossary: { tolerance: "耐受性", dose: "剂量" }, glosses: { tolerance: "reduced response" } });
+  assert.equal(prompt, [
+    "Translate each value into Simplified Chinese (mainland).",
+    "",
+    "Input JSON:",
+    '{\n "s0": "Tolerance builds quickly.",\n "s1": "No match here."\n}',
+    "",
+    "Return ONLY a JSON object with the same keys and translated values. No preamble, no notes, no markdown fences.",
+    "",
+    "Use these fixed equivalents, each only in the segment it is listed under:",
+    "[s0]\ntolerance -> 耐受性  (reduced response)",
+  ].join("\n"));
 });

@@ -36,6 +36,7 @@ import {
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import {
+  glossarySearchText,
   needsHumanReview,
   PUBLIC_GLOSSARY_PROVENANCES,
   sortByReviewPriority,
@@ -77,7 +78,7 @@ export function LanguageGlossaryPage({
       (entry) =>
         (category === "all" || categoryForKind(entry.kind).id === category) &&
         (status === "all" || entry.provenance === status) &&
-        `${entry.term}\n${entry.target ?? ""}`
+        glossarySearchText(entry)
           .toLocaleLowerCase(language.code)
           .includes(query),
     ),
@@ -360,6 +361,18 @@ function TermRow({
               <ExpandIndicator isExpanded={open} className="mt-1 shrink-0" />
             ) : null}
           </span>
+          {entry.target && entry.variants.length ? (
+            <span className="theme-text-muted text-sm leading-5">
+              {t("Also written")}{" "}
+              <bdi
+                lang={language.code}
+                dir={language.direction}
+                className="theme-text-secondary"
+              >
+                {entry.variants.join(" · ")}
+              </bdi>
+            </span>
+          ) : null}
           {!reference ? (
             <span className="type-chip-label mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full border border-dose-accent/35 bg-dose-accent/10 px-2.5 text-dose-accent-strong transition-colors group-hover:border-dose-accent-strong group-hover:bg-dose-accent/20">
               <Icon
@@ -381,6 +394,20 @@ function TermRow({
         <p lang="en" className="theme-text-secondary text-sm leading-6">
           {entry.gloss}
         </p>
+      ) : null}
+      {entry.usageNote ? (
+        <div className="space-y-0.5">
+          <p className="theme-text-faint type-meta-label">
+            {t("Translators' note")}
+          </p>
+          <p
+            lang={language.code}
+            dir={language.direction}
+            className="theme-text-muted text-sm leading-6"
+          >
+            {entry.usageNote}
+          </p>
+        </div>
       ) : null}
       {entry.example ? (
         <figure className="border-dose-border space-y-1 border-l-2 pl-3 text-sm leading-6">

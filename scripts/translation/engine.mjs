@@ -169,7 +169,7 @@ export async function sendBatch({ locale, model, apiKey, userMessage, temperatur
   throw new TranslationTransportError(lastError);
 }
 
-export async function translateBatch({ units, locale, glossary, glosses, kinds, styleGuide = null, model, apiKey, retryNote, temperature, signal }) {
+export async function translateBatch({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, retryNote, temperature, signal }) {
   const idByHash = new Map(units.map((unit, index) => [unit.hash, `s${index}`]));
   const protections = new Map(units.map((unit) => [unit.hash, protectModelTokens(unit.source)]));
   const payloadUnits = units.map((unit) => ({
@@ -178,7 +178,7 @@ export async function translateBatch({ units, locale, glossary, glosses, kinds, 
     source: protections.get(unit.hash).source,
     id: idByHash.get(unit.hash),
   }));
-  const userMessage = buildBatchPrompt(locale, payloadUnits, { retryNote, glossary, glosses, kinds, styleGuide });
+  const userMessage = buildBatchPrompt(locale, payloadUnits, { retryNote, glossary, glosses, kinds, uses, styleGuide });
 
   const response = await sendBatch({ locale, model, apiKey, userMessage, temperature, signal });
 
@@ -204,7 +204,7 @@ export async function translateBatch({ units, locale, glossary, glosses, kinds, 
   };
 }
 
-export function retryNoteFor(defects) {
+export function retryNoteFor(defects, { alternatives = false } = {}) {
   const notes = [];
   if (defects.includes(DEFECT_CODES.NUMBER_MISMATCH)) {
     notes.push("a number, dose, or unit changed; copy every digit and unit exactly");
@@ -222,7 +222,9 @@ export function retryNoteFor(defects) {
     notes.push("an inline [tag] was dropped, added, or altered; reproduce every bracket tag exactly");
   }
   if (defects.includes(DEFECT_CODES.GLOSSARY_MISS)) {
-    notes.push("an approved glossary rendering was missed; use each required glossary target exactly as provided, without synonyms or spelling changes");
+    notes.push(alternatives
+      ? "an approved glossary rendering was missed; use each required glossary rendering exactly as provided, or one of its listed alternatives, without other synonyms or spelling changes"
+      : "an approved glossary rendering was missed; use each required glossary target exactly as provided, without synonyms or spelling changes");
   }
   if (defects.includes(DEFECT_CODES.REPEATED_PUNCTUATION)) {
     notes.push("a punctuation mark was doubled (such as ，，); write each full-width mark once");
@@ -242,7 +244,7 @@ export function retryNoteFor(defects) {
   return notes.join("; ");
 }
 
-export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, styleGuide = null, model, apiKey, onUsage, signal }) {
+export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, onUsage, signal }) {
   const attemptUnits = async (unitsToRun, attempt, retryNote) => {
     signal?.throwIfAborted();
     const { usage, results } = await translateBatch({
@@ -251,6 +253,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
       glossary,
       glosses,
       kinds,
+      uses,
       styleGuide,
       model,
       apiKey,
@@ -278,17 +281,17 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     const unit = result.unit;
     let target = result.target;
     let evaluation = typeof target === "string"
-      ? validateSegment({ source: unit.source, target, locale, glossary, markup: unit.markup })
+      ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
       : { defects: [result.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
     let attempts = 1;
 
     while (isBlocking(evaluation.defects) && attempts < MAX_ATTEMPTS) {
       attempts += 1;
       try {
-        const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects));
+        const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, { alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0) }));
         target = retry[0]?.target ?? null;
         evaluation = typeof target === "string"
-          ? validateSegment({ source: unit.source, target, locale, glossary, markup: unit.markup })
+          ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
           : { defects: [retry[0]?.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
       } catch (error) {
         signal?.throwIfAborted();

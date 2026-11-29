@@ -48,3 +48,5 @@ const CATEGORY_BY_KIND: Record<string, GlossaryCategory> = Object.fromEntries(
 export function categoryForKind(kind: string): GlossaryCategory {
   return CATEGORY_BY_KIND[kind] ?? OTHER_CATEGORY;
 }
+
+export const FREQUENCY_TERMS = ["Rare", "Uncommon", "Common", "Frequent", "Near universal"] as const;

@@ -8,11 +8,8 @@ import {
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
-import {
-  readGlossaryRows,
-  type GlossaryDraft,
-} from "@server/translation/glossary";
-import { importGlossaryDrafts } from "@server/translation/glossaryReview";
+import { readGlossaryRows } from "@server/translation/glossary";
+import { importGlossaryDrafts, type GlossaryImportDraft } from "@server/translation/glossaryReview";
 import { collectGlossaryTerms } from "@server/translation/glossaryDraft";
 import {
   glossaryCollisionResponse,
@@ -87,7 +84,7 @@ export const POST = protectedRouteOperation({
     const emptyTargets: string[] = [];
     const duplicates: string[] = [];
     const seen = new Set<string>();
-    const batches: Record<"approved" | "draft", GlossaryDraft[]> = {
+    const batches: Record<"approved" | "draft", GlossaryImportDraft[]> = {
       approved: [],
       draft: [],
     };
@@ -110,6 +107,7 @@ export const POST = protectedRouteOperation({
         term: match.term,
         target: row.target,
         kind: row.kind || match.kind,
+        ...(row.details ? { details: row.details } : {}),
       });
     }
     const problems = [

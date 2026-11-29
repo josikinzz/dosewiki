@@ -21,7 +21,8 @@ import {
   loadSubstanceClassificationKeys,
 } from "./ui-catalog-sources";
 import { isBlocking, validateSegment } from "./validate.mjs";
-import { compileUiCatalog, expandUiGlossaryAliases, getUiCatalogGlossaryMisses } from "../../lib/translation/uiCatalogCompiler";
+import { compileUiCatalog, expandUiGlossaryAliases, expandUiGlossaryUses, getUiCatalogGlossaryMisses } from "../../lib/translation/uiCatalogCompiler";
+import { glossaryUsesDigestInput } from "./glossary-use.mjs";
 import { getApprovedUiTranslationsDigest, nextPendingRefresh, type UiCatalogPublication } from "../../lib/translation/uiCatalogPublication";
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
 import { UI_MESSAGE_SEEDS } from "../../src/i18n/uiMessageSeeds";
@@ -188,7 +189,7 @@ async function loadSeed(): Promise<Map<string, string>> {
 async function loadGlossaryKeys(): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const row of await readGlossaryRows(localeCode, { status: "approved" })) {
-    if (GLOSSARY_KINDS.has(row.kind)) out.set(row.term, row.target);
+    if (GLOSSARY_KINDS.has(row.kind) || row.label_only) out.set(row.term, row.target);
   }
   return expandUiGlossaryAliases(out);
 }
@@ -254,6 +255,7 @@ async function main() {
   const auditGlossary = values.offline ? baselineGlossary : new Map([
     ...Object.entries(translationContext!.glossary), ...glossary,
   ]);
+  const uses = translationContext?.uses ?? {};
   for (const term of glossary.keys()) {
     if (!keys.has(term)) keys.set(term, new Set(["glossary"]));
   }
@@ -275,6 +277,8 @@ async function main() {
       source: definition?.source ?? key,
       context: definition?.context ?? (key === "Light"
         ? "Dose intensity label: light. Appearance controls have a separate appearance.light message."
+        : key === "Alcohol"
+        ? "Chemical class: the alcohols, compounds with a hydroxyl group on a saturated carbon. Follows the approved glossary. The drink has a separate substance.alcohol message."
         : "UI label or copy rendered through the translation catalog. Inspect source locations for its usage."),
       locations: [...locations].sort(),
       glossaryTerms: definition?.glossaryTerms ?? [key],
@@ -288,7 +292,7 @@ async function main() {
   ).readApprovedUiTranslations(localeCode);
   const { catalog: next, pending: pendingKeys, pendingRefresh } = compileUiCatalog({
     locale: localeCode, keys: keys.keys(), existing, glossary,
-    approvedOverrides, auditGlossary, seed: await loadSeed(),
+    approvedOverrides, auditGlossary, uses, seed: await loadSeed(),
   });
   const keyByHash = new Map<string, string>();
   const pending: WorkUnit[] = pendingKeys.map((key) => {
@@ -326,20 +330,23 @@ async function main() {
     if (!apiKey) throw new Error("OPENROUTER_API_KEY is required to translate");
     const context = translationContext!;
     const rejected: string[] = [];
-    const proseGlossary = Object.fromEntries(expandUiGlossaryAliases(new Map([...Object.entries(context.glossary), ...glossary])));
+    const proseGlossaryMap = new Map([...Object.entries(context.glossary), ...glossary]);
+    const proseGlossary = Object.fromEntries(expandUiGlossaryAliases(proseGlossaryMap));
+    const proseUses = expandUiGlossaryUses(proseGlossaryMap, uses);
+    const usesDigest = glossaryUsesDigestInput(proseUses);
     const glossaryFor = (key: string) => {
       const definition = getUiMessageDefinition(key);
       return definition ? Object.fromEntries(Object.entries(proseGlossary).filter(([term]) => definition.glossaryTerms.some((allowed) => allowed.toLowerCase() === term.toLowerCase()))) : proseGlossary;
     };
     const validateUnit = (unit: WorkUnit, target: string) => validateSegment({
       source: unit.source, target, locale: context.locale, markup: unit.markup,
-      glossary: glossaryFor(keyByHash.get(unit.hash)!),
+      glossary: glossaryFor(keyByHash.get(unit.hash)!), glossaryUses: proseUses,
     });
     const implementation = await Promise.all(["ui-catalog.ts", "ui-catalog-checkpoint.mjs", "engine.mjs", "locales.mjs", "validate.mjs", "markup.mjs"].map(async (file) =>
       createHash("sha256").update(await readFile(path.join(repoRoot, "scripts/translation", file))).digest("hex")));
     const checkpointContext = { schema: 1, locale: context.locale, glossary: proseGlossary,
       kinds: context.kinds, glosses: context.glosses, model: live.TRANSLATION_MODEL, approvedOverrides, implementation,
-      ...(context.styleGuide ? { styleGuide: context.styleGuide.revision } : {}) };
+      ...(context.styleGuide ? { styleGuide: context.styleGuide.revision } : {}), ...(usesDigest ? { uses: usesDigest } : {}) };
     const checkpointKeyFor = (unit: WorkUnit) => catalogCheckpointKey({ ...checkpointContext, unit });
     const saved = checkpointPath ? await readCatalogCheckpoint(checkpointPath) : {};
     let resumed = 0;
@@ -363,6 +370,7 @@ async function main() {
         glossary: batchGlossary,
         kinds: context.kinds,
         glosses: context.glosses,
+        uses: proseUses,
         styleGuide: context.styleGuide,
         model: live.TRANSLATION_MODEL,
         apiKey,
@@ -386,12 +394,14 @@ async function main() {
 
   if (!values.offline) {
     const context = translationContext!;
+    const validationMap = new Map([...Object.entries(context.glossary), ...glossary]);
+    const expandedGlossary = expandUiGlossaryAliases(validationMap);
+    const validationUses = expandUiGlossaryUses(validationMap, uses);
     for (const [key, target] of Object.entries(next)) {
       const definition = getUiMessageDefinition(key);
       const exactTarget = approvedOverrides[key] ?? definition?.glossaryTerms.map((term) => glossary.get(term)).find(Boolean) ?? glossary.get(key);
-      const expandedGlossary = expandUiGlossaryAliases(new Map([...Object.entries(context.glossary), ...glossary]));
       const validationGlossary = definition ? Object.fromEntries([...expandedGlossary].filter(([term]) => definition.glossaryTerms.some((allowed) => allowed.toLowerCase() === term.toLowerCase()))) : Object.fromEntries(expandedGlossary);
-      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), exactTarget, glossary: validationGlossary });
+      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), exactTarget, glossary: validationGlossary, glossaryUses: validationUses });
       if (isBlocking(result.defects)) throw new Error(`Catalog validation failed for ${key}: ${result.defects.join(", ")}`);
       if (result.defects.length) console.log(`  QA ${JSON.stringify(key)}: ${result.defects.join(", ")}`);
     }
@@ -410,8 +420,8 @@ async function main() {
     approvedUiDigest: values.offline ? null : getApprovedUiTranslationsDigest(approvedOverrides),
     approvedUiSource: values.offline ? "offline-unverified" : "store",
     sourceInventoryDigest: createHash("sha256").update(JSON.stringify(inventory)).digest("hex"),
-    ...nextPendingRefresh({ offline: values.offline, previous: publications[localeCode], computed: pendingRefresh, catalog: sorted }),
-    qaGlossaryMisses: getUiCatalogGlossaryMisses(sorted, auditGlossary, approvedOverrides),
+    ...nextPendingRefresh({ offline: values.offline, previous: publications[localeCode], computed: pendingRefresh, catalog: sorted, uses: expandUiGlossaryUses(auditGlossary, uses) }),
+    qaGlossaryMisses: getUiCatalogGlossaryMisses(sorted, auditGlossary, approvedOverrides, uses),
     exactLabels: Object.fromEntries([...new Set([...Object.keys(UI_MESSAGE_DEFINITIONS), ...Object.keys(approvedOverrides)])].filter((key) => sorted[key]).map((key) => [key, {
       source: getUiMessageDefinition(key)?.source ?? key, target: sorted[key], targetDigest: createHash("sha256").update(sorted[key]).digest("hex"),
     }])),

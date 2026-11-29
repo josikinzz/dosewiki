@@ -1,10 +1,11 @@
 import type { GlossaryCollision, GlossaryStatus } from "@server/translation/glossary";
 import type { GlossaryGloss } from "@server/translation/glossaryGloss";
 import type { ReviewReason } from "@server/translation/reviewReason";
-import type { GlossaryListResponse, GlossaryProgressResponse, GlossaryRowPatch, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
+import type { GlossaryDetailsPatch, GlossaryListResponse, GlossaryProgressResponse, GlossaryRowPatch, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import { devFetch } from "@/features/dev/tools/devFetch";
 import { isWriteFreezeRefusal } from "@/features/dev/components/writeFreezeRefusal";
+import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails, type GlossaryDetails } from "@server/translation/glossaryDetails";
 
 export type GlossaryRow = GlossaryListResponse["rows"][number];
 
@@ -31,7 +32,62 @@ export function standingLabel({ drafts, unchecked }: Pick<ReviewCounts, "drafts"
 
 export type GlossaryList = GlossaryListResponse;
 export type GlossaryProgress = GlossaryProgressResponse;
-export type { GlossaryRowPatch };
+export type { GlossaryDetailsPatch, GlossaryRowPatch };
+
+export type GlossaryDetailsForm = { variants: string; usageNote: string; reference: string; labelOnly: boolean };
+
+export function detailsOfRow(row: Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only">): GlossaryDetails {
+  return { variants: [...(row.variants ?? [])], usageNote: row.usage_note ?? "", reference: row.reference ?? "", labelOnly: row.label_only === true };
+}
+
+export function detailsForm(details: GlossaryDetails): GlossaryDetailsForm {
+  return { variants: details.variants.join("\n"), usageNote: details.usageNote, reference: details.reference, labelOnly: details.labelOnly };
+}
+
+export function formVariants(form: GlossaryDetailsForm, target: string): string[] {
+  const standard = target.trim();
+  const variants: string[] = [];
+  for (const line of form.variants.split(/\r?\n/)) {
+    const variant = line.trim();
+    if (variant && variant !== standard && !variants.includes(variant)) variants.push(variant);
+  }
+  return variants;
+}
+
+export function detailsPatch(form: GlossaryDetailsForm, row: GlossaryRow, target: string): GlossaryDetailsPatch {
+  const saved = detailsOfRow(row);
+  const patch: GlossaryDetailsPatch = {};
+  const variants = formVariants(form, target);
+  const savedVariants = saved.variants.filter((variant) => variant !== target.trim());
+  if (variants.length !== savedVariants.length || variants.some((variant, index) => variant !== savedVariants[index])) patch.variants = variants;
+  if (form.usageNote.trim() !== saved.usageNote) patch.usageNote = form.usageNote.trim();
+  if (form.reference.trim() !== saved.reference) patch.reference = form.reference.trim();
+  if (form.labelOnly !== saved.labelOnly) patch.labelOnly = form.labelOnly;
+  return patch;
+}
+
+export function detailsProblem(form: GlossaryDetailsForm, target: string): string | null {
+  const variants = formVariants(form, target);
+  if (variants.length > GLOSSARY_DETAIL_LIMITS.variants) return `Keep at most ${GLOSSARY_DETAIL_LIMITS.variants} accepted variants; this has ${variants.length}.`;
+  if (variants.some((variant) => variant.length > GLOSSARY_DETAIL_LIMITS.variantChars)) return `An accepted variant can be at most ${GLOSSARY_DETAIL_LIMITS.variantChars} characters.`;
+  if (form.usageNote.trim().length > GLOSSARY_DETAIL_LIMITS.usageNoteChars) return `The usage note can be at most ${GLOSSARY_DETAIL_LIMITS.usageNoteChars} characters.`;
+  if (form.reference.trim().length > GLOSSARY_DETAIL_LIMITS.referenceChars) return `The source can be at most ${GLOSSARY_DETAIL_LIMITS.referenceChars} characters.`;
+  return null;
+}
+
+export function detailsChanges(next: GlossaryDetails, live: GlossaryDetails | null): string[] {
+  const before = live ?? EMPTY_GLOSSARY_DETAILS;
+  if (sameGlossaryDetails(next, before)) return [];
+  const changes: string[] = [];
+  const added = next.variants.filter((variant) => !before.variants.includes(variant)).length;
+  const removed = before.variants.filter((variant) => !next.variants.includes(variant)).length;
+  if (added) changes.push(`+ ${count(added, "variant")}`);
+  if (removed) changes.push(`- ${count(removed, "variant")}`);
+  if (next.labelOnly !== before.labelOnly) changes.push(next.labelOnly ? "label only" : "no longer label only");
+  if (next.usageNote !== before.usageNote) changes.push(!before.usageNote ? "usage note added" : !next.usageNote ? "usage note removed" : "usage note changed");
+  if (next.reference !== before.reference) changes.push(!before.reference ? "source added" : !next.reference ? "source removed" : "source changed");
+  return changes;
+}
 
 export function applyRowPatch(list: GlossaryList, patch: GlossaryRowPatch): GlossaryList {
   const written = new Map(patch.rows.map((row) => [row.term, row]));
@@ -85,17 +141,22 @@ export function filterRows(rows: readonly GlossaryRow[], filters: GlossaryFilter
     if (filters.status === "draft" && row.status !== "draft") return false;
     if (filters.status === "unchecked" && !isLiveUnchecked(row)) return false;
     if (filters.status === "approved" && (row.status !== "approved" || isLiveUnchecked(row))) return false;
-    if (needle && !row.term.toLowerCase().includes(needle) && !row.target.toLowerCase().includes(needle)) return false;
+    if (needle && !row.term.toLowerCase().includes(needle) && !row.target.toLowerCase().includes(needle) && !(row.variants ?? []).some((variant) => variant.toLowerCase().includes(needle))) return false;
     return true;
   });
 }
 
 const GLOSSARY_CSV_COLUMNS = ["term", "target", "kind", "status"] as const;
-const GLOSSARY_EXPORT_COLUMNS = [...GLOSSARY_CSV_COLUMNS, "gloss"] as const;
+const GLOSSARY_DETAIL_COLUMNS = ["variants", "usage_note", "reference", "label_only"] as const;
+const GLOSSARY_EXPORT_COLUMNS = [...GLOSSARY_CSV_COLUMNS, "gloss", ...GLOSSARY_DETAIL_COLUMNS] as const;
+
+export const GLOSSARY_CSV_VARIANT_SEPARATOR = " | ";
 
 const CSV_BOM = "\uFEFF";
 
-export type GlossaryCsvRow = { term: string; target: string; kind: string; status: string };
+export type GlossaryCsvRow = { term: string; target: string; kind: string; status: string; details?: GlossaryDetailsPatch };
+
+type GlossaryCsvExportRow = Pick<GlossaryRow, "term" | "target" | "kind" | "status"> & Partial<Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only">>;
 
 export class GlossaryCsvError extends Error {
   constructor(message: string) {
@@ -108,13 +169,29 @@ function csvField(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
+function exportCell(row: GlossaryCsvExportRow, column: (typeof GLOSSARY_EXPORT_COLUMNS)[number], glosses: Readonly<Record<string, string>>): string {
+  if (column === "gloss") return glosses[row.term] ?? "";
+  if (column === "variants") return (row.variants ?? []).join(GLOSSARY_CSV_VARIANT_SEPARATOR);
+  if (column === "usage_note") return row.usage_note ?? "";
+  if (column === "reference") return row.reference ?? "";
+  if (column === "label_only") return row.label_only ? "true" : "";
+  return row[column];
+}
+
 export function glossaryToCsv(
-  rows: readonly Pick<GlossaryRow, "term" | "target" | "kind" | "status">[],
+  rows: readonly GlossaryCsvExportRow[],
   glosses: Readonly<Record<string, string>>,
 ): string {
   const lines = [GLOSSARY_EXPORT_COLUMNS.join(",")];
-  for (const row of rows) lines.push(GLOSSARY_EXPORT_COLUMNS.map((column) => csvField(column === "gloss" ? (glosses[row.term] ?? "") : row[column])).join(","));
+  for (const row of rows) lines.push(GLOSSARY_EXPORT_COLUMNS.map((column) => csvField(exportCell(row, column, glosses))).join(","));
   return CSV_BOM + lines.join("\r\n") + "\r\n";
+}
+
+function csvLabelOnly(value: string, line: number): boolean {
+  const folded = value.toLowerCase();
+  if (folded === "true") return true;
+  if (folded === "" || folded === "false") return false;
+  throw new GlossaryCsvError(`Line ${line} has label_only "${value}"; write true or leave it empty.`);
 }
 
 function csvRecords(text: string): string[][] {
@@ -151,7 +228,7 @@ function csvRecords(text: string): string[][] {
 export function parseGlossaryCsv(text: string): GlossaryCsvRow[] {
   const records = csvRecords(text.startsWith(CSV_BOM) ? text.slice(1) : text);
   const header = records.shift()?.map((name) => name.trim().toLowerCase()) ?? [];
-  const column = Object.fromEntries(GLOSSARY_CSV_COLUMNS.map((name) => [name, header.indexOf(name)])) as Record<(typeof GLOSSARY_CSV_COLUMNS)[number], number>;
+  const column = Object.fromEntries([...GLOSSARY_CSV_COLUMNS, ...GLOSSARY_DETAIL_COLUMNS].map((name) => [name, header.indexOf(name)])) as Record<(typeof GLOSSARY_CSV_COLUMNS)[number] | (typeof GLOSSARY_DETAIL_COLUMNS)[number], number>;
   if (column.term < 0 || column.target < 0) {
     throw new GlossaryCsvError(`The first line must name the columns, at least "term" and "target" (the export writes ${GLOSSARY_CSV_COLUMNS.join(",")}).`);
   }
@@ -161,7 +238,12 @@ export function parseGlossaryCsv(text: string): GlossaryCsvRow[] {
     if (record.every((value) => value.trim() === "")) return;
     const term = cell(record, column.term);
     if (!term) throw new GlossaryCsvError(`Line ${offset + 2} has no term.`);
-    rows.push({ term, target: cell(record, column.target), kind: cell(record, column.kind), status: cell(record, column.status) });
+    const details: GlossaryDetailsPatch = {};
+    if (column.variants >= 0) details.variants = cell(record, column.variants).split("|").map((value) => value.trim()).filter(Boolean);
+    if (column.usage_note >= 0) details.usageNote = cell(record, column.usage_note);
+    if (column.reference >= 0) details.reference = cell(record, column.reference);
+    if (column.label_only >= 0) details.labelOnly = csvLabelOnly(cell(record, column.label_only), offset + 2);
+    rows.push({ term, target: cell(record, column.target), kind: cell(record, column.kind), status: cell(record, column.status), ...(Object.keys(details).length ? { details } : {}) });
   });
   return rows;
 }
@@ -227,12 +309,12 @@ export async function confirmTerms(locale: string, terms: readonly string[], exp
   return { terms: Array.isArray(payload.confirmed) ? (payload.confirmed as string[]) : [], patch: rowPatchOf(payload) };
 }
 
-export async function editTerm(locale: string, term: string, target: string, collisionConfirmation?: string, expectedRevision?: string, reason?: ReviewReason): Promise<GlossaryRow> {
-  return (await saveTermDraft(locale, term, target, collisionConfirmation, expectedRevision, reason)).row;
+export async function editTerm(locale: string, term: string, target: string, collisionConfirmation?: string, expectedRevision?: string, reason?: ReviewReason, details?: GlossaryDetailsPatch): Promise<GlossaryRow> {
+  return (await saveTermDraft(locale, term, target, collisionConfirmation, expectedRevision, reason, details)).row;
 }
 
-export async function saveTermDraft(locale: string, term: string, target: string, collisionConfirmation?: string, expectedRevision?: string, reason?: ReviewReason): Promise<{ row: GlossaryRow; patch: GlossaryRowPatch | null }> {
-  const payload = await postJson("edit", { locale, term, target, collisionConfirmation, expectedRevision, intent: "draft", reason }, "Unable to save that term.");
+export async function saveTermDraft(locale: string, term: string, target: string, collisionConfirmation?: string, expectedRevision?: string, reason?: ReviewReason, details?: GlossaryDetailsPatch): Promise<{ row: GlossaryRow; patch: GlossaryRowPatch | null }> {
+  const payload = await postJson("edit", { locale, term, target, collisionConfirmation, expectedRevision, intent: "draft", reason, ...details }, "Unable to save that term.");
   return { row: payload.row as GlossaryRow, patch: rowPatchOf(payload) };
 }
 

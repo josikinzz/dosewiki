@@ -4,7 +4,8 @@ import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { kindInContext, resolveLocale } from "../../scripts/translation/locales.mjs";
-import { mentionsTerm, termFinder } from "../../scripts/translation/term-match.mjs";
+import { termFinder } from "../../scripts/translation/term-match.mjs";
+import { carriesRendering, glossaryUseOf, termApplies, type GlossaryUse } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin } from "../../scripts/translation/validate.mjs";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
@@ -53,11 +54,12 @@ export function storedTargetRevision(target: string): string {
 export function glossaryFindingRevision(glossaryRevision: string, target: string): string {
   return `${glossaryRevision}:${storedTargetRevision(target)}`;
 }
-function carriesRendering(target: string, rendering: string): boolean {
-  return target.includes(rendering) || target.toLowerCase().includes(rendering.toLowerCase());
-}
+type ScanGlossaryTerm = { term: string; target: string; kind: string; revision: string; variants?: readonly string[]; labelOnly?: boolean };
 
-type ScanGlossaryTerm = { term: string; target: string; kind: string; revision: string };
+function scanUse(term: Pick<ScanGlossaryTerm, "variants" | "labelOnly">): GlossaryUse | undefined {
+  if (!term.variants?.length && !term.labelOnly) return undefined;
+  return { ...(term.variants?.length ? { variants: term.variants } : {}), ...(term.labelOnly ? { labelOnly: true } : {}) };
+}
 type ShownTarget = { target: string; glossaryExceptions: readonly string[] };
 export type ArticleCorrection = { targets: ShownTarget[]; machineShown: boolean };
 
@@ -72,6 +74,10 @@ export function scanInboxFindings(input: {
   const { inventory, stored, rejections, glossary, chinese, corrections } = input;
   const termsIn: (text: string) => ScanGlossaryTerm[] = termFinder(glossary, (entry: ScanGlossaryTerm) => entry.term);
   const glossaryMap = Object.fromEntries(glossary.map(({ term, target }) => [term, target]));
+  const glossaryUses = Object.fromEntries(glossary.flatMap((term) => {
+    const use = scanUse(term);
+    return use ? [[term.term, use] as const] : [];
+  }));
   const latinNames = inventory.records.filter((record) => record.kind === "article").map((record) => record.slug);
   const findings = new Map<string, QaFinding>();
   const note = (key: string, record: FindingRecord, create: () => Omit<QaFinding, "records" | "pages">) => {
@@ -106,7 +112,10 @@ export function scanInboxFindings(input: {
       for (const { target: text, glossaryExceptions, machine } of shown) {
         let terms = machine ? mentioned.get(unit.hash) : undefined;
         if (!terms) {
-          terms = termsIn(unit.source).filter(({ target: rendering }) => !carriesRendering(text, rendering));
+          terms = termsIn(unit.source).filter((term) => {
+            const use = glossaryUses[term.term];
+            return termApplies(unit.source, term.term, use) && !carriesRendering(text, term.target, use, { foldCase: true });
+          });
           if (machine) mentioned.set(unit.hash, terms);
         }
         for (const term of terms) {
@@ -117,7 +126,7 @@ export function scanInboxFindings(input: {
           }));
         }
         if (!chinese) continue;
-        const words = (machine ? leftover.get(unit.hash) : undefined) ?? findLeftoverLatin({ source: unit.source, target: text, glossary: glossaryMap, latinNames });
+        const words = (machine ? leftover.get(unit.hash) : undefined) ?? findLeftoverLatin({ source: unit.source, target: text, glossary: glossaryMap, glossaryUses, latinNames });
         if (machine) leftover.set(unit.hash, words);
         if (words.length) {
           note(`latin\u0000${unit.hash}\u0000${text}`, where, () => ({
@@ -137,7 +146,14 @@ const scanCache = new WeakMap<PublicDataReadAdapter, Map<string, { value?: Findi
 function approvedTerms(rows: readonly TranslationGlossaryRow[]): ScanGlossaryTerm[] {
   return rows
     .filter((row) => row.status === "approved")
-    .map((row) => ({ term: row.term, target: row.target, kind: row.kind, revision: glossaryRenderingRevision(row) }))
+    .map((row) => {
+      const use = glossaryUseOf(row);
+      return {
+        term: row.term, target: row.target, kind: row.kind, revision: glossaryRenderingRevision(row),
+        ...(use?.variants ? { variants: use.variants } : {}),
+        ...(use?.labelOnly ? { labelOnly: true } : {}),
+      };
+    })
     .sort((a, b) => a.term.localeCompare(b.term));
 }
 
@@ -349,7 +365,8 @@ export async function recordQaException(locale: string, exception: InboxExceptio
   if (exception.finding === "glossary-disagreement") {
     const term = (await readGlossaryRows(locale, { status: "approved" })).find((candidate) => candidate.term === exception.term);
     if (!term || glossaryFindingRevision(glossaryRenderingRevision(term), row.target) !== exception.revision) throw new TranslationReviewConflictError();
-    if (!mentionsTerm(row.source, term.term) || carriesRendering(row.target, term.target))
+    const use = glossaryUseOf(term);
+    if (!termApplies(row.source, term.term, use) || carriesRendering(row.target, term.target, use, { foldCase: true }))
       throw new TranslationReviewError("This translation no longer disagrees with the glossary. Reload the inbox.", 409, "QA_FINDING_GONE");
     context = { finding: exception.finding, hash: exception.hash, term: term.term, rendering: term.target, glossaryRevision: glossaryRenderingRevision(term), targetRevision: digest };
   } else {

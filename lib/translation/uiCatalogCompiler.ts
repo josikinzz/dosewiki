@@ -1,6 +1,6 @@
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
 import { UI_MESSAGE_SEEDS } from "../../src/i18n/uiMessageSeeds";
-import { termMatcher } from "../../scripts/translation/term-match.mjs";
+import { carriesRendering, termApplies, type GlossaryUse, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
 
 export type UiCatalogGlossaryMiss = { catalogKey: string; term: string; expectedTarget: string; humanApproved: boolean };
 export type UiCatalogPendingRefresh = { catalogKey: string; term: string; expectedTarget: string };
@@ -18,18 +18,41 @@ export function expandUiGlossaryAliases(glossary: ReadonlyMap<string, string>): 
   return expanded;
 }
 
+export function expandUiGlossaryUses(glossary: ReadonlyMap<string, string>, uses: GlossaryUses = {}): Record<string, GlossaryUse> {
+  const folded = new Map(Object.entries(uses).map(([term, use]) => [term.toLowerCase(), use]));
+  const expanded: Record<string, GlossaryUse> = {};
+  if (folded.size === 0) return expanded;
+  for (const term of glossary.keys()) {
+    const use = folded.get(term.toLowerCase());
+    if (use) expanded[term] = use;
+  }
+  const known = new Set([...glossary.keys()].map((term) => term.toLowerCase()));
+  for (const definition of Object.values(UI_MESSAGE_DEFINITIONS)) {
+    const terms = definition.glossaryTerms as readonly string[];
+    const source = terms.find((term) => known.has(term.toLowerCase()));
+    const use = source === undefined ? undefined : folded.get(source.toLowerCase());
+    if (!use) continue;
+    for (const term of terms) {
+      if (!known.has(term.toLowerCase()) && !expanded[term]) expanded[term] = use;
+    }
+  }
+  return expanded;
+}
+
 export function getUiCatalogGlossaryMisses(
   catalog: Readonly<Record<string, string>>,
   glossary: ReadonlyMap<string, string>,
   approvedOverrides: Readonly<Record<string, string>> = {},
+  uses: GlossaryUses = {},
 ): UiCatalogGlossaryMiss[] {
-  const patterns = [...expandUiGlossaryAliases(glossary)].filter(([, target]) => target.trim()).map(([term, target]) => ({ term, target, pattern: termMatcher(term) }));
+  const expandedUses = expandUiGlossaryUses(glossary, uses);
+  const entries = [...expandUiGlossaryAliases(glossary)].filter(([, target]) => target.trim()).map(([term, target]) => ({ term, target, use: expandedUses[term] }));
   const misses: UiCatalogGlossaryMiss[] = [];
   for (const [key, target] of Object.entries(catalog)) {
     if (getUiMessageDefinition(key) || UI_MESSAGE_ALIASES[key]) continue;
     const reported = new Set<string>();
-    for (const entry of patterns) {
-      if (entry.pattern.test(key) && !target.includes(entry.target) && !reported.has(entry.target)) {
+    for (const entry of entries) {
+      if (termApplies(key, entry.term, entry.use) && !carriesRendering(target, entry.target, entry.use) && !reported.has(entry.target)) {
         reported.add(entry.target);
         misses.push({ catalogKey: key, term: entry.term, expectedTarget: entry.target, humanApproved: Boolean(approvedOverrides[key]) });
       }
@@ -44,6 +67,7 @@ export function compileUiCatalog(input: {
   existing: Readonly<Record<string, string>>;
   glossary: ReadonlyMap<string, string>;
   auditGlossary?: ReadonlyMap<string, string>;
+  uses?: GlossaryUses;
   approvedOverrides: Readonly<Record<string, string>>;
   seed?: ReadonlyMap<string, string>;
 }): { catalog: Record<string, string>; pending: string[]; pendingRefresh: UiCatalogPendingRefresh[]; glossaryMisses: UiCatalogGlossaryMiss[] } {
@@ -65,7 +89,7 @@ export function compileUiCatalog(input: {
   for (const [literal, id] of Object.entries(UI_MESSAGE_ALIASES)) {
     if (catalog[id]) catalog[literal] = catalog[id];
   }
-  const glossaryMisses = getUiCatalogGlossaryMisses(catalog, input.auditGlossary ?? input.glossary, input.approvedOverrides);
+  const glossaryMisses = getUiCatalogGlossaryMisses(catalog, input.auditGlossary ?? input.glossary, input.approvedOverrides, input.uses);
   const refreshByKey = new Map<string, UiCatalogPendingRefresh>();
   for (const miss of glossaryMisses) {
     if (miss.humanApproved || glossaryResolvedKeys.has(miss.catalogKey) || refreshByKey.has(miss.catalogKey)) continue;

@@ -27,15 +27,49 @@ const TERMS = Object.freeze([
   ["Tolerance", "register", "耐受性", "Tolerantie", "Toleranz", "耐性"],
   ["Set and setting", "register", "心境与环境", "Set en setting", "Set und Setting", "セットとセッティング"],
   ["Harm reduction", "register", "减害", "Schadebeperking", "Schadensminimierung", "ハームリダクション"],
+  ["Negative", "enum:evidence-level", "阴性", "Negatief", "Negativ", "陰性"],
+  ["Positive", "enum:evidence-level", "阳性", "Positief", "Positiv", "陽性"],
 ]);
 const COLUMN = Object.freeze({ "zh-Hans": 2, nl: 3, de: 4, ja: 5 });
 
 const PLAN = Object.freeze({
-  "zh-Hans": "AADLDDLALAHLALDDALADLAAAL",
+  "zh-Hans": "AADLDDLALAHLALDDALADLAAALDA",
   nl: "AADADDAAAAHAAADDAAADAAAAA",
   de: "AAAAAAAAAAAAAAAAAAAAAAAAA",
   ja: "ADDDDD",
 });
+const DETAILS = Object.freeze({
+  "zh-Hans": {
+    Euphoria: { live: { variants: ["欣快", "愉悦感"], usage_note: "主观效应名称；正文中可用“欣快”。", reference: "精神医学文献" } },
+    Negative: {
+      live: { variants: [], usage_note: "", reference: "", label_only: false },
+      draft: { variants: ["阴性结果"], usage_note: "仅指证据等级。正文里的 negative effects 写作“负面效应”，不写“阴性效应”。", reference: "医学检验术语", label_only: true },
+    },
+    "Trip reports": { draft: { variants: ["旅程报告"], usage_note: "", reference: "", label_only: false } },
+  },
+});
+const FAMILIES = Object.freeze({
+  "Visual drifting": { category: "Visual", subcategory: "Distortions" },
+  Euphoria: { category: "Cognitive", subcategory: "Psychological States" },
+  Elation: { category: "Cognitive", subcategory: "Psychological States" },
+  "Ego death": { category: "Cognitive", subcategory: "Transpersonal States" },
+  "Time distortion": { category: "Cognitive", subcategory: "Novel States" },
+  "Perception of bodily lightness": { category: "Physical", subcategory: "Alterations" },
+  "Visual effects": { category: "Visual", subcategory: null },
+  "Cognitive effects": { category: "Cognitive", subcategory: null },
+  Threshold: { category: "Dose tier", subcategory: null },
+  Common: { category: "Dose tier", subcategory: null },
+  Heavy: { category: "Dose tier", subcategory: null },
+  "Come up": { category: "Duration stage", subcategory: null },
+  Oral: { category: "Route of administration", subcategory: null },
+  Insufflated: { category: "Route of administration", subcategory: null },
+  Negative: { category: "Evidence level", subcategory: null },
+  Positive: { category: "Evidence level", subcategory: null },
+});
+const NO_DETAILS = Object.freeze({ variants: [], usage_note: "", reference: "", label_only: false });
+const detailsOf = (row) => ({ variants: [...(row.variants ?? [])], usageNote: row.usage_note ?? "", reference: row.reference ?? "", labelOnly: row.label_only === true });
+const hasDetails = (details) => details.variants.length > 0 || Boolean(details.usageNote || details.reference || details.labelOnly);
+const glossarySlot = (details) => (details && hasDetails(details) ? { glossary: structuredClone(details) } : {});
 const APPROVED_UNDER = Object.freeze({ "zh-Hans": "旅程报告", nl: "Ervaringsverslagen", de: "Erfahrungsberichte", ja: "旅の報告" });
 
 const GLOSSES = Object.freeze({
@@ -148,6 +182,10 @@ export function seedGlossaryRows(locale, epoch, empty = false) {
     const updated = epoch - (index + 1) * 3_600_000;
     const human = state === "A" || state === "H";
     const reviewRevision = state === "A" ? 2 : state === "H" ? 3 : state === "D" ? 1 : 0;
+    const planned = DETAILS[locale]?.[term] ?? {};
+    const live = { ...NO_DETAILS, ...(planned.live ?? {}) };
+    const shown = { ...live, ...(state === "D" || state === "H" ? planned.draft ?? {} : {}) };
+    const approved = state !== "D";
     return {
       locale,
       term,
@@ -162,6 +200,11 @@ export function seedGlossaryRows(locale, epoch, empty = false) {
       revision: `${updated}:${reviewRevision}`,
       approved_target: state === "H" ? APPROVED_UNDER[locale] ?? null : state === "A" || state === "L" ? target : null,
       review_provenance: state === "L" ? "legacy_unverified" : state === "A" ? "human_review" : "unreviewed",
+      variants: [...shown.variants],
+      usage_note: shown.usage_note,
+      reference: shown.reference,
+      label_only: shown.label_only === true,
+      approved_details: approved ? detailsOf(live) : null,
     };
   });
 }
@@ -289,16 +332,16 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
   };
   const snapshotOf = (row) => ({
     revision: reviewRevision(row),
-    draft: row.status === "draft" ? { source: row.term, target: row.target, context: row.kind } : null,
-    approved: row.approved_target ? { source: row.term, target: row.approved_target, context: row.kind } : null,
+    draft: row.status === "draft" ? { source: row.term, target: row.target, context: row.kind, ...glossarySlot(detailsOf(row)) } : null,
+    approved: row.approved_target ? { source: row.term, target: row.approved_target, context: row.kind, ...glossarySlot(row.approved_details) } : null,
   });
   function seedHistory(term, row) {
     if (row.review_provenance !== "human_review" && row.status !== "draft") return [];
     const at = row.updated_at - 86_400_000;
-    const draft = { revision: 1, draft: { source: term, target: row.target, context: row.kind }, approved: null };
+    const draft = { revision: 1, draft: { source: term, target: row.target, context: row.kind, ...glossarySlot(detailsOf(row)) }, approved: null };
     const list = [{ revision: 1, action: "save", before: { revision: 0, draft: null, approved: null }, after: draft, actor: "Model draft", reason: { kind: "unspecified", note: "Drafted by the model" }, glossaryExceptions: [], createdAt: at }];
     if (row.review_provenance === "human_review") {
-      list.unshift({ revision: 2, action: "approve", before: draft, after: { revision: 2, draft: null, approved: { source: term, target: row.target, context: row.kind } }, actor: "mira@localhost.invalid", reason: { kind: "terminology", note: "Matches the public glossary." }, glossaryExceptions: [], createdAt: at + 3_600_000 });
+      list.unshift({ revision: 2, action: "approve", before: draft, after: { revision: 2, draft: null, approved: { source: term, target: row.target, context: row.kind, ...glossarySlot(detailsOf(row)) } }, actor: "mira@localhost.invalid", reason: { kind: "terminology", note: "Matches the public glossary." }, glossaryExceptions: [], createdAt: at + 3_600_000 });
     }
     return list;
   }
@@ -344,6 +387,7 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
       rows: structuredClone(rowsOf(locale)),
       pending: [...(pending.get(locale) ?? [])],
       glosses: { ...glosses },
+      families: Object.fromEntries(rowsOf(locale).filter((row) => FAMILIES[row.term]).map((row) => [row.term, { ...FAMILIES[row.term] }])),
       ...(params.get("includeUsage") === "1" ? { usages: {} } : {}),
     });
   }
@@ -362,7 +406,21 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
       if (!target) return json(400, { error: "A non-empty target rendering is required." });
       const before = snapshotOf(row);
       const approvedTarget = row.status === "approved" ? row.target : row.approved_target;
-      bumpRow(row, { target, status: "draft", source: "human", approved_target: approvedTarget, review_provenance: "unreviewed" });
+      const approvedDetails = row.status === "approved" ? detailsOf(row) : row.approved_details;
+      const carried = detailsOf(row);
+      const variants = (Array.isArray(body.variants) ? body.variants : carried.variants).map((value) => String(value).trim()).filter((value, index, all) => value && value !== target && all.indexOf(value) === index);
+      bumpRow(row, {
+        target,
+        status: "draft",
+        source: "human",
+        approved_target: approvedTarget,
+        approved_details: approvedDetails,
+        review_provenance: "unreviewed",
+        variants,
+        usage_note: typeof body.usageNote === "string" ? body.usageNote.trim() : carried.usageNote,
+        reference: typeof body.reference === "string" ? body.reference.trim() : carried.reference,
+        label_only: typeof body.labelOnly === "boolean" ? body.labelOnly : carried.labelOnly,
+      });
       record(locale, row.term, "save", before, row, body.reason);
       return json(200, { ok: true, row: structuredClone(row), ...patchOf(locale, [row.term]) });
     }
@@ -383,7 +441,7 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
     if (collisionAnswer) return collisionAnswer;
     for (const row of picked) {
       const before = snapshotOf(row);
-      bumpRow(row, { status: "approved", approved_target: row.target, review_provenance: "human_review", reviewed_at: now(), reviewed_by: actor() });
+      bumpRow(row, { status: "approved", approved_target: row.target, approved_details: detailsOf(row), review_provenance: "human_review", reviewed_at: now(), reviewed_by: actor() });
       if (action === "approve") {
         const list = pending.get(locale) ?? [];
         if (!list.includes(row.term)) pending.set(locale, [...list, row.term]);
@@ -417,7 +475,8 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
     const snapshot = entry?.after.draft ?? entry?.after.approved;
     if (!snapshot) return json(404, { error: "That revision has no translation to restore." });
     const before = snapshotOf(row);
-    bumpRow(row, { target: snapshot.target, status: "draft", source: "human", approved_target: row.status === "approved" ? row.target : row.approved_target, review_provenance: "unreviewed" });
+    const restored = snapshot.glossary ?? { variants: [], usageNote: "", reference: "", labelOnly: false };
+    bumpRow(row, { target: snapshot.target, status: "draft", source: "human", approved_target: row.status === "approved" ? row.target : row.approved_target, approved_details: row.status === "approved" ? detailsOf(row) : row.approved_details, review_provenance: "unreviewed", variants: [...restored.variants], usage_note: restored.usageNote, reference: restored.reference, label_only: restored.labelOnly });
     record(locale, row.term, "restore", before, row, { kind: "unspecified", note: `Restore revision ${body.restoreRevision} for review.` });
     return json(200, { ok: true, ...patchOf(locale, [row.term]) });
   }
@@ -443,7 +502,7 @@ export function createTranslationRoutes({ fixture, json, toolRead, toolWrite, ep
       if (!term || !target) continue;
       const row = rowsOf(locale).find((entry) => entry.term === term);
       if (row) bumpRow(row, { target, status: "draft", source: "human", review_provenance: "unreviewed" });
-      else rowsOf(locale).push({ locale, term, target, kind: header.includes("kind") ? cells[header.indexOf("kind")]?.trim() || "register" : "register", status: "draft", source: "human", reviewed_at: null, reviewed_by: null, retranslated_at: null, updated_at: now(), revision: `${clock}:1`, approved_target: null, review_provenance: "unreviewed" });
+      else rowsOf(locale).push({ locale, term, target, kind: header.includes("kind") ? cells[header.indexOf("kind")]?.trim() || "register" : "register", status: "draft", source: "human", reviewed_at: null, reviewed_by: null, retranslated_at: null, updated_at: now(), revision: `${clock}:1`, approved_target: null, review_provenance: "unreviewed", ...NO_DETAILS, variants: [], approved_details: null });
       drafts += 1;
     }
     return json(200, { ok: true, approved: 0, drafts });

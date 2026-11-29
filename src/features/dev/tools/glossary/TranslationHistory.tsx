@@ -30,6 +30,10 @@ function HistorySnapshot({ state, title, other }: { state: ReviewState; title: s
         <div><dt className="theme-text-faint">Context</dt><dd className="theme-text-secondary whitespace-pre-wrap">{snapshot.context || "No context recorded"}</dd></div>
       </>}
       <div><dt className="theme-text-faint">Translation</dt><dd dir="auto" className="theme-text-primary whitespace-pre-wrap">{snapshot.target}</dd></div>
+      {snapshot.glossary?.variants.length ? <div><dt className="theme-text-faint">Accepted variants</dt><dd dir="auto" className="theme-text-secondary">{snapshot.glossary.variants.join(", ")}</dd></div> : null}
+      {snapshot.glossary?.usageNote ? <div><dt className="theme-text-faint">Usage note</dt><dd dir="auto" className="theme-text-secondary whitespace-pre-wrap">{snapshot.glossary.usageNote}</dd></div> : null}
+      {snapshot.glossary?.reference ? <div><dt className="theme-text-faint">Source</dt><dd dir="auto" className="theme-text-secondary whitespace-pre-wrap">{snapshot.glossary.reference}</dd></div> : null}
+      {snapshot.glossary?.labelOnly ? <div><dt className="theme-text-faint">Label only</dt><dd className="theme-text-secondary">Yes, exact English matches only</dd></div> : null}
     </dl> : <p className="theme-text-secondary">No translation</p>}
   </div>;
 }

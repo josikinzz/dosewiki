@@ -27,7 +27,15 @@ async function exportSnapshot(locale) {
       approved: rows.filter((row) => row.status === "approved").length,
       draft: rows.filter((row) => row.status === "draft").length,
     },
-    terms: Object.fromEntries(rows.map((row) => [row.term, { target: row.target, kind: row.kind, status: row.status, source: row.source }])),
+    terms: Object.fromEntries(rows.map((row) => [row.term, {
+      target: row.target,
+      kind: row.kind,
+      status: row.status,
+      source: row.source,
+      ...(row.variants.length > 0 ? { variants: row.variants } : {}),
+      ...(row.usage_note ? { usage_note: row.usage_note } : {}),
+      ...(row.label_only ? { label_only: true } : {}),
+    }])),
   };
   await mkdir(path.dirname(outPath), { recursive: true });
   await writeFile(outPath, `${JSON.stringify(document, null, 2)}\n`);

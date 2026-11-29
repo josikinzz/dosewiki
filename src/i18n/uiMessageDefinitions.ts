@@ -114,6 +114,12 @@ export const UI_MESSAGE_DEFINITIONS = {
     locations: ["src/features/reports/components/TripReportCard.tsx", "src/features/reports/pages/TripReportsPresentation.tsx"],
     glossaryTerms: [],
   },
+  "substance.alcohol": {
+    source: "Alcohol",
+    context: "The drink (ethanol) named as a substance, for example the heading of a trip report group. Not the chemical class Alcohol, which has its own catalog entry and follows the approved glossary.",
+    locations: ["src/features/reports/pages/TripReportsPresentation.tsx"],
+    glossaryTerms: [],
+  },
   "translationCredits.title": {
     source: "Translation contributors",
     context: "Heading above the people credited for translating and reviewing this language edition of the site. Each entry below is a person's name and one line on what they contributed.",
@@ -141,6 +147,14 @@ export const UI_MESSAGE_ALIASES: Readonly<Record<string, UiMessageId>> = {
   Replications: "gallery.replications",
   Replication: "gallery.replication",
 };
+
+export const SUBSTANCE_NAME_MESSAGES: Readonly<Record<string, UiMessageId>> = {
+  Alcohol: "substance.alcohol",
+};
+
+export function substanceNameMessageId(name: string): string {
+  return Object.prototype.hasOwnProperty.call(SUBSTANCE_NAME_MESSAGES, name) ? SUBSTANCE_NAME_MESSAGES[name] : name;
+}
 
 export function uiMessageId(text: string): string {
   return UI_MESSAGE_ALIASES[text] ?? text;

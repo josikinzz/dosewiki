@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
+import { carriesRendering, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
 import { getUiCatalogGlossaryMisses, type UiCatalogGlossaryMiss, type UiCatalogPendingRefresh } from "./uiCatalogCompiler";
 
 export type UiCatalogPublication = {
@@ -36,12 +37,16 @@ export function nextPendingRefresh(input: {
   previous: UiCatalogPublication | undefined;
   computed: readonly UiCatalogPendingRefresh[];
   catalog: Readonly<Record<string, string>>;
+  uses?: GlossaryUses;
 }): { pendingRefresh: UiCatalogPendingRefreshView[]; pendingRefreshStatus: "refreshed" | "not-refreshed" } {
   if (!input.offline) return { pendingRefresh: [], pendingRefreshStatus: "refreshed" };
   const next = new Map<string, UiCatalogPendingRefreshView>();
+  const uses = input.uses ?? {};
+  const foldedUses = new Map(Object.entries(uses).map(([term, use]) => [term.toLowerCase(), use]));
+  const glossaryUseFor = (term: string) => uses[term] ?? foldedUses.get(term.toLowerCase());
   for (const entry of readPendingRefresh(input.previous).entries.values()) {
     const target = input.catalog[entry.catalogKey];
-    if (target === undefined || (entry.expectedTarget && target.includes(entry.expectedTarget))) continue;
+    if (target === undefined || (entry.expectedTarget && carriesRendering(target, entry.expectedTarget, entry.term ? glossaryUseFor(entry.term) : undefined))) continue;
     next.set(entry.catalogKey, entry);
   }
   for (const entry of input.computed) if (!next.has(entry.catalogKey)) next.set(entry.catalogKey, entry);
@@ -59,6 +64,7 @@ export function getUiCatalogCoverage(
   metadata?: UiCatalogPublication,
   inventory: Readonly<Record<string, { catalogKey: string }>> = Object.fromEntries(Object.keys(UI_MESSAGE_DEFINITIONS).map((id) => [id, { catalogKey: id }])),
   glossary: ReadonlyMap<string, string> = new Map(),
+  uses: GlossaryUses = {},
 ) {
   const ids = Object.keys(inventory);
   const missingIds = ids.filter((id) => !catalog[inventory[id].catalogKey]);
@@ -70,7 +76,7 @@ export function getUiCatalogCoverage(
     missingIds,
     approved: Object.keys(approved).length,
     approvalMismatches,
-    glossaryMisses: getUiCatalogGlossaryMisses(catalog, glossary, approved),
+    glossaryMisses: getUiCatalogGlossaryMisses(catalog, glossary, approved, uses),
     compiledAt: metadata?.compiledAt ?? null,
     approvedSnapshotCurrent: metadata?.approvedUiSource === "store"
       && metadata.approvedUiDigest === getApprovedUiTranslationsDigest(approved)

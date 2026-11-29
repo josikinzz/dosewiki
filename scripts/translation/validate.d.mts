@@ -1,3 +1,4 @@
+import type { GlossaryUses } from "./glossary-use.mjs";
 import type { TranslationLocale } from "./locales.mjs";
 
 export const DEFECT_CODES: Readonly<Record<string, string>>;
@@ -9,6 +10,7 @@ export function validateSegment(input: {
   target: unknown;
   locale: TranslationLocale;
   glossary?: Readonly<Record<string, string>>;
+  glossaryUses?: GlossaryUses;
   markup?: boolean;
   exactTarget?: string;
   latinNames?: Iterable<string>;
@@ -18,6 +20,7 @@ export function findLeftoverLatin(input: {
   source: string;
   target: string;
   glossary?: Readonly<Record<string, string>>;
+  glossaryUses?: GlossaryUses;
   latinNames?: Iterable<string>;
   markup?: boolean;
 }): string[];
