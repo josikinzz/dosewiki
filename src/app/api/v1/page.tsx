@@ -34,7 +34,7 @@ const endpoints = [
   {
     method: "GET",
     path: "/api/v1/substances/{slug}",
-    description: "The complete article, citations, normalized reagent results, and molecule resources.",
+    description: "The complete article, citations, normalized reagent results, and molecule resources. Add locale=zh-Hans or locale=ru for a translated record with its translation status.",
   },
   {
     method: "GET",
@@ -54,7 +54,17 @@ const endpoints = [
   {
     method: "GET",
     path: "/api/v1/replications/{slug}",
-    description: "One replication with public attribution, rights, and media metadata.",
+    description: "One replication with public attribution, rights, and media metadata. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/search?q={text}&locale={code}",
+    description: "Search substances, effects, categories, reports, and contributors. In a mirror locale it also matches approved glossary renderings, accepted variants, and translated names.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/glossary?locale={code}",
+    description: "The approved translation glossary: English term, approved rendering, accepted variants, English aliases, and kind. Also downloadable as /open-data/Glossary.json.",
   },
   {
     method: "GET",
@@ -186,6 +196,16 @@ export default function PublicApiPage() {
               Request <code>scheme=dosewiki</code>, <code>scheme=effect-index</code>, or{" "}
               <code>scheme=effect-index-dark</code>. Canonical editor depictions are preferred,
               with the packaged static SVG collections as a resilient fallback.
+            </p>
+          </ContentCard>
+          <ContentCard>
+            <h3 className="theme-accent-heading font-display text-xl font-semibold">Languages and translation status</h3>
+            <p className="theme-text-secondary mt-4 text-sm leading-6">
+              Responses are English unless you pass <code>locale</code>. Every record lists its{" "}
+              <code>available_languages</code>. A translated record carries a <code>translation</code> object
+              whose <code>status</code> is <code>human_reviewed</code> only when every paragraph has a current
+              human approval; otherwise it is <code>machine_translated</code> or <code>untranslated</code>, with
+              per-paragraph counts, the latest review date, and links to the English record.
             </p>
           </ContentCard>
           <ContentCard>

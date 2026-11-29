@@ -27,7 +27,6 @@ export async function generateMetadata() {
   return {
     title: SITE_FLAVOR_CONFIG.homeTitle,
     description,
-    robots: { index: false, follow: true },
     alternates: { canonical: englishUrl },
     ...(socialImage
       ? {

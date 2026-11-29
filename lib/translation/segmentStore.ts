@@ -106,7 +106,8 @@ export type SegmentQueryable = { query(sql: string, params?: unknown[]): Promise
 
 export async function unstampedCurrentSegmentsExist(executor: SegmentQueryable, locale: string, languageVersion: string): Promise<boolean> {
   const result = await executor.query(
-    'SELECT EXISTS (SELECT 1 FROM "translationSegments" WHERE "locale" = $1 AND "segment_version" IS NULL AND "prompt_version" = $2) AS "present"',
+    `SELECT EXISTS (SELECT 1 FROM "translationSegments" WHERE "locale" = $1 AND "segment_version" IS NULL AND "prompt_version" = $2)
+       AND NOT EXISTS (SELECT 1 FROM "translationSegmentBackfills" WHERE "locale" = $1 AND "language_version" <> $2) AS "present"`,
     [locale, languageVersion],
   );
   return result.rows[0]?.present === true;

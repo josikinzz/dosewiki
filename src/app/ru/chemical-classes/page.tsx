@@ -18,7 +18,6 @@ export async function generateMetadata() {
     title: result.metadata.title,
     description: t(result.metadata.description, result.metadata.values),
     route: result.canonicalRoute,
-    noIndex: true,
     socialImage: pageSocialCardImage("chemical-classes", "dose.wiki Chemical Class Index"),
   });
 }

@@ -5,28 +5,40 @@ import { narrativeOverlayApplies, type NarrativeOverlayDecision, type ReviewSnap
 import { narrativeCandidateIds, narrativeRecordPrefix, recordsNeedingScan, resolvePageNarratives } from "./narrativeIdentity";
 export type { NarrativeOverlayDecision } from "./reviewTypes";
 type ApprovedRow = { source_id: string; approved: ReviewSnapshot; approved_at: string | number };
-const APPROVED_COLUMNS = 'e.source_id,e.approved,COALESCE((SELECT max(h.created_at) FROM "translationReviewHistory" h WHERE h.locale=e.locale AND h.scope=e.scope AND h.source_id=e.source_id AND h.action IN (\'approve\',\'page-approve\')),e.updated_at) AS approved_at';
-function collect(rows: readonly ApprovedRow[], approved: Map<string, ReviewSnapshot>, approvedTimes: Map<string, number>) {
+export type ApprovedNarratives = { approved: Map<string, ReviewSnapshot>; approvedTimes: Map<string, number> };
+const NARRATIVE_ID_BATCH = 1000;
+const APPROVED_SELECT = 'SELECT e.source_id,e.approved,COALESCE((SELECT max(h.created_at) FROM "translationReviewHistory" h WHERE h.locale=e.locale AND h.scope=e.scope AND h.source_id=e.source_id AND h.action IN (\'approve\',\'page-approve\')),e.updated_at) AS approved_at FROM "translationReviewEntries" e WHERE e.locale=$1 AND e.scope=\'narrative\' AND e.approved IS NOT NULL';
+function collect(rows: readonly ApprovedRow[], read: ApprovedNarratives) {
     for (const row of rows) {
         if (!row.approved || typeof row.approved !== "object")
             continue;
-        approved.set(row.source_id, row.approved);
-        approvedTimes.set(row.source_id, Number(row.approved_at));
+        read.approved.set(row.source_id, row.approved);
+        read.approvedTimes.set(row.source_id, Number(row.approved_at));
     }
 }
-export async function readApprovedNarratives(locale: string, ids: readonly string[]) {
-    const approved = new Map<string, ReviewSnapshot>();
-    const approvedTimes = new Map<string, number>();
-    for (let start = 0; start < ids.length; start += 1000) {
-        collect(await getPostgresClient().sql<ApprovedRow>(`SELECT ${APPROVED_COLUMNS} FROM "translationReviewEntries" e WHERE e.locale=$1 AND e.scope='narrative' AND e.source_id=ANY($2::text[]) AND e.approved IS NOT NULL`, [locale, ids.slice(start, start + 1000)]), approved, approvedTimes);
+const empty = (): ApprovedNarratives => ({ approved: new Map(), approvedTimes: new Map() });
+export async function readApprovedNarratives(locale: string, ids: readonly string[]): Promise<ApprovedNarratives> {
+    const read = empty();
+    for (let start = 0; start < ids.length; start += NARRATIVE_ID_BATCH) {
+        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND e.source_id=ANY($2::text[])`, [locale, ids.slice(start, start + NARRATIVE_ID_BATCH)]), read);
     }
-    return { approved, approvedTimes };
+    return read;
 }
-export async function readPageApprovals(locale: string, kind: string, segments: readonly Segment[]) {
-    const read = await readApprovedNarratives(locale, narrativeCandidateIds(kind, segments));
+export async function readLocaleApprovedNarratives(locale: string): Promise<ApprovedNarratives> {
+    const read = empty();
+    collect(await getPostgresClient().sql<ApprovedRow>(APPROVED_SELECT, [locale]), read);
+    return read;
+}
+export async function readPageApprovals(locale: string, kind: string, segments: readonly Segment[]): Promise<ApprovedNarratives> {
+    const ids = narrativeCandidateIds(kind, segments);
+    if (ids.length > NARRATIVE_ID_BATCH)
+        return readLocaleApprovedNarratives(locale);
+    const read = empty();
+    if (ids.length > 0)
+        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND e.source_id=ANY($2::text[])`, [locale, ids]), read);
     const prefixes = recordsNeedingScan(kind, segments, read.approved).map((slug) => narrativeRecordPrefix(kind, slug));
     if (prefixes.length > 0)
-        collect(await getPostgresClient().sql<ApprovedRow>(`SELECT ${APPROVED_COLUMNS} FROM "translationReviewEntries" e WHERE e.locale=$1 AND e.scope='narrative' AND e.approved IS NOT NULL AND (e.approved->>'context') ^@ ANY($2::text[])`, [locale, prefixes]), read.approved, read.approvedTimes);
+        collect(await getPostgresClient().sql<ApprovedRow>(`${APPROVED_SELECT} AND (e.approved->>'context') ^@ ANY($2::text[])`, [locale, prefixes]), read);
     return read;
 }
 export function humanCoveredHashes(kind: string, segments: readonly Segment[], approved: ReadonlyMap<string, ReviewSnapshot>): Set<string> {
@@ -39,16 +51,13 @@ export function humanCoveredHashes(kind: string, segments: readonly Segment[], a
     for (const hash of uncovered) covered.delete(hash);
     return covered;
 }
-export async function approvedNarrativeOverlay(locale: string, kind: string, segments: readonly Segment[], machine: Map<string, string>) {
-    if (!segments.length || locale === "en")
-        return { segments: [...segments], translations: machine, decisions: segments.map((): NarrativeOverlayDecision | null => null), approvedAt: segments.map((): number | null => null) };
-    const { approved, approvedTimes } = await readPageApprovals(locale, kind, segments);
+export function applyNarrativeOverlay(kind: string, segments: readonly Segment[], machine: Map<string, string>, read: ApprovedNarratives) {
     const translations = new Map(machine);
     const decisions: (NarrativeOverlayDecision | null)[] = [];
     const approvedAt: (number | null)[] = [];
-    const scoped = resolvePageNarratives(kind, segments, approved).map(({ segment, key, id, decision, approved: snapshot }) => {
+    const scoped = resolvePageNarratives(kind, segments, read.approved).map(({ segment, key, id, decision, approved: snapshot }) => {
         decisions.push(decision);
-        approvedAt.push(snapshot ? approvedTimes.get(id) ?? null : null);
+        approvedAt.push(snapshot ? read.approvedTimes.get(id) ?? null : null);
         if (!snapshot || !narrativeOverlayApplies(decision))
             return segment;
         const hash = `review:${key}`;
@@ -56,4 +65,9 @@ export async function approvedNarrativeOverlay(locale: string, kind: string, seg
         return { ...segment, hash };
     });
     return { segments: scoped, translations, decisions, approvedAt };
+}
+export async function approvedNarrativeOverlay(locale: string, kind: string, segments: readonly Segment[], machine: Map<string, string>) {
+    if (!segments.length || locale === "en")
+        return { segments: [...segments], translations: machine, decisions: segments.map((): NarrativeOverlayDecision | null => null), approvedAt: segments.map((): number | null => null) };
+    return applyNarrativeOverlay(kind, segments, machine, await readPageApprovals(locale, kind, segments));
 }

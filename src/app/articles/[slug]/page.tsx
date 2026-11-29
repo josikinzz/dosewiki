@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, getPublicRoutePath } from "@server/next/publicSite";
+import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { loadArticleRoute } from "@server/next/routeLoaders.publications";
 import { EffectIndexArticlePage } from "@/features/articles/pages/EffectIndexArticlePage";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: ArticlePageProps) {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
+    languages: await englishPageAlternates("library", slug, getPublicRoutePath(result.canonicalRoute)),
   });
 }
 

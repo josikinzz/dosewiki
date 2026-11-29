@@ -16,7 +16,6 @@ const ENGLISH_PATHNAME = effectIndexViewPath(EFFECT_INDEX_DEFAULT_VIEW);
 export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   return getEffectsIndexMetadata(ENGLISH_PATHNAME, {
-    noIndex: true,
     canonicalPathname: ENGLISH_PATHNAME,
     locale: LOCALE,
   });

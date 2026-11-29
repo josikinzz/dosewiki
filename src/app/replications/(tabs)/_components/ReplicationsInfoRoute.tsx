@@ -13,7 +13,6 @@ import {
   REPLICATIONS_INTRO_FALLBACK,
   REPLICATIONS_INTRO_KEY,
 } from "@/features/replications/replicationsInfoCopy";
-import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
 import { t } from "@/i18n/server";
@@ -32,7 +31,7 @@ const introMarkdownComponents = {
   ),
 };
 
-export async function getReplicationsInfoMetadata(locale: LiveLocale | null = null) {
+export async function getReplicationsInfoMetadata() {
   const copy = await getCopyByKeys(REPLICATIONS_INFO_COPY_KEYS);
 
   return buildPublicPageMetadata({
@@ -41,7 +40,6 @@ export async function getReplicationsInfoMetadata(locale: LiveLocale | null = nu
       copy.text("seo-replications-more-info-description") ||
       "What replications are, why this art is hosted here, and how artists are credited.",
     route: { family: "replicationInfo" },
-    noIndex: locale !== null,
   });
 }
 

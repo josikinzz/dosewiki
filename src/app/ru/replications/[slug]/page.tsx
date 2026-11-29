@@ -8,6 +8,7 @@ import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
 export const revalidate = 3600;
@@ -34,19 +35,18 @@ export async function generateMetadata({ params }: LocalizedReplicationPageProps
       title: "Replication",
       description: `Browse subjective effect replications on ${SITE_FLAVOR_CONFIG.name}.`,
       route: result.kind === "redirect" ? result.canonicalRoute : { family: "replication", params: { slug } },
-      noIndex: true,
     });
   }
 
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
     socialImage: entitySocialCardImage(
       "replications",
       result.pageProps.replication.slug,
       `${result.pageProps.replication.title} replication card`,
     ),
+    ...(await translatedPageIndexing("replication", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 

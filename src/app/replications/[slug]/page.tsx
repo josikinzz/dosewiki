@@ -1,5 +1,6 @@
 import { permanentRedirect, notFound } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
+import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { loadReplicationRoute } from "@server/next/routeLoaders.replications";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { ReplicationDetailPage } from "@/features/effects/pages/ReplicationDetailPage";
@@ -39,6 +40,7 @@ export async function generateMetadata({ params }: ReplicationPageProps) {
       result.pageProps.replication.slug,
       `${result.pageProps.replication.title} replication card`,
     ),
+    languages: await englishPageAlternates("replication", slug, getPublicRoutePath(result.canonicalRoute)),
   });
 }
 

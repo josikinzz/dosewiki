@@ -18,7 +18,6 @@ export async function generateMetadata() {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
   });
 }
 

@@ -12,8 +12,6 @@ import { STYLE_GUIDE_SOURCE_ID } from "./styleGuideTypes";
 
 type ApprovedRow = { term: string; target: string; kind: string; status: string; variants: unknown; usage_note: string | null; reference: string | null; label_only: boolean | null };
 
-const settled = new WeakMap<object, Set<string>>();
-
 const clientQueryable = (): SegmentQueryable => ({
   query: async (sql, params) => ({ rows: await getPostgresClient().sql<Record<string, unknown>>(sql, params ?? []) }),
 });
@@ -54,10 +52,6 @@ export async function unsettledStampLocales(executor: SegmentQueryable | null, l
 }
 
 export async function assertSegmentStampsSettled(executor: SegmentQueryable | null, locales?: readonly string[]): Promise<void> {
-  const done = executor ? settled.get(executor) : undefined;
-  const wanted = locales?.filter((locale) => !done?.has(locale));
-  if (wanted && wanted.length === 0) return;
-  const unsettled = await unsettledStampLocales(executor, wanted);
+  const unsettled = await unsettledStampLocales(executor, locales);
   if (unsettled.length > 0) throw new SegmentStampUpgradeError(unsettled);
-  if (executor && wanted) settled.set(executor, new Set([...(done ?? []), ...wanted]));
 }

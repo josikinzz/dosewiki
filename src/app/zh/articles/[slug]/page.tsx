@@ -5,6 +5,7 @@ import { EffectIndexArticlePage } from "@/features/articles/pages/EffectIndexArt
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
 export const revalidate = 3600;
@@ -30,10 +31,11 @@ export async function generateMetadata({ params }: LocalizedArticlePageProps) {
     notFound();
   }
 
+  const { noIndex: _englishDraftNoIndex, ...metadata } = result.metadata;
   return buildPublicPageMetadata({
-    ...result.metadata,
+    ...metadata,
     route: result.canonicalRoute,
-    noIndex: true,
+    ...(await translatedPageIndexing("library", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 
