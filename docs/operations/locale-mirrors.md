@@ -482,12 +482,14 @@ translator of the language decides.
 - **Who proofreads.** A proofreader is any member whose `memberships` row
   lists the language in `proofreadLocales` (migration `0033`). It is stored and
   re-read like a Translator's `glossaryLocales`, and any managed role can hold
-  it; most proofreaders are Contributors. An admin grants it from People
-  (Permissions, Proofreading languages) or at invite time, where the invite
-  carries the language. A language the member already translates is dropped
-  from the grant. A proofreader passes only the `contributor` floor, so the
-  approve, page lock and unlock, glossary, style guide and run routes refuse
-  them like any Contributor.
+  it. A member invited only to proofread gets the `proofreader` role (untick
+  Contributor), which passes only the `proofreader` floor: the proofreading
+  tool and their own credit setting, and none of the contributor routes
+  (profile, playlists, trip reports, index layouts). An admin grants it from
+  People (Permissions, Proofreading languages) or at invite time, where the
+  invite carries the language. A language the member already translates is
+  dropped from the grant. The approve, page lock and unlock, glossary, style
+  guide and run routes refuse every proofreader.
 - **Suggesting.** In `/dev/proofreading`, Suggest, a proofreader opens any page
   of any kind in their language, sees each paragraph's English and the wording
   readers see now, and proposes a replacement with an optional note.
@@ -508,9 +510,11 @@ translator of the language decides.
 - **The queue.** Translators of the language and admins see To review in
   `/dev/proofreading`: pending suggestions grouped by page, each with the
   English, the wording readers see now, the proposal as a word-level diff
-  against it (character-level for Chinese), the proofreader, the note and the
-  flags. They accept as is, edit then accept, or decline with a reason of 3 to
-  300 characters.
+  against it (character-level for Chinese), the proofreader's credit name or
+  "a proofreader" (never a username or email), the note and the flags. The
+  queue reads twenty pages per request and loads the translation context once
+  for all of them. They accept as is, edit then accept, or decline with a
+  reason of 3 to 300 characters.
 - **Accepting is a translator's approval.** Accept saves the wording as a
   draft and approves it in one transaction, through `planNarrativeReview`, the
   same path and checks as the translator's own approval, including the glossary
@@ -534,27 +538,54 @@ translator of the language decides.
 - **Opt-in credit.** Credit is off by default. Each member may set a public
   display name in Proofreading, Credit (`/api/dev/translation-credit`); it is
   the only thing published, and turning it off deletes it. It lives in
-  `translationCreditNames`, apart from `memberships`, and lists the languages
-  the member approved paragraphs in or had suggestions accepted for. A fully
-  human-reviewed page names the opted-in reviewers of its paragraphs after the
-  human-reviewed line (`article.reviewedBy`). The name comes from the overlay
-  query the page already runs, joined in the same statement, so the render
-  path gains no query. The mirror About pages list opted-in contributors of
-  that language under the translation contributors
-  (`translationCredits.community`), from a cached read tagged `about`. Saving a
-  credit setting publishes the About pages; reviewed pages drop a withdrawn
-  name at their next hourly revalidation.
+  `translationCreditNames`, keyed by membership id (no email or username),
+  with a unique normalised `name_key`, and lists the languages the member
+  approved paragraphs in or had suggestions accepted for. A name is public for
+  a language only once it is in that list. Names are refused when they suggest
+  staff (dose, wiki, admin, team, translator, editor and their Chinese and
+  Russian equivalents), look like a domain or link, match a contributor
+  profile's name, key or alias, or differ from a name in use only by case,
+  spacing or lookalike characters. Each approval records the approver's
+  membership id in `translationReviewEntries.approved_by`.
+- **Where names render.** A fully human-reviewed page names the opted-in
+  approvers of the paragraphs readers see after the human-reviewed line
+  (`article.reviewedBy`). The names never ride on the approved-overlay query:
+  `lib/translation/reviewerCredits.ts` reads them in a separate per-language
+  `publicDataCache` entry (`translationReviewEntries.approved_by` joined to
+  `translationCreditNames`), and only fully reviewed pages read it. The mirror
+  About pages list opted-in contributors of that language
+  (`translationCredits.community`) from a second cached read. If either read
+  fails because the table, a column or the SELECT grant is missing, the page
+  renders without names and the server logs it once; any other failure
+  surfaces as an error. Both entries carry the
+  `data-public:translation-credits` tag. Saving or clearing a credit name,
+  a ban, and a role change that removes every language publish the
+  `translation-credits` target, which expires only that tag, so reviewed pages
+  and About pages show the change on their next render. A new approval by an
+  opted-in translator reaches the name list within the 15-minute cache window.
+- **Removing a name.** A ban, or a role change that leaves the member no
+  translation and no proofreading language, deletes their credit name. An
+  admin can clear any member's name from the member's page in People
+  (Translation credit, Clear name). Deleting a membership cascades to its
+  name.
 - **Promotion.** In People, a member with proofreading history shows a
   Proofreading record per language: accepted, edited then accepted, declined
   and waiting. Make translator adds the Translator role for that language,
   after the usual confirmation.
 
-Rollout: apply migration `0033` (three tables, four indexes, and a nullable
-`proofreadLocales` column on `memberships` and `inviteCodes`) before deploying
-the editor or a public build. The public role needs SELECT on
-`translationCreditNames`, which `bun run deploy:localization-preflight
---surface public` checks. An editor or public build deployed first fails the
-reads that join the new tables.
+Rollout: apply migrations `0030` through `0033` in one run (their journal
+`when` values increase strictly; `drizzle-kit migrate` skips any migration
+older than the last one applied). `0033` adds three tables, five indexes, a
+nullable `proofreadLocales` column on `memberships` and `inviteCodes`, the
+nullable `approved_by` column on `translationReviewEntries`, and backfills
+`approved_by` from each current approval's latest approve history row. Grant
+SELECT on `translationCreditNames` to the public deployment's runtime role and
+to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`);
+the editor role needs SELECT, INSERT, UPDATE and DELETE on it. `bun run
+deploy:localization-preflight --surface public` and `--surface editor` check
+them. Then deploy the editor and the public build. An editor deployed before
+the migration fails approvals, because they write `approved_by`. A public build
+deployed before the grant renders pages without reviewer names and logs once.
 
 ## Deferred GT inputs
 

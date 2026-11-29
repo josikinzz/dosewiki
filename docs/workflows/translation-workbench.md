@@ -856,9 +856,11 @@ publish. Their suggestions come to translators in **Proofreading**
 (`/dev/proofreading`), not in the workbench, so the workbench stays the place
 for your own edits.
 
-- **To review** lists pending suggestions for your languages, grouped by page.
-  Each shows the English, what readers see now, the suggestion as a word-level
-  diff against it, who suggested it, their note, and flags: "Dosage,
+- **To review** lists pending suggestions for your languages, grouped by page,
+  twenty pages at a time. Each shows the English, what readers see now, the
+  suggestion as a word-level diff against it, the proofreader's chosen credit
+  name (or "a proofreader"; never their username or email), their note, and
+  flags: "Dosage,
   interaction or legality", "Changes a number or unit" (check it against the
   English before accepting), "Changed since suggested", and any markup removed
   before saving.
@@ -876,7 +878,10 @@ for your own edits.
 
 Proofreaders use **Suggest** and **My suggestions** in the same tool. Everyone
 can turn public credit on or off under **Credit**; it is off by default and
-shows only the display name the member types.
+shows only the display name the member types, and only for a language where
+they approved a paragraph or had a suggestion accepted. Names that suggest
+dose.wiki staff, look like a domain, match a contributor profile, or differ
+from a name in use only by case, spacing or lookalike characters are refused.
 
 ### When another translator changes your wording
 
