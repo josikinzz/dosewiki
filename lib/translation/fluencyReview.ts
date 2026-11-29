@@ -25,7 +25,7 @@ import {
 import { readGlossaryRows } from "./glossary";
 import { glossaryUseOf } from "../../scripts/translation/glossary-use.mjs";
 import { loadApprovedStyleGuide } from "./approvedStyleGuide";
-import { readTranslationRecord, segmentsOf } from "./liveTranslation";
+import { readTranslationRecord, segmentsOf, translationJobSlug, TRANSLATION_RECORD_KINDS, type TranslationRecordKind } from "./liveTranslation";
 import { narrativeIdentity, narrativeOverlayDecision, narrativeOwnSourceHash, narrativeSourceVersion } from "./narrativeIdentity";
 import { planNarrativeReview } from "./narrativeReview";
 import { createTranslationRequestPool, TRANSLATION_REQUEST_QUOTA } from "./requestPool";
@@ -53,7 +53,7 @@ export function fluencyDraftReason(note: string, runId: string): ReviewReason {
 
 type Usage = { prompt: number; completion: number };
 type SuggestionContext = {
-  kind: "article";
+  kind: TranslationRecordKind;
   slug: string;
   id: string;
   field: string;
@@ -71,22 +71,22 @@ type SuggestionContext = {
 
 type ArticleSentence = { segment: Segment; id: string; live: string | null; humanApproved: boolean; narrative: ReviewEntry | undefined };
 
-async function readArticleSentences(reads: PublicDataReadAdapter, locale: string, slug: string) {
-  const record = await readTranslationRecord(reads, "article", slug);
-  if (!record) throw new TranslationReviewError("No public substance article exists at this slug.", 404);
+export async function readPageSentences(reads: PublicDataReadAdapter, locale: string, kind: TranslationRecordKind, slug: string) {
+  const record = await readTranslationRecord(reads, kind, slug);
+  if (!record) throw new TranslationReviewError(`No public ${kind === "article" ? "substance article" : kind} exists at this slug.`, 404);
   const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
-  const segments = segmentsOf({ ...record, slug: canonical }, "article");
+  const segments = segmentsOf({ ...record, slug: canonical }, kind);
   const entries = new Map((await readReviewEntries(locale, "narrative")).map((entry) => [entry.sourceId, entry]));
   const machine = new Map((await readTranslationCoverageRows(locale, [...new Set(segments.map((segment) => segment.hash))])).map((row) => [row.hash, row.target]));
   const sentences: ArticleSentence[] = segments.map((segment) => {
-    const id = narrativeIdentity("article", segment);
+    const id = narrativeIdentity(kind, segment);
     const narrative = entries.get(id);
-    const decision = narrative?.approved ? narrativeOverlayDecision("article", segments, segment, narrative.approved) : null;
+    const decision = narrative?.approved ? narrativeOverlayDecision(kind, segments, segment, narrative.approved) : null;
     const applies = decision === "apply" || decision === "apply-recheck";
     const live = applies ? narrative!.approved!.target : machine.get(segment.hash)?.trim() ? machine.get(segment.hash)! : null;
     return { segment, id, live, humanApproved: decision === "apply", narrative };
   });
-  return { slug: canonical, segments, sourceVersion: narrativeSourceVersion(segments), sentences };
+  return { kind, slug: canonical, segments, sourceVersion: narrativeSourceVersion(segments), sentences };
 }
 
 async function approvedGlossary(locale: string): Promise<FluencyGlossaryTerm[]> {
@@ -109,7 +109,7 @@ function suggestionKey(id: string, suggestion: Pick<FluencySuggestion, "current"
 function parseContext(entry: ReviewEntry): SuggestionContext | null {
   try {
     const value: unknown = JSON.parse((entry.draft ?? entry.approved)?.context ?? "");
-    return value && typeof value === "object" && (value as SuggestionContext).kind === "article" ? (value as SuggestionContext) : null;
+    return value && typeof value === "object" && (TRANSLATION_RECORD_KINDS as readonly unknown[]).includes((value as SuggestionContext).kind) ? (value as SuggestionContext) : null;
   } catch {
     return null;
   }
@@ -122,6 +122,7 @@ function stillCurrent(context: SuggestionContext, source: string, sentence: Arti
 export type FluencyRunSummary = {
   runId: string;
   locale: string;
+  kind: TranslationRecordKind;
   slug: string;
   model: string;
   promptVersion: string;
@@ -135,20 +136,23 @@ export type FluencyRunSummary = {
 export async function runFluencyReview(input: {
   reads: PublicDataReadAdapter;
   locale: string;
+  kind?: TranslationRecordKind;
   slug: string;
   apiKey: string;
   actor: string;
   signal?: AbortSignal;
   styleGuide?: string;
+  recordRun?: boolean;
 }): Promise<FluencyRunSummary> {
   assertDataWritesNotFrozen("runFluencyReview");
   const locale: TranslationLocale = resolveLocale(input.locale);
   const runId = randomUUID();
-  const lease = `fluency-review:${locale.code}:${input.slug}`;
+  const kind = input.kind ?? "article";
+  const lease = `fluency-review:${locale.code}:${translationJobSlug(kind, input.slug)}`;
   if (!(await acquireTranslationWorkerLease(lease, runId, RUN_LEASE_MS)))
-    throw new TranslationReviewError("A fluency review of this article is already running. Wait for it to finish.", 409, "FLUENCY_REVIEW_RUNNING");
+    throw new TranslationReviewError("A fluency review of this page is already running. Wait for it to finish.", 409, "FLUENCY_REVIEW_RUNNING");
   try {
-    const article = await readArticleSentences(input.reads, locale.code, input.slug);
+    const article = await readPageSentences(input.reads, locale.code, kind, input.slug);
     const glossary = await approvedGlossary(locale.code);
     const styleGuide = input.styleGuide ?? styleGuidePromptLines(locale, await loadApprovedStyleGuide(locale.code), article.sentences.map((sentence) => sentence.segment.source).join("\n")).join("\n");
     const systemPrompt = fluencySystemPrompt(locale, styleGuide, glossary);
@@ -182,18 +186,18 @@ export async function runFluencyReview(input: {
     const createdAt = Date.now();
     const bySentence = new Map(article.sentences.map((sentence) => [sentence.id, sentence]));
     const summary: FluencyRunSummary = {
-      runId, locale: locale.code, slug: article.slug, model: FLUENCY_MODEL, promptVersion, usage,
+      runId, locale: locale.code, kind, slug: article.slug, model: FLUENCY_MODEL, promptVersion, usage,
       reviewed: paragraphs.length - skipped, skipped, stored: 0, dropped,
     };
     summary.stored = await storeSuggestions(locale.code, found.map(({ suggestion, usage: used }) => {
       const segment = bySentence.get(suggestion.paragraphId)!.segment;
       const context: SuggestionContext = {
-        kind: "article", slug: article.slug, id: suggestion.paragraphId, field: segment.path, sourceHash: narrativeOwnSourceHash(segment),
+        kind, slug: article.slug, id: suggestion.paragraphId, field: segment.path, sourceHash: narrativeOwnSourceHash(segment),
         before: suggestion.before, current: suggestion.current, suggested: suggestion.suggested, reason: suggestion.reason,
         model: FLUENCY_MODEL, runId, promptVersion, usage: used, createdAt,
       };
       return { key: suggestionKey(suggestion.paragraphId, suggestion), source: suggestion.source, target: suggestion.after, context };
-    }), summary, input.actor);
+    }), summary, input.actor, input.recordRun !== false);
     return summary;
   } finally {
     await releaseTranslationWorkerLease(lease, runId);
@@ -205,6 +209,7 @@ async function storeSuggestions(
   suggestions: ReadonlyArray<{ key: string; source: string; target: string; context: SuggestionContext }>,
   summary: FluencyRunSummary,
   actor: string,
+  recordRun: boolean,
 ): Promise<number> {
   const reason = `Model fluency review, run ${summary.runId}`;
   return getPostgresClient().sqlTransaction(async (tx) => {
@@ -218,29 +223,33 @@ async function storeSuggestions(
       });
       stored += 1;
     }
-    const runKey = `${RUN_KEY_PREFIX}${summary.slug}`;
+    if (!recordRun) return stored;
+    const runKey = `${RUN_KEY_PREFIX}${translationJobSlug(summary.kind, summary.slug)}`;
     const run = await lockReviewEntry(tx, locale, "model-suggestion", runKey);
     await mutateReviewEntryInTransaction(tx, {
       locale, scope: "model-suggestion", sourceId: runKey, expectedRevision: run?.revision ?? 0, action: "save",
-      source: summary.slug, target: JSON.stringify({ ...summary, stored }), context: JSON.stringify({ kind: "run", slug: summary.slug }), actor, reason,
+      source: summary.slug, target: JSON.stringify({ ...summary, stored }), context: JSON.stringify({ kind: "run", recordKind: summary.kind, slug: summary.slug }), actor, reason,
     });
     return stored;
   });
 }
 
 export async function modelSuggestionItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
-  const open = new Map<string, Array<{ entry: ReviewEntry; context: SuggestionContext }>>();
+  const open = new Map<string, { kind: TranslationRecordKind; slug: string; entries: Array<{ entry: ReviewEntry; context: SuggestionContext }> }>();
   for (const entry of await readReviewEntries(locale, "model-suggestion")) {
     if (!entry.draft || entry.sourceId.startsWith(RUN_KEY_PREFIX)) continue;
     const context = parseContext(entry);
     if (!context) continue;
-    open.set(context.slug, [...(open.get(context.slug) ?? []), { entry, context }]);
+    const page = translationJobSlug(context.kind, context.slug);
+    const group = open.get(page) ?? { kind: context.kind, slug: context.slug, entries: [] };
+    group.entries.push({ entry, context });
+    open.set(page, group);
   }
   const items: InboxItem[] = [];
-  for (const [slug, entries] of open) {
-    let article: Awaited<ReturnType<typeof readArticleSentences>>;
+  for (const { kind, slug, entries } of open.values()) {
+    let article: Awaited<ReturnType<typeof readPageSentences>>;
     try {
-      article = await readArticleSentences(reads, locale, slug);
+      article = await readPageSentences(reads, locale, kind, slug);
     } catch (error) {
       if (error instanceof TranslationReviewError && error.status === 404) continue;
       throw error;
@@ -258,9 +267,9 @@ export async function modelSuggestionItems(reads: PublicDataReadAdapter, locale:
         suggestion: entry.draft!.target,
         detail: `${context.current} → ${context.suggested}: ${context.reason}`,
         origin: { model: context.model, runId: context.runId, promptVersion: context.promptVersion },
-        where: `${slug} · ${sentence.segment.path}`,
+        where: `${kind === "article" ? "" : `${kind} · `}${slug} · ${sentence.segment.path}`,
         revision: String(entry.revision),
-        href: narrativeSegmentHref(locale, slug, context.id),
+        href: narrativeSegmentHref(locale, slug, context.id, kind),
         accept: { kind: "suggestion-accept", id: entry.sourceId, expectedRevision: entry.revision },
       });
     }
@@ -279,7 +288,7 @@ export async function acceptModelSuggestion(
   if (!entry || !context) throw new TranslationReviewError("This suggestion does not exist. Reload the inbox.", 404, "MODEL_SUGGESTION_GONE");
   if (entry.revision !== input.expectedRevision || !entry.draft) throw new TranslationReviewConflictError();
   const draft = entry.draft;
-  const article = await readArticleSentences(reads, locale.code, context.slug);
+  const article = await readPageSentences(reads, locale.code, context.kind, context.slug);
   const sentence = article.sentences.find((candidate) => candidate.id === context.id);
   if (!stillCurrent(context, draft.source, sentence))
     throw new TranslationReviewError("The English or the wording readers see changed since the model read it. This suggestion has expired.", 409, "MODEL_SUGGESTION_EXPIRED");
@@ -288,10 +297,10 @@ export async function acceptModelSuggestion(
   if (!checked.ok || checked.suggestion.after !== draft.target)
     throw new TranslationReviewError("This suggestion no longer passes the validator or the glossary check.", 409, "MODEL_SUGGESTION_EXPIRED");
   const narrative = sentence.narrative;
-  if (narrative?.draft && narrativeOverlayDecision("article", article.segments, sentence.segment, narrative.draft) !== "stale")
+  if (narrative?.draft && narrativeOverlayDecision(context.kind, article.segments, sentence.segment, narrative.draft) !== "stale")
     throw new TranslationReviewError("A correction draft is already open for this sentence. Edit it in Articles instead.", 409, "NARRATIVE_DRAFT_OPEN");
   const plan = await planNarrativeReview(reads, {
-    locale: locale.code, kind: "article", slug: article.slug, id: sentence.id, sourceVersion: article.sourceVersion,
+    locale: locale.code, kind: context.kind, slug: article.slug, id: sentence.id, sourceVersion: article.sourceVersion,
     expectedRevision: narrative?.revision ?? 0, action: "save", target: draft.target, actor: input.actor,
     reason: fluencyDraftReason(context.reason, context.runId),
   });

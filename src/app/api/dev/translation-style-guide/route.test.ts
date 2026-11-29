@@ -45,7 +45,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("DATA_WRITES_FROZEN", "0");
   auth.requireRoleSession.mockImplementation(roleSessionFor("translator", { email: "sin@example.test", glossaryLocales: [LOCALE] }));
-  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationJobs"');
+  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationJobs", "translationCheckRuns"');
 });
 afterEach(() => vi.unstubAllEnvs());
 afterAll(async () => { await db?.close(); });
@@ -70,6 +70,15 @@ describe("style guide route", () => {
     expect((await post({ action: "approve", expectedRevision: 1 })).status).toBe(401);
     auth.requireRoleSession.mockImplementation(roleSessionFor("translator", { email: "sin@example.test", glossaryLocales: [LOCALE] }));
     expect(await packet()).toMatchObject({ revision: 1, approved: null });
+  });
+
+  it("approval queues one mechanical check of the language and no retranslation", async () => {
+    expect((await post({ action: "save", expectedRevision: 0, guide: GUIDE })).status).toBe(200);
+    const response = await post({ action: "approve", expectedRevision: 1 });
+    expect(response.status).toBe(200);
+    expect((await response.json()).check).toMatchObject({ check: "mechanical", scope: { kind: "all" }, trigger: "style-guide-approval", status: "queued" });
+    expect((await db.query('SELECT count(*)::int AS n FROM "translationCheckRuns"')).rows[0]).toEqual({ n: 1 });
+    expect((await db.query('SELECT count(*)::int AS n FROM "translationJobs"')).rows[0]).toEqual({ n: 0 });
   });
 
   it("fails closed while writes are frozen", async () => {

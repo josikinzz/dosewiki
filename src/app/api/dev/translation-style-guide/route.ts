@@ -3,7 +3,9 @@ import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
+import { queueCheckRun } from "@server/translation/consistencyChecks";
 import { parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
+import { TranslationReviewError } from "@server/translation/reviewStore";
 import { promoteCorrectionToStyleGuide, readStyleGuidePacket, writeStyleGuide } from "@server/translation/styleGuide";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 import { workbenchError } from "../translation-workbench/workbenchRoutes";
@@ -74,6 +76,13 @@ export const POST = protectedRouteOperation({
     const entry = body.action === "promote"
       ? await promoteCorrectionToStyleGuide(getPublicDataReadAdapter(), { ...body, actor: actorEmail })
       : await writeStyleGuide({ ...body, actor: actorEmail });
-    return NextResponse.json({ ok: true, entry, packet: await readStyleGuidePacket(body.locale) });
+    const check = body.action === "approve"
+      ? await queueCheckRun({ locale: body.locale, check: "mechanical", scope: { kind: "all" }, trigger: "style-guide-approval", actor: actorEmail })
+          .catch((error: unknown) => {
+            if (error instanceof TranslationReviewError && error.code === "CHECK_NO_RULES") return null;
+            throw error;
+          })
+      : null;
+    return NextResponse.json({ ok: true, entry, check, packet: await readStyleGuidePacket(body.locale) });
   },
 });

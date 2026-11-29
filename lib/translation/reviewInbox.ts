@@ -9,6 +9,7 @@ import { readLockedPages } from "./pageReviewStore";
 import { narrativeOverlayApplies } from "./reviewTypes";
 import { readReviewEntries } from "./reviewStore";
 import { modelSuggestionItems } from "./fluencyReview";
+import { readCheckGroups } from "./consistencyChecks";
 import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { readUiTranslations } from "./uiTranslationStore";
 import { presentTranslatorNoteSections, translatorNoteLocation, translatorNoteSectionLabel } from "./translatorNotes";
@@ -16,6 +17,7 @@ import {
   glossaryTermHref,
   INBOX_PAGE_SIZE,
   narrativeSegmentHref,
+  styleGuideHref,
   translatorNoteHref,
   uiLabelHref,
   type InboxItem,
@@ -42,7 +44,8 @@ const INBOX_ORDER: Record<InboxReason, number> = {
   "leftover-latin": 7,
   "note-orphaned": 8,
   "model-suggestion": 9,
-  "glossary-never-checked": 10,
+  "style-check": 10,
+  "glossary-never-checked": 11,
 };
 export const INBOX_CHECKS: readonly InboxReason[] = (Object.keys(INBOX_ORDER) as InboxReason[]).sort((a, b) => INBOX_ORDER[a] - INBOX_ORDER[b]);
 
@@ -185,6 +188,25 @@ async function findingItems(reads: PublicDataReadAdapter, locale: string): Promi
   return qaFindingItems(locale, findings, exceptions);
 }
 
+async function checkItems(locale: string): Promise<InboxItem[]> {
+  return (await readCheckGroups(locale)).map((group) => {
+    const parts = [group.machine ? `${group.machine} machine` : "", group.approved ? `${group.approved} approved` : ""].filter(Boolean).join(", ");
+    return {
+      scope: "check",
+      id: `check:${group.ruleId}`,
+      reason: "style-check",
+      english: group.label,
+      live: group.sample[0]?.target ?? null,
+      detail: `${group.count} ${group.count === 1 ? "paragraph" : "paragraphs"} (${parts})${group.rule ? ` · style guide rule ${group.rule}` : ""}`,
+      group,
+      where: "Style guide check",
+      revision: group.digest,
+      href: styleGuideHref(locale),
+      accept: null,
+    };
+  });
+}
+
 export type ReviewInboxOptions = {
   suggestions?: readonly ReaderSuggestionRow[] | null;
   reason?: InboxReason | null;
@@ -198,7 +220,7 @@ export async function readReviewInbox(
 ): Promise<{ items: InboxItem[]; total: number; checked: InboxReason[]; counts: Partial<Record<InboxReason, number>>; reason: InboxReason | null }> {
   const chinese = resolveLocale(locale).scriptGate === "simplified";
   const suggestions = options.suggestions ?? null;
-  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale)]);
+  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale)]);
   const order = (item: InboxItem) => INBOX_ORDER[item.reason];
   const every = [...scopes.flat(), ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
   const counts: Partial<Record<InboxReason, number>> = {};

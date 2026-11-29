@@ -107,7 +107,7 @@ describe("middleware role policy adapter", () => {
     const { middleware } = await import("./middleware");
     makeRequest("/");
     const host = "dosewiki-admin-abc123-team.vercel.app";
-    for (const path of ["/api/cron/translation-refresh", "/api/cron/translation-bulk", "/api/cron/publication-delivery"]) {
+    for (const path of ["/api/cron/translation-refresh", "/api/cron/translation-bulk", "/api/cron/translation-checks", "/api/cron/publication-delivery"]) {
       const response = await middleware(new NextRequest(`https://${host}${path}`, { headers: { host } }));
       expect(response.status).toBe(200);
     }
