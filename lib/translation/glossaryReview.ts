@@ -39,7 +39,7 @@ export type GlossaryReviewRow = TranslationGlossaryRow & {
   approved_details: GlossaryDetails | null;
   review_provenance: "human_review" | "legacy_unverified" | "unreviewed";
 };
-export type GlossaryLiveRow = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "status" | "updated_at" | "variants" | "usage_note" | "reference" | "label_only">;
+export type GlossaryLiveRow = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "status" | "updated_at" | "variants" | "usage_note" | "reference" | "label_only" | "match_case">;
 const liveDetails = (row: GlossaryLiveRow): GlossaryDetails => glossaryDetailsOfRow(row);
 const snapshot = (row: GlossaryDraft, details?: GlossaryDetails): ReviewSnapshot => ({
   source: row.term,
@@ -85,8 +85,8 @@ export function glossaryReviewOptions(
       const now = Math.max(Date.now(), row.updated_at + 1);
       const details = glossaryDetailsOfSnapshot(approved);
       await tx.query(
-        `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5, "variants" = $7::jsonb, "usage_note" = $8, "reference" = $9, "label_only" = $10 WHERE "locale" = $1 AND "term" = $2`,
-        [locale, row.term, approved.target, approved.context, now, actor, JSON.stringify(details.variants), details.usageNote, details.reference, details.labelOnly],
+        `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5, "variants" = $7::jsonb, "usage_note" = $8, "reference" = $9, "label_only" = $10, "match_case" = $11 WHERE "locale" = $1 AND "term" = $2`,
+        [locale, row.term, approved.target, approved.context, now, actor, JSON.stringify(details.variants), details.usageNote, details.reference, details.labelOnly, details.matchCase],
       );
     },
   };
@@ -97,7 +97,7 @@ export function carryGlossaryDetails(
   target: string,
 ): GlossaryDetails {
   const merged: GlossaryDetailsInput = { ...current };
-  for (const key of ["variants", "usageNote", "reference", "labelOnly"] as const)
+  for (const key of ["variants", "usageNote", "reference", "labelOnly", "matchCase"] as const)
     if (input && input[key] !== undefined) merged[key] = input[key];
   try {
     return normalizeGlossaryDetails(merged, target);
@@ -127,6 +127,8 @@ export function projectGlossaryReviewRows(
       usage_note: details.usageNote,
       reference: details.reference,
       label_only: details.labelOnly,
+      match_case: details.matchCase,
+      reviewed_by: null,
       target: review?.draft?.target ?? row.target,
       kind: review?.draft?.context ?? row.kind,
       status: review?.draft ? "draft" : row.status,

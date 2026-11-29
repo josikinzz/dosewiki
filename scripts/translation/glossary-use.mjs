@@ -1,4 +1,4 @@
-import { mentionsTerm, termFinder } from "./term-match.mjs";
+import { MATCH_CASE_MODES, mentionsTerm, termFinder } from "./term-match.mjs";
 
 const fold = (text) => String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -22,39 +22,31 @@ export function isExactTerm(source, term) {
   return fold(source) === fold(term);
 }
 
+export function matchCaseOf(value) {
+  return MATCH_CASE_MODES.includes(value) ? value : "auto";
+}
+
 export function termApplies(source, term, use) {
-  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term);
+  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase });
 }
 
 const NO_USES = Object.freeze({});
+const NO_KINDS = Object.freeze({});
 const matchers = new WeakMap();
 
-export function glossaryMatcher(glossary, uses) {
+export function glossaryMatcher(glossary, uses, kinds) {
   const terms = glossary ?? NO_USES;
   const useMap = uses ?? NO_USES;
+  const kindMap = kinds ?? NO_KINDS;
   let byUses = matchers.get(terms);
   if (!byUses) matchers.set(terms, (byUses = new WeakMap()));
-  let matcher = byUses.get(useMap);
+  let byKinds = byUses.get(useMap);
+  if (!byKinds) byUses.set(useMap, (byKinds = new WeakMap()));
+  let matcher = byKinds.get(kindMap);
   if (matcher) return matcher;
-  const order = new Map();
-  const exact = new Map();
-  const mentioned = [];
-  for (const term of Object.keys(terms)) {
-    order.set(term, order.size);
-    if (useMap[term]?.labelOnly) {
-      const key = fold(term);
-      exact.set(key, [...(exact.get(key) ?? []), term]);
-    } else {
-      mentioned.push(term);
-    }
-  }
-  const find = termFinder(mentioned);
-  matcher = (source) => {
-    const text = String(source ?? "");
-    const found = [...find(text), ...(exact.get(fold(text)) ?? [])];
-    return found.length > 1 ? found.sort((a, b) => order.get(a) - order.get(b)) : found;
-  };
-  byUses.set(useMap, matcher);
+  const options = (term) => ({ labelOnly: useMap[term]?.labelOnly === true, matchCase: useMap[term]?.matchCase, kind: kindMap[term] });
+  matcher = termFinder(Object.keys(terms), (term) => term, options);
+  byKinds.set(kindMap, matcher);
   return matcher;
 }
 
@@ -64,8 +56,14 @@ export function glossaryUseOf(row) {
     : [];
   const note = typeof row?.usage_note === "string" ? row.usage_note.trim() : "";
   const labelOnly = row?.label_only === true;
-  if (variants.length === 0 && !note && !labelOnly) return undefined;
-  return { ...(variants.length ? { variants } : {}), ...(labelOnly ? { labelOnly: true } : {}), ...(note ? { note } : {}) };
+  const matchCase = matchCaseOf(row?.match_case);
+  if (variants.length === 0 && !note && !labelOnly && matchCase === "auto") return undefined;
+  return {
+    ...(variants.length ? { variants } : {}),
+    ...(labelOnly ? { labelOnly: true } : {}),
+    ...(note ? { note } : {}),
+    ...(matchCase !== "auto" ? { matchCase } : {}),
+  };
 }
 
 export function glossaryUses(rows) {

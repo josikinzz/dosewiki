@@ -49,6 +49,7 @@ import {
   languageLabel,
   needsReview,
   reviewCounts,
+  GlossaryLocaleDenied,
   GlossaryReviewCollision,
   importGlossaryCsv,
   retranslateTerms,
@@ -243,6 +244,13 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       if (version !== loadVersion.current) return;
       if (background) {
         setRefreshError(error instanceof Error ? error.message : "Unable to refresh progress.");
+        return;
+      }
+      if (error instanceof GlossaryLocaleDenied && error.allowedLocales.length > 0 && !error.allowedLocales.includes(error.locale)) {
+        const [first] = error.allowedLocales;
+        const open = error.allowedLocales.map(languageLabel).join(", ");
+        setNotice({ tone: "info", where: "terms", message: `${error.locale ? languageLabel(error.locale) : "That language"} is not assigned to you. You can open ${open}; showing ${languageLabel(first)}. Ask an admin to assign another language.` });
+        void load(first);
         return;
       }
       setData(null);

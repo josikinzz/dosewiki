@@ -1,7 +1,7 @@
 import traditionalCharset from "./traditional-charset.json" with { type: "json" };
 
 import { isLatinName } from "./locales.mjs";
-import { carriesRendering, termApplies } from "./glossary-use.mjs";
+import { carriesRendering, glossaryMatcher } from "./glossary-use.mjs";
 import { termFinder } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
 import { checkDates, dateDefectCount } from "./dates.mjs";
@@ -208,6 +208,7 @@ function latinWords(text) {
 }
 
 const NO_USES = Object.freeze({});
+const ANY_CASE = Object.freeze({ matchCase: "any" });
 const keptFinders = new WeakMap();
 function keptFinder(glossary, uses, latinNames) {
   let byUses = keptFinders.get(glossary);
@@ -217,7 +218,7 @@ function keptFinder(glossary, uses, latinNames) {
   let finder = byNames.get(latinNames);
   if (!finder) {
     const variants = Object.values(uses).flatMap((use) => use?.variants ?? []);
-    finder = termFinder([...Object.values(glossary).flatMap(latinWords), ...variants.flatMap(latinWords), ...[...latinNames].flatMap(latinWords)]);
+    finder = termFinder([...Object.values(glossary).flatMap(latinWords), ...variants.flatMap(latinWords), ...[...latinNames].flatMap(latinWords)], (word) => word, () => ANY_CASE);
     byNames.set(latinNames, finder);
   }
   return finder;
@@ -258,7 +259,7 @@ function latinWordRatio(source, target) {
   return carried.length / sourceWords.length;
 }
 
-export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, markup = false, exactTarget, latinNames = [] }) {
+export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {
   const defects = [];
   const details = {};
 
@@ -357,13 +358,8 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.lengthRatio = Number(ratio.toFixed(3));
   }
 
-  const glossaryMisses = [];
-  for (const [term, expected] of Object.entries(glossary)) {
-    const use = glossaryUses[term];
-    if (termApplies(source, term, use) && !carriesRendering(trimmed, expected, use)) {
-      glossaryMisses.push(term);
-    }
-  }
+  const glossaryMisses = glossaryMatcher(glossary, glossaryUses, glossaryKinds)(source)
+    .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term]));
   if (glossaryMisses.length > 0) {
     defects.push(DEFECT_CODES.GLOSSARY_MISS);
     details.glossaryMisses = glossaryMisses;

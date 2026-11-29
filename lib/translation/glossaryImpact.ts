@@ -48,7 +48,7 @@ export type GlossaryQueueOutcome =
   | { status: "queued"; runId: string | null; pages: number; segments: number; lockedPages?: number }
   | { status: "pending"; reason: string };
 
-type PromptSource = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "variants" | "usage_note" | "label_only">;
+type PromptSource = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "variants" | "usage_note" | "label_only"> & Partial<Pick<TranslationGlossaryRow, "match_case">>;
 
 export function glossaryPromptOf(row: PromptSource, glosses: Readonly<Record<string, string>>): GlossaryRowPrompt {
   return glossaryRowPrompt(row.term, row.target, row.kind, glossaryUseOf(row), glosses[row.term]);
@@ -82,12 +82,16 @@ export async function readPagesOfSegments(locale: string, hashes: readonly strin
   return { linked, rows: [...pairs.values()] };
 }
 
+const matchingOf = (prompt: GlossaryRowPrompt | null) => (prompt ? `${prompt.labelOnly}\u0000${prompt.matchCase}` : null);
+
+const matchingUseOf = (prompt: GlossaryRowPrompt) => ({ labelOnly: prompt.labelOnly, matchCase: prompt.matchCase });
+
 export async function glossaryChangeImpact(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryImpact> {
-  const effective = changes.filter((change) => digestOf(change.previous) !== digestOf(change.next));
+  const effective = changes.filter((change) => digestOf(change.previous) !== digestOf(change.next) || matchingOf(change.previous) !== matchingOf(change.next));
   const affected = new Map<string, Set<string>>(changes.map((change) => [change.term, new Set<string>()]));
   if (effective.length > 0) {
     const nextDigest = new Map(effective.map((change) => [change.term, digestOf(change.next)]));
-    const gaining = effective.filter((change) => change.next && (!change.previous || change.previous.labelOnly !== change.next.labelOnly));
+    const gaining = effective.filter((change) => change.next && matchingOf(change.previous) !== matchingOf(change.next));
     const gainingTerms = new Set(gaining.map((change) => change.term));
     const settled = effective.filter((change) => !gainingTerms.has(change.term));
     const [listed, rematched, unstamped] = await Promise.all([
@@ -98,19 +102,20 @@ export async function glossaryChangeImpact(locale: string, changes: readonly Glo
     for (const row of listed) {
       for (const change of effective) {
         const stored = row.glossary_terms?.[change.term];
-        if (stored !== undefined && stored !== nextDigest.get(change.term)) affected.get(change.term)!.add(row.hash);
+        if (stored === undefined) continue;
+        if (stored !== nextDigest.get(change.term) || (change.next && !termApplies(row.source, change.term, matchingUseOf(change.next)))) affected.get(change.term)!.add(row.hash);
       }
     }
     for (const row of rematched) {
       for (const change of gaining) {
-        if (!termApplies(row.source, change.term, { labelOnly: change.next!.labelOnly })) continue;
+        if (!termApplies(row.source, change.term, matchingUseOf(change.next!))) continue;
         if (!row.segment_version || row.glossary_terms?.[change.term] !== nextDigest.get(change.term)) affected.get(change.term)!.add(row.hash);
       }
     }
     for (const row of unstamped) {
       for (const change of settled) {
         const definition = change.next ?? change.previous!;
-        if (termApplies(row.source, change.term, { labelOnly: definition.labelOnly })) affected.get(change.term)!.add(row.hash);
+        if (termApplies(row.source, change.term, matchingUseOf(definition))) affected.get(change.term)!.add(row.hash);
       }
     }
   }
@@ -158,7 +163,7 @@ export async function pendingDraftChanges(locale: string, terms?: readonly strin
       term: row.term,
       previous: row.status === "approved" ? glossaryPromptOf(row, glosses) : null,
       next: glossaryPromptOf(
-        { term: row.term, target: entry.draft.target, kind: entry.draft.context, variants: details.variants, usage_note: details.usageNote, label_only: details.labelOnly },
+        { term: row.term, target: entry.draft.target, kind: entry.draft.context, variants: details.variants, usage_note: details.usageNote, label_only: details.labelOnly, match_case: details.matchCase },
         glosses,
       ),
     });
@@ -261,7 +266,7 @@ async function requeueStaleMentions(term: string): Promise<GlossaryQueueOutcome[
     for (const row of await readApprovedRowsOfTerms([term])) {
       const context = await loadTranslationContext(row.locale);
       const stale = await staleRecordsMentioning(context, [row.term], async () =>
-        (await recordsMentioning(getPublicDataReadAdapter(), [row.term])).map((record) => translationJobSlug(record.kind, record.slug)));
+        (await recordsMentioning(getPublicDataReadAdapter(), [row.term], context.uses)).map((record) => translationJobSlug(record.kind, record.slug)));
       if (stale.records.length === 0) {
         outcomes.push({ status: "queued", runId: null, pages: 0, segments: 0 });
         continue;

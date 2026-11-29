@@ -25,7 +25,7 @@ import { buildCoverageInventory } from "../../lib/translation/translationCoverag
 import { approvedParagraphHashes } from "./approved-paragraphs";
 import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
 import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "../../lib/translation/providerBalance";
-import { checkQueueSpend, checkSpend } from "../../lib/translation/translationSpend";
+import { checkQueueSpend, checkSpend, estimateSpend, readTokensPerSegment } from "../../lib/translation/translationSpend";
 import type { LockedPagesRule } from "../../lib/translation/segmentDemand";
 import { termApplies } from "./glossary-use.mjs";
 
@@ -316,7 +316,7 @@ async function enqueueReapply() {
 
 async function enqueueTerms(terms: string[]) {
   const stale = await staleRecordsMentioning(context, terms, async () =>
-    (await live.recordsMentioning(getPublicDataReadAdapter(), terms)).map((record) => live.translationJobSlug(record.kind, record.slug)));
+    (await live.recordsMentioning(getPublicDataReadAdapter(), terms, context.uses)).map((record) => live.translationJobSlug(record.kind, record.slug)));
   console.log(`Mentions      ${stale.segments} stale segment(s) mention ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
   console.log(`Records       ${stale.records.length}${stale.rescanned ? " (record links are not populated yet; found by rescanning public records)" : ""}`);
   if (!write) {
@@ -504,6 +504,7 @@ async function retranslateStale() {
   console.log(`Stale rows    ${staleHashes.length} (segment stamp differs from the glossary rows its English uses today)`);
   console.log(`Held          ${staleHashes.length - hashes.length} shown only as human-approved wording, used only on locked pages, or no longer public; not sent`);
   if (hashes.length === 0) return;
+  console.log(`Estimate      ${spendLine(estimateSpend(live.TRANSLATION_MODEL, hashes.length, await readTokensPerSegment()))} for ${hashes.length} stale row(s) (list prices checked ${PRICES_CHECKED_ON})`);
   if (!write) {
     printWriteHint("retranslate");
     return;

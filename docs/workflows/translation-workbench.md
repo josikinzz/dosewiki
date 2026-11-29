@@ -144,7 +144,14 @@ publishes an old revision immediately.
 
 `translationReviewEntries` holds the latest draft and approved snapshots.
 `translationReviewHistory` appends the action, before/after snapshots, actor,
-reason, and revision in the same transaction. CSV imports create drafts even
+reason, and revision in the same transaction. Translator-facing screens (term
+history, paragraph and page history, page locks, the style guide history,
+interface text history and translator's notes history) show an actor's
+translation credit name when that member chose one for the language, "You" for
+the viewer, and otherwise a role and a short tag derived from the membership
+id, such as "Translator 3f2a" (`lib/translation/actorLabels.ts`). Only admins
+receive email addresses. Glossary rows sent to the workbench no longer carry
+`reviewed_by`. CSV imports create drafts even
 when a CSV status says approved. Machine drafting
 cannot overwrite human drafts or reviewed entries. The effective glossary table
 continues to supply approved terminology to article translation.
@@ -271,6 +278,22 @@ shows the accepted variants as small chips, a **Label only** marker, and a
   label's wording. A label-only term also sets the interface label that is exactly
   that English text when the catalog is built, whatever the term's kind.
 
+- **Letter case**: when the English must match the term's capitals. Automatic,
+  the default, treats a short all-capital abbreviation with no digits (IV, IM,
+  SEI, NBOH) as exact case and every other term as any case, so "im Sport" or
+  "im not sure" does not count as IM. Choose **Exact case** for a name whose
+  capitals matter, or **Any case** when an abbreviation is also written in
+  lower case and should still match (for example "25b-nboh"). The hint under
+  the field says what Automatic does for that term. Letter case is not sent to
+  the model and does not change the term's stamp; it changes which paragraphs
+  mention the term, so approving a change makes exactly the paragraphs that
+  gain or lose the term out of date. It is disabled while Label only is on.
+
+Every term match skips citation markers, link targets, markup tags, URLs and
+placeholders, treats IV as a Roman numeral unless the text is about a route of
+administration, and reports only the longest approved term at a position (see
+"One term matcher" in [locale mirrors](../operations/locale-mirrors.md)).
+
 Why label only matters: in Simplified Chinese the evidence level Negative is
 阴性, the word for a negative test result. Without the flag, every sentence that
 mentions "negative effects" was told to use 阴性, and readers saw 阴性效应, a test
@@ -297,8 +320,9 @@ translation never wipes variants, a note, a source or the flag. To remove a
 detail, clear the field or untick the box and save. Search in Terms also
 matches accepted variants.
 
-**Export CSV** writes four more columns: `variants` (separated by ` | `),
-`usage_note`, `reference` (the source) and `label_only` (`true` or empty).
+**Export CSV** writes five more columns: `variants` (separated by ` | `),
+`usage_note`, `reference` (the source), `label_only` (`true` or empty) and
+`match_case` (`exact`, `any`, or empty for automatic).
 **Import CSV** reads them when present. The confirmation says which of them the
 file carries. For every listed term a present column replaces the value in the
 new draft and an empty cell clears it; a column the file does not have leaves
@@ -660,6 +684,13 @@ because no Progress count depends on the glossary. It counts, per kind of page:
 - **locked** pages, the same per-kind count Coverage shows. A locked page is
   also counted in its review state, and counts as fully reviewed only when
   every paragraph is.
+
+Progress counts paragraphs per page: a paragraph that appears on several pages
+counts once on each, and the summary line says "Paragraphs on pages". The cost
+estimate shown before a model run (main translation, Re-apply) counts each
+distinct paragraph once, "distinct machine paragraphs", because a repeated
+paragraph is translated once. Both screens say so, which is why the estimate's
+number is lower than the Progress total.
 
 `lib/translation/translationProgress.ts` owns the rules: `classifyParagraph`
 and `classifyPage` decide every state, and `PARAGRAPH_STATES` and

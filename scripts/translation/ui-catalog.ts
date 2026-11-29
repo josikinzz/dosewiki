@@ -453,7 +453,7 @@ async function main() {
       const definition = getUiMessageDefinition(key);
       const exactTarget = approvedOverrides[key] ?? definition?.glossaryTerms.map((term) => glossary.get(term)).find(Boolean) ?? glossary.get(key);
       const validationGlossary = definition ? Object.fromEntries([...expandedGlossary].filter(([term]) => definition.glossaryTerms.some((allowed) => allowed.toLowerCase() === term.toLowerCase()))) : Object.fromEntries(expandedGlossary);
-      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), exactTarget, glossary: validationGlossary, glossaryUses: validationUses });
+      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), exactTarget, glossary: validationGlossary, glossaryUses: validationUses, glossaryKinds: context.kinds });
       if (isBlocking(result.defects)) throw new Error(`Catalog validation failed for ${key}: ${result.defects.join(", ")}`);
       if (result.defects.length) console.log(`  QA ${JSON.stringify(key)}: ${result.defects.join(", ")}`);
     }

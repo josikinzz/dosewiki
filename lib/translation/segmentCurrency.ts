@@ -2,9 +2,9 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { kindScope } from "../../scripts/translation/term-match.mjs";
 import type { TranslationContext } from "./liveTranslation";
-import { readLocaleSegmentRows } from "./localeSegmentRows";
+import { readLocaleSegmentRows, type LocaleSegmentRow } from "./localeSegmentRows";
 import { isSegmentCurrent } from "./segmentStamp";
 import { scanSegmentsMentioning } from "./segmentStore";
 
@@ -18,7 +18,7 @@ export type SegmentCurrency = {
 
 export type SegmentCurrencyReport = SegmentCurrency & { staleHashes: string[] };
 
-type Definitions = Map<string, boolean>;
+type Definitions = Map<string, string>;
 type LocaleIndex = { definitions: Definitions; matched: Map<string, readonly string[]> };
 
 type CachedReport = { key: string; at: number; report: SegmentCurrencyReport };
@@ -32,36 +32,38 @@ const queues = new Map<string, Promise<unknown>>();
 
 function contextKey(context: TranslationContext): string {
   const digests = Object.entries(context.stamper.digests).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return createHash("sha256").update(JSON.stringify([context.promptVersion, context.stamper.base, digests])).digest("hex");
+  const cases = Object.entries(context.uses).filter(([, use]) => use?.matchCase).map(([term, use]) => [term, use.matchCase]).sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
+  return createHash("sha256").update(JSON.stringify([context.promptVersion, context.stamper.base, digests, cases])).digest("hex");
 }
 
 function definitionsOf(context: TranslationContext): Definitions {
-  return new Map(Object.keys(context.glossary).map((term) => [term, context.uses[term]?.labelOnly === true]));
+  return new Map(Object.keys(context.glossary).map((term) => [term, `${context.uses[term]?.labelOnly === true}\u0000${context.uses[term]?.matchCase ?? "auto"}\u0000${kindScope(context.kinds[term])}`]));
 }
 
 function changedTerms(before: Definitions, after: Definitions): { dropped: Set<string>; added: string[] } {
   const dropped = new Set<string>();
   const added: string[] = [];
-  for (const [term, labelOnly] of before) if (after.get(term) !== labelOnly) dropped.add(term);
-  for (const [term, labelOnly] of after) if (before.get(term) !== labelOnly) added.push(term);
+  for (const [term, matching] of before) if (after.get(term) !== matching) dropped.add(term);
+  for (const [term, matching] of after) if (before.get(term) !== matching) added.push(term);
   return { dropped, added };
 }
 
-async function refreshIndex(context: TranslationContext, index: LocaleIndex | undefined): Promise<LocaleIndex> {
+async function refreshIndex(context: TranslationContext, index: LocaleIndex | undefined, rows: ReadonlyMap<string, LocaleSegmentRow>): Promise<LocaleIndex> {
   const definitions = definitionsOf(context);
   if (!index) return { definitions, matched: new Map() };
   const { dropped, added } = changedTerms(index.definitions, definitions);
   if (dropped.size === 0 && added.length === 0) return index;
   if (dropped.size + added.length > DELTA_LIMIT) return { definitions, matched: new Map() };
-  const matched = new Map<string, readonly string[]>();
-  for (const [hash, terms] of index.matched) matched.set(hash, dropped.size ? terms.filter((term) => !dropped.has(term)) : terms);
+  const matched = new Map(index.matched);
+  const recheck = new Set<string>();
+  if (dropped.size > 0) for (const [hash, terms] of index.matched) if (terms.some((term) => dropped.has(term))) recheck.add(hash);
   if (added.length > 0) {
-    for (const row of await scanSegmentsMentioning(context.locale.code, added)) {
-      const known = matched.get(row.hash);
-      if (!known) continue;
-      const gained = added.filter((term) => termApplies(row.source, term, context.uses[term]));
-      if (gained.length) matched.set(row.hash, [...known, ...gained]);
-    }
+    for (const row of await scanSegmentsMentioning(context.locale.code, added)) if (matched.has(row.hash)) recheck.add(row.hash);
+  }
+  for (const hash of recheck) {
+    const source = rows.get(hash)?.source;
+    if (source === undefined) matched.delete(hash);
+    else matched.set(hash, context.stamper.matchedTerms(source));
   }
   return { definitions, matched };
 }
@@ -72,8 +74,8 @@ async function computeCurrency(context: TranslationContext, maxAgeMs: number): P
   const cached = reports.get(locale);
   const known = indexes.get(locale);
   if (cached && known && cached.key === key && Date.now() - cached.at < maxAgeMs) return { report: cached.report, matched: known.matched };
-  const index = await refreshIndex(context, known);
   const stored = await readLocaleSegmentRows(locale);
+  const index = await refreshIndex(context, known, stored.rows);
   for (const row of stored.rows.values()) {
     if (!index.matched.has(row.hash)) index.matched.set(row.hash, context.stamper.matchedTerms(row.source));
   }

@@ -6,6 +6,7 @@ import { glossaryMentionsFor } from "./glossaryConflictCheck";
 import type { TranslationRecordKind } from "./liveTranslation";
 import type { ReviewTransaction } from "./reviewStore";
 import type { ReviewSnapshot } from "./reviewTypes";
+import { memoizedSubset } from "./glossaryConflicts";
 
 export type ApprovalChangeGlossaryRow = { term: string; target: string; variants: string[]; earlier: string | null; next: string | null };
 
@@ -33,7 +34,7 @@ function renderingIn(text: string, forms: readonly string[]): string | null {
 }
 
 export function differingGlossaryRows(index: readonly GlossaryMention[], english: string, earlier: string, next: string): ApprovalChangeGlossaryRow[] {
-  return glossaryMentionsFor(english, index.filter((row) => row.approved && !row.labelOnly)).flatMap((row) => {
+  return glossaryMentionsFor(english, memoizedSubset(index, "approved-running-text", (row) => row.approved && !row.labelOnly)).flatMap((row) => {
     const forms = [row.target, ...(row.variants ?? [])];
     const before = renderingIn(earlier, forms);
     const after = renderingIn(next, forms);

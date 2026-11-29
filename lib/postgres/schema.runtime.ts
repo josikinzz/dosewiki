@@ -156,6 +156,7 @@ export const translationGlossary = pgTable(
     usage_note: text("usage_note").notNull().default(""),
     reference: text("reference").notNull().default(""),
     label_only: boolean("label_only").notNull().default(false),
+    match_case: text("match_case").notNull().default("auto"),
   },
   (t) => [primaryKey({ columns: [t.locale, t.term] }), index("translationGlossary_by_status").on(t.locale, t.status)],
 );

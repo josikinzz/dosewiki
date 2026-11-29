@@ -9,6 +9,7 @@ import { TranslationReviewError } from "@server/translation/reviewStore";
 import { promoteCorrectionToStyleGuide, readStyleGuidePacket, writeStyleGuide } from "@server/translation/styleGuide";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 import { workbenchError } from "../translation-workbench/workbenchRoutes";
+import { viewerOf, withActorLabels } from "@server/translation/actorLabels";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -57,7 +58,8 @@ export const GET = protectedRouteOperation({
     const denied = glossaryLocaleAccess(auth, locale);
     if (denied) return denied;
     getDataBackend();
-    const packet = await readStyleGuidePacket(locale, { history: params.get("history") === "1" });
+    const read = await readStyleGuidePacket(locale, { history: params.get("history") === "1" });
+    const packet = read.history ? { ...read, history: await withActorLabels(locale, viewerOf(auth), read.history) } : read;
     return NextResponse.json(packet, { headers: { "Cache-Control": "private, no-store" } });
   },
 });

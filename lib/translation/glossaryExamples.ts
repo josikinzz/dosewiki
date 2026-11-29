@@ -1,8 +1,8 @@
 import "server-only";
 
 import { stripMarkup } from "../../scripts/translation/markup.mjs";
-import { termMatcher } from "../../scripts/translation/term-match.mjs";
-import { acceptedRenderings, isExactTerm } from "../../scripts/translation/glossary-use.mjs";
+import { findTerm } from "../../scripts/translation/term-match.mjs";
+import { acceptedRenderings, isExactTerm, type MatchCase } from "../../scripts/translation/glossary-use.mjs";
 import type { GlossaryExample } from "../../src/features/language-glossary/languageGlossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import { getGlossaryExampleCandidates, type GlossaryExampleCandidate } from "./glossaryUsage";
@@ -27,9 +27,11 @@ export function trimAround(text: string, start: number, end: number, radius: num
   return `${from > 0 ? ELLIPSIS : ""}${text.slice(from, to).trim()}${to < text.length ? ELLIPSIS : ""}`;
 }
 
-type GlossaryExampleEntry = { term: string; target: string | null; variants?: readonly string[]; labelOnly?: boolean };
+type GlossaryExampleEntry = { term: string; target: string | null; variants?: readonly string[]; labelOnly?: boolean; matchCase?: MatchCase };
 
-type ExampleHit = { candidate: GlossaryExampleCandidate; english: string; match: RegExpExecArray; translated: string };
+type TermHit = { index: number; text: string };
+
+type ExampleHit = { candidate: GlossaryExampleCandidate; english: string; match: TermHit; translated: string };
 
 const locate = (text: string, rendering: string) => new RegExp(escape(rendering), "iu").exec(text);
 
@@ -46,7 +48,7 @@ export function buildGlossaryExample(
     if (!stored?.trim()) continue;
     const english = readable(candidate.english);
     if (entry.labelOnly && !isExactTerm(english, entry.term)) continue;
-    const match = termMatcher(entry.term).exec(english);
+    const match = entry.labelOnly ? { index: 0, text: english } : findTerm(english, entry.term, { matchCase: entry.matchCase });
     if (!match) continue;
     const translated = readable(stored);
     const standard = entry.target ? locate(translated, entry.target) : null;
@@ -64,7 +66,7 @@ export function buildGlossaryExample(
 function glossaryExample(
   candidate: GlossaryExampleCandidate,
   english: string,
-  match: RegExpExecArray,
+  match: TermHit,
   translated: string,
   rendering: RegExpExecArray | null,
 ): GlossaryExample {
@@ -73,7 +75,7 @@ function glossaryExample(
     : Math.round((match.index / Math.max(1, english.length)) * translated.length);
   const radius = Math.max(12, Math.round((ENGLISH_RADIUS * translated.length) / Math.max(1, english.length)));
   return {
-    english: trimAround(english, match.index, match.index + match[0].length, ENGLISH_RADIUS),
+    english: trimAround(english, match.index, match.index + match.text.length, ENGLISH_RADIUS),
     target: trimAround(translated, at, at + (rendering?.[0].length ?? 0), radius),
     href: candidate.href,
   };

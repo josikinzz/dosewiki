@@ -6,7 +6,7 @@ import { sharedEditorRead } from "./editorReadCache";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { kindInContext, resolveLocale } from "../../scripts/translation/locales.mjs";
 import { termFinder } from "../../scripts/translation/term-match.mjs";
-import { carriesRendering, glossaryUseOf, termApplies, type GlossaryUse } from "../../scripts/translation/glossary-use.mjs";
+import { carriesRendering, glossaryUseOf, termApplies, type GlossaryUse, type MatchCase } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin } from "../../scripts/translation/validate.mjs";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
@@ -60,11 +60,15 @@ export function storedTargetRevision(target: string): string {
 export function glossaryFindingRevision(glossaryRevision: string, target: string): string {
   return `${glossaryRevision}:${storedTargetRevision(target)}`;
 }
-type ScanGlossaryTerm = { term: string; target: string; kind: string; revision: string; variants?: readonly string[]; labelOnly?: boolean };
+type ScanGlossaryTerm = { term: string; target: string; kind: string; revision: string; variants?: readonly string[]; labelOnly?: boolean; matchCase?: MatchCase };
 
-function scanUse(term: Pick<ScanGlossaryTerm, "variants" | "labelOnly">): GlossaryUse | undefined {
-  if (!term.variants?.length && !term.labelOnly) return undefined;
-  return { ...(term.variants?.length ? { variants: term.variants } : {}), ...(term.labelOnly ? { labelOnly: true } : {}) };
+function scanUse(term: Pick<ScanGlossaryTerm, "variants" | "labelOnly" | "matchCase">): GlossaryUse | undefined {
+  if (!term.variants?.length && !term.labelOnly && !term.matchCase) return undefined;
+  return {
+    ...(term.variants?.length ? { variants: term.variants } : {}),
+    ...(term.labelOnly ? { labelOnly: true } : {}),
+    ...(term.matchCase ? { matchCase: term.matchCase } : {}),
+  };
 }
 type ShownTarget = { target: string; glossaryExceptions: readonly string[] };
 export type ArticleCorrection = { targets: ShownTarget[]; machineShown: boolean };
@@ -82,7 +86,11 @@ export function scanInboxFindings(input: {
   matched?: (hash: string) => readonly string[] | undefined;
 }): QaFinding[] {
   const { records, latinNames, stored, rejections, glossary, chinese, corrections, matched } = input;
-  const finder: (text: string) => ScanGlossaryTerm[] = termFinder(glossary, (entry: ScanGlossaryTerm) => entry.term);
+  const finder: (text: string) => ScanGlossaryTerm[] = termFinder(
+    glossary,
+    (entry: ScanGlossaryTerm) => entry.term,
+    (entry: ScanGlossaryTerm) => ({ labelOnly: entry.labelOnly === true, matchCase: entry.matchCase, kind: entry.kind }),
+  );
   const byTerm = new Map(glossary.map((term) => [term.term, term]));
   const order = new Map(glossary.map((term, index) => [term.term, index]));
   const termsIn = (hash: string, text: string): ScanGlossaryTerm[] => {
@@ -128,10 +136,7 @@ export function scanInboxFindings(input: {
       for (const { target: text, glossaryExceptions, machine } of shown) {
         let terms = machine ? mentioned.get(unit.hash) : undefined;
         if (!terms) {
-          terms = termsIn(unit.hash, unit.source).filter((term) => {
-            const use = glossaryUses[term.term];
-            return termApplies(unit.source, term.term, use) && !carriesRendering(text, term.target, use, { foldCase: true });
-          });
+          terms = termsIn(unit.hash, unit.source).filter((term) => !carriesRendering(text, term.target, glossaryUses[term.term], { foldCase: true }));
           if (machine) mentioned.set(unit.hash, terms);
         }
         for (const term of terms) {
@@ -168,6 +173,7 @@ function approvedTerms(rows: readonly TranslationGlossaryRow[]): ScanGlossaryTer
         term: row.term, target: row.target, kind: row.kind, revision: glossaryRenderingRevision(row),
         ...(use?.variants ? { variants: use.variants } : {}),
         ...(use?.labelOnly ? { labelOnly: true } : {}),
+        ...(use?.matchCase ? { matchCase: use.matchCase } : {}),
       };
     })
     .sort((a, b) => a.term.localeCompare(b.term));

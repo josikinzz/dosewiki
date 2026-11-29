@@ -50,11 +50,12 @@ const planSchema = z.strictObject({
     usageNote: z.string().max(GLOSSARY_DETAIL_LIMITS.usageNoteChars).optional(),
     reference: z.string().max(GLOSSARY_DETAIL_LIMITS.referenceChars).optional(),
     labelOnly: z.boolean().optional(),
+    matchCase: z.enum(["auto", "exact", "any"]).optional(),
     replaceDraft: text(400).optional(),
   })).min(1).max(200),
 });
 
-type StoredRow = { term: string; target: string; kind: string; status: string; updated_at: string; reviewed_by: string | null; variants: unknown; usage_note: string; reference: string; label_only: boolean };
+type StoredRow = { term: string; target: string; kind: string; status: string; updated_at: string; reviewed_by: string | null; variants: unknown; usage_note: string; reference: string; label_only: boolean; match_case?: string | null };
 type StoredEntry = { source_id: string; revision: string | number; draft: ReviewSnapshot | null; approved: ReviewSnapshot | null };
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const readerCtx = (client: PoolClient) => ({ db: new PostgresDatabaseReader(serialExecutor(client), new Map()) }) as unknown as QueryCtx;
@@ -72,7 +73,7 @@ async function listedTerms(client: PoolClient): Promise<ListedGlossaryTerm[]> {
 
 function glossaryRowOf(row: StoredRow): TranslationGlossaryRow {
   const details = glossaryDetailsOfRow(row);
-  return { ...row, updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly } as unknown as TranslationGlossaryRow;
+  return { ...row, updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly, match_case: details.matchCase } as unknown as TranslationGlossaryRow;
 }
 
 function followUpCommand(locale: string, terms: readonly string[], deployment: string) {
@@ -195,7 +196,7 @@ async function main() {
         return {
           term: change.term,
           previous: live && live.status === "approved" ? impactApi.glossaryPromptOf(live, glosses) : null,
-          next: impactApi.glossaryPromptOf({ term: change.term, target: change.proposed, kind: change.kind, variants: change.details.variants, usage_note: change.details.usageNote, label_only: change.details.labelOnly }, glosses),
+          next: impactApi.glossaryPromptOf({ term: change.term, target: change.proposed, kind: change.kind, variants: change.details.variants, usage_note: change.details.usageNote, label_only: change.details.labelOnly, match_case: change.details.matchCase }, glosses),
         };
       }));
       console.log(`Retranslation preview: ${preview.total.segments} stored paragraph(s) on ${preview.total.pages} page(s) would be queued in one bulk run after the commit${preview.linked ? "" : " (pages found by rescanning public records; no complete stamp backfill is recorded)"}.`);
@@ -237,7 +238,7 @@ async function main() {
           },
           glossaryReviewOptions(
             locale,
-            { term: row.term, target: row.target, kind: row.kind, status: change.creates ? "draft" : "approved", updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly },
+            { term: row.term, target: row.target, kind: row.kind, status: change.creates ? "draft" : "approved", updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly, match_case: details.matchCase },
             actorEmail!,
             "approve",
             waiting.get(change.term),

@@ -4,14 +4,9 @@ import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" 
 
 import { STYLE_GUIDE_PROMPT_STRINGS, styleGuidePromptLines } from "./style-guide.mjs";
 import { acceptedRenderings, glossaryMatcher } from "./glossary-use.mjs";
-import { termMatcher } from "./term-match.mjs";
 
 export function glossaryPath(code) {
   return path.join(path.dirname(fileURLToPath(import.meta.url)), "../../data/i18n/glossary", `${code}.json`);
-}
-
-export function glossaryTermPattern(term) {
-  return termMatcher(term);
 }
 
 const SHARED_RULES = `## Rules
@@ -316,7 +311,7 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
 
   lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n"), say));
 
-  const termsIn = glossaryMatcher(glossary, uses);
+  const termsIn = glossaryMatcher(glossary, uses, kinds);
   const perUnit = units
     .map((unit) => {
       const contexts = new Set([unit.contextKind ?? "any"]);
