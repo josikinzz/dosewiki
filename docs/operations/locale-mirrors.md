@@ -142,14 +142,23 @@ with every request, but changing them marks nothing stale.
   (`promptVersionFor`: model, system prompt, the whole approved glossary,
   glosses and style-guide revision), exactly as before. Any glossary, gloss or
   style-guide approval changes that digest and would make every such row stale
-  for good, because the backfill only stamps rows that are still current.
+  for good, because the backfill only stamps rows that are still current. The
+  backfill gives every unstamped row that is not current the explicit stale
+  marker (`prompt_version = 'stale'`), so a digest that later returns to an
+  older value (a term approved and then reverted) cannot make such a row read
+  current again.
 - **Approvals wait for the backfill.** While a language still has an unstamped
   row that is current under its language digest, glossary approval, gloss
   saves (for every language, since glosses are shared) and style-guide approval
   are refused with a 409 and "Translation storage upgrade in progress, try
-  again shortly", in the workbench and in the workstation scripts. The check is
-  one `EXISTS` on the partial index `translationSegments_unstamped`. It has no
-  switch: it ends when the backfill has stamped those rows.
+  again shortly", in the workbench and in the workstation scripts. Admins also
+  see which languages still need the backfill; translators see the plain
+  message. The check is one `EXISTS` on the partial index
+  `translationSegments_unstamped`. Once a language has a completion marker, the
+  check counts only unstamped rows on the language digest the marker recorded,
+  so after a complete backfill the refusal can come back only through rows that
+  old-format code wrote. It has no switch: it ends when the backfill has
+  stamped those rows.
 - **Human approvals are never overwritten.** Approved narrative sentences live
   in `translationReviewEntries` and are applied over the machine row at render
   time. Retranslation and re-apply write only the machine row in
@@ -190,14 +199,22 @@ during a run is not answered from that run's earlier result.
 `bun run translate:segment-stamps` stamps the rows written before migration
 `0030` without calling the model. It reads the locale's rows in hash order,
 `--batch` rows per page (default 500, at most 2000), and stamps only rows
-that have no stamp and whose `prompt_version` equals today's language digest;
-stale rows stay stale. A stamped row whose `prompt_version` is `stale` (an old
+that have no stamp and whose `prompt_version` equals today's language digest.
+An unstamped row on any other digest gets `prompt_version = 'stale'`; its text
+is not touched and it stays stale. A stamped row whose `prompt_version` is `stale` (an old
 worker's forced retranslation, which did not know the stamp column) loses its
 stamp so it reads stale again. Each batch is one short `UPDATE` that rechecks
 its conditions, so a row the worker rewrites meanwhile is left alone. Then it
 rewrites `translationRecordSegments` for every public record, one record per
 statement (`--skip-records` skips this, and then no marker is written), and
-records the language in `translationSegmentBackfills`. It holds one pool
+records the language in `translationSegmentBackfills`. If any record changed
+under the run (a newer job for it was queued), its links are left to that job
+and no marker is written: the run names the languages, says to rerun after
+the queued refreshes finish, and exits with status 2. `--locale=all` runs every
+language that has stored translations in one command under one `planDigest`
+(stamps per language, then the shared record links once, then a marker for
+each language); `--after` resumes a single `--locale`, and a rerun of either
+form only picks up what changed. It holds one pool
 connection, `--pause-ms` spaces the batches, `--after=<hash>` resumes, and a
 rerun only picks up what changed. It needs migration `0030` but not the new
 editor, so it runs before the editor deploy. The dry run, the default, prints
@@ -208,8 +225,9 @@ dry run makes the write refuse. A write adds `DATA_BACKEND=postgres --write
 --confirm-write=backfill-segment-stamps --expected-deployment=<host/database>
 --confirm-plan=<planDigest>` under the ceremony in
 [data-credentials.md](data-credentials.md). Run it for every language that has
-stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows and `ru`
-with 40,894).
+stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows, of which
+772 are unstamped on three older digests and 107 already carry the stale
+marker, and `ru` with 40,894), most simply with `--locale=all`.
 
 ### Rollout order
 
@@ -218,14 +236,15 @@ with 40,894).
    five-second lock timeout. The running editor ignores them.
 2. Run `bun run deploy:localization-preflight` to confirm the runtime role has
    DML on `translationRecordSegments` and `translationSegmentBackfills`.
-3. For each language with stored translations, run the stamp backfill dry
-   run, review it, then write with its `planDigest`. Do not approve glossary
+3. Run the stamp backfill with `--locale=all` (dry run, review, then write
+   with its `planDigest`). If it exits with status 2, rerun it until it records
+   a marker for every language. Do not approve glossary
    terms, glosses or style guides from now until step 5: the old editor has no
    guard.
 4. Drain the old workers (no translation run in flight), then deploy the
    editor. From here the guard refuses approvals while unstamped current rows
    exist.
-5. Rerun the backfill (dry run, then write) for each language. It stamps the
+5. Rerun the backfill with `--locale=all` (dry run, then write). It stamps the
    rows old workers wrote between steps 3 and 4, clears the stamps of rows they
    forced stale, and relinks records they refreshed. A further rerun reports 0
    stamped and 0 cleared. The storage upgrade refusal ends by itself; approvals

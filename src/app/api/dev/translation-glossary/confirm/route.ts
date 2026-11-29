@@ -52,13 +52,13 @@ export const POST = protectedRouteOperation<ConfirmBody, ParsedConfirm>({
       };
     },
   },
-  mapError: (error) =>
+  mapError: (error, context) =>
     isDataWriteFrozenError(error)
       ? NextResponse.json(
           { error: "Glossary writes are paused for maintenance. Nothing was confirmed.", code: error.code },
           { status: 503 },
         )
-      : glossaryCollisionResponse(error),
+      : glossaryCollisionResponse(error, context),
   unexpectedErrorLabel: "Failed to confirm glossary terms via Next route:",
   unexpectedErrorMessage: "Unable to confirm those glossary terms right now.",
   operation: async ({ actorEmail, body, auth }) => {

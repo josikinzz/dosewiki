@@ -237,6 +237,9 @@ current under the language-wide digest, approving a term, saving a definition,
 or approving a style guide is refused with "Translation storage upgrade in
 progress, try again shortly". Approving then would mark every unstamped
 translation outdated. The refusal ends by itself when the backfill has run.
+Saving a definition is refused until every language with stored translations
+has been backfilled, because definitions reach every language. Admins see the
+languages still waiting in the message; translators see the plain message.
 See
 [Segment stamps and scoped invalidation](../operations/locale-mirrors.md#segment-stamps-and-scoped-invalidation).
 

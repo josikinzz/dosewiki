@@ -4,7 +4,8 @@ import { GlossaryConflictError, TranslationReviewError } from "@server/translati
 import { parseGlossaryExceptions, parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
 import { isDataWriteFrozenError } from "@server/runtime/dataWriteFreeze";
 import { getUiMessageInventoryDefinition } from "@server/translation/uiWorkbenchDefinitions";
-import { parseLocale } from "../translation-glossary/glossaryRoutes";
+import { parseLocale, segmentStampUpgradeResponse } from "../translation-glossary/glossaryRoutes";
+import type { RoleSessionGranted } from "@/lib/auth/requireEditorSession";
 import type { ReviewAction } from "@server/translation/reviewTypes";
 import { UI_BATCH_MAX_ITEMS, type UiBatchApprovalItem } from "@server/translation/uiTranslationTypes";
 
@@ -12,7 +13,9 @@ export function parseMessageId(value: unknown): string {
   if (typeof value !== "string" || !getUiMessageInventoryDefinition(value)) throw new JsonBodyError(400, "Choose a declared UI message.");
   return value;
 }
-export function workbenchError(error: unknown): NextResponse | null {
+export function workbenchError(error: unknown, context?: { auth: RoleSessionGranted }): NextResponse | null {
+  const upgrade = segmentStampUpgradeResponse(error, context);
+  if (upgrade) return upgrade;
   if (isDataWriteFrozenError(error)) return NextResponse.json({ error: "Translation writes are currently frozen.", code: error.code }, { status: 503 });
   if (error instanceof GlossaryConflictError) return NextResponse.json({ error: error.message, code: error.code, conflicts: error.conflicts }, { status: error.status });
   if (error instanceof TranslationReviewError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });

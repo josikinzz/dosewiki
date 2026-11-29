@@ -18,6 +18,14 @@ export const SEGMENT_STAMP_UPGRADE_MESSAGE = "Translation storage upgrade in pro
 export class SegmentStampUpgradeError extends TranslationReviewError {
   constructor(readonly locales: readonly string[]) { super(SEGMENT_STAMP_UPGRADE_MESSAGE, 409, "TRANSLATION_STORAGE_UPGRADE"); }
 }
+export function segmentStampUpgradePayload(error: SegmentStampUpgradeError, admin: boolean): { error: string; code: string; locales?: string[] } {
+  if (!admin) return { error: error.message, code: error.code };
+  return {
+    error: `${error.message} Languages still waiting for the stamp backfill (bun run translate:segment-stamps): ${error.locales.join(", ")}.`,
+    code: error.code,
+    locales: [...error.locales],
+  };
+}
 export class GlossaryConflictError extends TranslationReviewError {
   constructor(readonly conflicts: GlossaryRendering[]) { super(conflicts.map(glossaryConflictMessage).join(" "), 409, "GLOSSARY_CONFLICT"); }
 }
