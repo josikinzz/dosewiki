@@ -258,7 +258,7 @@ export function NarrativeReview({
   const correctionRef = useRef<HTMLTextAreaElement>(null);
   const row = packet?.rows.find((r) => r.id === selected);
   const labels = useMemo(() => (packet ? paragraphLabels(packet.kind, packet.rows) : []), [packet]);
-  const notes = useTranslatorNotes(locale, packet?.slug, packet?.sourceVersion);
+  const notes = useTranslatorNotes(locale, packet?.kind === "article" ? packet.slug : null, packet?.sourceVersion);
   async function load(
     id?: string,
     requestedSlug = slug,

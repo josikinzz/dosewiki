@@ -37,14 +37,16 @@ function isPacket(value: unknown): value is TranslatorNotePacket {
 export function useTranslatorNotes(locale: string, slug: string | null | undefined, sourceVersion?: string): TranslatorNotesState {
   const [packet, setPacket] = useState<TranslatorNotePacket | null>(null);
   const [requested, setRequested] = useState<string | null>(null);
+  const latest = useRef(0);
   const reload = useCallback(async () => {
+    const request = ++latest.current;
     if (!slug) { setPacket(null); return; }
     try {
       const response = await fetch(`${ENDPOINT}?${new URLSearchParams({ locale, kind: "article", slug })}`);
       const data: unknown = await response.json();
-      setPacket(response.ok && isPacket(data) ? data : null);
+      if (request === latest.current) setPacket(response.ok && isPacket(data) ? data : null);
     } catch {
-      setPacket(null);
+      if (request === latest.current) setPacket(null);
     }
   }, [locale, slug]);
   useEffect(() => { void reload(); }, [reload, sourceVersion]);
