@@ -43,6 +43,8 @@ const R2_UPLOAD_ORIGIN = process.env.NEXT_PUBLIC_EDITOR_BUILD === "true"
   ? process.env.CLOUDFLARE_R2_S3_ENDPOINT
   : undefined;
 const IS_DEVELOPMENT = process.env.NODE_ENV !== "production";
+const WWW_HOST = "www.dose.wiki";
+const APEX_ORIGIN = "https://dose.wiki";
 
 type BrowserSecurityHeaderSet = {
   responseHeaders: ResponseHeader[];
@@ -180,6 +182,25 @@ function getSubstanceAliasRedirectUrl(
   return targetUrl;
 }
 
+function getSubstanceCaseRedirectUrl(
+  request: NextRequest,
+  appPath: string,
+): URL | null {
+  const match = appPath.match(/^\/([^/]+)$/);
+  if (!match || match[1] === match[1].toLowerCase()) {
+    return null;
+  }
+
+  const slug = publicSubstanceSlugForPath(appPath);
+  if (!slug) {
+    return null;
+  }
+
+  const targetUrl = request.nextUrl.clone();
+  targetUrl.pathname = `/${slug}`;
+  return targetUrl;
+}
+
 function getReplicationAliasRedirectUrl(
   request: NextRequest,
   appPath: string,
@@ -297,6 +318,10 @@ export async function middleware(request: NextRequest) {
   if (delivery === "public" ? isPresentationAsset(requestPath) : isEditorBootstrapAsset(requestPath)) {
     return browserPolicy.secure(NextResponse.next());
   }
+  if (delivery === "public" && normalizeHost(request.headers.get("host")) === WWW_HOST && !isEffectIndex()) {
+    const apexUrl = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, APEX_ORIGIN);
+    return browserPolicy.secure(NextResponse.redirect(apexUrl, 308));
+  }
   const isArticleRevalidation = request.method === "POST"
     && requestPath === "/api/dev/revalidate-article";
   if (delivery === "editor" && !isEditorAuthBootstrapPath(appPath) && !isArticleRevalidation && !isServiceCron) {
@@ -349,6 +374,12 @@ export async function middleware(request: NextRequest) {
 
   if (legacySearchRedirectUrl) {
     return browserPolicy.secure(NextResponse.redirect(legacySearchRedirectUrl, 308));
+  }
+
+  const substanceCaseRedirectUrl = getSubstanceCaseRedirectUrl(request, appPath);
+
+  if (substanceCaseRedirectUrl) {
+    return browserPolicy.secure(NextResponse.redirect(substanceCaseRedirectUrl, 308));
   }
 
   const substanceAliasRedirectUrl = getSubstanceAliasRedirectUrl(
