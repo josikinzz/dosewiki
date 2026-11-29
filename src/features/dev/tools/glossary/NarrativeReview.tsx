@@ -15,6 +15,7 @@ import { parseUiLocale } from "@/i18n/messages";
 import type { PublicationReceipt } from "@server/next/publicationDispatch";
 import type { readNarrativeReview } from "@server/translation/narrativeReview";
 import type { TranslationRecordKind } from "@server/translation/liveTranslation";
+import { readableFieldLabel } from "./fieldLabels";
 import { coveragePagePath } from "@server/translation/pageReview";
 import { formatReviewReason } from "@server/translation/reviewReason";
 import {
@@ -74,16 +75,15 @@ function liveText(row: Row) {
     : (row.machine?.target ?? row.source);
 }
 
-function paragraphLabels(rows: readonly Row[]) {
+function paragraphLabels(kind: TranslationRecordKind, rows: readonly Row[]) {
+  const readable = rows.map((r) => readableFieldLabel(kind, r.field));
   const counts = new Map<string, number>(),
     seen = new Map<string, number>();
-  for (const r of rows) counts.set(r.field, (counts.get(r.field) ?? 0) + 1);
-  return rows.map((r) => {
-    const n = (seen.get(r.field) ?? 0) + 1;
-    seen.set(r.field, n);
-    return (counts.get(r.field) ?? 0) > 1
-      ? `${r.field} paragraph ${n}`
-      : r.field;
+  for (const label of readable) counts.set(label, (counts.get(label) ?? 0) + 1);
+  return readable.map((label) => {
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return (counts.get(label) ?? 0) > 1 ? `${label}, paragraph ${n}` : label;
   });
 }
 
@@ -257,7 +257,7 @@ export function NarrativeReview({
   const [historyOpen, setHistoryOpen] = useState(false);
   const correctionRef = useRef<HTMLTextAreaElement>(null);
   const row = packet?.rows.find((r) => r.id === selected);
-  const labels = useMemo(() => paragraphLabels(packet?.rows ?? []), [packet]);
+  const labels = useMemo(() => (packet ? paragraphLabels(packet.kind, packet.rows) : []), [packet]);
   const notes = useTranslatorNotes(locale, packet?.slug, packet?.sourceVersion);
   async function load(
     id?: string,
@@ -466,7 +466,7 @@ export function NarrativeReview({
     <div className="min-w-0 space-y-4 rounded-card border border-[color:var(--editor-panel-border-strong)] bg-[var(--editor-panel-bg-subtle)] p-4 [&_:is(input,textarea,button)]:scroll-mb-40 [&_:is(input,textarea,button)]:scroll-mt-28">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="theme-text-primary flex flex-wrap items-center gap-2 font-medium">
-          <span>Correcting {fieldName(row.field)}</span>
+          <span title={row.field}>Correcting {labels[packet!.rows.indexOf(row)] ?? row.field}</span>
           <ParagraphMark status={row.status} />
         </h4>
         <Button size="sm" variant="ghost" className="-mr-2" disabled={busy} onClick={closeEditor} aria-keyshortcuts="Escape">
@@ -767,7 +767,7 @@ export function NarrativeReview({
                   active = item.id === selected;
                 return (
                   <li key={item.id} className="min-w-0 space-y-2 py-3">
-                    <p className="theme-text-faint text-xs" title={labels[index]}>{fieldName(labels[index])}</p>
+                    <p className="theme-text-faint text-xs" title={item.field}>{labels[index]}</p>
                     <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 md:gap-6">
                       <div className="min-w-0">
                         <p className="theme-text-faint text-xs md:hidden">
@@ -827,11 +827,6 @@ export function NarrativeReview({
 function ParagraphMark({ status }: { status: NarrativeRowStatus }) {
   const mark = MARKS[status] ?? MARKS.unreviewed;
   return <EditorStatusPill tone={mark.tone} inline>{mark.label}</EditorStatusPill>;
-}
-
-function fieldName(field: string): string {
-  const spaced = field.replace(/[._-]+/g, " ").replace(/\s+paragraph\s+(\d+)$/, ", paragraph $1").replace(/\s+(\d+)$/, " $1").trim();
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 function Receipts({ publication }: { publication: PublicationReceipt[] }) {

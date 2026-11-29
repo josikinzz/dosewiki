@@ -77,11 +77,12 @@ export function LanguageProgress({ locale }: { locale: string }) {
           </p>
           <Bar counts={progress.total.paragraphs} />
           <p className="theme-text-secondary text-sm tabular-nums">
-            Paragraphs: {number(progress.total.paragraphs.reviewed)} reviewed · {number(progress.total.paragraphs.machine)} machine-translated · {number(progress.total.paragraphs.english)} still English · {number(progress.total.paragraphs.flagged)} flagged for review
+            Paragraphs on pages: {number(progress.total.paragraphs.total)} in all · {number(progress.total.paragraphs.reviewed)} reviewed · {number(progress.total.paragraphs.machine)} machine-translated · {number(progress.total.paragraphs.english)} still English · {number(progress.total.paragraphs.flagged)} flagged for review
           </p>
         </div>
         <p className="theme-text-faint text-xs">
           Reviewed means a person approved the text and the English has not changed since. Flagged means the text was rejected and shows English, or the English changed after review. Locked pages are left out of automatic retranslation; a locked page still counts as reviewed only when every paragraph is.
+          Paragraph counts here are per page: a paragraph that appears on several pages counts once on each. The cost estimate before a model run counts each distinct paragraph once, because a repeated paragraph is translated once, so its number is lower.
           Counted <When at={data!.generatedAt} withTime />; figures can be up to five minutes old.
         </p>
         <EditorTable>

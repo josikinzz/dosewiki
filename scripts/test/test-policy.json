@@ -143,7 +143,8 @@
       "src/middleware.test.ts",
       "src/schema/substance/editorialReviewVisibilityPolicy.test.ts",
       "src/schema/substance/reviewFlagsMutation.test.ts",
-      "src/schema/substance/substanceVisibilityPolicy.test.ts"
+      "src/schema/substance/substanceVisibilityPolicy.test.ts",
+      "lib/translation/actorLabels.test.ts"
     ],
     "revision-conflicts": [
       "lib/dataArticleAliasWrites.test.ts",

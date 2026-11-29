@@ -128,6 +128,7 @@ export function projectGlossaryReviewRows(
       reference: details.reference,
       label_only: details.labelOnly,
       match_case: details.matchCase,
+      reviewed_by: null,
       target: review?.draft?.target ?? row.target,
       kind: review?.draft?.context ?? row.kind,
       status: review?.draft ? "draft" : row.status,

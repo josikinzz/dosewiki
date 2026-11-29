@@ -10,6 +10,7 @@ import type { ReviewReason } from "@server/translation/reviewReason";
 import { glossaryLocaleAccess } from "../translation-glossary/glossaryRoutes";
 import { parseReasonFields, workbenchError } from "../translation-workbench/workbenchRoutes";
 import { parseReviewLocation, reviewPublicationTargets } from "../translation-narrative/narrativeRoutes";
+import { labelLock, viewerOf } from "@server/translation/actorLabels";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -48,13 +49,13 @@ export const POST = protectedRouteOperation({
     getDataBackend();
     if (body.action === "unlock") {
       const lock = await unlockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
-      return NextResponse.json({ ok: true, lock, approved: 0, publication: [] });
+      return NextResponse.json({ ok: true, lock: await labelLock(body.locale, viewerOf(auth), lock), approved: 0, publication: [] });
     }
     const result = await approveAndLockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail }, {
       publications: (slug) => reviewPublicationTargets(body.kind, slug, body.locale),
     });
     const targets = reviewPublicationTargets(body.kind, result.lock.slug, body.locale);
     const publication = result.approved > 0 && targets.length ? await publishPublicCache({ targets, source: "manual" }) : [];
-    return NextResponse.json({ ok: true, ...result, publication });
+    return NextResponse.json({ ok: true, ...result, lock: await labelLock(body.locale, viewerOf(auth), result.lock), publication });
   },
 });

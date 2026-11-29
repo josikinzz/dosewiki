@@ -9,6 +9,7 @@ import { publishPublicCache } from "@server/next/publishPublicCache";
 import { isPublicLocaleCode } from "@/i18n/localeRegistry.mjs";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 import { workbenchError } from "../translation-workbench/workbenchRoutes";
+import { viewerOf, withActorLabels } from "@server/translation/actorLabels";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -56,7 +57,7 @@ export const GET = protectedRouteOperation({
     const packet = await readTranslatorNotes(getPublicDataReadAdapter(), loc.locale, loc.slug);
     const section = params.get("history");
     if (section !== null && !isTranslatorNoteSection(section)) throw new JsonBodyError(400, "Choose an article section for the note.");
-    const history = section ? await translatorNoteHistory(loc.locale, packet.slug, section) : undefined;
+    const history = section ? await withActorLabels(loc.locale, viewerOf(auth), await translatorNoteHistory(loc.locale, packet.slug, section)) : undefined;
     return NextResponse.json({ ...packet, history }, { headers: { "Cache-Control": "private, no-store" } });
   },
 });

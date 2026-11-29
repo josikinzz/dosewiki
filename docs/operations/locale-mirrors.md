@@ -46,14 +46,38 @@ The translator review UI and release checks are documented in the
   the locale. Review machine drafts in the editor and preserve reviewer identity.
   `lib/translation/glossary.ts` owns glossary loading, and the locale prompt owns
   Latin-script exceptions. An exported glossary is a diff artifact, not runtime truth.
-- **One term matcher.** `termMatcher` / `mentionsTerm` in
+- **One term matcher.** `mentionsTerm` / `termFinder` in
   `scripts/translation/term-match.mjs` decide whether English text mentions a
   glossary term: whole word, case insensitive, plus plurals and the -ing, -ed,
   and -ion forms of each word ("phenidates" mentions Phenidate, "replicating"
   mentions Replication, "lightheaded" does not mention Light). Synonyms are not
-  inflections. The batch prompt lists each segment's own matched terms under
+  inflections. Four rules keep it to the prose:
+  - Text inside `[cite:...]` and `[citation-needed]` markers, markup tags and
+    their attributes (`[int-link to="..."]`), link targets, `{{...}}`
+    placeholders, HTML tags, URLs, DOIs, email addresses, inline code and
+    paths never mentions a term.
+  - Letter case comes from the row's **Letter case** setting (`match_case`,
+    migration `0035`): `exact`, `any`, or `auto` (the default). Automatic
+    matches a term of at most six letters, all capitals and no digits (IV, IM,
+    SEI, NBOH) only in capitals, plus a plural "s"; every other term matches in
+    any case. So "im Sport" and "im not sure" do not mention IM.
+  - An exact-case term that is also a Roman numeral (IV) counts only next to a
+    route of administration: after a dose ("80 mg IV"), "an", "via",
+    "intravenous" and similar, next to another route abbreviation, before
+    "injection", "drug users", "administration", "fluids" and similar, or when
+    the text is the term alone. "Schedule IV", "List IV", "Group IV-P" and
+    "DSM-IV" do not mention IV.
+  - The longest approved term wins at a position: "Respiratory depression"
+    does not also report Depression, and "IV/IM" does not report IV or IM. The
+    shorter term is still reported where it also stands alone. A longer term
+    hides a shorter one only when it reaches every page kind the shorter one
+    does (`kindScope`), so "Visionary psychedelic art", a replication term,
+    leaves the register term psychedelic in place on other pages.
+
+  The batch prompt lists each segment's own matched terms under
   its id, so a term never reaches an unrelated segment in the same batch;
-  `GLOSSARY_MISS`, the QA packet, coverage, the UI catalog compiler, and the
+  `GLOSSARY_MISS`, the QA packet, the review inbox, editor glossary checks,
+  term examples, usage disclosures, coverage, the UI catalog compiler, and the
   scoped stale replay use the same matcher. `glossaryMatcher` in
   `scripts/translation/glossary-use.mjs` applies it to a whole glossary, and
   both the prompt and the segment stamp call it, so the stamp lists exactly
@@ -1313,7 +1337,16 @@ carry a segment stamp, how many are current only under the language digest
 and wait for the stamp backfill, whether approvals are refused for that
 reason, and whether pages come from the record map.
 
-`stale` replays every stale row directly, without queueing records.
+`stale` replays every stale row directly, without queueing records. Its dry
+run prints the stale, held and sent counts and a cost estimate from the shared
+price source before anything is sent.
+
+A change to the term matcher itself (such as the prose-only, letter-case and
+longest-term rules) changes the terms matched for some stored paragraphs. Their
+stamps then differ, so exactly those paragraphs become stale; nothing is queued
+or sent by the deploy. Pages republished later retranslate their own stale
+paragraphs as usual. To refresh the rest at once, run `stale` (dry run first)
+for each language; it sends only stale rows, never missing ones.
 `stale --term` first forces the rows that mention the term stale (`Matched
 rows  29 mentioning "Entactogen"` on 2026-09-12), then replays them with the
 other stale rows.

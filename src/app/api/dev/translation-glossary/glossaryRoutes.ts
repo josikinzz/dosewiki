@@ -42,9 +42,15 @@ export function glossaryLocaleAccess(
     )
   )
     return null;
+  const allowedLocales = glossaryAccessibleLocales(auth);
   return NextResponse.json(
     {
-      error: `You are not approved to access the ${locale} translation glossary. Ask an admin to assign this language.`,
+      error: allowedLocales.length
+        ? `You are not approved to access the ${locale} translation glossary. You can open ${allowedLocales.join(", ")}; ask an admin to assign another language.`
+        : `You are not approved to access the ${locale} translation glossary. Ask an admin to assign this language.`,
+      code: "GLOSSARY_LOCALE_DENIED",
+      locale,
+      allowedLocales,
     },
     { status: 403 },
   );

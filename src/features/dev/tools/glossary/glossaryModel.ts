@@ -263,6 +263,13 @@ export function parseGlossaryCsv(text: string): GlossaryCsvRow[] {
 
 const BASE_PATH = "/api/dev/translation-glossary";
 
+export class GlossaryLocaleDenied extends Error {
+  constructor(message: string, readonly locale: string, readonly allowedLocales: readonly string[]) {
+    super(message);
+    this.name = "GlossaryLocaleDenied";
+  }
+}
+
 export class GlossaryWriteRefusal extends Error {
   constructor(message: string, readonly frozen: boolean, readonly conflict: boolean) {
     super(message);
@@ -494,6 +501,10 @@ function requestJson(
             && Array.isArray(item.terms) && item.terms.length > 1 && item.terms.every((term: unknown) => typeof term === "string");
         })) {
         return new GlossaryReviewCollision(message, payload.collisions as GlossaryCollision[], payload.collisionConfirmation);
+      }
+      if (status === 403 && payload.code === "GLOSSARY_LOCALE_DENIED" && Array.isArray(payload.allowedLocales)
+        && payload.allowedLocales.every((code: unknown) => typeof code === "string")) {
+        return new GlossaryLocaleDenied(message, typeof payload.locale === "string" ? payload.locale : "", payload.allowedLocales as string[]);
       }
       if (isWriteFreezeRefusal(status, payload)) return new GlossaryWriteRefusal(message, true, false);
       if (status === 409 && payload.code === "TRANSLATION_REVIEW_CONFLICT") return new GlossaryWriteRefusal(message, false, true);

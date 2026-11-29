@@ -8,6 +8,7 @@ import { publishPublicCache } from "@server/next/publishPublicCache";
 import { glossaryLocaleAccess } from "../translation-glossary/glossaryRoutes";
 import { parseReasonFields, workbenchError } from "../translation-workbench/workbenchRoutes";
 import { parseReviewLocation, reviewPublicationTargets } from "./narrativeRoutes";
+import { labelPageReview, viewerOf, withActorLabels } from "@server/translation/actorLabels";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 const location = parseReviewLocation;
@@ -35,7 +36,9 @@ export const GET = protectedRouteOperation({ auth: "translator", rateLimit: "edi
         const id = params.get("history");
         if (id && !packet.rows.some(r => r.id === id))
             throw new JsonBodyError(400, "Choose a segment in this record.");
-        return NextResponse.json({ ...packet, history: id ? await narrativeHistory(loc.locale, id) : undefined });
+        const viewer = viewerOf(auth);
+        const history = id ? await withActorLabels(loc.locale, viewer, await narrativeHistory(loc.locale, id)) : undefined;
+        return NextResponse.json({ ...packet, page: await labelPageReview(loc.locale, viewer, packet.page), history });
     } });
 export const POST = protectedRouteOperation({ auth: "translator", rateLimit: "editorSmallWrite", body: { maxBytes: 160 * 1024, parse: mutation }, mapError: workbenchError, unexpectedErrorLabel: "Narrative review mutation failed", unexpectedErrorMessage: "Unable to save narrative review.", operation: async ({ body, auth, actorEmail }) => {
         const denied = glossaryLocaleAccess(auth, body.locale);

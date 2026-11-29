@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { readReviewHistory } from "@server/translation/reviewStore";
+import { viewerOf, withActorLabels } from "@server/translation/actorLabels";
 import { mutateGlossaryReview } from "@server/translation/glossaryReview";
 import {
   GLOSSARY_BODY_MAX_BYTES,
@@ -26,11 +27,11 @@ export const GET = protectedRouteOperation({
     if (denied) return denied;
     return NextResponse.json({
       ok: true,
-      history: await readReviewHistory(
+      history: await withActorLabels(locale, viewerOf(auth), await readReviewHistory(
         locale,
         "glossary",
         parseTerm(params.get("term")),
-      ),
+      )),
     });
   },
 });
