@@ -8,6 +8,7 @@ import { EffectArticleServer } from "@/app/_components/public-routes/EffectArtic
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: LocalizedEffectPageProps) {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
+    ...(await translatedPageIndexing("effect", effectSlug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 

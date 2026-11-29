@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
 import { getStaticSubstanceParams } from "@server/next/staticParams";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: LocalizedSubstancePageProps) 
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
+    ...(await translatedPageIndexing("article", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 

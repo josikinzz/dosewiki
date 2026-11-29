@@ -35,6 +35,7 @@ export async function generateMetadata({ params }: LocalizedReportPageProps) {
     ...result.metadata,
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 

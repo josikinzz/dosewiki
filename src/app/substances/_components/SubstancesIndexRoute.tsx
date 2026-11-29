@@ -34,7 +34,7 @@ const LEGACY_HASHES = [
 ];
 export async function getSubstancesIndexMetadata(
   pathname: string,
-  options: { noIndex?: boolean; canonicalPathname?: string } = {},
+  options: { noIndex?: boolean; follow?: boolean; canonicalPathname?: string } = {},
 ) {
   const [substances, copy] = await Promise.all([getPublicSubstanceLookup(), getCopyByKeys(SUBSTANCE_INDEX_COPY_KEYS)]);
   const substanceCount = substances.filter((substance) => substance.priority !== "low").length;
@@ -50,6 +50,7 @@ export async function getSubstancesIndexMetadata(
     }),
     pathname: options.canonicalPathname ?? pathname,
     noIndex: options.noIndex,
+    follow: options.follow,
     socialImage: pageSocialCardImage(
       "substances",
       `${SITE_FLAVOR_CONFIG.name} Substance Index`,

@@ -29,6 +29,7 @@ export async function generateMetadata({ searchParams }: ChangesRouteProps) {
       : t("Every human edit to a dose.wiki article, newest first."),
     pathname: article ? `/changes?article=${encodeURIComponent(article.slug)}` : "/changes",
     noIndex: true,
+    follow: true,
   });
 }
 

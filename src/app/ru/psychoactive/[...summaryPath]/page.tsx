@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: LocalizedPsychoactiveSummaryP
     description: t(result.metadata.description),
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 

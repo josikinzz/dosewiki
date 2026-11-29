@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: EffectCategoryPageProps) {
     description: t(result.metadata.description),
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 

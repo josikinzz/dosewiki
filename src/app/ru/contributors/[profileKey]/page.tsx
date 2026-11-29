@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
       description: `Browse contributor profile ${result.normalizedKey}.`,
       route: { family: "contributor", params: { profileKey: result.normalizedKey } },
       noIndex: true,
+      follow: true,
     });
   }
 
@@ -38,6 +39,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
     ...result.metadata,
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
     socialImage: entitySocialCardImage(
       "contributors",
       result.socialCardProfileKey,

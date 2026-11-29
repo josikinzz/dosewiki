@@ -19,6 +19,7 @@ export async function generateMetadata() {
     ...result.metadata,
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 

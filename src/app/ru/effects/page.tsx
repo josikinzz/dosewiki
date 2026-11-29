@@ -17,6 +17,7 @@ export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   return getEffectsIndexMetadata(ENGLISH_PATHNAME, {
     noIndex: true,
+    follow: true,
     canonicalPathname: ENGLISH_PATHNAME,
     locale: LOCALE,
   });

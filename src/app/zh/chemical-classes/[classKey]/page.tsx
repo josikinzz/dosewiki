@@ -40,6 +40,7 @@ export async function generateMetadata({ params }: LocalizedChemicalClassPagePro
     ),
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 

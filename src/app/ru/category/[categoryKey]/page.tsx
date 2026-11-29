@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: LocalizedCategoryPageProps) {
     description: t(result.metadata.description),
     route: result.canonicalRoute,
     noIndex: true,
+    follow: true,
   });
 }
 
