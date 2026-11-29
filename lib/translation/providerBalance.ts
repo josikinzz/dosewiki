@@ -5,7 +5,8 @@ export function isInsufficientCredits(error: unknown): boolean {
   let current: unknown = error;
   while (current && typeof current === "object" && !seen.has(current)) {
     seen.add(current);
-    if ((current as { status?: unknown }).status === 402) return true;
+    const failure = current as { status?: unknown; providerStatus?: unknown };
+    if (failure.status === 402 || failure.providerStatus === 402) return true;
     current = (current as { cause?: unknown }).cause;
   }
   return false;

@@ -40,6 +40,7 @@ import {
 } from "./reviewStore";
 import type { ReviewEntry, ReviewMutation } from "./reviewTypes";
 import { REVIEW_REASON_NOTE_MAX, type ReviewReason } from "./reviewReason";
+import { isInsufficientCredits } from "./providerBalance";
 import { acquireTranslationWorkerLease, readTranslationCoverageRows, releaseTranslationWorkerLease } from "./segmentStore";
 
 export const FLUENCY_MODEL = DEFAULT_MODEL;
@@ -49,7 +50,7 @@ const reviewPool = createTranslationRequestPool(TRANSLATION_REQUEST_QUOTA.review
 
 export class FluencyProviderError extends TranslationReviewError {
   constructor(message: string, readonly providerStatus: number | null) {
-    super(message, 502, providerStatus === 402 ? "FLUENCY_PROVIDER_CREDITS" : providerStatus === 429 ? "FLUENCY_PROVIDER_RATE_LIMITED" : "FLUENCY_PROVIDER_FAILED");
+    super(message, 502, isInsufficientCredits({ status: providerStatus }) ? "FLUENCY_PROVIDER_CREDITS" : providerStatus === 429 ? "FLUENCY_PROVIDER_RATE_LIMITED" : "FLUENCY_PROVIDER_FAILED");
   }
 }
 

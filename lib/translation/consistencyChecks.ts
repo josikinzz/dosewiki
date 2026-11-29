@@ -6,6 +6,7 @@ import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { estimateModelCost, type CostEstimate } from "./checkEstimate";
 import { costUsd } from "../../scripts/translation/model-pricing.mjs";
+import { isInsufficientCredits } from "./providerBalance";
 import { FLUENCY_MODEL, FluencyProviderError, runFluencyReview } from "./fluencyReview";
 import { FLUENCY_CHUNK_CHARS, MAX_FLUENCY_CHUNKS } from "./fluencyReviewPrompt";
 import {
@@ -533,7 +534,8 @@ async function modelStep(reads: PublicDataReadAdapter, run: RunRow, apiKey: stri
       const reason = controller.signal.aborted ? controller.signal.reason : null;
       if (reason instanceof CeilingReached) stop = "ceiling";
       else if (reason instanceof DOMException && reason.name === "TimeoutError") step = { cursor: key, processed: 1, checked: 0, found: 0, skipped: 1 };
-      else if (error instanceof FluencyProviderError && (error.providerStatus === 402 || error.providerStatus === 429)) stop = error.providerStatus === 402 ? "credits" : "rate-limited";
+      else if (isInsufficientCredits(error)) stop = "credits";
+      else if (error instanceof FluencyProviderError && error.providerStatus === 429) stop = "rate-limited";
       else if (!(error instanceof TranslationReviewError) || (error.status !== 404 && error.code !== "FLUENCY_REVIEW_RUNNING")) {
         await saveProgress(run, { cursor: run.cursor, processed: 0, checked: 0, found: 0, usage });
         throw error;

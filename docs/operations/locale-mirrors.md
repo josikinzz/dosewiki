@@ -885,7 +885,7 @@ with locale, slug, mode and message.
 Provider failures are `OpenRouterChatError` instances carrying `status` and
 `retryable`.
 
-Migration `0030` adds `segments_sent` (segments the run sent to the model,
+Migration `0034` adds `segments_sent` (segments the run sent to the model,
 after wave sharing) and `usage_by_run` (tokens, requests and segments per bulk
 `run_id`), so spend can be read per run and per segment. Rows written before it
 have neither.
@@ -898,7 +898,20 @@ backoff left as they were, logs `[translation-worker] job:released`, and records
 error, replacing any earlier one. The next cron run tries again, so adding
 credits resumes the queue with no attempt lost. The operator command
 `live-mirror.ts run` does the same: on a 402 it releases the job it was on and
-every other job it had claimed, and stops.
+every other job it had claimed, and stops. Each write-mode `run` that processed
+a job or stopped on credits records a `translationWorkerRuns` row with
+`mode = 'operator'` and `lease_held = false`, so its tokens count in the spend
+figures and its credit stop shows on the Runs card.
+
+One test, `isInsufficientCredits` in `lib/translation/providerBalance.ts`,
+decides "this error is insufficient credits" for the translation worker, the
+operator run loop and the consistency model check. It looks for HTTP 402 in
+`status` or `providerStatus` on the error and its causes. The Runs card and
+`status` show the most recent credit stop that still applies, from any of the
+three. A worker or operator stop applies while its lane has jobs due and has
+not completed a job since; an operator stop is cleared by a later incremental
+worker completion and the other way round. A model check stop applies until a
+later check run finishes, or a new run of the same language and check starts.
 
 A segment counts toward `segments_sent` once its request returns, so a run cut
 short by a timeout, an abort or a 402 does not count segments that never got an
@@ -1047,12 +1060,26 @@ the five most recent bulk `run_id`s. Costs use the list prices in
 translation command. The provider invoice is authoritative; cached prompt
 tokens bill lower, so the estimate is an upper bound. The Runs progress card in
 the Glossary tab shows the same figures for its run to admins. Both it and
-`status` show the most recent credit stop for as long as that lane still has
-jobs due and has not completed a job since, however old the stop is, including a
-stop in which every claimed job was released.
+`status` show the most recent credit stop from the worker, the operator run
+loop or a model check, for as long as it applies (see the worker runs section
+above), however old it is, including a stop in which every claimed job was
+released.
 
-`enqueue --all` (with or without `--bulk`) first counts the unique segments of
-the records it would queue and those missing or stale on the current prompt. It
+`enqueue --all` (with or without `--bulk`) and `enqueue --reapply` first count
+the segments the worker would send to the model. Paragraphs a human approved
+are not counted, because the worker never sends them. A bulk run skips locked
+pages, so they are not counted. A per-kind `enqueue --all` queues locked pages,
+but on them the worker sends only missing or re-apply-marked paragraphs, so
+only those count. Once the language's backfill marker
+(`translationSegmentBackfills`) exists, the count is one aggregate query over
+the page-to-segment links (`translationRecordSegments`) and the stored
+segments. A segment counts as stale when the cached per-segment stamp
+currency report says so, the same report the progress card uses. Only pages
+with no links yet, such as a page published since the last run, are read,
+and above 300 such pages the count falls back to reading every public record.
+Without a marker it reads every public record, as before. A re-apply counts its
+plan exactly: every machine paragraph in scope, without locked pages and the
+paragraphs they show unless `--include-locked` is given. The count
 multiplies them by tokens per segment measured over the last 7 days of worker
 runs (or by the default recorded from the 2026-11-28 full rerun when fewer than
 200 segments were measured), and prints the estimate, the cost of retranslating
@@ -1063,6 +1090,10 @@ never printed. Both endpoints answer an ordinary inference key; no management
 key is needed (checked on 2026-11-29 with an ordinary key of the account, which
 returned all three figures). A write refuses to queue when the balance is below
 the estimate or cannot be read, unless `--allow-low-balance` is given. The
+workbench's Start main translation and Re-apply actions show the same estimate
+and balance before they queue (`GET` on `enqueue-all` and on `reapply`), and
+their `POST` refuses with `TRANSLATION_BALANCE_LOW` unless the admin ticks the
+override (`allowLowBalance: true`). The
 override is for an exception, such as a balance topped up seconds ago; with the
 normal key the balance reads, so a routine run never needs it. A dry run reports
 what it would refuse.

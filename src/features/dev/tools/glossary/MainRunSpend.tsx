@@ -14,14 +14,14 @@ export function MainRunSpend({ check, onOverrideChange }: { check: MainRunSpendC
     <div className="space-y-2 text-sm">
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 tabular-nums">
         <dt className="theme-text-faint">Segments</dt>
-        <dd>{check.segments.due.toLocaleString()} to translate of {check.segments.unique.toLocaleString()}</dd>
+        <dd>{check.segments.due.toLocaleString()} to translate of {check.segments.unique.toLocaleString()} machine paragraphs</dd>
         <dt className="theme-text-faint">Estimate</dt>
         <dd>about {usd(check.estimateUsd)}</dd>
         <dt className="theme-text-faint">Balance</dt>
         <dd>{balance?.availableUsd != null ? `${usd(balance.availableUsd)} left (${balance.limitedBy})` : "could not be read"}</dd>
       </dl>
       <p className="theme-text-faint text-xs">
-        {check.perSegment.prompt} prompt + {check.perSegment.completion} completion tokens per segment ({check.perSegment.source === "measured" ? "measured over the last 7 days" : "recorded default"}), at {check.model} list prices checked {check.pricesCheckedOn}. Retranslating every segment would cost about {usd(check.everythingUsd)}.
+        {check.perSegment.prompt} prompt + {check.perSegment.completion} completion tokens per segment ({check.perSegment.source === "measured" ? "measured over the last 7 days" : "recorded default"}), at {check.model} list prices checked {check.pricesCheckedOn}. Approved paragraphs and paragraphs on locked pages that are not sent are not counted (counted from the {check.segments.countedFrom}). Retranslating every machine paragraph in scope would cost about {usd(check.everythingUsd)}.
       </p>
       {check.allowed ? null : (
         <div role="alert" className="theme-danger-surface theme-danger-text space-y-2 rounded-control border px-3 py-2">

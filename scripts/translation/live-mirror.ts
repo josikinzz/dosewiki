@@ -22,7 +22,8 @@ import { extractSegments, buildWorkUnits, type Segment } from "./segment-manifes
 import { isBlocking } from "./validate.mjs";
 import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
 import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "../../lib/translation/providerBalance";
-import { checkQueueSpend } from "../../lib/translation/translationSpend";
+import { checkQueueSpend, checkSpend } from "../../lib/translation/translationSpend";
+import type { LockedPagesRule } from "../../lib/translation/segmentDemand";
 import { termApplies } from "./glossary-use.mjs";
 
 const STALE_CHUNK = 200;
@@ -67,8 +68,8 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
      and never sent to the model; locked pages are skipped unless --include-locked;
      its own write phrase is --confirm-write=live-mirror-reapply)
   Plain enqueue retranslates only missing or stale segments; --reapply retranslates all of them.
-    --all prints a cost estimate and the provider balance, and refuses to queue when the
-    balance is below the estimate or unreadable unless --allow-low-balance is given
+    --all and --reapply print a cost estimate and the provider balance, and refuse to queue
+    when the balance is below the estimate or unreadable unless --allow-low-balance is given
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
   stale [--term=<term>] (repeat --term to select multiple terms)
@@ -186,18 +187,29 @@ function spendLine(usage: { prompt: number; completion: number; requests?: numbe
   return `${parts.join(", ")}, about ${formatUsd(costUsd(live.TRANSLATION_MODEL, usage))}`;
 }
 
-async function checkSpendBeforeQueue(kinds: readonly live.TranslationRecordKind[]): Promise<void> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const check = await checkQueueSpend({
-    reads: getPublicDataReadAdapter(), locale: LOCALE, promptVersion, kinds, model: live.TRANSLATION_MODEL,
-    apiKey, allowLowBalance: values["allow-low-balance"],
-  });
+function describeCreditStop(stop: store.TranslationCreditStop): string {
+  if (stop.source === "check") return `a model check of ${stop.locale} stopped (start it again for the same scope to resume)`;
+  if (stop.source === "operator") return "the operator run loop (live-mirror run) stopped and no incremental job has completed since; its jobs are still due";
+  return `the ${stop.mode} worker stopped and has not completed a job since; its jobs are still due`;
+}
+
+async function checkSpendBeforeQueue(
+  kinds: readonly live.TranslationRecordKind[],
+  slugs: readonly string[],
+  lockedPages: LockedPagesRule,
+  forced = false,
+  planned?: number,
+): Promise<void> {
+  const spend = { model: live.TRANSLATION_MODEL, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: values["allow-low-balance"] };
+  const check = planned === undefined
+    ? await checkQueueSpend({ ...spend, reads: getPublicDataReadAdapter(), context, kinds, slugs, lockedPages, forced })
+    : await checkSpend({ ...spend, demand: { machine: planned, due: planned, countedFrom: "re-apply plan" } });
   const { estimate, everything, balance, decision } = check;
   const perSegment = estimate.perSegment;
-  console.log(`Segments      ${check.uniqueSegments} unique, ${estimate.segments} missing or stale on the current prompt`);
+  console.log(`Segments      ${check.uniqueSegments} machine segment(s) in scope, ${estimate.segments} ${forced ? "to retranslate (forced)" : "missing or stale"}; approved paragraphs${lockedPages === "skip" ? " and locked pages" : ""} not counted (counted from the ${check.countedFrom})`);
   console.log(`Per segment   ${Math.round(perSegment.prompt)} prompt + ${Math.round(perSegment.completion)} completion tokens (${perSegment.source === "measured" ? `measured over ${perSegment.segments} segments in the last 7 days` : "recorded default; no recent worker measurement"})`);
   console.log(`Estimate      ${spendLine(estimate)} (list prices checked ${PRICES_CHECKED_ON})`);
-  console.log(`If forced     ${spendLine(everything)} to retranslate every segment`);
+  if (!forced) console.log(`If forced     ${spendLine(everything)} to retranslate every machine segment in scope`);
   if (!balance) console.log("Balance       not read (OPENROUTER_API_KEY is not set)");
   else {
     for (const reading of balance.readings) console.log(`Balance       ${formatUsd(reading.remainingUsd)} remaining (${reading.source})`);
@@ -229,7 +241,7 @@ async function enqueueMainRun() {
     for (const slug of bare) slugs.push(live.translationJobSlug(kind, slug));
   }
   console.log(`Main run      ${slugs.length} record(s) for ${LOCALE}, for the editor's bulk worker`);
-  await checkSpendBeforeQueue(live.TRANSLATION_RECORD_KINDS);
+  await checkSpendBeforeQueue(live.TRANSLATION_RECORD_KINDS, slugs, "skip");
   if (!write) {
     printWriteHint("queue the main translation");
     return;
@@ -254,6 +266,7 @@ async function enqueueReapply() {
   const plan = await planReapply(getPublicDataReadAdapter(), LOCALE, scope, { includeLocked: values["include-locked"] });
   console.log(`Re-apply      ${describeReapplyScope(scope)} for ${LOCALE}: ${plan.records.length} record(s), ${plan.hashes.length} segment hash(es)`);
   console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped, ${plan.heldForLocked} segment hash(es) they show left unmarked (pass --include-locked to refresh their machine layer)`}`);
+  await checkSpendBeforeQueue(scope.kind === "all" ? live.TRANSLATION_RECORD_KINDS : [scope.recordKind], plan.records, plan.includeLocked ? "include" : "skip", true, new Set(plan.hashes).size);
   if (!write) {
     printWriteHint("mark them stale and queue them for the editor's bulk worker", " Human-approved text is never changed.");
     return;
@@ -304,7 +317,7 @@ async function enqueue() {
   }
   const slugs = bare.map((slug) => live.translationJobSlug(kind, slug));
   console.log(`Enqueue       ${slugs.length} ${kind}(s) for ${LOCALE}`);
-  if (values.all) await checkSpendBeforeQueue([kind]);
+  if (values.all) await checkSpendBeforeQueue([kind], slugs, "missing-only");
   if (!write) {
     printWriteHint("enqueue");
     return;
@@ -326,6 +339,14 @@ async function runQueue() {
     return;
   }
   let creditStop = false;
+  const startedAt = Date.now();
+  const tally = { completed: 0, failed: 0, skippedApproved: 0, segmentsSent: 0, firstError: null as string | null, usage: { prompt: 0, completion: 0, requests: 0 } };
+  const onUsage = (used: { prompt: number; completion: number }) => {
+    tally.usage.prompt += used.prompt;
+    tally.usage.completion += used.completion;
+    tally.usage.requests += 1;
+  };
+  const onSent = (count: number) => { tally.segmentsSent += count; };
   while (processed < limit && !creditStop) {
     const jobs = await store.claimTranslationJobs(Math.min(3, limit - processed), "incremental", LOCALE);
     if (jobs.length === 0) break;
@@ -341,12 +362,15 @@ async function runQueue() {
           console.log(`  ${job.slug}: ${completed ? "not public, cleared" : "superseded lease, left pending"}`);
           continue;
         }
-        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey, { linkFence });
+        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey, { linkFence, onUsage, onSent });
+        tally.skippedApproved += outcome.skippedApproved;
         if (outcome.rejected.length > 0) {
           const defects = [...new Set(outcome.rejected.flatMap((entry) => entry.defects))].join(", ");
           await store.failTranslationJob(job, `Rejected ${outcome.rejected.length} translation unit(s): ${defects}`);
+          tally.failed += 1;
         } else {
           await store.completeTranslationJob(job);
+          tally.completed += 1;
         }
         console.log(
           `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.skippedApproved} human-approved skipped${outcome.locked ? " (page locked)" : ""}, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
@@ -354,6 +378,7 @@ async function runQueue() {
       } catch (error) {
         if (isInsufficientCredits(error)) {
           creditStop = true;
+          tally.firstError = INSUFFICIENT_CREDITS_ERROR;
           processed -= 1;
           for (const pending of jobs.slice(index)) {
             const released = await store.releaseTranslationJob(pending);
@@ -363,9 +388,18 @@ async function runQueue() {
         }
         const message = error instanceof Error ? error.message : String(error);
         await store.failTranslationJob(job, message);
+        tally.failed += 1;
+        tally.firstError ??= message;
         console.log(`  ${job.slug}: failed: ${message}`);
       }
     }
+  }
+  if (processed > 0 || creditStop) {
+    await store.recordTranslationWorkerRun({
+      id: randomUUID(), mode: "operator", leaseHeld: false, startedAt, durationMs: Date.now() - startedAt,
+      claimed: processed, completed: tally.completed, failed: tally.failed, exhausted: 0, cachePending: 0,
+      usage: tally.usage, skippedApproved: tally.skippedApproved, firstError: tally.firstError, segmentsSent: tally.segmentsSent,
+    });
   }
   console.log(`Processed     ${processed} job(s)`);
   if (creditStop) console.log("Stopped       the provider reports insufficient credits; add credits and run again");
@@ -516,7 +550,7 @@ async function status() {
     store.readTranslationRunSpend({ limit: 5 }),
     store.readActiveTranslationCreditStop(INSUFFICIENT_CREDITS_ERROR),
   ]);
-  if (creditStop) console.log(`Credit stop   the ${creditStop.mode} worker stopped at ${new Date(creditStop.startedAt).toISOString()} on insufficient credits and has not completed a job since; its jobs are still due`);
+  if (creditStop) console.log(`Credit stop   ${describeCreditStop(creditStop)} at ${new Date(creditStop.at).toISOString()} on insufficient credits`);
   console.log(`Prices        ${live.TRANSLATION_MODEL} at list price checked ${PRICES_CHECKED_ON}; estimates, not invoices`);
   for (const lane of lanes) {
     console.log(`${`Spend ${lane.mode}`.padEnd(13)} ${new Date(lane.startedAt).toISOString()}: ${spendLine({ ...lane.usage, segments: lane.segmentsSent })}${lane.firstError ? `; first error: ${lane.firstError}` : ""}`);

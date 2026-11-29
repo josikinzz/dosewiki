@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { TranslationTransportError } from "../../scripts/translation/engine.mjs";
+import { FluencyProviderError } from "./fluencyReview";
 import { decideBalance, isInsufficientCredits, readProviderBalance } from "./providerBalance";
 
 const KEY = "sk-or-v1-test-key-that-must-not-leak";
@@ -59,5 +61,14 @@ describe("isInsufficientCredits", () => {
     expect(isInsufficientCredits(Object.assign(new Error("Provider request failed"), { status: 402 }))).toBe(true);
     expect(isInsufficientCredits(Object.assign(new Error("wrapped"), { cause: Object.assign(new Error("inner"), { status: 402 }) }))).toBe(true);
     expect(isInsufficientCredits(Object.assign(new Error("rate limited"), { status: 429 }))).toBe(false);
+  });
+
+  it("is the one test the translation worker, the operator run loop and the model check share", () => {
+    const provider = Object.assign(new Error("Payment required"), { status: 402 });
+    expect(isInsufficientCredits(new TranslationTransportError(provider))).toBe(true);
+    expect(isInsufficientCredits(new FluencyProviderError("The model request failed", 402))).toBe(true);
+    expect(new FluencyProviderError("The model request failed", 402).code).toBe("FLUENCY_PROVIDER_CREDITS");
+    expect(isInsufficientCredits(new FluencyProviderError("The model request failed", 429))).toBe(false);
+    expect(isInsufficientCredits(new FluencyProviderError("The model request failed", null))).toBe(false);
   });
 });

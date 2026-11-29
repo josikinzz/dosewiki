@@ -9,14 +9,13 @@ import { getDataBackend } from "@server/postgres/runtime/backend";
 import { glossaryLocales, markRetranslationRequested } from "@server/translation/glossary";
 import {
   loadTranslationContext,
-  publicRecordSlugs,
-  translationJobSlug,
   TRANSLATION_MODEL,
   TRANSLATION_RECORD_KINDS,
   type TranslationRecordKind,
 } from "@server/translation/liveTranslation";
 import { checkQueueSpend, queueSpendCheckView, type QueueSpendCheckView } from "@server/translation/translationSpend";
 import { enqueueTranslationJobs } from "@server/translation/segmentStore";
+import { publicJobSlugs } from "@server/translation/segmentDemand";
 import { GLOSSARY_BODY_MAX_BYTES, glossaryLocaleAccess, parseLocale } from "../glossaryRoutes";
 
 export const runtime = "nodejs";
@@ -36,18 +35,20 @@ async function glossaryNotReady(locale: string): Promise<NextResponse | null> {
   return null;
 }
 
-async function spendCheck(locale: string, allowLowBalance: boolean): Promise<QueueSpendCheckView> {
-  const context = await loadTranslationContext(locale);
+async function spendCheck(locale: string, allowLowBalance: boolean): Promise<{ view: QueueSpendCheckView; slugs: string[]; jobs: Partial<Record<TranslationRecordKind, number>> }> {
+  const reads = getPublicDataReadAdapter();
+  const [context, scope] = await Promise.all([loadTranslationContext(locale), publicJobSlugs(reads, TRANSLATION_RECORD_KINDS)]);
   const check = await checkQueueSpend({
-    reads: getPublicDataReadAdapter(),
-    locale,
-    promptVersion: context.promptVersion,
+    reads,
+    context,
     kinds: TRANSLATION_RECORD_KINDS,
+    slugs: scope.slugs,
+    lockedPages: "skip",
     model: TRANSLATION_MODEL,
     apiKey: process.env.OPENROUTER_API_KEY,
     allowLowBalance,
   });
-  return queueSpendCheckView(TRANSLATION_MODEL, check);
+  return { view: queueSpendCheckView(TRANSLATION_MODEL, check), ...scope };
 }
 
 export const GET = protectedRouteOperation({
@@ -68,7 +69,7 @@ export const GET = protectedRouteOperation({
     if (denied) return denied;
     const notReady = await glossaryNotReady(locale);
     if (notReady) return notReady;
-    const response: MainRunSpendResponse = { ok: true, locale, check: await spendCheck(locale, false) };
+    const response: MainRunSpendResponse = { ok: true, locale, check: (await spendCheck(locale, false)).view };
     return NextResponse.json(response);
   },
 });
@@ -90,7 +91,7 @@ export const POST = protectedRouteOperation<EnqueueAllBody, ParsedEnqueueAll>({
     const notReady = await glossaryNotReady(body.locale);
     if (notReady) return notReady;
 
-    const check = await spendCheck(body.locale, body.allowLowBalance);
+    const { view: check, slugs, jobs } = await spendCheck(body.locale, body.allowLowBalance);
     if (!check.allowed) {
       return NextResponse.json(
         { error: `Not queued: ${check.reason}. Add credits, or tick the override to queue anyway.`, code: "TRANSLATION_BALANCE_LOW", check },
@@ -98,14 +99,6 @@ export const POST = protectedRouteOperation<EnqueueAllBody, ParsedEnqueueAll>({
       );
     }
 
-    const reads = getPublicDataReadAdapter();
-    const jobs: Partial<Record<TranslationRecordKind, number>> = {};
-    const slugs: string[] = [];
-    for (const kind of TRANSLATION_RECORD_KINDS) {
-      const bare = await publicRecordSlugs(reads, kind);
-      jobs[kind] = bare.length;
-      for (const slug of bare) slugs.push(translationJobSlug(kind, slug));
-    }
     const runId = randomUUID();
     await enqueueTranslationJobs([body.locale], slugs, { run: { id: runId, mode: "bulk" } });
     await markRetranslationRequested(body.locale, undefined, requestedThrough);

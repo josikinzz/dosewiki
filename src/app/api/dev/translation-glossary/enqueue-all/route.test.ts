@@ -3,6 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { PostgresClient } from "@server/postgres/runtime/client";
 import { migratedPGlite, pglitePool } from "@/test/pglite";
 import { roleSessionFor } from "@/test/routeSession";
+import { segmentHash } from "../../../../../../scripts/translation/segment-manifest.mjs";
 import { GET, POST } from "./route";
 
 vi.setConfig({ testTimeout: 30000 });
@@ -15,6 +16,8 @@ vi.mock("@server/postgres/runtime/backend", () => ({
   getDataBackend: () => "postgres",
   getPostgresClient: () => seam.client,
 }));
+const ARTIST = { key: "fixture-artist", bio: "Paints fractal patterns from memory after each session." };
+const corpus = vi.hoisted(() => ({ profiles: [] as Array<{ key: string; bio: string }>, recordReads: 0 }));
 vi.mock("@server/data/publicData.reads", () => ({
   getPublicDataReadAdapter: () => ({
     getPublicSubstanceSlugs: async () => [],
@@ -22,7 +25,10 @@ vi.mock("@server/data/publicData.reads", () => ({
     getPublicTripReportRecords: async () => [],
     getPublishedEffectIndexArticles: async () => [],
     getPublicReplications: async () => [],
-    getPublicContributorProfiles: async () => [{ key: "fixture-artist", bio: "Paints fractal patterns from memory after each session." }],
+    getPublicContributorProfiles: async () => {
+      corpus.recordReads += 1;
+      return corpus.profiles;
+    },
   }),
 }));
 
@@ -50,13 +56,15 @@ beforeEach(async () => {
   vi.stubEnv("DATA_WRITES_FROZEN", "0");
   vi.stubEnv("OPENROUTER_API_KEY", KEY);
   creditsLeft = 100;
+  corpus.profiles = [ARTIST];
+  corpus.recordReads = 0;
   vi.stubGlobal("fetch", vi.fn(async (input: string) => {
     if (creditsLeft === null) return new Response("{}", { status: 500 });
     if (input.endsWith("/credits")) return Response.json({ data: { total_credits: 200, total_usage: 200 - creditsLeft } });
     return Response.json({ data: { limit_remaining: null, effective_budget: null } });
   }));
   auth.requireRoleSession.mockImplementation(roleSessionFor("admin", admin));
-  await database.exec('TRUNCATE "translationGlossary", "translationJobs", "translationWorkerRuns";');
+  await database.exec('TRUNCATE "translationGlossary", "translationJobs", "translationWorkerRuns", "translationSegments", "translationRecordSegments", "translationSegmentBackfills", "translationReviewEntries", "translationPageReviews";');
   await database.query(
     `INSERT INTO "translationGlossary" (locale, term, target, kind, status, source, reviewed_at, reviewed_by, updated_at)
      VALUES ($1, 'Euphoria', '欣快', 'effect-name', 'approved', 'model', 5, 'legacy-import', 10)`,
@@ -112,5 +120,41 @@ describe("starting the main translation checks the provider balance first", () =
     const response = await start({ allowLowBalance: true });
     expect(response.status).toBe(503);
     expect(await queuedJobs()).toEqual([]);
+  });
+});
+
+describe("the estimate counts only paragraphs the worker would send", () => {
+  const APPROVED = { key: "fixture-approved", bio: "Writes long reports about colour after-images." };
+  const LOCKED = { key: "fixture-locked", bio: "Records sounds that seem to breathe." };
+  const due = async () => ((await (await estimate()).json()) as { check: { segments: { due: number; unique: number; countedFrom: string } } }).check.segments;
+
+  beforeEach(async () => {
+    corpus.profiles = [ARTIST, APPROVED, LOCKED];
+    const context = JSON.stringify({ kind: "profile", slug: APPROVED.key, field: "bio" });
+    await database.query(
+      `INSERT INTO "translationReviewEntries" ("locale", "scope", "source_id", "revision", "draft", "approved", "updated_at")
+       VALUES ($1, 'narrative', 'profile-approved-bio', 2, NULL, $2::jsonb, 1)`,
+      [LOCALE, JSON.stringify({ source: APPROVED.bio, target: "撰写关于色彩残像的长篇报告。", context })],
+    );
+    await database.query(
+      `INSERT INTO "translationPageReviews" ("locale", "kind", "slug", "revision", "locked", "locked_at", "locked_by", "updated_at")
+       VALUES ($1, 'profile', $2, 1, true, 1, 'translator@example.test', 1)`,
+      [LOCALE, LOCKED.key],
+    );
+  });
+
+  it("leaves out approved paragraphs and locked pages, reading public records when no backfill marker exists", async () => {
+    expect(await due()).toEqual({ due: 1, unique: 1, countedFrom: "public records" });
+  });
+
+  it("counts from the record links once the locale's backfill marker exists, and reads only pages that have no links", async () => {
+    await database.query(`INSERT INTO "translationSegmentBackfills" ("locale", "language_version", "stamp_base", "records", "completed_at") VALUES ($1, 'v', 'b', 3, 1)`, [LOCALE]);
+    await database.query(
+      `INSERT INTO "translationRecordSegments" ("slug", "hash") SELECT * FROM UNNEST($1::text[], $2::text[])`,
+      [[`profile/${APPROVED.key}`, `profile/${LOCKED.key}`, `profile/${ARTIST.key}`, `profile/${ARTIST.key}`], [segmentHash(APPROVED.bio), segmentHash(LOCKED.bio), segmentHash(ARTIST.bio), segmentHash("A second linked paragraph.")]],
+    );
+    expect(await due()).toEqual({ due: 2, unique: 2, countedFrom: "record links" });
+    await database.query(`DELETE FROM "translationRecordSegments" WHERE "slug" = $1`, [`profile/${ARTIST.key}`]);
+    expect(await due()).toEqual({ due: 1, unique: 1, countedFrom: "record links" });
   });
 });

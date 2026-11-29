@@ -61,6 +61,7 @@ export type ReapplyResponse = {
   segments: number;
   skippedLocked: number;
   heldForLocked: number;
+  overridden?: boolean;
 };
 
 export type RetranslateResponse = {

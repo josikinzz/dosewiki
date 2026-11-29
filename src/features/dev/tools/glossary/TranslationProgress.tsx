@@ -11,13 +11,22 @@ const usd = (value: number | null) => value === null ? "price unknown" : value <
 const spendText = (figure: { prompt: number; completion: number; costUsd: number | null }) =>
   `${compactTokens.format(figure.prompt + figure.completion)} tokens, about ${usd(figure.costUsd)}`;
 
+type CreditStop = NonNullable<Extract<NonNullable<GlossaryList["spend"]>, { ok: true }>["creditStop"]>;
+
+function creditStopText(stop: CreditStop): string {
+  const at = new Date(stop.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  if (stop.source === "check") return `A model check of ${stop.locale} stopped at ${at}: the model provider reports insufficient credits. Add credits, then start the check again for the same scope to resume.`;
+  const who = stop.source === "operator" ? "The operator run loop" : `The ${stop.mode} worker`;
+  return `${who} stopped at ${at}: the model provider reports insufficient credits. Its jobs were left queued with no attempt used; add credits and they resume on the next run.`;
+}
+
 function SpendSummary({ spend }: { spend: NonNullable<GlossaryList["spend"]> }) {
   if (!spend.ok) return <p className="text-xs text-[color:var(--theme-warning-text)]">{spend.error}</p>;
   return (
     <div className="space-y-1 text-xs tabular-nums">
       {spend.creditStop ? (
         <p role="alert" className="text-[color:var(--theme-warning-text)]">
-          The {spend.creditStop.mode} worker stopped at {new Date(spend.creditStop.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}: the model provider reports insufficient credits. Its jobs were left queued with no attempt used; add credits and they resume on the next run.
+          {creditStopText(spend.creditStop)}
         </p>
       ) : null}
       <p className="theme-text-muted">

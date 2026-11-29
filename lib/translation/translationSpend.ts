@@ -1,9 +1,9 @@
 import { costUsd, MEASURED_TOKENS_PER_SEGMENT, PRICES_CHECKED_ON } from "../../scripts/translation/model-pricing.mjs";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
-import { publicRecords, segmentsOf, workUnitsOf, type TranslationRecordKind } from "./liveTranslation";
+import type { TranslationContext, TranslationRecordKind } from "./liveTranslation";
+import { countSegmentsToSend, type LockedPagesRule, type SegmentDemand } from "./segmentDemand";
 import { decideBalance, INSUFFICIENT_CREDITS_ERROR, readProviderBalance, type BalanceDecision, type ProviderBalance } from "./providerBalance";
 import {
-  pendingTranslationHashes,
   readActiveTranslationCreditStop,
   readMeasuredTokensPerSegment,
   readTranslationRunSpend,
@@ -32,29 +32,9 @@ export function estimateSpend(model: string, segments: number, perSegment: Token
   return { segments, prompt, completion, costUsd: costUsd(model, { prompt, completion }), perSegment };
 }
 
-const CORPUS_MEMO_MS = 10 * 60 * 1000;
-const corpusMemo = new Map<string, { at: number; hashes: Promise<string[]> }>();
-
-async function corpusHashes(reads: PublicDataReadAdapter, kinds: readonly TranslationRecordKind[], now: number): Promise<string[]> {
-  const key = [...kinds].sort().join(",");
-  const memo = corpusMemo.get(key);
-  if (memo && now - memo.at < CORPUS_MEMO_MS) return memo.hashes;
-  const hashes = (async () => {
-    const unique = new Set<string>();
-    for (const kind of kinds) {
-      for (const record of await publicRecords(reads, kind)) {
-        for (const unit of workUnitsOf(segmentsOf(record, kind), kind)) unique.add(unit.hash);
-      }
-    }
-    return [...unique];
-  })();
-  corpusMemo.set(key, { at: now, hashes });
-  hashes.catch(() => corpusMemo.delete(key));
-  return hashes;
-}
-
 export type QueueSpendCheck = {
   uniqueSegments: number;
+  countedFrom: SegmentDemand["countedFrom"];
   estimate: SpendEstimate;
   everything: SpendEstimate;
   balance: ProviderBalance | null;
@@ -62,40 +42,55 @@ export type QueueSpendCheck = {
   overridden: boolean;
 };
 
-export async function checkQueueSpend(input: {
-  reads: PublicDataReadAdapter;
-  locale: string;
-  promptVersion: string;
-  kinds: readonly TranslationRecordKind[];
+export async function checkSpend(input: {
   model: string;
+  demand: Pick<SegmentDemand, "machine" | "due" | "countedFrom">;
   apiKey: string | undefined;
   allowLowBalance: boolean;
   now?: number;
 }): Promise<QueueSpendCheck> {
   const now = input.now ?? Date.now();
-  const [hashes, perSegment, balance] = await Promise.all([
-    corpusHashes(input.reads, input.kinds, now),
+  const [perSegment, balance] = await Promise.all([
     readTokensPerSegment(now),
     input.apiKey ? readProviderBalance(input.apiKey) : Promise.resolve(null),
   ]);
-  const due = (await pendingTranslationHashes(input.locale, hashes, input.promptVersion)).length;
-  const estimate = estimateSpend(input.model, due, perSegment);
+  const estimate = estimateSpend(input.model, input.demand.due, perSegment);
   const decision = decideBalance(estimate.costUsd, balance?.availableUsd ?? null, input.allowLowBalance);
   const covered = decideBalance(estimate.costUsd, balance?.availableUsd ?? null, false).allowed;
   return {
-    uniqueSegments: hashes.length,
+    uniqueSegments: input.demand.machine,
+    countedFrom: input.demand.countedFrom,
     estimate,
-    everything: estimateSpend(input.model, hashes.length, perSegment),
+    everything: estimateSpend(input.model, input.demand.machine, perSegment),
     balance,
     decision,
     overridden: decision.allowed && !covered,
   };
 }
 
+export async function checkQueueSpend(input: {
+  reads: PublicDataReadAdapter;
+  context: TranslationContext;
+  kinds: readonly TranslationRecordKind[];
+  slugs: readonly string[];
+  lockedPages: LockedPagesRule;
+  forced?: boolean;
+  model: string;
+  apiKey: string | undefined;
+  allowLowBalance: boolean;
+  now?: number;
+}): Promise<QueueSpendCheck> {
+  const demand = await countSegmentsToSend({
+    reads: input.reads, context: input.context, kinds: input.kinds, slugs: input.slugs,
+    lockedPages: input.lockedPages, forced: input.forced === true, now: input.now,
+  });
+  return checkSpend({ model: input.model, demand, apiKey: input.apiKey, allowLowBalance: input.allowLowBalance, now: input.now });
+}
+
 export type QueueSpendCheckView = {
   model: string;
   pricesCheckedOn: string;
-  segments: { unique: number; due: number };
+  segments: { unique: number; due: number; countedFrom: SegmentDemand["countedFrom"] };
   estimateUsd: number | null;
   everythingUsd: number | null;
   perSegment: { prompt: number; completion: number; source: TokensPerSegment["source"] };
@@ -109,7 +104,7 @@ export function queueSpendCheckView(model: string, check: QueueSpendCheck): Queu
   return {
     model,
     pricesCheckedOn: PRICES_CHECKED_ON,
-    segments: { unique: check.uniqueSegments, due: check.estimate.segments },
+    segments: { unique: check.uniqueSegments, due: check.estimate.segments, countedFrom: check.countedFrom },
     estimateUsd: check.estimate.costUsd,
     everythingUsd: check.everything.costUsd,
     perSegment: { prompt: Math.round(check.estimate.perSegment.prompt), completion: Math.round(check.estimate.perSegment.completion), source: check.estimate.perSegment.source },

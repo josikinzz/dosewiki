@@ -330,8 +330,19 @@ export function impactMapOf(response: GlossaryImpactResponse): GlossaryImpactMap
   return Object.fromEntries(Object.entries(response.terms).map(([term, impact]) => [term, { ...impact, linked: response.linked }]));
 }
 
-export async function reapplyTranslations(locale: string, scope: ReapplyScope, includeLocked = false): Promise<ReapplyResponse> {
-  const payload = await postJson("reapply", { locale, scope, includeLocked }, "Unable to re-apply the translation.");
+export async function estimateReapply(locale: string, scope: ReapplyScope, includeLocked = false): Promise<MainRunSpendResponse["check"]> {
+  const query = new URLSearchParams({ locale, scope: scope.kind, includeLocked: String(includeLocked) });
+  if (scope.kind !== "all") query.set("recordKind", scope.recordKind);
+  if (scope.kind === "record") query.set("slug", scope.slug);
+  const payload = await requestJson(`${BASE_PATH}/reapply?${query}`, { cache: "no-store" }, {
+    network: "Network error while estimating the re-apply.",
+    failure: "Unable to estimate the cost of the re-apply.",
+  });
+  return (payload as unknown as MainRunSpendResponse).check;
+}
+
+export async function reapplyTranslations(locale: string, scope: ReapplyScope, includeLocked = false, allowLowBalance = false): Promise<ReapplyResponse> {
+  const payload = await postJson("reapply", { locale, scope, includeLocked, ...(allowLowBalance ? { allowLowBalance: true } : {}) }, "Unable to re-apply the translation.");
   return payload as unknown as ReapplyResponse;
 }
 
