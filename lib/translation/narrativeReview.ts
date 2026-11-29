@@ -47,6 +47,7 @@ type ReviewRowPlan = {
     machine: Awaited<ReturnType<typeof readTranslationCoverageRows>>[number] | null;
     shown: string | null;
     moved: TermMove[];
+    matched: [string, string, string][];
 };
 
 function approvedEntries(entries: Iterable<Pick<ReviewEntry, "sourceId" | "approved">>): Map<string, ReviewSnapshot> {
@@ -68,9 +69,10 @@ async function planRows(locale: string, kind: TranslationRecordKind, segments: r
         const moved = approved && overlay !== "stale" ? movedTerms(recordedTerms(approved.terms, machineTerms.get(s.hash)), context, s.source) : [];
         const row = machine.get(s.hash) ?? null;
         const shown = approved && narrativeOverlayApplies(overlay) ? approved.target : row?.target?.trim() ? row.target : null;
+        const matched = Object.entries(approvedTermsFor(context, s.source)).map(([term, { digest, target }]): [string, string, string] => [term, digest, target]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
         return {
             id, segment: s, context: narrativeContext(kind, s, segments), revision: e?.revision ?? 0, draft: e?.draft ?? null, approved,
-            overlay, status: rowStatus(overlay, draftDecision, Boolean(e?.draft), moved), machine: row, shown, moved,
+            overlay, status: rowStatus(overlay, draftDecision, Boolean(e?.draft), moved), machine: row, shown, moved, matched,
         };
     });
 }
@@ -84,8 +86,8 @@ async function approvedInTransaction(tx: ReviewTransaction, locale: string): Pro
     return (rows.rows as { source_id: string; approved: ReviewSnapshot | null }[]).map((row) => ({ sourceId: row.source_id, approved: row.approved }));
 }
 
-export function pageVersionOf(rows: readonly Pick<ReviewRowPlan, "id" | "revision" | "shown" | "segment">[]): string {
-    return createHash("sha256").update(JSON.stringify(rows.map((r) => [r.id, r.revision, r.segment.source, r.shown]))).digest("hex");
+export function pageVersionOf(rows: readonly Pick<ReviewRowPlan, "id" | "revision" | "shown" | "segment" | "matched">[]): string {
+    return createHash("sha256").update(JSON.stringify(rows.map((r) => [r.id, r.revision, r.segment.source, r.shown, r.matched]))).digest("hex");
 }
 
 export type PageReviewPacket = {

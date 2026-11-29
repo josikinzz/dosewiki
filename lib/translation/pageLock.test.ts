@@ -166,6 +166,25 @@ describe("page approve and lock", () => {
     expect(after.page.lock.locked).toBe(false);
   });
 
+  it("refuses a page approval after a glossary change that affects the page, but not after an unrelated one", async () => {
+    const seen = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const input = { locale: LOCALE, kind: "effect" as const, slug: published.slug, sourceVersion: seen.sourceVersion, pageVersion: seen.page.version, expectedPageRevision: 0, actor: ACTOR, reason: "Approve" };
+    const addTerm = (term: string, target: string) => db.query(
+      `INSERT INTO "translationGlossary" ("locale", "term", "target", "kind", "status", "source", "updated_at") VALUES ($1, $2, $3, 'object', 'approved', 'human', 0)`,
+      [LOCALE, term, target],
+    );
+
+    await addTerm("Lightning", "闪电");
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.version).toBe(seen.page.version);
+
+    await addTerm("Carpet", "毛毯");
+    await expect(approveAndLockPage(reads, input)).rejects.toBeInstanceOf(TranslationReviewConflictError);
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.lock.locked).toBe(false);
+
+    const fresh = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    expect((await approveAndLockPage(reads, { ...input, pageVersion: fresh.page.version })).lock.locked).toBe(true);
+  });
+
   it("shows the machine translation once approved English changes, stops counting it as reviewed, and offers the earlier wording in the Inbox", async () => {
     await lockPage();
     const changed = "It is most visible on carpets and wallpaper.";
