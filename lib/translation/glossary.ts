@@ -61,9 +61,14 @@ export async function readGlossaryRows(locale: string, options: { status?: Gloss
 }
 
 export async function readApprovedRowsOfTerm(term: string): Promise<TranslationGlossaryRow[]> {
+  return readApprovedRowsOfTerms([term]);
+}
+
+export async function readApprovedRowsOfTerms(terms: readonly string[]): Promise<TranslationGlossaryRow[]> {
+  if (terms.length === 0) return [];
   const rows = await getPostgresClient().sql<TranslationGlossaryRow>(
-    `SELECT ${ROW_COLUMNS} FROM "translationGlossary" WHERE "term" = $1 AND "status" = 'approved' ORDER BY "locale"`,
-    [term],
+    `SELECT ${ROW_COLUMNS} FROM "translationGlossary" WHERE "term" = ANY($1::text[]) AND "status" = 'approved' ORDER BY "locale", "term"`,
+    [[...new Set(terms)]],
   );
   return rows.map((row) => {
     const details = glossaryDetailsOfRow(row);

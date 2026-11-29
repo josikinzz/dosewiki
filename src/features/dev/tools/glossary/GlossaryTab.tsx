@@ -41,6 +41,7 @@ import {
   impactSentence,
   reapplyTranslations,
   retranslationNote,
+  glossRetranslationNote,
   type GlossaryImpactMap,
   groupRows,
   isLiveUnchecked,
@@ -88,6 +89,7 @@ const RUN_WRITES = new Set<Busy>(["retranslate", "start", "retry", "reapply"]);
 const IMPACT_UNION_LIMIT = 150;
 
 const COUNT_RETRY_MS = 3000;
+const COUNT_RETRY_LIMIT = 40;
 
 type Writing = { term: string; field: "rendering" | "definition" };
 
@@ -192,6 +194,10 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const loadVersion = useRef(0);
+  const localeRef = useRef<string | null>(null);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const refreshInFlight = useRef(false);
   const [filters, setFilters] = useState<GlossaryFilters>(DEFAULT_FILTERS);
   const { rows, hold: holdInPlace, release: releaseHeld } = useHeldInPlace(data, filters);
@@ -329,11 +335,17 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   }, [draftSignature]);
 
   const counting = data?.segments.current === null;
+  const [countAttempt, setCountAttempt] = useState(0);
   useEffect(() => {
-    if (!counting || !data || locked) return;
-    const timer = window.setTimeout(() => void pollProgress(data.locale, data.promptVersion), COUNT_RETRY_MS);
+    if (!counting || !data || locked || countAttempt >= COUNT_RETRY_LIMIT) return;
+    const timer = window.setTimeout(() => {
+      void pollProgress(data.locale, data.promptVersion).finally(() => setCountAttempt((attempt) => attempt + 1));
+    }, COUNT_RETRY_MS);
     return () => window.clearTimeout(timer);
-  }, [counting, data, locked, pollProgress]);
+  }, [counting, data, locked, pollProgress, countAttempt]);
+  useEffect(() => {
+    if (!counting) setCountAttempt(0);
+  }, [counting, data?.locale]);
 
   const runActive = (data?.jobs.active ?? 0) > 0;
   const pollLocale = data?.locale ?? null;
@@ -487,6 +499,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     try {
       if (terms.length > IMPACT_UNION_LIMIT) {
         const known = terms.map((term) => impacts[term]).filter((impact): impact is NonNullable<typeof impact> => Boolean(impact));
+        if (known.length < terms.length) throw new Error("Some estimates are missing.");
         const segments = known.reduce((sum, impact) => sum + impact.segments, 0);
         return ` Approving these retranslates at most ${count(segments, "stored paragraph")}; every other paragraph keeps its translation.`;
       }
@@ -500,7 +513,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const confirmApprove = async (terms: readonly string[], where: string) => {
     const byTerm = byTermOf();
     const withDetails = terms.filter((term) => changesOf(byTerm.get(term)).length > 0).length;
+    const askedFor = locale;
     const estimate = await estimateApproval(terms);
+    if (askedFor !== localeRef.current) return;
     confirm({
       title: `Approve the ${count(terms.length, `${STATE_WORD.draft} term`)} ${where === "shown" ? "shown" : `in ${where}`}?`,
       description: `Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.${withDetails ? ` ${withDetails === 1 ? "One term also changes its" : `${withDetails} terms also change their`} term details (accepted variants, usage note, source or label only), listed beside it; those changes are approved with the wording.` : ""}${estimate}`,
@@ -564,9 +579,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     setNotice(null);
     setRowNotice(null);
     try {
-      const saved = await saveGloss(row.term, gloss);
+      const { row: saved, retranslation } = await saveGloss(row.term, gloss);
       setData((current) => current && { ...current, glosses: { ...current.glosses, [saved.term]: saved.gloss } });
-      setRowNotice({ term: row.term, tone: "success", message: `Saved the definition of "${saved.term}".` });
+      setRowNotice({ term: row.term, tone: "success", message: `Saved the definition of "${saved.term}".${glossRetranslationNote(retranslation)}` });
     } catch (error) {
       setRowNotice({ term: row.term, tone: "danger", ...describeWriteRefusal(error, "The definition was not saved.") });
     } finally {
