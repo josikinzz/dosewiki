@@ -547,34 +547,33 @@ export async function readCheckGroups(locale: string): Promise<CheckGroup[]> {
   const { rules } = await loadCheckRules(locale);
   if (!rules.length) return [];
   const [ids, digests] = currentPairs(rules);
-  const counts = await getPostgresClient().sql<{ rule_id: string; layer: CheckLayer; count: number }>(
-    `SELECT "rule_id", "layer", count(*)::int AS "count" FROM "translationCheckFindings"
-     WHERE "locale" = $1 AND "status" = 'open' AND ("rule_id", "rule_digest") IN (SELECT * FROM UNNEST($2::text[], $3::text[]))
-     GROUP BY "rule_id", "layer"`,
-    [locale, ids, digests],
-  );
-  if (!counts.length) return [];
-  const samples = await getPostgresClient().sql<StoredFinding>(
-    `SELECT * FROM (
-       SELECT f.*, row_number() OVER (PARTITION BY f."rule_id" ORDER BY f."layer" DESC, f."key") AS "rank"
-       FROM "translationCheckFindings" f
-       WHERE f."locale" = $1 AND f."status" = 'open' AND (f."rule_id", f."rule_digest") IN (SELECT * FROM UNNEST($2::text[], $3::text[]))
-     ) ranked WHERE "rank" <= $4`,
+  type GroupRow = { row_kind: "count" | "sample" | "checked"; rule_id: string | null; layer: CheckLayer | null; n: number | null; key: string | null; source: string | null; target: string | null; message: string | null; finished_at: string | null };
+  const rows = await getPostgresClient().sql<GroupRow>(
+    `WITH open AS (
+       SELECT "key", "rule_id", "layer", "source", "target", "detail"->>'message' AS "message" FROM "translationCheckFindings"
+       WHERE "locale" = $1 AND "status" = 'open' AND ("rule_id", "rule_digest") IN (SELECT * FROM UNNEST($2::text[], $3::text[]))
+     ), ranked AS (
+       SELECT *, row_number() OVER (PARTITION BY "rule_id" ORDER BY "layer" DESC, "key") AS "rank" FROM open
+     )
+     SELECT 'count' AS "row_kind", "rule_id", "layer", count(*)::int AS "n", NULL AS "key", NULL AS "source", NULL AS "target", NULL AS "message", NULL AS "finished_at" FROM open GROUP BY "rule_id", "layer"
+     UNION ALL SELECT 'sample', "rule_id", "layer", NULL, "key", "source", "target", "message", NULL FROM ranked WHERE "rank" <= $4
+     UNION ALL SELECT 'checked', NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+       (SELECT max("finished_at")::text FROM "translationCheckRuns" WHERE "locale" = $1 AND "check_kind" = 'mechanical' AND "status" = 'done')`,
     [locale, ids, digests, SAMPLE_SIZE],
   );
-  const [last] = await getPostgresClient().sql<{ finished_at: string | null }>(
-    `SELECT max("finished_at")::text AS "finished_at" FROM "translationCheckRuns" WHERE "locale" = $1 AND "check_kind" = 'mechanical' AND "status" = 'done'`,
-    [locale],
-  );
-  const checkedAt = num(last?.finished_at ?? null);
+  const counts = rows.filter((row) => row.row_kind === "count");
+  if (!counts.length) return [];
+  const samples = rows.filter((row) => row.row_kind === "sample");
+  const checkedAt = num(rows.find((row) => row.row_kind === "checked")?.finished_at ?? null);
   return rules.flatMap((rule): CheckGroup[] => {
-    const machine = counts.find((row) => row.rule_id === rule.id && row.layer === "machine")?.count ?? 0;
-    const approved = counts.find((row) => row.rule_id === rule.id && row.layer === "approved")?.count ?? 0;
+    const machine = counts.find((row) => row.rule_id === rule.id && row.layer === "machine")?.n ?? 0;
+    const approved = counts.find((row) => row.rule_id === rule.id && row.layer === "approved")?.n ?? 0;
     if (!machine && !approved) return [];
     return [{
       ruleId: rule.id, label: rule.label, kind: rule.kind, ...(rule.rule ? { rule: rule.rule } : {}), digest: rule.digest,
       count: machine + approved, machine, approved, checkedAt,
-      sample: samples.filter((row) => row.rule_id === rule.id).map((row) => ({ key: row.key, english: row.source, target: row.target, message: row.detail.message, layer: row.layer })),
+      sample: samples.filter((row) => row.rule_id === rule.id)
+        .map((row) => ({ key: row.key!, english: row.source ?? "", target: row.target ?? "", message: row.message ?? "", layer: row.layer! })),
     }];
   });
 }

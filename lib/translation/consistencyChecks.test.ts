@@ -53,7 +53,7 @@ async function approveSummary(target: string) {
 async function check() {
   await queueCheckRun({ locale: LOCALE, check: "mechanical", scope: { kind: "all" }, trigger: "manual", actor: ACTOR });
   const report = await runConsistencyChecks(reads, { budgetMs: 30_000 });
-  expect(report.runs.at(-1)?.status).toBe("done");
+  expect(report.runs[report.runs.length - 1]?.status).toBe("done");
 }
 
 const READER_TABLES = ["translationSegments", "translationSegmentHistory", "translationReviewEntries", "translationReviewHistory", "translationPageReviews", "translationJobs"];
