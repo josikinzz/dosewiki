@@ -144,7 +144,7 @@ export function summarizeTranslationCoverage(input: {
       "Source identity, URLs, numeric fields, citation metadata, attribution, and other corpus-excluded fields remain canonical by design.",
       "Blog publications, unpublished records, and non-publishable replications are outside these public translation corpora.",
       "Copy blocks, About content, warning datasets, UI catalogs, and generated labels need separate catalog or rendered-page verification.",
-      "Current means the stored translation's own stamp matches the glossary rows its English uses today. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Current means the stored translation's own stamp matches the glossary rows its English uses today, or, for a row without a stamp (not yet backfilled), that its language digest equals today's. It does not mean human-reviewed, linguistically correct, or verified live.",
       "Locked counts pages a translator approved and locked. Their machine rows are no longer refreshed automatically, so stale counts on a locked page describe the hidden machine layer, not what readers see.",
       "Glossary disagreements are advisory and may need a contextual exception; they overlap storage states.",
       "Doubled punctuation and leftover English count stored targets and overlap storage states. Doubled punctuation blocks new output; leftover English is a review finding.",

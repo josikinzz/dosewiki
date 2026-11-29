@@ -305,8 +305,7 @@ export type GlossaryImpactMap = Readonly<Record<string, GlossaryTermImpact>>;
 
 export function impactSentence(impact: GlossaryTermImpact, lead = "Approving"): string {
   if (impact.segments === 0) return `${lead} retranslates no stored paragraphs.`;
-  const where = impact.linked ? ` on ${count(impact.pages, "page")}` : "";
-  return `${lead} retranslates ${count(impact.segments, "stored paragraph")}${where}; every other paragraph keeps its translation.`;
+  return `${lead} retranslates ${count(impact.segments, "stored paragraph")} on ${count(impact.pages, "page")}; every other paragraph keeps its translation.`;
 }
 
 export function retranslationNote(outcome: GlossaryRetranslation | null | undefined): string {
@@ -359,9 +358,17 @@ export async function saveTermDraft(locale: string, term: string, target: string
   return { row: payload.row as GlossaryRow, patch: rowPatchOf(payload) };
 }
 
-export async function saveGloss(term: string, gloss: string): Promise<GlossaryGloss> {
+export async function saveGloss(term: string, gloss: string): Promise<{ row: GlossaryGloss; retranslation: GlossaryRetranslation[] }> {
   const payload = await postJson("gloss", { term, gloss }, "Unable to save that definition.");
-  return payload.row as GlossaryGloss;
+  return { row: payload.row as GlossaryGloss, retranslation: Array.isArray(payload.retranslation) ? payload.retranslation as GlossaryRetranslation[] : [] };
+}
+
+export function glossRetranslationNote(outcomes: readonly GlossaryRetranslation[]): string {
+  const pending = outcomes.find((outcome) => outcome.status === "pending");
+  if (pending) return retranslationNote(pending);
+  const queued = outcomes.filter((outcome): outcome is Extract<GlossaryRetranslation, { status: "queued" }> => outcome.status === "queued");
+  if (queued.length === 0) return "";
+  return retranslationNote({ status: "queued", runId: null, pages: queued.reduce((sum, outcome) => sum + outcome.pages, 0), segments: queued.reduce((sum, outcome) => sum + outcome.segments, 0) });
 }
 
 export async function retranslateTerms(locale: string, terms: readonly string[]): Promise<RetranslateResponse> {
