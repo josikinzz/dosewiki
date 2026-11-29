@@ -5,6 +5,7 @@ import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { approvedStyleGuide } from "./approvedStyleGuide";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
+import { assertSegmentStampsSettled } from "./segmentStampGuard";
 import { readNarrativeReview } from "./narrativeReview";
 import { CORRECTION_REASON_LABEL, type ReviewReason } from "./reviewReason";
 import { lockReviewEntry, mutateReviewEntry, mutateReviewEntryInTransaction, readReviewEntries, readReviewHistory, TranslationReviewError, type ReviewMutationOptions, type ReviewTransaction } from "./reviewStore";
@@ -82,8 +83,9 @@ function styleGuideReview(input: StyleGuideMutation): [ReviewMutation, ReviewMut
     actor: input.actor,
     reason: input.reason,
   }, {
-    onApprove: async (_tx, snapshot) => {
+    onApprove: async (tx, snapshot) => {
       if (!readStyleGuideSnapshot(snapshot.target)) throw new TranslationReviewError("The saved style guide is unreadable. Save it again before approval.");
+      await assertSegmentStampsSettled(tx, [input.locale]);
     },
   }];
 }

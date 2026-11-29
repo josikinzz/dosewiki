@@ -15,11 +15,14 @@ import { loadApprovedStyleGuide } from "./approvedStyleGuide";
 import type { StyleGuide } from "./styleGuideTypes";
 import {
   clearTranslationRejections,
-  pendingTranslationHashes,
+  readSegmentStamps,
   readTranslations,
+  replaceRecordSegments,
   writeTranslationRejections,
+  type RecordLinkFence,
   type TranslationSegmentRow,
 } from "./segmentStore";
+import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
 import { approvedNarrativeOverlay, type NarrativeOverlayDecision } from "./narrativeOverlay";
@@ -200,6 +203,8 @@ export type TranslationExecutionOptions = {
   wave?: TranslationWave;
   onUsage?: (usage: { prompt: number; completion: number }) => void;
   onStored?: (count: number) => void;
+  linkFence?: RecordLinkFence;
+  generation?: number;
 };
 
 export type TranslationContext = {
@@ -210,6 +215,7 @@ export type TranslationContext = {
   uses: GlossaryUses;
   styleGuide?: StyleGuide | null;
   promptVersion: string;
+  stamper: SegmentStamper;
 };
 
 export function promptVersionFor(
@@ -246,7 +252,16 @@ export function translationContextFromRows(
   const glossary: Glossary = Object.fromEntries(approved.map((row) => [row.term, row.target]));
   const kinds = Object.fromEntries(approved.map((row) => [row.term, row.kind]));
   const uses = glossaryUses(approved);
-  return { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion: promptVersionFor(locale, glossary, glosses, styleGuide, uses) };
+  return {
+    locale,
+    glossary,
+    kinds,
+    glosses,
+    uses,
+    styleGuide,
+    promptVersion: promptVersionFor(locale, glossary, glosses, styleGuide, uses),
+    stamper: createSegmentStamper({ locale, model: TRANSLATION_MODEL, glossary, kinds, uses, glosses }),
+  };
 }
 
 export async function loadTranslationContext(localeCode: string): Promise<TranslationContext> {
@@ -388,12 +403,13 @@ export async function translateUnits(
 ): Promise<Pick<RefreshOutcome, "stored" | "rejected" | "usage">> {
   const { signal, wave } = options;
   const requestPool = options.requestPool ?? createTranslationRequestPool(REFRESH_CONCURRENCY);
-  const { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion } = context;
+  const { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion, stamper } = context;
   const localeCode = locale.code;
   const usage = { prompt: 0, completion: 0, requests: 0 };
   const rows: TranslationSegmentRow[] = [];
   const rejected: RefreshOutcome["rejected"] = [];
-  const claim = wave ? wave.claim(localeCode, promptVersion, units) : soloClaim(units);
+  const generation = options.generation === undefined ? "" : `\u0000${options.generation}`;
+  const claim = wave ? wave.claim(localeCode, units, (unit) => `${stamper.stamp(unit.source).version}${generation}`) : soloClaim(units);
 
   const batches = planBatches(claim.owned);
   let cursor = 0;
@@ -428,6 +444,7 @@ export async function translateUnits(
             batchRejected.push({ hash: verdict.unit.hash, defects: verdict.defects });
             continue;
           }
+          const stamp = stamper.stamp(verdict.unit.source);
           batchRows.push({
             locale: localeCode,
             hash: verdict.unit.hash,
@@ -435,6 +452,8 @@ export async function translateUnits(
             target: verdict.target,
             model: TRANSLATION_MODEL,
             prompt_version: promptVersion,
+            segment_version: stamp.version,
+            glossary_terms: stamp.terms,
           });
         }
         await claim.settle(batchRows, batchRejected);
@@ -462,6 +481,14 @@ export async function translateUnits(
   return { stored: rows.length + shared.stored, rejected: [...rejected, ...shared.rejected], usage };
 }
 
+export async function dueTranslationUnits(units: readonly WorkUnit[], context: TranslationContext): Promise<WorkUnit[]> {
+  const stored = await readSegmentStamps(context.locale.code, [...new Set(units.map((unit) => unit.hash))]);
+  return units.filter((unit) => {
+    const row = stored.get(unit.hash);
+    return !row || !isSegmentCurrent(row, context.stamper.stamp(unit.source).version, context.promptVersion);
+  });
+}
+
 export async function refreshRecordTranslations(
   record: { slug: string },
   context: TranslationContext,
@@ -474,8 +501,8 @@ export async function refreshRecordTranslations(
   const localeCode = context.locale.code;
   const segments = segmentsOf(record, kind);
   const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
-  const pending = new Set(await pendingTranslationHashes(localeCode, units.map((unit) => unit.hash), context.promptVersion));
-  const due = units.filter((unit) => pending.has(unit.hash));
+  await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash), options.linkFence);
+  const due = await dueTranslationUnits(units, context);
   const result = due.length > 0
     ? await translateUnits(due, context, apiKey, options)
     : { stored: 0, rejected: [], usage: { prompt: 0, completion: 0, requests: 0 } };

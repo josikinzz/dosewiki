@@ -60,7 +60,8 @@ Terms opens with its categories closed and all review states included.
   and website readiness). Admins also
   see **Runs** with the latest run's progress and every control that calls
   the model for a whole locale: start the main translation, **Retranslate**
-  pending terms, and retry failed pages; their results show in Runs. A
+  pending terms, **Re-apply** (one page, one kind, or everything), and retry
+  failed pages; their results show in Runs. A
   Translator without admin sees no run controls.
 - **Style guide** holds the locale's style guide, with its save actions in a
   dock and its history beside it.
@@ -215,6 +216,33 @@ dialog first. A category header reads, for
 example, "3 drafts, 2 never checked"; its **Approve all** approves the drafts
 only, and its **Confirm all** confirms the never-checked rows only.
 
+Each draft row says what approving it would retranslate, for example "Approving
+retranslates 21 stored paragraphs on 9 pages; every other paragraph keeps its
+translation". The server computes it from the stored
+segment stamps and the record map (`GET
+/api/dev/translation-glossary/impact?locale=<code>&term=<term>`), and the
+approval dialog repeats the total for the terms it approves. A row whose label
+only setting changes shows no estimate, because the change alters which text
+matches. After approval the server queues exactly those pages in one bulk run
+and the success message says how many paragraphs and pages are being
+retranslated; only the affected paragraphs go to the model. Until the stamp
+backfill has recorded the language, pages come from rescanning the public
+records instead of the record map, which gives the same pages more slowly.
+If the approval is saved but its retranslation cannot be queued, the message
+says so instead: no background run has started, the term stays in the
+pending list, and **Retranslate** in Runs queues it.
+
+While the stamp backfill has not yet stamped every stored translation that is
+current under the language-wide digest, approving a term, saving a definition,
+or approving a style guide is refused with "Translation storage upgrade in
+progress, try again shortly". Approving then would mark every unstamped
+translation outdated. The refusal ends by itself when the backfill has run.
+Saving a definition is refused until every language with stored translations
+has been backfilled, because definitions reach every language. Admins see the
+languages still waiting in the message; translators see the plain message.
+See
+[Segment stamps and scoped invalidation](../operations/locale-mirrors.md#segment-stamps-and-scoped-invalidation).
+
 ### Term details
 
 Each glossary row can carry four details beside its translation. All four are
@@ -308,7 +336,12 @@ review entry already exists for it, or when it names `replaceDraft`.
   equals the plan; the dry run reports it as `approve-new-term` with `live:
   null`. The same plan file serves both commands. One blocked row refuses the
   whole write, and a draft outside the plan is never touched. `--reason` (up to
-  500 characters) is the history note. `replaceDraft` is ignored.
+  500 characters) is the history note. `replaceDraft` is ignored. The dry run
+  also prints the retranslation the approval would queue (stored paragraphs and
+  pages). After the commit the write queues those pages in one bulk run through
+  the same function as the workbench approval; if queueing fails it prints the
+  exact `live-mirror.ts enqueue --term` command and exits with status 2. The
+  write is refused while the storage upgrade is in progress (see above).
 
 Each command prints a dry run by default: per term the live wording and details,
 what the write would save or put live, blocked rows, and a `planDigest`. The
@@ -627,12 +660,15 @@ records stamps a request time, never a completion time. A new glossary change
 made during enqueueing remains pending. Old `retranslated_at` stamps are not
 accepted as completion evidence because earlier code stamped them at enqueue.
 
-Scoped retranslation refreshes records that mention the requested terms. It no
-longer marks unrelated old prompt digests current without proof. Consequently,
-other records can remain conservatively stale after a glossary change. Use the
-existing full translation enqueue flow to refresh those records. A future
-optimization may record per-unit prompt dependencies; the current implementation
-does not assume that unrecorded dependencies are unchanged.
+Each stored segment records the approved glossary rows its English uses and
+a stamp over them, so a glossary change makes stale only the segments that use
+the changed term. **Retranslate** queues the records whose stale segments
+mention the pending terms and marks nothing itself. **Re-apply** (admin, in
+Runs) is the forced path: it marks every machine segment of one page, one kind,
+or every kind stale and queues those pages, so the current glossary and style
+guide reach text that is otherwise current. It never changes a human-approved
+sentence. Rows from before the stamps count as current only under the old
+language-wide digest until the stamp backfill runs.
 
 Attribution names, identifiers, URLs, canonical numbers, and explicitly excluded
 record fields are not translated. Inventory coverage is distinct from rendered
@@ -783,11 +819,14 @@ Only the approved document reaches prompts. `loadTranslationContext` (and
 are chosen per batch in a fixed order: the most words shared with the batch's
 English (through the shared term matcher, so inflections count), then the most
 recent, then id, within a 2,400-character cap
-(`scripts/translation/style-guide.mjs`). The approved revision, a digest of the
-approved document, joins `promptVersionFor`. Approving a change therefore makes
-stored translations read as stale, but it enqueues nothing; a later run or
-retranslation picks it up. A draft changes neither the prompt nor the digest,
-and a locale with no approved guide keeps its previous digest.
+(`scripts/translation/style-guide.mjs`). The style guide is not part of the
+segment stamp, so saving or approving a change makes no stamped translation
+stale and enqueues nothing: text translated afterwards uses it, and
+**Re-apply** in Runs carries it into existing pages. A row without a stamp
+still depends on the language-wide digest, which includes the guide's
+revision; approval is therefore refused while any such row is current (see
+the storage upgrade refusal above), so an approval never turns them stale. A
+draft never reaches a prompt.
 
 `GET /api/dev/translation-style-guide?locale=<code>[&history=1]` returns
 `{ revision, draft, approved, approvedRevision, history? }`; `POST` takes
@@ -804,9 +843,10 @@ content matches a stored example keeps that example's id, time and origin.
 The dry run, which is the default, prints the current draft and approved
 counts, the proposed counts and rules, every validation problem,
 `storedSegments` and `staleIfApproved`, and a `planDigest` that covers the
-actions, actor and reason. Approving any change to a guide marks every stored
-segment of that locale stale, because the approved revision is part of the
-prompt version. Approval enqueues nothing.
+actions, actor and reason. `staleIfApproved` counts only rows without a
+segment stamp, which still depend on the language-wide digest; once the stamp
+backfill has run it is 0. While unstamped rows are still current the write is
+refused as a storage upgrade in progress. Approval enqueues nothing.
 
 ```sh
 DATA_BACKEND=postgres bun run translate:style-guide:apply --locale zh-Hans \

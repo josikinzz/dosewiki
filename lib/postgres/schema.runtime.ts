@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const documentIds = pgTable(
@@ -28,8 +29,32 @@ export const translationSegments = pgTable(
     model: text("model").notNull(),
     prompt_version: text("prompt_version").notNull(),
     created_at: bigint("created_at", { mode: "number" }).notNull(),
+    segment_version: text("segment_version"),
+    glossary_terms: jsonb("glossary_terms").$type<Record<string, string>>(),
   },
-  (t) => [primaryKey({ columns: [t.locale, t.hash] }), index("translationSegments_by_prompt").on(t.locale, t.prompt_version)],
+  (t) => [
+    primaryKey({ columns: [t.locale, t.hash] }),
+    index("translationSegments_by_prompt").on(t.locale, t.prompt_version),
+    index("translationSegments_by_glossary_terms").using("gin", t.glossary_terms),
+    index("translationSegments_unstamped").on(t.locale, t.prompt_version).where(sql`"segment_version" IS NULL`),
+  ],
+);
+
+export const translationSegmentBackfills = pgTable("translationSegmentBackfills", {
+  locale: text("locale").primaryKey(),
+  language_version: text("language_version").notNull(),
+  stamp_base: text("stamp_base").notNull(),
+  records: integer("records").notNull(),
+  completed_at: bigint("completed_at", { mode: "number" }).notNull(),
+});
+
+export const translationRecordSegments = pgTable(
+  "translationRecordSegments",
+  {
+    slug: text("slug").notNull(),
+    hash: text("hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.slug, t.hash] }), index("translationRecordSegments_by_hash").on(t.hash)],
 );
 
 export const translationJobs = pgTable(

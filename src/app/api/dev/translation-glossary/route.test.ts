@@ -40,8 +40,15 @@ vi.mock("@server/translation/liveTranslation", () => ({
   TRANSLATION_LOCALE_CODES: ["zh-Hans", "nl"],
   translationContextFromRows: vi.fn(() => ({ promptVersion: "abc", glosses: {} })),
 }));
+vi.mock("@server/translation/glossaryImpact", () => ({
+  queueApprovedTerms: vi.fn(async () => ({ status: "queued", runId: null, pages: 0, segments: 0 })),
+}));
+vi.mock("@server/translation/segmentCurrency", () => ({
+  readSegmentCurrency: async () => ({ total: 2, current: 1, stale: 1, stamped: 1, legacyCurrent: 0, staleHashes: ["h"] }),
+  readSegmentCurrencyWithin: async () => ({ total: 2, current: 1, stale: 1, stamped: 1, legacyCurrent: 0 }),
+}));
 vi.mock("@server/translation/segmentStore", () => ({
-  translationSegmentCounts: async () => ({ total: 2, current: 1 }),
+  translationSegmentTotal: async () => 2,
   translationJobCounts: async () => ({total:0,active:0,completed:0,completedWithRejections:0,exhausted:0,runId:null,requestedAt:null}),
 }));
 vi.mock("@server/data/publicData", () => ({

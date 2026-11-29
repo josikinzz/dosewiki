@@ -33,7 +33,7 @@ type ProtectedRouteOperationOptions<RawBody, ParsedBody> = {
   capabilities?: DataWriteCapabilityPolicy[];
   unexpectedErrorLabel: string;
   unexpectedErrorMessage?: string;
-  mapError?: (error: unknown) => NextResponse | null;
+  mapError?: (error: unknown, context: { auth: RoleSessionGranted }) => NextResponse | null;
   operation: (input: {
     request: Request;
     auth: RoleSessionGranted;
@@ -122,7 +122,7 @@ export function protectedRouteOperation<RawBody = unknown, ParsedBody = RawBody>
         dataWrite,
       });
     } catch (error) {
-      const mapped = mapError?.(error) ?? mapDefaultError(error);
+      const mapped = mapError?.(error, { auth }) ?? mapDefaultError(error);
       if (mapped) {
         return mapped;
       }

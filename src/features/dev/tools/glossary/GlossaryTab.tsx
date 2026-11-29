@@ -23,6 +23,7 @@ import { roleMeetsFloor, type AppRole } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { parseWorkbenchDeepLink, type PagesSection, type WorkbenchView, type WordsList } from "@server/translation/reviewInboxTypes";
 import type { ReviewReason } from "@server/translation/reviewReason";
+import type { ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
 import {
   applyRowPatch,
   approveTerms,
@@ -34,7 +35,14 @@ import {
   describeWriteRefusal,
   draftMissingTerms,
   fetchGlossary,
+  fetchGlossaryImpact,
   fetchGlossaryProgress,
+  impactMapOf,
+  impactSentence,
+  reapplyTranslations,
+  retranslationNote,
+  glossRetranslationNote,
+  type GlossaryImpactMap,
   groupRows,
   isLiveUnchecked,
   languageLabel,
@@ -74,9 +82,14 @@ import { workbenchTabs, type WorkbenchSection } from "./workbenchSections";
 
 type WriteResult = { message: string; patch: GlossaryRowPatch | null };
 
-type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "start" | "retry" | "import" | null;
+type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "start" | "retry" | "reapply" | "import" | null;
 
-const RUN_WRITES = new Set<Busy>(["retranslate", "start", "retry"]);
+const RUN_WRITES = new Set<Busy>(["retranslate", "start", "retry", "reapply"]);
+
+const IMPACT_UNION_LIMIT = 150;
+
+const COUNT_RETRY_MS = 3000;
+const COUNT_RETRY_LIMIT = 40;
 
 type Writing = { term: string; field: "rendering" | "definition" };
 
@@ -181,6 +194,10 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const loadVersion = useRef(0);
+  const localeRef = useRef<string | null>(null);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const refreshInFlight = useRef(false);
   const [filters, setFilters] = useState<GlossaryFilters>(DEFAULT_FILTERS);
   const { rows, hold: holdInPlace, release: releaseHeld } = useHeldInPlace(data, filters);
@@ -196,6 +213,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const uiSearchRef = useRef<HTMLInputElement>(null);
   const [inboxTotal, setInboxTotal] = useState<number | null>(null);
+  const [impacts, setImpacts] = useState<GlossaryImpactMap>({});
   const [labelsWaiting, setLabelsWaiting] = useState<number | null>(null);
   const suggestionsWaiting = useReaderSuggestionCount(locale, view);
   const pending = data?.pending ?? [];
@@ -296,6 +314,38 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       setBusy(null);
     }
   };
+
+  const draftSignature = useMemo(
+    () => (data ? JSON.stringify([data.locale, data.rows.filter((row) => row.status === "draft").map((row) => [row.term, row.revision])]) : ""),
+    [data],
+  );
+  useEffect(() => {
+    if (!draftSignature) return;
+    const [code, drafts] = JSON.parse(draftSignature) as [string, unknown[]];
+    if (drafts.length === 0) {
+      setImpacts({});
+      return;
+    }
+    let cancelled = false;
+    fetchGlossaryImpact(code).then(
+      (response) => { if (!cancelled) setImpacts(impactMapOf(response)); },
+      () => { if (!cancelled) setImpacts({}); },
+    );
+    return () => { cancelled = true; };
+  }, [draftSignature]);
+
+  const counting = data?.segments.current === null;
+  const [countAttempt, setCountAttempt] = useState(0);
+  useEffect(() => {
+    if (!counting || !data || locked || countAttempt >= COUNT_RETRY_LIMIT) return;
+    const timer = window.setTimeout(() => {
+      void pollProgress(data.locale, data.promptVersion).finally(() => setCountAttempt((attempt) => attempt + 1));
+    }, COUNT_RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [counting, data, locked, pollProgress, countAttempt]);
+  useEffect(() => {
+    if (!counting) setCountAttempt(0);
+  }, [counting, data?.locale]);
 
   const runActive = (data?.jobs.active ?? 0) > 0;
   const pollLocale = data?.locale ?? null;
@@ -407,16 +457,16 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
 
   const approveOne = (row: GlossaryRow) =>
     run("approve", async (collisionConfirmation) => {
-      const { patch } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: row.revision });
+      const { patch, retranslation } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: row.revision });
       holdInPlace([row.term]);
-      return { message: `Approved "${row.term}".`, patch };
+      return { message: `Approved "${row.term}".${retranslationNote(retranslation)}`, patch };
     }, row.term);
 
   const approveMany = (terms: readonly string[]) =>
     run("approve", async (collisionConfirmation) => {
       const approved = await approveTerms(locale!, terms, collisionConfirmation, Object.fromEntries((data?.rows ?? []).filter((row) => terms.includes(row.term)).map((row) => [row.term, row.revision])));
       holdInPlace(approved.terms);
-      return { message: `Approved ${count(approved.terms.length, "term")}.`, patch: approved.patch };
+      return { message: `Approved ${count(approved.terms.length, "term")}.${retranslationNote(approved.retranslation)}`, patch: approved.patch };
     });
 
   const byTermOf = () => new Map((data?.rows ?? []).map((row) => [row.term, row]));
@@ -445,12 +495,30 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     );
   };
 
-  const confirmApprove = (terms: readonly string[], where: string) => {
+  const estimateApproval = async (terms: readonly string[]): Promise<string> => {
+    try {
+      if (terms.length > IMPACT_UNION_LIMIT) {
+        const known = terms.map((term) => impacts[term]).filter((impact): impact is NonNullable<typeof impact> => Boolean(impact));
+        if (known.length < terms.length) throw new Error("Some estimates are missing.");
+        const segments = known.reduce((sum, impact) => sum + impact.segments, 0);
+        return ` Approving these retranslates at most ${count(segments, "stored paragraph")}; every other paragraph keeps its translation.`;
+      }
+      const estimate = await fetchGlossaryImpact(locale!, terms);
+      return ` ${impactSentence({ ...estimate.total, linked: estimate.linked }, "Approving these")}`;
+    } catch {
+      return " The retranslation could not be estimated; approving still queues only the paragraphs that use these terms.";
+    }
+  };
+
+  const confirmApprove = async (terms: readonly string[], where: string) => {
     const byTerm = byTermOf();
     const withDetails = terms.filter((term) => changesOf(byTerm.get(term)).length > 0).length;
+    const askedFor = locale;
+    const estimate = await estimateApproval(terms);
+    if (askedFor !== localeRef.current) return;
     confirm({
       title: `Approve the ${count(terms.length, `${STATE_WORD.draft} term`)} ${where === "shown" ? "shown" : `in ${where}`}?`,
-      description: `Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.${withDetails ? ` ${withDetails === 1 ? "One term also changes its" : `${withDetails} terms also change their`} term details (accepted variants, usage note, source or label only), listed beside it; those changes are approved with the wording.` : ""}`,
+      description: `Each translation is approved as it stands and will be used wherever the term appears. Terms already approved are unchanged.${withDetails ? ` ${withDetails === 1 ? "One term also changes its" : `${withDetails} terms also change their`} term details (accepted variants, usage note, source or label only), listed beside it; those changes are approved with the wording.` : ""}${estimate}`,
       confirmLabel: where === "shown" ? "Approve all shown" : `Approve ${where}`,
       body: wordingList(terms, `Approves ${count(terms.length, "term")}`),
       onConfirm: () => void approveMany(terms),
@@ -498,9 +566,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
         if (draft.patch) applyPatch(draft.patch);
       }
       termEditDrafts.delete(JSON.stringify([row.locale, row.term]));
-      const { patch } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: saved.revision }, reason);
+      const { patch, retranslation } = await approveTerms(locale!, [row.term], collisionConfirmation, { [row.term]: saved.revision }, reason);
       holdInPlace([row.term]);
-      return { message: `Approved "${row.term}" as ${saved.target}.`, patch };
+      return { message: `Approved "${row.term}" as ${saved.target}.${retranslationNote(retranslation)}`, patch };
     }, row.term);
   };
 
@@ -511,9 +579,9 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     setNotice(null);
     setRowNotice(null);
     try {
-      const saved = await saveGloss(row.term, gloss);
+      const { row: saved, retranslation } = await saveGloss(row.term, gloss);
       setData((current) => current && { ...current, glosses: { ...current.glosses, [saved.term]: saved.gloss } });
-      setRowNotice({ term: row.term, tone: "success", message: `Saved the definition of "${saved.term}".` });
+      setRowNotice({ term: row.term, tone: "success", message: `Saved the definition of "${saved.term}".${glossRetranslationNote(retranslation)}` });
     } catch (error) {
       setRowNotice({ term: row.term, tone: "danger", ...describeWriteRefusal(error, "The definition was not saved.") });
     } finally {
@@ -535,6 +603,21 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       confirmLabel: "Load the latest version",
       destructive: true,
       onConfirm: reload,
+    });
+  };
+
+  const reapply = (scope: ReapplyScope) => {
+    const where = scope.kind === "all" ? "every page" : scope.kind === "kind" ? `every page of this kind (${scope.recordKind})` : `the ${scope.recordKind} page "${scope.slug}"`;
+    confirm({
+      title: `Re-apply the translation of ${where} in ${languageLabel(locale!)}?`,
+      description: "Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved wording keeps showing on the page.",
+      confirmLabel: "Re-apply",
+      destructive: scope.kind === "all",
+      onConfirm: () =>
+        void run("reapply", async () => {
+          const result = await reapplyTranslations(locale!, scope);
+          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.`;
+        }),
     });
   };
 
@@ -783,9 +866,10 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   writingTerm={writingTerm}
                   glosses={data.glosses}
                   usages={data.usages ?? {}}
+                  impacts={impacts}
                   families={data.families ?? {}}
                   rowNotice={rowNotice}
-                  onApproveAll={(group: GlossaryGroup) => confirmApprove(group.rows.filter((row) => row.status === "draft").map((row) => row.term), group.category.label)}
+                  onApproveAll={(group: GlossaryGroup) => void confirmApprove(group.rows.filter((row) => row.status === "draft").map((row) => row.term), group.category.label)}
                   onConfirmAll={(group: GlossaryGroup) => confirmLive(group.rows.filter(isLiveUnchecked).map((row) => row.term), group.category.label)}
                   onApprove={(row) => void approveOne(row)}
                   onConfirm={(row) => void confirmOne(row)}
@@ -833,6 +917,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   onStart: startMain,
                   onRetranslate: retranslate,
                   onRetryExhausted: retryExhausted,
+                  onReapply: reapply,
                   status: runStatus(data, busy === "start"),
                   activity: busy && RUN_WRITES.has(busy) ? BUSY_LABEL[busy] : null,
                   notice: notice?.where === "runs" ? notice : null,
@@ -892,7 +977,9 @@ function runStatus(data: GlossaryList, starting: boolean): string | null {
 function operationalStatus(data: GlossaryList, starting: boolean, refreshError: string | null): { text: string; failed: boolean } {
   const parts = data.segments.total === 0
     ? ["Nothing has been translated into this language yet"]
-    : [`${data.segments.current.toLocaleString()} of ${data.segments.total.toLocaleString()} stored ${data.segments.total === 1 ? "translation" : "translations"} follow the current terms`];
+    : data.segments.current === null
+      ? [`Counting which of the ${data.segments.total.toLocaleString()} stored ${data.segments.total === 1 ? "translation follows" : "translations follow"} the current terms`]
+      : [`${data.segments.current.toLocaleString()} of ${data.segments.total.toLocaleString()} stored ${data.segments.total === 1 ? "translation" : "translations"} follow the current terms`];
   const runLine = runStatus(data, starting);
   if (runLine) parts.push(runLine);
   if (refreshError) parts.push(`Progress refresh failed: ${refreshError}`);
@@ -907,5 +994,6 @@ const BUSY_LABEL: Record<Exclude<Busy, null>, string> = {
   retranslate: "Queueing the retranslation",
   start: "Queueing every page",
   retry: "Queueing the failed pages",
+  reapply: "Marking and queueing the re-apply",
   import: "Importing the file",
 };

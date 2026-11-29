@@ -22,6 +22,7 @@ import {
   acquireTranslationWorkerLease,
   recordTranslationWorkerRun,
   releaseTranslationWorkerLease,
+  replaceRecordSegments,
   type TranslationJobMode,
   type TranslationJobRow,
   type TranslationWorkerRunRecord,
@@ -156,8 +157,10 @@ async function processTranslationJobs(
       signal.throwIfAborted();
       const { kind, slug } = parseTranslationJobSlug(job.slug);
       const reads: typeof adapter = { ...adapter, getPublicContributorProfiles: () => profilesFor(Number(job.requested_at)) };
+      const linkFence = { readAt: Date.now(), job };
       const record = await readTranslationRecord(reads, kind, slug);
       if (!record) {
+        await replaceRecordSegments(job.slug, [], linkFence);
         if (await completeTranslationJob(job)) run.completed += 1;
         return;
       }
@@ -166,7 +169,7 @@ async function processTranslationJobs(
         await contextFor(job),
         kind,
         apiKey,
-        { signal, requestPool, wave, onUsage, onStored: (count) => { stored += count; } },
+        { signal, requestPool, wave, onUsage, onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
       );
       signal.throwIfAborted();
       const terminalDetail = outcome.rejected.length > 0

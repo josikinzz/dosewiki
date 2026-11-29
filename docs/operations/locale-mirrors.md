@@ -13,7 +13,8 @@ The translator review UI and release checks are documented in the
 
 - **Not a parallel database.** There is no Chinese copy of any record. The
   store is an overlay: `translationSegments(locale, hash, source, target,
-  model, prompt_version)` keyed by a content hash of each English leaf. A page
+  model, prompt_version, segment_version, glossary_terms)` keyed by a content
+  hash of each English leaf. A page
   render segments the live English record exactly as the batch pipeline does,
   looks up the hashes, and splices the stored targets over a clone. A hash the
   store lacks renders in English. Identical English anywhere in the corpus is
@@ -23,8 +24,9 @@ The translator review UI and release checks are documented in the
   model. Untouched leaves keep their stored translation.
 - **One engine and prompt contract.** `scripts/translation/locales.mjs` owns
   locale models, prompts and register rules; callers use `scripts/translation/engine.mjs`.
-  Rows bind `prompt_version` to model, prompt and approved glossary. Prompt or
-  glossary changes require the scoped retranslation review below, not automatic writes.
+  Each row carries a segment stamp that binds it to the model, the system
+  prompt and the approved glossary rows its own English uses; see
+  [Segment stamps and scoped invalidation](#segment-stamps-and-scoped-invalidation).
 - **Canonical terms.** The glossary lives in Postgres
   (`translationGlossary`, migration `0008`; `lib/translation/glossary.ts`):
   one row per locale and term with `target`, `kind`, `status` (`draft` |
@@ -52,9 +54,10 @@ The translator review UI and release checks are documented in the
   inflections. The batch prompt lists each segment's own matched terms under
   its id, so a term never reaches an unrelated segment in the same batch;
   `GLOSSARY_MISS`, the QA packet, coverage, the UI catalog compiler, and the
-  scoped stale replay use the same matcher. The batch layout and the matcher
-  are not part of `prompt_version`, which still covers model, system prompt,
-  approved glossary, and glosses.
+  scoped stale replay use the same matcher. `glossaryMatcher` in
+  `scripts/translation/glossary-use.mjs` applies it to a whole glossary, and
+  both the prompt and the segment stamp call it, so the stamp lists exactly
+  the terms the matcher finds. The batch layout is not part of the stamp.
 - **Page context line.** A record refresh tells the model which page the text
   belongs to: the record kind ("trip report", "substance article"), the quoted
   record title, and the section taken from the top-level field ("Dosage",
@@ -63,7 +66,7 @@ The translator review UI and release checks are documented in the
   gets one line; mixed sections are listed per segment id. Titles are untrusted:
   control characters and line breaks are removed, whitespace is collapsed, and
   the title is cut to 80 characters and JSON-quoted. The line is not part of
-  `prompt_version`, because a stored translation is keyed by sentence hash and
+  the segment stamp, because a stored translation is keyed by sentence hash and
   reused on every page. A shared sentence is translated once, with the context
   of the first page that claims it; a sentence used in two sections of one page
   gets the page without a section, and in `translate:locale`, where batches mix
@@ -72,7 +75,7 @@ The translator review UI and release checks are documented in the
   an approved style guide also sees a changed style-rules heading in every
   prompt, with or without a page: it now says that a rule naming a kind of page
   or text takes precedence over the general register rule for that text. The
-  heading is not part of `prompt_version` either.
+  heading is not part of the stamp either.
 - **Source context.** Public/editor glossary links load on demand and are derived
   from canonical registries and public article content rather than stored alongside
   definitions. Counts describe unique source locations, not repeated mentions.
@@ -86,6 +89,177 @@ The translator review UI and release checks are documented in the
   retain reviewer identity and time. API retries carry `collisionConfirmation`
   for JSON requests or `X-Glossary-Collision-Confirmation` for raw CSV; both
   accept only the 64-character digest supplied by the refused request.
+
+## Segment stamps and scoped invalidation
+
+A stored translation is current when its `segment_version` equals the stamp
+its English would get today. `lib/translation/segmentStamp.ts` computes the
+stamp from four things only: the stamp revision (`SEGMENT_STAMP_REVISION`,
+raised by hand when the prompt template changes), the model, the locale and
+its system prompt, and the approved glossary rows the shared matcher finds in
+that English. Each matched row contributes a digest of its term, rendering,
+kind, accepted variants, label only setting, usage note and gloss. The
+matched rows and their digests are stored next to the translation in
+`glossary_terms` (migration `0030`, GIN indexed), so "which segments use this
+term" is one indexed query. `translationRecordSegments` maps every public
+record to the segment hashes it renders, so "which pages use them" is a second
+indexed query. Every record refresh rewrites its own map; a record that is no
+longer public clears it. A refresh skips the rewrite when a newer job for the
+same record was requested after it read the record, so an older read never
+replaces the links a newer publication wrote.
+
+The stamp leaves out the style guide and its examples, the page context line,
+the batch layout, retry notes and the gloss length cap. They are still sent
+with every request, but changing them marks nothing stale.
+
+- **Approving a glossary change is cheap and scoped.** Approval computes which
+  stored segments list the term with a different digest (or, for a new term or
+  a changed label only setting, which segments now match it), then queues only
+  the records that render those segments, in one bulk run. The worker sends
+  only the segments whose stamp changed to the model; the rest of each page
+  keeps its stored translation. A removed or demoted term affects the segments
+  that listed it. Saving a gloss in Definitions queues the same scoped run for
+  every language that has the term approved; saving an unchanged gloss queues
+  the pages whose segments for that term are still stale, so a failed queue
+  can be retried. The workstation scripts `translate:glossary:approve-drafts`
+  and `translate:glosses` queue through the same functions after their write
+  commits and print the exact `live-mirror.ts enqueue --term` command if
+  queueing fails.
+- **Pages come from the record map only after a complete backfill.** The stamp
+  backfill records each language it has fully linked in
+  `translationSegmentBackfills`. With that marker, approvals, previews and
+  **Retranslate** read pages from `translationRecordSegments`. Without it they
+  rescan the public records for every affected paragraph (a paragraph shared by a linked and an unlinked page is found on both), so they never
+  queue fewer pages than the paragraphs need, and a term leaves the pending
+  list only once its pages were queued. Records published after the marker are
+  linked by the worker as before.
+- **Saving or approving a style guide does nothing by itself.** No stamped
+  translation becomes stale and nothing is queued. Text translated afterwards
+  uses the new guide. To carry the guide into existing text, force a re-apply
+  for the pages that need it (below).
+- **Rows written before migration `0030`** have no `segment_version`. They
+  count as current while their `prompt_version` equals the language digest
+  (`promptVersionFor`: model, system prompt, the whole approved glossary,
+  glosses and style-guide revision), exactly as before. Any glossary, gloss or
+  style-guide approval changes that digest and would make every such row stale
+  for good, because the backfill only stamps rows that are still current. The
+  backfill gives every unstamped row that is not current the explicit stale
+  marker (`prompt_version = 'stale'`), so a digest that later returns to an
+  older value (a term approved and then reverted) cannot make such a row read
+  current again.
+- **Approvals wait for the backfill.** While a language still has an unstamped
+  row that is current under its language digest, glossary approval, gloss
+  saves (for every language, since glosses are shared) and style-guide approval
+  are refused with a 409 and "Translation storage upgrade in progress, try
+  again shortly", in the workbench and in the workstation scripts. Admins also
+  see which languages still need the backfill; translators see the plain
+  message. The check is one `EXISTS` on the partial index
+  `translationSegments_unstamped`. Once a language has a completion marker, the
+  check counts only unstamped rows on the language digest the marker recorded,
+  so after a complete backfill the refusal can come back only through rows that
+  old-format code wrote. It has no switch: it ends when the backfill has
+  stamped those rows.
+- **Human approvals are never overwritten.** Approved narrative sentences live
+  in `translationReviewEntries` and are applied over the machine row at render
+  time. Retranslation and re-apply write only the machine row in
+  `translationSegments`.
+
+`readSegmentCurrency` (`lib/translation/segmentCurrency.ts`) counts current
+and stale rows for `live-mirror.ts status`, `stale`, and the Glossary tab's
+status line and progress poll. It keeps each language's stamp rows and the
+matched terms per hash in memory. Each count is one aggregate statement: it
+returns the row count, a checksum of every row's stamp computed in SQL, and
+only the rows written in the last two minutes; when the checksum agrees after
+merging those rows the cached rows are used, otherwise all rows are read again
+(after a re-apply or a backfill). The tab reuses a count for five seconds and
+waits at most 1.5 seconds for a new one, answering with the last count or
+"Counting ..." when it is late. A cold count of 45,000 rows takes about 1.5
+seconds; a poll costs one aggregate statement, comparable to the single count
+query it replaced.
+
+### Plain enqueue and forced re-apply
+
+A plain enqueue (`live-mirror.ts enqueue`, a publication, an approval, or
+**Run the main translation again**) retranslates only the segments of a
+record that are missing or stale. A record whose segments are all current
+costs no model call. A forced re-apply (**Re-apply** in the Runs drawer, or
+`live-mirror.ts enqueue --reapply`) first marks every stored machine segment
+in its scope stale (`prompt_version = 'stale'`, `segment_version` cleared),
+then queues the scope's records in one bulk run, so every segment goes back to
+the model with today's glossary and style guide. The scope is one record, one
+kind, or everything. Human-approved sentences stay as they are. Re-apply is
+admin only and runs under the same write freeze as every other write. From the
+workstation it has its own write phrase, `--confirm-write=live-mirror-reapply`;
+`live-mirror-enqueue` does not authorize it. A bulk worker does not share a
+finished translation with a job requested later in the same run, so a re-apply
+during a run is not answered from that run's earlier result.
+
+### Stamp backfill
+
+`bun run translate:segment-stamps` stamps the rows written before migration
+`0030` without calling the model. It reads the locale's rows in hash order,
+`--batch` rows per page (default 500, at most 2000), and stamps only rows
+that have no stamp and whose `prompt_version` equals today's language digest.
+An unstamped row on any other digest gets `prompt_version = 'stale'`; its text
+is not touched and it stays stale. A stamped row whose `prompt_version` is `stale` (an old
+worker's forced retranslation, which did not know the stamp column) loses its
+stamp so it reads stale again. Each batch is one short `UPDATE` that rechecks
+its conditions, so a row the worker rewrites meanwhile is left alone. Then it
+rewrites `translationRecordSegments` for every public record, one record per
+statement (`--skip-records` skips this, and then no marker is written), and
+records the language in `translationSegmentBackfills`. If any record changed
+under the run (a newer job for it was queued), its links are left to that job
+and no marker is written: the run names the languages, says to rerun after
+the queued refreshes finish, and exits with status 2. `--locale=all` runs every
+language that has stored translations in one command under one `planDigest`
+(stamps per language, then the shared record links once, then a marker for
+each language); `--after` resumes a single `--locale`, and a rerun of either
+form only picks up what changed. It holds one pool
+connection, `--pause-ms` spaces the batches, `--after=<hash>` resumes, and a
+rerun only picks up what changed. It needs migration `0030` but not the new
+editor, so it runs before the editor deploy. The dry run, the default, prints
+the counts, whether a complete run is already recorded, whether approvals are
+refused, and a `planDigest` that binds the target, locale, language digest,
+stamp base and glossary digests; a glossary or style-guide approval after the
+dry run makes the write refuse. A write adds `DATA_BACKEND=postgres --write
+--confirm-write=backfill-segment-stamps --expected-deployment=<host/database>
+--confirm-plan=<planDigest>` under the ceremony in
+[data-credentials.md](data-credentials.md). Run it for every language that has
+stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows, of which
+772 are unstamped on three older digests and 107 already carry the stale
+marker, and `ru` with 40,894), most simply with `--locale=all`.
+
+### Rollout order
+
+1. Apply migration `0030` with the migration credential. It adds two nullable
+   columns, two indexes, the record map and the backfill marker table, under a
+   five-second lock timeout. The running editor ignores them.
+2. Run `bun run deploy:localization-preflight` to confirm the runtime role has
+   DML on `translationRecordSegments` and `translationSegmentBackfills`.
+3. Run the stamp backfill with `--locale=all` (dry run, review, then write
+   with its `planDigest`). If it exits with status 2, rerun it until it records
+   a marker for every language. Do not approve glossary
+   terms, glosses or style guides from now until step 5: the old editor has no
+   guard.
+4. Drain the old workers (no translation run in flight), then deploy the
+   editor. From here the guard refuses approvals while unstamped current rows
+   exist.
+5. Rerun the backfill with `--locale=all` (dry run, then write). It stamps the
+   rows old workers wrote between steps 3 and 4, clears the stamps of rows they
+   forced stale, and relinks records they refreshed. A further rerun reports 0
+   stamped and 0 cleared. The storage upgrade refusal ends by itself; approvals
+   resume.
+
+Out of order:
+- Deploying before the migration makes the new reads and writes fail loudly.
+- Deploying before the first backfill is safe: approvals are refused as a
+  storage upgrade in progress until the backfill runs, and no row turns stale.
+- An approval in the old editor between steps 3 and 5 changes the language
+  digest; unstamped rows written by old workers afterwards then read stale and
+  are retranslated (cost, not wrong text). Stamped rows are judged by their
+  stamps.
+- Skipping step 5 leaves approvals refused if old workers wrote any rows, and
+  leaves their forced retranslations unapplied.
 
 ## Search indexing and agent access
 
@@ -295,10 +469,10 @@ segment writer. Its jobs queue accepted segments, and the writer commits them
 one transaction at a time, coalescing whatever queued meanwhile, so a wave
 holds one pool connection and the global publication-index lock at most once
 at a time. A segment hash that two jobs in the wave need, for the same locale
-and prompt version, is requested once; the other job waits for that result. A
-job requested after a glossary approval carries a new prompt version, so it
-requests the segment itself rather than waiting on a translation made under
-the older prompt. The incremental lane still writes each record's segments
+and segment stamp, is requested once; the other job waits for that result. A
+job requested after a glossary approval computes a new stamp for the segments
+that use the term, so it requests those segments itself rather than waiting on
+a translation made under the older glossary. The incremental lane still writes each record's segments
 itself.
 
 Every worker invocation writes one `translationWorkerRuns` row (migration
@@ -458,7 +632,8 @@ Every command reports only by default, and `status` never writes. A write
 by `import`, `backfill`, `enqueue`, `run`, or `stale` repeats the reviewed
 report under `DATA_BACKEND=postgres` with `--write`,
 `--confirm-write=live-mirror-<command>` (for example
-`--confirm-write=live-mirror-enqueue`), and
+`--confirm-write=live-mirror-enqueue`; `enqueue --reapply` takes
+`--confirm-write=live-mirror-reapply`), and
 `--expected-deployment=<host/database>`. The script refuses before connecting
 when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
 `--write` alone is not authorization: the owner approves each production
@@ -477,11 +652,29 @@ default. A write adds `--write --confirm-write=load-glosses
 --expected-deployment=<host/database>` under the same ceremony, and `--force`
 also overwrites glosses that already exist.
 
-`stale --term` prints the rows it selects (`Matched rows  29 mentioning
-"Entactogen"` on 2026-09-12), marks them stale and replays the marked rows. It does not restamp unrelated old digests without evidence of unchanged prompt dependencies. The `/dev/glossary` workbench's **Retranslate** (in the admin Runs drawer in Articles) does
-the same marking and then enqueues the records that mention the term for the
-cron, which retranslates missing and stale hashes alike. The action records a
-request, not completion. Source coverage and queue state are reported separately.
+`status` prints the language digest, current and stale counts, how many rows
+carry a segment stamp, how many are current only under the language digest
+and wait for the stamp backfill, whether approvals are refused for that
+reason, and whether pages come from the record map.
+
+`stale` replays every stale row directly, without queueing records.
+`stale --term` first forces the rows that mention the term stale (`Matched
+rows  29 mentioning "Entactogen"` on 2026-09-12), then replays them with the
+other stale rows.
+
+`enqueue --term=<term>` queues, in one bulk run, only the records whose stale
+segments mention the term. The `/dev/glossary` workbench's **Retranslate** (in
+the admin Runs drawer in Articles) does the same for the pending terms. Neither
+marks anything stale: a segment is stale when its stamp says so. Until the
+stamp backfill has recorded the language both fall back to rescanning the
+public records.
+
+`enqueue --reapply` forces a re-apply: `--slug=<slug> --kind=<kind>` for one
+record, `--all --kind=<kind>` for one kind, `--all --bulk` for every kind. It
+marks every machine segment in scope stale and queues the records in one bulk
+run; human-approved text is untouched. Without `--write` it prints the record
+and segment counts. Each action records a request, not completion. Source
+coverage and queue state are reported separately.
 
 The semantic source-unit, concept-registry, artifact-generation, checkpoint,
 and semantic-store migration/import commands are deferred. Production has no

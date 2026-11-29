@@ -2,8 +2,7 @@ import "server-only";
 
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { kindInContext } from "../../scripts/translation/locales.mjs";
-import { termFinder } from "../../scripts/translation/term-match.mjs";
-import { carriesRendering, termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
   publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
@@ -13,6 +12,7 @@ import {
   readTranslationCoverageRows, readTranslationRejections, translationQueueCoverage,
   type TranslationRejectionRow,
 } from "./segmentStore";
+import { isSegmentCurrent } from "./segmentStamp";
 import type { CoverageCounts, TranslationCoverageResponse, TranslationQueueCoverage } from "./translationCoverageTypes";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
 import { readReviewEntries } from "./reviewStore";
@@ -27,7 +27,7 @@ export type CoverageSourceRecord = {
   priority: string | null;
 };
 export type CoverageInventory = { generatedAt: number; records: CoverageSourceRecord[] };
-export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string };
+export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string; segment_version?: string | null };
 const INVENTORY_TTL_MS = 5 * 60_000;
 const MAX_INVENTORY_UNITS = 500_000;
 const PAGES_LIMIT = 200;
@@ -112,7 +112,6 @@ export function summarizeTranslationCoverage(input: {
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
   const uses = context.uses ?? {};
-  const termsIn = termFinder(Object.entries(context.glossary).map(([term, target]) => ({ term, target })), (entry) => entry.term);
   const latinNames = inventory.records.filter((record) => record.kind === "article").map((record) => record.slug);
   const chinese = context.locale.scriptGate === "simplified";
   const summary = emptyCounts();
@@ -128,9 +127,9 @@ export function summarizeTranslationCoverage(input: {
       const row = stored.get(unit.hash);
       if (rejections.has(unit.hash)) counts.rejected += 1;
       else if (!row || !row.target.trim()) counts.missing += 1;
-      else if (row.prompt_version !== context.promptVersion) counts.stale += 1;
+      else if (!isSegmentCurrent({ segment_version: row.segment_version ?? null, prompt_version: row.prompt_version }, context.stamper.stamp(unit.source).version, context.promptVersion)) counts.stale += 1;
       else counts.current += 1;
-      if (row && termsIn(unit.source).some(({ term, target }) => kindInContext(context.kinds[term] ?? "", kinds) && termApplies(unit.source, term, uses[term]) && !carriesRendering(row.target, target, uses[term]))) counts.glossaryMisses += 1;
+      if (row && context.stamper.matchedTerms(unit.source).some((term) => kindInContext(context.kinds[term] ?? "", kinds) && !carriesRendering(row.target, context.glossary[term], uses[term]))) counts.glossaryMisses += 1;
       if (row?.target.trim() && findRepeatedPunctuation(unit.source, row.target).length > 0) counts.repeatedPunctuation += 1;
       if (chinese && row?.target.trim() && findLeftoverLatin({ source: unit.source, target: row.target, glossary: context.glossary, glossaryUses: uses, latinNames }).length > 0) counts.leftoverLatin += 1;
     }
@@ -156,7 +155,7 @@ export function summarizeTranslationCoverage(input: {
       "Source identity, URLs, numeric fields, citation metadata, attribution, and other corpus-excluded fields remain canonical by design.",
       "Blog publications, unpublished records, and non-publishable replications are outside these public translation corpora.",
       "Copy blocks, About content, warning datasets, UI catalogs, and generated labels need separate catalog or rendered-page verification.",
-      "Current means stored under the current prompt digest. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Current means the stored translation's own stamp matches the glossary rows its English uses today, or, for a row without a stamp (not yet backfilled), that its language digest equals today's. It does not mean human-reviewed, linguistically correct, or verified live.",
       "Glossary disagreements are advisory and may need a contextual exception; they overlap storage states.",
       "Doubled punctuation and leftover English count stored targets and overlap storage states. Doubled punctuation blocks new output; leftover English is a review finding.",
     ],

@@ -4,6 +4,7 @@ import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { collectGlossaryTerms, type GlossaryTerm } from "./glossaryDraft";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
+import { assertSegmentStampsSettled } from "./segmentStampGuard";
 
 export type GlossaryGloss = {
   term: string;
@@ -66,6 +67,7 @@ export async function upsertGlosses(rows: readonly { term: string; kind: string;
       throw new GlossaryGlossError(`The gloss for "${row.term}" is ${row.gloss.length} characters; the limit is ${GLOSS_MAX_LENGTH}.`);
     }
   }
+  await assertSegmentStampsSettled(null);
   const written = await getPostgresClient().sql<{ term: string }>(
     `INSERT INTO "translationGlossaryTerms" ("term", "kind", "gloss", "updated_at", "updated_by")
      SELECT t, k, g, $4, $5 FROM UNNEST($1::text[], $2::text[], $3::text[]) AS draft(t, k, g)

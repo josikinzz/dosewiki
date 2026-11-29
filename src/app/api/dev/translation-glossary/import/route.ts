@@ -40,10 +40,10 @@ export const POST = protectedRouteOperation({
     "Failed to import the translation glossary via Next route:",
   unexpectedErrorMessage:
     "Unable to import the translation glossary right now.",
-  mapError: (error) =>
+  mapError: (error, context) =>
     error instanceof GlossaryCsvError
       ? NextResponse.json({ error: error.message }, { status: 400 })
-      : glossaryCollisionResponse(error),
+      : glossaryCollisionResponse(error, context),
   operation: async ({ request, actorEmail, auth }) => {
     getDataBackend();
     const locale = parseLocale(new URL(request.url).searchParams.get("locale"));
