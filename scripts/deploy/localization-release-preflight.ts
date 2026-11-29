@@ -197,6 +197,21 @@ async function main(): Promise<void> {
     }
     report({ check: "language-runtime-table-privileges", checks });
 
+    if (surface === "editor") {
+      const sequences = (await client.query(
+        `SELECT s.relname AS sequence, t.relname AS "table", has_sequence_privilege(current_user, s.oid, 'USAGE') AS usage
+           FROM pg_class s
+           JOIN pg_depend d ON d.objid = s.oid AND d.classid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+           JOIN pg_class t ON t.oid = d.refobjid
+           JOIN pg_namespace n ON n.oid = s.relnamespace
+          WHERE s.relkind = 'S' AND n.nspname = 'public' AND t.relname = ANY($1::text[])
+          ORDER BY s.relname`,
+        [Object.keys(matrix).filter((table) => (matrix[table] as readonly string[]).includes("INSERT"))],
+      )).rows as Array<{ sequence: string; table: string; usage: boolean }>;
+      for (const row of sequences) if (!row.usage) failures.push(`Missing ${row.sequence} USAGE (inserts into ${row.table})`);
+      report({ check: "language-runtime-sequence-privileges", sequences });
+    }
+
     await client.query("ROLLBACK");
     began = false;
     report({ check: "language-runtime-preflight", ok: failures.length === 0, surface, failures });

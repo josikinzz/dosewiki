@@ -738,8 +738,12 @@ nullable `proofreadLocales` column on `memberships` and `inviteCodes`, the
 nullable `approved_by` column on `translationReviewEntries`, and backfills
 `approved_by` from each current approval's latest approve history row. Grant
 SELECT on `translationCreditNames` to the public deployment's runtime role and
-to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`);
-the editor role needs SELECT, INSERT, UPDATE and DELETE on it. `bun run
+to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`).
+The editor runtime role needs SELECT, INSERT, UPDATE and DELETE on
+`translationCreditNames`, `translationSuggestions` and
+`translationApprovalChanges`, plus USAGE on the sequences
+`translationSuggestions_id_seq` and `translationApprovalChanges_id_seq`, without
+which a suggestion or an approval change fails to insert. `bun run
 deploy:localization-preflight --surface public` and `--surface editor` check
 them. Then deploy the editor and the public build. An editor deployed before
 the migration fails approvals, because they write `approved_by`. A public build
