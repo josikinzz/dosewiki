@@ -30,8 +30,32 @@ import {
 const RUN_BUDGET_MS = 200_000;
 const MIN_JOB_BUDGET_MS = 60_000;
 const CLAIM_BATCH_SIZE = 8;
+const REUSE_CLOCK_MARGIN_MS = 5_000;
 const MODEL_LEASE = "glm-5.3-flash";
-const laneLease = (mode: TranslationJobMode) => `${MODEL_LEASE}:${mode}`;
+const LANES: Record<TranslationJobMode, number> = { bulk: 2, incremental: 1 };
+const laneLeases = (mode: TranslationJobMode) =>
+  Array.from({ length: LANES[mode] }, (_, lane) => (lane === 0 ? `${MODEL_LEASE}:${mode}` : `${MODEL_LEASE}:${mode}:${lane + 1}`));
+
+async function acquireLane(mode: TranslationJobMode, owner: string): Promise<string | null> {
+  for (const lease of laneLeases(mode)) {
+    if (await acquireTranslationWorkerLease(lease, owner, RUN_BUDGET_MS + 30_000)) return lease;
+  }
+  return null;
+}
+
+function reusedUntilRequested<T>(load: () => Promise<T>): (requestedAt: number) => Promise<T> {
+  let cached: { value: Promise<T>; loadedAt: number } | undefined;
+  return (requestedAt) => {
+    if (!cached || !(requestedAt < cached.loadedAt - REUSE_CLOCK_MARGIN_MS)) {
+      const entry = { value: load(), loadedAt: Date.now() };
+      cached = entry;
+      entry.value.catch(() => {
+        if (cached === entry) cached = undefined;
+      });
+    }
+    return cached.value;
+  };
+}
 
 export type TranslationWorkerRun = Omit<TranslationWorkerRunRecord, "id" | "startedAt"> & {
   outcomes: (RefreshOutcome | { slug: string; locale: string; error: string })[];
@@ -58,10 +82,10 @@ export async function runTranslationJobs(
     usage: { prompt: 0, completion: 0, requests: 0 }, firstError: null, outcomes: [],
   };
   const leaseOwner = crypto.randomUUID();
-  const lease = laneLease(config.mode);
   try {
-    run.leaseHeld = await acquireTranslationWorkerLease(lease, leaseOwner, RUN_BUDGET_MS + 30_000);
-    if (run.leaseHeld) {
+    const lease = await acquireLane(config.mode, leaseOwner);
+    run.leaseHeld = lease !== null;
+    if (lease) {
       try {
         if (await hasClaimableTranslationJobs(config.mode)) {
           await processTranslationJobs(apiKey, config, run, started);
@@ -96,8 +120,19 @@ async function processTranslationJobs(
   started: number,
 ): Promise<void> {
   const signal = AbortSignal.timeout(RUN_BUDGET_MS);
-  const reads = getPublicDataReadAdapter();
-  const requestPool = createTranslationRequestPool(Math.min(config.requestConcurrency, TRANSLATION_REQUEST_QUOTA[config.mode]));
+  const adapter = getPublicDataReadAdapter();
+  const profilesFor = reusedUntilRequested(() => adapter.getPublicContributorProfiles());
+  const contexts = new Map<string, (requestedAt: number) => ReturnType<typeof loadTranslationContext>>();
+  const contextFor = (job: TranslationJobRow) => {
+    let load = contexts.get(job.locale);
+    if (!load) {
+      load = reusedUntilRequested(() => loadTranslationContext(job.locale));
+      contexts.set(job.locale, load);
+    }
+    return load(Number(job.requested_at));
+  };
+  const laneQuota = Math.floor(TRANSLATION_REQUEST_QUOTA[config.mode] / LANES[config.mode]);
+  const requestPool = createTranslationRequestPool(Math.min(config.requestConcurrency, laneQuota));
   const onUsage = (used: { prompt: number; completion: number }) => {
     run.usage.prompt += used.prompt;
     run.usage.completion += used.completion;
@@ -120,6 +155,7 @@ async function processTranslationJobs(
     try {
       signal.throwIfAborted();
       const { kind, slug } = parseTranslationJobSlug(job.slug);
+      const reads: typeof adapter = { ...adapter, getPublicContributorProfiles: () => profilesFor(Number(job.requested_at)) };
       const record = await readTranslationRecord(reads, kind, slug);
       if (!record) {
         if (await completeTranslationJob(job)) run.completed += 1;
@@ -127,7 +163,7 @@ async function processTranslationJobs(
       }
       const outcome = await refreshRecordTranslations(
         { ...record, slug },
-        await loadTranslationContext(job.locale),
+        await contextFor(job),
         kind,
         apiKey,
         { signal, requestPool, wave, onUsage, onStored: (count) => { stored += count; } },

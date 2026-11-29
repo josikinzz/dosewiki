@@ -173,13 +173,22 @@ translation-bulk cron can process up to 100 of those records every minute,
 claiming them eight at a time. Each run first checks whether any job is due
 (`hasClaimableTranslationJobs`); an empty or fully exhausted queue costs one
 read instead of 100 claim updates. Each lane
-holds its own database lease (`glm-5.3-flash:bulk`, `glm-5.3-flash:incremental`),
-so invocations of one lane never overlap and editorial refreshes keep running
-while a bulk campaign holds the bulk lease. The 100-request GLM 5.3 Flash
+holds its own database lease, so invocations of one lane never overlap and
+editorial refreshes keep running while a bulk campaign holds a bulk lease. The
+incremental mode has one lane (`glm-5.3-flash:incremental`). The bulk mode has
+two (`glm-5.3-flash:bulk`, `glm-5.3-flash:bulk:2`): a cron invocation takes the
+first free one, so two bulk runs can work side by side, each in its own
+invocation. The 100-request GLM 5.3 Flash
 ceiling is split by `TRANSLATION_REQUEST_QUOTA` in
 `lib/translation/requestPool.ts`: 90 for bulk, 8 for incremental (the refresh
 cron's own concurrency), and 2 for the admin-started fluency review, including
-retries, so the cap holds across the lanes and processes. Workers from before
+retries. The bulk share is divided evenly between the bulk lanes (45 each), so
+the cap holds across the lanes and processes. A run loads the glossary, the
+glosses, and the style guide once per locale and the contributor profiles
+once, then reuses them for every job requested before that load. A job
+requested later, or within five seconds before it, makes the run load them
+again, so a job enqueued after a glossary approval or a profile edit never
+runs on what was loaded before it. Workers from before
 the split used one shared lease key; drain them before rollout so old and new
 leases never run side by side.
 Both workers propagate
@@ -192,18 +201,21 @@ one transaction at a time, coalescing whatever queued meanwhile, so a wave
 holds one pool connection and the global publication-index lock at most once
 at a time. A segment hash that two jobs in the wave need, for the same locale
 and prompt version, is requested once; the other job waits for that result. A
-job loaded after a glossary approval carries a new prompt version, so it
+job requested after a glossary approval carries a new prompt version, so it
 requests the segment itself rather than waiting on a translation made under
 the older prompt. The incremental lane still writes each record's segments
 itself.
 
 Every worker invocation writes one `translationWorkerRuns` row (migration
-`0022`): lane, whether it held the lease, claimed, completed, failed and
+`0022`): mode, whether it held the lease, claimed, completed, failed and
 exhausted counts, token usage, duration and the first error. A run that lost
-the lease records `lease_held = false` instead of looking idle. Each lane prunes
+the lease records `lease_held = false` instead of looking idle. Each mode prunes
 its own rows older than 14 days. `readLatestTranslationWorkerRuns()` returns the
-newest row per lane; the read-only SQL is
+newest row per mode; the read-only SQL is
 `SELECT DISTINCT ON ("mode") * FROM "translationWorkerRuns" ORDER BY "mode", "started_at" DESC`.
+Both bulk lanes record `mode = 'bulk'`, so this shows one of two concurrent bulk
+runs. To see both, list recent rows:
+`SELECT * FROM "translationWorkerRuns" WHERE "mode" = 'bulk' ORDER BY "started_at" DESC LIMIT 6`.
 `cache_pending` counts completed records whose public delivery was handed to the
 publication outbox. Job failures log `[translation-worker] job:failed` and a
 failed local cache expiry logs `[translation-worker] cache:local-failed`, each

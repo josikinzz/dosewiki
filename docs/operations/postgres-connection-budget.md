@@ -56,3 +56,23 @@ translation work.
 - **Paid PlanetScale capacity:** not required for this fix. Only consider a
   plan/connection-limit increase if CPU remains saturated after the above is
   deployed; propose before buying.
+
+## Bulk throughput (2026-11-28)
+
+A full zh-Hans rerun of 9,853 records ran at about 13 records a second per
+bulk run, with or without model requests, so the model was not the limit. Each
+`sql` call is six protocol round trips (`BEGIN`, three `SET LOCAL`, the query,
+`COMMIT`) through a two-connection pool, and every job reloaded the glossary,
+glosses, and style guide (three calls, about 250 kB) before its own work. One
+job in that rerun failed with `timeout exceeded when trying to connect` while
+waiting for a pool slot.
+
+- A run now loads that context once per locale, and the contributor profiles
+  once, and reloads them only for a job requested after the load.
+- The bulk mode has two leases, so two cron invocations can work side by side.
+  When the platform gives each invocation its own instance, a rerun holds at
+  most four bulk connections instead of two. When both share one warm
+  instance they share its two-connection pool. The pool cap is unchanged.
+
+Do not raise the lane count or `POSTGRES_RUNTIME_POOL_MAX` without checking
+primary CPU and PgBouncer client counts during a rerun first.
