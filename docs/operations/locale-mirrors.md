@@ -339,6 +339,13 @@ when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
 `--write` alone is not authorization: the owner approves each production
 write as described in the credentials runbook.
 
+`enqueue --all --bulk` queues the same main run as the workbench's "Run the
+main translation again": every public record of every kind, in bulk mode
+under one run ID, for the editor's bulk worker, which also signals the public
+caches. Like the workbench it refuses while the language has no approved
+glossary or still has draft terms. `--confirm-drafts=<n>`, naming the exact
+number of waiting drafts, runs it with the approved wording only.
+
 `bun run translate:glosses` seeds `translationGlossaryTerms` from
 `data/i18n/glossary/glosses/*.json`. It reports the pending glosses by
 default. A write adds `--write --confirm-write=load-glosses
