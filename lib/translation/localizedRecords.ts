@@ -32,6 +32,7 @@ import { getTripReportExcerpt } from "../../src/types/tripReport";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import type { PublicGalleryReplicationPreview, ReplicationWithUrl } from "../../src/types/replications";
 import { localizeRecord, localizeRecords } from "./liveTranslation";
+import type { PageReviewState } from "./pageReview";
 import { readTranslations } from "./segmentStore";
 import type { ArticleIndexEntry } from "../../src/features/articles/domain/articlesIndex";
 import { getPostgresClient } from "../postgres/runtime/backend";
@@ -80,15 +81,21 @@ export function getLocalizedLeavesRevision(locale: string, hashes: readonly stri
   return entry.revision;
 }
 
-export const getLocalizedPublicEffectBySlug = cache(async (
+export const getLocalizedPublicEffectWithReview = cache(async (
   effectSlug: string,
   locale: string,
-): Promise<SubjectiveEffectDetailRecord | null> => {
+): Promise<{ effect: SubjectiveEffectDetailRecord; review: PageReviewState } | null> => {
   const effect = await getPublicEffectBySlug(effectSlug);
   if (!effect) return null;
   const localized = await localizeRecord({ ...effect, slug: effectSlug }, locale, "effect");
-  return localized.record;
+  return { effect: localized.record, review: localized.review };
 });
+
+export const getLocalizedPublicEffectBySlug = cache(async (
+  effectSlug: string,
+  locale: string,
+): Promise<SubjectiveEffectDetailRecord | null> =>
+  (await getLocalizedPublicEffectWithReview(effectSlug, locale))?.effect ?? null);
 
 export const getLocalizedPublicReportBySlug = cache(async (
   slug: string,

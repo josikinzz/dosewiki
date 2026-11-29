@@ -5,6 +5,7 @@ import type {
 } from "@server/data/publicData";
 import type { NormalizedReagentData } from "@/types/reagent";
 import { curatedEffectPosition, type GalleryReplication } from "@/types/replications";
+import { availableLanguages } from "./locales";
 
 export const PUBLIC_API_VERSION = "v1" as const;
 export const PUBLIC_API_BASE_PATH = "/api/v1" as const;
@@ -22,6 +23,14 @@ export type PublicApiErrorCode =
   | "invalid_cursor"
   | "not_found"
   | "service_unavailable";
+
+export function publicApiSubstancePaths(slug: string) {
+  return { page: `/${slug}`, api: `${PUBLIC_API_BASE_PATH}/substances/${slug}` };
+}
+
+export function publicApiReplicationPaths(slug: string) {
+  return { page: `/replications/${slug}`, api: `${PUBLIC_API_BASE_PATH}/replications/${slug}` };
+}
 
 export function getPublicApiCorsHeaders(): Headers {
   return new Headers({
@@ -91,6 +100,7 @@ export function projectPublicApiSubstancePreview(
     priority: article.priority,
     categories: article.indexCategories,
     url: `https://dose.wiki/${article.slug}`,
+    available_languages: substanceLanguages(article.slug),
   };
 }
 
@@ -172,7 +182,18 @@ export function projectPublicApiReplication(replication: GalleryReplication) {
         ? { rightsholder: replication.rightsholder }
         : {}),
     },
+    available_languages: replicationLanguages(replication.slug),
   };
+}
+
+function substanceLanguages(slug: string) {
+  const paths = publicApiSubstancePaths(slug);
+  return availableLanguages(paths.page, paths.api);
+}
+
+function replicationLanguages(slug: string) {
+  const paths = publicApiReplicationPaths(slug);
+  return availableLanguages(paths.page, paths.api);
 }
 
 export function projectPublicApiSubstanceDetail(
@@ -213,5 +234,6 @@ export function projectPublicApiSubstanceDetail(
       },
     },
     url: `https://dose.wiki/${article.slug}`,
+    available_languages: substanceLanguages(article.slug ?? ""),
   };
 }

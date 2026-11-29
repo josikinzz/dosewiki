@@ -11,7 +11,7 @@ import { resolveRouteChromeIcon } from "@/utils/routeChromeIcons";
 import { getOpenDataDownloadStats, type OpenDataDownloadStats, type PublicDownloadStats } from "@/lib/openDataDownloadStats";
 import { ABOUT_PREVIEW_LINE_LIMIT, type AboutPreviewSnapshot } from "./aboutArchiveSnapshot";
 
-type AboutDownloadKey = "substances" | "effects" | "reports" | "molecules";
+type AboutDownloadKey = "substances" | "effects" | "reports" | "glossary" | "molecules";
 
 export type AboutDownloads = Partial<Record<AboutDownloadKey, PublicDownloadStats | true>>;
 
@@ -38,6 +38,12 @@ const DOWNLOADS: ReadonlyArray<{
     filename: "TripReports.json",
     href: "/open-data/TripReports.json",
     icon: resolveRouteChromeIcon("reports"),
+  },
+  {
+    key: "glossary",
+    filename: "Glossary.json",
+    href: "/open-data/Glossary.json",
+    icon: "lucide:languages",
   },
   {
     key: "molecules",

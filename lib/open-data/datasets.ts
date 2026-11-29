@@ -14,6 +14,9 @@ export const OPEN_DATA_SUBSTANCE_INDEX_LICENSE =
 export const OPEN_DATA_EFFECT_INDEX_LICENSE =
   "Mixed: CC0 except the replication media it references, whose rights remain with the credited creator or rightsholder";
 
+export const OPEN_DATA_GLOSSARY_LICENSE =
+  "CC0: the approved translation glossary is written by dose.wiki translators";
+
 export const OPEN_DATA_TRIP_REPORT_LICENSE =
   "Mixed: rights to legacy trip reports remain with their authors unless marked otherwise";
 
@@ -58,24 +61,34 @@ export const OPEN_DATA_DATASETS: Readonly<Record<OpenDataDatasetName, OpenDataDa
   },
 };
 
-type OpenDataRecord = Record<string, unknown>;
+export type OpenDataRecord = Record<string, unknown>;
+
+export function stripOpenDataRecord(dataset: OpenDataDataset, item: unknown): OpenDataRecord {
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    return item as unknown as OpenDataRecord;
+  }
+  const record = { ...(item as OpenDataRecord) };
+  delete record._id;
+  delete record._creationTime;
+  for (const field of dataset.stripFields) {
+    delete record[field];
+  }
+  return record;
+}
 
 export async function buildOpenDataDocument(
   dataset: OpenDataDataset,
 ): Promise<{ count: number; json: string }> {
-  const items = (await dataset.loadItems()).map((item): OpenDataRecord => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      return item as unknown as OpenDataRecord;
-    }
-    const record = { ...(item as OpenDataRecord) };
-    delete record._id;
-    delete record._creationTime;
-    for (const field of dataset.stripFields) {
-      delete record[field];
-    }
-    return record;
-  });
+  return serializeOpenDataDocument(dataset, (await dataset.loadItems()).map((item) => stripOpenDataRecord(dataset, item)));
+}
 
+export type OpenDataDocumentIdentity = { name: string; license: string; sortBy: "id" | "slug" | "none" };
+
+export function serializeOpenDataDocument(
+  dataset: OpenDataDocumentIdentity,
+  items: OpenDataRecord[],
+  extra: Record<string, unknown> = {},
+): { count: number; json: string } {
   if (dataset.sortBy === "id") {
     items.sort((left, right) => {
       const leftId = typeof left.id === "number" ? left.id : null;
@@ -85,7 +98,7 @@ export async function buildOpenDataDocument(
       if (rightId === null) return -1;
       return leftId - rightId;
     });
-  } else {
+  } else if (dataset.sortBy === "slug") {
     items.sort((left, right) =>
       String(left.slug ?? "").localeCompare(String(right.slug ?? "")),
     );
@@ -95,6 +108,7 @@ export async function buildOpenDataDocument(
     count: items.length,
     json: JSON.stringify({
       dataset: dataset.name,
+      ...extra,
       generatedAt: new Date().toISOString(),
       count: items.length,
       license: dataset.license,

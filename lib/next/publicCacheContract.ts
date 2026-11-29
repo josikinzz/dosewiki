@@ -7,8 +7,10 @@ import {
   publicArticleHistoryTag,
   publicEffectTag,
   publicMoleculeTag,
+  publicReplicationTranslationTag,
   publicSubstanceGalleryTag,
   publicSubstanceTag,
+  publicSubstanceTranslationTag,
 } from "../data/publicData.cacheTags";
 import {
   localizedArticlePaths,
@@ -68,7 +70,7 @@ function resolvePublicationEffect(
           { path: `${locale.pathPrefix}/${target.slug}` },
           { path: `${locale.pathPrefix}/substances` },
         ],
-        tags: [],
+        tags: [publicSubstanceTranslationTag(locale.code, target.slug)],
       };
     }
     case "effect":
@@ -136,7 +138,10 @@ function resolvePublicationEffect(
           })),
           ...localizedIndexPaths("/replications").map((path) => ({ path })),
         ],
-        tags: [PUBLIC_DATA_CACHE_TAGS.replications],
+        tags: [
+          PUBLIC_DATA_CACHE_TAGS.replications,
+          ...Object.values(LIVE_LOCALES).map((locale) => publicReplicationTranslationTag(locale.code, target.slug)),
+        ],
       };
     case "blog-post":
       return {
