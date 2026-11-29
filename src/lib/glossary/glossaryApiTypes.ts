@@ -56,6 +56,7 @@ export type ReapplyResponse = {
   pages: number;
   segments: number;
   skippedLocked: number;
+  heldForLocked: number;
 };
 
 export type RetranslateResponse = {

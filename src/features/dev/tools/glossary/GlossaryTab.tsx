@@ -610,14 +610,15 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     const where = scope.kind === "all" ? "every page" : scope.kind === "kind" ? `every page of this kind (${scope.recordKind})` : `the ${scope.recordKind} page "${scope.slug}"`;
     confirm({
       title: `Re-apply the translation of ${where} in ${languageLabel(locale!)}?`,
-      description: `Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved paragraphs are never sent to the model and keep showing on the page. ${includeLocked ? "Locked pages are included: only the machine paragraphs under them are refreshed." : "Locked pages are left out."}`,
+      description: `Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved paragraphs are never sent to the model and keep showing on the page. ${includeLocked ? "Locked pages are included: only the machine paragraphs under them are refreshed." : "Locked pages are left out, and so is any paragraph a locked page shows in machine translation, even where another page uses the same sentence."}`,
       confirmLabel: "Re-apply",
       destructive: scope.kind === "all" || includeLocked,
       onConfirm: () =>
         void run("reapply", async () => {
           const result = await reapplyTranslations(locale!, scope, includeLocked);
           const skipped = result.skippedLocked > 0 ? ` Left out ${count(result.skippedLocked, "locked page")}.` : "";
-          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.${skipped}`;
+          const held = result.heldForLocked > 0 ? ` Kept ${count(result.heldForLocked, "paragraph")} unchanged because a locked page shows ${result.heldForLocked === 1 ? "it" : "them"}.` : "";
+          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.${skipped}${held}`;
         }),
     });
   };

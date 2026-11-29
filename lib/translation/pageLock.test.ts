@@ -17,7 +17,7 @@ const model = vi.hoisted(() => ({ sent: [] as string[] }));
 vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "postgres", getPostgresClient: () => transport }));
 vi.mock("@server/data/publicData", async (original) => ({
   ...await original<typeof import("../data/publicData")>(),
-  getPublicEffectBySlug: async (slug: string) => (slug === published.slug ? published : null),
+  getPublicEffectBySlug: async (slug: string) => [published, ...others].find((effect) => effect.slug === slug) ?? null,
 }));
 vi.mock("../../scripts/translation/engine.mjs", async (original) => {
   const actual = await original<typeof import("../../scripts/translation/engine.mjs")>();
@@ -39,11 +39,12 @@ const HUMAN_SUMMARY = "效果持续期间，物体表面看起来会扭曲、流
 
 const effect = (text: { summary?: string; detail?: string } = {}) => ({ slug: "visual-drifting", name: NAME, summary: text.summary ?? SUMMARY, detail: text.detail ?? DETAIL });
 let published = effect();
+let others: Array<Record<string, string>> = [];
 const makeReads = () => ({
   getPublicSubstanceBySlug: async () => null,
   getPublicSubstanceSlugs: async () => [],
-  getPublicEffectBySlug: async (slug: string) => (slug === published.slug ? published : null),
-  getPublicEffects: async () => [{ slug: published.slug }],
+  getPublicEffectBySlug: async (slug: string) => [published, ...others].find((effect) => effect.slug === slug) ?? null,
+  getPublicEffects: async () => [published, ...others].map(({ slug }) => ({ slug })),
   getPublicTripReportRecords: async () => [],
   getPublishedEffectIndexArticles: async () => [],
   getPublicReplications: async () => [],
@@ -82,6 +83,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("DATA_WRITES_FROZEN", "0");
   published = effect();
+  others = [];
   reads = makeReads();
   model.sent.length = 0;
   await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationJobs", "translationRecordSegments"');
@@ -123,6 +125,39 @@ describe("human-approved paragraphs and the model", () => {
     await refresh();
     expect(model.sent.sort()).toEqual([added, fresh].sort());
     expect((await localizeRecord(published, LOCALE, "effect")).record.summary).toBe(MACHINE[SUMMARY]);
+  });
+
+  it("never changes the machine text a locked page shows when a re-apply leaves locked pages out", async () => {
+    await lockPage();
+    const shared = "Some people report the effect after looking at clouds.";
+    const onlyOther = "It fades within a few minutes of rest.";
+    published = { ...effect(), shared } as typeof published;
+    others = [{ slug: "other-effect", name: "Other effect", shared, onlyOther }];
+    const current = (await loadTranslationContext(LOCALE)).promptVersion;
+    await storeMachine({ [shared]: "共享的机器译文。", [onlyOther]: "只在另一页的机器译文。", "Other effect": "另一个效果" }, current);
+    reads = makeReads();
+    const stamp = async (source: string) => (await db.query<{ prompt_version: string }>('SELECT "prompt_version" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = $2', [LOCALE, segmentHash(source)])).rows[0]?.prompt_version;
+
+    const plan = await planReapply(reads, LOCALE, { kind: "kind", recordKind: "effect" });
+    expect(plan.records).toEqual(["effect/other-effect"]);
+    expect(plan.hashes).not.toContain(segmentHash(shared));
+    expect(plan.hashes).toContain(segmentHash(onlyOther));
+    expect(plan.heldForLocked).toBe(1);
+    await applyReapply(LOCALE, plan);
+    expect(await stamp(shared)).toBe(current);
+
+    model.sent.length = 0;
+    await refreshRecordTranslations(others[0] as { slug: string }, await loadTranslationContext(LOCALE), "effect", "test-key");
+    expect(model.sent).toEqual(expect.arrayContaining([onlyOther]));
+    expect(model.sent).not.toContain(shared);
+    expect((await localizeRecord(published, LOCALE, "effect")).record).toEqual(expect.objectContaining({ shared: "共享的机器译文。", summary: MACHINE[SUMMARY] }));
+    expect((await readReviewInbox(reads, LOCALE, 0, { reason: "narrative-locked-new" })).items).toEqual([expect.objectContaining({ english: shared, locked: true })]);
+
+    const single = await planReapply(reads, LOCALE, { kind: "record", recordKind: "effect", slug: "other-effect" });
+    expect(single.hashes).not.toContain(segmentHash(shared));
+    const included = await planReapply(reads, LOCALE, { kind: "kind", recordKind: "effect" }, { includeLocked: true });
+    expect(included.hashes).toContain(segmentHash(shared));
+    expect(included.heldForLocked).toBe(0);
   });
 
   it("leaves locked pages out of bulk runs but not out of publication refreshes", async () => {

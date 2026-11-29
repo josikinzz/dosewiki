@@ -682,7 +682,10 @@ Runs) is the forced path: it marks every machine segment of one page, one kind,
 or every kind stale and queues those pages, so the current glossary and style
 guide reach text that is otherwise current. It never changes or resends a
 human-approved paragraph, and it leaves locked pages out unless **Include locked
-pages** is ticked. Coverage counts locked pages per kind in the **Locked**
+pages** is ticked. Without it, a sentence that a locked page shows in machine
+translation is not marked either, even when another page in scope uses the
+same sentence, so the locked page reads exactly as before; the result names how
+many paragraphs were kept for that reason. Coverage counts locked pages per kind in the **Locked**
 column. Rows from before the stamps count as current only under the old
 language-wide digest until the stamp backfill runs.
 

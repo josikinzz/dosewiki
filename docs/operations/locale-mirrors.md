@@ -192,7 +192,17 @@ the model with today's glossary and style guide. The scope is one record, one
 kind, or everything. Human-approved paragraphs are not marked and are never
 sent to the model. Locked pages are left out unless the admin ticks **Include
 locked pages** (`--include-locked` on the command line); even then only the
-machine paragraphs under a locked page are refreshed. Re-apply is admin only
+machine paragraphs under a locked page are refreshed. Stored machine
+translations are shared by sentence across pages, so a re-apply that leaves
+locked pages out also leaves unmarked every sentence a locked page shows in
+machine translation, even where an unlocked page in scope uses it too
+(`heldForLocked` in the plan and outcome). The rule: a locked page's
+reader-visible text changes only when a person acts (an approval, an English
+edit, a glossary or style-guide approval, or a re-apply that includes locked
+pages). Locking approves every paragraph as shown, so a locked page shows no
+machine text at lock time; a paragraph that later shows machine text on a
+locked page (new or changed English) is an Inbox item until someone approves
+it. Re-apply is admin only
 and runs under the same write freeze as every other write. From the workstation
 it has its own write phrase, `--confirm-write=live-mirror-reapply`;
 `live-mirror-enqueue` does not authorize it. A bulk worker does not share a
