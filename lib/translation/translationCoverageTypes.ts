@@ -56,7 +56,7 @@ export type TranslationCoverageResponse = {
 
 export const PARAGRAPH_STATES = ["reviewed", "machine", "english"] as const;
 export type ParagraphState = (typeof PARAGRAPH_STATES)[number];
-export const PAGE_STATES = ["reviewed", "partly-reviewed", "machine", "english"] as const;
+export const PAGE_STATES = ["reviewed", "partly-reviewed", "machine", "partly-translated", "english"] as const;
 export type PageState = (typeof PAGE_STATES)[number];
 export type ProgressCounts = {
   pages: Record<PageState, number> & { total: number; flagged: number };

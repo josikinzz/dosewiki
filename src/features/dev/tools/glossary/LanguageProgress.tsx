@@ -85,12 +85,13 @@ export function LanguageProgress({ locale }: { locale: string }) {
           Counted <When at={data!.generatedAt} withTime />; figures can be up to five minutes old.
         </p>
         <EditorTable>
-          <EditorTableHead>{["Kind", "Pages reviewed", "Partly reviewed", "Machine only", "Still English", "Pages flagged", "Paragraphs reviewed", "Paragraphs flagged"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
+          <EditorTableHead>{["Kind", "Pages reviewed", "Partly reviewed", "Fully machine-translated", "Partly translated", "Still English", "Pages flagged", "Paragraphs reviewed", "Paragraphs flagged"].map((label) => <EditorTableHeading key={label}>{label}</EditorTableHeading>)}</EditorTableHead>
           <EditorTableBody>{progress.byKind.map((row) => <EditorTableRow key={row.kind}>
             <EditorTableCell wide>{KIND_LABELS[row.kind] ?? row.kind}<p className="theme-text-faint text-xs tabular-nums">{number(row.pages.total)} pages · {number(row.paragraphs.total)} paragraphs</p></EditorTableCell>
             <EditorTableCell label="Pages reviewed">{number(row.pages.reviewed)}</EditorTableCell>
             <EditorTableCell label="Partly reviewed">{number(row.pages["partly-reviewed"])}</EditorTableCell>
-            <EditorTableCell label="Machine only">{number(row.pages.machine)}</EditorTableCell>
+            <EditorTableCell label="Fully machine-translated">{number(row.pages.machine)}</EditorTableCell>
+            <EditorTableCell label="Partly translated">{number(row.pages["partly-translated"])}</EditorTableCell>
             <EditorTableCell label="Still English">{number(row.pages.english)}</EditorTableCell>
             <EditorTableCell label="Pages flagged">{number(row.pages.flagged)}</EditorTableCell>
             <EditorTableCell label="Paragraphs reviewed">{number(row.paragraphs.reviewed)} of {number(row.paragraphs.total)}</EditorTableCell>

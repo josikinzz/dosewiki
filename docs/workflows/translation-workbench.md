@@ -551,8 +551,10 @@ version. It counts, per kind of page:
 - paragraphs that are **reviewed** (a person approved the text and the English
   has not changed since), **machine-translated**, or **still English**
   (nothing stored, or rejected);
-- pages that are fully reviewed, partly reviewed, machine only, or still
-  English; pages with no translatable text are left out;
+- pages that are fully reviewed, partly reviewed, fully machine-translated
+  (every paragraph has machine text, none reviewed), partly translated (some
+  paragraphs machine-translated, the rest still English, none reviewed), or
+  still English; pages with no translatable text are left out;
 - **flagged** paragraphs and pages: rejected text, or a review whose English
   changed or whose neighbouring text changed (the inbox's "source changed" and
   "recheck" items). Flags overlap the other counts.

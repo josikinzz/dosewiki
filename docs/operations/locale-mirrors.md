@@ -531,9 +531,15 @@ write; every write step keeps its own ceremony in
 4. **Style guide.** The translators write the language's style guide in the
    workbench and approve it. Every request carries the approved guide; a later
    change does not rewrite stored text by itself.
-5. **Interface catalog.** Build `content/i18n/messages/<locale>.json` with the
-   online `translate:ui --locale=<code> --live-copy --write` against an
-   authorized read target, read every changed string before committing (see
+5. **Interface catalog.** First run the report mode,
+   `translate:ui --locale=<code> --live-copy --report`, against an authorized
+   read target. It calls no model and writes nothing, and lists every string
+   the build would re-queue and why. Expect zero or near zero re-queued (the
+   missing strings it lists are new, not re-queues); a large count means
+   something is wrong with the catalog provenance, so stop and find out why
+   before building. Then build `content/i18n/messages/<locale>.json` with the
+   online `translate:ui --locale=<code> --live-copy --write`, read every
+   changed string before committing (see
    [the interface catalog review rule](../workflows/translation-workbench.md#waiting-for-glossary-refresh)),
    and have the translators approve the short labels in the UI labels list.
 6. **First bulk run, with a cost estimate.** Before queuing, run the dry run of
@@ -546,7 +552,8 @@ write; every write step keeps its own ceremony in
    coverage lenses and the guarded publication-index backfill with
    `--locale <code>`; confirm `readLocalizedPublicationIndex` succeeds.
 7. **Review targets.** Proofreading starts from the **Progress** section of the
-   Articles view, which counts machine, reviewed and flagged pages and
+   Articles view, which counts reviewed, fully machine-translated, partly
+   translated and flagged pages and
    paragraphs per kind and lists what to review next (high-priority substances
    first, starting with dosage and interactions, then effects). Set the first
    target as every effect page and every high-priority substance fully

@@ -36,7 +36,9 @@ export function classifyPage(paragraphs: readonly ProgressParagraph[]): PageStat
   const reviewed = paragraphs.filter((paragraph) => paragraph.state === "reviewed").length;
   if (paragraphs.length > 0 && reviewed === paragraphs.length) return "reviewed";
   if (reviewed > 0) return "partly-reviewed";
-  return paragraphs.some((paragraph) => paragraph.state === "machine") ? "machine" : "english";
+  const machine = paragraphs.filter((paragraph) => paragraph.state === "machine").length;
+  if (machine === 0) return "english";
+  return machine === paragraphs.length ? "machine" : "partly-translated";
 }
 
 const emptyCounts = (): ProgressCounts => ({
