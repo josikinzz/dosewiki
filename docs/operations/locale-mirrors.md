@@ -201,8 +201,8 @@ still raises a hand when its source or its terminology changes.
 
 - **The model never sees approved paragraphs.** `refreshRecordTranslations`
   reads the record's approvals and lock before it plans work. A paragraph whose
-  approved wording readers see (overlay decision `apply`, `apply-recheck` or
-  `apply-outdated`) is left out, including under forced re-apply. A hash is
+  approved wording readers see (overlay decision `apply` or `apply-recheck`) is
+  left out, including under forced re-apply. A hash is
   skipped only when every occurrence of it on the page is covered this way; the
   same English on another page keeps its own machine translation. Each worker
   run records `skipped_approved` in `translationWorkerRuns` (migration `0031`),
@@ -217,8 +217,9 @@ still raises a hand when its source or its terminology changes.
   see it now (machine wording where nothing was approved) and locks the page in
   one transaction. It refuses with a conflict when the page, any paragraph's
   revision, or the record changed since the reviewer loaded it, and refuses
-  when a paragraph has no translation yet or its English changed after
-  approval. Translators of that language and admins can lock and unlock;
+  when a paragraph has no translation yet. A paragraph whose English changed
+  after approval is approved as readers see it, which is the machine
+  translation of the new English. Translators of that language and admins can lock and unlock;
   `POST /api/dev/translation-page` enforces the translator floor and the
   language scope like every other review write.
 - **A locked page is excluded from automatic retranslation.** Bulk enqueues
@@ -236,20 +237,43 @@ still raises a hand when its source or its terminology changes.
   approved paragraphs whose English changed (`narrative-source-changed`),
   whose neighbouring English changed (`narrative-recheck`), or whose glossary
   rows changed, newly match, or were removed (`narrative-glossary-changed`,
-  with the term and its old and new rendering). Items on locked pages say so.
-  Readers keep seeing the approved wording until a person acts, with one
-  exception for safety.
-- **What readers see when approved English changes.** Outside the safety
-  sections (dosage, interactions, legality), readers keep the approved wording
-  (`apply-outdated`) and the page notice adds "The English original changed
-  after a person reviewed this page." That holds only when the paragraph stayed
-  in place: the old English must not appear elsewhere on the page, the new
-  English must not be another paragraph's approved English, and the numbers in
-  both must match. Otherwise, and always in a safety section, the approval goes
-  `stale`: readers see the machine translation of the new English, or the
-  English itself, and the page stops counting as human-reviewed until a person
-  approves again. Stale dosage, interaction or legality text is never shown as
-  reviewed.
+  with the term and its old and new rendering). On a locked page, every
+  paragraph without an approval readers see is listed too
+  (`narrative-locked-new`, "New or changed paragraph on a locked page"), so new
+  English on a locked page always raises a hand. Items on locked pages say so.
+  The Inbox reads every page's approvals, records and stored rows in a fixed
+  number of queries per locale, whatever the number of approved pages.
+- **What readers see when approved English changes.** Approved wording is shown
+  to readers only when the English it was approved for is identical to the
+  paragraph's English now (after the segment manifest's normalisation). This
+  holds for every kind of page and every section; there is no exception that
+  keeps old wording. When the English changed, the approval goes `stale`:
+  readers see the machine translation of the new English (or the English
+  itself until one exists), the paragraph counts as unreviewed in "N of M
+  paragraphs reviewed", the page stops counting as human-reviewed, and the
+  worker translates the new English like any unreviewed paragraph. The Inbox
+  item shows a word diff of the old and new English next to the earlier
+  approved wording, and **Accept** approves that earlier wording for the new
+  English in one action, for a change that does not affect the meaning.
+- **Approvals follow their English when paragraphs move.** Paragraph identity
+  is positional (field path and span index), so inserting or deleting a
+  paragraph shifts every later one. When an approval's English no longer
+  matches the paragraph at its recorded position, it moves to a paragraph in
+  the same field of the same page whose English is identical, if exactly as
+  many such paragraphs are unclaimed as there are moved approvals with that
+  English; identical paragraphs pair in order of position. No approval ever
+  attaches to two paragraphs, and no paragraph ever shows approved text for
+  other English. A moved approval applies as approved; the existing neighbour
+  rule marks it, and the rest of its field, for re-check
+  (`narrative-recheck`), because the field changed. When a moved approval
+  leaves its old position, a paragraph that lands there writes its own review
+  record under a second identity (`narrativeSlotIdentity`, which adds the
+  English hash), so approving it never overwrites the moved approval. The
+  reader, the Inbox, the worker, re-apply, coverage and the public overlay all
+  use `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`. The
+  public read stays one indexed query by identity; it reads the rest of the
+  page's approvals by context prefix only when an approval at its recorded
+  position no longer matches.
 - **One predicate.** `isPageFullyHumanReviewed(kind, slug, locale)` in
   `lib/translation/translationCoverage.ts` answers whether every paragraph of a
   page has an `apply` approval; the public notice uses the same rule
@@ -697,9 +721,9 @@ workflow; remote reads and provider/model calls retain their own authorization.
 - The editorial article index (`localizedPublicationIndexes`) builds titles and
   short descriptions from machine rows, so an approved title shows on the
   article page but not yet in the article list.
-- An approved paragraph whose English changed in place has no machine draft of
-  the new English, because the worker does not send covered paragraphs. The
-  reviewer corrects it by hand.
+- After a paragraph is deleted, an approval of the field's old last paragraph
+  is found only when some other approval on the page no longer matches its
+  position. Otherwise that paragraph shows as unreviewed until approved again.
 - Coverage stale counts on a locked page describe the machine rows under it,
   not what readers see.
 
