@@ -5,6 +5,8 @@ import { migratedPGlite, routeTransportToPGlite } from "../../src/test/pglite";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { loadTranslationContext, localizeRecord, refreshRecordTranslations } from "./liveTranslation";
 import { approveAndLockPage, readNarrativeReview, unlockPage, writeNarrativeReview } from "./narrativeReview";
+import { readReviewInbox } from "./reviewInbox";
+import { isPageFullyHumanReviewed } from "./translationCoverage";
 import { applyReapply, planReapply } from "./reapply";
 import { TranslationReviewConflictError } from "./reviewStore";
 import { enqueueTranslationJobs, markSegmentsForReapply, writeTranslations } from "./segmentStore";
@@ -140,7 +142,7 @@ describe("page approve and lock", () => {
     expect(review.page.lock).toEqual(expect.objectContaining({ locked: true, lockedBy: ACTOR, revision: 1 }));
     expect((await localizeRecord(published, LOCALE, "effect")).review).toEqual(expect.objectContaining({ reviewed: 3, total: 3 }));
 
-    await unlockPage({ locale: LOCALE, kind: "effect", slug: published.slug, expectedPageRevision: 1, actor: "admin@example.test", reason: "Unlocked." });
+    await unlockPage(reads, { locale: LOCALE, kind: "effect", slug: published.slug, expectedPageRevision: 1, actor: "admin@example.test", reason: "Unlocked." });
     const history = (await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.history;
     expect(history.map((entry) => [entry.action, entry.actor])).toEqual([["unlock", "admin@example.test"], ["lock", ACTOR]]);
   });
@@ -160,21 +162,40 @@ describe("page approve and lock", () => {
     expect(after.page.lock.locked).toBe(false);
   });
 
-  it("keeps the approved wording when its English changes outside a safety section, and stops counting the page as reviewed", async () => {
+  it("shows the machine translation once approved English changes, stops counting it as reviewed, and offers the earlier wording in the Inbox", async () => {
     await lockPage();
-    published = effect({ detail: "It is most visible on carpets and wallpaper." });
+    const changed = "It is most visible on carpets and wallpaper.";
+    published = effect({ detail: changed });
+    await storeMachine({ [changed]: "在地毯和墙纸上最明显。" });
 
     const localized = await localizeRecord(published, LOCALE, "effect");
     const review = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const inbox = await readReviewInbox(reads, LOCALE, 0, { reason: "narrative-source-changed" });
 
-    expect(localized.record.detail).toBe(MACHINE[DETAIL]);
-    expect(localized.review).toEqual(expect.objectContaining({ reviewed: 2, total: 3, sourceChanged: 1 }));
-    expect(review.rows.find((row) => row.field === "detail")!.status).toBe("outdated");
-    expect(review.page.blockers.outdated).toBe(1);
-    await expect(approveAndLockPage(reads, {
-      locale: LOCALE, kind: "effect", slug: published.slug, sourceVersion: review.sourceVersion, pageVersion: review.page.version,
-      expectedPageRevision: review.page.lock.revision, actor: ACTOR, reason: "Approve",
-    })).rejects.toThrow(/English changed after approval/);
+    expect(localized.record.detail).toBe("在地毯和墙纸上最明显。");
+    expect(localized.review).toEqual(expect.objectContaining({ reviewed: 2, total: 3 }));
+    expect(await isPageFullyHumanReviewed("effect", published.slug, LOCALE, reads)).toBe(false);
+    expect(review.rows.find((row) => row.field === "detail")!.status).toBe("stale");
+    expect(inbox.items).toEqual([expect.objectContaining({
+      english: changed, live: "在地毯和墙纸上最明显。", previous: { english: DETAIL, target: MACHINE[DETAIL] }, locked: true,
+      accept: expect.objectContaining({ kind: "narrative-approve", target: MACHINE[DETAIL] }),
+    })]);
+
+    await correct("detail", MACHINE[DETAIL]);
+    expect((await localizeRecord(published, LOCALE, "effect")).record.detail).toBe(MACHINE[DETAIL]);
+    expect(await isPageFullyHumanReviewed("effect", published.slug, LOCALE, reads)).toBe(true);
+  });
+
+  it("sends a changed approved paragraph back to the model", async () => {
+    await lockPage();
+    const changed = "It is most visible on carpets and wallpaper.";
+    published = effect({ detail: changed });
+    model.sent.length = 0;
+
+    const outcome = await refresh();
+
+    expect(model.sent).toEqual([changed]);
+    expect(outcome.skippedApproved).toBe(2);
   });
 
   it("flags a glossary change against an approved paragraph and keeps showing the approved wording", async () => {
@@ -190,5 +211,74 @@ describe("page approve and lock", () => {
     expect(detail.status).toBe("terms");
     expect(detail.terms).toEqual([{ term: "Carpet", before: null, after: "毛毯", beforeRecorded: true }]);
     expect((await localizeRecord(published, LOCALE, "effect")).record.detail).toBe(MACHINE[DETAIL]);
+  });
+});
+
+describe("approvals follow their English when paragraphs move", () => {
+  const [FIRST, SECOND, THIRD, ADDED] = [
+    "Drifting begins at the edges of vision.",
+    "Patterns slowly breathe in and out.",
+    "Text may appear to crawl across the page.",
+    "Some people notice it only in dim light.",
+  ];
+  const HUMAN: Record<string, string> = { [FIRST]: "漂移从视野边缘开始。", [SECOND]: "图案缓慢地一呼一吸。", [THIRD]: "文字可能看起来在页面上爬动。" };
+  const withNotes = (notes: string[]) => ({ ...effect(), notes }) as typeof published;
+  const noteRows = async () => (await readNarrativeReview(reads, LOCALE, "effect", published.slug)).rows.filter((row) => row.field.startsWith("notes"));
+  const shownNotes = async () => ((await localizeRecord(published, LOCALE, "effect")).record as unknown as { notes: string[] }).notes;
+
+  beforeEach(async () => {
+    published = withNotes([FIRST, SECOND, THIRD]);
+    reads = makeReads();
+    await storeMachine({ [FIRST]: "机器一", [SECOND]: "机器二", [THIRD]: "机器三", [ADDED]: "机器新" });
+    for (const [index, note] of [FIRST, SECOND, THIRD].entries()) await correct(`notes[${index}]`, HUMAN[note]);
+  });
+
+  it("keeps every later approval when a paragraph is inserted, and readers never see approved text against other English", async () => {
+    published = withNotes([ADDED, FIRST, SECOND, THIRD]);
+    reads = makeReads();
+
+    expect(await shownNotes()).toEqual(["机器新", HUMAN[FIRST], HUMAN[SECOND], HUMAN[THIRD]]);
+    expect((await noteRows()).map((row) => row.status)).toEqual(["unreviewed", "recheck", "recheck", "recheck"]);
+    model.sent.length = 0;
+    await markSegmentsForReapply(LOCALE, [ADDED, FIRST, SECOND, THIRD].map(segmentHash));
+    await refresh();
+    expect(model.sent).not.toEqual(expect.arrayContaining([FIRST]));
+    expect(model.sent).toContain(ADDED);
+
+    await correct("notes[0]", "有些人只在昏暗光线下注意到它。");
+    expect(await shownNotes()).toEqual(["有些人只在昏暗光线下注意到它。", HUMAN[FIRST], HUMAN[SECOND], HUMAN[THIRD]]);
+  });
+
+  it("follows deletions, and never gives one approval to two identical paragraphs", async () => {
+    published = withNotes([SECOND, THIRD]);
+    reads = makeReads();
+    expect(await shownNotes()).toEqual([HUMAN[SECOND], HUMAN[THIRD]]);
+
+    published = withNotes([FIRST, FIRST, SECOND, THIRD]);
+    reads = makeReads();
+    expect(await shownNotes()).toEqual([HUMAN[FIRST], "机器一", HUMAN[SECOND], HUMAN[THIRD]]);
+  });
+
+  it("matches identical paragraphs in order", async () => {
+    published = withNotes([FIRST, FIRST, SECOND]);
+    reads = makeReads();
+    await correct("notes[1]", "漂移也从视野边缘开始。");
+    published = withNotes([THIRD, ADDED, FIRST, FIRST, SECOND]);
+    reads = makeReads();
+
+    expect(await shownNotes()).toEqual([HUMAN[THIRD], "机器新", HUMAN[FIRST], "漂移也从视野边缘开始。", HUMAN[SECOND]]);
+  });
+
+  it("raises an Inbox item for each unapproved paragraph on a locked page", async () => {
+    await lockPage();
+    published = withNotes([FIRST, ADDED, SECOND, THIRD]);
+    reads = makeReads();
+
+    const inbox = await readReviewInbox(reads, LOCALE, 0, { reason: "narrative-locked-new" });
+
+    expect(inbox.items).toEqual([expect.objectContaining({
+      english: ADDED, live: "机器新", locked: true, where: expect.stringContaining("visual-drifting · notes[1]"),
+      accept: expect.objectContaining({ kind: "narrative-approve", target: "机器新" }),
+    })]);
   });
 });

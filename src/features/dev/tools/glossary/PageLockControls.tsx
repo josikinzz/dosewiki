@@ -42,7 +42,7 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
   const [historyOpen, setHistoryOpen] = useState(false);
   const { lock, blockers } = page;
   const remaining = tally.total - tally.humanApproved;
-  const blocked = blockers.outdated > 0 || blockers.untranslated > 0;
+  const blocked = blockers.untranslated > 0;
   const run = async (body: Record<string, unknown>, success: (result: PageResult) => string) => {
     setBusy(true);
     try {
@@ -99,8 +99,7 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
       </div>
       {blocked ? (
         <p className="theme-text-muted text-xs">
-          {blockers.outdated > 0 ? `${count(blockers.outdated, "paragraph")} changed in English after approval; correct ${blockers.outdated === 1 ? "it" : "them"} first. ` : ""}
-          {blockers.untranslated > 0 ? `${count(blockers.untranslated, "paragraph has", "paragraphs have")} no translation yet.` : ""}
+          {`${count(blockers.untranslated, "paragraph has", "paragraphs have")} no translation yet.`}
         </p>
       ) : null}
       <ExpandButton variant="inline" className="-ml-1 text-current" isExpanded={historyOpen} ariaLabel="Page review history" onToggle={() => setHistoryOpen(!historyOpen)}>

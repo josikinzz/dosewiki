@@ -8,6 +8,7 @@ export type InboxReason =
   | "ui-source-changed"
   | "narrative-source-changed"
   | "narrative-recheck"
+  | "narrative-locked-new"
   | "narrative-glossary-changed"
   | "segment-rejected"
   | "glossary-disagreement"
@@ -71,6 +72,7 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "ui-source-changed": "English changed since approval",
   "narrative-source-changed": "English changed since approval",
   "narrative-recheck": "Re-check: nearby English changed",
+  "narrative-locked-new": "New or changed paragraph on a locked page",
   "narrative-glossary-changed": "Glossary changed since approval",
   "segment-rejected": "Rejected, readers see English",
   "glossary-disagreement": "Disagrees with the glossary",
@@ -85,6 +87,7 @@ export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
   "ui-source-changed": "UI labels whose English changed after approval",
   "narrative-source-changed": "approved paragraphs whose English changed after approval, on every kind of page",
   "narrative-recheck": "approved paragraphs whose neighbouring English changed",
+  "narrative-locked-new": "paragraphs on a locked page that no person has approved, such as new or moved English",
   "narrative-glossary-changed": "approved paragraphs whose glossary terms changed, were added, or were removed since approval",
   "segment-rejected": "rejected translations that fell back to English",
   "glossary-disagreement": "stored translations that disagree with the glossary",

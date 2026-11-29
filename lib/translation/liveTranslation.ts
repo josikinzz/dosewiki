@@ -25,8 +25,7 @@ import {
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
-import { approvedNarrativeOverlay, humanCoveredHashes, readApprovedNarratives } from "./narrativeOverlay";
-import { narrativeIdentity } from "./narrativeIdentity";
+import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals } from "./narrativeOverlay";
 import { readPageLock } from "./pageReviewStore";
 import { pageReviewState, type PageReviewState } from "./pageReview";
 import { isPublishableReplication } from "../../src/types/replications";
@@ -474,7 +473,7 @@ export async function recordHumanCoverage(
   segments: readonly Segment[],
 ): Promise<{ covered: Set<string>; locked: boolean }> {
   const [{ approved }, lock] = await Promise.all([
-    readApprovedNarratives(localeCode, segments.map((segment) => narrativeIdentity(kind, segment))),
+    readPageApprovals(localeCode, kind, segments),
     readPageLock(localeCode, kind, slug),
   ]);
   return { covered: humanCoveredHashes(kind, segments, approved), locked: lock.locked };

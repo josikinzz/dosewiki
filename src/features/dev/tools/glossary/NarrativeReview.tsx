@@ -52,8 +52,7 @@ const MARKS: Record<
   approved: { label: "Human approved", tone: "success" },
   recheck: { label: "Re-check: nearby English changed", tone: "warning" },
   terms: { label: "Re-check: glossary changed", tone: "warning" },
-  outdated: { label: "English changed, approved wording shown", tone: "danger" },
-  stale: { label: "Source changed", tone: "danger" },
+  stale: { label: "English changed, machine wording shown", tone: "danger" },
 };
 
 const PAGE_KINDS: readonly { value: TranslationRecordKind; label: string; one: string; search?: SearchEntryType }[] = [

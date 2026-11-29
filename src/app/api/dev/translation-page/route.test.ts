@@ -31,7 +31,7 @@ describe("page approve, lock and unlock", () => {
   it.each([["approve-lock", approve], ["unlock", unlock]])("lets a translator of the language %s the page and records the session actor", async (_action, body) => {
     const response = await POST(post({ ...body, actor: "attacker@example.com" }));
     expect(response.status).toBe(200);
-    const call = body.action === "unlock" ? pages.unlockPage.mock.calls[0][0] : pages.approveAndLockPage.mock.calls[0][1];
+    const call = body.action === "unlock" ? pages.unlockPage.mock.calls[0][1] : pages.approveAndLockPage.mock.calls[0][1];
     expect(call).toEqual(expect.objectContaining({ actor: "translator@example.com", locale: "zh-Hans", kind: "effect", slug: "sample" }));
   });
 

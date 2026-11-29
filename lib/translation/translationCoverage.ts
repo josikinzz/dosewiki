@@ -9,8 +9,8 @@ import {
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
-import { approvedNarrativeDecisions, narrativeIdentity } from "./narrativeIdentity";
-import { readApprovedNarratives } from "./narrativeOverlay";
+import { resolvePageNarratives } from "./narrativeIdentity";
+import { readPageApprovals } from "./narrativeOverlay";
 import { readLockedPages } from "./pageReviewStore";
 import { coveragePagePath, isFullyReviewed, pageReviewState } from "./pageReview";
 import {
@@ -182,8 +182,7 @@ export async function isPageFullyHumanReviewed(
   if (!record) return false;
   const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
   const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: canonical }, kind);
-  const ids = segments.map((segment) => narrativeIdentity(kind, segment));
-  const { approved } = await readApprovedNarratives(locale, ids);
-  const decisions = approvedNarrativeDecisions(kind, segments, approved);
-  return isFullyReviewed(pageReviewState(ids.map((id) => decisions.get(id) ?? null), ids.map(() => null)));
+  const { approved } = await readPageApprovals(locale, kind, segments);
+  const resolved = resolvePageNarratives(kind, segments, approved);
+  return isFullyReviewed(pageReviewState(resolved.map((entry) => entry.decision), resolved.map(() => null)));
 }

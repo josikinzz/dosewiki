@@ -26,7 +26,7 @@ import { readGlossaryRows } from "./glossary";
 import { glossaryUseOf } from "../../scripts/translation/glossary-use.mjs";
 import { loadApprovedStyleGuide } from "./approvedStyleGuide";
 import { readTranslationRecord, segmentsOf } from "./liveTranslation";
-import { narrativeIdentity, narrativeOverlayDecision, narrativeOwnSourceHash, narrativeSourceVersion } from "./narrativeIdentity";
+import { narrativeOverlayDecision, narrativeOwnSourceHash, narrativeSourceVersion, resolvePageNarratives } from "./narrativeIdentity";
 import { planNarrativeReview } from "./narrativeReview";
 import { createTranslationRequestPool, TRANSLATION_REQUEST_QUOTA } from "./requestPool";
 import { narrativeSegmentHref, type InboxItem } from "./reviewInboxTypes";
@@ -76,14 +76,14 @@ async function readArticleSentences(reads: PublicDataReadAdapter, locale: string
   if (!record) throw new TranslationReviewError("No public substance article exists at this slug.", 404);
   const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
   const segments = segmentsOf({ ...record, slug: canonical }, "article");
-  const entries = new Map((await readReviewEntries(locale, "narrative")).map((entry) => [entry.sourceId, entry]));
+  const all = await readReviewEntries(locale, "narrative");
+  const entries = new Map(all.map((entry) => [entry.sourceId, entry]));
+  const approved = new Map(all.flatMap((entry) => (entry.approved ? [[entry.sourceId, entry.approved] as const] : [])));
   const machine = new Map((await readTranslationCoverageRows(locale, [...new Set(segments.map((segment) => segment.hash))])).map((row) => [row.hash, row.target]));
-  const sentences: ArticleSentence[] = segments.map((segment) => {
-    const id = narrativeIdentity("article", segment);
+  const sentences: ArticleSentence[] = resolvePageNarratives("article", segments, approved).map(({ segment, id, decision, approved: snapshot }) => {
     const narrative = entries.get(id);
-    const decision = narrative?.approved ? narrativeOverlayDecision("article", segments, segment, narrative.approved) : null;
     const applies = decision === "apply" || decision === "apply-recheck";
-    const live = applies ? narrative!.approved!.target : machine.get(segment.hash)?.trim() ? machine.get(segment.hash)! : null;
+    const live = applies && snapshot ? snapshot.target : machine.get(segment.hash)?.trim() ? machine.get(segment.hash)! : null;
     return { segment, id, live, humanApproved: decision === "apply", narrative };
   });
   return { slug: canonical, segments, sourceVersion: narrativeSourceVersion(segments), sentences };
