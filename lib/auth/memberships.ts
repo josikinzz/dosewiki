@@ -1,4 +1,5 @@
-import { getPostgresClient } from "../postgres/runtime/backend";
+import { getAuthPostgresClient, getPostgresClient } from "../postgres/runtime/backend";
+import { onCommittedMutation } from "../postgres/runtime/mutationEvents";
 import type { PostgresClient } from "../postgres/runtime/client";
 import { makeFunctionReference } from "../postgres/runtime/api";
 import type { AppRole, ManagedRole } from "../../src/lib/auth/roles";
@@ -97,7 +98,7 @@ export async function touchSignIn(email: string): Promise<void> {
 }
 
 export async function getMembershipByEmail(email: string): Promise<MembershipRecord | null> {
-  const membership = await getDataClient().query(getMembershipByEmailQuery, {
+  const membership = await getAuthPostgresClient().query(getMembershipByEmailQuery, {
     apiKey: getDataAdminKeyOrThrow(),
     email,
   });
@@ -116,6 +117,38 @@ export async function getMembershipByEmail(email: string): Promise<MembershipRec
     bannedAt: membership.bannedAt,
     passwordUpdatedAt: membership.passwordUpdatedAt,
   };
+}
+
+export const SESSION_MEMBERSHIP_TTL_MS = 3_000;
+const SESSION_MEMBERSHIP_ENTRIES = 1_000;
+
+type SessionMembershipEntry = { at: number; read: Promise<MembershipRecord | null> };
+
+const sessionMemberships = new Map<string, SessionMembershipEntry>();
+
+export function forgetSessionMemberships(): void {
+  sessionMemberships.clear();
+}
+
+onCommittedMutation((name) => {
+  if (name.startsWith("memberships:") || name.startsWith("inviteCodes:")) forgetSessionMemberships();
+});
+
+export function readSessionMembership(email: string, passwordUpdatedAt: string | undefined, now: number = Date.now()): Promise<MembershipRecord | null> {
+  const key = JSON.stringify([email, passwordUpdatedAt ?? null]);
+  const cached = sessionMemberships.get(key);
+  if (cached && now - cached.at >= 0 && now - cached.at < SESSION_MEMBERSHIP_TTL_MS) return cached.read;
+  sessionMemberships.delete(key);
+  if (sessionMemberships.size >= SESSION_MEMBERSHIP_ENTRIES) {
+    const oldest = sessionMemberships.keys().next().value;
+    if (oldest !== undefined) sessionMemberships.delete(oldest);
+  }
+  const entry: SessionMembershipEntry = { at: now, read: getMembershipByEmail(email) };
+  sessionMemberships.set(key, entry);
+  entry.read.catch(() => {
+    if (sessionMemberships.get(key) === entry) sessionMemberships.delete(key);
+  });
+  return entry.read;
 }
 
 export async function consumePasswordReset(tokenHash: string, passwordHash: string): Promise<void> {

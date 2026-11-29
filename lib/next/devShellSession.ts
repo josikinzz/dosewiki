@@ -14,8 +14,16 @@ export type DevShellSession = {
   screenshotViewer: boolean;
 };
 
+export class SessionCheckUnavailableError extends Error {
+  constructor() {
+    super("The account could not be checked right now. Reload the page in a moment.");
+    this.name = "SessionCheckUnavailableError";
+  }
+}
+
 export async function getDevShellSession(): Promise<DevShellSession> {
   const session = await getRequestSession();
+  if (session?.user?.membershipUnavailable === true) throw new SessionCheckUnavailableError();
   if (session || !isDevScreenshotViewerEnabled()) {
     return { session, screenshotViewer: false };
   }

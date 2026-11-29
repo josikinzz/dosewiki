@@ -10,6 +10,7 @@ type EditorSession = Awaited<ReturnType<typeof getServerSession>> & {
     role?: AppRole;
     glossaryLocales?: string[];
     proofreadLocales?: string[];
+    membershipUnavailable?: true;
   };
 };
 
@@ -42,6 +43,16 @@ export async function requireRoleSession(floor: RoleFloor): Promise<SessionGuard
     return {
       ok: false,
       response: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
+    };
+  }
+
+  if (session.user.membershipUnavailable === true) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Your account could not be checked right now. Try again in a moment.", code: "SESSION_CHECK_UNAVAILABLE" },
+        { status: 503, headers: { "Cache-Control": "private, no-store", "Retry-After": "2" } },
+      ),
     };
   }
 

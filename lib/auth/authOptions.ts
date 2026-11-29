@@ -3,7 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { approvedGlossaryLocales, approvedProofreadLocales, resolveSessionRole } from "@/lib/auth/roles";
 import {
   getCredentialsByUsername,
-  getMembershipByEmail,
+  readSessionMembership,
   touchSignIn,
 } from "./memberships";
 import { UNMATCHABLE_PASSWORD_HASH, verifyPassword } from "./passwords";
@@ -65,25 +65,26 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.passwordUpdatedAt = user.passwordUpdatedAt;
       }
+      delete token.membershipUnavailable;
       const email = user?.email ?? token.email;
 
       if (!email) {
         return token;
       }
 
+      let membership: Awaited<ReturnType<typeof readSessionMembership>>;
       try {
-        const membership = await getMembershipByEmail(email);
-        token.role = membership?.bannedAt || membership?.passwordUpdatedAt !== token.passwordUpdatedAt
-          ? "viewer"
-          : (resolveSessionRole({ role: membership?.role }) ?? "viewer");
-        token.glossaryLocales = approvedGlossaryLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales });
-        token.proofreadLocales = approvedProofreadLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales, proofreadLocales: membership?.proofreadLocales });
+        membership = await readSessionMembership(email, token.passwordUpdatedAt);
       } catch (error) {
-        console.error("[Auth] Failed to read membership role; session degraded to viewer", error);
-        token.role = "viewer";
-        token.glossaryLocales = [];
-        token.proofreadLocales = [];
+        console.error("[Auth] Failed to read membership role; the session keeps its stored role and this request is refused as retryable", error);
+        token.membershipUnavailable = true;
+        return token;
       }
+      token.role = membership?.bannedAt || membership?.passwordUpdatedAt !== token.passwordUpdatedAt
+        ? "viewer"
+        : (resolveSessionRole({ role: membership?.role }) ?? "viewer");
+      token.glossaryLocales = approvedGlossaryLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales });
+      token.proofreadLocales = approvedProofreadLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales, proofreadLocales: membership?.proofreadLocales });
 
       return token;
     },
@@ -107,6 +108,9 @@ export const authOptions: NextAuthOptions = {
       session.user.role = token.role;
       session.user.glossaryLocales = approvedGlossaryLocales(token);
       session.user.proofreadLocales = approvedProofreadLocales(token);
+      if (token.membershipUnavailable === true) {
+        session.user.membershipUnavailable = true;
+      }
 
       return session;
     },

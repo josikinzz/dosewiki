@@ -54,6 +54,22 @@ describe("requireRoleSession", () => {
     }
   });
 
+  it("refuses an unverified session with a retryable 503 at every floor, whatever role it carries", async () => {
+    mocks.getServerSession.mockResolvedValue({
+      user: { email: "admin@example.com", role: "admin", membershipUnavailable: true },
+    });
+
+    for (const floor of ["proofreader", "contributor", "translator", "editor", "admin"] as const) {
+      const result = await requireRoleSession(floor);
+      expect(result.ok).toBe(false);
+      if (result.ok === false) {
+        expect(result.response.status).toBe(503);
+        expect(result.response.headers.get("Retry-After")).toBe("2");
+        await expect(result.response.json()).resolves.toMatchObject({ code: "SESSION_CHECK_UNAVAILABLE" });
+      }
+    }
+  });
+
   it("rejects a viewer session at every floor, including contributor", async () => {
     mocks.getServerSession.mockResolvedValue({
       user: { email: "viewer@example.com", role: "viewer" },

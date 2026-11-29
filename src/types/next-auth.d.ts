@@ -11,6 +11,7 @@ declare module "next-auth" {
       role?: AppRole;
       glossaryLocales?: string[];
       proofreadLocales?: string[];
+      membershipUnavailable?: true;
     };
   }
 }
@@ -21,5 +22,6 @@ declare module "next-auth/jwt" {
     role?: AppRole;
     glossaryLocales?: string[];
     proofreadLocales?: string[];
+    membershipUnavailable?: true;
   }
 }
