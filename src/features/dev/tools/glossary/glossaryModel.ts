@@ -1,7 +1,7 @@
 import type { GlossaryCollision, GlossaryStatus } from "@server/translation/glossary";
 import type { GlossaryGloss } from "@server/translation/glossaryGloss";
 import type { ReviewReason } from "@server/translation/reviewReason";
-import type { GlossaryDetailsPatch, GlossaryListResponse, GlossaryProgressResponse, GlossaryRowPatch, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
+import type { GlossaryDetailsPatch, GlossaryListResponse, GlossaryProgressResponse, GlossaryRowPatch, MainRunSpendResponse, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import { devFetch } from "@/features/dev/tools/devFetch";
 import { isWriteFreezeRefusal } from "@/features/dev/components/writeFreezeRefusal";
@@ -343,9 +343,19 @@ export async function draftMissingTerms(locale: string): Promise<DraftSummary> {
   };
 }
 
-export async function startMainTranslation(locale: string): Promise<{ total: number; jobs: Record<string, number> }> {
-  const payload = await postJson("enqueue-all", { locale }, "Unable to start the main translation.");
-  return { total: Number(payload.total ?? 0), jobs: (payload.jobs as Record<string, number>) ?? {} };
+export type MainRunSpendCheck = MainRunSpendResponse["check"];
+
+export async function estimateMainTranslation(locale: string): Promise<MainRunSpendCheck> {
+  const payload = await requestJson(`${BASE_PATH}/enqueue-all?${new URLSearchParams({ locale })}`, { cache: "no-store" }, {
+    network: "Network error while estimating the main translation.",
+    failure: "Unable to estimate the cost of the main translation.",
+  });
+  return (payload as unknown as MainRunSpendResponse).check;
+}
+
+export async function startMainTranslation(locale: string, allowLowBalance = false): Promise<{ total: number; jobs: Record<string, number>; overridden: boolean }> {
+  const payload = await postJson("enqueue-all", { locale, ...(allowLowBalance ? { allowLowBalance: true } : {}) }, "Unable to start the main translation.");
+  return { total: Number(payload.total ?? 0), jobs: (payload.jobs as Record<string, number>) ?? {}, overridden: payload.overridden === true };
 }
 
 export async function retryExhaustedPages(locale: string): Promise<number> {

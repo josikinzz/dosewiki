@@ -15,6 +15,7 @@
       "lib/translation/glossaryApprovalPlan.test.ts",
       "lib/translation/glossaryProposalPlan.test.ts",
       "lib/translation/providerBalance.test.ts",
+      "src/app/api/dev/translation-glossary/enqueue-all/route.test.ts",
       "scripts/admin/data-admin.test.mjs",
       "scripts/batch/generate-section-proposal.test.mjs",
       "scripts/batch/lib/batch-targets.test.mjs",

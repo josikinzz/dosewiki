@@ -46,6 +46,7 @@ import {
   retryExhaustedPages,
   saveGloss,
   saveTermDraft,
+  estimateMainTranslation,
   startMainTranslation,
   STATE_WORD,
   type GlossaryDetailsPatch,
@@ -66,6 +67,7 @@ import { StatusLegend } from "./StatusLegend";
 import { TermsWorkspace } from "./TermsWorkspace";
 import { type NextCategory } from "./TermsOverview";
 import type { UiEditDrafts } from "./UiTranslationWorkbench";
+import { MainRunSpend } from "./MainRunSpend";
 import { RowSkeletons } from "./workbenchParts";
 import { ArticlesView, ReaderSuggestions, ReviewInbox, StyleGuidePanel, UiTranslationWorkbench } from "./lazyPanels";
 import { useReaderSuggestionCount } from "./readerSuggestionCount";
@@ -74,9 +76,9 @@ import { workbenchTabs, type WorkbenchSection } from "./workbenchSections";
 
 type WriteResult = { message: string; patch: GlossaryRowPatch | null };
 
-type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "start" | "retry" | "import" | null;
+type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "estimate" | "start" | "retry" | "import" | null;
 
-const RUN_WRITES = new Set<Busy>(["retranslate", "start", "retry"]);
+const RUN_WRITES = new Set<Busy>(["retranslate", "estimate", "start", "retry"]);
 
 type Writing = { term: string; field: "rendering" | "definition" };
 
@@ -573,17 +575,38 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
         }),
     });
 
-  const startMain = () =>
+  const startMain = async () => {
+    const code = locale;
+    if (!code) return;
+    const version = ++actionVersion.current;
+    setBusy("estimate");
+    setNotice(null);
+    let check: Awaited<ReturnType<typeof estimateMainTranslation>>;
+    try {
+      check = await estimateMainTranslation(code);
+    } catch (error) {
+      if (version === actionVersion.current) setNotice({ tone: "danger", message: describeWriteRefusal(error, "The cost could not be estimated.").message, where: "runs" });
+      return;
+    } finally {
+      if (version === actionVersion.current) setBusy(null);
+    }
+    if (version !== actionVersion.current) return;
+    const override = { current: false };
     confirm({
-      title: `Start the main translation for ${languageLabel(locale!)}?`,
+      title: `Start the main translation for ${languageLabel(code)}?`,
       description: "Every public page will be translated in the background through one shared pool capped at 100 simultaneous requests to the translation model.",
-      confirmLabel: "Start translation",
-      onConfirm: () =>
+      body: <MainRunSpend check={check} onOverrideChange={(value) => { override.current = value; }} />,
+      confirmLabel: check.allowed ? "Start translation" : "Start with override",
+      destructive: !check.allowed,
+      onConfirm: () => {
+        if (!check.allowed && !override.current) throw new Error("Tick the override to queue with this balance, or add credits first.");
         void run("start", async () => {
-          const result = await startMainTranslation(locale!);
-          return `Queued ${count(result.total, "page")} for translation.`;
-        }),
+          const result = await startMainTranslation(code, !check.allowed && override.current);
+          return `Queued ${count(result.total, "page")} for translation${result.overridden ? " with the balance override" : ""}.`;
+        });
+      },
     });
+  };
 
   const retryExhausted = () => {
     const pages = data?.jobs.exhausted ?? 0;
@@ -830,7 +853,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   starting: busy === "start",
                   refreshError,
                   onRefresh: () => void load(data.locale, true),
-                  onStart: startMain,
+                  onStart: () => void startMain(),
                   onRetranslate: retranslate,
                   onRetryExhausted: retryExhausted,
                   status: runStatus(data, busy === "start"),
@@ -905,6 +928,7 @@ const BUSY_LABEL: Record<Exclude<Busy, null>, string> = {
   confirm: "Confirming",
   draft: "Drafting with the model",
   retranslate: "Queueing the retranslation",
+  estimate: "Estimating the cost and reading the balance",
   start: "Queueing every page",
   retry: "Queueing the failed pages",
   import: "Importing the file",

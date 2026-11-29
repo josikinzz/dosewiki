@@ -2,7 +2,7 @@ import type { GlossaryLocaleSummary } from "@server/translation/glossary";
 import type { GlossaryReviewRow } from "@server/translation/glossaryReview";
 import type { TranslationRecordKind } from "@server/translation/liveTranslation";
 import type { TranslationJobCounts } from "@server/translation/segmentStore";
-import type { TranslationSpendView } from "@server/translation/translationSpend";
+import type { QueueSpendCheckView, TranslationSpendView } from "@server/translation/translationSpend";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
 import type { GlossaryDetails } from "@server/translation/glossaryDetails";
 import type { GlossaryFamily } from "@server/translation/glossaryFamilies";
@@ -24,6 +24,8 @@ export type GlossaryListResponse = {
   glosses: Record<string, string>;
   families: Record<string, GlossaryFamily>;
 };
+
+export type MainRunSpendResponse = { ok: true; locale: string; check: QueueSpendCheckView };
 
 export type GlossaryProgressResponse = Pick<GlossaryListResponse, "ok" | "generatedAt" | "locale" | "promptVersion" | "segments" | "jobs" | "spend">;
 

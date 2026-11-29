@@ -234,7 +234,14 @@ releases every job it holds with its attempt given back and its error and
 backoff left as they were, logs `[translation-worker] job:released`, and records
 "Stopped: the model provider reports insufficient credits" as the run's first
 error, replacing any earlier one. The next cron run tries again, so adding
-credits resumes the queue with no attempt lost.
+credits resumes the queue with no attempt lost. The operator command
+`live-mirror.ts run` does the same: on a 402 it releases the job it was on and
+every other job it had claimed, and stops.
+
+A segment counts toward `segments_sent` once its request returns, so a run cut
+short by a timeout, an abort or a 402 does not count segments that never got an
+answer. Tokens of every request, answered or not, are counted, so tokens per
+segment errs high.
 
 Accepted segments complete their record job without waiting for public
 delivery. The completion transaction enqueues the record's public surfaces into
@@ -377,8 +384,10 @@ the five most recent bulk `run_id`s. Costs use the list prices in
 `scripts/translation/model-pricing.mjs`, the one price table for every
 translation command. The provider invoice is authoritative; cached prompt
 tokens bill lower, so the estimate is an upper bound. The Runs progress card in
-the Glossary tab shows the same figures for its run to admins, and warns when a
-worker stopped for credits in the last 24 hours.
+the Glossary tab shows the same figures for its run to admins. Both it and
+`status` show the most recent credit stop for as long as that lane still has
+jobs due and has not completed a job since, however old the stop is, including a
+stop in which every claimed job was released.
 
 `enqueue --all` (with or without `--bulk`) first counts the unique segments of
 the records it would queue and those missing or stale on the current prompt. It
@@ -386,13 +395,25 @@ multiplies them by tokens per segment measured over the last 7 days of worker
 runs (or by the default recorded from the 2026-11-28 full rerun when fewer than
 200 segments were measured), and prints the estimate, the cost of retranslating
 every segment, and the provider balance. The balance is the lowest of the
-account credits (`GET /api/v1/credits`, which needs a management key), the
-key's credit limit and its effective budget (`GET /api/v1/key`), read with
-`OPENROUTER_API_KEY`; the key is never printed. A write refuses to queue when
-the balance is below the estimate or cannot be read, unless
-`--allow-low-balance` is given. A dry run reports what it would refuse. The
-workbench's "Start main translation" does not check the balance; the worker's
-402 stop protects that path.
+account credits (`GET /api/v1/credits`), the key's credit limit and its
+effective budget (`GET /api/v1/key`), read with `OPENROUTER_API_KEY`; the key is
+never printed. Both endpoints answer an ordinary inference key; no management
+key is needed (checked on 2026-11-29 with an ordinary key of the account, which
+returned all three figures). A write refuses to queue when the balance is below
+the estimate or cannot be read, unless `--allow-low-balance` is given. The
+override is for an exception, such as a balance topped up seconds ago; with the
+normal key the balance reads, so a routine run never needs it. A dry run reports
+what it would refuse.
+
+The workbench's "Start main translation" (admins only) runs the same check on
+the server with the deployment's own `OPENROUTER_API_KEY` before it queues. It
+shows the segment count, the estimate and the balance in the confirmation, and
+when the balance is below the estimate or unreadable it queues only if the
+admin ticks the override; the server repeats the check on the queue request and
+refuses with `TRANSLATION_BALANCE_LOW` otherwise. Counting the segments reads
+every public record, so the estimate takes a while; the corpus count is reused
+for ten minutes within one server instance. Neither the key nor the balance
+reaches a non-admin.
 
 Add `--allow-remote` only for a separately authorized non-local target.
 Every command reports only by default, and `status` never writes. A write
