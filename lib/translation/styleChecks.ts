@@ -22,7 +22,7 @@ export const STYLE_CHECK_LOGIC_REVISION: Record<StyleCheckKind, number> = {
   "percent-tight": 1,
   "range-dash": 1,
   "numbers-kept": 1,
-  "date-format": 1,
+  "date-format": 2,
   "case-kept": 1,
   "script-spacing": 1,
   banned: 1,
@@ -36,12 +36,14 @@ export const STYLE_CHECK_KIND_LABEL: Record<StyleCheckKind, string> = {
   "percent-tight": "Percent sign right after the number",
   "range-dash": "Number ranges with an en dash",
   "numbers-kept": "Every number in the English kept",
-  "date-format": "Dates read as a real year, month and day",
+  "date-format": "Dates are real and keep the English year, month and day",
   "case-kept": "Abbreviations keep the English capitalisation",
   "script-spacing": "Space between Chinese and Latin letters or digits",
   banned: "Wording to avoid",
   required: "Wording the English calls for",
 };
+
+export const SAFETY_CHECK_KINDS: ReadonlySet<StyleCheckKind> = new Set(["numbers-kept", "date-format", "required"]);
 
 export const STYLE_CHECK_TAKES_WORDS: ReadonlySet<StyleCheckKind> = new Set(["banned", "required"]);
 
@@ -127,7 +129,7 @@ const ZH_HANS_CHECKS: readonly StyleCheck[] = [
   { id: "percent-tight", kind: "percent-tight", label: "The percent sign follows the number directly, as in 95%", rule: 24 },
   { id: "range-dash", kind: "range-dash", label: "Number ranges use the en dash, as in 1.2–1.8", rule: 24 },
   { id: "numbers-kept", kind: "numbers-kept", label: "Numbers are not changed: every number in the English appears, and none is added", rule: 24 },
-  { id: "date-format", kind: "date-format", label: "Dates are written 年 月 日 with a real month (1 to 12) and day (1 to 31)", rule: 24 },
+  { id: "date-format", kind: "date-format", label: "Dates are written 年 月 日 with a real month and day, and keep the year, month and day of the English", rule: 24 },
   { id: "case-kept", kind: "case-kept", label: "Abbreviations and chemical symbols keep their capitalisation", rule: 24 },
   { id: "script-spacing", kind: "script-spacing", label: "A space between Chinese and Latin letters or digits, as the guide's examples write it", rule: 24, off: true },
   { id: "abuse-wording", kind: "banned", label: "“滥用” where the English does not say abuse or misuse", rule: 21, words: ["滥用"], source: ["abus", "misus"] },

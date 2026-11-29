@@ -1,5 +1,5 @@
 {
-  "id": "ff13bf8e-b924-4f31-b46a-11e3d1115c9a",
+  "id": "137ffa21-af7b-4dcf-8e3a-3e3a0d581281",
   "prevId": "62ffd777-0e53-4ca1-a349-dc25bc686201",
   "version": "7",
   "dialect": "postgresql",
@@ -11875,6 +11875,25 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "section": {
+          "name": "section",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "priority": {
+          "name": "priority",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "reopened_at": {
+          "name": "reopened_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -12078,6 +12097,25 @@
         },
         "error": {
           "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pages": {
+          "name": "pages",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skipped": {
+          "name": "skipped",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "stop_reason": {
+          "name": "stop_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false

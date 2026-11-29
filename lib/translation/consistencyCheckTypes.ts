@@ -11,11 +11,14 @@ export type CheckScope =
   | { kind: "kind"; recordKind: TranslationRecordKind }
   | { kind: "all" };
 export type CheckRunKind = "mechanical" | "model";
-export type CheckRunStatus = "queued" | "running" | "done" | "cancelled" | "failed";
+export type CheckRunStatus = "queued" | "running" | "done" | "cancelled" | "failed" | "stopped";
+export type CheckStopReason = "credits" | "rate-limited" | "ceiling";
+export const CHECK_SPEND_CEILING = 1.25;
 export type CheckRunTrigger = "style-guide-approval" | "manual";
 export type CheckRule = StyleCheck & { digest: string };
 export type CheckLayer = "machine" | "approved";
 export type FindingRecord = { kind: TranslationRecordKind; slug: string };
+export type CheckResume = { runId: string; reviewed: number };
 
 export type CheckRun = {
   id: string;
@@ -39,6 +42,8 @@ export type CheckRun = {
   finishedAt: number | null;
   cancelledBy: string | null;
   error: string | null;
+  skipped: number;
+  stopReason: CheckStopReason | null;
 };
 
 export type CheckFindingView = {
@@ -54,6 +59,9 @@ export type CheckFindingView = {
   href: string;
   current: boolean;
   locked: boolean;
+  section: string | null;
+  safety: boolean;
+  reopened: boolean;
   action: "apply" | "suggestion";
   why?: string;
 };
@@ -67,11 +75,14 @@ export type CheckGroup = {
   count: number;
   machine: number;
   approved: number;
-  sample: Array<Pick<CheckFindingView, "key" | "english" | "target" | "message" | "layer">>;
+  safety: number;
+  reopened: number;
+  safetyKind: boolean;
+  sample: Array<Pick<CheckFindingView, "key" | "english" | "target" | "message" | "layer" | "section" | "safety" | "reopened">>;
   checkedAt: number | null;
 };
 
-export type ModelCheckEstimate = CostEstimate & { digest: string; pages: number; scope: CheckScope };
+export type ModelCheckEstimate = CostEstimate & { digest: string; pages: number; scope: CheckScope; resume?: CheckResume; ceiling: { requests: number; usd: number | null } };
 
 export type ApplyEstimate = {
   digest: string;

@@ -21,6 +21,9 @@ CREATE TABLE "translationCheckFindings" (
 	"decided_by" text,
 	"decided_at" bigint,
 	"decision" text,
+	"section" text,
+	"priority" integer DEFAULT 1 NOT NULL,
+	"reopened_at" bigint,
 	CONSTRAINT "translationCheckFindings_locale_key_pk" PRIMARY KEY("locale","key")
 );
 --> statement-breakpoint
@@ -46,7 +49,10 @@ CREATE TABLE "translationCheckRuns" (
 	"updated_at" bigint NOT NULL,
 	"finished_at" bigint,
 	"cancelled_by" text,
-	"error" text
+	"error" text,
+	"pages" jsonb,
+	"skipped" integer DEFAULT 0 NOT NULL,
+	"stop_reason" text
 );
 --> statement-breakpoint
 CREATE INDEX "translationCheckFindings_open" ON "translationCheckFindings" USING btree ("locale","status","rule_id");--> statement-breakpoint

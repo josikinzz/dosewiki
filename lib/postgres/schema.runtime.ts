@@ -271,6 +271,9 @@ export const translationCheckRuns = pgTable("translationCheckRuns", {
   finished_at: bigint("finished_at", { mode: "number" }),
   cancelled_by: text("cancelled_by"),
   error: text("error"),
+  pages: jsonb("pages"),
+  skipped: integer("skipped").notNull().default(0),
+  stop_reason: text("stop_reason"),
 }, (t) => [index("translationCheckRuns_by_locale").on(t.locale, t.status, t.requested_at)]);
 
 export const translationCheckFindings = pgTable("translationCheckFindings", {
@@ -294,6 +297,9 @@ export const translationCheckFindings = pgTable("translationCheckFindings", {
   decided_by: text("decided_by"),
   decided_at: bigint("decided_at", { mode: "number" }),
   decision: text("decision"),
+  section: text("section"),
+  priority: integer("priority").notNull().default(1),
+  reopened_at: bigint("reopened_at", { mode: "number" }),
 }, (t) => [
   primaryKey({ columns: [t.locale, t.key] }),
   index("translationCheckFindings_open").on(t.locale, t.status, t.rule_id),

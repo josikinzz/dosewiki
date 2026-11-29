@@ -1,3 +1,4 @@
+import { checkDates, repairDates } from "../../scripts/translation/dates.mjs";
 import { compareNumbers } from "../../scripts/translation/validate.mjs";
 import { STYLE_CHECK_WILDCARD, type StyleCheck } from "./styleChecks";
 
@@ -188,22 +189,15 @@ function numbersKept(source: string, target: string): CheckHit | null {
   return { found: [...dropped, ...added], message: `Numbers ${parts.join("; ")}` };
 }
 
-const DATE_PART = /(\d+)\s*(年|月|日)/gu;
-
-function dateFormat(target: string): CheckHit | null {
-  const found: string[] = [];
-  for (const match of target.matchAll(DATE_PART)) {
-    const value = Number(match[1]), unit = match[2];
-    const before = target.slice(Math.max(0, match.index! - 1), match.index!);
-    if (/[\d.]/.test(before)) continue;
-    const next = target.slice(match.index! + match[0].length).match(/^\s*(\d+)\s*(月|日)/u);
-    const impossible = (unit === "月" && (value < 1 || value > 12))
-      || (unit === "日" && (value < 1 || value > 31))
-      || (unit === "年" && next?.[2] === "月" && (value < 100 || Number(next[1]) > 12));
-    if (impossible) found.push(target.slice(match.index!, match.index! + match[0].length + (next && unit === "年" ? next[0].length : 0)).trim());
-  }
-  if (!found.length) return null;
-  return { found, message: `A date that cannot be right: ${found.slice(0, 5).join(", ")}` };
+function dateFormat(source: string, target: string, locale: string): CheckHit | null {
+  const { impossible, mismatched } = checkDates({ source, target, locale });
+  if (!impossible.length && !mismatched.length) return null;
+  const parts = [
+    ...(impossible.length ? [`cannot be right: ${impossible.slice(0, 5).join(", ")}`] : []),
+    ...(mismatched.length ? [`does not match the English: ${mismatched.slice(0, 5).join(", ")}`] : []),
+  ];
+  const { target: fixed } = repairDates({ source, target, locale });
+  return { found: [...impossible, ...mismatched], message: `A date that ${parts.join("; a date that ")}`, ...(fixed !== target ? { fixed } : {}) };
 }
 
 const ABBREVIATION = /(?<![A-Za-z0-9])(?=[A-Za-z0-9-]*[A-Z][A-Za-z0-9-]*)(?=[A-Za-z0-9-]*[A-Za-z]{2})[A-Za-z0-9][A-Za-z0-9-]*(?![A-Za-z0-9])/g;
@@ -278,8 +272,8 @@ function required(check: StyleCheck, source: string, target: string, masked: str
   return { found: said, message: `The English says "${said[0]}", but none of ${(check.words ?? []).join(", ")} appears` };
 }
 
-export function evaluateStyleCheck(check: StyleCheck, input: { source: string; target: string }): CheckHit | null {
-  const { source, target } = input;
+export function evaluateStyleCheck(check: StyleCheck, input: { source: string; target: string; locale: string }): CheckHit | null {
+  const { source, target, locale } = input;
   if (!target.trim()) return null;
   const masked = maskProtected(target);
   switch (check.kind) {
@@ -289,7 +283,7 @@ export function evaluateStyleCheck(check: StyleCheck, input: { source: string; t
     case "percent-tight": return percentTight(target, masked);
     case "range-dash": return rangeDash(target, masked);
     case "numbers-kept": return numbersKept(source, target);
-    case "date-format": return dateFormat(target);
+    case "date-format": return dateFormat(source, target, locale);
     case "case-kept": return caseKept(source, target);
     case "script-spacing": return scriptSpacing(target, masked);
     case "banned": return banned(check, source, target, masked);

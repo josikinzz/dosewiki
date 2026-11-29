@@ -76,13 +76,22 @@ export const POST = protectedRouteOperation({
     const entry = body.action === "promote"
       ? await promoteCorrectionToStyleGuide(getPublicDataReadAdapter(), { ...body, actor: actorEmail })
       : await writeStyleGuide({ ...body, actor: actorEmail });
+    let warning: string | undefined;
     const check = body.action === "approve"
       ? await queueCheckRun({ locale: body.locale, check: "mechanical", scope: { kind: "all" }, trigger: "style-guide-approval", actor: actorEmail })
           .catch((error: unknown) => {
             if (error instanceof TranslationReviewError && error.code === "CHECK_NO_RULES") return null;
-            throw error;
+            console.error("[style-guide] approval check queue failed", { locale: body.locale, message: error instanceof Error ? error.message : String(error) });
+            warning = "The style guide is approved, but the consistency check could not be queued. Start it from Checks.";
+            return null;
           })
       : null;
-    return NextResponse.json({ ok: true, entry, check, packet: await readStyleGuidePacket(body.locale) });
+    const packet = await readStyleGuidePacket(body.locale).catch((error: unknown) => {
+      if (body.action !== "approve") throw error;
+      console.error("[style-guide] packet read after approval failed", { locale: body.locale, message: error instanceof Error ? error.message : String(error) });
+      warning = warning ?? "The style guide is approved. Reload to see it.";
+      return null;
+    });
+    return NextResponse.json({ ok: true, entry, check, packet, ...(warning ? { warning } : {}) });
   },
 });

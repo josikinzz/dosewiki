@@ -17,6 +17,7 @@ export type InboxReason =
   | "reader-suggestion"
   | "note-orphaned"
   | "model-suggestion"
+  | "safety-check"
   | "style-check";
 
 export type QaFindingKind = "glossary-disagreement" | "leftover-latin";
@@ -49,6 +50,7 @@ export type InboxItem = {
   previous?: { english: string; target: string };
   terms?: TermMove[];
   locked?: boolean;
+  priority?: number;
   group?: CheckGroup;
   where: string;
   revision: string;
@@ -83,6 +85,7 @@ export const INBOX_REASON_LABEL: Record<InboxReason, string> = {
   "reader-suggestion": "Reader suggestion",
   "note-orphaned": "Note's section removed",
   "model-suggestion": "Model fluency suggestion",
+  "safety-check": "Meaning may have changed",
   "style-check": "Style guide check",
 };
 
@@ -99,6 +102,7 @@ export const INBOX_CHECK_LABEL: Record<InboxReason, string> = {
   "reader-suggestion": "new reader suggestions from the public glossary",
   "note-orphaned": "translator's notes whose section left the English article",
   "model-suggestion": "model fluency suggestions waiting for a person",
+  "safety-check": "paragraphs where a number, a date or required safety wording may not match the English, one entry per check",
   "style-check": "paragraphs the style guide's mechanical checks flagged, one entry per check",
 };
 

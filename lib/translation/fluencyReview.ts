@@ -47,6 +47,12 @@ const RUN_LEASE_MS = 330_000;
 const RUN_KEY_PREFIX = "run:";
 const reviewPool = createTranslationRequestPool(TRANSLATION_REQUEST_QUOTA.review);
 
+export class FluencyProviderError extends TranslationReviewError {
+  constructor(message: string, readonly providerStatus: number | null) {
+    super(message, 502, providerStatus === 402 ? "FLUENCY_PROVIDER_CREDITS" : providerStatus === 429 ? "FLUENCY_PROVIDER_RATE_LIMITED" : "FLUENCY_PROVIDER_FAILED");
+  }
+}
+
 export function fluencyDraftReason(note: string, runId: string): ReviewReason {
   return { kind: "fluency", note: `${note} (model suggestion, run ${runId})`.slice(0, REVIEW_REASON_NOTE_MAX) };
 }
@@ -143,6 +149,7 @@ export async function runFluencyReview(input: {
   signal?: AbortSignal;
   styleGuide?: string;
   recordRun?: boolean;
+  onUsage?: (used: Usage) => void;
 }): Promise<FluencyRunSummary> {
   assertDataWritesNotFrozen("runFluencyReview");
   const locale: TranslationLocale = resolveLocale(input.locale);
@@ -174,13 +181,13 @@ export async function runFluencyReview(input: {
         usage.prompt += used.prompt;
         usage.completion += used.completion;
         usage.requests += 1;
+        input.onUsage?.(used);
         const { proposals, malformed } = parseFluencyReply(response.content, chunk);
         dropped.malformed += malformed;
         for (const suggestion of checkFluencyProposals(proposals, chunk, locale, glossary, dropped)) found.push({ suggestion, usage: used });
       })));
     } catch (error) {
-      if (error instanceof TranslationTransportError)
-        throw new TranslationReviewError(`The model request failed: ${error.message}`, 502, "FLUENCY_PROVIDER_FAILED");
+      if (error instanceof TranslationTransportError) throw new FluencyProviderError(`The model request failed: ${error.message}`, error.status);
       throw error;
     }
     const createdAt = Date.now();

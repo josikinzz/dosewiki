@@ -9,6 +9,7 @@ const checks = vi.hoisted(() => ({
   cancelCheckRun: vi.fn(),
   dismissFindings: vi.fn(),
   estimateModelCheck: vi.fn(),
+  planModelCheck: vi.fn(),
   loadCheckRules: vi.fn(),
   planApply: vi.fn(),
   applyFindings: vi.fn(),
@@ -36,7 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   auth.requireRoleSession.mockImplementation(translator(["zh-Hans"]));
   checks.queueCheckRun.mockResolvedValue({ id: "run" });
-  checks.estimateModelCheck.mockResolvedValue({ digest: "b".repeat(16), paragraphs: 3 });
+  checks.planModelCheck.mockResolvedValue({ digest: "b".repeat(16), paragraphs: 3, pageList: [{ kind: "effect", slug: "a" }], cursor: null });
   checks.applyFindings.mockResolvedValue({ runId: "run", applied: 1, paragraphs: 1, pages: 1, refused: [] });
   checks.dismissFindings.mockResolvedValue(1);
 });
@@ -49,6 +50,8 @@ describe("consistency check actions", () => {
       expect(response.status).toBe(200);
       if (body.action === "start-mechanical" || body.action === "start-model")
         expect(checks.queueCheckRun).toHaveBeenCalledWith(expect.objectContaining({ actor: "translator@example.com", locale: "zh-Hans" }));
+      if (body.action === "start-model")
+        expect(checks.queueCheckRun).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ pageList: [{ kind: "effect", slug: "a" }] }) }));
       if (body.action === "apply") expect(checks.applyFindings.mock.calls[0][4]).toBe("translator@example.com");
       if (body.action === "dismiss") expect(checks.dismissFindings.mock.calls[0][2]).toBe("translator@example.com");
     },
@@ -72,10 +75,12 @@ describe("consistency check actions", () => {
   });
 
   it("refuses a model check whose estimate changed, and starts nothing", async () => {
-    checks.estimateModelCheck.mockResolvedValue({ digest: "d".repeat(16), paragraphs: 9 });
+    checks.planModelCheck.mockResolvedValue({ digest: "d".repeat(16), paragraphs: 9, pageList: [{ kind: "effect", slug: "a" }], cursor: null });
     const response = await POST(post(startModel));
     expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe("CHECK_ESTIMATE_CHANGED");
+    const body = await response.json();
+    expect(body.code).toBe("CHECK_ESTIMATE_CHANGED");
+    expect(body.estimate.pageList).toBeUndefined();
     expect(checks.queueCheckRun).not.toHaveBeenCalled();
   });
 

@@ -37,6 +37,7 @@ const EDITOR_EXCEPTIONS: Record<string, Privilege[]> = {
   translationReviewEntries: ["SELECT", "INSERT", "UPDATE"],
   translationReviewHistory: ["SELECT", "INSERT"],
   translationSegmentHistory: ["SELECT", "INSERT"],
+  translationCheckRuns: ["SELECT", "INSERT", "UPDATE"],
   glossaryFeedback: ["SELECT", "INSERT", "UPDATE"],
   glossaryReactionEvents: ["SELECT", "INSERT"],
   localizedPublicationIndexState: ["SELECT", "UPDATE"],

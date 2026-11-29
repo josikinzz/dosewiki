@@ -10,6 +10,7 @@ import {
   estimateModelCheck,
   loadCheckRules,
   planApply,
+  planModelCheck,
   queueCheckRun,
   readCheckFindings,
   readCheckRuns,
@@ -153,11 +154,12 @@ export const POST = protectedRouteOperation<Record<string, unknown>, ChecksReque
       case "estimate-model":
         return NextResponse.json({ ok: true, estimate: await estimateModelCheck(reads, body.locale, body.scope) });
       case "start-model": {
-        const estimate = await estimateModelCheck(reads, body.locale, body.scope);
-        if (estimate.digest !== body.confirm)
+        const plan = await planModelCheck(reads, body.locale, body.scope);
+        const { pageList: _pageList, cursor: _cursor, ...estimate } = plan;
+        if (plan.digest !== body.confirm)
           return NextResponse.json({ error: "The paragraph count changed since the estimate. Review the new estimate before starting.", code: "CHECK_ESTIMATE_CHANGED", estimate }, { status: 409 });
-        if (estimate.paragraphs === 0) throw new TranslationReviewError("Nothing in this scope has machine wording to check.", 409, "CHECK_NOTHING_TO_CHECK");
-        const run = await queueCheckRun({ locale: body.locale, check: "model", scope: body.scope, trigger: "manual", actor: actorEmail, estimate });
+        if (plan.paragraphs === 0) throw new TranslationReviewError("Nothing in this scope has machine wording to check.", 409, "CHECK_NOTHING_TO_CHECK");
+        const run = await queueCheckRun({ locale: body.locale, check: "model", scope: body.scope, trigger: "manual", actor: actorEmail, model: plan });
         return NextResponse.json({ ok: true, run });
       }
       case "cancel":

@@ -42,6 +42,11 @@ export function estimateModelCost(input: EstimateInput): CostEstimate {
   };
 }
 
+export function usageCost(model: string, usage: { prompt: number; completion: number }): number | null {
+  const price = Object.prototype.hasOwnProperty.call(PRICE_PER_MILLION, model) ? PRICE_PER_MILLION[model] : null;
+  return price ? (usage.prompt / 1e6) * price.prompt + (usage.completion / 1e6) * price.completion : null;
+}
+
 export function formatEstimateUsd(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "unknown";
   return value < 1 ? `$${value.toFixed(3)}` : `$${value.toFixed(2)}`;

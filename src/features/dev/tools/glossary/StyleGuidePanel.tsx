@@ -63,7 +63,7 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
   }, [locale]);
   useEffect(() => { void load(); }, [load]);
 
-  async function send(action: "save" | "approve" | "restore", expectedRevision: number, restoreRevision?: number): Promise<StyleGuidePacket> {
+  async function send(action: "save" | "approve" | "restore", expectedRevision: number, restoreRevision?: number): Promise<{ packet: StyleGuidePacket | null; warning?: string }> {
     const fallback = action === "save" ? "Saved the style guide as it stands." : action === "approve" ? "Approved the saved style guide." : `Restored revision ${restoreRevision} as a draft.`;
     const response = await fetch(ENDPOINT, {
       method: "POST",
@@ -72,7 +72,7 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error ?? "Unable to save the style guide.");
-    return result.packet;
+    return { packet: result.packet ?? null, ...(typeof result.warning === "string" ? { warning: result.warning } : {}) };
   }
 
   async function mutate(action: "save" | "approve" | "restore" | "save-approve", restoreRevision?: number) {
@@ -82,10 +82,10 @@ export function StyleGuidePanel({ locale }: { locale: string }) {
     setNotice("");
     try {
       const saved = await send(action === "save-approve" ? "save" : action, packet.revision, restoreRevision);
-      if (action === "save-approve") await send("approve", saved.revision);
+      const approved = action === "save-approve" ? await send("approve", saved.packet?.revision ?? packet.revision + 1) : saved;
       setReason(EMPTY_REASON);
       setNotice(action === "approve" || action === "save-approve"
-        ? "Approved. New and edited paragraphs follow this guide; nothing is retranslated. A mechanical check of the whole language is queued, and what it finds lands in Waiting."
+        ? approved.warning ?? "Approved. New and edited paragraphs follow this guide; nothing is retranslated. A mechanical check of the whole language is queued, and what it finds lands in Waiting."
         : action === "restore" ? "Restored as a draft. Translations still follow the approved guide." : "Draft saved. Translations still follow the approved guide.");
       await load();
     } catch (cause) {

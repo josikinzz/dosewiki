@@ -84,7 +84,11 @@ function ScopePicker({ value, onChange, disabled }: { value: CheckScope | null; 
 }
 
 const RUN_TONE: Record<CheckRun["status"], "info" | "success" | "warning" | "danger" | "neutral"> = {
-  queued: "info", running: "info", done: "success", cancelled: "neutral", failed: "danger",
+  queued: "info", running: "info", done: "success", cancelled: "neutral", failed: "danger", stopped: "warning",
+};
+
+const STOP_LABEL: Record<NonNullable<CheckRun["stopReason"]>, string> = {
+  credits: "stopped: out of credits", "rate-limited": "stopped: rate limited", ceiling: "stopped: spend ceiling",
 };
 
 function RunRow({ run, busy, onCancel }: { run: CheckRun; busy: boolean; onCancel: (run: CheckRun) => void }) {
@@ -94,7 +98,7 @@ function RunRow({ run, busy, onCancel }: { run: CheckRun; busy: boolean; onCance
   return (
     <li className="space-y-1.5 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <EditorStatusPill tone={RUN_TONE[run.status]} inline loading={run.status === "running"}>{run.status === "cancelled" && run.cancelledBy === "superseded" ? "replaced by a newer check" : run.status}</EditorStatusPill>
+        <EditorStatusPill tone={RUN_TONE[run.status]} inline loading={run.status === "running"}>{run.status === "cancelled" && run.cancelledBy === "superseded" ? "replaced by a newer check" : run.status === "stopped" && run.stopReason ? STOP_LABEL[run.stopReason] : run.status}</EditorStatusPill>
         <span className="theme-text-primary font-medium">{run.check === "model" ? "Model fluency check" : "Mechanical check"}</span>
         <span className="theme-text-muted">of {scopeText(run.scope)}</span>
         <span className="theme-text-faint text-xs">{run.trigger === "style-guide-approval" ? "after a style guide approval" : `started by ${run.requestedBy}`}, <When at={run.requestedAt} withTime /></span>
@@ -108,10 +112,11 @@ function RunRow({ run, busy, onCancel }: { run: CheckRun; busy: boolean; onCance
             {run.total ? `${run.processed.toLocaleString()} of ${run.total.toLocaleString()} ${unit}` : "Waiting for the worker"} · {plural(run.checked, "paragraph")} checked · {plural(run.found, "finding")}
             {run.usage ? ` · ${(run.usage.prompt + run.usage.completion).toLocaleString()} tokens used` : ""}
             {run.estimate ? ` · estimated ${formatEstimateUsd(run.estimate.usd)}` : ""}
+            {run.skipped ? ` · ${plural(run.skipped, "page")} skipped after timing out` : ""}
           </p>
         </div>
       ) : null}
-      {run.error ? <p className="theme-text-secondary text-xs">Stopped: {run.error}</p> : null}
+      {run.error ? <p className="theme-text-secondary text-xs">{run.status === "failed" ? "Failed" : "Stopped"}: {run.error}</p> : null}
       {active ? <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onCancel(run)}>Cancel</Button> : null}
     </li>
   );
@@ -184,7 +189,10 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
           <p className="theme-text-primary">
             The model would read {plural(estimate.paragraphs, "machine paragraph")} on {plural(estimate.pages, "page")} in {scopeText(scope)}: {costLine(estimate)}.
           </p>
-          <p className="theme-text-muted text-xs">Approved paragraphs are not sent. Suggestions arrive in Waiting as drafts; nothing is applied.</p>
+          {estimate.resume ? <p className="theme-text-secondary text-xs">Resumes the stopped check: {plural(estimate.resume.reviewed, "page")} already reviewed are not sent again.</p> : null}
+          <p className="theme-text-muted text-xs">
+            Approved paragraphs are not sent. Suggestions arrive in Waiting as drafts; nothing is applied. The run stops by itself if it passes {plural(estimate.ceiling.requests, "request")}{estimate.ceiling.usd !== null ? ` or ${formatEstimateUsd(estimate.ceiling.usd)}` : ""}, and the page list is fixed when you start it.
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="accent" disabled={busy || estimate.paragraphs === 0}
               onClick={() => void act({ action: "start-model", scope, confirm: estimate.digest }, () => { setEstimate(null); return "Model fluency check queued."; })}>
@@ -218,6 +226,8 @@ function FindingRow({ finding, locale, selected, busy, onSelect, onApply, onDism
       <div className="flex flex-wrap items-center gap-2">
         {finding.action === "apply" ? <EditorCheckbox aria-label="Select this paragraph" checked={selected} disabled={busy} onChange={(event) => onSelect(event.target.checked)} /> : null}
         <EditorStatusPill tone={finding.layer === "approved" ? "success" : "neutral"} inline>{finding.layer === "approved" ? "Approved wording" : "Machine wording"}</EditorStatusPill>
+        {finding.safety ? <EditorStatusPill tone="danger" inline>Safety section{finding.section ? `: ${finding.section.replace(/_/g, " ")}` : ""}</EditorStatusPill> : null}
+        {finding.reopened ? <EditorStatusPill tone="warning" inline>Retranslation did not fix this</EditorStatusPill> : null}
         {finding.locked ? <EditorStatusPill tone="warning" inline>Locked page</EditorStatusPill> : null}
         {!finding.current ? <EditorStatusPill tone="warning" inline>Changed since the check</EditorStatusPill> : null}
         <span className="theme-text-faint text-xs">{finding.where}</span>
@@ -310,6 +320,8 @@ export function CheckGroupDetail({ group, locale }: { group: CheckGroup; locale:
         <div className="space-y-1">
           <dt className="type-meta-label theme-text-muted">Found</dt>
           <dd className="theme-text-primary tabular-nums">{plural(group.count, "paragraph")}: {group.machine.toLocaleString()} machine, {group.approved.toLocaleString()} approved</dd>
+          {group.safety ? <dd className="theme-text-secondary text-xs tabular-nums">{plural(group.safety, "paragraph")} in dosage, duration, interaction, harm or legality sections, listed first</dd> : null}
+          {group.reopened ? <dd className="theme-text-secondary text-xs tabular-nums">{plural(group.reopened, "paragraph")} still wrong after retranslation; edit these by hand</dd> : null}
           {group.checkedAt ? <dd className="theme-text-faint text-xs">Last full check <When at={group.checkedAt} withTime /></dd> : null}
         </div>
       </dl>
@@ -320,7 +332,7 @@ export function CheckGroupDetail({ group, locale }: { group: CheckGroup; locale:
               <li key={item.key} className="space-y-1 py-2">
                 <p lang="en" className="theme-text-secondary line-clamp-2 break-words">{item.english}</p>
                 <p lang={locale} dir="auto" className="theme-text-primary line-clamp-2 break-words">{item.target}</p>
-                <p className="theme-text-muted text-xs">{item.message}</p>
+                <p className="theme-text-muted text-xs">{item.safety ? `Safety section${item.section ? ` (${item.section.replace(/_/g, " ")})` : ""} · ` : ""}{item.reopened ? "Retranslation did not fix this · " : ""}{item.message}</p>
               </li>
             ))}
           </ul>
