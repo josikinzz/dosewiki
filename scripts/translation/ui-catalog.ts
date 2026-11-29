@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,8 @@ import {
   loadSubstanceClassificationKeys,
 } from "./ui-catalog-sources";
 import { isBlocking, validateSegment } from "./validate.mjs";
-import { compileUiCatalog, expandUiGlossaryAliases, expandUiGlossaryUses, getUiCatalogGlossaryMisses } from "../../lib/translation/uiCatalogCompiler";
+import { buildUiCatalogProvenance, compileUiCatalog, expandUiGlossaryAliases, expandUiGlossaryUses, getUiCatalogGlossaryMisses, parseUiCatalogProvenance, type UiCatalogPendingRefresh } from "../../lib/translation/uiCatalogCompiler";
+import { catalogOutputDamage, describeDamage } from "./ui-catalog-guard.mjs";
 import { glossaryUsesDigestInput } from "./glossary-use.mjs";
 import { getApprovedUiTranslationsDigest, nextPendingRefresh, type UiCatalogPublication } from "../../lib/translation/uiCatalogPublication";
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
@@ -34,6 +35,7 @@ const USAGE = `Usage: bun --preload ./scripts/postgres/preload-server-only.ts sc
   --checkpoint=<tmp/path> Reuse translations under this checkout's ignored tmp/
   --offline               Compile local seeds without reading Postgres or calling a model
   --write                 Write local catalog artifacts; omit to preview
+  --report                Preview only: list every string that would be re-queued and why, plus advisory glossary mentions
   --live-copy             Include current copy from the selected Postgres read target
   --max-units=<n>         Limit model translation units
   --target=<postgres-url> Online read target (or TARGET_POSTGRES_URL)
@@ -66,6 +68,7 @@ const { values } = parseArgs({
     checkpoint: { type: "string" },
     "live-copy": { type: "boolean", default: false },
     write: { type: "boolean", default: false },
+    report: { type: "boolean", default: false },
     "max-units": { type: "string" },
     offline: { type: "boolean", default: false },
     target: { type: "string" },
@@ -81,8 +84,10 @@ const catalogPath = path.join(repoRoot, "content/i18n/messages", `${localeCode}.
 const publicationPath = path.join(repoRoot, "src/i18n/catalogPublication.json");
 const digestPath = path.join(repoRoot, "src/i18n/catalogDigests.generated.json");
 const inventoryPath = path.join(repoRoot, "src/i18n/uiWorkbenchInventory.generated.json");
+const provenancePath = path.join(repoRoot, "src/i18n/catalogProvenance", `${localeCode}.json`);
 if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(localeCode)) throw new Error("Invalid locale code");
 if (values.offline && values["live-copy"]) throw new Error("--offline cannot read --live-copy");
+if (values.report && values.write) throw new Error("--report is a preview; it cannot be combined with --write");
 if (!values.offline) {
   const target = values.target ?? process.env.TARGET_POSTGRES_URL;
   if (!target) throw new Error("Online catalog builds require --target <postgres-url> or TARGET_POSTGRES_URL; use --offline for local seeds only\n" + USAGE);
@@ -186,12 +191,24 @@ async function loadSeed(): Promise<Map<string, string>> {
   return seed;
 }
 
-async function loadGlossaryKeys(): Promise<Map<string, string>> {
+async function loadGlossaryKeys(lastCompiledAt: number | null): Promise<{ glossary: Map<string, string>; changedSinceLastCompile: Set<string> }> {
   const out = new Map<string, string>();
+  const changedSinceLastCompile = new Set<string>();
   for (const row of await readGlossaryRows(localeCode, { status: "approved" })) {
     if (GLOSSARY_KINDS.has(row.kind) || row.label_only) out.set(row.term, row.target);
+    if (lastCompiledAt === null || (row.reviewed_at ?? row.updated_at) > lastCompiledAt) changedSinceLastCompile.add(row.term);
   }
-  return expandUiGlossaryAliases(out);
+  return { glossary: expandUiGlossaryAliases(out), changedSinceLastCompile };
+}
+
+async function readProvenance() {
+  if (!existsSync(provenancePath)) return null;
+  return parseUiCatalogProvenance(JSON.parse(await readFile(provenancePath, "utf8")), localeCode);
+}
+
+function describeRefresh(entry: UiCatalogPendingRefresh): string {
+  if (entry.reason === "source-changed") return "source text changed since it was translated";
+  return `${entry.term} renamed ${entry.previousTarget ? `${entry.previousTarget} -> ` : "after the last compile (earlier rendering not recorded) -> "}${entry.expectedTarget}`;
 }
 
 async function loadCopyKeys(): Promise<Set<string>> {
@@ -250,7 +267,12 @@ async function main() {
     const target = UI_MESSAGE_SEEDS[localeCode]?.[id];
     return target ? definition.glossaryTerms.map((term) => [term, target] as const) : [];
   }));
-  const glossary = values.offline ? new Map<string, string>() : await loadGlossaryKeys();
+  const publications: Record<string, UiCatalogPublication> = existsSync(publicationPath)
+    ? JSON.parse(await readFile(publicationPath, "utf8")) : {};
+  const previousCompiledAt = publications[localeCode]?.approvedUiSource === "store" ? Date.parse(publications[localeCode].compiledAt) : NaN;
+  const loaded = values.offline ? null : await loadGlossaryKeys(Number.isFinite(previousCompiledAt) ? previousCompiledAt : null);
+  const glossary = loaded?.glossary ?? new Map<string, string>();
+  const recordedProvenance = values.offline ? null : await readProvenance();
   const translationContext = values.offline ? undefined : await live.loadTranslationContext(localeCode);
   const auditGlossary = values.offline ? baselineGlossary : new Map([
     ...Object.entries(translationContext!.glossary), ...glossary,
@@ -290,10 +312,13 @@ async function main() {
   const approvedOverrides = values.offline ? {} : await (
     await import("../../lib/translation/uiTranslationStore")
   ).readApprovedUiTranslations(localeCode);
-  const { catalog: next, pending: pendingKeys, pendingRefresh } = compileUiCatalog({
+  const { catalog: next, pending: pendingKeys, pendingRefresh, glossaryMisses } = compileUiCatalog({
     locale: localeCode, keys: keys.keys(), existing, glossary,
     approvedOverrides, auditGlossary, uses, seed: await loadSeed(),
+    provenance: recordedProvenance, changedSinceLastCompile: loaded?.changedSinceLastCompile,
   });
+  const refreshByKey = new Map(pendingRefresh.map((entry) => [entry.catalogKey, entry]));
+  const kept = new Map<string, UiCatalogPendingRefresh>();
   const keyByHash = new Map<string, string>();
   const pending: WorkUnit[] = pendingKeys.map((key) => {
     const definition = getUiMessageDefinition(key);
@@ -312,12 +337,23 @@ async function main() {
   console.log(`Locale   ${localeCode}`);
   console.log(`Keys     ${keys.size} in source, ${Object.keys(existing).length} in catalog`);
   console.log(`Plan     ${Object.keys(next).length} resolved, ${pending.length} to translate, ${dropped} dropped`);
-  console.log(`Refresh  ${pendingRefresh.length} existing entries disagree with ${values.offline ? "local baseline terminology (current approvals unverified, text preserved)" : "approved glossary (human overrides excluded)"}`);
+  const advisory = glossaryMisses.filter((miss) => !refreshByKey.has(miss.catalogKey));
+  console.log(`Refresh  ${pendingRefresh.length} existing entries re-queued (${values.offline ? "offline: no glossary provenance read, text preserved" : recordedProvenance ? "renamed glossary rows or changed source since each entry was translated" : "no provenance recorded yet; rows approved after the last compile count as renamed"}; human overrides excluded)`);
+  console.log(`Advisory ${advisory.length} glossary mentions not carried in ${new Set(advisory.map((miss) => miss.catalogKey)).size} entries (reported, not re-queued)`);
 
   if (!values.write) {
-    for (const unit of pending.slice(0, 40)) console.log(`  - ${JSON.stringify(unit.source)}`);
-    if (pending.length > 40) console.log(`  ... ${pending.length - 40} more`);
-    console.log("Dry run: pass --write to call the model and write the catalog");
+    const limit = values.report ? Infinity : 40;
+    for (const unit of pending.slice(0, limit)) {
+      const refresh = refreshByKey.get(keyByHash.get(unit.hash)!);
+      console.log(`  - ${JSON.stringify(unit.source.length > 160 ? `${unit.source.slice(0, 160)}...` : unit.source)}: ${refresh ? describeRefresh(refresh) : "missing from the catalog"}`);
+    }
+    if (pending.length > limit) console.log(`  ... ${pending.length - limit} more (pass --report for the full list)`);
+    if (values.report) {
+      const byTerm = new Map<string, number>();
+      for (const miss of advisory) byTerm.set(`${miss.term} -> ${miss.expectedTarget}`, (byTerm.get(`${miss.term} -> ${miss.expectedTarget}`) ?? 0) + 1);
+      for (const [term, count] of [...byTerm].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) console.log(`  advisory ${term}: ${count}`);
+    }
+    console.log(values.report ? "Report only: no model calls and no files written" : "Dry run: pass --write to call the model and write the catalog");
     return;
   }
 
@@ -330,6 +366,7 @@ async function main() {
     if (!apiKey) throw new Error("OPENROUTER_API_KEY is required to translate");
     const context = translationContext!;
     const rejected: string[] = [];
+    const keptPrevious: string[] = [];
     const proseGlossaryMap = new Map([...Object.entries(context.glossary), ...glossary]);
     const proseGlossary = Object.fromEntries(expandUiGlossaryAliases(proseGlossaryMap));
     const proseUses = expandUiGlossaryUses(proseGlossaryMap, uses);
@@ -338,11 +375,16 @@ async function main() {
       const definition = getUiMessageDefinition(key);
       return definition ? Object.fromEntries(Object.entries(proseGlossary).filter(([term]) => definition.glossaryTerms.some((allowed) => allowed.toLowerCase() === term.toLowerCase()))) : proseGlossary;
     };
-    const validateUnit = (unit: WorkUnit, target: string) => validateSegment({
-      source: unit.source, target, locale: context.locale, markup: unit.markup,
-      glossary: glossaryFor(keyByHash.get(unit.hash)!), glossaryUses: proseUses,
-    });
-    const implementation = await Promise.all(["ui-catalog.ts", "ui-catalog-checkpoint.mjs", "engine.mjs", "locales.mjs", "validate.mjs", "markup.mjs"].map(async (file) =>
+    const validateUnit = (unit: WorkUnit, target: string) => {
+      const unitGlossary = glossaryFor(keyByHash.get(unit.hash)!);
+      const result = validateSegment({
+        source: unit.source, target, locale: context.locale, markup: unit.markup,
+        glossary: unitGlossary, glossaryUses: proseUses,
+      });
+      const damage = catalogOutputDamage({ source: unit.source, target, locale: context.locale, glossary: unitGlossary, glossaryUses: proseUses });
+      return { ...result, damage };
+    };
+    const implementation = await Promise.all(["ui-catalog.ts", "ui-catalog-checkpoint.mjs", "ui-catalog-guard.mjs", "engine.mjs", "locales.mjs", "validate.mjs", "markup.mjs"].map(async (file) =>
       createHash("sha256").update(await readFile(path.join(repoRoot, "scripts/translation", file))).digest("hex")));
     const checkpointContext = { schema: 1, locale: context.locale, glossary: proseGlossary,
       kinds: context.kinds, glosses: context.glosses, model: live.TRANSLATION_MODEL, approvedOverrides, implementation,
@@ -376,8 +418,16 @@ async function main() {
         apiKey,
       });
       for (const verdict of verdicts) {
-        if (isBlocking(verdict.defects) || verdict.target.length === 0 || isBlocking(validateUnit(verdict.unit, verdict.target).defects)) {
-          rejected.push(`${JSON.stringify(verdict.unit.source)} (${verdict.defects.join(", ")})`);
+        const checked = verdict.target.length === 0 ? null : validateUnit(verdict.unit, verdict.target);
+        if (isBlocking(verdict.defects) || !checked || isBlocking(checked.defects) || checked.damage.length > 0) {
+          const key = keyByHash.get(verdict.unit.hash)!;
+          const reasons = [...new Set([...verdict.defects, ...(checked?.defects ?? [])])].join(", ");
+          const detail = `${JSON.stringify(verdict.unit.source)} (${[reasons, checked?.damage.length ? describeDamage(checked.damage) : ""].filter(Boolean).join("; ")})`;
+          const refresh = refreshByKey.get(key);
+          if (refresh && next[key]) {
+            kept.set(key, refresh);
+            keptPrevious.push(detail);
+          } else rejected.push(detail);
           continue;
         }
         next[keyByHash.get(verdict.unit.hash)!] = verdict.target;
@@ -387,7 +437,8 @@ async function main() {
       if (checkpointPath) await writeCatalogCheckpoint(checkpointPath, saved);
       console.log(`Batch    ${batchIndex + 1}/${batches.length} finished (${processed}/${pending.length} processed; ${rejected.length} rejected)`);
     }
-    console.log(`Model    ${pending.length - rejected.length} translated, ${rejected.length} rejected`);
+    console.log(`Model    ${pending.length - rejected.length - keptPrevious.length} translated, ${keptPrevious.length} rejected with previous text kept, ${rejected.length} rejected`);
+    for (const line of keptPrevious) console.log(`  kept ${line}`);
     for (const line of rejected) console.log(`  ! ${line}`);
     if (rejected.length > 0) throw new Error(`Catalog generation rejected ${rejected.length} entries; existing artifacts were preserved`);
   }
@@ -412,21 +463,24 @@ async function main() {
     .sort(([a], [b]) => a.localeCompare(b)));
   await writeFile(catalogPath, `${JSON.stringify(sorted, null, 2)}\n`);
   await writeFile(inventoryPath, `${JSON.stringify(inventory, null, 2)}\n`);
-  const publications: Record<string, UiCatalogPublication> = existsSync(publicationPath)
-    ? JSON.parse(await readFile(publicationPath, "utf8")) : {};
   publications[localeCode] = {
     compiledAt: new Date().toISOString(),
     catalogDigest: getApprovedUiTranslationsDigest(sorted),
     approvedUiDigest: values.offline ? null : getApprovedUiTranslationsDigest(approvedOverrides),
     approvedUiSource: values.offline ? "offline-unverified" : "store",
     sourceInventoryDigest: createHash("sha256").update(JSON.stringify(inventory)).digest("hex"),
-    ...nextPendingRefresh({ offline: values.offline, previous: publications[localeCode], computed: pendingRefresh, catalog: sorted, uses: expandUiGlossaryUses(auditGlossary, uses) }),
+    ...nextPendingRefresh({ offline: values.offline, previous: publications[localeCode], computed: pendingRefresh, kept: [...kept.values()], catalog: sorted, uses: expandUiGlossaryUses(auditGlossary, uses) }),
     qaGlossaryMisses: getUiCatalogGlossaryMisses(sorted, auditGlossary, approvedOverrides, uses),
     exactLabels: Object.fromEntries([...new Set([...Object.keys(UI_MESSAGE_DEFINITIONS), ...Object.keys(approvedOverrides)])].filter((key) => sorted[key]).map((key) => [key, {
       source: getUiMessageDefinition(key)?.source ?? key, target: sorted[key], targetDigest: createHash("sha256").update(sorted[key]).digest("hex"),
     }])),
   };
   await writeFile(publicationPath, `${JSON.stringify(publications, null, 2)}\n`);
+  if (!values.offline) {
+    await mkdir(path.dirname(provenancePath), { recursive: true });
+    const provenance = buildUiCatalogProvenance({ locale: localeCode, catalog: sorted, auditGlossary, uses, recorded: recordedProvenance, kept });
+    await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
+  }
   await writeFile(digestPath, `${JSON.stringify(Object.fromEntries(Object.entries(publications).map(([locale, publication]) => [locale, publication.catalogDigest])), null, 2)}\n`);
   if (values.offline) console.log("Offline artifact: current human approvals and deployment have not been verified.");
   console.log(`Wrote    ${path.relative(repoRoot, catalogPath)} (${Object.keys(sorted).length} entries)`);
