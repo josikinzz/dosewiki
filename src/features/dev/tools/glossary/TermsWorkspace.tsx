@@ -7,7 +7,7 @@ import { EditorPanel, EditorStatusPill, useScrollToDetail, type NoticeMessage } 
 import { cn } from "@/lib/utils";
 
 import { GlossaryGroupSection, reviewedShare, type GlossaryEditDrafts, type GlossaryRowNotice, type GlossarySave } from "./GlossaryReviewTable";
-import { count, filterRows, standingLabel, STATE_WORD, type GlossaryFilters, type GlossaryGroup, type GlossaryRow, type GlossaryRowPatch, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
+import { count, filterRows, standingLabel, STATE_WORD, type GlossaryFilters, type GlossaryGroup, type GlossaryImpactMap, type GlossaryRow, type GlossaryRowPatch, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
 import { TermsOverview, type NextCategory } from "./TermsOverview";
 import { BackToList, ChoiceGrid, PaneDock, ResultNotice, SearchField } from "./workbenchParts";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
@@ -49,6 +49,7 @@ export type TermsWorkspaceProps = {
   writingTerm: string | null;
   glosses: Readonly<Record<string, string>>;
   usages: GlossaryUsageMap;
+  impacts: GlossaryImpactMap;
   families: Readonly<Record<string, GlossaryFamily>>;
   rowNotice: GlossaryRowNotice | null;
   onApproveAll: (group: GlossaryGroup) => void;
@@ -94,6 +95,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
     writingTerm: props.writingTerm,
     glosses: props.glosses,
     usages: props.usages,
+    impacts: props.impacts,
     canDefine,
     onApproveAll: () => props.onApproveAll(group),
     onConfirmAll: () => props.onConfirmAll(group),

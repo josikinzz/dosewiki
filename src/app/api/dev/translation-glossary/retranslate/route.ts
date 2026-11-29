@@ -5,8 +5,9 @@ import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { markRetranslationRequested } from "@server/translation/glossary";
-import { loadTranslationContext, recordsMentioning, translationJobSlug } from "@server/translation/liveTranslation";
-import { enqueueTranslationJobs, readTranslationsMentioning, scopeStaleTranslations } from "@server/translation/segmentStore";
+import { staleRecordsMentioning } from "@server/translation/glossaryImpact";
+import { loadTranslationContext, parseTranslationJobSlug, recordsMentioning, translationJobSlug } from "@server/translation/liveTranslation";
+import { enqueueTranslationJobs } from "@server/translation/segmentStore";
 import type { RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
 import { GLOSSARY_BODY_MAX_BYTES, glossaryLocaleAccess, parseLocale, parseTerms } from "../glossaryRoutes";
 
@@ -29,15 +30,17 @@ export const POST = protectedRouteOperation<RetranslateBody, ParsedRetranslate>(
     if (denied) return denied;
 
     const context = await loadTranslationContext(body.locale);
-    const mentioning = await readTranslationsMentioning(body.locale, body.terms);
-    const scoped = await scopeStaleTranslations(body.locale, mentioning.map((row) => row.hash), context.promptVersion);
-    const records = await recordsMentioning(getPublicDataReadAdapter(), body.terms);
+    const stale = await staleRecordsMentioning(context, body.terms, async () =>
+      (await recordsMentioning(getPublicDataReadAdapter(), body.terms)).map((record) => translationJobSlug(record.kind, record.slug)));
     const runId = randomUUID();
-    await enqueueTranslationJobs([body.locale], records.map((record) => translationJobSlug(record.kind, record.slug)), { run: { id: runId, mode: "bulk" } });
+    await enqueueTranslationJobs([body.locale], stale.records, { run: { id: runId, mode: "bulk" } });
     await markRetranslationRequested(body.locale, body.terms, requestedThrough);
 
     const jobs: RetranslateResponse["jobs"] = {};
-    for (const record of records) jobs[record.kind] = (jobs[record.kind] ?? 0) + 1;
+    for (const slug of stale.records) {
+      const { kind } = parseTranslationJobSlug(slug);
+      jobs[kind] = (jobs[kind] ?? 0) + 1;
+    }
     const response: RetranslateResponse = {
       ok: true,
       status: "queued",
@@ -45,8 +48,8 @@ export const POST = protectedRouteOperation<RetranslateBody, ParsedRetranslate>(
       locale: body.locale,
       terms: body.terms,
       promptVersion: context.promptVersion,
-      segments: scoped.marked,
-      restamped: scoped.restamped,
+      segments: stale.segments,
+      restamped: 0,
       runId,
       jobs,
     };

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { mutateGlossaryReview } from "@server/translation/glossaryReview";
+import { readGlossaryRows } from "@server/translation/glossary";
+import { queueApprovedTerms } from "@server/translation/glossaryImpact";
 import {
   GLOSSARY_BODY_MAX_BYTES,
   glossaryCollisionResponse,
@@ -58,6 +60,7 @@ export const POST = protectedRouteOperation<ApproveBody, ParsedApprove>({
     getDataBackend();
     const denied = glossaryLocaleAccess(auth, body.locale);
     if (denied) return denied;
+    const before = await readGlossaryRows(body.locale);
     const rows = await mutateGlossaryReview(
       body.locale,
       body.terms.map((term) => ({
@@ -70,6 +73,7 @@ export const POST = protectedRouteOperation<ApproveBody, ParsedApprove>({
       body.reason,
     );
     const approved = body.terms;
-    return NextResponse.json({ ok: true, locale: body.locale, approved, ...glossaryRowPatch(rows, approved) });
+    const retranslation = await queueApprovedTerms(body.locale, before, approved);
+    return NextResponse.json({ ok: true, locale: body.locale, approved, retranslation, ...glossaryRowPatch(rows, approved) });
   },
 });

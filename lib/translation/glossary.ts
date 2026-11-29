@@ -60,6 +60,17 @@ export async function readGlossaryRows(locale: string, options: { status?: Gloss
     .sort((a, b) => a.term.localeCompare(b.term));
 }
 
+export async function readApprovedRowsOfTerm(term: string): Promise<TranslationGlossaryRow[]> {
+  const rows = await getPostgresClient().sql<TranslationGlossaryRow>(
+    `SELECT ${ROW_COLUMNS} FROM "translationGlossary" WHERE "term" = $1 AND "status" = 'approved' ORDER BY "locale"`,
+    [term],
+  );
+  return rows.map((row) => {
+    const details = glossaryDetailsOfRow(row);
+    return { ...row, variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly };
+  });
+}
+
 export function pendingRetranslation(rows: readonly TranslationGlossaryRow[]): string[] {
   return rows
     .filter((row) => row.status === "approved" && (row.reviewed_at ?? 0) > (row.retranslation_requested_at ?? 0))

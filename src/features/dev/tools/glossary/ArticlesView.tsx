@@ -4,6 +4,7 @@ import { useState } from "react";
 import { EditorSegmentedControl, EditorStatusPill, type NoticeMessage } from "@/features/dev/components";
 
 import { GlossaryReaderFeedback } from "./GlossaryReaderFeedback";
+import type { ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
 import type { GlossaryList } from "./glossaryModel";
 import { NarrativeReview } from "./NarrativeReview";
 import { RunsPanel } from "./RunsPanel";
@@ -25,6 +26,7 @@ export type RunsProps = {
   onStart: () => void;
   onRetranslate: () => void;
   onRetryExhausted: () => void;
+  onReapply: (scope: ReapplyScope) => void;
   status: string | null;
   activity: string | null;
   notice: NoticeMessage | null;
@@ -106,6 +108,7 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
             onStart={runs.onStart}
             onRetranslate={runs.onRetranslate}
             onRetryExhausted={runs.onRetryExhausted}
+            onReapply={runs.onReapply}
             result={
               <>
                 {runs.activity ? <EditorStatusPill tone="info" loading live>{runs.activity}</EditorStatusPill> : null}

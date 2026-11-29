@@ -1,7 +1,7 @@
 import type { GlossaryCollision, GlossaryStatus } from "@server/translation/glossary";
 import type { GlossaryGloss } from "@server/translation/glossaryGloss";
 import type { ReviewReason } from "@server/translation/reviewReason";
-import type { GlossaryDetailsPatch, GlossaryListResponse, GlossaryProgressResponse, GlossaryRowPatch, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
+import type { GlossaryDetailsPatch, GlossaryImpactResponse, GlossaryListResponse, GlossaryProgressResponse, GlossaryRetranslation, GlossaryRowPatch, ReapplyResponse, ReapplyScope, RetranslateResponse } from "@/lib/glossary/glossaryApiTypes";
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import { devFetch } from "@/features/dev/tools/devFetch";
 import { isWriteFreezeRefusal } from "@/features/dev/components/writeFreezeRefusal";
@@ -297,11 +297,51 @@ function rowPatchOf(payload: Record<string, unknown>): GlossaryRowPatch | null {
   return Array.isArray(payload.rows) && Array.isArray(payload.pending) ? { rows: payload.rows as GlossaryRow[], pending: payload.pending as string[] } : null;
 }
 
-export type GlossaryWrite = { terms: string[]; patch: GlossaryRowPatch | null };
+export type GlossaryWrite = { terms: string[]; patch: GlossaryRowPatch | null; retranslation?: GlossaryRetranslation | null };
+
+export type GlossaryTermImpact = { segments: number; pages: number; linked: boolean };
+
+export type GlossaryImpactMap = Readonly<Record<string, GlossaryTermImpact>>;
+
+export function impactSentence(impact: GlossaryTermImpact, lead = "Approving"): string {
+  if (impact.segments === 0) return `${lead} retranslates no stored paragraphs.`;
+  const where = impact.linked ? ` on ${count(impact.pages, "page")}` : "";
+  return `${lead} retranslates ${count(impact.segments, "stored paragraph")}${where}; every other paragraph keeps its translation.`;
+}
+
+export function retranslationNote(outcome: GlossaryRetranslation | null | undefined): string {
+  if (!outcome) return "";
+  if (outcome.status === "pending") return ` ${outcome.reason}`;
+  if (outcome.segments === 0) return " No stored paragraph needed retranslating.";
+  return ` Retranslating ${count(outcome.segments, "paragraph")} on ${count(outcome.pages, "page")} in the background.`;
+}
+
+export async function fetchGlossaryImpact(locale: string, terms?: readonly string[]): Promise<GlossaryImpactResponse> {
+  const params = new URLSearchParams({ locale });
+  for (const term of terms ?? []) params.append("term", term);
+  const payload = await requestJson(`${BASE_PATH}/impact?${params}`, { cache: "no-store" }, {
+    network: "Network error while estimating the retranslation.",
+    failure: "Unable to estimate the retranslation.",
+  });
+  return payload as unknown as GlossaryImpactResponse;
+}
+
+export function impactMapOf(response: GlossaryImpactResponse): GlossaryImpactMap {
+  return Object.fromEntries(Object.entries(response.terms).map(([term, impact]) => [term, { ...impact, linked: response.linked }]));
+}
+
+export async function reapplyTranslations(locale: string, scope: ReapplyScope): Promise<ReapplyResponse> {
+  const payload = await postJson("reapply", { locale, scope }, "Unable to re-apply the translation.");
+  return payload as unknown as ReapplyResponse;
+}
 
 export async function approveTerms(locale: string, terms: readonly string[], collisionConfirmation?: string, expectedRevisions?: Record<string, string>, reason?: ReviewReason): Promise<GlossaryWrite> {
   const payload = await postJson("approve", { locale, terms, collisionConfirmation, expectedRevisions, reason }, "Unable to approve those terms.");
-  return { terms: Array.isArray(payload.approved) ? (payload.approved as string[]) : [], patch: rowPatchOf(payload) };
+  return {
+    terms: Array.isArray(payload.approved) ? (payload.approved as string[]) : [],
+    patch: rowPatchOf(payload),
+    retranslation: (payload.retranslation ?? null) as GlossaryRetranslation | null,
+  };
 }
 
 export async function confirmTerms(locale: string, terms: readonly string[], expectedRevisions: Record<string, string>, collisionConfirmation?: string, reason?: ReviewReason): Promise<GlossaryWrite> {
