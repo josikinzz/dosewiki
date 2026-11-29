@@ -15,7 +15,6 @@ export function generateMetadata() {
       ),
     ),
     route: { family: "glossary" },
-    noIndex: true,
   });
 }
 

@@ -133,7 +133,7 @@ export function translatorNoteHref(locale: string, slug: string, section: string
 export type WorkbenchView = "inbox" | "suggestions" | "words" | "pages";
 export type WordsList = "terms" | "labels" | "style";
 const WORDS_LISTS: readonly WordsList[] = ["terms", "labels", "style"];
-export type PagesSection = "coverage" | "changes";
+export type PagesSection = "progress" | "coverage" | "changes";
 export type WorkbenchDeepLink = { view: WorkbenchView; words?: WordsList; pages?: PagesSection; term?: string; label?: string };
 
 export function parseWorkbenchDeepLink(search: string): WorkbenchDeepLink | null {
@@ -153,6 +153,7 @@ export function parseWorkbenchDeepLink(search: string): WorkbenchDeepLink | null
     case "labels": return { view: "words", words: "labels", label };
     case "pages":
     case "narrative": return { view: "pages" };
+    case "progress": return { view: "pages", pages: "progress" };
     case "coverage": return { view: "pages", pages: "coverage" };
     case "changes": return { view: "pages", pages: "changes" };
     default: return null;

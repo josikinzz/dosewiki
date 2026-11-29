@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth/roles";
 import type { RoleSessionGranted } from "@/lib/auth/requireEditorSession";
 import { GlossaryCollisionError, pendingRetranslation } from "@server/translation/glossary";
-import { TranslationReviewError } from "@server/translation/reviewStore";
+import { SegmentStampUpgradeError, segmentStampUpgradePayload, TranslationReviewError } from "@server/translation/reviewStore";
 import { parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
 import type { GlossaryReviewRow } from "@server/translation/glossaryReview";
 import { TRANSLATION_LOCALE_CODES } from "@server/translation/liveTranslation";
@@ -156,7 +156,14 @@ export function parseExpectedRevisions(
   );
 }
 
-export function glossaryCollisionResponse(error: unknown): NextResponse | null {
+export function segmentStampUpgradeResponse(error: unknown, context?: { auth: RoleSessionGranted }): NextResponse | null {
+  if (!(error instanceof SegmentStampUpgradeError)) return null;
+  return NextResponse.json(segmentStampUpgradePayload(error, context?.auth.role === "admin"), { status: error.status });
+}
+
+export function glossaryCollisionResponse(error: unknown, context?: { auth: RoleSessionGranted }): NextResponse | null {
+  const upgrade = segmentStampUpgradeResponse(error, context);
+  if (upgrade) return upgrade;
   if (error instanceof TranslationReviewError)
     return NextResponse.json(
       { error: error.message, code: error.code },

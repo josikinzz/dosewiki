@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
 import { SectionCard } from "@/components/common/SectionCard";
-import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
@@ -42,7 +41,7 @@ const TUTORIALS = [
   },
 ] as const;
 
-export async function getReplicationTutorialsMetadata(locale: LiveLocale | null = null) {
+export async function getReplicationTutorialsMetadata() {
   const copy = await getCopyByKeys(["seo-replications-tutorials-description"]);
 
   return buildPublicPageMetadata({
@@ -51,7 +50,6 @@ export async function getReplicationTutorialsMetadata(locale: LiveLocale | null 
       copy.text("seo-replications-tutorials-description") ||
       "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.",
     route: { family: "replicationTutorials" },
-    noIndex: locale !== null,
   });
 }
 

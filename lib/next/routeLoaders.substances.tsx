@@ -232,12 +232,17 @@ export type EffectRouteResult =
   | (OkRouteResult<EffectArticleViewModel["pageProps"]> & { review?: PageReviewState })
   | NotFoundRouteResult;
 
-const getEffectRouteIdentity = cache(async (effectSlug: string, locale: LiveLocale | null) =>
-  locale ? (await getLocalizedPublicEffectPage(effectSlug, locale.code))?.record ?? null : getPublicEffectBySlug(effectSlug),
-);
+const getEffectRouteIdentity = cache(async (
+  effectSlug: string,
+  locale: LiveLocale | null,
+): Promise<{ effect: Awaited<ReturnType<typeof getPublicEffectBySlug>>; review?: PageReviewState }> => {
+  if (!locale) return { effect: await getPublicEffectBySlug(effectSlug) };
+  const localized = await getLocalizedPublicEffectPage(effectSlug, locale.code);
+  return localized ? { effect: localized.record, review: localized.review } : { effect: null };
+});
 
 export const loadEffectMetadataRoute = cache(async (effectSlug: string, locale: LiveLocale | null = null) => {
-  const effect = await getEffectRouteIdentity(effectSlug, locale);
+  const { effect } = await getEffectRouteIdentity(effectSlug, locale);
   if (!effect) return { kind: "not-found" } as const;
   return {
     kind: "ok",
@@ -250,15 +255,14 @@ export const loadEffectMetadataRoute = cache(async (effectSlug: string, locale: 
 });
 
 export const loadEffectRoute = cache(async (effectSlug: string, locale: LiveLocale | null = null): Promise<EffectRouteResult> => {
-  const effect = await getEffectRouteIdentity(effectSlug, locale);
+  const { effect, review } = await getEffectRouteIdentity(effectSlug, locale);
   if (!effect) {
     return { kind: "not-found" };
   }
 
-  const [linkableSubstanceSlugs, linkableEffectSlugs, localized] = await Promise.all([
+  const [linkableSubstanceSlugs, linkableEffectSlugs] = await Promise.all([
     getPublicSubstanceSlugs(),
     getPublicEffectSlugs(),
-    locale ? getLocalizedPublicEffectPage(effectSlug, locale.code) : null,
   ]);
 
   const viewModel = buildEffectArticleViewModel({
@@ -270,7 +274,7 @@ export const loadEffectRoute = cache(async (effectSlug: string, locale: LiveLoca
 
   return {
     kind: "ok",
-    ...(localized ? { review: localized.review } : {}),
+    ...(review ? { review } : {}),
     pageProps: viewModel.pageProps,
     metadata: toRouteMetadata(viewModel.metadata),
     canonicalRoute: { family: "effect", params: { effectSlug } },

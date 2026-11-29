@@ -6,7 +6,7 @@ import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { loadTranslationContext, localizeRecord, refreshRecordTranslations } from "./liveTranslation";
 import { approveAndLockPage, readNarrativeReview, unlockPage, writeNarrativeReview } from "./narrativeReview";
 import { readReviewInbox } from "./reviewInbox";
-import { isPageFullyHumanReviewed } from "./translationCoverage";
+import { isTranslatedPageFullyReviewed } from "./pageIndexing";
 import { applyReapply, planReapply } from "./reapply";
 import { TranslationReviewConflictError } from "./reviewStore";
 import { enqueueTranslationJobs, markSegmentsForReapply, writeTranslations } from "./segmentStore";
@@ -15,6 +15,10 @@ vi.setConfig({ testTimeout: 60_000 });
 const transport = vi.hoisted(() => ({ sql: vi.fn(), sqlTransaction: vi.fn() }));
 const model = vi.hoisted(() => ({ sent: [] as string[] }));
 vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "postgres", getPostgresClient: () => transport }));
+vi.mock("@server/data/publicData", async (original) => ({
+  ...await original<typeof import("../data/publicData")>(),
+  getPublicEffectBySlug: async (slug: string) => (slug === published.slug ? published : null),
+}));
 vi.mock("../../scripts/translation/engine.mjs", async (original) => {
   const actual = await original<typeof import("../../scripts/translation/engine.mjs")>();
   return {
@@ -174,7 +178,7 @@ describe("page approve and lock", () => {
 
     expect(localized.record.detail).toBe("在地毯和墙纸上最明显。");
     expect(localized.review).toEqual(expect.objectContaining({ reviewed: 2, total: 3 }));
-    expect(await isPageFullyHumanReviewed("effect", published.slug, LOCALE, reads)).toBe(false);
+    expect(await isTranslatedPageFullyReviewed("effect", published.slug, LOCALE)).toBe(false);
     expect(review.rows.find((row) => row.field === "detail")!.status).toBe("stale");
     expect(inbox.items).toEqual([expect.objectContaining({
       english: changed, live: "在地毯和墙纸上最明显。", previous: { english: DETAIL, target: MACHINE[DETAIL] }, locked: true,
@@ -183,7 +187,7 @@ describe("page approve and lock", () => {
 
     await correct("detail", MACHINE[DETAIL]);
     expect((await localizeRecord(published, LOCALE, "effect")).record.detail).toBe(MACHINE[DETAIL]);
-    expect(await isPageFullyHumanReviewed("effect", published.slug, LOCALE, reads)).toBe(true);
+    expect(await isTranslatedPageFullyReviewed("effect", published.slug, LOCALE)).toBe(true);
   });
 
   it("sends a changed approved paragraph back to the model", async () => {

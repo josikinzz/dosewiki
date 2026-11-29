@@ -45,7 +45,6 @@ export async function generateMetadata() {
       t(resolveAboutSubtitle(about.subtitle)) ||
       t(msg("Learn about the {{siteName}} project."), { siteName: SITE_FLAVOR_CONFIG.name }),
     route: { family: "about" },
-    noIndex: true,
     socialImage: pageSocialCardImage("about", "About dose.wiki"),
   });
 }
@@ -151,6 +150,7 @@ export default async function LocalizedAboutPage() {
             substances: true,
             effects: true,
             reports: true,
+            glossary: true,
             molecules: getMoleculePackDownloadStats(),
           }}
         />

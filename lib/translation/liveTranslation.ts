@@ -26,7 +26,7 @@ import {
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
-import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals } from "./narrativeOverlay";
+import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals, type NarrativeOverlayDecision } from "./narrativeOverlay";
 import { readPageLock } from "./pageReviewStore";
 import { pageReviewState, type PageReviewState } from "./pageReview";
 import { isPublishableReplication } from "../../src/types/replications";
@@ -318,7 +318,7 @@ export async function localizeRecord<T extends { slug: string }>(
     record: assembled.dataset.items[0],
     applied: assembled.applied,
     missing: assembled.missing,
-    review: pageReviewState(reviewed.decisions, reviewed.approvedAt, reviewed.reviewers),
+    review: pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash))),
   };
 }
 
@@ -326,10 +326,10 @@ export async function localizeRecords<T extends { slug: string }>(
   records: readonly T[],
   localeCode: string,
   kind: TranslationRecordKind,
-): Promise<{ records: T[]; applied: number; missing: number }> {
+): Promise<{ records: T[]; applied: number; missing: number; reviews: Map<string, PageReviewState> }> {
   const corpus = LIVE_CORPORA[kind];
   const items = records as unknown as Record<string, unknown>[];
-  const segments = extractSegments({ items }, corpus).segments;
+  const segments: Segment[] = extractSegments({ items }, corpus).segments;
   const translations = await readTranslations(localeCode, [...new Set<string>(segments.map((segment: Segment) => segment.hash))]);
   const reviewed = await approvedNarrativeOverlay(localeCode, kind, segments, translations);
   const assembled = assembleLocaleDataset({ items }, reviewed.segments, reviewed.translations, {
@@ -337,7 +337,32 @@ export async function localizeRecords<T extends { slug: string }>(
     corpus,
     parse: CORPUS_PARSE[kind] ?? null,
   });
-  return { records: assembled.dataset.items as T[], applied: assembled.applied, missing: assembled.missing };
+  return {
+    records: assembled.dataset.items as T[],
+    applied: assembled.applied,
+    missing: assembled.missing,
+    reviews: reviewsBySlug(segments, reviewed.decisions, reviewed.approvedAt, translations),
+  };
+}
+
+function reviewsBySlug(
+  segments: readonly Segment[],
+  decisions: readonly (NarrativeOverlayDecision | null)[],
+  approvedAt: readonly (number | null)[],
+  translations: ReadonlyMap<string, string>,
+): Map<string, PageReviewState> {
+  const grouped = new Map<string, { decisions: (NarrativeOverlayDecision | null)[]; approvedAt: (number | null)[]; machine: boolean[] }>();
+  segments.forEach((segment, index) => {
+    let entry = grouped.get(segment.slug);
+    if (!entry) {
+      entry = { decisions: [], approvedAt: [], machine: [] };
+      grouped.set(segment.slug, entry);
+    }
+    entry.decisions.push(decisions[index] ?? null);
+    entry.approvedAt.push(approvedAt[index] ?? null);
+    entry.machine.push(translations.has(segment.hash));
+  });
+  return new Map([...grouped].map(([slug, entry]) => [slug, pageReviewState(entry.decisions, entry.approvedAt, entry.machine)]));
 }
 
 export async function localizeDataset<T extends Record<string, unknown>>(

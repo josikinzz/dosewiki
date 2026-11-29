@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
 import { getStaticSubstanceParams } from "@server/next/staticParams";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
@@ -8,6 +9,9 @@ import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { MachineTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatorNoteNodes } from "@/features/article/components/TranslatorNote";
+import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { localeUrlForCode } from "@server/public-api/locales";
+import { pageTranslationStatus } from "@server/translation/pageReview";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -33,7 +37,7 @@ export async function generateMetadata({ params }: LocalizedSubstancePageProps) 
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
+    ...(await translatedPageIndexing("article", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 
@@ -50,7 +54,18 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
     notFound();
   }
 
-  const englishUrl = buildSiteUrl(getPublicRoutePath({ family: "substance", params: { slug } }));
+  const pathname = getPublicRoutePath({ family: "substance", params: { slug } });
+  const englishUrl = buildSiteUrl(pathname);
+  const jsonLd = serializeJsonLd(buildSubstanceSchema(
+    result.pageProps.article,
+    localeUrlForCode(LOCALE.code, pathname),
+    undefined,
+    {
+      inLanguage: LOCALE.htmlLang,
+      englishUrl,
+      status: result.review ? pageTranslationStatus(result.review) : "untranslated",
+    },
+  ));
 
   return (
     <UiLocaleProvider locale={LOCALE.code}>
@@ -58,6 +73,10 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
         {result.publicRevision && (
           <meta name="dosewiki-public-revision" content={result.publicRevision} />
         )}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd }}
+        />
         <SubstanceArticlePage
           {...result.pageProps}
           warningBannerNotice={<MachineTranslationNotice locale={LOCALE.code} englishUrl={englishUrl} review={result.review} />}
