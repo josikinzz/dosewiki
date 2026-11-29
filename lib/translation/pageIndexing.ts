@@ -66,10 +66,6 @@ function isPublicLocale(locale: string): boolean {
   return PUBLIC_LOCALES.some((entry) => entry.code === locale);
 }
 
-export function isReviewablePageKind(kind: TranslationRecordKind): boolean {
-  return REVIEWABLE_PAGES[kind] !== undefined;
-}
-
 export async function isTranslatedPageFullyReviewed(
   kind: TranslationRecordKind,
   slug: string,
@@ -81,7 +77,7 @@ export async function isTranslatedPageFullyReviewed(
   return review ? isFullyReviewed(review) : false;
 }
 
-export function sourceReviewState(kind: TranslationRecordKind, record: { slug: string }, read: ApprovedNarratives): PageReviewState {
+function sourceReviewState(kind: TranslationRecordKind, record: { slug: string }, read: ApprovedNarratives): PageReviewState {
   const overlay = applyNarrativeOverlay(kind, segmentsOf(record, kind), new Map(), read);
   return pageReviewState(overlay.decisions, overlay.approvedAt);
 }
