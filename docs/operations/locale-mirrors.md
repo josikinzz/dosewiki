@@ -109,7 +109,9 @@ translated page may be indexed. Today it is true only for a substance article
 (`isFullyReviewed` over the page's review state). It reads the same
 React-cached `getLocalizedPublicSubstanceBySlug` result the page renders from,
 so it adds no query to a page render. Extending review to another kind means
-adding a case there; every caller follows.
+adding an entry to `REVIEWABLE_PAGES` in the same file (how to read the
+rendered page's review state, and how to read the English record for the
+sitemap batch); every caller follows.
 
 **What each page gets.**
 
@@ -118,7 +120,17 @@ adding a case there; every caller follows.
 | English page | indexable | itself | itself, each mirror where the predicate is true, `x-default` to English |
 | Reviewed translated page | indexable | itself | the same set |
 | Unreviewed translated page | `noindex, follow` | the English page | none |
-| Mirror index, listing, About, glossary, search pages | `noindex, follow` | the English page | none |
+| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, reports, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+
+The mirror default lives in one place: `src/app/zh/layout.tsx` and
+`src/app/ru/layout.tsx` export `MIRROR_PAGE_DEFAULT_METADATA`
+(`lib/next/translatedPageIndexing.ts`), which is `noindex, follow`. A mirror
+page sets no robots of its own. Next replaces `robots` whole when a page
+returns the key, so `buildPublicPageMetadata` returns it only for English
+`noIndex` pages (`noindex, nofollow`) and for a reviewed translated page
+(`index, follow`, set by `translatedPageIndexing`). Shared English helpers that
+mirror pages reuse must not set `noIndex` for a mirror. A new mirror locale
+needs the same layout.
 
 Index and listing pages on mirrors stay `noindex, follow` because their
 interface catalog has no human-reviewed marker (`src/i18n/catalogPublication.json`
@@ -129,18 +141,29 @@ where the predicate is true (it is empty until the first page is reviewed), each
 with its hreflang set, and its `/robots.txt` points to that sitemap. The English
 sitemap adds the same hreflang set to each English URL that has a reviewed
 translation. Both read `getIndexableTranslatedPages()`, a `publicDataCache`
-entry (one hour, tag `data-public:translation-indexing`). It gathers candidate
-pages from approved narrative review entries and keeps those the predicate
-accepts. The `article-translation` publication effect (worker completion and
-narrative approval) expires that tag and the mirror page, so a newly reviewed
-page becomes indexable on its next render. The English page picks up its
-hreflang when its hourly ISR window turns over.
+entry with a one-hour revalidate and no tag. For each mirror locale it reads
+every approved narrative review entry in one query, takes the distinct pages
+named in their contexts, and decides each one in memory against the English
+record, using the same overlay and `isFullyReviewed` rule as the page.
+
+The entry has no tag on purpose. A cached read's tags attach to every page that
+renders it, and every English substance and effect page reads this one for its
+hreflang. A tag that translation publications expire would regenerate every
+English page on each completed translation, hundreds a minute during a bulk
+run. So the sitemaps and hreflang follow the hourly revalidate. The mirror page
+itself is revalidated by path when its translation is published or approved, so
+its own robots and canonical change on its next render.
+
+If the review read fails, English pages and the English sitemap log the error
+once and render without hreflang alternates. Mirror pages and mirror sitemaps
+fail the request instead, so a failed read never makes a page indexable and
+never serves an empty sitemap as if it were correct.
 
 **How a page becomes indexable.** A translator approves every paragraph of the
 page in the review workbench. Nothing else is needed: no deploy, flag or
 script. If an English edit or a neighbouring change leaves any paragraph without
-a current approval, the page drops back to `noindex, follow` on its next render
-and leaves the mirror sitemap within the hour.
+a current approval, the page drops back to `noindex, follow` on its next render.
+The mirror sitemap and the English hreflang catch up within the hour.
 
 **Search console registration (owner only).** Search engines learn about a
 mirror only when it is registered. For each mirror host:
