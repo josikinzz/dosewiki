@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { getPublicDataReadAdapter, type PublicDataReadAdapter } from "../data/publicData.reads";
-import { sharedEditorRead } from "./editorReadCache";
+import { sharedEditorListRead } from "./editorReadCache";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { kindInContext, resolveLocale } from "../../scripts/translation/locales.mjs";
 import { termFinder } from "../../scripts/translation/term-match.mjs";
@@ -285,13 +285,16 @@ async function readFindingsRevision(locale: string): Promise<string> {
   return row?.revision ?? "";
 }
 
-const sharedFindings = sharedEditorRead(
+const FINDINGS_PER_CACHE_CHUNK = 2000;
+
+const sharedFindings = sharedEditorListRead(
   async (locale: string, _key: string) => {
     const glossary = approvedTerms(await readGlossaryRows(locale, { status: "approved" }));
     return scanFindings(getPublicDataReadAdapter(), locale, glossary);
   },
-  ["dev-translation-inbox-findings-v1"],
+  ["dev-translation-inbox-findings-v2"],
   3600,
+  FINDINGS_PER_CACHE_CHUNK,
 );
 
 export async function getInboxFindings(reads: PublicDataReadAdapter, locale: string): Promise<QaFinding[]> {

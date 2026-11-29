@@ -470,7 +470,11 @@ glossary terms each paragraph matches from the same per-language term index
 the stamp currency report uses. The scan is keyed by the approved glossary and
 by one aggregate read of the stored segments, rejections, links and narrative
 reviews, so it is rebuilt as soon as any of them changes and reused across
-editor instances until then. Only the paragraphs on the page being shown are
+editor instances until then. The shared copy is stored in chunks of 2,000
+findings, because a whole scan can exceed the 2 MB item limit of the Next data
+cache (ru's was 7 MB on 2026-11-29). A chunk that does not fit or no longer
+matches its manifest is not used: that instance runs the scan itself and keeps
+it in memory. Only the paragraphs on the page being shown are
 read in full. If a paragraph's stored text or rejection changed after the scan,
 that finding is left off the page instead of showing the new text beside a
 reason computed from the old one; the changed text changes the scan key, so the

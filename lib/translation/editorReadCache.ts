@@ -1,6 +1,7 @@
 import "server-only";
 
 import { publicDataCache } from "../data/publicData.cache";
+import { publicDataChunkedCache } from "../data/publicData.chunkedCache";
 
 const MEMO_MS = 60_000;
 
@@ -13,6 +14,22 @@ export function sharedEditorRead<Args extends unknown[], Result>(
 ): (...args: Args) => Promise<Result> {
   const cached = publicDataCache(read, keyParts, { revalidate: revalidateSeconds });
   return (...args) => (insideNextServer() ? cached(...args) : read(...args));
+}
+
+export function sharedEditorListRead<Args extends unknown[], Item>(
+  read: (...args: Args) => Promise<Item[]>,
+  keyParts: string[],
+  revalidateSeconds: number,
+  chunkSize: number,
+): (...args: Args) => Promise<Item[]> {
+  const cached = publicDataChunkedCache<Args, Item[], null, Item>(
+    read,
+    keyParts,
+    (items) => ({ shell: null, items }),
+    (_shell, items) => items,
+    { revalidate: revalidateSeconds, tags: () => [], chunkSize },
+  );
+  return async (...args) => (insideNextServer() ? (await cached(...args)) ?? read(...args) : read(...args));
 }
 
 export function memoizedEditorRead<Result>(read: () => Promise<Result>): () => Promise<Result> {
