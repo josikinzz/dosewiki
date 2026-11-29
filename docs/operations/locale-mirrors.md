@@ -207,12 +207,15 @@ the older prompt. The incremental lane still writes each record's segments
 itself.
 
 Every worker invocation writes one `translationWorkerRuns` row (migration
-`0022`): lane, whether it held the lease, claimed, completed, failed and
+`0022`): mode, whether it held the lease, claimed, completed, failed and
 exhausted counts, token usage, duration and the first error. A run that lost
-the lease records `lease_held = false` instead of looking idle. Each lane prunes
+the lease records `lease_held = false` instead of looking idle. Each mode prunes
 its own rows older than 14 days. `readLatestTranslationWorkerRuns()` returns the
-newest row per lane; the read-only SQL is
+newest row per mode; the read-only SQL is
 `SELECT DISTINCT ON ("mode") * FROM "translationWorkerRuns" ORDER BY "mode", "started_at" DESC`.
+Both bulk lanes record `mode = 'bulk'`, so this shows one of two concurrent bulk
+runs. To see both, list recent rows:
+`SELECT * FROM "translationWorkerRuns" WHERE "mode" = 'bulk' ORDER BY "started_at" DESC LIMIT 6`.
 `cache_pending` counts completed records whose public delivery was handed to the
 publication outbox. Job failures log `[translation-worker] job:failed` and a
 failed local cache expiry logs `[translation-worker] cache:local-failed`, each
