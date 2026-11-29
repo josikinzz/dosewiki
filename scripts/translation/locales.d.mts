@@ -15,6 +15,10 @@ export type PromptInstructions = {
   inputHeading: string;
   returnOnly: string;
   labelContextHeading: string;
+  pageContextHeading: string;
+  pageKind: (kind: string) => string;
+  pageContextLine: (kind: string, title: string, section: string, ids: readonly string[]) => string;
+  pageSectionLine: (section: string, ids: readonly string[]) => string;
   safetyNote: string;
   markupNote: string;
   placeholderNote: string;
@@ -50,11 +54,15 @@ export type PromptContextKind = "article" | "effect" | "report" | "library" | "r
 
 export const GLOSS_CAP: number;
 
+export const PAGE_CONTEXT_CAP: number;
+
+export function quotePageContext(value: unknown): string;
+
 export function kindInContext(kind: string, contexts: ReadonlySet<string>): boolean;
 
 export function buildBatchPrompt(
   locale: TranslationLocale,
-  units: readonly { id: string; source: string; contextClass: string; markup?: boolean; contextKind?: PromptContextKind; context?: string }[],
+  units: readonly { id: string; source: string; contextClass: string; markup?: boolean; contextKind?: PromptContextKind; context?: string; page?: { kind: PromptContextKind; title: string; section?: string } }[],
   options?: {
     retryNote?: string;
     glossary?: Readonly<Record<string, string>>;

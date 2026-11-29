@@ -1,4 +1,4 @@
-import type { WorkUnit } from "./engine.mjs";
+import type { PageContext, WorkUnit } from "./engine.mjs";
 
 export type Segment = {
   slug: string;
@@ -22,7 +22,11 @@ export type SegmentDataset<Item = Record<string, unknown>> = {
 export function segmentHash(text: string): string;
 export function isTranslatableValue(value: unknown): boolean;
 export function extractSegments(dataset: SegmentDataset, corpus?: unknown): { segments: Segment[]; counts: Record<string, unknown> };
-export function buildWorkUnits(segments: readonly Segment[]): WorkUnit[];
+export function sectionLabel(group: string): string;
+export function buildWorkUnits(
+  segments: readonly Segment[],
+  options?: { pageOf?: (segment: Segment) => Pick<PageContext, "kind" | "title"> | null | undefined },
+): WorkUnit[];
 export function assembleLocaleDataset<Item>(
   dataset: SegmentDataset<Item>,
   segments: readonly Segment[],

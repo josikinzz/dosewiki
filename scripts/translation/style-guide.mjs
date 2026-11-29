@@ -46,7 +46,7 @@ export function selectStyleExamples(examples, text, { limit = STYLE_EXAMPLE_LIMI
 }
 
 export const STYLE_GUIDE_PROMPT_STRINGS = Object.freeze({
-  styleRulesHeading: (label) => `Style rules for ${label}, written by its reviewers:`,
+  styleRulesHeading: (label) => `Style rules for ${label}, written by its reviewers. Where a rule names a kind of page or text, it takes precedence over the general register rule for that text:`,
   styleExamplesHeading:
     "Reviewers corrected earlier machine wording like this. Learn the lesson; do not copy these sentences into unrelated segments:",
   styleExampleSource: (text) => `English: ${text}`,

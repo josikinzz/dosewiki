@@ -8,6 +8,7 @@ const READER_FIELDS = [
   "gloss",
   "kind",
   "provenance",
+  "reference",
   "status",
   "target",
   "term",
@@ -29,7 +30,7 @@ describe("public language glossary", () => {
         reviewed_by: "private@example.com",
         variants: ["سكينة"],
         usage_note: "draft note",
-        reference: "private source",
+        reference: "draft source",
         label_only: true,
       },
       {
@@ -43,8 +44,19 @@ describe("public language glossary", () => {
         reviewed_by: "private@example.com",
         variants: ["انتشاء"],
         usage_note: "  ملاحظة  ",
-        reference: "private source",
+        reference: "  Official notice, https://example.org/notice  ",
         label_only: true,
+      },
+      {
+        locale: "ar",
+        term: "Focus",
+        kind: "effect-name",
+        target: "تركيز",
+        status: "approved" as const,
+        provenance: "human_review" as const,
+        updated_at: 44,
+        usage_note: "",
+        reference: "   ",
       },
     ];
     const entries = projectGlossary(
@@ -62,6 +74,7 @@ describe("public language glossary", () => {
       status: "draft",
       variants: [],
       usageNote: null,
+      reference: null,
     });
     expect(entries[0]).not.toHaveProperty("reviewed_by");
     expect(entries[1]).toMatchObject({
@@ -72,6 +85,7 @@ describe("public language glossary", () => {
       example: null,
       variants: [],
       usageNote: null,
+      reference: null,
     });
     expect(entries[2]).toMatchObject({
       term: "Euphoria",
@@ -79,7 +93,16 @@ describe("public language glossary", () => {
       status: "approved",
       variants: ["انتشاء"],
       usageNote: "ملاحظة",
+      reference: "Official notice, https://example.org/notice",
+    });
+    expect(entries[3]).toMatchObject({
+      term: "Focus",
+      status: "approved",
+      usageNote: null,
+      reference: null,
     });
     expect(JSON.stringify(entries)).not.toContain("private");
+    expect(JSON.stringify(entries)).not.toContain("draft source");
+    expect(JSON.stringify(entries)).not.toContain("draft note");
   });
 });

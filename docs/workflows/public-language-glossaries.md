@@ -45,9 +45,12 @@ rendering on an "Also written" line, and the search box matches them. A usage
 note is a short note the language's reviewers wrote in that language; it
 appears below the English definition, labelled as the translators' note. Both
 come only from the approved row. A draft's variants or note never reach the
-page, and a term whose only rendering is a draft shows neither. The source
-field and the label-only flag stay in the workbench and are not part of the
-public payload. For a label-only term the page shows no prose example.
+page, and a term whose only rendering is a draft shows neither. The source,
+where the approved wording comes from, appears after the translators' note on
+a "Source" line, also from the approved row only. It is plain text: a URL in
+it is not made a link. The label-only flag stays in the workbench and is not
+part of the public payload. For a label-only term the page shows no prose
+example.
 
 Each term may show one in-context example: the first current usage from its
 source-usage list whose segment has a stored translation in that language, with
@@ -169,8 +172,8 @@ on stale wording is refused, that wrong credentials, unassigned reviewers and
 frozen writes are denied, and that foreign origins and rate-limited requests
 are rejected. `src/features/language-glossary/languageGlossary.test.ts` checks
 that the public projection lists missing translations, exposes only reader
-fields, carries variants and the usage note only for approved rows, and never
-exposes the source field or the label-only flag.
+fields, carries variants, the usage note and the source only for approved
+rows, and never exposes the label-only flag.
 
 No automated test covers the glossary UI or website readiness. Check these by
 hand in a browser: bilingual filtering, failed drafts and retries, menu focus,

@@ -230,8 +230,9 @@ shows the accepted variants as small chips, a **Label only** marker, and a
   characters: a definition, a word-building rule, or when a variant fits.
   Reviewers, the translation model and readers of the public glossary see it.
 - **Source**: where the wording comes from, such as professional literature,
-  community usage, or the Subjective Effect Index's own system. Only reviewers
-  see it. It never reaches a prompt, the public glossary or an exported pack.
+  community usage, or the Subjective Effect Index's own system. Reviewers and
+  readers of the public glossary see it, once approved. It never reaches a
+  prompt or an exported pack.
 - **Label only**: "Use this wording only where the English text is exactly this
   term. It is not applied to sentences that merely contain the word." Use it for
   a label whose English word also has an everyday meaning, such as Negative,
@@ -279,17 +280,33 @@ Two workstation commands read the same plan file, a JSON object
 `{ locale, note?, changes: [{ term, current, proposed, reason, variants?, usageNote?, reference?, labelOnly?, replaceDraft? }] }`.
 A detail the plan leaves out keeps its current value.
 
+A change with `"current": null`, or no `current`, introduces a new term: one
+the code lists (`collectGlossaryTerms`, read against the target) that has no
+row in this locale yet. For example
+`{ "term": "Dissociation", "current": null, "proposed": "解离", "reason": "Translator request", "usageNote": "Noun only" }`.
+The term must use the code's exact spelling and takes the code's kind. Details
+it leaves out start empty. A new-term change is refused when the code does not
+list the term, when any row already holds it (in any letter case), when a
+review entry already exists for it, or when it names `replaceDraft`.
+
 - `translate:glossary:propose-drafts` saves each change as a workbench draft on
   an approved term. It never approves. A term with a waiting draft is refused
-  unless `replaceDraft` names that draft's exact wording.
+  unless `replaceDraft` names that draft's exact wording. For a new term it
+  creates the row as an unapproved draft through the same path as **Import
+  CSV**, records the actor in review history, and reports the change as
+  `create-draft-row` (`totals.createRow`). The row feeds no prompt until it is
+  approved.
 - `translate:glossary:approve-drafts` approves exactly a reviewed plan, through
   the same review transition as **Approve** in the workbench, so history and
   provenance read as a person's approval. A change is approvable only when the
   live wording still equals `current`, a draft is waiting, and that draft's
   wording and details equal the plan (omitted details carried forward from the
-  live row). One blocked row refuses the whole write, and a draft outside the
-  plan is never touched. `--reason` (up to 500 characters) is the history
-  note. `replaceDraft` is ignored.
+  live row). A new term (`current: null`) is approvable only while its row is
+  still an unapproved draft of the kind the code lists, and the waiting draft
+  equals the plan; the dry run reports it as `approve-new-term` with `live:
+  null`. The same plan file serves both commands. One blocked row refuses the
+  whole write, and a draft outside the plan is never touched. `--reason` (up to
+  500 characters) is the history note. `replaceDraft` is ignored.
 
 Each command prints a dry run by default: per term the live wording and details,
 what the write would save or put live, blocked rows, and a `planDigest`. The
@@ -701,6 +718,33 @@ and a locale with no approved guide keeps its previous digest.
 `{ revision, draft, approved, approvedRevision, history? }`; `POST` takes
 `{ locale, action, expectedRevision, guide?, reason, restoreRevision? }`, or
 `{ locale, action: "promote", correction: { kind: "article", slug, segment, revision } }`.
+
+From a workstation, `translate:style-guide:apply` saves a reviewed guide file
+as the draft, approves it, or both in one transaction. The file is
+`{ locale, rules: string[], examples: [{ source?, before, after, why }], note? }`.
+The command calls the same store functions as the route, so the limits,
+validation, revision check, freeze and history are the same. An example whose
+content matches a stored example keeps that example's id, time and origin.
+`--approve` alone approves only a waiting draft whose content equals the file.
+The dry run, which is the default, prints the current draft and approved
+counts, the proposed counts and rules, every validation problem,
+`storedSegments` and `staleIfApproved`, and a `planDigest` that covers the
+actions, actor and reason. Approving any change to a guide marks every stored
+segment of that locale stale, because the approved revision is part of the
+prompt version. Approval enqueues nothing.
+
+```sh
+DATA_BACKEND=postgres bun run translate:style-guide:apply --locale zh-Hans \
+  --guide style-guide-zh-Hans.json --save --approve \
+  --reason "Lead translator's style guide" --actor-email admin@example.com \
+  --target "$TARGET_POSTGRES_URL" --allow-remote
+```
+
+To write, rerun with the same actions, actor and reason, plus `--write
+--confirm-write=apply-style-guide --expected-deployment=<host/database>
+--confirm-plan=<planDigest> --recovery-out=<new journal>` and the
+`editorArticleWrite` admin-intent token. The actor must hold an admin
+membership. Follow [data credentials](../operations/data-credentials.md).
 
 Coverage can import a bounded `translate:verify-release` JSON report and export a
 combined snapshot. It shows unique source hashes separately from per-record units,
