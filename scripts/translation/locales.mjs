@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" with { type: "json" };
 
 import { STYLE_GUIDE_PROMPT_STRINGS, styleGuidePromptLines } from "./style-guide.mjs";
-import { acceptedRenderings, termApplies } from "./glossary-use.mjs";
+import { acceptedRenderings, glossaryMatcher } from "./glossary-use.mjs";
 import { termMatcher } from "./term-match.mjs";
 
 export function glossaryPath(code) {
@@ -310,12 +310,12 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
 
   lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n"), say));
 
-  const entries = Object.entries(glossary);
+  const termsIn = glossaryMatcher(glossary, uses);
   const perUnit = units
     .map((unit) => {
       const contexts = new Set([unit.contextKind ?? "any"]);
       const source = unit.originalSource ?? unit.source;
-      return { id: unit.id, terms: entries.filter(([term]) => kindInContext(kinds[term] ?? "", contexts) && termApplies(source, term, uses[term])) };
+      return { id: unit.id, terms: termsIn(source).filter((term) => kindInContext(kinds[term] ?? "", contexts)).map((term) => [term, glossary[term]]) };
     })
     .filter((unit) => unit.terms.length > 0);
   const injected = [...new Set(perUnit.flatMap((unit) => unit.terms.map(([term]) => term)))];

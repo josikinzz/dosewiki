@@ -15,6 +15,11 @@ export function isExactTerm(source: string, term: string): boolean;
 
 export function termApplies(source: string, term: string, use?: Pick<GlossaryUse, "labelOnly"> | null): boolean;
 
+export function glossaryMatcher(
+  glossary: Readonly<Record<string, string>> | null | undefined,
+  uses?: GlossaryUses | null,
+): (source: string) => string[];
+
 export function glossaryUseOf(row: { variants?: unknown; usage_note?: string | null; label_only?: boolean | null } | null | undefined): GlossaryUse | undefined;
 
 export function glossaryUses(rows: readonly { term: string; variants?: unknown; usage_note?: string | null; label_only?: boolean | null }[]): Record<string, GlossaryUse>;

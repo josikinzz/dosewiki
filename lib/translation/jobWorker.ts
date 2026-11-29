@@ -22,6 +22,7 @@ import {
   acquireTranslationWorkerLease,
   recordTranslationWorkerRun,
   releaseTranslationWorkerLease,
+  replaceRecordSegments,
   type TranslationJobMode,
   type TranslationJobRow,
   type TranslationWorkerRunRecord,
@@ -158,6 +159,7 @@ async function processTranslationJobs(
       const reads: typeof adapter = { ...adapter, getPublicContributorProfiles: () => profilesFor(Number(job.requested_at)) };
       const record = await readTranslationRecord(reads, kind, slug);
       if (!record) {
+        await replaceRecordSegments(job.slug, []);
         if (await completeTranslationJob(job)) run.completed += 1;
         return;
       }
