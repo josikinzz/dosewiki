@@ -33,6 +33,7 @@ import {
   type IndexLayoutType,
 } from "./publicData";
 import { stripCitationTokens } from "../../src/lib/citations/citationTokens";
+import { readPublicGlossaryDataForLocale } from "../translation/publicGlossaryData";
 import { getLocalizedLeaves } from "../translation/localizedRecords";
 import {
   getPublicEffectSummariesBySlugs,
@@ -240,11 +241,19 @@ const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<Sear
   const canonicalIndex = await getPublicSearchIndex();
   if (locale === "en") return canonicalIndex;
   const entries = canonicalIndex.entries;
-  const [previews, effectSummaries, reportSummaries] = await Promise.all([
+  const [previews, effectSummaries, reportSummaries, glossary] = await Promise.all([
     getPublicSubstanceSearchSummaries(),
     getPublicEffectSummariesBySlugs(entries.filter(({ type }) => type === "effect").map(({ slug }) => slug)),
     getPublicReportSearchSummaries(),
+    readPublicGlossaryDataForLocale(locale),
   ]);
+  const glossaryRenderings = new Map<string, string[]>();
+  for (const row of glossary) {
+    const key = row.term.trim().toLowerCase();
+    glossaryRenderings.set(key, [...(glossaryRenderings.get(key) ?? []), row.rendering, ...row.variants]);
+  }
+  const glossaryAliases = (names: readonly string[]) =>
+    names.flatMap((name) => glossaryRenderings.get(name.trim().toLowerCase()) ?? []);
   const effectSummariesBySlug = new Map(effectSummaries.map((effect) => [effect.slug, effect.summary]));
   const reportSummariesBySlug = new Map(reportSummaries.map((report) => [report.slug, report]));
   const substancesBySlug = new Map(previews.map((preview) => [preview.slug, preview.summary]));
@@ -255,8 +264,7 @@ const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<Sear
         : type === "effect"
           ? effectSummariesBySlug.get(slug)
           : reportSummariesBySlug.get(slug)?.introduction;
-      const displayLeaves = [sourceSummary ?? secondary, description];
-      if (type !== "substance") displayLeaves.push(label, ...(aliases ?? []));
+      const displayLeaves = [sourceSummary ?? secondary, description, label, ...(aliases ?? [])];
       return displayLeaves.filter((value): value is string => Boolean(value));
     }),
     locale,
@@ -266,9 +274,15 @@ const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<Sear
     label: entry.type === "substance"
       ? entry.label
       : (localizedLeaves.get(entry.label) ?? entry.label),
-    aliases: entry.type === "substance"
-      ? entry.aliases
-      : entry.aliases?.map((alias) => localizedLeaves.get(alias) ?? alias),
+    aliases: [
+      ...(entry.type === "substance"
+        ? [entry.label, ...(entry.aliases ?? [])].flatMap((name) => {
+          const translated = localizedLeaves.get(name);
+          return translated && translated !== name ? [translated] : [];
+        })
+        : (entry.aliases ?? []).map((alias) => localizedLeaves.get(alias) ?? alias)),
+      ...glossaryAliases([entry.label, ...(entry.aliases ?? [])]),
+    ],
     secondary: entry.type === "substance" && substancesBySlug.get(entry.slug)
       ? stripCitationTokens(
         localizedLeaves.get(substancesBySlug.get(entry.slug)!) ??

@@ -9,6 +9,7 @@ import {
   publicMoleculeTag,
   publicSubstanceGalleryTag,
   publicSubstanceTag,
+  publicSubstanceTranslationTag,
 } from "../data/publicData.cacheTags";
 import {
   localizedArticlePaths,
@@ -68,7 +69,7 @@ function resolvePublicationEffect(
           { path: `${locale.pathPrefix}/${target.slug}` },
           { path: `${locale.pathPrefix}/substances` },
         ],
-        tags: [],
+        tags: [publicSubstanceTranslationTag(locale.code, target.slug)],
       };
     }
     case "effect":

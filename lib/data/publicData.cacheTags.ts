@@ -18,6 +18,8 @@ export const PUBLIC_DATA_CACHE_TAGS = {
 } as const;
 
 export const publicSubstanceTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.substances}:${slug}`;
+export const PUBLIC_TRANSLATIONS_TAG = "data-public:translations";
+export const publicSubstanceTranslationTag = (locale: string, slug: string) => `${PUBLIC_TRANSLATIONS_TAG}:${locale}:article:${slug}`;
 export const publicSubstanceGalleryTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.replications}:substance:${slug}`;
 export const publicArticleHistoryTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.changelog}:article:${slug}`;
 export const publicEffectTag = (slug: string) => `${PUBLIC_DATA_CACHE_TAGS.effects}:${slug}`;
