@@ -3,7 +3,9 @@ import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
+import { queueCheckRun } from "@server/translation/consistencyChecks";
 import { parseReviewReason, type ReviewReason } from "@server/translation/reviewReason";
+import { TranslationReviewError } from "@server/translation/reviewStore";
 import { promoteCorrectionToStyleGuide, readStyleGuidePacket, writeStyleGuide } from "@server/translation/styleGuide";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 import { workbenchError } from "../translation-workbench/workbenchRoutes";
@@ -74,6 +76,22 @@ export const POST = protectedRouteOperation({
     const entry = body.action === "promote"
       ? await promoteCorrectionToStyleGuide(getPublicDataReadAdapter(), { ...body, actor: actorEmail })
       : await writeStyleGuide({ ...body, actor: actorEmail });
-    return NextResponse.json({ ok: true, entry, packet: await readStyleGuidePacket(body.locale) });
+    let warning: string | undefined;
+    const check = body.action === "approve"
+      ? await queueCheckRun({ locale: body.locale, check: "mechanical", scope: { kind: "all" }, trigger: "style-guide-approval", actor: actorEmail })
+          .catch((error: unknown) => {
+            if (error instanceof TranslationReviewError && error.code === "CHECK_NO_RULES") return null;
+            console.error("[style-guide] approval check queue failed", { locale: body.locale, message: error instanceof Error ? error.message : String(error) });
+            warning = "The style guide is approved, but the consistency check could not be queued. Start it from Checks.";
+            return null;
+          })
+      : null;
+    const packet = await readStyleGuidePacket(body.locale).catch((error: unknown) => {
+      if (body.action !== "approve") throw error;
+      console.error("[style-guide] packet read after approval failed", { locale: body.locale, message: error instanceof Error ? error.message : String(error) });
+      warning = warning ?? "The style guide is approved. Reload to see it.";
+      return null;
+    });
+    return NextResponse.json({ ok: true, entry, check, packet, ...(warning ? { warning } : {}) });
   },
 });

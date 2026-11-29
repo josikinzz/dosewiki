@@ -2,6 +2,7 @@ import { callOpenRouterChat } from "../lib/openrouter-sdk.mjs";
 import { buildBatchPrompt } from "./locales.mjs";
 import { markupTokens } from "./markup.mjs";
 import { validateSegment, isBlocking, parseModelJson, DEFECT_CODES } from "./validate.mjs";
+import { repairDates } from "./dates.mjs";
 
 export const DEFAULT_MODEL = "z-ai/glm-5.3-flash";
 export const APP_TITLE = "dose.wiki locale translation";
@@ -209,6 +210,9 @@ export function retryNoteFor(defects, { alternatives = false } = {}) {
   if (defects.includes(DEFECT_CODES.NUMBER_MISMATCH)) {
     notes.push("a number, dose, or unit changed; copy every digit and unit exactly");
   }
+  if (defects.includes(DEFECT_CODES.DATE_MISMATCH)) {
+    notes.push("a date was scrambled or changed; keep each date's year, month and day exactly as the source states them, written in the target language's date order, and never move a day or year into the month position");
+  }
   if (defects.includes(DEFECT_CODES.NUMBER_ADDED)) {
     notes.push("the translation introduced a number that is not in the source; do not add any digits, list numbers, dates, doses, or units");
   }
@@ -242,6 +246,10 @@ export function retryNoteFor(defects, { alternatives = false } = {}) {
     notes.push("the reply was empty or not valid JSON");
   }
   return notes.join("; ");
+}
+
+function repairedTarget(unit, target, locale) {
+  return typeof target === "string" ? repairDates({ source: unit.source, target, locale }).target : target;
 }
 
 export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, onUsage, signal }) {
@@ -279,7 +287,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
   for (const result of results) {
     signal?.throwIfAborted();
     const unit = result.unit;
-    let target = result.target;
+    let target = repairedTarget(unit, result.target, locale);
     let evaluation = typeof target === "string"
       ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
       : { defects: [result.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
@@ -289,7 +297,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
       attempts += 1;
       try {
         const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, { alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0) }));
-        target = retry[0]?.target ?? null;
+        target = repairedTarget(unit, retry[0]?.target ?? null, locale);
         evaluation = typeof target === "string"
           ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
           : { defects: [retry[0]?.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };

@@ -34,18 +34,28 @@ vi.mock("../warm/warmPolicy", () => ({
 import { GET as publicationDelivery } from "./publication-delivery/route";
 import { GET as translationBulk } from "./translation-bulk/route";
 import { GET as translationRefresh } from "./translation-refresh/route";
+import { GET as translationChecks } from "./translation-checks/route";
 import { GET as warm } from "../warm/route";
 
 const writerCrons = [
   ["publication-delivery", publicationDelivery],
   ["translation-bulk", translationBulk],
   ["translation-refresh", translationRefresh],
+  ["translation-checks", translationChecks],
 ] as const;
 
 const cronRequest = (name: string) =>
   new Request(`https://editor.dose.wiki/api/cron/${name}`, {
     headers: { authorization: "Bearer cron-fixture" },
   });
+
+vi.mock("@server/data/publicData.reads", () => ({ getPublicDataReadAdapter: () => ({}) }));
+vi.mock("@server/translation/consistencyChecks", () => ({
+  runConsistencyChecks: async () => {
+    assertDataWritesNotFrozen("runConsistencyChecks");
+    return { leaseHeld: false, runs: [], durationMs: 0 };
+  },
+}));
 
 describe("writer crons under a write freeze", () => {
   beforeEach(() => {

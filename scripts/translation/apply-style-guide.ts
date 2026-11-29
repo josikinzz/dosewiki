@@ -43,7 +43,7 @@ type InputExample = z.infer<typeof fileSchema>["examples"][number];
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const contentKey = (example: Pick<StyleGuideExample, "source" | "before" | "after" | "why">) =>
   JSON.stringify([example.source?.trim() ?? "", example.before.trim(), example.after.trim(), example.why.trim()]);
-const describe = (document: StyleGuideDocument | null) => document ? { rules: document.rules.length, examples: document.examples.length } : null;
+const describe = (document: StyleGuideDocument | null) => document ? { rules: document.rules.length, examples: document.examples.length, checks: document.checks?.length ?? null } : null;
 const contentOf = (document: StyleGuideDocument) => JSON.stringify({ rules: document.rules, examples: document.examples.map(contentKey) });
 const revisionOf = (document: StyleGuideDocument) =>
   approvedStyleGuide({ approved: { source: STYLE_GUIDE_SOURCE_ID, context: "", target: JSON.stringify(document) } })?.revision ?? null;
@@ -162,7 +162,8 @@ async function main() {
       const unstamped = counted?.unstamped ?? 0;
       const problems = problemsOf(file.rules, file.examples);
       const resolved = carryForward(file.examples, [...(approved?.examples ?? []), ...(draft?.examples ?? [])]);
-      const proposed = problems.length === 0 ? parseStyleGuideDraft({ rules: file.rules, examples: resolved }) : null;
+      const keptChecks = draft?.checks ?? approved?.checks;
+      const proposed = problems.length === 0 ? parseStyleGuideDraft({ rules: file.rules, examples: resolved, ...(keptChecks ? { checks: keptChecks } : {}) }) : null;
       const blocked: string[] = [...problems];
       if (values.approve && !values.save) {
         if (!stored?.draft) blocked.push("No style guide draft is waiting; pass --save --approve to save and approve the file.");
@@ -215,7 +216,7 @@ async function main() {
       const tx = serialExecutor(client);
       let expectedRevision = revision;
       if (values.save) {
-        await writeStyleGuideInTransaction(tx, { locale, action: "save", expectedRevision, guide: { rules: file.rules, examples: resolved }, actor: actorEmail!, reason });
+        await writeStyleGuideInTransaction(tx, { locale, action: "save", expectedRevision, guide: { rules: file.rules, examples: resolved, ...(keptChecks ? { checks: keptChecks } : {}) }, actor: actorEmail!, reason });
         expectedRevision += 1;
       }
       const waiting = (await client.query<StoredEntry>(ENTRY_READ, [locale, STYLE_GUIDE_SOURCE_ID])).rows[0];

@@ -385,7 +385,7 @@ async function main() {
       const damage = catalogOutputDamage({ source: unit.source, target, locale: context.locale, glossary: unitGlossary, glossaryUses: proseUses });
       return { ...result, damage };
     };
-    const implementation = await Promise.all(["ui-catalog.ts", "ui-catalog-checkpoint.mjs", "ui-catalog-guard.mjs", "engine.mjs", "locales.mjs", "validate.mjs", "markup.mjs"].map(async (file) =>
+    const implementation = await Promise.all(["ui-catalog.ts", "ui-catalog-checkpoint.mjs", "ui-catalog-guard.mjs", "engine.mjs", "locales.mjs", "validate.mjs", "dates.mjs", "markup.mjs"].map(async (file) =>
       createHash("sha256").update(await readFile(path.join(repoRoot, "scripts/translation", file))).digest("hex")));
     const checkpointContext = { schema: 1, locale: context.locale, glossary: proseGlossary,
       kinds: context.kinds, glosses: context.glosses, model: live.TRANSLATION_MODEL, approvedOverrides, implementation,

@@ -1,4 +1,5 @@
 import type { ReviewHistoryEntry } from "./reviewTypes";
+import { parseStyleChecks, StyleCheckFormatError, type StyleCheck } from "./styleChecks";
 
 export const STYLE_GUIDE_SOURCE_ID = "style-guide";
 
@@ -22,7 +23,7 @@ export type StyleGuideExample = {
   origin?: StyleExampleOrigin;
 };
 
-export type StyleGuideDocument = { rules: string[]; examples: StyleGuideExample[] };
+export type StyleGuideDocument = { rules: string[]; examples: StyleGuideExample[]; checks?: StyleCheck[] };
 
 export type StyleGuide = StyleGuideDocument & { revision: string };
 
@@ -60,7 +61,7 @@ export function parseStyleGuideDocument(raw: unknown, stamp: (example: Omit<Styl
   throw new StyleGuideFormatError("Every example needs an id and a time.");
 }): StyleGuideDocument {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new StyleGuideFormatError("A style guide has rules and examples.");
-  const { rules = [], examples = [] } = raw as { rules?: unknown; examples?: unknown };
+  const { rules = [], examples = [], checks } = raw as { rules?: unknown; examples?: unknown; checks?: unknown };
   if (!Array.isArray(rules) || !Array.isArray(examples)) throw new StyleGuideFormatError("A style guide has rules and examples.");
   const parsedRules = rules.map((rule, index) => text(rule, `Rule ${index + 1}`, STYLE_GUIDE_LIMITS.ruleChars, false)).filter(Boolean);
   if (parsedRules.length > STYLE_GUIDE_LIMITS.rules) throw new StyleGuideFormatError(`A style guide holds at most ${STYLE_GUIDE_LIMITS.rules} rules.`);
@@ -89,7 +90,18 @@ export function parseStyleGuideDocument(raw: unknown, stamp: (example: Omit<Styl
     if (body.origin) example.origin = body.origin;
     return example;
   });
-  return { rules: parsedRules, examples: parsedExamples };
+  if (checks === undefined || checks === null) return { rules: parsedRules, examples: parsedExamples };
+  let parsedChecks: StyleCheck[];
+  try {
+    parsedChecks = parseStyleChecks(checks);
+  } catch (error) {
+    if (error instanceof StyleCheckFormatError) throw new StyleGuideFormatError(error.message);
+    throw error;
+  }
+  for (const check of parsedChecks) {
+    if (check.rule !== undefined && check.rule > parsedRules.length) throw new StyleGuideFormatError(`Check "${check.label}" links to rule ${check.rule}, which does not exist.`);
+  }
+  return { rules: parsedRules, examples: parsedExamples, checks: parsedChecks };
 }
 
 export function readStyleGuideSnapshot(target: string | null | undefined): StyleGuideDocument | null {
