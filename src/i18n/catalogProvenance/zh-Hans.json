@@ -1293,6 +1293,9 @@
     "article.paragraphsReviewed": {
       "source": "fd728422e12d92a2"
     },
+    "article.reviewedBy": {
+      "source": "6a883e21341f6213"
+    },
     "article.translatorNote.disclaimer": {
       "source": "d3ec046c26787645"
     },
@@ -7175,6 +7178,9 @@
       "terms": {
         "Transformations": "形态转变"
       }
+    },
+    "translationCredits.community": {
+      "source": "58836d731faab5c6"
     },
     "translationCredits.title": {
       "source": "fa620123d75fa941"
