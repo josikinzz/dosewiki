@@ -6,7 +6,8 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditorCheckbox, EditorField, EditorSelect, EditorStatusPill, LoadErrorState, Notice, type NoticeMessage } from "@/features/dev/components";
-import { formatEstimateUsd, type CostEstimate } from "../../../../../lib/translation/checkEstimate";
+import type { CostEstimate } from "../../../../../lib/translation/checkEstimate";
+import { formatUsd } from "../../../../../scripts/translation/model-pricing.mjs";
 import type {
   ApplyEstimate,
   ApplyOutcome,
@@ -48,7 +49,7 @@ function scopeText(scope: CheckScope): string {
 }
 
 function costLine(estimate: CostEstimate): string {
-  return `about ${formatEstimateUsd(estimate.usd)} (${(estimate.promptTokens + estimate.completionTokens).toLocaleString()} tokens in ${plural(estimate.requests, "request")}, ${estimate.model}, prices checked ${estimate.pricesCheckedOn})`;
+  return `about ${formatUsd(estimate.usd)} (${(estimate.promptTokens + estimate.completionTokens).toLocaleString()} tokens in ${plural(estimate.requests, "request")}, ${estimate.model}, prices checked ${estimate.pricesCheckedOn})`;
 }
 
 function ScopePicker({ value, onChange, disabled }: { value: CheckScope | null; onChange: (scope: CheckScope | null) => void; disabled: boolean }) {
@@ -111,7 +112,7 @@ function RunRow({ run, busy, onCancel }: { run: CheckRun; busy: boolean; onCance
           <p className="theme-text-muted text-xs tabular-nums">
             {run.total ? `${run.processed.toLocaleString()} of ${run.total.toLocaleString()} ${unit}` : "Waiting for the worker"} · {plural(run.checked, "paragraph")} checked · {plural(run.found, "finding")}
             {run.usage ? ` · ${(run.usage.prompt + run.usage.completion).toLocaleString()} tokens used` : ""}
-            {run.estimate ? ` · estimated ${formatEstimateUsd(run.estimate.usd)}` : ""}
+            {run.estimate ? ` · estimated ${formatUsd(run.estimate.usd)}` : ""}
             {run.skipped ? ` · ${plural(run.skipped, "page")} skipped after timing out` : ""}
           </p>
         </div>
@@ -191,7 +192,7 @@ export function ConsistencyRuns({ locale }: { locale: string }) {
           </p>
           {estimate.resume ? <p className="theme-text-secondary text-xs">Resumes the stopped check: {plural(estimate.resume.reviewed, "page")} already reviewed are not sent again.</p> : null}
           <p className="theme-text-muted text-xs">
-            Approved paragraphs are not sent. Suggestions arrive in Waiting as drafts; nothing is applied. The run stops by itself if it passes {plural(estimate.ceiling.requests, "request")}{estimate.ceiling.usd !== null ? ` or ${formatEstimateUsd(estimate.ceiling.usd)}` : ""}, and the page list is fixed when you start it.
+            Approved paragraphs are not sent. Suggestions arrive in Waiting as drafts; nothing is applied. The run stops by itself if it passes {plural(estimate.ceiling.requests, "request")}{estimate.ceiling.usd !== null ? ` or ${formatUsd(estimate.ceiling.usd)}` : ""}, and the page list is fixed when you start it.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="accent" disabled={busy || estimate.paragraphs === 0}

@@ -498,9 +498,8 @@ nothing unless someone starts the priced model check.
   and its estimate counts only the pages left. One model run per language at
   a time. Approved paragraphs are not sent. Suggestions arrive in Waiting as
   drafts, as before. Nothing starts it automatically. The estimate uses the
-  prices in `lib/translation/checkEstimate.ts`, which mirror the price table
-  in the pending spend change; when that lands, `estimateModelCost` should
-  call it.
+  one price table, `scripts/translation/model-pricing.mjs`, through
+  `estimateModelCost` in `lib/translation/checkEstimate.ts`.
 
 - **Dates are checked before they are stored.** The shared date check
   (`scripts/translation/dates.mjs`) runs inside `validateSegment`, next to the

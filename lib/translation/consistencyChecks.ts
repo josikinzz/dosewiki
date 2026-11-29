@@ -4,7 +4,8 @@ import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
-import { estimateModelCost, usageCost, type CostEstimate } from "./checkEstimate";
+import { estimateModelCost, type CostEstimate } from "./checkEstimate";
+import { costUsd } from "../../scripts/translation/model-pricing.mjs";
 import { FLUENCY_MODEL, FluencyProviderError, runFluencyReview } from "./fluencyReview";
 import { FLUENCY_CHUNK_CHARS, MAX_FLUENCY_CHUNKS } from "./fluencyReviewPrompt";
 import {
@@ -495,7 +496,7 @@ function overCeiling(run: RunRow, usage: Usage): boolean {
   if (!estimate) return false;
   const ceiling = spendCeiling(estimate);
   if (usage.requests > ceiling.requests) return true;
-  const cost = usageCost(estimate.model, usage);
+  const cost = costUsd(estimate.model, usage);
   return ceiling.usd !== null && cost !== null && cost > ceiling.usd;
 }
 
