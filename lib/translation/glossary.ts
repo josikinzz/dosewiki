@@ -149,7 +149,7 @@ function lexeme(term: string): string {
   return lower;
 }
 
-async function inspectGlossaryCollisions(locale: string, candidates: readonly GlossaryDraft[], tx?: Pick<SqlExecutor, "query">): Promise<{ collisions: GlossaryCollision[]; collisionConfirmation: string }> {
+export async function inspectGlossaryCollisions(locale: string, candidates: readonly GlossaryDraft[], tx?: Pick<SqlExecutor, "query">): Promise<{ collisions: GlossaryCollision[]; collisionConfirmation: string }> {
   const byTerm = new Map<string, GlossaryDraft>();
   for (const candidate of candidates) {
     if (candidate.target.trim() !== "") byTerm.set(candidate.term, candidate);

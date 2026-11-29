@@ -189,7 +189,7 @@ async function loadSeed(): Promise<Map<string, string>> {
 async function loadGlossaryKeys(): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const row of await readGlossaryRows(localeCode, { status: "approved" })) {
-    if (GLOSSARY_KINDS.has(row.kind)) out.set(row.term, row.target);
+    if (GLOSSARY_KINDS.has(row.kind) || row.label_only) out.set(row.term, row.target);
   }
   return expandUiGlossaryAliases(out);
 }
@@ -277,6 +277,8 @@ async function main() {
       source: definition?.source ?? key,
       context: definition?.context ?? (key === "Light"
         ? "Dose intensity label: light. Appearance controls have a separate appearance.light message."
+        : key === "Alcohol"
+        ? "Chemical class: the alcohols, compounds with a hydroxyl group on a saturated carbon. Follows the approved glossary. The drink has a separate substance.alcohol message."
         : "UI label or copy rendered through the translation catalog. Inspect source locations for its usage."),
       locations: [...locations].sort(),
       glossaryTerms: definition?.glossaryTerms ?? [key],

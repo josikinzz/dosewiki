@@ -4,6 +4,7 @@ import { Icon } from "@/components/common/Icon";
 import { IndexCard } from "@/components/common/IndexCard";
 import { SmartLink } from "@/components/common/SmartLink";
 import { useT, useUiLocale } from "@/i18n/client";
+import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
 import { cn } from "@/lib/utils";
 import type { ReportCardModel } from "@/types/tripReport";
 import { publicHref } from "@/utils/publicHref";
@@ -45,7 +46,7 @@ export function ReportShelf({
   return (
     <div id={group.anchor} className="scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+3.75rem)]">
       <IndexCard
-        title={t(group.name)}
+        title={t(group.kind === "substance" ? substanceNameMessageId(group.name) : group.name)}
         icon="lucide:flask-conical"
         hideIcon
         count={group.reportCount ?? group.reports.length}

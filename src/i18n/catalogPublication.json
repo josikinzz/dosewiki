@@ -1,10 +1,10 @@
 {
   "zh-Hans": {
-    "compiledAt": "2026-11-13T21:30:06.433Z",
-    "catalogDigest": "df527ad2776751d4722f1cb1034fb35b363f0687c1a6fa1420acb058fc682527",
+    "compiledAt": "2026-11-29T00:09:45.376Z",
+    "catalogDigest": "3a7d81e47de049026347719acd8b0b5f020964150748e36b55663a18cdd81695",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "60746e403c7e91b495eac357a8feedd4ba1e2d60e10a2ff7ce4006a604cb5c1d",
+    "sourceInventoryDigest": "85397ffdbfd36f228f5eafea989f99ee8c20bcbfdeeb71eedc46f77c9c6a1de7",
     "pendingRefresh": [
       {
         "catalogKey": "The remaining effect categories are summarized below. Open any effect for its full article, replications, and analysis.",
@@ -1091,6 +1091,11 @@
         "target": "约 {{date}}",
         "targetDigest": "d6d041f4170e23fca50808984690e1bd71ef90516109bd6426a6ddd8d3824d27"
       },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "酒精",
+        "targetDigest": "37d4b34623c8784247c8955fc28411bf5e2e8f7984ce5f91d0bfaf4c79a84479"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "翻译贡献者",
@@ -1099,11 +1104,11 @@
     }
   },
   "ru": {
-    "compiledAt": "2026-10-21T04:10:10.296Z",
-    "catalogDigest": "f0593edf023b8fe9806fee0bd9fa3fd85f55c0a83f3a861d491d6a17dbb1e9ec",
+    "compiledAt": "2026-11-29T00:09:45.732Z",
+    "catalogDigest": "3280a9660e325912c6f37af54df7d07d9c9dbe4763f43cab176573271cbc3b26",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "e4edfcb2da03944a844bbb8299680883087c4db8c308db4b8ea996d69095fc38",
+    "sourceInventoryDigest": "85397ffdbfd36f228f5eafea989f99ee8c20bcbfdeeb71eedc46f77c9c6a1de7",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -1197,6 +1202,11 @@
         "source": "around {{date}}",
         "target": "примерно {{date}}",
         "targetDigest": "6949630c952f923a5d28f47637c8f589b9c794e49f828b27f2b82ff317507297"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Спирт",
+        "targetDigest": "eb695fda45e26c729857772bab928f941ed942401435ea1164c854ab5bc61756"
       },
       "translationCredits.title": {
         "source": "Translation contributors",

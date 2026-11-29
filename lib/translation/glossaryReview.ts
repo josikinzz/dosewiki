@@ -38,14 +38,57 @@ export type GlossaryReviewRow = TranslationGlossaryRow & {
   approved_details: GlossaryDetails | null;
   review_provenance: "human_review" | "legacy_unverified" | "unreviewed";
 };
-const liveDetails = (row: TranslationGlossaryRow): GlossaryDetails => glossaryDetailsOfRow(row);
+export type GlossaryLiveRow = Pick<TranslationGlossaryRow, "term" | "target" | "kind" | "status" | "updated_at" | "variants" | "usage_note" | "reference" | "label_only">;
+const liveDetails = (row: GlossaryLiveRow): GlossaryDetails => glossaryDetailsOfRow(row);
 const snapshot = (row: GlossaryDraft, details?: GlossaryDetails): ReviewSnapshot => ({
   source: row.term,
   target: row.target,
   context: row.kind,
   ...glossaryDetailsForSnapshot(details),
 });
-const liveSnapshot = (row: TranslationGlossaryRow): ReviewSnapshot => snapshot(row, liveDetails(row));
+const liveSnapshot = (row: GlossaryLiveRow): ReviewSnapshot => snapshot(row, liveDetails(row));
+const lockGlossaryRow =
+  (locale: string, row: GlossaryLiveRow) => async (tx: ReviewTransaction) => {
+    const result = await tx.query(
+      'SELECT "updated_at" FROM "translationGlossary" WHERE "locale" = $1 AND "term" = $2 FOR UPDATE',
+      [locale, row.term],
+    );
+    if (
+      !result.rows[0] ||
+      Number(result.rows[0].updated_at) !== row.updated_at
+    )
+      throw new TranslationReviewConflictError();
+  };
+export function glossaryReviewOptions(
+  locale: string,
+  row: GlossaryLiveRow,
+  actor: string,
+  action: "save" | "approve" | "restore",
+  waiting: ReviewSnapshot | null | undefined,
+): ReviewMutationOptions {
+  const current = waiting ? glossaryDetailsOfSnapshot(waiting) : liveDetails(row);
+  return {
+    completeRestored: (restored: ReviewSnapshot) =>
+      restored.glossary ? restored : { ...restored, ...glossaryDetailsForSnapshot(current) },
+    ...(row.status === "approved"
+      ? {
+          seedApproved: liveSnapshot(row),
+          ...(action === "approve"
+            ? { seedDraft: liveSnapshot(row) }
+            : {}),
+        }
+      : { seedDraft: liveSnapshot(row) }),
+    beforeTransition: lockGlossaryRow(locale, row),
+    onApprove: async (tx: ReviewTransaction, approved: ReviewSnapshot) => {
+      const now = Math.max(Date.now(), row.updated_at + 1);
+      const details = glossaryDetailsOfSnapshot(approved);
+      await tx.query(
+        `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5, "variants" = $7::jsonb, "usage_note" = $8, "reference" = $9, "label_only" = $10 WHERE "locale" = $1 AND "term" = $2`,
+        [locale, row.term, approved.target, approved.context, now, actor, JSON.stringify(details.variants), details.usageNote, details.reference, details.labelOnly],
+      );
+    },
+  };
+}
 export function carryGlossaryDetails(
   current: GlossaryDetails,
   input: GlossaryDetailsInput | undefined,
@@ -228,25 +271,13 @@ export async function mutateGlossaryReview(
       reason: change.reason ?? reason,
     };
   });
-  const lockRow =
-    (row: TranslationGlossaryRow) => async (tx: ReviewTransaction) => {
-      const result = await tx.query(
-        'SELECT "updated_at" FROM "translationGlossary" WHERE "locale" = $1 AND "term" = $2 FOR UPDATE',
-        [locale, row.term],
-      );
-      if (
-        !result.rows[0] ||
-        Number(result.rows[0].updated_at) !== row.updated_at
-      )
-        throw new TranslationReviewConflictError();
-    };
   const options: ReviewMutationOptions[] = changes.map((change) => {
     const row = base.get(change.term)!;
     if (change.action === "confirm")
       return {
         seedApproved: liveSnapshot(row),
         seedDraft: liveSnapshot(row),
-        beforeTransition: lockRow(row),
+        beforeTransition: lockGlossaryRow(locale, row),
         onApprove: async (tx, approved) => {
           if (approved.target !== row.target || approved.context !== row.kind || !sameGlossaryDetails(glossaryDetailsOfSnapshot(approved), liveDetails(row)))
             throw new TranslationReviewConflictError();
@@ -256,29 +287,7 @@ export async function mutateGlossaryReview(
           );
         },
       };
-    const waiting = reviews.get(row.term)?.draft;
-    const current = waiting ? glossaryDetailsOfSnapshot(waiting) : liveDetails(row);
-    return {
-      completeRestored: (restored: ReviewSnapshot) =>
-        restored.glossary ? restored : { ...restored, ...glossaryDetailsForSnapshot(current) },
-      ...(row.status === "approved"
-        ? {
-            seedApproved: liveSnapshot(row),
-            ...(change.action === "approve"
-              ? { seedDraft: liveSnapshot(row) }
-              : {}),
-          }
-        : { seedDraft: liveSnapshot(row) }),
-      beforeTransition: lockRow(row),
-      onApprove: async (tx: ReviewTransaction, approved: ReviewSnapshot) => {
-        const now = Math.max(Date.now(), row.updated_at + 1);
-        const details = glossaryDetailsOfSnapshot(approved);
-        await tx.query(
-          `UPDATE "translationGlossary" SET "target" = $3, "kind" = $4, "status" = 'approved', "source" = 'human', "reviewed_at" = $5, "reviewed_by" = $6, "updated_at" = $5, "variants" = $7::jsonb, "usage_note" = $8, "reference" = $9, "label_only" = $10 WHERE "locale" = $1 AND "term" = $2`,
-          [locale, row.term, approved.target, approved.context, now, actor, JSON.stringify(details.variants), details.usageNote, details.reference, details.labelOnly],
-        );
-      },
-    };
+    return glossaryReviewOptions(locale, row, actor, change.action, reviews.get(row.term)?.draft);
   });
   await getPostgresClient().sqlTransaction(async (tx) => {
     await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [

@@ -53,3 +53,18 @@ test("propose-glossary-drafts refuses a write without the full ceremony before c
   assertRefused(run("scripts/translation/propose-glossary-drafts.ts", [...write, "--confirm-write=propose-glossary-drafts", "--expected-deployment=other/db"], backend), /does not match target deployment/);
   assertRefused(run("scripts/translation/propose-glossary-drafts.ts", [...write, "--confirm-write=propose-glossary-drafts", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
 });
+
+test("approve-glossary-drafts refuses a write without the full ceremony before connecting", () => {
+  const backend = { DATA_BACKEND: "postgres" };
+  const plan = "scripts/translation/write-ceremony.test.mjs";
+  const script = "scripts/translation/approve-glossary-drafts.ts";
+  const write = ["--locale", "de", "--plan", plan, "--reason", "Reviewed plan", "--write"];
+  assertRefused(run(script, write), /DATA_BACKEND=postgres/);
+  assertRefused(run(script, [...write, deployment], backend), /requires --confirm-write=approve-glossary-drafts/);
+  assertRefused(run(script, [...write, "--confirm-write=propose-glossary-drafts", deployment], backend), /requires --confirm-write=approve-glossary-drafts/);
+  assertRefused(run(script, [...write, "--confirm-write=approve-glossary-drafts", "--expected-deployment=other/db"], backend), /does not match target deployment/);
+  assertRefused(run(script, [...write, "--confirm-write=approve-glossary-drafts", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
+  const ceremony = ["--locale", "de", "--plan", plan, "--write", "--confirm-write=approve-glossary-drafts", deployment, "--actor-email=admin@example.com", "--recovery-out=unused-journal.jsonl", `--confirm-plan=${"0".repeat(64)}`];
+  assertRefused(run(script, [...ceremony, "--reason", "Reviewed plan"], backend), /Missing admin token for editorArticleWrite/);
+  assertRefused(run(script, ceremony, { ...backend, DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE: "example-token" }), /Pass --reason/);
+});
