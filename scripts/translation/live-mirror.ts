@@ -15,6 +15,9 @@ import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/p
 import { guardTarget } from "../postgres/targetGuard";
 import { extractSegments, buildWorkUnits, type Segment } from "./segment-manifest.mjs";
 import { isBlocking } from "./validate.mjs";
+import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
+import { decideBalance, isInsufficientCredits, readProviderBalance } from "../../lib/translation/providerBalance";
+import { estimateSpend, readTokensPerSegment } from "../../lib/translation/translationSpend";
 
 const STALE_CHUNK = 200;
 const STALE_CONCURRENCY = 6;
@@ -39,6 +42,7 @@ const { values, positionals } = parseArgs({
     "confirm-write": { type: "string" },
     "expected-deployment": { type: "string" },
     "allow-remote": { type: "boolean", default: false },
+    "allow-low-balance": { type: "boolean", default: false },
   },
 });
 
@@ -49,6 +53,8 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   import --run=<batch run directory> [--corpus=<corpus>]
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
+    --all prints a cost estimate and the provider balance, and refuses to queue when the
+    balance is below the estimate or unreadable unless --allow-low-balance is given
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
   stale [--term=<term>] (repeat --term to select multiple terms)
@@ -152,6 +158,47 @@ function requireKind(value: string): live.TranslationRecordKind {
   return value as live.TranslationRecordKind;
 }
 
+function spendLine(usage: { prompt: number; completion: number; requests?: number; segments?: number }): string {
+  const parts = [`${formatTokens(usage.prompt)} prompt + ${formatTokens(usage.completion)} completion tokens`];
+  if (usage.requests !== undefined) parts.push(`${usage.requests} requests`);
+  if (usage.segments) parts.push(`${usage.segments} segments sent`);
+  return `${parts.join(", ")}, about ${formatUsd(costUsd(live.TRANSLATION_MODEL, usage))}`;
+}
+
+async function checkSpendBeforeQueue(kinds: readonly live.TranslationRecordKind[]): Promise<void> {
+  const reads = getPublicDataReadAdapter();
+  const hashes = new Set<string>();
+  for (const kind of kinds) {
+    for (const record of await live.publicRecords(reads, kind)) {
+      for (const unit of live.workUnitsOf(live.segmentsOf(record, kind), kind)) hashes.add(unit.hash);
+    }
+  }
+  const due = (await store.pendingTranslationHashes(LOCALE, [...hashes], promptVersion)).length;
+  const perSegment = await readTokensPerSegment();
+  const estimate = estimateSpend(live.TRANSLATION_MODEL, due, perSegment);
+  const everything = estimateSpend(live.TRANSLATION_MODEL, hashes.size, perSegment);
+  console.log(`Segments      ${hashes.size} unique, ${due} missing or stale on the current prompt`);
+  console.log(`Per segment   ${Math.round(perSegment.prompt)} prompt + ${Math.round(perSegment.completion)} completion tokens (${perSegment.source === "measured" ? `measured over ${perSegment.segments} segments in the last 7 days` : "recorded default; no recent worker measurement"})`);
+  console.log(`Estimate      ${spendLine(estimate)} (list prices checked ${PRICES_CHECKED_ON})`);
+  console.log(`If forced     ${spendLine(everything)} to retranslate every segment`);
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const balance = apiKey ? await readProviderBalance(apiKey) : null;
+  if (!balance) console.log("Balance       not read (OPENROUTER_API_KEY is not set)");
+  else {
+    for (const reading of balance.readings) console.log(`Balance       ${formatUsd(reading.remainingUsd)} remaining (${reading.source})`);
+    for (const reason of balance.unavailable) console.log(`Balance       not available: ${reason}`);
+  }
+  const decision = decideBalance(estimate.costUsd, balance?.availableUsd ?? null, values["allow-low-balance"]);
+  if (!write) {
+    if (!decision.allowed) console.log(`Would refuse  ${decision.reason}; a write needs --allow-low-balance`);
+    return;
+  }
+  if (!decision.allowed) {
+    throw new Error(`Refusing to queue: ${decision.reason} (estimate ${formatUsd(estimate.costUsd)}, available ${formatUsd(balance?.availableUsd ?? null)}). Add credits, or pass --allow-low-balance to queue anyway.`);
+  }
+  if (values["allow-low-balance"] && decision.reason !== "the provider balance covers the estimate") console.log(`Override      queuing although ${decision.reason}`);
+}
+
 async function enqueueMainRun() {
   if (!values.all) throw new Error("enqueue --bulk needs --all: it queues every public record of every kind.");
   const summary = (await glossaryLocales([LOCALE])).find((entry) => entry.locale === LOCALE);
@@ -168,6 +215,7 @@ async function enqueueMainRun() {
     for (const slug of bare) slugs.push(live.translationJobSlug(kind, slug));
   }
   console.log(`Main run      ${slugs.length} record(s) for ${LOCALE}, for the editor's bulk worker`);
+  await checkSpendBeforeQueue(live.TRANSLATION_RECORD_KINDS);
   if (!write) {
     printWriteHint("queue the main translation");
     return;
@@ -194,6 +242,7 @@ async function enqueue() {
   }
   const slugs = bare.map((slug) => live.translationJobSlug(kind, slug));
   console.log(`Enqueue       ${slugs.length} ${kind}(s) for ${LOCALE}`);
+  if (values.all) await checkSpendBeforeQueue([kind]);
   if (!write) {
     printWriteHint("enqueue");
     return;
@@ -238,6 +287,12 @@ async function runQueue() {
           `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
         );
       } catch (error) {
+        if (isInsufficientCredits(error)) {
+          await store.releaseTranslationJob(job);
+          console.log(`  ${job.slug}: released untouched; the provider reports insufficient credits`);
+          processed = limit;
+          break;
+        }
         const message = error instanceof Error ? error.message : String(error);
         await store.failTranslationJob(job, message);
         console.log(`  ${job.slug}: failed: ${message}`);
@@ -371,6 +426,21 @@ async function status() {
   console.log(`Prompt        ${promptVersion} (${Object.keys(context.glossary).length} approved glossary terms)`);
   console.log(`Segments      ${segments.total} stored, ${segments.current} on the current prompt`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
+  const now = Date.now();
+  const [lanes, day, runs] = await Promise.all([
+    store.readLatestTranslationLaneRuns(),
+    store.readTranslationSpendSince(now - 24 * 60 * 60 * 1000),
+    store.readTranslationRunSpend({ limit: 5 }),
+  ]);
+  console.log(`Prices        ${live.TRANSLATION_MODEL} at list price checked ${PRICES_CHECKED_ON}; estimates, not invoices`);
+  for (const lane of lanes) {
+    console.log(`${`Last ${lane.mode}`.padEnd(13)} ${new Date(lane.startedAt).toISOString()}: ${spendLine({ ...lane.usage, segments: lane.segmentsSent })}${lane.firstError ? `; first error: ${lane.firstError}` : ""}`);
+  }
+  console.log(`Last 24 hours ${spendLine(day)} across ${day.runs} worker run(s), all languages`);
+  if (runs.length === 0) console.log("Runs          no per-run spend recorded yet (recorded from migration 0030 on)");
+  for (const run of runs) {
+    console.log(`Run           ${run.runId} ${run.locale ?? "locale not recorded"} ${new Date(run.firstSeenAt).toISOString()} to ${new Date(run.lastSeenAt).toISOString()}${run.jobs === null ? "" : `, ${run.jobs} jobs`}: ${spendLine(run)}`);
+  }
 }
 
 try {

@@ -223,6 +223,19 @@ with locale, slug, mode and message.
 Provider failures are `OpenRouterChatError` instances carrying `status` and
 `retryable`.
 
+Migration `0030` adds `segments_sent` (segments the run sent to the model,
+after wave sharing) and `usage_by_run` (tokens, requests and segments per bulk
+`run_id`), so spend can be read per run and per segment. Rows written before it
+have neither.
+
+A provider answer of HTTP 402 (insufficient credits, a spent key limit or
+budget, or a full in-flight budget) stops the run: it claims nothing more,
+releases every job it holds with its attempt given back and its error and
+backoff left as they were, logs `[translation-worker] job:released`, and records
+"Stopped: the model provider reports insufficient credits" as the run's first
+error, replacing any earlier one. The next cron run tries again, so adding
+credits resumes the queue with no attempt lost.
+
 Accepted segments complete their record job without waiting for public
 delivery. The completion transaction enqueues the record's public surfaces into
 the publication outbox (`lib/next/publicationOutbox.ts`), the same queue
@@ -357,6 +370,29 @@ requires an explicit target:
 ```bash
 DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/live-mirror.ts status --target "$TARGET_POSTGRES_URL"
 ```
+
+`status` also prints spend: tokens, requests, segments sent and an estimated
+cost for the newest run of each lane, the last 24 hours across languages, and
+the five most recent bulk `run_id`s. Costs use the list prices in
+`scripts/translation/model-pricing.mjs`, the one price table for every
+translation command. The provider invoice is authoritative; cached prompt
+tokens bill lower, so the estimate is an upper bound. The Runs progress card in
+the Glossary tab shows the same figures for its run to admins, and warns when a
+worker stopped for credits in the last 24 hours.
+
+`enqueue --all` (with or without `--bulk`) first counts the unique segments of
+the records it would queue and those missing or stale on the current prompt. It
+multiplies them by tokens per segment measured over the last 7 days of worker
+runs (or by the default recorded from the 2026-11-28 full rerun when fewer than
+200 segments were measured), and prints the estimate, the cost of retranslating
+every segment, and the provider balance. The balance is the lowest of the
+account credits (`GET /api/v1/credits`, which needs a management key), the
+key's credit limit and its effective budget (`GET /api/v1/key`), read with
+`OPENROUTER_API_KEY`; the key is never printed. A write refuses to queue when
+the balance is below the estimate or cannot be read, unless
+`--allow-low-balance` is given. A dry run reports what it would refuse. The
+workbench's "Start main translation" does not check the balance; the worker's
+402 stop protects that path.
 
 Add `--allow-remote` only for a separately authorized non-local target.
 Every command reports only by default, and `status` never writes. A write

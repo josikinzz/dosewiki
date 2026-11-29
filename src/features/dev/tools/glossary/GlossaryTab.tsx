@@ -279,7 +279,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       const next = await fetchGlossaryProgress(code, promptVersion);
       if (version !== loadVersion.current) return;
       setRefreshError(null);
-      setData((current) => current && current.locale === next.locale ? { ...current, jobs: next.jobs, segments: next.segments } : current);
+      setData((current) => current && current.locale === next.locale ? { ...current, jobs: next.jobs, segments: next.segments, ...(next.spend ? { spend: next.spend } : {}) } : current);
     } catch (error) {
       if (version === loadVersion.current) setRefreshError(error instanceof Error ? error.message : "Unable to refresh progress.");
     } finally {
