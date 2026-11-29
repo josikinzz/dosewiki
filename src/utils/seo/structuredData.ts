@@ -23,6 +23,13 @@ interface ArticleSchema {
   citation?: CitationSchema[];
   keywords?: string[];
   inLanguage: string;
+  translationOfWork?: {
+    "@type": "Article";
+    "@id": string;
+    url: string;
+    inLanguage: string;
+  };
+  creativeWorkStatus?: string;
   isAccessibleForFree: boolean;
   dateModified?: string;
   author: {
@@ -134,6 +141,28 @@ interface MediaObjectSchema {
 }
 
 type JsonLdSchema = ArticleSchema | ItemListSchema | MediaObjectSchema;
+
+export type StructuredDataTranslation = {
+  inLanguage: string;
+  englishUrl: string;
+  status: "human_reviewed" | "machine_translated" | "untranslated";
+};
+
+const SOURCE_LANGUAGE = "en-US";
+
+function translationFields(translation: StructuredDataTranslation | undefined) {
+  if (!translation) return { inLanguage: SOURCE_LANGUAGE };
+  return {
+    inLanguage: translation.inLanguage,
+    translationOfWork: {
+      "@type": "Article" as const,
+      "@id": `${translation.englishUrl}#article`,
+      url: translation.englishUrl,
+      inLanguage: SOURCE_LANGUAGE,
+    },
+    creativeWorkStatus: translation.status,
+  };
+}
 
 function cleanText(value: string | null | undefined): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -280,6 +309,7 @@ export function buildSubstanceSchema(
   article: SubstanceArticle,
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
+  translation?: StructuredDataTranslation,
 ): ArticleSchema {
   const pageUrl = url ?? config.launchSiteUrl;
   const name = article.identification?.common_name || article.title;
@@ -318,7 +348,7 @@ export function buildSubstanceSchema(
     "@type": "Article",
     "@id": `${pageUrl}#article`,
     url: pageUrl,
-    headline: `${name} dosage, duration, effects, interactions, and safety information`,
+    headline: translation ? name : `${name} dosage, duration, effects, interactions, and safety information`,
     name,
     alternateName: alternateNames.length > 0 ? alternateNames : undefined,
     description,
@@ -329,7 +359,7 @@ export function buildSubstanceSchema(
     about: drugSchema,
     citation: buildCitationSchemas(article),
     keywords: unique(keywords).length > 0 ? unique(keywords) : undefined,
-    inLanguage: "en-US",
+    ...translationFields(translation),
     isAccessibleForFree: true,
     author: {
       "@type": "Organization",
@@ -348,6 +378,7 @@ export function buildSubjectiveEffectSchema(
   effect: SubjectiveEffectArticle,
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
+  translation?: StructuredDataTranslation,
 ): ArticleSchema {
   const pageUrl = url ?? new URL("/effects", config.launchSiteUrl).toString();
   const description = cleanText(effect.summary) ?? `${effect.name} subjective effect entry in ${config.name}.`;
@@ -360,7 +391,7 @@ export function buildSubjectiveEffectSchema(
     "@type": "Article",
     "@id": `${pageUrl}#article`,
     url: pageUrl,
-    headline: `${effect.name} subjective effect description, related substances, and references`,
+    headline: translation ? effect.name : `${effect.name} subjective effect description, related substances, and references`,
     name: effect.name,
     description,
     mainEntityOfPage: {
@@ -379,7 +410,7 @@ export function buildSubjectiveEffectSchema(
     },
     citation: buildEffectCitationSchemas(effect),
     keywords: keywords.length > 0 ? keywords : undefined,
-    inLanguage: "en-US",
+    ...translationFields(translation),
     isAccessibleForFree: true,
     author: {
       "@type": "Organization",

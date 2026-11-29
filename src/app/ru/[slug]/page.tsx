@@ -8,6 +8,9 @@ import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { MachineTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatorNoteNodes } from "@/features/article/components/TranslatorNote";
+import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { localeUrlForCode } from "@server/public-api/locales";
+import { pageTranslationStatus } from "@server/translation/pageReview";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -50,7 +53,18 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
     notFound();
   }
 
-  const englishUrl = buildSiteUrl(getPublicRoutePath({ family: "substance", params: { slug } }));
+  const pathname = getPublicRoutePath({ family: "substance", params: { slug } });
+  const englishUrl = buildSiteUrl(pathname);
+  const jsonLd = serializeJsonLd(buildSubstanceSchema(
+    result.pageProps.article,
+    localeUrlForCode(LOCALE.code, pathname),
+    undefined,
+    {
+      inLanguage: LOCALE.htmlLang,
+      englishUrl,
+      status: result.review ? pageTranslationStatus(result.review) : "machine_translated",
+    },
+  ));
 
   return (
     <UiLocaleProvider locale={LOCALE.code}>
@@ -58,6 +72,10 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
         {result.publicRevision && (
           <meta name="dosewiki-public-revision" content={result.publicRevision} />
         )}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd }}
+        />
         <SubstanceArticlePage
           {...result.pageProps}
           warningBannerNotice={<MachineTranslationNotice locale={LOCALE.code} englishUrl={englishUrl} review={result.review} />}
