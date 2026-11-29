@@ -212,7 +212,7 @@ async function enqueueReapply() {
   const scope = reapplyScope();
   const plan = await planReapply(getPublicDataReadAdapter(), LOCALE, scope, { includeLocked: values["include-locked"] });
   console.log(`Re-apply      ${describeReapplyScope(scope)} for ${LOCALE}: ${plan.records.length} record(s), ${plan.hashes.length} segment hash(es)`);
-  console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped (pass --include-locked to refresh their machine layer)`}`);
+  console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped, ${plan.heldForLocked} segment hash(es) they show left unmarked (pass --include-locked to refresh their machine layer)`}`);
   if (!write) {
     printWriteHint("mark them stale and queue them for the editor's bulk worker", " Human-approved text is never changed.");
     return;

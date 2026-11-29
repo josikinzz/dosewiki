@@ -28,7 +28,7 @@ it("rejects cross-origin and malformed revisions and identities", async () => {
 });
 it("derives actor and source authority on the server", async () => {
     expect((await POST(post({ actor: "attacker", source: "forged", context: "forged" }))).status).toBe(200);
-    expect(store.writeNarrativeReview).toHaveBeenCalledWith({}, expect.objectContaining({ actor: "translator@example.com" }));
+    expect(store.writeNarrativeReview).toHaveBeenCalledWith({}, expect.objectContaining({ actor: "translator@example.com" }), expect.objectContaining({ publications: expect.any(Function) }));
     expect(store.writeNarrativeReview.mock.calls[0][1]).not.toHaveProperty("source");
     expect(store.writeNarrativeReview.mock.calls[0][1]).not.toHaveProperty("context");
 });
