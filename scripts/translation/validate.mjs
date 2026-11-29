@@ -4,6 +4,7 @@ import { isLatinName } from "./locales.mjs";
 import { carriesRendering, termApplies } from "./glossary-use.mjs";
 import { termFinder } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
+import { checkDates } from "./dates.mjs";
 
 export const DEFECT_CODES = Object.freeze({
   EMPTY_OUTPUT: "EMPTY_OUTPUT",
@@ -21,6 +22,7 @@ export const DEFECT_CODES = Object.freeze({
   REPEATED_PUNCTUATION: "REPEATED_PUNCTUATION",
   LEFTOVER_LATIN: "LEFTOVER_LATIN",
   TRANSPORT_FAILURE: "TRANSPORT_FAILURE",
+  DATE_MISMATCH: "DATE_MISMATCH",
 });
 
 const CITE_MARKER = /\[cite:[^\]]+\]|\[citation-needed\]/g;
@@ -284,6 +286,12 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.addedNumbers = numbers.added;
   }
 
+  const dates = checkDates({ source, target: trimmed, locale });
+  if (dates.impossible.length > 0 || dates.mismatched.length > 0) {
+    defects.push(DEFECT_CODES.DATE_MISMATCH);
+    details.dates = dates;
+  }
+
   const sourceMarkers = extractCiteMarkers(source);
   const targetMarkers = extractCiteMarkers(trimmed);
   if (sourceMarkers.join("|") !== targetMarkers.join("|")) {
@@ -369,6 +377,7 @@ export const BLOCKING_DEFECTS = Object.freeze([
   DEFECT_CODES.EMPTY_OUTPUT,
   DEFECT_CODES.UNPARSABLE_OUTPUT,
   DEFECT_CODES.NUMBER_MISMATCH,
+  DEFECT_CODES.DATE_MISMATCH,
   DEFECT_CODES.SCRIPT_LEAK,
   DEFECT_CODES.UNTRANSLATED,
   DEFECT_CODES.CITATION_LOSS,
