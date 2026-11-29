@@ -8,7 +8,13 @@ import {
 } from "@server/open-data/datasets";
 
 export async function openDataResponse(dataset: OpenDataDataset): Promise<NextResponse> {
-  const { count, json } = await buildOpenDataDocument(dataset);
+  return openDataDocumentResponse(dataset.name, await buildOpenDataDocument(dataset));
+}
+
+export function openDataDocumentResponse(
+  name: string,
+  { count, json }: { count: number; json: string },
+): NextResponse {
   const body = gzipSync(json);
 
   return new NextResponse(new Uint8Array(body), {
@@ -16,7 +22,7 @@ export async function openDataResponse(dataset: OpenDataDataset): Promise<NextRe
       "Content-Type": "application/json; charset=utf-8",
       "Content-Encoding": "gzip",
       Vary: "Accept-Encoding",
-      "Content-Disposition": `attachment; filename="${dataset.name}.json"`,
+      "Content-Disposition": `attachment; filename="${name}.json"`,
       "Cache-Control": OPEN_DATA_CACHE_CONTROL,
       "X-Open-Data-Count": String(count),
       "X-Open-Data-Bytes": String(Buffer.byteLength(json)),

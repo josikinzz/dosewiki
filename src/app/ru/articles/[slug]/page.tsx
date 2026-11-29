@@ -30,10 +30,10 @@ export async function generateMetadata({ params }: LocalizedArticlePageProps) {
     notFound();
   }
 
+  const { noIndex: _englishDraftNoIndex, ...metadata } = result.metadata;
   return buildPublicPageMetadata({
-    ...result.metadata,
+    ...metadata,
     route: result.canonicalRoute,
-    noIndex: true,
   });
 }
 

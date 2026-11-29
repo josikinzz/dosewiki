@@ -1,11 +1,15 @@
 import { notFound } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
+import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { localeUrlForCode } from "@server/public-api/locales";
+import { pageTranslationStatus } from "@server/translation/pageReview";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
+import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -33,7 +37,7 @@ export async function generateMetadata({ params }: LocalizedEffectPageProps) {
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    noIndex: true,
+    ...(await translatedPageIndexing("effect", effectSlug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
 }
 
@@ -46,12 +50,27 @@ export default async function LocalizedEffectPage({ params }: LocalizedEffectPag
     notFound();
   }
 
-  const { sourceEffect: _sourceEffect, ...pageProps } = result.pageProps;
+  const { sourceEffect, ...pageProps } = result.pageProps;
+  const pathname = getPublicRoutePath(result.canonicalRoute);
+  const jsonLd = serializeJsonLd(buildSubjectiveEffectSchema(
+    sourceEffect,
+    localeUrlForCode(LOCALE.code, pathname),
+    undefined,
+    {
+      inLanguage: LOCALE.htmlLang,
+      englishUrl: buildSiteUrl(pathname),
+      status: result.review ? pageTranslationStatus(result.review) : "untranslated",
+    },
+  ));
 
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
-        <PageTranslationNotice locale={LOCALE.code} englishUrl={buildSiteUrl(getPublicRoutePath(result.canonicalRoute))} review={result.review} />
+        <PageTranslationNotice locale={LOCALE.code} englishUrl={buildSiteUrl(pathname)} review={result.review} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd }}
+        />
         <EffectArticleServer {...pageProps} effectSlug={effectSlug} />
       </div>
     </UiLocaleProvider>

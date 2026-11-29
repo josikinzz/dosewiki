@@ -21,7 +21,7 @@ export const maxDuration = 300;
 
 const cachedCoverage = publicDataCache(
   async (locale: string, _promptVersion: string, _kinds: string, _locks: string) => getTranslationCoverage(getPublicDataReadAdapter(), await loadTranslationContext(locale)),
-  ["dev-translation-coverage-v2"],
+  ["dev-translation-coverage-v3"],
   { revalidate: 300 },
 );
 

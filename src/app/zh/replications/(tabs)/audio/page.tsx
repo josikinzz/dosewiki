@@ -10,7 +10,7 @@ export const revalidate = 3600;
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 
 export function generateMetadata() {
-  return getReplicationAudioMetadata(LOCALE);
+  return getReplicationAudioMetadata();
 }
 
 export default function LocalizedReplicationAudioPage() {

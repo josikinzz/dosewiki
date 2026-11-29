@@ -156,7 +156,11 @@ After images 68, and Tracers 135. The mixed-effect inline union matched too.
 | `GET`  | `/replications/{slug}`             | One replication and its rights metadata                               |
 | `GET`  | `/effects/{slug}/replications`     | All replications associated with one subjective-effect slug           |
 | `GET`  | `/molecules/{slug}.svg`            | Sandboxed molecule SVG in one of three visual schemes                 |
+| `GET`  | `/search`                          | Search across public records, including glossary aliases per language |
+| `GET`  | `/glossary`                        | Approved translation glossary, per language                           |
 | `GET`  | `/openapi.json`                    | Machine-readable OpenAPI 3.1 contract                                 |
+
+`/substances/{slug}`, `/replications/{slug}`, and `/search` accept a `locale` parameter. See [Languages](#languages).
 
 Substance and effect slugs use lowercase letters, numbers, and hyphens, for example `mdma` or `2c-b`.
 
@@ -192,6 +196,50 @@ export async function getSubstance(slug: string) {
 ```
 
 Do not hard-code an exhaustive client type from examples in this document. Generate types from `/openapi.json` where practical, tolerate additive fields, and treat the runtime response as authoritative.
+
+## Languages
+
+English is the source language. The translated mirrors are listed in `PUBLIC_LOCALES` (`src/i18n/localeRegistry.mjs`); today they are `zh-Hans` (zh.dose.wiki) and `ru` (ru.dose.wiki). The API answers on every host and always defaults to English: the host never selects a language, so existing clients see the same records.
+
+Every record in every response lists `available_languages`, one entry per published language with the page `url` and, where the record has an API detail endpoint, its `api_url`. Pages map one to one between hosts: replace the host and keep the path.
+
+```json
+"available_languages": [
+  { "locale": "en", "url": "https://dose.wiki/lsd", "api_url": "https://dose.wiki/api/v1/substances/lsd" },
+  { "locale": "zh-Hans", "url": "https://zh.dose.wiki/lsd", "api_url": "https://dose.wiki/api/v1/substances/lsd?locale=zh-Hans" },
+  { "locale": "ru", "url": "https://ru.dose.wiki/lsd", "api_url": "https://dose.wiki/api/v1/substances/lsd?locale=ru" }
+]
+```
+
+`GET /substances/{slug}?locale=zh-Hans` and `GET /replications/{slug}?locale=zh-Hans` return the record as the mirror renders it: stored translations spliced over the English record, human-approved paragraphs over machine output, and English for anything not translated. Identity fields (`slug`, `url`, numbers, citations, media URLs) stay canonical. The record gains a `translation` object and `meta.locale`:
+
+```json
+"translation": {
+  "locale": "zh-Hans",
+  "source_locale": "en",
+  "status": "machine_translated",
+  "segments": { "total": 412, "human_reviewed": 0, "human_needs_recheck": 0, "machine_translated": 409, "untranslated": 3 },
+  "reviewed_at": null,
+  "url": "https://zh.dose.wiki/lsd",
+  "english": { "url": "https://dose.wiki/lsd", "api_url": "https://dose.wiki/api/v1/substances/lsd" }
+}
+```
+
+`status` is `human_reviewed` only when every paragraph has a current human approval for that language; `machine_translated` when anything less is translated (the counts say how much is reviewed); `untranslated` when nothing is stored. `human_needs_recheck` counts paragraphs whose approved human text is shown but whose English neighbours changed after approval. `reviewed_at` is the latest human approval on the record. The English record is the reference.
+
+`locale` matching is case-insensitive. An unsupported value returns `400` with `error.code` `unsupported_locale` and `error.supported_locales`. List endpoints (`/substances`, `/replications`, collections) return English previews with `available_languages`; fetch the detail endpoint for translated text.
+
+### Search
+
+`GET /search?q=<text>&locale=<code>&limit=<1-50>` searches substances, effects, categories, reports, and contributors with the site's own index. With a mirror locale it searches translated labels and also matches the approved glossary rendering and accepted variants of each term, and the translated names of each substance, so a Chinese street name or variant spelling resolves to the canonical page. Each result has `type`, `slug`, `label`, `aliases`, `url` (on the requested language's host), `api_url` for substances, and `available_languages`. `q` is required and at most 120 characters. The endpoint uses the search rate limit (30 requests per minute per IP).
+
+### Glossary
+
+`GET /glossary` returns every approved glossary row; `GET /glossary?locale=zh-Hans` returns one language. Each row has `locale`, `term` (English), `kind`, `rendering` (the approved translation), `variants` (other accepted renderings), `aliases` (other English names for the same concept, such as chemical-class aliases), `provenance` (`human_review` when the approval is recorded with its reviewer, otherwise `legacy_unverified`), and `updated_at`. Drafts, usage notes, references, and reviewer identities are never included. `meta.languages` lists the languages with approved rows. The same data is downloadable as `https://dose.wiki/open-data/Glossary.json`.
+
+### Translated open data
+
+`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Like the English files, each one is regenerated once a day by a scheduled request and served from cache in between.
 
 ## Pagination
 
@@ -813,6 +861,7 @@ Known error codes are:
 
 - `invalid_request`: malformed slug, filter, limit, or molecule scheme;
 - `invalid_cursor`: malformed or out-of-range cursor; substance collections also reject cursors for another substance or an older collection revision;
+- `unsupported_locale`: `locale` names a language the API does not serve; `error.supported_locales` lists the valid codes;
 - `not_found`: requested substance, replication, or molecule does not exist;
 - `service_unavailable`: an upstream/runtime read failed.
 
@@ -846,7 +895,7 @@ There are no API webhooks, delta feeds, write endpoints, or guaranteed `ETag` wo
 
 The public website contains more database-backed surfaces than API v1 currently exposes. In particular, API v1 does **not** currently provide:
 
-- standalone subjective-effect article bodies or an effect index (only effect-linked replications);
+- standalone subjective-effect article bodies or an effect index (only effect-linked replications; translated effect bodies are in `/open-data/{locale}/EffectIndex.json`);
 - trip reports or trip-report listings;
 - category, chemical-class, mechanism, contributor, or site-configuration indexes;
 - editor metadata, citation evidence, drafts, queues, or moderation data;
@@ -860,6 +909,8 @@ Do not call similarly named `/api/dev/*`, `/api/reagent-proxy`, `/api/molecules/
 The implementation lives in these files:
 
 - public API projection, envelopes, CORS, caching, and cursor rules: `lib/public-api/v1.ts`;
+- languages, `available_languages`, and the `translation` object: `lib/public-api/locales.ts` and `lib/public-api/translations.ts`; review counts come from `lib/translation/pageReview.ts`;
+- public glossary data: `lib/translation/publicGlossaryData.ts`; translated and glossary downloads: `lib/open-data/localizedDatasets.ts`;
 - canonical substance media adapter and revision-bound cursor rules: `lib/public-api/substanceReplications.ts`;
 - route handlers: `src/app/api/v1/`;
 - machine-readable contract: `src/app/api/v1/openapi.json/route.ts`;

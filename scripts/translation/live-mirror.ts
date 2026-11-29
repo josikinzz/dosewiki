@@ -13,6 +13,7 @@ import { staleRecordsMentioning } from "../../lib/translation/glossaryImpact";
 import { applyReapply, describeReapplyScope, machineDemand, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
 import { readSegmentCurrency } from "../../lib/translation/segmentCurrency";
 import { readLockedPages } from "../../lib/translation/pageReviewStore";
+import { unsettledStampLocales } from "../../lib/translation/segmentStampGuard";
 import { CORPORA } from "./corpora.mjs";
 import type { WorkUnit } from "./engine.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
@@ -447,7 +448,8 @@ async function status() {
   console.log(`Prompt        ${promptVersion} (language digest, ${Object.keys(context.glossary).length} approved glossary terms)`);
   console.log(`Segments      ${segments.total} stored, ${segments.current} current, ${segments.stale} stale`);
   console.log(`Stamps        ${segments.stamped} carry a segment stamp; ${segments.legacyCurrent} are current only under the language digest and await backfill-segment-stamps`);
-  console.log(`Approvals     ${segments.legacyCurrent > 0 ? "refused until translate:segment-stamps stamps those rows (storage upgrade in progress)" : "open"}; pages ${(await store.localeSegmentsLinked(LOCALE)) ? "come from the record links (backfill recorded)" : "are found by rescanning public records (no complete backfill recorded)"}`);
+  const refused = (await unsettledStampLocales(null, [LOCALE])).length > 0;
+  console.log(`Approvals     ${refused ? "refused until translate:segment-stamps stamps the unstamped current rows (storage upgrade in progress)" : "open"}; pages ${(await store.localeSegmentsLinked(LOCALE)) ? "come from the record links (backfill recorded)" : "are found by rescanning public records (no complete backfill recorded)"}`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
   const locked = await readLockedPages(LOCALE);
   console.log(`Locked pages  ${locked.length}${locked.length ? ` (${[...new Set(locked.map((page) => page.kind))].map((kind) => `${locked.filter((page) => page.kind === kind).length} ${kind}`).join(", ")})` : ""}`);

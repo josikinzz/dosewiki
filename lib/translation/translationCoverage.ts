@@ -19,11 +19,17 @@ import {
 } from "./segmentStore";
 import { isSegmentCurrent } from "./segmentStamp";
 import type { CoverageCounts, TranslationCoverageResponse, TranslationQueueCoverage } from "./translationCoverageTypes";
+import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
+import { readReviewEntries } from "./reviewStore";
+import { summarizeTranslationProgress } from "./translationProgress";
+import type { ReviewEntry } from "./reviewTypes";
 
 export type CoverageSourceRecord = {
   kind: TranslationRecordKind;
   slug: string;
   units: Array<{ hash: string; source: string }>;
+  segments: Segment[];
+  priority: string | null;
 };
 export type CoverageInventory = { generatedAt: number; records: CoverageSourceRecord[] };
 export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string; segment_version?: string | null };
@@ -42,10 +48,12 @@ export async function buildCoverageInventory(reads: PublicDataReadAdapter): Prom
         ? await reads.getPublicEffectArticles()
         : await publicRecords(reads, kind);
     for (const source of sources) {
-      const recordUnits = workUnitsOf(segmentsOf(source, kind), kind).map(({ hash, source: text }) => ({ hash, source: text }));
+      const segments = segmentsOf(source, kind);
+      const recordUnits = workUnitsOf(segments, kind).map(({ hash, source: text }) => ({ hash, source: text }));
       units += recordUnits.length;
       if (units > MAX_INVENTORY_UNITS) throw new Error("Translation inventory exceeds the interactive audit limit. Run the offline coverage audit.");
-      records.push({ kind, slug: source.slug, units: recordUnits });
+      const priority = (source as { priority?: unknown }).priority;
+      records.push({ kind, slug: source.slug, units: recordUnits, segments, priority: typeof priority === "string" ? priority : null });
     }
   }
   return { generatedAt: Date.now(), records };
@@ -103,6 +111,7 @@ export function summarizeTranslationCoverage(input: {
   rejections: ReadonlyMap<string, TranslationRejectionRow>;
   queue: TranslationQueueCoverage;
   locked?: ReadonlySet<string>;
+  reviews?: readonly ReviewEntry[];
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
   const locked = input.locked ?? new Set<string>();
@@ -138,6 +147,14 @@ export function summarizeTranslationCoverage(input: {
   }
   return {
     ok: true, locale: context.locale.code, generatedAt: Date.now(), inventoryGeneratedAt: inventory.generatedAt,
+    progress: summarizeTranslationProgress({
+      locale: context.locale.code,
+      records: inventory.records.map((record) => ({ kind: record.kind, slug: record.slug, priority: record.priority, href: coveragePagePath(record.kind, record.slug), segments: record.segments })),
+      stored: new Set([...stored.values()].filter((row) => row.target.trim()).map((row) => row.hash)),
+      rejected: new Set(rejections.keys()),
+      reviews: input.reviews ?? [],
+      locked,
+    }),
     scope: "public-records", uniqueHashes: new Set(inventory.records.flatMap((record) => record.units.map((unit) => unit.hash))).size, summary, byKind, pages, affectedPagesTotal, pagesLimit: PAGES_LIMIT, queue,
     exclusions: [
       "This inventory covers the six runtime record corpora, not every rendered page or UI string.",
@@ -166,23 +183,9 @@ export async function getTranslationCoverage(reads: PublicDataReadAdapter, conte
     for (const row of rows) stored.set(row.hash, row);
     for (const [hash, row] of rejected) rejections.set(hash, row);
   }
-  const [queue, lockedPages] = await Promise.all([translationQueueCoverage(context.locale.code), readLockedPages(context.locale.code)]);
+  const [queue, lockedPages, reviews] = await Promise.all([
+    translationQueueCoverage(context.locale.code), readLockedPages(context.locale.code), readReviewEntries(context.locale.code, "narrative"),
+  ]);
   const locked = new Set(lockedPages.map((page) => lockedPageKey(page.kind, page.slug)));
-  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue, locked });
-}
-
-export async function isPageFullyHumanReviewed(
-  kind: TranslationRecordKind,
-  slug: string,
-  locale: string,
-  reads: PublicDataReadAdapter = getPublicDataReadAdapter(),
-): Promise<boolean> {
-  if (locale === "en") return false;
-  const record = await readTranslationRecord(reads, kind, slug);
-  if (!record) return false;
-  const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
-  const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: canonical }, kind);
-  const { approved } = await readPageApprovals(locale, kind, segments);
-  const resolved = resolvePageNarratives(kind, segments, approved);
-  return isFullyReviewed(pageReviewState(resolved.map((entry) => entry.decision), resolved.map(() => null)));
+  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue, locked, reviews });
 }
