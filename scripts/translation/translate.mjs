@@ -14,6 +14,7 @@ import { validateSegment, isBlocking, DEFECT_CODES } from "./validate.mjs";
 import { buildQaPacket } from "./qa-packet.mjs";
 import { DEFAULT_MODEL, planBatches, translateBatchWithRetries } from "./engine.mjs";
 import { glossaryUses } from "./glossary-use.mjs";
+import { costUsd } from "./model-pricing.mjs";
 import { readGlossaryRows } from "../../lib/translation/glossary.ts";
 import { loadGlosses } from "../../lib/translation/glossaryGloss.ts";
 import { loadApprovedStyleGuide } from "../../lib/translation/approvedStyleGuide.ts";
@@ -64,12 +65,6 @@ setGlobalDispatcher(
 );
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-const MODEL_PRICING = {
-  "z-ai/glm-5.3-flash": { input: 0.075, output: 0.25 },
-  "z-ai/glm-5.3": { input: 1.4, output: 4.4 },
-  "z-ai/glm-4.7-flash": { input: 0.0605, output: 0.4 },
-};
 
 
 function parseOptions(argv) {
@@ -134,9 +129,7 @@ async function loadCheckpoint(checkpointPath) {
 }
 
 function costOf(model, usage) {
-  const price = MODEL_PRICING[model];
-  if (!price) return 0;
-  return (usage.prompt / 1e6) * price.input + (usage.completion / 1e6) * price.output;
+  return costUsd(model, usage) ?? 0;
 }
 
 function formatDuration(ms) {
