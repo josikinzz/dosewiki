@@ -12,6 +12,7 @@ import {
   translationCreditsFor,
   type PublicTranslationCredit,
 } from "../../src/data/content/translationCredits";
+import { readCommunityTranslationCredits } from "../translation/translationCredit";
 
 const getPublicAboutConfig = cache(publicDataCache(async () => {
   return await getPublicDataReadAdapter().getPublicAboutConfig();
@@ -47,3 +48,10 @@ export const getPublicTranslationCredits = cache(async (locale: string): Promise
   );
   return projectTranslationCredits(credits, (key) => byKey.get(key) ?? null);
 });
+
+export const getPublicCommunityTranslationCredits = cache(publicDataCache(async (locale: string): Promise<string[]> => {
+  return await readCommunityTranslationCredits(locale);
+}, ["data-public-community-translation-credits-v1"], {
+  revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+  tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.about],
+}));
