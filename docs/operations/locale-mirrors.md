@@ -121,6 +121,7 @@ sitemap batch); every caller follows.
 | Reviewed translated page | indexable | itself | the same set |
 | Unreviewed translated page | `noindex, follow` | the English page | none |
 | Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, reports, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+| A mirror-host path with no localized route, which renders the English page (for example `/blog`, `/api/v1`) | `noindex, follow` through an `X-Robots-Tag` header set in `src/middleware.ts` | the English page | none |
 
 The mirror default lives in one place: `src/app/zh/layout.tsx` and
 `src/app/ru/layout.tsx` export `MIRROR_PAGE_DEFAULT_METADATA`
