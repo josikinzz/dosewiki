@@ -144,6 +144,7 @@ export default async function LocalizedAboutPage() {
             substances: true,
             effects: true,
             reports: true,
+            glossary: true,
             molecules: getMoleculePackDownloadStats(),
           }}
         />
