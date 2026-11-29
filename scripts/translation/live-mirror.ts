@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -5,6 +6,7 @@ import { parseArgs } from "node:util";
 
 import { getPublicDataReadAdapter } from "../../lib/data/publicData.reads";
 import { getPostgresClient } from "../../lib/postgres/runtime/backend";
+import { glossaryLocales, markRetranslationRequested } from "../../lib/translation/glossary";
 import * as live from "../../lib/translation/liveTranslation";
 import * as store from "../../lib/translation/segmentStore";
 import { CORPORA } from "./corpora.mjs";
@@ -25,6 +27,8 @@ const { values, positionals } = parseArgs({
     run: { type: "string" },
     slug: { type: "string" },
     all: { type: "boolean", default: false },
+    bulk: { type: "boolean", default: false },
+    "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
     kind: { type: "string", default: "article" },
     limit: { type: "string", default: "50" },
@@ -44,6 +48,7 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   throw new Error(`Usage: bun scripts/translation/live-mirror.ts <command> [options]
   import --run=<batch run directory> [--corpus=<corpus>]
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication>]
+  enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
   stale [--term=<term>] (repeat --term to select multiple terms)
@@ -147,7 +152,37 @@ function requireKind(value: string): live.TranslationRecordKind {
   return value as live.TranslationRecordKind;
 }
 
+async function enqueueMainRun() {
+  if (!values.all) throw new Error("enqueue --bulk needs --all: it queues every public record of every kind.");
+  const summary = (await glossaryLocales([LOCALE])).find((entry) => entry.locale === LOCALE);
+  if (!summary || summary.approved === 0) throw new Error(`${LOCALE} has no approved glossary yet; draft and review it first.`);
+  if (summary.draft > 0 && values["confirm-drafts"] !== String(summary.draft)) {
+    throw new Error(`${LOCALE} still has ${summary.draft} draft term(s). Approve or edit them first, or pass --confirm-drafts=${summary.draft} to run with the approved wording only.`);
+  }
+  const requestedThrough = Date.now();
+  const reads = getPublicDataReadAdapter();
+  const slugs: string[] = [];
+  for (const kind of live.TRANSLATION_RECORD_KINDS) {
+    const bare = await live.publicRecordSlugs(reads, kind);
+    console.log(`Enqueue       ${bare.length} ${kind}(s) for ${LOCALE}`);
+    for (const slug of bare) slugs.push(live.translationJobSlug(kind, slug));
+  }
+  console.log(`Main run      ${slugs.length} record(s) for ${LOCALE}, for the editor's bulk worker`);
+  if (!write) {
+    printWriteHint("queue the main translation");
+    return;
+  }
+  const runId = randomUUID();
+  await store.enqueueTranslationJobs([LOCALE], slugs, { run: { id: runId, mode: "bulk" } });
+  await markRetranslationRequested(LOCALE, undefined, requestedThrough);
+  console.log(`Run           ${runId}`);
+}
+
 async function enqueue() {
+  if (values.bulk) {
+    await enqueueMainRun();
+    return;
+  }
   const kind = requireKind(values.kind);
   let bare: string[];
   if (values.all) {

@@ -262,8 +262,23 @@ export function segmentsOf(record: { slug: string }, kind: TranslationRecordKind
   return extractSegments({ items: [record as unknown as Record<string, unknown>] }, LIVE_CORPORA[kind]).segments;
 }
 
-export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecordKind): WorkUnit[] {
-  return buildWorkUnits(segments).map((unit) => ({ ...unit, contextKind: kind }));
+const RECORD_TITLE_FIELD: Record<TranslationRecordKind, string> = {
+  article: "title",
+  effect: "name",
+  report: "title",
+  library: "title",
+  replication: "title",
+  profile: "slug",
+};
+
+export function recordTitle(record: object, kind: TranslationRecordKind): string {
+  const value = (record as Record<string, unknown>)[RECORD_TITLE_FIELD[kind]];
+  return typeof value === "string" ? value : "";
+}
+
+export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecordKind, page?: { title: string }): WorkUnit[] {
+  const pageOf = page ? () => ({ kind, title: page.title }) : undefined;
+  return buildWorkUnits(segments, { pageOf }).map((unit) => ({ ...unit, contextKind: kind }));
 }
 
 export type LocalizedRecord<T> = { record: T; applied: number; missing: number; review: PageReviewState };
@@ -433,7 +448,7 @@ export async function refreshRecordTranslations(
   signal?.throwIfAborted();
   const localeCode = context.locale.code;
   const segments = segmentsOf(record, kind);
-  const units = workUnitsOf(segments, kind);
+  const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
   const pending = new Set(await pendingTranslationHashes(localeCode, units.map((unit) => unit.hash), context.promptVersion));
   const due = units.filter((unit) => pending.has(unit.hash));
   const result = due.length > 0

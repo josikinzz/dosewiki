@@ -438,7 +438,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, canDefine, disabled, w
                 onKeyDown={singleLineKeys}
               />
               <p id={`${fieldId}-source-hint`} className="theme-text-faint text-xs">
-                Where this wording comes from, such as professional literature or community usage. Only reviewers see it.
+                Where this wording comes from, such as professional literature or community usage. Readers see it on the public glossary.
                 {form.reference.length >= REFERENCE_LIMIT_NEAR ? ` ${form.reference.length} of ${GLOSSARY_DETAIL_LIMITS.referenceChars} characters.` : ""}
               </p>
             </div>

@@ -7,8 +7,8 @@ import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { readNarrativeReview } from "./narrativeReview";
 import { CORRECTION_REASON_LABEL, type ReviewReason } from "./reviewReason";
-import { lockReviewEntry, mutateReviewEntry, mutateReviewEntryInTransaction, readReviewEntries, readReviewHistory, TranslationReviewError } from "./reviewStore";
-import type { ReviewAction, ReviewEntry } from "./reviewTypes";
+import { lockReviewEntry, mutateReviewEntry, mutateReviewEntryInTransaction, readReviewEntries, readReviewHistory, TranslationReviewError, type ReviewMutationOptions, type ReviewTransaction } from "./reviewStore";
+import type { ReviewAction, ReviewEntry, ReviewMutation } from "./reviewTypes";
 import {
   EMPTY_STYLE_GUIDE,
   parseStyleGuideDocument,
@@ -47,7 +47,7 @@ function manualExample(example: Omit<StyleGuideExample, "id" | "addedAt">) {
   return { id: `manual:${digest}`, addedAt: Date.now() };
 }
 
-function parseGuide(raw: unknown): StyleGuideDocument {
+export function parseStyleGuideDraft(raw: unknown): StyleGuideDocument {
   try {
     return parseStyleGuideDocument(raw, manualExample);
   } catch (error) {
@@ -66,10 +66,10 @@ export type StyleGuideMutation = {
   reason: ReviewReason | string;
 };
 
-export async function writeStyleGuide(input: StyleGuideMutation) {
+function styleGuideReview(input: StyleGuideMutation): [ReviewMutation, ReviewMutationOptions] {
   resolveLocale(input.locale);
-  const target = input.action === "save" ? JSON.stringify(parseGuide(input.guide)) : undefined;
-  return mutateReviewEntry({
+  const target = input.action === "save" ? JSON.stringify(parseStyleGuideDraft(input.guide)) : undefined;
+  return [{
     locale: input.locale,
     scope: "style-guide",
     sourceId: SOURCE,
@@ -85,7 +85,15 @@ export async function writeStyleGuide(input: StyleGuideMutation) {
     onApprove: async (_tx, snapshot) => {
       if (!readStyleGuideSnapshot(snapshot.target)) throw new TranslationReviewError("The saved style guide is unreadable. Save it again before approval.");
     },
-  });
+  }];
+}
+
+export async function writeStyleGuide(input: StyleGuideMutation) {
+  return mutateReviewEntry(...styleGuideReview(input));
+}
+
+export async function writeStyleGuideInTransaction(tx: ReviewTransaction, input: StyleGuideMutation) {
+  return mutateReviewEntryInTransaction(tx, ...styleGuideReview(input));
 }
 
 export type StyleGuidePromotion = {
@@ -129,7 +137,7 @@ export async function promoteCorrectionToStyleGuide(reads: PublicDataReadAdapter
     const base = readStyleGuideSnapshot(current?.draft?.target) ?? readStyleGuideSnapshot(current?.approved?.target) ?? EMPTY_STYLE_GUIDE;
     if (base.examples.some((existing) => existing.id === example.id))
       throw new TranslationReviewError("This correction is already on the style guide.", 409);
-    const guide = parseGuide({ rules: base.rules, examples: [...base.examples, example] });
+    const guide = parseStyleGuideDraft({ rules: base.rules, examples: [...base.examples, example] });
     return mutateReviewEntryInTransaction(tx, {
       locale: input.locale,
       scope: "style-guide",

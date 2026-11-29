@@ -68,3 +68,24 @@ test("approve-glossary-drafts refuses a write without the full ceremony before c
   assertRefused(run(script, [...ceremony, "--reason", "Reviewed plan"], backend), /Missing admin token for editorArticleWrite/);
   assertRefused(run(script, ceremony, { ...backend, DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE: "example-token" }), /Pass --reason/);
 });
+
+test("apply-style-guide refuses a write without the full ceremony before connecting", () => {
+  const backend = { DATA_BACKEND: "postgres" };
+  const guide = "scripts/translation/write-ceremony.test.mjs";
+  const script = "scripts/translation/apply-style-guide.ts";
+  const write = ["--locale", "de", "--guide", guide, "--save", "--approve", "--reason", "Reviewed guide", "--write"];
+  assertRefused(run(script, write), /DATA_BACKEND=postgres/);
+  const untargeted = spawnSync("bun", ["--no-env-file", "--preload", "./scripts/postgres/preload-server-only.ts", script, ...write, "--confirm-write=apply-style-guide", deployment], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...backend },
+  });
+  assertRefused(untargeted, /Pass --target <postgres-url> or set TARGET_POSTGRES_URL/);
+  assertRefused(run(script, [...write, deployment], backend), /requires --confirm-write=apply-style-guide/);
+  assertRefused(run(script, [...write, "--confirm-write=approve-glossary-drafts", deployment], backend), /requires --confirm-write=apply-style-guide/);
+  assertRefused(run(script, [...write, "--confirm-write=apply-style-guide", "--expected-deployment=other/db"], backend), /does not match target deployment/);
+  assertRefused(run(script, [...write, "--confirm-write=apply-style-guide", deployment], { ...backend, DATA_WRITES_FROZEN: "1" }), /DATA_WRITES_FROZEN/);
+  const ceremony = ["--locale", "de", "--guide", guide, "--save", "--write", "--confirm-write=apply-style-guide", deployment, "--actor-email=admin@example.com", "--recovery-out=unused-journal.jsonl", `--confirm-plan=${"0".repeat(64)}`];
+  assertRefused(run(script, [...ceremony, "--reason", "Reviewed guide"], backend), /Missing admin token for editorArticleWrite/);
+  assertRefused(run(script, ceremony, { ...backend, DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE: "example-token" }), /Pass --reason/);
+});

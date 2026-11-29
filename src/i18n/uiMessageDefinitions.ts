@@ -108,6 +108,12 @@ export const UI_MESSAGE_DEFINITIONS = {
     locations: ["src/features/language-glossary/LanguageGlossaryPage.tsx"],
     glossaryTerms: [],
   },
+  "languageGlossary.reference": {
+    source: "Source",
+    context: "Small label on a public glossary entry, above where the approved translation comes from, such as an official notice, a standard, or professional literature. Shown after the translators' note. Not a citation in an article.",
+    locations: ["src/features/language-glossary/LanguageGlossaryPage.tsx"],
+    glossaryTerms: [],
+  },
   "tripReport.approximateDate": {
     source: "around {{date}}",
     context: "Hedge on a trip report date the author marked as approximate, shown in report cards and report index rows. {{date}} is already formatted for the locale and may be a year, a month and year, or a full date, so the hedge must read naturally before each without changing the date's grammatical case. Keep the placeholder.",

@@ -339,6 +339,65 @@ export async function confirmLegacyGlossaryRows(
 
 export type GlossaryImportDraft = GlossaryDraft & { details?: GlossaryDetailsInput };
 
+export type GlossaryImportDraftWrite = {
+  proposed: GlossaryDraft;
+  current: GlossaryLiveRow | undefined;
+  reviewRevision: number;
+  details: GlossaryDetails;
+  actor: string;
+  now: number;
+  reason: ReviewReason | string;
+};
+
+export async function saveGlossaryImportDraft(
+  tx: ReviewTransaction,
+  locale: string,
+  { proposed, current, reviewRevision, details, actor, now, reason }: GlossaryImportDraftWrite,
+): Promise<ReviewEntry> {
+  assertDataWritesNotFrozen("saveGlossaryImportDraft");
+  if (!current)
+    await tx.query(
+      `INSERT INTO "translationGlossary" ("locale", "term", "target", "kind", "status", "source", "updated_at") VALUES ($1,$2,$3,$4,'draft','human',$5) ON CONFLICT DO NOTHING`,
+      [locale, proposed.term, proposed.target, proposed.kind, now],
+    );
+  return mutateReviewEntryInTransaction(
+    tx,
+    {
+      locale,
+      scope: "glossary",
+      sourceId: proposed.term,
+      source: proposed.term,
+      context: proposed.kind,
+      target: proposed.target,
+      glossary: details,
+      expectedRevision: reviewRevision,
+      action: "save",
+      actor,
+      reason,
+    },
+    {
+      ...(current?.status === "approved"
+        ? { seedApproved: liveSnapshot(current) }
+        : { seedDraft: current ? liveSnapshot(current) : snapshot(proposed) }),
+      beforeTransition: async (locked) => {
+        const found = await locked.query(
+          'SELECT "updated_at", "target", "source" FROM "translationGlossary" WHERE "locale"=$1 AND "term"=$2 FOR UPDATE',
+          [locale, proposed.term],
+        );
+        const actual = found.rows[0];
+        if (
+          !actual ||
+          Number(actual.updated_at) !== (current?.updated_at ?? now) ||
+          (!current &&
+            (actual.target !== proposed.target ||
+              actual.source !== "human"))
+        )
+          throw new TranslationReviewConflictError();
+      },
+    },
+  );
+}
+
 export async function importGlossaryDrafts(
   locale: string,
   rows: GlossaryImportDraft[],
@@ -365,48 +424,15 @@ export async function importGlossaryDrafts(
     for (const proposed of [...rows].sort((a, b) =>
       a.term.localeCompare(b.term),
     )) {
-      const current = base.get(proposed.term);
-      if (!current)
-        await tx.query(
-          `INSERT INTO "translationGlossary" ("locale", "term", "target", "kind", "status", "source", "updated_at") VALUES ($1,$2,$3,$4,'draft','human',$5) ON CONFLICT DO NOTHING`,
-          [locale, proposed.term, proposed.target, proposed.kind, now],
-        );
-      await mutateReviewEntryInTransaction(
-        tx,
-        {
-          locale,
-          scope: "glossary",
-          sourceId: proposed.term,
-          source: proposed.term,
-          context: proposed.kind,
-          target: proposed.target,
-          glossary: details.get(proposed.term),
-          expectedRevision: byReview.get(proposed.term)?.revision ?? 0,
-          action: "save",
-          actor,
-          reason: "CSV import; approval status was not imported",
-        },
-        {
-          ...(current?.status === "approved"
-            ? { seedApproved: liveSnapshot(current) }
-            : { seedDraft: current ? liveSnapshot(current) : snapshot(proposed) }),
-          beforeTransition: async (locked) => {
-            const found = await locked.query(
-              'SELECT "updated_at", "target", "source" FROM "translationGlossary" WHERE "locale"=$1 AND "term"=$2 FOR UPDATE',
-              [locale, proposed.term],
-            );
-            const actual = found.rows[0];
-            if (
-              !actual ||
-              Number(actual.updated_at) !== (current?.updated_at ?? now) ||
-              (!current &&
-                (actual.target !== proposed.target ||
-                  actual.source !== "human"))
-            )
-              throw new TranslationReviewConflictError();
-          },
-        },
-      );
+      await saveGlossaryImportDraft(tx, locale, {
+        proposed: { term: proposed.term, target: proposed.target, kind: proposed.kind },
+        current: base.get(proposed.term),
+        reviewRevision: byReview.get(proposed.term)?.revision ?? 0,
+        details: details.get(proposed.term)!,
+        actor,
+        now,
+        reason: "CSV import; approval status was not imported",
+      });
     }
   });
   return rows.length;

@@ -1,514 +1,21 @@
 {
   "zh-Hans": {
-    "compiledAt": "2026-11-29T00:09:45.376Z",
-    "catalogDigest": "3a7d81e47de049026347719acd8b0b5f020964150748e36b55663a18cdd81695",
-    "approvedUiDigest": null,
-    "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "85397ffdbfd36f228f5eafea989f99ee8c20bcbfdeeb71eedc46f77c9c6a1de7",
-    "pendingRefresh": [
-      {
-        "catalogKey": "The remaining effect categories are summarized below. Open any effect for its full article, replications, and analysis.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Open in {{name}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replications by {{artist}}",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Next replication by {{artist}}",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Previous replication by {{artist}}",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Image replications sorted by artist",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Image replications sorted by effect",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Image replications sorted by year",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Video replications sorted by artist",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Video replications sorted by effect",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Video replications sorted by year",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Image {{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Video {{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replications gallery",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "No replications yet",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication media has not been published yet. Check back soon.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The linked replication is no longer available in this collection.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Search replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Search replications (/)",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the {{terms}} to correct a credit or request removal.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator; rights remain with the rightsholder. See the {{terms}} to correct a credit or request removal.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{count}} more replications in this substance's playlist",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{count}} more replications in this effect's playlist",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{count}} more replications in this collection",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{count}} more replications in the gallery",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replications sections",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Substance replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{name}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": ", with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Back to replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "{{name}} Replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Loading replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Indexing subjective effects, replications, and reports…",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Effect Index's indexing and written material is available for non-commercial reuse under [CC BY-NC-SA 4.0](/copyright-disclaimer), with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Effect Index serves as the platform for the [Subjective Effect Index (SEI)](/effects), a resource containing formalised documentation of the vast number of distinct subjective states that may occur under the influence of hallucinogens. We strive to comprehensively document and describe the wide variety of potential hallucinogenic experiences. The SEI is presented in an easily readable format that contains not only descriptions, but also image, video, and audio [replications](/replications) of these effects.\n\nWe believe that in pioneering formalised subjective effect documentation, we may demystify the psychedelic experience. This has the potential to allow hallucinogen usage to become more culturally acceptable, better understood, and create a platform on top of which these substances may be more easily studied.\n\nEffect Index was initially founded as a side project on 30 June, 2017 by [Josie Kins](/contributors/josie), the founder of [PsychonautWiki](https://psychonautwiki.org) and [DisregardEverythingISay](https://disregardeverythingisay.com/). It serves as a platform for content that has been in constant development for the previous six years on these sites. However, the aforementioned content is now hosted on its own dedicated platform with the hope of further spreading the documentation and creating a universal terminology set that gives people the vernacular to fully describe experiences that were previously considered ineffable.\n\nIf you find this project interesting, we encourage you to join our active communities within both our [subreddit](https://reddit.com/r/replications) and our [Discord](/discord).",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "These effects are organised into categories based on the sense affected and their behaviour. Many of these are further broken down into levels, subcomponents, and variations in style, which can occur across different substances. Detailed [replications](/replications) are included whenever possible to supplement the text descriptions in the form of images, audio clips, and animations.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "09 · Replications platform",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The replications media platform",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Scrapers and AI workflows supply content; readers submit reports and feedback. Shared server functions connect these inputs and the editor to the database. The public site serves published records, with replication files delivered separately from Cloudflare R2.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "`/dev`: a catch-all page (`src/app/dev/[[...segments]]`) dispatches ~17 tabs: articles, writing, citations, trip-report submissions, article and site feedback, replications, molecules, copy, banners, contributors, tags, index layout, change log, and profiles.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**`replications/`**: gallery exploration, media viewing, and artist showcases.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**`tools/`**: ~14 tools, including substance, replication, copy, molecule, and banner editors; citation review; three intake queues; contributors; writing; and index layout.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication gallery metadata for videos, images, and audio, plus Effect Index methodology articles. R2 holds the media files.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Per-substance Replication Showcase curation: a pinned first item and suppressed `replications` slugs.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Named, ordered replication sets applied to gallery drafts. Saving a playlist does not publish it.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "About 17 `replication*` and `contributor*` tables retain source attribution, artist/contributor identity bindings, alias and taxonomy evidence, duplicate reconciliation, date research, and reversible merge/social operations. Separate display records keep gallery reads small.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "`scripts/replications/`: media intake and R2 migration, the largest family.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replications are artist-made videos, images, and audio recreations of subjective effects. **Postgres stores metadata; Cloudflare R2 stores files** under content-addressed keys derived from their contents. `server/lib/replicationUrls.ts` constructs public URLs using `REPLICATION_MEDIA_BASE_URL`, required in every deployment.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "`substanceGalleries` controls pinned and suppressed showcase items; `replicationPlaylists` supplies ordered sets to gallery drafts; `siteConfig` stores the Effect Index homepage carousel order. These database edits need no deploy. Public reads use `lib/data/publicData.replications.ts`, `/api/replications/gallery`, and `/api/replications/showcase`; both JSON endpoints are cacheable.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Known artists are credited; unidentified creators are shown as Unattributed. Rights default to `unknown`, independently of artist attribution. Source posts and posters are retained losslessly. The gallery's fair-use position appears in `src/features/replications/replicationsFairUseCopy.ts` and [License & reuse](/docs/license).",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**`scripts/lib/workflow-command-surface.mjs`**: find batch, citation, replication, migration, and sync entry points.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Subjective-effect replication images, videos, and audio.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Subjective-effect replication media",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "No subjective-effect replication image, video, or audio file is open-licensed, and none of it is CC0. Reuse is entirely the creator's or rightsholder's call, item by item. dose.wiki credits them when known, and many items have no recorded rightsholder at all; treat those as unknown rather than free. The full terms, provenance notes, and the credit-correction route are in [section 8](#replication-media-terms).",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Subjective-effects material has a longer and more distributed publication history than the rest of the dataset, and it reaches dose.wiki by several separate paths. This section covers text and index material. Replication media stays creator-retained, as section 4 states.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "If you display replication media",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Canonical license texts, the replication-media terms, and the rights contact. The carve-out terms themselves live in section 4.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replication media - creator and rightsholder terms",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Subjective-effect replication images, videos, and audio remain owned by the original creator or rightsholder unless an individual file states a different license. None of this library is open-licensed and no part of it is included in the CC0 dedication. dose.wiki's default policy is to credit the creator when known, preserve source links when available, and treat reuse rights as the rightsholder's to grant. The public replications API reports a rights status per item, explicit license, creator-retained, or unknown, so check the item itself rather than assuming any dataset's terms carry over.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "If a replication file is miscredited, has no source link, or must be removed, email [contact@dose.wiki](mailto:contact@dose.wiki) with the item title, creator name, and preferred correction.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "For miscredited or disputed replication media, report-removal requests, trademark or name-use concerns, or any other rights question about material on dose.wiki, email [contact@dose.wiki](mailto:contact@dose.wiki). Include the article or item, and what you want changed.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective visual effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective cognitive effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective miscellaneous effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective effects of the dissociative experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This article breaks down the subjective effects of the deliriant experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Browse image and video replications alongside the effects they recreate.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "For 15+ years now, on a variety of platforms, the Subjective Effect Documentation community has created and hosted replications and psychedelic artwork for educational and archival purposes. Many of these are submitted directly by artists and replicators within our community, providing explicit permission to do so. However, a substantial portion are sourced by our staff and were uploaded by us, without explicit permission. The reason we do this is out of a genuine love of the medium of visionary/psychedelic art, and because of their immense utility as a phenomenological learning tool. We do our absolute best to credit every artist, linking to their own webpages, so you can find and support them directly. **Rights always remain with the original creator or rightsholder unless an individual item states otherwise**. \n\nWe believe this non-commercial and educational use constitutes fair use. However, if your art/replication appears here and you want it taken down, please do not hesitate to email [contact@dose.wiki](mailto:contact@dose.wiki) and we will be happy to remove it for you as soon as possible. Use the same address to correct a misattribution, help us credit unknown artists, ask a question, or share more of your work. \n\nFor more information about dose.wiki licenseing, see our <u>***[licensing terms doc](/docs/license#replication-media-terms)***</u>.\n\n",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The community where replications are shared, critiqued and requested.",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "r/replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Replicates",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "What currently isn't working as intended? Please list any technical issues, performance problems, or broken functionality such as hyperlinks or glitches. Providing detail like operating system, browser, and steps to replicate the issue will greatly aid in solving the problem.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "This page serves as a dedicated index for information and resources on replicating specific subjective effects.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "Guides and resources for replicating specific subjective effects.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      },
-      {
-        "catalogKey": "**`package.json`, `scripts/README.md`**: find batch, citation, replication, migration, and sync entry points.",
-        "term": "Replication",
-        "expectedTarget": "体验再现"
-      }
-    ],
-    "pendingRefreshStatus": "not-refreshed",
+    "compiledAt": "2026-11-29T03:13:16.639Z",
+    "catalogDigest": "c98b1b88f33c7937b38ba49529fdef1d9144cacdb4fef98b9a3885add7603698",
+    "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "approvedUiSource": "store",
+    "sourceInventoryDigest": "ccef4766382cd8672bba13428d0915cea7b83d77298207184b100d2995d293cf",
+    "pendingRefresh": [],
+    "pendingRefreshStatus": "refreshed",
     "qaGlossaryMisses": [
       {
-        "catalogKey": ", with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "{{artist}}’s own site (opens in a new tab)",
+        "term": "Artist",
+        "expectedTarget": "创作者",
         "humanApproved": false
       },
       {
-        "catalogKey": "{{count}} more replications in the gallery",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{count}} more replications in this collection",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{count}} more replications in this effect's playlist",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{count}} more replications in this substance's playlist",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{name}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "{{name}} Replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "**`package.json`, `scripts/README.md`**: find batch, citation, replication, migration, and sync entry points.",
+        "catalogKey": "**`replications/`**: gallery exploration, media viewing, and artist showcases.",
         "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
@@ -516,67 +23,175 @@
       {
         "catalogKey": "**`replications/`**: gallery exploration, media viewing, and artist showcases.",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "**`scripts/lib/workflow-command-surface.mjs`**: find batch, citation, replication, migration, and sync entry points.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "**`tools/`**: ~14 tools, including substance, replication, copy, molecule, and banner editors; citation review; three intake queues; contributors; writing; and index layout.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "**Antidepressants** are a class of psychoactive medications that treat depression and related conditions. Most antidepressants slow the reabsorption of serotonin or noradrenaline in the brain, which keeps more of it active over time. For this reason, they have no immediate effect and take weeks to work. An antidepressant is not the opposite of a \"depressant\" drug. The two words use \"depress\" in different senses: one refers to the mood disorder, and the other refers to a slower nervous system.",
+        "term": "Other",
+        "expectedTarget": "其他",
         "humanApproved": false
       },
       {
         "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Sources",
+        "expectedTarget": "来源",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Entactogens** (also known as empathogens) are a class of psychoactive substances that produce emotional openness, empathy, warmth, and closeness to other people. Entactogens mainly cause a large release of serotonin, with some dopamine and noradrenaline. This mix makes the experience mildly euphoric and social, not strongly hallucinatory. The name comes from the Greek *en* (\"within\"), the Latin *tactus* (\"touch\"), and *-gen* (\"to produce\"). Together these parts mean \"to touch within.\"",
+        "term": "Other",
+        "expectedTarget": "其他",
         "humanApproved": false
       },
       {
         "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
-        "catalogKey": "`/dev`: a catch-all page (`src/app/dev/[[...segments]]`) dispatches ~17 tabs: articles, writing, citations, trip-report submissions, article and site feedback, replications, molecules, copy, banners, contributors, tags, index layout, change log, and profiles.",
-        "term": "Replications",
+        "catalogKey": "**Nootropics** (also known as cognitive enhancers or \"smart drugs\") are a class of psychoactive substances that support mental performance, such as memory, focus, learning, and motivation. They usually have few side effects. Nootropics do not share one mechanism: some change neurotransmitter levels, some increase blood flow to the brain, and some protect brain cells. Their effects are therefore small and gradual, and they do not produce an obvious high. The term dates from 1972 and comes from the Greek *noos* (\"mind\") and *tropein* (\"to turn\"), which mean \"mind-turning.\"",
+        "term": "Drug",
+        "expectedTarget": "药物",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Nootropics** (also known as cognitive enhancers or \"smart drugs\") are a class of psychoactive substances that support mental performance, such as memory, focus, learning, and motivation. They usually have few side effects. Nootropics do not share one mechanism. Different nootropics work in different ways: some change neurotransmitter levels, some increase blood flow to the brain, and some protect brain cells. Their effects are therefore small and gradual, and they do not produce an obvious high. The term dates from 1972 and comes from the Greek *noos* (\"mind\") and *tropein* (\"to turn\"), which mean \"mind-turning.\"",
+        "term": "Drug",
+        "expectedTarget": "药物",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Ten smaller modules:** `blog/`, `articles/`, `chemical-classes/`, `coverage/`, `mantras/`, `site-feedback/`, `mailing-list/`, `effect-index/`, `psychoactive-summaries/`, `theme-lab/`.",
+        "term": "Summary",
+        "expectedTarget": "摘要",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Why this art is here.** We host replications for educational and archival purposes: they show what altered states of consciousness actually look and sound like, so you can understand these experiences without having them. We believe this non-commercial, educational use constitutes fair use. We have tried in good faith to credit every artist and to link their pages so you can find and support them. Rights remain with the original creator or rightsholder unless an individual item states another license. See the [licensing terms](/docs/license#replication-media-terms).\n\nIf your art appears here and you want it taken down, email [contact@dose.wiki](mailto:contact@dose.wiki) and we will remove it. Use the same address to correct a misattribution, ask a question, or share more of your work.",
+        "term": "Media",
+        "expectedTarget": "媒体",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
+        "term": "Artist",
+        "expectedTarget": "创作者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
+        "term": "Audio",
+        "expectedTarget": "音频",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
+        "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
       },
       {
         "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
         "term": "Replications",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.",
+        "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
       },
       {
         "catalogKey": "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.",
         "term": "Replications",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`scripts/replications/`: media intake and R2 migration, the largest family.",
+        "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
       },
       {
         "catalogKey": "`scripts/replications/`: media intake and R2 migration, the largest family.",
         "term": "Replications",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`substanceGalleries` controls pinned and suppressed showcase items; `replicationPlaylists` supplies ordered sets to gallery drafts; `siteConfig` stores the Effect Index homepage carousel order. These database edits need no deploy. Public reads use `lib/data/publicData.replications.ts`, `/api/replications/gallery`, and `/api/replications/showcase`; both JSON endpoints are cacheable.",
+        "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
       },
       {
         "catalogKey": "`substanceGalleries` controls pinned and suppressed showcase items; `replicationPlaylists` supplies ordered sets to gallery drafts; `siteConfig` stores the Effect Index homepage carousel order. These database edits need no deploy. Public reads use `lib/data/publicData.replications.ts`, `/api/replications/gallery`, and `/api/replications/showcase`; both JSON endpoints are cacheable.",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "09 · Replications platform",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "<b>Dissociatives</b> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "Sensory",
+        "expectedTarget": "感官",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Disconnective effects</strong> are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness.<br /><br />These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to the receptor, but do not activate it and block other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Dissociatives</strong> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "Sensory",
+        "expectedTarget": "感官",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "2-Amino-5-aryloxazoline (aminorexes)",
+        "term": "2-amino-5-aryloxazoline",
+        "expectedTarget": "2-氨基-5-芳基噁唑啉类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "2,5-Dimethoxyamphetamine (DOx)",
+        "term": "2,5-dimethoxyamphetamine",
+        "expectedTarget": "2,5-二甲氧基苯丙胺（DOx）",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "2,5-Dimethoxyphenethylamine (2C-x)",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "3,5-Dimethoxyamphetamine (3C-x)",
+        "term": "3,5-dimethoxyamphetamine",
+        "expectedTarget": "3,5-二甲氧基苯丙胺（3C-x）",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "3,5-Dimethoxyphenethylamine (scalines)",
+        "term": "3,5-dimethoxyphenethylamine",
+        "expectedTarget": "3,5-二甲氧基苯乙胺（斯卡林类）",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "3,5-Dimethoxyphenethylamine (scalines)",
+        "term": "Scaline",
+        "expectedTarget": "斯卡林类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "3. The Other Side",
+        "term": "Other",
+        "expectedTarget": "其他",
         "humanApproved": false
       },
       {
@@ -586,151 +201,391 @@
         "humanApproved": false
       },
       {
-        "catalogKey": "Back to replications",
+        "catalogKey": "After images",
+        "term": "Images",
+        "expectedTarget": "图片",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Alkaloid (tropane)",
+        "term": "Tropane",
+        "expectedTarget": "托品烷",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Amphetamine (psychedelic)",
+        "term": "psychedelic",
+        "expectedTarget": "迷幻剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Anilidopiperidine (fentanyls)",
+        "term": "Anilidopiperidine",
+        "expectedTarget": "苯胺哌啶",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Artist practice",
+        "term": "Artist",
+        "expectedTarget": "创作者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "audio replications",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio Replications",
+        "term": "Replications",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio replications have not been published yet. Check back soon.",
+        "term": "Replications",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzeneacetamide (U-compounds)",
+        "term": "U-compound",
+        "expectedTarget": "U-化合物",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzodiazepine (triazolobenzodiazepine)",
+        "term": "Triazolobenzodiazepine",
+        "expectedTarget": "三唑并苯并二氮䓬",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzodiazepine (Triazolobenzodiazepine)",
+        "term": "Triazolobenzodiazepine",
+        "expectedTarget": "三唑并苯并二氮䓬",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzofuran (benzodihydrodifuran)",
+        "term": "Benzofuran",
+        "expectedTarget": "苯并呋喃类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzofuran (dihydrobenzofuran)",
+        "term": "Benzofuran",
+        "expectedTarget": "苯并呋喃类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzofuran (psychedelic)",
+        "term": "Benzofuran",
+        "expectedTarget": "苯并呋喃类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzofuran (psychedelic)",
+        "term": "psychedelic",
+        "expectedTarget": "迷幻剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzofuran (substituted)",
+        "term": "Benzofuran",
+        "expectedTarget": "苯并呋喃类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Bodily control enhancement",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
         "humanApproved": false
       },
       {
         "catalogKey": "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Other",
+        "expectedTarget": "其他",
         "humanApproved": false
       },
       {
-        "catalogKey": "Browse image and video replications alongside the effects they recreate.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Cannabinoid (phytocannabinoid)",
+        "term": "Cannabinoid",
+        "expectedTarget": "大麻素类",
         "humanApproved": false
       },
       {
-        "catalogKey": "Canonical license texts, the replication-media terms, and the rights contact. The carve-out terms themselves live in section 4.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Cannabinoid (synthetic)",
+        "term": "Cannabinoid",
+        "expectedTarget": "大麻素类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Cathinone (substituted)",
+        "term": "Cathinone",
+        "expectedTarget": "卡西酮类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "CC0 covers the downloadable snapshot, the dose.wiki schema, and the normalization work. Every article document also carries an `interactions` object built from TripSit combination guidance, which keeps TripSit's terms (section 4). Strip or separately license that field before commercial reuse. CC0 grants no rights to external sources cited by articles.",
+        "term": "Interactions",
+        "expectedTarget": "相互作用",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Changes in felt bodily form",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Dedicated subjective-effect index.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Diphenylmethanethiol (modafinils)",
+        "term": "Diphenylmethanethiol",
+        "expectedTarget": "二苯甲烷硫醇",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Disconnective effects are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness. These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists.",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Dissociative Effects",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "dose.wiki handles substance-article \"Subjective effects\" sections separately, and they are currently a mixture of two paths. Where an earlier Josie Kins version exists, dose.wiki restores it, working only from Internet Archive captures dated on or before August 31, 2016, and including only material it has a good-faith basis to treat as her own authorship. It excludes contributions made after that boundary, and edits by others that it does not have the right to dedicate. The date is a rights boundary, not a measure of how current the information is. dose.wiki reviews and updates substance content independently of the boundary.",
+        "term": "Other",
+        "expectedTarget": "其他",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Drug class in title",
+        "term": "Drug class",
+        "expectedTarget": "药物类型",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).",
+        "term": "Replications",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
         "catalogKey": "Effect Index serves as the platform for the [Subjective Effect Index (SEI)](/effects), a resource containing formalised documentation of the vast number of distinct subjective states that may occur under the influence of hallucinogens. We strive to comprehensively document and describe the wide variety of potential hallucinogenic experiences. The SEI is presented in an easily readable format that contains not only descriptions, but also image, video, and audio [replications](/replications) of these effects.\n\nWe believe that in pioneering formalised subjective effect documentation, we may demystify the psychedelic experience. This has the potential to allow hallucinogen usage to become more culturally acceptable, better understood, and create a platform on top of which these substances may be more easily studied.\n\nEffect Index was initially founded as a side project on 30 June, 2017 by [Josie Kins](/contributors/josie), the founder of [PsychonautWiki](https://psychonautwiki.org) and [DisregardEverythingISay](https://disregardeverythingisay.com/). It serves as a platform for content that has been in constant development for the previous six years on these sites. However, the aforementioned content is now hosted on its own dedicated platform with the hope of further spreading the documentation and creating a universal terminology set that gives people the vernacular to fully describe experiences that were previously considered ineffable.\n\nIf you find this project interesting, we encourage you to join our active communities within both our [subreddit](https://reddit.com/r/replications) and our [Discord](/discord).",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Contributors",
+        "expectedTarget": "贡献者",
         "humanApproved": false
       },
       {
-        "catalogKey": "Effect Index's indexing and written material is available for non-commercial reuse under [CC BY-NC-SA 4.0](/copyright-disclaimer), with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
+        "catalogKey": "Effects are organised into categories based on the senses they affect and their behavior, with many broken down into leveling systems, subcomponents, and style variations. Image, video, and audio replications supplement text-based descriptions.",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "First-person accounts of substance experiences, consistently formatted and cross-referenced with the [Subjective Effect Index](/effects).",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
         "catalogKey": "For 15+ years now, on a variety of platforms, the Subjective Effect Documentation community has created and hosted replications and psychedelic artwork for educational and archival purposes. Many of these are submitted directly by artists and replicators within our community, providing explicit permission to do so. However, a substantial portion are sourced by our staff and were uploaded by us, without explicit permission. The reason we do this is out of a genuine love of the medium of visionary/psychedelic art, and because of their immense utility as a phenomenological learning tool. We do our absolute best to credit every artist, linking to their own webpages, so you can find and support them directly. **Rights always remain with the original creator or rightsholder unless an individual item states otherwise**. \n\nWe believe this non-commercial and educational use constitutes fair use. However, if your art/replication appears here and you want it taken down, please do not hesitate to email [contact@dose.wiki](mailto:contact@dose.wiki) and we will be happy to remove it for you as soon as possible. Use the same address to correct a misattribution, help us credit unknown artists, ask a question, or share more of your work. \n\nFor more information about dose.wiki licenseing, see our <u>***[licensing terms doc](/docs/license#replication-media-terms)***</u>.\n\n",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Media",
+        "expectedTarget": "媒体",
         "humanApproved": false
       },
       {
-        "catalogKey": "For miscredited or disputed replication media, report-removal requests, trademark or name-use concerns, or any other rights question about material on dose.wiki, email [contact@dose.wiki](mailto:contact@dose.wiki). Include the article or item, and what you want changed.",
+        "catalogKey": "For 15+ years now, on a variety of platforms, the Subjective Effect Documentation community has created and hosted replications and psychedelic artwork for educational and archival purposes. Many of these are submitted directly by artists and replicators within our community, providing explicit permission to do so. However, a substantial portion are sourced by our staff and were uploaded by us, without explicit permission. The reason we do this is out of a genuine love of the medium of visionary/psychedelic art, and because of their immense utility as a phenomenological learning tool. We do our absolute best to credit every artist, linking to their own webpages, so you can find and support them directly. **Rights always remain with the original creator or rightsholder unless an individual item states otherwise**. \n\nWe believe this non-commercial and educational use constitutes fair use. However, if your art/replication appears here and you want it taken down, please do not hesitate to email [contact@dose.wiki](mailto:contact@dose.wiki) and we will be happy to remove it for you as soon as possible. Use the same address to correct a misattribution, help us credit unknown artists, ask a question, or share more of your work. \n\nFor more information about dose.wiki licenseing, see our <u>***[licensing terms doc](/docs/license#replication-media-terms)***</u>.\n\n",
+        "term": "psychedelic",
+        "expectedTarget": "迷幻剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Furanolactones are a chemical class of organic compounds that are terpenoids carrying fused furan and lactone rings. Members differ by the substituents around this fused ring system. The family's most notable psychoactive member is a non-nitrogenous agonist at the kappa-opioid receptor, giving it a dissociative and strongly hallucinogenic character unusual among natural products. The fused furan and lactone rings are the defining structural feature of the class.",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Furanolactones are a chemical class of organic compounds that are terpenoids carrying fused furan and lactone rings. Members differ by the substituents around this fused ring system. The family's most notable psychoactive member is a non-nitrogenous agonist at the kappa-opioid receptor, giving it a dissociative and strongly hallucinogenic character unusual among natural products. The fused furan and lactone rings are the defining structural feature of the class.",
+        "term": "Opioid",
+        "expectedTarget": "阿片类物质",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "GABA analogues",
+        "term": "GABA analogue",
+        "expectedTarget": "GABA类似物",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Hexahydroazepinoindole (ibogalogs)",
+        "term": "Hexahydroazepinoindole",
+        "expectedTarget": "六氢氮杂䓬并吲哚",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Hexahydroazepinoindole (ibogalogs)",
+        "term": "Ibogalog",
+        "expectedTarget": "伊博加碱类似物",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Hey everyone, [Josie Kins](https://josiekins.xyz) here.\n\nIt recently came to my attention that the biggest psychoactive substance encyclopedia in China is a translation of [PsychonautWiki](https://psychonautwiki.rip), a website I founded back in 2013. I'm not involved in [PsychonautWiki](https://psychonautwiki.rip) these days; it sort of slowly died after I left it in 2017.\n\nI think it's great that you translated it into Chinese. As a gift, I'd like to present the people of China and [FreeODwiki](https://freeodwiki.org/) with the dose.wiki dataset, fully translated into Simplified Chinese, for you to use. It's in JSON, which is easily machine-readable. I also took a look at your [GitHub repo](https://github.com/SalviaSWC/FreeODwiki) and took the liberty of converting it into a FreeODwiki Markdown-compatible format.\n\nIncluded are:\n\n- The entire substance index, which I believe is more comprehensive than [PsychonautWiki](https://psychonautwiki.rip)'s.\n- The entire subjective effect index, which is definitely more up to date than the one on [PsychonautWiki](https://psychonautwiki.rip), because I've continued to work on it.\n- SVG molecule packs.\n- Various articles I've written over the years on dreams, lucid dreaming, psychedelic effects, substance effects, lots of little things like that.\n\nI took all the prose from the website and put it into nice, easily downloadable packs for you.\n\nI think this will be great to supplement the material you already have. There's a lot more on [PsychonautWiki](https://psychonautwiki.rip) outside these narrow databases, like articles on neurotransmitters and mechanisms in the brain, chemistry articles, harm reduction articles, and we don't have equivalents to those on dose.wiki yet. But the substance articles that are there are just a lot more comprehensive and standardised than the ones on PsychonautWiki. I basically made a pipeline that takes all the actual information online about a psychoactive substance and synthesises it. Take 4-AcO-DMT: there are maybe ten articles about it across ten different major English-language substance encyclopedias, and the pipeline folds them into one. That's why there's more information per substance on dose.wiki, and why it's so much more standardised.\n\nThere's also more in there than PsychonautWiki ever had: reagent test information, subjective effect information, a broader array of substances, more detailed history and culture sections, TripSit interaction and combination data so it's easier to look up and avoid dangerous combinations, and legality sections that are way more comprehensive than anything on the old PsychonautWiki. This is a 0.9 beta, by the way, and there's a lot more coming.\n\nI've been thinking for a while about having translations on dose.wiki itself, but when it came down to it, I don't think it's very sensible for me to be managing web infrastructure for substance information for a nation and culture that, as a silly Westerner, is honestly quite mysterious to me. So I figured I'd fork the dataset in its current form and send it over.\n\nI used GLM 5.3 Flash to translate this, and it only cost about a dollar. If you'd rather have Traditional Chinese, just let me know. We have another 250 substance articles on the way, but we haven't done human review of those yet, so we're waiting; I definitely don't want to give you AI slop. I'll update this as they land.\n\nThat's the gist of it. Enjoy. I won't be offended if you don't use it, but I figured it might come in handy. Obviously I don't speak Chinese, but online translation is a thing. Feel free to hit me up on Twitter anytime if you have questions. Happy to work with you. :) <3",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image works by {{artist}}",
+        "term": "Artist",
+        "expectedTarget": "创作者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Increased bodily temperature",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Indazolecarboxamide (synthetic cannabinoid)",
+        "term": "Cannabinoid",
+        "expectedTarget": "大麻素类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Known artists are credited; unidentified creators are shown as Unattributed. Rights default to `unknown`, independently of artist attribution. Source posts and posters are retained losslessly. The gallery's fair-use position appears in `src/features/replications/replicationsFairUseCopy.ts` and [License & reuse](/docs/license).",
         "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Guides and resources for replicating specific subjective effects.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "If a replication file is miscredited, has no source link, or must be removed, email [contact@dose.wiki](mailto:contact@dose.wiki) with the item title, creator name, and preferred correction.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "If you display replication media",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Image {{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Image replications sorted by artist",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Image replications sorted by effect",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Image replications sorted by year",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Indexing subjective effects, replications, and reports…",
-        "term": "Replications",
         "expectedTarget": "体验再现",
         "humanApproved": false
       },
       {
         "catalogKey": "Known artists are credited; unidentified creators are shown as Unattributed. Rights default to `unknown`, independently of artist attribution. Source posts and posters are retained losslessly. The gallery's fair-use position appears in `src/features/replications/replicationsFairUseCopy.ts` and [License & reuse](/docs/license).",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "Loading replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "N-(2-Hydroxybenzyl)phenethylamine (x-NBOH)",
+        "term": "N-(2-hydroxybenzyl)phenethylamine",
+        "expectedTarget": "N-(2-羟苄基)苯乙胺",
         "humanApproved": false
       },
       {
-        "catalogKey": "Named, ordered replication sets applied to gallery drafts. Saving a playlist does not publish it.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Naphthoylindole (synthetic cannabinoid)",
+        "term": "Cannabinoid",
+        "expectedTarget": "大麻素类",
         "humanApproved": false
       },
       {
         "catalogKey": "Next replication by {{artist}}",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "term": "Artist",
+        "expectedTarget": "创作者",
         "humanApproved": false
       },
       {
-        "catalogKey": "No replications yet",
+        "catalogKey": "Nitazepipnes are a chemical class of organic compounds derived from the core nitazene structure, carrying a piperidine ring in place of the flexible ethylamine sidechain. They otherwise retain the 2-benzylbenzimidazole scaffold of the parent nitazenes and act as agonists at the mu-opioid receptor. As with the wider nitazene family, their potency and overdose risk are extreme. The piperidine-bearing sidechain is the feature that distinguishes them from the open-chain nitazenes.",
+        "term": "Opioid",
+        "expectedTarget": "阿片类物质",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Nitazepynes are a chemical class of organic compounds derived from the core nitazene structure, in which the flexible ethylamine sidechain is replaced by an azetidine or pyrrolidine ring. They otherwise retain the 2-benzylbenzimidazole scaffold of the parent nitazenes and act as agonists at the mu-opioid receptor. Their potency remains in the nitazene range, so the same extreme overdose caution applies. The cyclized amine sidechain is the feature that distinguishes them from the open-chain nitazenes.",
+        "term": "Opioid",
+        "expectedTarget": "阿片类物质",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No audio replications yet",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
         "catalogKey": "No subjective-effect replication image, video, or audio file is open-licensed, and none of it is CC0. Reuse is entirely the creator's or rightsholder's call, item by item. dose.wiki credits them when known, and many items have no recorded rightsholder at all; treat those as unknown rather than free. The full terms, provenance notes, and the credit-correction route are in [section 8](#replication-media-terms).",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "term": "Media",
+        "expectedTarget": "媒体",
         "humanApproved": false
       },
       {
-        "catalogKey": "Open in {{name}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Noble gases are a chemical class of chemically inert monatomic elements that exist as single atoms rather than bonded molecules. Because they do not readily form chemical bonds, they have no substituents or scaffold to vary. Despite this inertness, one heavier member acts as an NMDA-antagonist anaesthetic at elevated partial pressures, producing dissociative and anaesthetic effects. Their monatomic, unreactive nature distinguishes them entirely from the organic families described elsewhere.",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
         "humanApproved": false
       },
       {
-        "catalogKey": "Per-substance Replication Showcase curation: a pinned first item and suppressed `replications` slugs.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Non-metal nitrides are a chemical class of simple inorganic compounds composed of nitrogen combined with other non-metallic elements, rather than organic carbon-based scaffolds. Their structures are small molecules rather than elaborate ring systems. The family's psychoactive representative is a nitrogen-oxygen gas that acts as a dissociative anaesthetic, producing brief euphoria and analgesia when inhaled. Their simple inorganic composition sets them apart from the organic families described elsewhere.",
+        "term": "dissociative",
+        "expectedTarget": "解离剂",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Other pages: `/interactions`, `/search`, `/about`, `/contributors`, `/articles`, `/blog`, `/mantras`, `/documentation-style-guide`.",
+        "term": "Contributors",
+        "expectedTarget": "贡献者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Other pages: `/interactions`, `/search`, `/about`, `/contributors`, `/articles`, `/blog`, `/mantras`, `/documentation-style-guide`.",
+        "term": "Interactions",
+        "expectedTarget": "相互作用",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Perception of bodily heaviness",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Perception of bodily lightness",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical Alterations",
+        "term": "Alterations",
+        "expectedTarget": "变化",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical alterations are defined as any subjective effect that changes a facet of a person's physical body in a manner which is not uncomfortable and does not involve a clearly definable enhancement or suppression.",
+        "term": "Alterations",
+        "expectedTarget": "变化",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical Amplifications",
+        "term": "Amplifications",
+        "expectedTarget": "放大",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical amplifications are defined as any subjective effect that increases, enhances, accelerates, or intensifies a facet of a person's physical body.",
+        "term": "Amplifications",
+        "expectedTarget": "放大",
         "humanApproved": false
       },
       {
         "catalogKey": "Previous replication by {{artist}}",
+        "term": "Artist",
+        "expectedTarget": "创作者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "r/replications",
         "term": "Replication",
         "expectedTarget": "体验再现",
         "humanApproved": false
@@ -738,253 +593,187 @@
       {
         "catalogKey": "r/replications",
         "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replicates",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication gallery metadata for videos, images, and audio, plus Effect Index methodology articles. R2 holds the media files.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication media - creator and rightsholder terms",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication media has not been published yet. Check back soon.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the {{terms}} to correct a credit or request removal.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replication media is credited to its creator; rights remain with the rightsholder. See the {{terms}} to correct a credit or request removal.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replications are artist-made videos, images, and audio recreations of subjective effects. **Postgres stores metadata; Cloudflare R2 stores files** under content-addressed keys derived from their contents. `server/lib/replicationUrls.ts` constructs public URLs using `REPLICATION_MEDIA_BASE_URL`, required in every deployment.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
         "catalogKey": "Replications by {{artist}}",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Replications gallery",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Artist",
+        "expectedTarget": "创作者",
         "humanApproved": false
       },
       {
         "catalogKey": "Replications sections",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "Scrapers and AI workflows supply content; readers submit reports and feedback. Shared server functions connect these inputs and the editor to the database. The public site serves published records, with replication files delivered separately from Cloudflare R2.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Respiratory depression",
+        "term": "Depression",
+        "expectedTarget": "抑郁",
         "humanApproved": false
       },
       {
-        "catalogKey": "Search replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Scalines are a chemical class of organic compounds derived from the core phenethylamine structure, carrying methoxy groups at the 3- and 5-positions with a variable substituent at the 4-position. They are the mescaline analogues and are positional isomers of the 2C-x family, which instead places the methoxy groups at the 2- and 5-positions. Most scalines are serotonergic psychedelics. The 3,5-dimethoxy substitution pattern with an unbranched two-carbon chain is the defining feature of the class.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
         "humanApproved": false
       },
       {
-        "catalogKey": "Search replications (/)",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Subjective Effect Index",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
-        "catalogKey": "Subjective-effect replication images, videos, and audio remain owned by the original creator or rightsholder unless an individual file states a different license. None of this library is open-licensed and no part of it is included in the CC0 dedication. dose.wiki's default policy is to credit the creator when known, preserve source links when available, and treat reuse rights as the rightsholder's to grant. The public replications API reports a rights status per item, explicit license, creator-retained, or unknown, so check the item itself rather than assuming any dataset's terms carry over.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Subjective-effect replication images, videos, and audio.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Subjective-effect replication media",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Subjective-effects material has a longer and more distributed publication history than the rest of the dataset, and it reaches dose.wiki by several separate paths. This section covers text and index material. Replication media stays creator-retained, as section 4 states.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Subjective Effects Index",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
         "catalogKey": "Substance replications",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "The community where replications are shared, critiqued and requested.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Substituted cathinone",
+        "term": "Cathinone",
+        "expectedTarget": "卡西酮类",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substituted piperazines are a chemical class of organic compounds defined by the piperazine ring, a six-membered ring containing two nitrogen atoms positioned opposite each other in the 1,4 arrangement. Psychoactive members carry substituents on one or both nitrogens, broadly splitting into benzylpiperazines, which attach a benzyl group, and phenylpiperazines, which attach a phenyl ring directly, often with halogen or trifluoromethyl groups. Members act across several categories, with some behaving as stimulants and others as more serotonergic agents. The shared two-nitrogen ring with an attached aromatic group is the structural hallmark of the class.",
+        "term": "Other",
+        "expectedTarget": "其他",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The **Subjective Effect Index** is a comprehensive catalogue of {{effectCount}} subjective effects that may occur under the influence of psychoactive substances.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The 2C-x compounds are a chemical class of organic compounds derived from the core phenethylamine structure. They are defined by two methoxy groups on the benzene ring at the 2- and 5-positions, with a variable substituent at the 4-position that gives each member its name (the \"x\"). The \"2C\" label refers to the two-carbon chain between the ring and the amino group, which is left unbranched, unlike the amphetamines, which add a methyl branch. Most 2C-x compounds are serotonergic psychedelics, and the corresponding alpha-methyl versions form the related DOx amphetamine series.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The 3C-x compounds are a chemical class of organic compounds derived from the core amphetamine and scaline structures. They are the alpha-methylated homologues of the scalines, bearing the 3,5-dimethoxy substitution pattern on the benzene ring with a variable 4-position substituent. Most 3C-x compounds are serotonergic psychedelics that tend to be more potent and longer-acting than their scaline counterparts. They relate to the scalines exactly as the DOx series relates to the 2C-x series.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
         "humanApproved": false
       },
       {
         "catalogKey": "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "term": "Interactions",
+        "expectedTarget": "相互作用",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.",
+        "term": "References",
+        "expectedTarget": "参考文献",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The DOx compounds are a chemical class of organic compounds derived from the core amphetamine and 2C-x structures, carrying the 2,5-dimethoxy substitution pattern on the benzene ring with a variable 4-position substituent. They are the alpha-methylated homologues of the 2C-x series, with the added methyl branch on the sidechain distinguishing them from those unbranched phenethylamines. Most DOx compounds are potent, long-acting serotonergic psychedelics acting at the 5-HT2A receptor. The alpha-methyl group is what separates them from the corresponding 2C compounds.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
         "humanApproved": false
       },
       {
         "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
         "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
-        "catalogKey": "The linked replication is no longer available in this collection.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "The house style the Subjective Effect Index is written in: how subjective effects are described, how levels of intensity are introduced, and which words are preferred.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
-        "catalogKey": "The remaining effect categories are summarized below. Open any effect for its full article, replications, and analysis.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "The x-NBOMe compounds are a chemical class of organic compounds derived from the core 2C-x phenethylamine structure. They are 2C-x phenethylamines in which a benzyl group bearing a methoxy substituent, an N-2-methoxybenzyl group, has been attached to the amine nitrogen, hence the name NBOMe. The core keeps the 2,5-dimethoxy benzene ring and 4-position substituent of the parent 2C compound, with the added N-benzyl arm being the distinguishing structural change. This N-benzyl addition dramatically increases affinity at the serotonin 5-HT2A receptor, making the class potent and long-acting psychedelics.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
         "humanApproved": false
       },
       {
-        "catalogKey": "The replications media platform",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Thienodiazepines are a chemical class of organic compounds derived from the core benzodiazepine structure, in which the fused benzene ring is replaced by a thiophene ring, a five-membered sulfur-containing aromatic ring. This ring swap is a bioisosteric substitution that leaves the diazepine core otherwise intact. Pharmacologically the members behave as classical benzodiazepines, acting as positive modulators at the GABA-A receptor. The thiophene ring in place of the benzene ring is the defining feature of the class.",
+        "term": "Thiophene",
+        "expectedTarget": "噻吩类",
         "humanApproved": false
       },
       {
-        "catalogKey": "These effects are organised into categories based on the sense affected and their behaviour. Many of these are further broken down into levels, subcomponents, and variations in style, which can occur across different substances. Detailed [replications](/replications) are included whenever possible to supplement the text descriptions in the form of images, audio clips, and animations.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Thienotriazolodiazepines are a chemical class of organic compounds derived from the triazolobenzodiazepine and thienodiazepine structures, combining both the thiophene ring swap and the fused triazole ring on a diazepine core. Members carry various substituents around this modified scaffold. They act as positive modulators at the GABA-A receptor and inherit the short onset and high potency of the triazolo family. The combination of a thiophene ring and a fused triazole is the defining structural feature of the class.",
+        "term": "Thiophene",
+        "expectedTarget": "噻吩类",
         "humanApproved": false
       },
       {
-        "catalogKey": "This article breaks down the subjective cognitive effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Thiopropamines are a chemical class of organic compounds derived from the core amphetamine structure in which the benzene ring is replaced by a thiophene ring, a five-membered sulfur-containing aromatic ring. The sulfur-for-carbon ring swap is a classic bioisosteric substitution, leaving the alpha-methyl amine sidechain otherwise intact. Members act as stimulants, behaving much like their amphetamine counterparts. The thiophene ring in place of a benzene ring is the single feature that defines the class.",
+        "term": "Thiophene",
+        "expectedTarget": "噻吩类",
         "humanApproved": false
       },
       {
         "catalogKey": "This article breaks down the subjective effects of the deliriant experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
         "term": "Replications",
-        "expectedTarget": "体验再现",
+        "expectedTarget": "再现作品",
         "humanApproved": false
       },
       {
-        "catalogKey": "This article breaks down the subjective effects of the dissociative experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Traditional psychedelic artists",
+        "term": "psychedelic",
+        "expectedTarget": "迷幻剂",
         "humanApproved": false
       },
       {
-        "catalogKey": "This article breaks down the subjective effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Transpersonal effects are defined as any subjective effect that feels as if it alters a person's cognition in a manner that relates to their place in the universe, the inner workings of reality or consciousness, and/or the context of their existence. The highest manifestations of these effects fall under what are commonly known as \"peak\", \"transcendent\" or \"transformative\" experiences.\n\nThese effects are typically associated with high dose psychedelic or dissociative experiences. They can occur regardless of the person's spiritual or religious beliefs and often have a distinct and lasting impact on the user's perspective of the world around them. During the experience of a substance-induced transpersonal state, the information conveyed is often felt to be a real and objective truth. However, the person will often come to disagree with these supposed \"epiphanies\" once the effects of the substance have worn off.\n\nIt should be noted that these mind-states are the least reproducible of all effects within the Subjective Effect Index. Simply taking more of a given substance does not necessarily increase the chances of having these states occur. Instead, they seem to rely more on contextual factors, such as the person's set and setting.\n\nThis page lists the various transpersonal effects that can occur under the influence of certain psychoactive compounds.",
+        "term": "All Effects",
+        "expectedTarget": "全部效应",
         "humanApproved": false
       },
       {
-        "catalogKey": "This article breaks down the subjective miscellaneous effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Transpersonal effects are defined as any subjective effect that feels as if it alters a person's cognition in a manner that relates to their place in the universe, the inner workings of reality or consciousness, and/or the context of their existence. The highest manifestations of these effects fall under what are commonly known as \"peak\", \"transcendent\" or \"transformative\" experiences.\n\nThese effects are typically associated with high dose psychedelic or dissociative experiences. They can occur regardless of the person's spiritual or religious beliefs and often have a distinct and lasting impact on the user's perspective of the world around them. During the experience of a substance-induced transpersonal state, the information conveyed is often felt to be a real and objective truth. However, the person will often come to disagree with these supposed \"epiphanies\" once the effects of the substance have worn off.\n\nIt should be noted that these mind-states are the least reproducible of all effects within the Subjective Effect Index. Simply taking more of a given substance does not necessarily increase the chances of having these states occur. Instead, they seem to rely more on contextual factors, such as the person's set and setting.\n\nThis page lists the various transpersonal effects that can occur under the influence of certain psychoactive compounds.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
         "humanApproved": false
       },
       {
-        "catalogKey": "This article breaks down the subjective visual effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Uncomfortable Bodily Effects",
+        "term": "Bodily",
+        "expectedTarget": "躯体",
         "humanApproved": false
       },
       {
-        "catalogKey": "This page serves as a dedicated index for information and resources on replicating specific subjective effects.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Video works by {{artist}}",
+        "term": "Artist",
+        "expectedTarget": "创作者",
         "humanApproved": false
       },
       {
-        "catalogKey": "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.",
-        "term": "Replication",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Viewing {{title}} by {{artist}}. {{collection}}. Work {{position}} of {{total}}.",
+        "term": "Artist",
+        "expectedTarget": "创作者",
         "humanApproved": false
       },
       {
-        "catalogKey": "Video {{effect}} replications",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Video replications sorted by artist",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Video replications sorted by effect",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
-        "humanApproved": false
-      },
-      {
-        "catalogKey": "Video replications sorted by year",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Visionary psychedelic art",
+        "term": "psychedelic",
+        "expectedTarget": "迷幻剂",
         "humanApproved": false
       },
       {
@@ -994,9 +783,21 @@
         "humanApproved": false
       },
       {
-        "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
-        "term": "Replications",
-        "expectedTarget": "体验再现",
+        "catalogKey": "Where the Subjective Effect Index began.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "works by {{artist}}",
+        "term": "Artist",
+        "expectedTarget": "创作者",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "α-Pyrrolidinophenone (pyrrolidinophenones)",
+        "term": "Pyrrolidinophenone",
+        "expectedTarget": "吡咯烷苯酮",
         "humanApproved": false
       }
     ],
@@ -1085,6 +886,11 @@
         "source": "See this sentence on the site",
         "target": "在网站上查看此句",
         "targetDigest": "6c4d7560af522a33e2ae511034a4f99c712d5ae6bd0c8c160e12f3d668b02be6"
+      },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "来源",
+        "targetDigest": "a488e93d69cc12961ea26e97b7d246d03a9af7334d2d84881dd7f702e801bf74"
       },
       "tripReport.approximateDate": {
         "source": "around {{date}}",

@@ -46,6 +46,7 @@ export type PublicGlossaryEntry = {
   version: string | null;
   variants: string[];
   usageNote: string | null;
+  reference: string | null;
 };
 export type Rendering = {
   term: string;
@@ -57,6 +58,7 @@ export type Rendering = {
   review_revision?: number;
   variants?: readonly string[];
   usage_note?: string;
+  reference?: string;
   label_only?: boolean;
 };
 export const MISSING_RENDERING_VERSION = JSON.stringify(["missing"]);
@@ -91,6 +93,7 @@ export function projectGlossary(
       version: MISSING_RENDERING_VERSION,
       variants: [],
       usageNote: null,
+      reference: null,
     });
   for (const row of rows) {
     const approved = row.status === "approved" && Boolean(row.target);
@@ -108,6 +111,7 @@ export function projectGlossary(
       version: renderingVersion(row),
       variants: approved ? [...(row.variants ?? [])] : [],
       usageNote: approved ? row.usage_note?.trim() || null : null,
+      reference: approved ? row.reference?.trim() || null : null,
     });
   }
   return [...entries.values()].sort((a, b) => a.term.localeCompare(b.term));

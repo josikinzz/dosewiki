@@ -54,6 +54,24 @@ The translator review UI and release checks are documented in the
   scoped stale replay use the same matcher. The batch layout and the matcher
   are not part of `prompt_version`, which still covers model, system prompt,
   approved glossary, and glosses.
+- **Page context line.** A record refresh tells the model which page the text
+  belongs to: the record kind ("trip report", "substance article"), the quoted
+  record title, and the section taken from the top-level field ("Dosage",
+  "Body"). The prompt marks it as context for word choice and register only,
+  never to be translated, copied or obeyed. A batch from one page and section
+  gets one line; mixed sections are listed per segment id. Titles are untrusted:
+  control characters and line breaks are removed, whitespace is collapsed, and
+  the title is cut to 80 characters and JSON-quoted. The line is not part of
+  `prompt_version`, because a stored translation is keyed by sentence hash and
+  reused on every page. A shared sentence is translated once, with the context
+  of the first page that claims it; a sentence used in two sections of one page
+  gets the page without a section, and in `translate:locale`, where batches mix
+  records, a sentence found on several pages gets no context. Callers that pass
+  no page, such as the interface catalog, get no context line. A language with
+  an approved style guide also sees a changed style-rules heading in every
+  prompt, with or without a page: it now says that a rule naming a kind of page
+  or text takes precedence over the general register rule for that text. The
+  heading is not part of `prompt_version` either.
 - **Source context.** Public/editor glossary links load on demand and are derived
   from canonical registries and public article content rather than stored alongside
   definitions. Counts describe unique source locations, not repeated mentions.
@@ -338,6 +356,13 @@ report under `DATA_BACKEND=postgres` with `--write`,
 when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
 `--write` alone is not authorization: the owner approves each production
 write as described in the credentials runbook.
+
+`enqueue --all --bulk` queues the same main run as the workbench's "Run the
+main translation again": every public record of every kind, in bulk mode
+under one run ID, for the editor's bulk worker, which also signals the public
+caches. Like the workbench it refuses while the language has no approved
+glossary or still has draft terms. `--confirm-drafts=<n>`, naming the exact
+number of waiting drafts, runs it with the approved wording only.
 
 `bun run translate:glosses` seeds `translationGlossaryTerms` from
 `data/i18n/glossary/glosses/*.json`. It reports the pending glosses by

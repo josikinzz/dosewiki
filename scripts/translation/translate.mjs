@@ -44,6 +44,14 @@ const CORPUS_CONTEXT_KIND = {
   replications: "replication",
 };
 
+const CORPUS_TITLE_FIELD = {
+  substances: "title",
+  effects: "name",
+  articles: "title",
+  reports: "title",
+  replications: "title",
+};
+
 setGlobalDispatcher(
   new Agent({
     allowH2: false,
@@ -189,7 +197,13 @@ async function main() {
   }
 
   const contextKind = CORPUS_CONTEXT_KIND[corpus.id];
-  let units = buildWorkUnits(segments).map((unit) => (contextKind ? { ...unit, contextKind } : unit));
+  const titleField = CORPUS_TITLE_FIELD[corpus.id];
+  const itemKey = corpus.itemKey ?? "slug";
+  const titles = new Map((dataset.items ?? []).map((item) => [String(item[itemKey]), item[titleField]]));
+  const pageOf = contextKind && titleField
+    ? (segment) => (typeof titles.get(segment.slug) === "string" ? { kind: contextKind, title: titles.get(segment.slug) } : null)
+    : undefined;
+  let units = buildWorkUnits(segments, { pageOf }).map((unit) => (contextKind ? { ...unit, contextKind } : unit));
   if (options.limit) units = units.slice(0, options.limit);
 
   const checkpoint = options.resume ? await loadCheckpoint(checkpointPath) : new Map();

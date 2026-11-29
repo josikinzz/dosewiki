@@ -8,6 +8,12 @@ export const APP_TITLE: string;
 export const DEFAULT_BATCH_CHARS: number;
 export const MAX_ATTEMPTS: number;
 
+export type PageContext = {
+  kind: PromptContextKind;
+  title: string;
+  section?: string;
+};
+
 export type WorkUnit = {
   hash: string;
   source: string;
@@ -18,6 +24,7 @@ export type WorkUnit = {
   occurrences: number;
   contextKind?: PromptContextKind;
   context?: string;
+  page?: PageContext;
 };
 
 export class TranslationTransportError extends Error {

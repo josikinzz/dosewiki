@@ -19,6 +19,7 @@ export const PUBLIC_GLOSSARY_RENDERING_SELECT = `SELECT g."term",
   ${PROVENANCE} AS "provenance",
   CASE WHEN ${LIVE} THEN g."variants" ELSE '[]'::jsonb END AS "variants",
   CASE WHEN ${LIVE} THEN g."usage_note" ELSE '' END AS "usage_note",
+  CASE WHEN ${LIVE} THEN g."reference" ELSE '' END AS "reference",
   CASE WHEN ${LIVE} THEN g."label_only" ELSE false END AS "label_only",
   g."updated_at", COALESCE(r."revision", 0) AS "review_revision", g."locale"
   FROM "translationGlossary" g LEFT JOIN "translationReviewEntries" r
@@ -64,6 +65,7 @@ export function publicGlossaryRendering(
       (variant) => variant !== String(row.target),
     ),
     usage_note: typeof row.usage_note === "string" ? row.usage_note.trim() : "",
+    reference: typeof row.reference === "string" ? row.reference.trim() : "",
     label_only: row.label_only === true,
   };
 }

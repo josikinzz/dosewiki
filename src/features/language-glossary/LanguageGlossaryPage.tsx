@@ -409,6 +409,19 @@ function TermRow({
           </p>
         </div>
       ) : null}
+      {entry.reference ? (
+        <div className="space-y-0.5">
+          <p className="theme-text-faint type-meta-label">
+            {t("languageGlossary.reference")}
+          </p>
+          <p
+            dir="auto"
+            className="theme-text-muted text-sm leading-6 break-words"
+          >
+            {entry.reference}
+          </p>
+        </div>
+      ) : null}
       {entry.example ? (
         <figure className="border-dose-border space-y-1 border-l-2 pl-3 text-sm leading-6">
           <blockquote lang="en" className="theme-text-secondary">

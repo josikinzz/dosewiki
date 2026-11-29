@@ -12,11 +12,14 @@ import { PostgresDatabaseReader, serialExecutor } from "../../lib/postgres/runti
 import { POOL_ACQUISITION_TIMEOUT_MS, setTransactionTimeouts } from "../../lib/postgres/transactionTimeouts";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
 import { assertNoCollisions, inspectGlossaryCollisions } from "../../lib/translation/glossary";
+import { projectPublicEffectPreviews } from "../../lib/data/publicData.readProjections";
 import { glossaryDetailsOfRow, glossaryDetailsOfSnapshot, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails } from "../../lib/translation/glossaryDetails";
-import { planGlossaryApprovals } from "../../lib/translation/glossaryProposalPlan";
+import { planGlossaryApprovals, plansNewGlossaryTerm, type ListedGlossaryTerm } from "../../lib/translation/glossaryProposalPlan";
 import { glossaryReviewOptions } from "../../lib/translation/glossaryReview";
+import { collectGlossaryTerms } from "../../lib/translation/glossaryTerms";
 import { mutateReviewEntryInTransaction } from "../../lib/translation/reviewStore";
 import type { ReviewSnapshot } from "../../lib/translation/reviewTypes";
+import { getPublicPreviews } from "../../server/subjectiveEffects";
 import { requireAdminIntentToken } from "../lib/data-ops-run-context.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
 import { guardTarget } from "../postgres/targetGuard";
@@ -25,10 +28,10 @@ import { resolveLocale } from "./locales.mjs";
 const OPERATION = "approve-glossary-drafts";
 const INTENT = "editorArticleWrite";
 const REASON_MAX = 500;
-const ROWS_READ = 'SELECT * FROM "public"."translationGlossary" WHERE "locale" = $1 AND "term" = ANY($2::text[]) ORDER BY "term"';
+const ROWS_READ = 'SELECT * FROM "public"."translationGlossary" WHERE "locale" = $1 AND lower("term") = ANY($2::text[]) ORDER BY "term"';
 const ROWS_LOCK = `${ROWS_READ} FOR UPDATE`;
 const LOCALE_STAMPS = 'SELECT "term", "updated_at" FROM "public"."translationGlossary" WHERE "locale" = $1 ORDER BY "term"';
-const ENTRIES_READ = `SELECT * FROM "public"."translationReviewEntries" WHERE "locale" = $1 AND "scope" = 'glossary' AND "source_id" = ANY($2::text[]) ORDER BY "source_id"`;
+const ENTRIES_READ = `SELECT * FROM "public"."translationReviewEntries" WHERE "locale" = $1 AND "scope" = 'glossary' AND lower("source_id") = ANY($2::text[]) ORDER BY "source_id"`;
 const ENTRIES_LOCK = `${ENTRIES_READ} FOR UPDATE`;
 const text = (max: number) => z.string().min(1).max(max).refine(
   (value) => value === value.trim() && !/[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(value),
@@ -39,7 +42,7 @@ const planSchema = z.strictObject({
   note: z.string().optional(),
   changes: z.array(z.strictObject({
     term: text(200),
-    current: text(400),
+    current: text(400).nullable().optional(),
     proposed: text(400),
     reason: text(1000),
     variants: z.array(text(GLOSSARY_DETAIL_LIMITS.variantChars)).max(GLOSSARY_DETAIL_LIMITS.variants).optional(),
@@ -53,12 +56,17 @@ const planSchema = z.strictObject({
 type StoredRow = { term: string; target: string; kind: string; status: string; updated_at: string; reviewed_by: string | null; variants: unknown; usage_note: string; reference: string; label_only: boolean };
 type StoredEntry = { source_id: string; revision: string | number; draft: ReviewSnapshot | null; approved: ReviewSnapshot | null };
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+const readerCtx = (client: PoolClient) => ({ db: new PostgresDatabaseReader(serialExecutor(client), new Map()) }) as unknown as QueryCtx;
 
 async function authorize(client: PoolClient, actorEmail: string) {
   const { token } = requireAdminIntentToken(INTENT, { allowLegacy: false });
   await client.query('SELECT "_id" FROM "public"."memberships" WHERE "email" = $1 FOR SHARE', [actorEmail]);
-  const ctx = { db: new PostgresDatabaseReader(serialExecutor(client), new Map()) } as unknown as QueryCtx;
-  await requireRole(ctx, { apiKey: token, actorEmail, adminIntent: INTENT }, "admin");
+  await requireRole(readerCtx(client), { apiKey: token, actorEmail, adminIntent: INTENT }, "admin");
+}
+
+async function listedTerms(client: PoolClient): Promise<ListedGlossaryTerm[]> {
+  const ctx = readerCtx(client);
+  return collectGlossaryTerms({ getPublicEffects: async () => projectPublicEffectPreviews(await getPublicPreviews._handler(ctx, {})) });
 }
 
 async function appendJournal(file: FileHandle, record: unknown) {
@@ -87,7 +95,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`Usage: translate:glossary:approve-drafts --locale <code> --plan <changes.json> --reason <note> --actor-email <admin> --target <postgres-url> [--dry-run]\nApproves the waiting workbench drafts that a reviewed plan describes, through the same review transition the workbench uses. A change is approvable only when the live wording still equals current, a draft is waiting, and that draft's wording and details equal the plan (omitted details carry forward from the live row). One blocked row refuses the whole write. replaceDraft is ignored. Retranslation is not enqueued.\nThe planDigest covers the actor and the reason, so pass the same --actor-email and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>, and --confirm-collisions=<dry-run collisionConfirmation> when the dry run lists shared renderings.`);
+    console.log(`Usage: translate:glossary:approve-drafts --locale <code> --plan <changes.json> --reason <note> --actor-email <admin> --target <postgres-url> [--dry-run]\nApproves the waiting workbench drafts that a reviewed plan describes, through the same review transition the workbench uses. A change is approvable only when the live wording still equals current, a draft is waiting, and that draft's wording and details equal the plan (omitted details carry forward from the live row). A change with "current": null approves a new term: the code must list it, its row must still be an unapproved draft, and the waiting draft must equal the plan (omitted details are empty). One blocked row refuses the whole write. replaceDraft is ignored. Retranslation is not enqueued.\nThe planDigest covers the actor and the reason, so pass the same --actor-email and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>, and --confirm-collisions=<dry-run collisionConfirmation> when the dry run lists shared renderings.`);
     return;
   }
   const command = createProductionWriteCommand({ operation: OPERATION, loadsEnvLocal: false });
@@ -133,14 +141,16 @@ async function main() {
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`translation-glossary:${locale}`]);
       }
       const tx = serialExecutor(client);
-      const terms = [...new Set(document.changes.map((change) => change.term))];
+      const terms = [...new Set(document.changes.map((change) => change.term.toLowerCase()))];
       const stamps = new Map((await client.query<{ term: string; updated_at: string }>(LOCALE_STAMPS, [locale])).rows.map((row) => [row.term, Number(row.updated_at)]));
       const rows = (await client.query<StoredRow>(values.write ? ROWS_LOCK : ROWS_READ, [locale, terms])).rows;
       const entries = (await client.query<StoredEntry>(values.write ? ENTRIES_LOCK : ENTRIES_READ, [locale, terms])).rows;
+      const listed = plansNewGlossaryTerm(document.changes) ? await listedTerms(client) : [];
       const { planned, blocked } = planGlossaryApprovals(
         document.changes,
         rows.map((row) => ({ term: row.term, target: row.target, kind: row.kind, status: row.status, updatedAt: Number(row.updated_at), details: glossaryDetailsOfRow(row) })),
-        entries.map((entry) => ({ sourceId: entry.source_id, revision: Number(entry.revision), draft: entry.draft ? { target: entry.draft.target, context: entry.draft.context, details: glossaryDetailsOfSnapshot(entry.draft) } : null })),
+        entries.map((entry) => ({ sourceId: entry.source_id, revision: Number(entry.revision), draft: entry.draft ? { target: entry.draft.target, context: entry.draft.context, details: glossaryDetailsOfSnapshot(entry.draft) } : null, approved: entry.approved })),
+        listed,
       );
       const candidates = planned.map(({ term, proposed, kind }) => ({ term, target: proposed, kind }));
       const collisions = await inspectGlossaryCollisions(locale, candidates, tx);
@@ -152,12 +162,12 @@ async function main() {
         actorEmail,
         reason: { kind: "terminology", note },
         file: { sha256: digest(bytes), count: document.changes.length },
-        changes: planned.map(({ term, kind, current, currentDetails, proposed, details, updatedAt, reviewRevision }) => ({ term, kind, live: { target: current, details: currentDetails }, approve: { target: proposed, details }, updatedAt, reviewRevision })),
+        changes: planned.map(({ term, kind, creates, current, currentDetails, proposed, details, updatedAt, reviewRevision }) => ({ term, action: creates ? "approve-new-term" : "approve-change", kind, live: creates ? null : { target: current, details: currentDetails }, approve: { target: proposed, details }, updatedAt, reviewRevision })),
         blocked,
         collisions: collisions.collisions,
         collisionConfirmation: collisions.collisions.length ? collisions.collisionConfirmation : null,
         localeRows: stamps.size,
-        totals: { approve: planned.length, blocked: blocked.length, saveDraft: 0, enqueue: 0 },
+        totals: { approve: planned.length, newTerms: planned.filter(({ creates }) => creates).length, blocked: blocked.length, saveDraft: 0, enqueue: 0 },
       };
       const planDigest = digest(JSON.stringify(plan));
       console.log(JSON.stringify({ mode: values.write ? "write-requested" : "dry-run", ...plan, planDigest }, null, 2));
@@ -197,7 +207,7 @@ async function main() {
           },
           glossaryReviewOptions(
             locale,
-            { term: row.term, target: row.target, kind: row.kind, status: "approved", updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly },
+            { term: row.term, target: row.target, kind: row.kind, status: change.creates ? "draft" : "approved", updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly },
             actorEmail!,
             "approve",
             waiting.get(change.term),

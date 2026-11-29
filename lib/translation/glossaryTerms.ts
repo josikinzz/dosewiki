@@ -52,6 +52,13 @@ const REGISTER_TERMS = [
   "withdrawal",
 ];
 
+const CONCEPT_TERMS = [
+  "Dissociation",
+  "Disconnection",
+  "Visual hallucination",
+  "Plateau",
+];
+
 const SITE_NAMES = [
   "dose.wiki",
   "Effect Index",
@@ -81,7 +88,7 @@ const ENUM_LABELS: Record<string, readonly string[]> = {
 export type GlossaryTerm = { term: string; kind: string };
 
 export async function collectGlossaryTerms(
-  reads: PublicDataReadAdapter,
+  reads: Pick<PublicDataReadAdapter, "getPublicEffects">,
 ): Promise<GlossaryTerm[]> {
   const terms = new Map<string, GlossaryTerm>();
   const add = (term: unknown, kind: string) => {
@@ -93,6 +100,7 @@ export async function collectGlossaryTerms(
   for (const term of REGISTER_TERMS) add(term, "register");
   for (const effect of await reads.getPublicEffects())
     add(effect.name, "effect-name");
+  for (const term of CONCEPT_TERMS) add(term, "register");
   for (const category of EFFECT_CATEGORY_DEFINITIONS)
     add(category.name, "effect-category");
   for (const category of psychoactiveIndexManual.categories)

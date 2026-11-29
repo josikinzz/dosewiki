@@ -172,13 +172,35 @@ function countJsonWords(value) {
   return 0;
 }
 
-export function buildWorkUnits(segments) {
+export function sectionLabel(group) {
+  const words = String(group ?? "")
+    .replace(/_(?:raw|ast)$/, "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return words ? words[0].toUpperCase() + words.slice(1) : "";
+}
+
+function pageOccurrence(pageOf, segment) {
+  const page = pageOf(segment);
+  if (!page) return null;
+  return { kind: page.kind, title: page.title, section: sectionLabel(segment.group) };
+}
+
+function mergePage(current, next) {
+  if (!current || !next || current.kind !== next.kind || current.title !== next.title) return null;
+  if (current.section === next.section) return current;
+  return { kind: current.kind, title: current.title };
+}
+
+export function buildWorkUnits(segments, { pageOf } = {}) {
   const byHash = new Map();
 
   for (const segment of segments) {
     const existing = byHash.get(segment.hash);
     if (!existing) {
-      byHash.set(segment.hash, {
+      const unit = {
         hash: segment.hash,
         source: segment.source,
         contextClass: segment.contextClass,
@@ -186,7 +208,9 @@ export function buildWorkUnits(segments) {
         markup: Boolean(segment.markup),
         words: segment.words,
         occurrences: 1,
-      });
+      };
+      if (pageOf) unit.page = pageOccurrence(pageOf, segment);
+      byHash.set(segment.hash, unit);
       continue;
     }
     existing.occurrences += 1;
@@ -195,9 +219,16 @@ export function buildWorkUnits(segments) {
       existing.contextClass = "safety";
       existing.group = segment.group;
     }
+    if (pageOf) existing.page = mergePage(existing.page, pageOccurrence(pageOf, segment));
   }
 
-  return [...byHash.values()].sort((a, b) => b.words - a.words || a.hash.localeCompare(b.hash));
+  const units = [...byHash.values()];
+  if (pageOf) {
+    for (const unit of units) {
+      if (!unit.page) delete unit.page;
+    }
+  }
+  return units.sort((a, b) => b.words - a.words || a.hash.localeCompare(b.hash));
 }
 
 export function buildManifest(dataset, { locale, source, corpus = CORPORA.substances }) {
