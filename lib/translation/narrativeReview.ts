@@ -108,7 +108,7 @@ export async function readNarrativeReview(reads: PublicDataReadAdapter, locale: 
     const context = await loadTranslationContext(locale);
     const [plans, usages, glossary, lock, pageHistory] = await Promise.all([
         planRows(locale, kind, segments, context),
-        getTranslationHashUsages(reads, [...new Set(segments.map((s) => s.hash))].slice(0, 200), 50),
+        getTranslationHashUsages([...new Set(segments.map((s) => s.hash))].slice(0, 200), 50),
         readGlossaryMentionIndex(locale),
         readPageLock(locale, kind, canonicalSlug),
         readPageReviewHistory(locale, kind, canonicalSlug),

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getDataBackend } from "@server/postgres/runtime/backend";
-import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getTranslationHashUsages } from "@server/translation/translationCoverage";
 import { parseSegmentHistoryOptions, readTranslationSegmentHistory } from "@server/translation/segmentHistoryStore";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
@@ -20,7 +19,7 @@ export const GET = protectedRouteOperation({
     const options = parseSegmentHistoryOptions({ cursor: params.get("cursor"), hash: params.get("hash"), limit: params.get("limit") });
     getDataBackend();
     const history = await readTranslationSegmentHistory(locale, options);
-    const usages = history.changes.length ? await getTranslationHashUsages(getPublicDataReadAdapter(), history.changes.map((change) => change.hash)) : {};
+    const usages = history.changes.length ? await getTranslationHashUsages(history.changes.map((change) => change.hash)) : {};
     return NextResponse.json({ ok: true, locale, ...history, changes: history.changes.map((change) => ({ ...change, pages: usages[change.hash]?.pages ?? [], pagesTotal: usages[change.hash]?.total ?? 0 })) });
   },
 });

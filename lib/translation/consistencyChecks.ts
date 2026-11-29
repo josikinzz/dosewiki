@@ -42,6 +42,8 @@ import {
 } from "./styleChecks";
 import { evaluateStyleCheck } from "./styleCheckRules";
 import { getCoverageInventory, type CoverageInventory } from "./translationCoverage";
+import { readLinkedInventory } from "./linkedInventory";
+import { readLocaleSegmentRows } from "./localeSegmentRows";
 
 import type {
   CheckFindingView,
@@ -415,24 +417,41 @@ async function finishRun(run: RunRow, finish: Finish): Promise<void> {
 
 type ModelPage = { record: FindingRecord; paragraphs: number; requests: number; sourceChars: number; targetChars: number };
 
-async function modelPages(reads: PublicDataReadAdapter, locale: string, scope: CheckScope, inventory: CoverageInventory): Promise<ModelPage[]> {
-  const work = await buildWorkList(reads, locale, scope, inventory);
-  const stored = new Map<string, string>();
-  for (let start = 0; start < work.hashes.length; start += MACHINE_BATCH) {
-    for (const row of await readTranslationCoverageRows(locale, work.hashes.slice(start, start + MACHINE_BATCH))) stored.set(row.hash, row.target);
+async function humanCoverage(reads: PublicDataReadAdapter, locale: string): Promise<Map<string, Set<string>>> {
+  const byRecord = new Map<string, { record: FindingRecord; approvals: Map<string, ReviewSnapshot> }>();
+  for (const entry of await readReviewEntries(locale, "narrative")) {
+    if (!entry.approved) continue;
+    const record = recordOfContext(entry.approved.context);
+    if (!record) continue;
+    const group = byRecord.get(recordKey(record)) ?? { record, approvals: new Map() };
+    group.approvals.set(entry.sourceId, entry.approved);
+    byRecord.set(recordKey(record), group);
   }
+  const covered = new Map<string, Set<string>>();
+  for (const [key, { record, approvals }] of [...byRecord].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const source = await readTranslationRecord(reads, record.kind, record.slug);
+    if (!source) continue;
+    covered.set(key, humanCoveredHashes(record.kind, segmentsOf({ ...(source as Record<string, unknown>), slug: record.slug }, record.kind), approvals));
+  }
+  return covered;
+}
+
+async function modelPages(reads: PublicDataReadAdapter, locale: string, scope: CheckScope): Promise<ModelPage[]> {
+  const linked = await readLinkedInventory();
+  const { rows } = await readLocaleSegmentRows(locale);
+  const covered = await humanCoverage(reads, locale);
   const pages: ModelPage[] = [];
-  for (const record of inventory.records) {
+  for (const record of linked.records) {
     const where = { kind: record.kind, slug: record.slug };
     if (!inScope(where, scope)) continue;
-    const covered = work.covered.get(recordKey(where));
+    const human = covered.get(recordKey(where));
     let paragraphs = 0, sourceChars = 0, targetChars = 0;
-    for (const unit of record.units) {
-      const target = stored.get(unit.hash);
-      if (!target?.trim() || covered?.has(unit.hash)) continue;
+    for (const hash of record.hashes) {
+      const row = rows.get(hash);
+      if (!row?.target.trim() || human?.has(hash)) continue;
       paragraphs += 1;
-      sourceChars += unit.source.length;
-      targetChars += target.length;
+      sourceChars += row.source.length;
+      targetChars += row.target.length;
     }
     if (!paragraphs) continue;
     const requests = Math.min(MAX_FLUENCY_CHUNKS, Math.max(1, Math.ceil((sourceChars + targetChars) / FLUENCY_CHUNK_CHARS)));
@@ -458,7 +477,7 @@ export function spendCeiling(estimate: Pick<CostEstimate, "requests" | "usd">): 
 
 export async function planModelCheck(reads: PublicDataReadAdapter, locale: string, scope: CheckScope): Promise<ModelCheckPlan> {
   resolveLocale(locale);
-  const all = await modelPages(reads, locale, scope, await getCoverageInventory(reads));
+  const all = await modelPages(reads, locale, scope);
   const previous = await resumableModelRun(locale, scope);
   const cursor = previous?.cursor ?? null;
   const pages = cursor ? all.filter((page) => recordKey(page.record) > cursor) : all;

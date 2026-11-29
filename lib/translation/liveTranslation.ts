@@ -157,6 +157,8 @@ export async function publicRecordSlugs(reads: PublicDataReadAdapter, kind: Tran
   }
 }
 
+const RECORD_READ_CONCURRENCY = 2;
+
 export async function publicRecords(
   reads: PublicDataReadAdapter,
   kind: TranslationRecordKind,
@@ -181,7 +183,7 @@ export async function publicRecords(
       const slugs = await publicRecordSlugs(reads, kind);
       const records: PublicRecord[] = [];
       let cursor = 0;
-      await Promise.all(Array.from({ length: 8 }, async () => {
+      await Promise.all(Array.from({ length: RECORD_READ_CONCURRENCY }, async () => {
         while (cursor < slugs.length) {
           const slug = slugs[cursor];
           cursor += 1;

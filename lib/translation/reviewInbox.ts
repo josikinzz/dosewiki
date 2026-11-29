@@ -27,6 +27,7 @@ import {
 import type { ReviewEntry, ReviewSnapshot } from "./reviewTypes";
 import {
   getInboxFindings,
+  hydrateFindingTexts,
   qaFindingItems,
   readerSuggestionItems,
   readQaExceptionKeys,
@@ -99,7 +100,7 @@ const KIND_LABEL: Record<TranslationRecordKind, string> = {
   article: "Substance", effect: "Effect", report: "Trip report", library: "Article", replication: "Replication", profile: "Profile",
 };
 
-const RECORD_READS = 8;
+const RECORD_READS = 2;
 async function readRecords<T>(pages: readonly T[], read: (page: T) => Promise<object | null>): Promise<(object | null)[]> {
   const out: (object | null)[] = new Array(pages.length).fill(null);
   let next = 0;
@@ -288,6 +289,7 @@ export async function readReviewInbox(
     .filter((item) => !reason || item.reason === reason)
     .sort((a, b) => order(a) - order(b) || (a.priority ?? 1) - (b.priority ?? 1) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id));
   const items = all.slice(offset, offset + INBOX_PAGE_SIZE);
+  await hydrateFindingTexts(locale, items);
   await resolveFindingLinks(reads, locale, items);
   const checked = INBOX_CHECKS.filter((check) => (check !== "leftover-latin" || chinese) && (check !== "reader-suggestion" || suggestions));
   return { items, total: all.length, checked, counts, reason };

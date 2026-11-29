@@ -19,6 +19,7 @@ import { ReapplyRecordMissingError, recordOfContext, type ReapplyScope } from ".
 import { readReviewEntries } from "./reviewStore";
 import { readSegmentCurrency } from "./segmentCurrency";
 import { countSegmentDemand, localeSegmentsLinked, type SegmentDemandQuery } from "./segmentStore";
+import { readLinkedInventory } from "./linkedInventory";
 
 export type LockedPagesRule = SegmentDemandQuery["lockedPages"];
 
@@ -30,7 +31,7 @@ export type SegmentDemand = {
 };
 
 const UNLINKED_READ_LIMIT = 300;
-const READ_CONCURRENCY = 8;
+const READ_CONCURRENCY = 2;
 const CORPUS_MEMO_MS = 10 * 60 * 1000;
 
 type Pairs = { slugs: string[]; hashes: string[] };
@@ -150,4 +151,10 @@ export async function reapplyJobSlugs(reads: PublicDataReadAdapter, scope: Reapp
   const record = await readTranslationRecord(reads, scope.recordKind, scope.slug);
   if (!record) throw new ReapplyRecordMissingError(scope.recordKind, scope.slug);
   return [translationJobSlug(scope.recordKind, canonicalSlug(record, scope.slug))];
+}
+
+export async function reapplyEstimateSlugs(reads: PublicDataReadAdapter, locale: string, scope: ReapplyScope): Promise<string[]> {
+  if (scope.kind === "record" || !(await localeSegmentsLinked(locale))) return reapplyJobSlugs(reads, scope);
+  const kinds = new Set<TranslationRecordKind>(scope.kind === "all" ? TRANSLATION_RECORD_KINDS : [scope.recordKind]);
+  return (await readLinkedInventory()).records.filter((record) => kinds.has(record.kind)).map((record) => record.jobSlug);
 }
