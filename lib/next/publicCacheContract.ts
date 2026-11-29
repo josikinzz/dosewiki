@@ -7,6 +7,7 @@ import {
   publicArticleHistoryTag,
   publicEffectTag,
   publicMoleculeTag,
+  publicReplicationTranslationTag,
   publicSubstanceGalleryTag,
   publicSubstanceTag,
   publicSubstanceTranslationTag,
@@ -137,7 +138,10 @@ function resolvePublicationEffect(
           })),
           ...localizedIndexPaths("/replications").map((path) => ({ path })),
         ],
-        tags: [PUBLIC_DATA_CACHE_TAGS.replications],
+        tags: [
+          PUBLIC_DATA_CACHE_TAGS.replications,
+          ...Object.values(LIVE_LOCALES).map((locale) => publicReplicationTranslationTag(locale.code, target.slug)),
+        ],
       };
     case "blog-post":
       return {
