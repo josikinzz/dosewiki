@@ -316,7 +316,7 @@ export async function localizeRecord<T extends { slug: string }>(
     record: assembled.dataset.items[0],
     applied: assembled.applied,
     missing: assembled.missing,
-    review: pageReviewState(reviewed.decisions, reviewed.approvedAt),
+    review: pageReviewState(reviewed.decisions, reviewed.approvedAt, reviewed.reviewers),
   };
 }
 

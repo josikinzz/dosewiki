@@ -50,6 +50,14 @@ describe("page approve, lock and unlock", () => {
     expect(pages.unlockPage).not.toHaveBeenCalled();
   });
 
+  it("refuses approve, lock and unlock to a proofreader of the language", async () => {
+    auth.requireRoleSession.mockImplementation(roleSessionFor("contributor", { email: "proofreader@example.com", proofreadLocales: ["zh-Hans"] }));
+    expect((await POST(post(approve))).status).toBe(403);
+    expect((await POST(post(unlock))).status).toBe(403);
+    expect(pages.approveAndLockPage).not.toHaveBeenCalled();
+    expect(pages.unlockPage).not.toHaveBeenCalled();
+  });
+
   it("lets an admin lock and unlock any language", async () => {
     auth.requireRoleSession.mockImplementation(roleSessionFor("admin", { email: "admin@example.com" }));
     expect((await POST(post({ ...approve, locale: "ru" }))).status).toBe(200);

@@ -10,6 +10,7 @@ import { narrativeOverlayApplies } from "./reviewTypes";
 import { readReviewEntries } from "./reviewStore";
 import { modelSuggestionItems } from "./fluencyReview";
 import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
+import { readOpenApprovalChanges } from "./approvalChanges";
 import { readUiTranslations } from "./uiTranslationStore";
 import { presentTranslatorNoteSections, translatorNoteLocation, translatorNoteSectionLabel } from "./translatorNotes";
 import {
@@ -38,11 +39,12 @@ const INBOX_ORDER: Record<InboxReason, number> = {
   "ui-source-changed": 3,
   "narrative-recheck": 4,
   "narrative-glossary-changed": 5,
-  "glossary-disagreement": 6,
-  "leftover-latin": 7,
-  "note-orphaned": 8,
-  "model-suggestion": 9,
-  "glossary-never-checked": 10,
+  "narrative-approval-changed": 6,
+  "glossary-disagreement": 7,
+  "leftover-latin": 8,
+  "note-orphaned": 9,
+  "model-suggestion": 10,
+  "glossary-never-checked": 11,
 };
 export const INBOX_CHECKS: readonly InboxReason[] = (Object.keys(INBOX_ORDER) as InboxReason[]).sort((a, b) => INBOX_ORDER[a] - INBOX_ORDER[b]);
 
@@ -158,6 +160,30 @@ async function narrativeItems(reads: PublicDataReadAdapter, locale: string): Pro
   return items;
 }
 
+async function approvalChangeItems(locale: string, viewer: string | null): Promise<InboxItem[]> {
+  if (!viewer) return [];
+  return (await readOpenApprovalChanges(locale, viewer)).map((change) => {
+    const mine = change.earlierApprover === viewer;
+    const detail = mine
+      ? `${change.actorName} approved different wording for a paragraph you approved. Your wording is kept in the paragraph's history; neither of you is the other's approver.`
+      : `You changed wording that ${change.earlierApproverName} approved, and the difference is a glossary term. Both of you see this; settle it on the glossary row.`;
+    return {
+      scope: "narrative",
+      id: `approval-change:${change.id}`,
+      reason: "narrative-approval-changed",
+      english: change.english,
+      live: change.nextTarget,
+      previous: { english: change.earlierSource, target: change.earlierTarget },
+      detail: change.glossary.length ? `${detail} The difference is a glossary rendering: see the glossary row and its accepted variants.` : detail,
+      ...(change.glossary.length ? { glossary: change.glossary.map((row) => ({ ...row, href: glossaryTermHref(locale, row.term) })) } : {}),
+      where: `${KIND_LABEL[change.kind] ?? change.kind} ${change.slug} · ${change.field}`,
+      revision: String(change.id),
+      href: narrativeSegmentHref(locale, change.slug, change.sourceId, change.kind),
+      accept: { kind: "approval-change-seen", id: change.id },
+    };
+  });
+}
+
 async function noteItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
   const items: InboxItem[] = [];
   const present = new Map<string, Set<string> | null>();
@@ -188,6 +214,7 @@ async function findingItems(reads: PublicDataReadAdapter, locale: string): Promi
 export type ReviewInboxOptions = {
   suggestions?: readonly ReaderSuggestionRow[] | null;
   reason?: InboxReason | null;
+  viewer?: string | null;
 };
 
 export async function readReviewInbox(
@@ -198,7 +225,7 @@ export async function readReviewInbox(
 ): Promise<{ items: InboxItem[]; total: number; checked: InboxReason[]; counts: Partial<Record<InboxReason, number>>; reason: InboxReason | null }> {
   const chinese = resolveLocale(locale).scriptGate === "simplified";
   const suggestions = options.suggestions ?? null;
-  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale)]);
+  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), approvalChangeItems(locale, options.viewer ?? null)]);
   const order = (item: InboxItem) => INBOX_ORDER[item.reason];
   const every = [...scopes.flat(), ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
   const counts: Partial<Record<InboxReason, number>> = {};

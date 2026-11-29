@@ -13,6 +13,7 @@ export type PageReviewState = {
   total: number;
   latestApprovedAt: number | null;
   sourceChanged?: number;
+  reviewers?: string[];
 };
 
 export type PageReviewStatus = "machine" | "partly-reviewed" | "human-reviewed";
@@ -20,6 +21,7 @@ export type PageReviewStatus = "machine" | "partly-reviewed" | "human-reviewed";
 export function pageReviewState(
   decisions: readonly (NarrativeOverlayDecision | null)[],
   approvedAt: readonly (number | null)[],
+  reviewerCredits: readonly (string | null)[] = [],
 ): PageReviewState {
   let reviewed = 0;
   let sourceChanged = 0;
@@ -31,7 +33,10 @@ export function pageReviewState(
     const at = approvedAt[index];
     if (at !== null && at !== undefined && (latestApprovedAt === null || at > latestApprovedAt)) latestApprovedAt = at;
   });
-  return { reviewed, total: decisions.length, latestApprovedAt, sourceChanged };
+  const state: PageReviewState = { reviewed, total: decisions.length, latestApprovedAt, sourceChanged };
+  if (!isFullyReviewed(state)) return state;
+  const reviewers = [...new Set(reviewerCredits.filter((name): name is string => typeof name === "string" && name.length > 0))].sort();
+  return reviewers.length ? { ...state, reviewers } : state;
 }
 
 export function isFullyReviewed(state: PageReviewState): boolean {

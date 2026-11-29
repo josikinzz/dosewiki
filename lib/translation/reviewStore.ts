@@ -6,6 +6,7 @@ import type { ReviewEntry, ReviewHistoryEntry, ReviewMutation, ReviewScope, Revi
 import { decodeReviewReason, encodeReviewReason, parseReviewReason, type ReviewReason } from "./reviewReason";
 import { glossaryConflictMessage, type GlossaryRendering } from "./glossaryConflicts";
 import { glossaryDetailsForSnapshot } from "./glossaryDetails";
+import { noteCreditLocaleInTransaction } from "./translationCredit";
 
 export type ReviewTransaction = Pick<SqlExecutor, "query">;
 export class TranslationReviewError extends Error {
@@ -82,6 +83,7 @@ export async function mutateReviewEntryInTransaction(tx: ReviewTransaction, inpu
   const now = Date.now();
   await tx.query('UPDATE "translationReviewEntries" SET "revision"=$4,"draft"=$5::jsonb,"approved"=$6::jsonb,"updated_at"=$7 WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3', [...keys, after.revision, JSON.stringify(after.draft), JSON.stringify(after.approved), now]);
   await tx.query('INSERT INTO "translationReviewHistory" ("locale","scope","source_id","revision","action","before_state","after_state","actor","reason","created_at") VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10)', [...keys, after.revision, input.action, JSON.stringify(before), JSON.stringify(after), input.actor, encodeReviewReason(parseReviewReason(input.reason)!, input.glossaryExceptions), now]);
+  if (input.action === "approve") await noteCreditLocaleInTransaction(tx, input.actor, input.locale);
   return { ...current, ...after, updatedAt: now };
 }
 export type ShownApproval = {
@@ -107,6 +109,7 @@ export async function approveShownInTransaction(tx: ReviewTransaction, input: Sh
   const now = Date.now();
   await tx.query('UPDATE "translationReviewEntries" SET "revision"=$4,"approved"=$5::jsonb,"updated_at"=$6 WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3', [...keys, after.revision, JSON.stringify(after.approved), now]);
   await tx.query('INSERT INTO "translationReviewHistory" ("locale","scope","source_id","revision","action","before_state","after_state","actor","reason","created_at") VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10)', [...keys, after.revision, "page-approve", JSON.stringify(before), JSON.stringify(after), input.actor, encodeReviewReason(reason), now]);
+  await noteCreditLocaleInTransaction(tx, input.actor, input.locale);
   return { ...current, ...after, updatedAt: now };
 }
 export async function mutateReviewEntry(input: ReviewMutation, options: ReviewMutationOptions = {}): Promise<ReviewEntry> {

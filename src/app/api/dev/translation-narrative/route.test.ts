@@ -20,6 +20,13 @@ it("requires assigned locale for both source and mutation", async () => {
     expect((await POST(post())).status).toBe(403);
     expect(store.writeNarrativeReview).not.toHaveBeenCalled();
 });
+it("refuses paragraph saves and approvals to a proofreader of the language", async () => {
+    auth.requireRoleSession.mockImplementation(roleSessionFor("contributor", { email: "proofreader@example.com", proofreadLocales: ["zh-Hans"] }));
+    expect((await POST(post())).status).toBe(403);
+    expect((await POST(post({ action: "approve" }))).status).toBe(403);
+    expect((await GET(new Request(`${url}?locale=zh-Hans&kind=article&slug=sample`))).status).toBe(403);
+    expect(store.writeNarrativeReview).not.toHaveBeenCalled();
+});
 it("rejects cross-origin and malformed revisions and identities", async () => {
     expect((await POST(post({}, "https://evil.example"))).status).toBe(403);
     for (const change of [{ id: "bad" }, { sourceVersion: "old" }, { expectedRevision: -1 }, { kind: "unknown" }, { reason: "" }])
