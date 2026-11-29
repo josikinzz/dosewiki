@@ -6,6 +6,7 @@ import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { GLOSS_MAX_LENGTH, GlossaryGlossError, findGloss, knownGlossaryTerms, upsertGlosses } from "@server/translation/glossaryGloss";
 import { queueGlossChange } from "@server/translation/glossaryImpact";
+import { SegmentStampUpgradeError } from "@server/translation/reviewStore";
 import { GLOSSARY_BODY_MAX_BYTES, parseTerm } from "../glossaryRoutes";
 
 export const runtime = "nodejs";
@@ -30,7 +31,11 @@ export const POST = protectedRouteOperation<GlossBody, ParsedGloss>({
   },
   unexpectedErrorLabel: "Failed to save a glossary gloss via Next route:",
   unexpectedErrorMessage: "Unable to save that gloss right now.",
-  mapError: (error) => (error instanceof GlossaryGlossError ? NextResponse.json({ error: error.message }, { status: 400 }) : null),
+  mapError: (error) => {
+    if (error instanceof GlossaryGlossError) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error instanceof SegmentStampUpgradeError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    return null;
+  },
   operation: async ({ actorEmail, body }) => {
     getDataBackend();
 

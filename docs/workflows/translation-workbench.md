@@ -223,8 +223,19 @@ approval dialog repeats the total for the terms it approves. A row whose label
 only setting changes shows no estimate, because the change alters which text
 matches. After approval the server queues exactly those pages in one bulk run
 and the success message says how many paragraphs and pages are being
-retranslated; only the affected paragraphs go to the
-model. See
+retranslated; only the affected paragraphs go to the model. Until the stamp
+backfill has recorded the language, pages come from rescanning the public
+records instead of the record map, which gives the same pages more slowly.
+If the approval is saved but its retranslation cannot be queued, the message
+says so instead: no background run has started, the term stays in the
+pending list, and **Retranslate** in Runs queues it.
+
+While the stamp backfill has not yet stamped every stored translation that is
+current under the language-wide digest, approving a term, saving a definition,
+or approving a style guide is refused with "Translation storage upgrade in
+progress, try again shortly". Approving then would mark every unstamped
+translation outdated. The refusal ends by itself when the backfill has run.
+See
 [Segment stamps and scoped invalidation](../operations/locale-mirrors.md#segment-stamps-and-scoped-invalidation).
 
 ### Term details
@@ -320,7 +331,12 @@ review entry already exists for it, or when it names `replaceDraft`.
   equals the plan; the dry run reports it as `approve-new-term` with `live:
   null`. The same plan file serves both commands. One blocked row refuses the
   whole write, and a draft outside the plan is never touched. `--reason` (up to
-  500 characters) is the history note. `replaceDraft` is ignored.
+  500 characters) is the history note. `replaceDraft` is ignored. The dry run
+  also prints the retranslation the approval would queue (stored paragraphs and
+  pages). After the commit the write queues those pages in one bulk run through
+  the same function as the workbench approval; if queueing fails it prints the
+  exact `live-mirror.ts enqueue --term` command and exits with status 2. The
+  write is refused while the storage upgrade is in progress (see above).
 
 Each command prints a dry run by default: per term the live wording and details,
 what the write would save or put live, blocked rows, and a `planDigest`. The
@@ -365,13 +381,18 @@ never checked, UI labels whose English or context changed after a human
 approved them, and approved paragraphs on every kind of page whose own English
 changed, whose neighbouring English changed, or whose glossary rows changed,
 newly match, or were removed since approval ("Glossary changed since
-approval", listing each term with its old and new rendering). Items on a
-locked page say "locked page". Changed English comes first, then re-checks,
-then glossary changes, then never-checked terms. Accept on a glossary change
-keeps the approved wording and records today's glossary for that paragraph;
-the glossary check may ask you to mark a term fine here first. A paragraph
-whose English changed but whose approved wording readers still see has no
-Accept; Edit it for the new English.
+approval", listing each term with its old and new rendering). On a locked
+page it also lists every paragraph that no person has approved ("New or
+changed paragraph on a locked page"), with the wording readers see now. Items
+on a locked page say "locked page". Changed English comes first, then new or
+changed paragraphs on locked pages, then re-checks, then glossary changes,
+then never-checked terms. Accept on a glossary change keeps the approved
+wording and records today's glossary for that paragraph; the glossary check
+may ask you to mark a term fine here first. A paragraph whose English changed
+shows a word diff of the old and new English and the earlier approved wording;
+readers see the machine translation of the new English meanwhile. Accept
+approves the earlier wording for the new English, for a change that does not
+affect the meaning; otherwise Edit it.
 
 Each item shows the English, the wording readers see now, why it is listed,
 and **Accept**, **Edit**, **Skip**. Accept calls the existing mutation at the
@@ -662,12 +683,12 @@ with **Open page** works for every kind and is the only way to open editorial
 articles and replications.
 English and the wording a reader sees now sit in two columns, paragraph by
 paragraph, and stack as pairs below 768px. Each translated paragraph carries one
-mark: Machine, Draft, Human approved, Re-check: nearby English changed, or Source
-changed, plus two marks for approved paragraphs: "Re-check: glossary changed"
-when a glossary row its English uses changed, was added or was removed since
-approval (the editor lists each term with its old and new rendering), and
-"English changed, approved wording shown" when the English changed and readers
-still see the approved wording. The header reads "N of M paragraphs human
+mark: Machine, Draft, Human approved, Re-check: nearby English changed, or
+"English changed, machine wording shown", plus "Re-check: glossary changed" for
+an approved paragraph when a glossary row its English uses changed, was added or
+was removed since approval (the editor lists each term with its old and new
+rendering). The correction editor of a paragraph whose English changed opens
+with the earlier approved wording as its starting text. The header reads "N of M paragraphs human
 approved", counted by the read response from approvals whose overlay decision is
 `apply`; a re-check paragraph still shows the human wording but is not counted. Clicking a translated paragraph opens its
 correction editor in place and focuses it. The URL records `translationSlug`, and
@@ -686,8 +707,9 @@ check stays on substance articles.
 as readers see it now and locks the page for this language. The dialog says how
 many paragraphs it will approve. A paragraph with an open draft keeps the draft;
 the approval records the wording readers see. The button is disabled, with the
-reason underneath, while a paragraph has no translation yet or its English
-changed after approval; correct those one by one first. If anything on the page
+reason underneath, while a paragraph has no translation yet. A paragraph whose
+English changed after approval is approved as readers see it, which is the
+machine translation of the new English. If anything on the page
 changed since you opened it, the approval fails with a conflict and nothing is
 approved; reload and look again.
 
@@ -695,7 +717,9 @@ A locked page is left out of automatic retranslation: glossary approvals, gloss
 saves, **Retranslate** and **Re-apply** skip it and say how many locked pages
 they left out. When its English or a glossary term saved against one of its
 paragraphs changes, the page goes to Waiting with the reason instead of being
-rewritten. On a locked page that is already approved, **Approve changes and keep
+rewritten, and every paragraph on it that no person has approved (new English,
+or English that moved where no approval could follow) is listed as "New or
+changed paragraph on a locked page". On a locked page that is already approved, **Approve changes and keep
 locked** approves what changed since. **Unlock** returns the page's unapproved
 paragraphs to automatic retranslation and keeps every approved wording.
 Translators of the language and admins can lock and unlock. **Page history**
@@ -706,11 +730,21 @@ The model never receives a paragraph whose approved wording readers see, even
 under a forced **Re-apply**. **Include locked pages** in Runs (admin) refreshes
 only the machine paragraphs under locked pages.
 
-When the English of an approved paragraph changes outside dosage, interactions
-and legality, readers keep the approved wording and the page notice says the
-English changed after review. In those three safety sections readers see the
-machine translation of the new English instead, and the page stops counting as
-reviewed until someone approves again.
+Readers see approved wording only while the English it was approved for is
+identical to the paragraph's English now, on every kind of page and in every
+section. When the English changes, readers see the machine translation of the
+new English (or the English until one exists), the paragraph counts as
+unreviewed, and the page stops counting as reviewed until someone approves
+again. In Waiting the item shows a word diff of the old and new English and the
+earlier approved wording; **Accept** approves that earlier wording for the new
+English in one action, for a change that does not affect the meaning. Use Edit
+when it does.
+
+When a paragraph is inserted or deleted, later paragraphs change position.
+Each approval follows a paragraph in the same field with identical English, as
+long as there are exactly as many such unapproved paragraphs as moved approvals
+with that English; identical paragraphs pair in order. A moved approval keeps
+showing to readers and is marked for re-check with the rest of its field.
 
 Human corrections use scope `narrative` in the existing review tables. Their
 identity includes canonical record, field/span, exact source, an own-source hash,
@@ -718,21 +752,21 @@ and a separate neighbour version covering the other segments in the same field
 group. The reader overlays only applicable approvals over machine targets, and
 each approval gets one overlay decision: `apply`, `apply-recheck`, or `stale`.
 A machine refresh cannot overwrite a correction. Changing the approved sentence
-makes its approval stale. Changing only a neighbouring sentence keeps the approval
+makes its approval stale, and readers see the machine translation of the new
+sentence. Changing only a neighbouring sentence keeps the approval
 on the page as `apply-recheck`, shown in the reader's state marks as
 "Re-check: nearby English changed"; a re-check approval does not count as
 reviewed until someone saves and approves it again. Approvals stored before this
-split carry the old whole-group fingerprint and go stale on any change in their
-field group until their next approval. Shared English in another record does not
+split carry the old whole-group fingerprint and go to re-check on any change in
+their field group until their next approval. Shared English in another record does not
 inherit a correction.
 The public notice reads page review state from the same overlay at render,
 cached with the page, on substance, effect, trip report, editorial article and
 replication pages: when every paragraph (segment) has an `apply` approval, the
 machine-translation notice becomes the quiet line "人工审校 · date" with the
 latest approval date and the English link; a partly reviewed page keeps the
-notice and adds "N of M paragraphs reviewed"; a page whose approved English
-changed also says so (`article.sourceUpdatedNotice`). `apply-recheck`,
-`apply-outdated` and `stale` count as not reviewed. Reviewer names never appear.
+notice and adds "N of M paragraphs reviewed". `apply-recheck` and `stale` count
+as not reviewed. Reviewer names never appear.
 `isPageFullyHumanReviewed(kind, slug, locale)` is the one server function for
 "fully human-reviewed".
 Approval returns cache publication receipts; failed propagation remains distinct
@@ -790,11 +824,15 @@ are chosen per batch in a fixed order: the most words shared with the batch's
 English (through the shared term matcher, so inflections count), then the most
 recent, then id, within a 2,400-character cap
 (`scripts/translation/style-guide.mjs`). The style guide is not part of the
-segment stamp. Saving or approving a change marks nothing stale and enqueues
-nothing: text translated afterwards uses it, and **Re-apply** in Runs carries
-it into existing pages. A draft never reaches a prompt. Approval in this view
-queues a mechanical consistency check instead, so the paragraphs that break
-the new rules land in Waiting.
+segment stamp, so saving or approving a change makes no stamped translation
+stale and enqueues nothing: text translated afterwards uses it, and
+**Re-apply** in Runs carries it into existing pages. A row without a stamp
+still depends on the language-wide digest, which includes the guide's
+revision; approval is therefore refused while any such row is current (see
+the storage upgrade refusal above), so an approval never turns them stale. A
+draft never reaches a prompt. Approval in this view queues a mechanical
+consistency check instead, so the paragraphs that break the new rules land in
+Waiting.
 
 ### Consistency checks
 
@@ -856,7 +894,8 @@ counts, the proposed counts and rules, every validation problem,
 `storedSegments` and `staleIfApproved`, and a `planDigest` that covers the
 actions, actor and reason. `staleIfApproved` counts only rows without a
 segment stamp, which still depend on the language-wide digest; once the stamp
-backfill has run it is 0. Approval enqueues nothing.
+backfill has run it is 0. While unstamped rows are still current the write is
+refused as a storage upgrade in progress. Approval enqueues nothing.
 
 ```sh
 DATA_BACKEND=postgres bun run translate:style-guide:apply --locale zh-Hans \

@@ -11,13 +11,14 @@ import { requireRole } from "../../server/lib/auth";
 import { PostgresDatabaseReader, serialExecutor } from "../../lib/postgres/runtime/db";
 import { POOL_ACQUISITION_TIMEOUT_MS, setTransactionTimeouts } from "../../lib/postgres/transactionTimeouts";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
-import { assertNoCollisions, inspectGlossaryCollisions } from "../../lib/translation/glossary";
+import { assertNoCollisions, inspectGlossaryCollisions, type TranslationGlossaryRow } from "../../lib/translation/glossary";
 import { projectPublicEffectPreviews } from "../../lib/data/publicData.readProjections";
 import { glossaryDetailsOfRow, glossaryDetailsOfSnapshot, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails } from "../../lib/translation/glossaryDetails";
 import { planGlossaryApprovals, plansNewGlossaryTerm, type ListedGlossaryTerm } from "../../lib/translation/glossaryProposalPlan";
 import { glossaryReviewOptions } from "../../lib/translation/glossaryReview";
 import { collectGlossaryTerms } from "../../lib/translation/glossaryTerms";
-import { mutateReviewEntryInTransaction } from "../../lib/translation/reviewStore";
+import { mutateReviewEntryInTransaction, SEGMENT_STAMP_UPGRADE_MESSAGE } from "../../lib/translation/reviewStore";
+import { unsettledStampLocales } from "../../lib/translation/segmentStampGuard";
 import type { ReviewSnapshot } from "../../lib/translation/reviewTypes";
 import { getPublicPreviews } from "../../server/subjectiveEffects";
 import { requireAdminIntentToken } from "../lib/data-ops-run-context.mjs";
@@ -69,6 +70,15 @@ async function listedTerms(client: PoolClient): Promise<ListedGlossaryTerm[]> {
   return collectGlossaryTerms({ getPublicEffects: async () => projectPublicEffectPreviews(await getPublicPreviews._handler(ctx, {})) });
 }
 
+function glossaryRowOf(row: StoredRow): TranslationGlossaryRow {
+  const details = glossaryDetailsOfRow(row);
+  return { ...row, updated_at: Number(row.updated_at), variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly } as unknown as TranslationGlossaryRow;
+}
+
+function followUpCommand(locale: string, terms: readonly string[], deployment: string) {
+  return `DATA_BACKEND=postgres bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/live-mirror.ts enqueue --locale=${locale} ${terms.map((term) => `--term=${JSON.stringify(term)}`).join(" ")} --target "$TARGET_POSTGRES_URL" --allow-remote --write --confirm-write=live-mirror-enqueue --expected-deployment=${deployment}`;
+}
+
 async function appendJournal(file: FileHandle, record: unknown) {
   await file.writeFile(`${JSON.stringify(record)}\n`);
   await file.sync();
@@ -95,7 +105,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`Usage: translate:glossary:approve-drafts --locale <code> --plan <changes.json> --reason <note> --actor-email <admin> --target <postgres-url> [--dry-run]\nApproves the waiting workbench drafts that a reviewed plan describes, through the same review transition the workbench uses. A change is approvable only when the live wording still equals current, a draft is waiting, and that draft's wording and details equal the plan (omitted details carry forward from the live row). A change with "current": null approves a new term: the code must list it, its row must still be an unapproved draft, and the waiting draft must equal the plan (omitted details are empty). One blocked row refuses the whole write. replaceDraft is ignored. Retranslation is not enqueued: the workbench lists the approved terms as pending under Retranslate, or run live-mirror.ts enqueue --term=<term> to queue only the records whose segments the change made stale.\nThe planDigest covers the actor and the reason, so pass the same --actor-email and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>, and --confirm-collisions=<dry-run collisionConfirmation> when the dry run lists shared renderings.`);
+    console.log(`Usage: translate:glossary:approve-drafts --locale <code> --plan <changes.json> --reason <note> --actor-email <admin> --target <postgres-url> [--dry-run]\nApproves the waiting workbench drafts that a reviewed plan describes, through the same review transition the workbench uses. A change is approvable only when the live wording still equals current, a draft is waiting, and that draft's wording and details equal the plan (omitted details carry forward from the live row). A change with "current": null approves a new term: the code must list it, its row must still be an unapproved draft, and the waiting draft must equal the plan (omitted details are empty). One blocked row refuses the whole write. replaceDraft is ignored. The dry run previews the retranslation (stored paragraphs and pages). After the commit the write queues those records in one bulk run through the same function the workbench approval uses, and the worker sends only the paragraphs whose stamp changed. If queueing fails, the approval stays committed and the script prints the exact live-mirror.ts enqueue --term command to run. While the locale still has unstamped rows that are current under the language digest (translate:segment-stamps has not run since the last deploy), the write is refused: translation storage upgrade in progress.\nThe planDigest covers the actor and the reason, so pass the same --actor-email and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>, and --confirm-collisions=<dry-run collisionConfirmation> when the dry run lists shared renderings.`);
     return;
   }
   const command = createProductionWriteCommand({ operation: OPERATION, loadsEnvLocal: false });
@@ -123,6 +133,11 @@ async function main() {
   const bytes = await readFile(values.plan);
   const document = planSchema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
   if (document.locale !== locale) throw new Error(`${values.plan}: locale does not match ${locale}`);
+  process.env.POSTGRES_POOLED_URL = command.targetUrl;
+  delete process.env.POSTGRES_DIRECT_URL;
+  const impactApi = await import("../../lib/translation/glossaryImpact");
+  const { loadGlosses } = await import("../../lib/translation/glossaryGloss");
+  const { getPostgresClient } = await import("../../lib/postgres/runtime/backend");
   const pool = new Pool({ connectionString: command.targetUrl, max: 1, connectionTimeoutMillis: POOL_ACQUISITION_TIMEOUT_MS });
   let journal: FileHandle | undefined;
   let commitStarted = false;
@@ -154,6 +169,7 @@ async function main() {
       );
       const candidates = planned.map(({ term, proposed, kind }) => ({ term, target: proposed, kind }));
       const collisions = await inspectGlossaryCollisions(locale, candidates, tx);
+      const storageUpgrade = (await unsettledStampLocales(tx, [locale])).length > 0;
       const plan = {
         operation: OPERATION,
         target: endpoint,
@@ -167,15 +183,29 @@ async function main() {
         collisions: collisions.collisions,
         collisionConfirmation: collisions.collisions.length ? collisions.collisionConfirmation : null,
         localeRows: stamps.size,
-        totals: { approve: planned.length, newTerms: planned.filter(({ creates }) => creates).length, blocked: blocked.length, saveDraft: 0, enqueue: 0 },
+        storageUpgrade,
+        totals: { approve: planned.length, newTerms: planned.filter(({ creates }) => creates).length, blocked: blocked.length, saveDraft: 0, enqueue: "affected records, queued after commit" },
       };
       const planDigest = digest(JSON.stringify(plan));
       console.log(JSON.stringify({ mode: values.write ? "write-requested" : "dry-run", ...plan, planDigest }, null, 2));
+      const glosses = await loadGlosses();
+      const beforeRows = new Map(rows.map((row) => [row.term, glossaryRowOf(row)]));
+      const preview = await impactApi.glossaryChangeImpact(locale, planned.map((change) => {
+        const live = beforeRows.get(change.term);
+        return {
+          term: change.term,
+          previous: live && live.status === "approved" ? impactApi.glossaryPromptOf(live, glosses) : null,
+          next: impactApi.glossaryPromptOf({ term: change.term, target: change.proposed, kind: change.kind, variants: change.details.variants, usage_note: change.details.usageNote, label_only: change.details.labelOnly }, glosses),
+        };
+      }));
+      console.log(`Retranslation preview: ${preview.total.segments} stored paragraph(s) on ${preview.total.pages} page(s) would be queued in one bulk run after the commit${preview.linked ? "" : " (pages found by rescanning public records; no complete stamp backfill is recorded)"}.`);
+      if (storageUpgrade) console.log(`Refused while unstamped rows remain: ${SEGMENT_STAMP_UPGRADE_MESSAGE} Run translate:segment-stamps for ${locale} first.`);
       if (!values.write) {
         await client.query("ROLLBACK");
         return;
       }
       if (blocked.length > 0) throw new Error(`Refusing to write: ${blocked.length} plan rows are blocked`);
+      if (storageUpgrade) throw new Error(`Refusing to write: ${SEGMENT_STAMP_UPGRADE_MESSAGE}`);
       if (planned.length === 0) throw new Error("Refusing to write: the plan approves nothing");
       if (values["confirm-plan"] !== planDigest) throw new Error("Plan changed or was not reviewed. Run dry-run and review the new digest");
       if (collisions.collisions.length > 0 && values["confirm-collisions"] !== collisions.collisionConfirmation) {
@@ -240,7 +270,14 @@ async function main() {
       await client.query("COMMIT");
       committed = true;
       await appendJournal(journal, { state: "committed", approved: planned.length });
-      console.log(JSON.stringify({ state: "committed", approved: planned.length, enqueued: 0, recoveryFile: path.resolve(values["recovery-out"]!), terms: planned.map(({ term }) => term) }));
+      const approvedList = planned.map(({ term }) => term);
+      const retranslation = await impactApi.queueApprovedTerms(locale, rows.map(glossaryRowOf), approvedList);
+      await appendJournal(journal, { state: "retranslation", retranslation });
+      console.log(JSON.stringify({ state: "committed", approved: planned.length, retranslation, recoveryFile: path.resolve(values["recovery-out"]!), terms: approvedList }));
+      if (retranslation.status === "pending") {
+        console.log(`Retranslation was not queued (${retranslation.reason}). It affects about ${preview.total.segments} stored paragraph(s) on ${preview.total.pages} page(s). Queue it with:\n  ${followUpCommand(locale, approvedList, command.deploymentFingerprint)}`);
+        process.exitCode = 2;
+      }
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
       if (journal) {
@@ -253,6 +290,7 @@ async function main() {
   } finally {
     await journal?.close();
     await pool.end();
+    await getPostgresClient().end();
   }
 }
 

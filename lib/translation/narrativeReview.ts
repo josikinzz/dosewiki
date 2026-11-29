@@ -4,11 +4,11 @@ import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { loadTranslationContext, readTranslationRecord, segmentsOf, type TranslationContext, type TranslationRecordKind } from "./liveTranslation";
-import { approvedNarrativeDecisions, narrativeContext, narrativeIdentity, narrativeSourceVersion } from "./narrativeIdentity";
+import { narrativeContext, narrativeOverlayDecision, narrativeSourceVersion, resolvePageNarratives } from "./narrativeIdentity";
 import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { getTranslationHashUsages } from "./translationCoverage";
-import { approveShownInTransaction, mutateReviewEntry, readReviewEntries, readReviewHistory, TranslationReviewConflictError, TranslationReviewError, type ReviewMutationOptions } from "./reviewStore";
-import { narrativeOverlayApplies, type NarrativeOverlayDecision, type NarrativeRowStatus, type ReviewAction, type ReviewMutation, type ReviewSnapshot } from "./reviewTypes";
+import { approveShownInTransaction, mutateReviewEntry, readReviewEntries, readReviewHistory, TranslationReviewConflictError, TranslationReviewError, type ReviewMutationOptions, type ReviewTransaction } from "./reviewStore";
+import { narrativeOverlayApplies, type NarrativeOverlayDecision, type NarrativeRowStatus, type ReviewAction, type ReviewEntry, type ReviewMutation, type ReviewSnapshot } from "./reviewTypes";
 import type { ReviewReason } from "./reviewReason";
 import { assertCorrectionKeepsGlossary, glossaryMentionsFor, readGlossaryMentionIndex } from "./glossaryConflictCheck";
 import { approvedTermsFor, movedTerms, recordedTerms, type TermMove } from "./approvedTerms";
@@ -27,10 +27,9 @@ async function sourceRecord(reads: PublicDataReadAdapter, kind: TranslationRecor
 }
 
 function rowStatus(decision: NarrativeOverlayDecision | null, draft: NarrativeOverlayDecision | null, hasDraft: boolean, moved: readonly TermMove[]): NarrativeRowStatus {
-    if (draft === "stale" || draft === "apply-outdated") return "stale";
+    if (draft === "stale") return "stale";
     if (hasDraft) return "draft";
     if (decision === "stale") return "stale";
-    if (decision === "apply-outdated") return "outdated";
     if (decision === "apply-recheck") return "recheck";
     if (decision === "apply") return moved.length > 0 ? "terms" : "approved";
     return "unreviewed";
@@ -50,35 +49,39 @@ type ReviewRowPlan = {
     moved: TermMove[];
 };
 
+function approvedEntries(entries: Iterable<Pick<ReviewEntry, "sourceId" | "approved">>): Map<string, ReviewSnapshot> {
+    const approved = new Map<string, ReviewSnapshot>();
+    for (const e of entries) if (e.approved && typeof e.approved === "object") approved.set(e.sourceId, e.approved);
+    return approved;
+}
+
 async function planRows(locale: string, kind: TranslationRecordKind, segments: readonly Segment[], context: TranslationContext): Promise<ReviewRowPlan[]> {
-    const entries = new Map((await readReviewEntries(locale, "narrative")).map((e) => [e.sourceId, e]));
+    const all = await readReviewEntries(locale, "narrative");
+    const entries = new Map(all.map((e) => [e.sourceId, e]));
     const hashes = [...new Set(segments.map((s) => s.hash))];
     const [machineRows, machineTerms] = await Promise.all([readTranslationCoverageRows(locale, hashes), readSegmentGlossaryTerms(locale, hashes)]);
     const machine = new Map(machineRows.map((s) => [s.hash, s]));
-    const approvedById = new Map<string, ReviewSnapshot>();
-    for (const s of segments) {
-        const e = entries.get(narrativeIdentity(kind, s));
-        if (e?.approved) approvedById.set(e.sourceId, e.approved);
-    }
-    const decisions = approvedNarrativeDecisions(kind, segments, approvedById);
-    const drafts = new Map<string, ReviewSnapshot>();
-    for (const s of segments) {
-        const e = entries.get(narrativeIdentity(kind, s));
-        if (e?.draft) drafts.set(e.sourceId, e.draft);
-    }
-    const draftDecisions = approvedNarrativeDecisions(kind, segments, drafts);
-    return segments.map((s) => {
-        const id = narrativeIdentity(kind, s), e = entries.get(id);
-        const overlay = e?.approved ? decisions.get(id) ?? "stale" : null;
-        const draftDecision = e?.draft ? draftDecisions.get(id) ?? "stale" : null;
-        const moved = e?.approved && overlay !== "stale" ? movedTerms(recordedTerms(e.approved.terms, machineTerms.get(s.hash)), context, s.source) : [];
+    return resolvePageNarratives(kind, segments, approvedEntries(all)).map(({ segment: s, id, decision, approved }) => {
+        const e = entries.get(id);
+        const overlay = decision;
+        const draftDecision = e?.draft ? narrativeOverlayDecision(kind, segments, s, e.draft) : null;
+        const moved = approved && overlay !== "stale" ? movedTerms(recordedTerms(approved.terms, machineTerms.get(s.hash)), context, s.source) : [];
         const row = machine.get(s.hash) ?? null;
-        const shown = e?.approved && narrativeOverlayApplies(overlay) ? e.approved.target : row?.target?.trim() ? row.target : null;
+        const shown = approved && narrativeOverlayApplies(overlay) ? approved.target : row?.target?.trim() ? row.target : null;
         return {
-            id, segment: s, context: narrativeContext(kind, s, segments), revision: e?.revision ?? 0, draft: e?.draft ?? null, approved: e?.approved ?? null,
+            id, segment: s, context: narrativeContext(kind, s, segments), revision: e?.revision ?? 0, draft: e?.draft ?? null, approved,
             overlay, status: rowStatus(overlay, draftDecision, Boolean(e?.draft), moved), machine: row, shown, moved,
         };
     });
+}
+
+function segmentForRow(kind: TranslationRecordKind, segments: readonly Segment[], id: string, approved: Iterable<Pick<ReviewEntry, "sourceId" | "approved">>): Segment | null {
+    return resolvePageNarratives(kind, segments, approvedEntries(approved)).find((row) => row.id === id)?.segment ?? null;
+}
+
+async function approvedInTransaction(tx: ReviewTransaction, locale: string): Promise<Pick<ReviewEntry, "sourceId" | "approved">[]> {
+    const rows = await tx.query('SELECT "source_id", "approved" FROM "translationReviewEntries" WHERE "locale" = $1 AND "scope" = \'narrative\' AND "approved" IS NOT NULL', [locale]);
+    return (rows.rows as { source_id: string; approved: ReviewSnapshot | null }[]).map((row) => ({ sourceId: row.source_id, approved: row.approved }));
 }
 
 export function pageVersionOf(rows: readonly Pick<ReviewRowPlan, "id" | "revision" | "shown" | "segment">[]): string {
@@ -89,7 +92,7 @@ export type PageReviewPacket = {
     lock: PageLock;
     history: PageReviewHistoryEntry[];
     version: string;
-    blockers: { outdated: number; untranslated: number };
+    blockers: { untranslated: number };
 };
 
 export async function readNarrativeReview(reads: PublicDataReadAdapter, locale: string, kind: TranslationRecordKind, slug: string) {
@@ -111,7 +114,7 @@ export async function readNarrativeReview(reads: PublicDataReadAdapter, locale: 
     const tally = { humanApproved: rows.filter((r) => r.overlay === "apply").length, total: rows.length };
     const page: PageReviewPacket = {
         lock, history: pageHistory, version: pageVersionOf(plans),
-        blockers: { outdated: plans.filter((p) => p.overlay === "apply-outdated").length, untranslated: plans.filter((p) => p.shown === null).length },
+        blockers: { untranslated: plans.filter((p) => p.shown === null).length },
     };
     return { locale, kind, slug: canonicalSlug, sourceVersion, rows, tally, page };
 }
@@ -139,7 +142,7 @@ export async function planNarrativeReview(reads: PublicDataReadAdapter, input: N
     const current = await sourceRecord(reads, input.kind, input.slug);
     if (current.sourceVersion !== input.sourceVersion)
         throw new TranslationReviewError("Source context changed. Reload before reviewing.", 409);
-    const segment = current.segments.find(s => narrativeIdentity(input.kind, s) === input.id);
+    const segment = segmentForRow(input.kind, current.segments, input.id, await readReviewEntries(locale.code, "narrative"));
     if (!segment)
         throw new TranslationReviewError("This source segment no longer exists.", 409);
     const glossaryExceptions = input.action === "save" && typeof input.target === "string"
@@ -148,9 +151,12 @@ export async function planNarrativeReview(reads: PublicDataReadAdapter, input: N
     const termContext = input.action === "approve" ? await loadTranslationContext(locale.code) : null;
     const mutation: ReviewMutation = { ...input, glossaryExceptions, scope: "narrative", sourceId: input.id, source: segment.source, context: narrativeContext(input.kind, segment, current.segments) };
     return { mutation, options: {
-        beforeTransition: async () => {
-            if ((await sourceRecord(reads, input.kind, input.slug)).sourceVersion !== input.sourceVersion)
+        beforeTransition: async (tx) => {
+            const fresh = await sourceRecord(reads, input.kind, input.slug);
+            if (fresh.sourceVersion !== input.sourceVersion)
                 throw new TranslationReviewError("Source context changed. Reload before reviewing.", 409);
+            if (segmentForRow(input.kind, fresh.segments, input.id, await approvedInTransaction(tx, locale.code))?.path !== segment.path)
+                throw new TranslationReviewError("This paragraph's review record changed. Reload before reviewing.", 409);
         },
         onApprove: async (_tx, snapshot) => {
             const defects = validateSegment({ source: snapshot.source, target: snapshot.target, locale, markup: segment.markup }).defects.filter(code => BLOCKING_DEFECTS.includes(code));
@@ -193,9 +199,6 @@ export async function approveAndLockPage(reads: PublicDataReadAdapter, input: Pa
     const plans = await planRows(locale.code, input.kind, current.segments, context);
     if (pageVersionOf(plans) !== input.pageVersion)
         throw new TranslationReviewConflictError();
-    const outdated = plans.filter((p) => p.overlay === "apply-outdated");
-    if (outdated.length)
-        throw new PageApprovalBlockedError(`${plural(outdated.length, "paragraph's", "paragraphs'")} English changed after approval. Correct ${outdated.length === 1 ? "it" : "them"} one by one before approving the page.`);
     const untranslated = plans.filter((p) => p.shown === null);
     if (untranslated.length)
         throw new PageApprovalBlockedError(`${plural(untranslated.length, "paragraph has", "paragraphs have")} no translation yet. Translate or correct ${untranslated.length === 1 ? "it" : "them"} before approving the page.`);
@@ -220,10 +223,12 @@ export async function approveAndLockPage(reads: PublicDataReadAdapter, input: Pa
     return { approved: due.length, lock };
 }
 
-export async function unlockPage(input: PageUnlock): Promise<PageLock> {
+export async function unlockPage(reads: PublicDataReadAdapter, input: PageUnlock): Promise<PageLock> {
     assertDataWritesNotFrozen("unlockPage");
     const locale = resolveLocale(input.locale);
+    const record = await readTranslationRecord(reads, input.kind, input.slug);
+    const slug = record && "slug" in record && typeof record.slug === "string" ? record.slug : input.slug;
     return getPostgresClient().sqlTransaction((tx) => mutatePageLockInTransaction(tx, {
-        locale: locale.code, kind: input.kind, slug: input.slug, expectedRevision: input.expectedPageRevision, action: "unlock", actor: input.actor, reason: input.reason,
+        locale: locale.code, kind: input.kind, slug, expectedRevision: input.expectedPageRevision, action: "unlock", actor: input.actor, reason: input.reason,
     }));
 }

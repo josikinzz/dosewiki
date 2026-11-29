@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const documentIds = pgTable(
@@ -35,8 +36,17 @@ export const translationSegments = pgTable(
     primaryKey({ columns: [t.locale, t.hash] }),
     index("translationSegments_by_prompt").on(t.locale, t.prompt_version),
     index("translationSegments_by_glossary_terms").using("gin", t.glossary_terms),
+    index("translationSegments_unstamped").on(t.locale, t.prompt_version).where(sql`"segment_version" IS NULL`),
   ],
 );
+
+export const translationSegmentBackfills = pgTable("translationSegmentBackfills", {
+  locale: text("locale").primaryKey(),
+  language_version: text("language_version").notNull(),
+  stamp_base: text("stamp_base").notNull(),
+  records: integer("records").notNull(),
+  completed_at: bigint("completed_at", { mode: "number" }).notNull(),
+});
 
 export const translationRecordSegments = pgTable(
   "translationRecordSegments",

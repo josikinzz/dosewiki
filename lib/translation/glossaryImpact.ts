@@ -3,17 +3,27 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { glossaryUseOf, termApplies } from "../../scripts/translation/glossary-use.mjs";
-import { markRetranslationRequested, readApprovedRowsOfTerm, readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
+import { getPublicDataReadAdapter } from "../data/publicData.reads";
+import { markRetranslationRequested, readApprovedRowsOfTerms, readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
 import { glossaryDetailsOfSnapshot } from "./glossaryDetails";
 import { loadGlosses } from "./glossaryGloss";
 import { readReviewEntries } from "./reviewStore";
-import type { TranslationContext } from "./liveTranslation";
+import {
+  loadTranslationContext,
+  publicRecords,
+  recordsMentioning,
+  segmentsOf,
+  translationJobSlug,
+  workUnitsOf,
+  TRANSLATION_RECORD_KINDS,
+  type TranslationContext,
+} from "./liveTranslation";
 import { glossaryRowDigest, glossaryRowPrompt, isSegmentCurrent, type GlossaryRowPrompt } from "./segmentStamp";
 import {
   enqueueTranslationJobs,
+  localeSegmentsLinked,
   readRecordsOfSegments,
   readSegmentsListingTerms,
-  recordSegmentsPopulated,
   scanSegmentsMentioning,
   type SegmentScanRow,
 } from "./segmentStore";
@@ -42,6 +52,32 @@ export function glossaryPromptOf(row: PromptSource, glosses: Readonly<Record<str
 }
 
 const digestOf = (prompt: GlossaryRowPrompt | null) => (prompt ? glossaryRowDigest(prompt) : null);
+
+async function rescanRecordsRendering(hashes: ReadonlySet<string>): Promise<Array<{ slug: string; hash: string }>> {
+  const reads = getPublicDataReadAdapter();
+  const found: Array<{ slug: string; hash: string }> = [];
+  for (const kind of TRANSLATION_RECORD_KINDS) {
+    for (const record of await publicRecords(reads, kind)) {
+      const slug = translationJobSlug(kind, record.slug);
+      for (const hash of new Set(workUnitsOf(segmentsOf(record, kind), kind).map((unit) => unit.hash))) {
+        if (hashes.has(hash)) found.push({ slug, hash });
+      }
+    }
+  }
+  return found;
+}
+
+export type SegmentPages = { linked: boolean; rows: Array<{ slug: string; hash: string }> };
+
+export async function readPagesOfSegments(locale: string, hashes: readonly string[]): Promise<SegmentPages> {
+  const linked = await localeSegmentsLinked(locale);
+  if (hashes.length === 0) return { linked, rows: [] };
+  const rows = await readRecordsOfSegments(hashes);
+  if (linked) return { linked, rows };
+  const known = new Set(rows.map((row) => row.hash));
+  const missing = new Set(hashes.filter((hash) => !known.has(hash)));
+  return { linked, rows: missing.size > 0 ? [...rows, ...await rescanRecordsRendering(missing)] : rows };
+}
 
 export async function glossaryChangeImpact(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryImpact> {
   const effective = changes.filter((change) => digestOf(change.previous) !== digestOf(change.next));
@@ -76,24 +112,18 @@ export async function glossaryChangeImpact(locale: string, changes: readonly Glo
     }
   }
   const hashes = [...new Set([...affected.values()].flatMap((set) => [...set]))];
-  const linked = hashes.length === 0 ? true : await recordSegmentsPopulated();
+  const { linked, rows } = await readPagesOfSegments(locale, hashes);
   const recordsByHash = new Map<string, Set<string>>();
-  if (linked && hashes.length > 0) {
-    for (const { slug, hash } of await readRecordsOfSegments(hashes)) {
-      const slugs = recordsByHash.get(hash) ?? new Set<string>();
-      slugs.add(slug);
-      recordsByHash.set(hash, slugs);
-    }
+  for (const { slug, hash } of rows) {
+    const slugs = recordsByHash.get(hash) ?? new Set<string>();
+    slugs.add(slug);
+    recordsByHash.set(hash, slugs);
   }
   const impactOf = (set: Iterable<string>): TermImpact => {
     let segments = 0;
     const pages = new Set<string>();
     for (const hash of set) {
       const slugs = recordsByHash.get(hash);
-      if (!linked) {
-        segments += 1;
-        continue;
-      }
       if (!slugs) continue;
       segments += 1;
       for (const slug of slugs) pages.add(slug);
@@ -104,7 +134,7 @@ export async function glossaryChangeImpact(locale: string, changes: readonly Glo
   return {
     linked,
     total: impactOf(hashes),
-    unlinked: linked ? hashes.filter((hash) => !recordsByHash.has(hash)).length : hashes.length,
+    unlinked: hashes.filter((hash) => !recordsByHash.has(hash)).length,
     terms: Object.fromEntries([...affected].map(([term, set]) => [term, impactOf(set)])),
     hashes,
     records,
@@ -154,9 +184,6 @@ export function approvedChanges(
 
 export async function queueGlossaryChanges(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryQueueOutcome> {
   const impact = await glossaryChangeImpact(locale, changes);
-  if (!impact.linked) {
-    return { status: "pending", reason: "Stored translations are not yet linked to their pages; use Retranslate in Runs." };
-  }
   let runId: string | null = null;
   let queued = { queued: 0, skippedLocked: 0 };
   if (impact.records.length > 0) {
@@ -180,19 +207,61 @@ export async function queueApprovedTerms(locale: string, before: readonly Transl
   }
 }
 
-export async function queueGlossChange(term: string, previousGloss: string, nextGloss: string): Promise<GlossaryQueueOutcome[]> {
-  if (previousGloss === nextGloss) return [];
+export type GlossEdit = { term: string; previousGloss: string; nextGloss: string };
+
+export async function glossChangesByLocale(edits: readonly GlossEdit[]): Promise<Map<string, GlossaryChange[]>> {
+  const byTerm = new Map(edits.filter((edit) => edit.previousGloss !== edit.nextGloss).map((edit) => [edit.term, edit]));
+  const byLocale = new Map<string, GlossaryChange[]>();
+  if (byTerm.size === 0) return byLocale;
+  for (const row of await readApprovedRowsOfTerms([...byTerm.keys()])) {
+    const edit = byTerm.get(row.term);
+    if (!edit) continue;
+    const prompt = glossaryPromptOf(row, {});
+    const changes = byLocale.get(row.locale) ?? [];
+    changes.push({ term: row.term, previous: { ...prompt, gloss: edit.previousGloss }, next: { ...prompt, gloss: edit.nextGloss } });
+    byLocale.set(row.locale, changes);
+  }
+  return byLocale;
+}
+
+export type LocaleQueueOutcome = GlossaryQueueOutcome & { locale: string };
+
+export async function queueGlossChanges(edits: readonly GlossEdit[]): Promise<LocaleQueueOutcome[]> {
+  try {
+    const outcomes: LocaleQueueOutcome[] = [];
+    for (const [locale, changes] of await glossChangesByLocale(edits)) outcomes.push({ locale, ...await queueGlossaryChanges(locale, changes) });
+    return outcomes;
+  } catch (error) {
+    console.error("[glossary] retranslation:not-queued", { terms: edits.length, message: errorText(error) });
+    return [{ locale: "", status: "pending", reason: "The definition was saved, but its retranslation was not queued; use Retranslate in Runs." }];
+  }
+}
+
+async function requeueStaleMentions(term: string): Promise<GlossaryQueueOutcome[]> {
   try {
     const outcomes: GlossaryQueueOutcome[] = [];
-    for (const row of await readApprovedRowsOfTerm(term)) {
-      const prompt = glossaryPromptOf(row, {});
-      outcomes.push(await queueGlossaryChanges(row.locale, [{ term: row.term, previous: { ...prompt, gloss: previousGloss }, next: { ...prompt, gloss: nextGloss } }]));
+    for (const row of await readApprovedRowsOfTerms([term])) {
+      const context = await loadTranslationContext(row.locale);
+      const stale = await staleRecordsMentioning(context, [row.term], async () =>
+        (await recordsMentioning(getPublicDataReadAdapter(), [row.term])).map((record) => translationJobSlug(record.kind, record.slug)));
+      if (stale.records.length === 0) {
+        outcomes.push({ status: "queued", runId: null, pages: 0, segments: 0 });
+        continue;
+      }
+      const runId = randomUUID();
+      await enqueueTranslationJobs([row.locale], stale.records, { run: { id: runId, mode: "bulk" } });
+      outcomes.push({ status: "queued", runId, pages: stale.records.length, segments: stale.segments });
     }
     return outcomes;
   } catch (error) {
     console.error("[glossary] retranslation:not-queued", { term, message: errorText(error) });
-    return [{ status: "pending", reason: "The definition was saved, but its retranslation was not queued; use Retranslate in Runs." }];
+    return [{ status: "pending", reason: "The definition is unchanged, and retrying its retranslation failed; use Retranslate in Runs." }];
   }
+}
+
+export async function queueGlossChange(term: string, previousGloss: string, nextGloss: string): Promise<GlossaryQueueOutcome[]> {
+  if (previousGloss === nextGloss) return requeueStaleMentions(term);
+  return (await queueGlossChanges([{ term, previousGloss, nextGloss }])).map(({ locale: _locale, ...outcome }) => outcome);
 }
 
 export type StaleMentions = { segments: number; records: string[]; rescanned: boolean };
@@ -212,7 +281,7 @@ export async function staleRecordsMentioning(
   const stale = [...candidates.values()]
     .filter((row) => !isSegmentCurrent(row, context.stamper.stamp(row.source).version, context.promptVersion))
     .map((row) => row.hash);
-  if (!(await recordSegmentsPopulated())) return { segments: stale.length, records: await rescan(), rescanned: true };
+  if (!(await localeSegmentsLinked(locale))) return { segments: stale.length, records: await rescan(), rescanned: true };
   const records = new Set((await readRecordsOfSegments(stale)).map((row) => row.slug));
   return { segments: stale.length, records: [...records].sort(), rescanned: false };
 }

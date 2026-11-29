@@ -9,8 +9,8 @@ import {
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
-import { approvedNarrativeDecisions, narrativeIdentity } from "./narrativeIdentity";
-import { readApprovedNarratives } from "./narrativeOverlay";
+import { resolvePageNarratives } from "./narrativeIdentity";
+import { readPageApprovals } from "./narrativeOverlay";
 import { readLockedPages } from "./pageReviewStore";
 import { coveragePagePath, isFullyReviewed, pageReviewState } from "./pageReview";
 import {
@@ -144,7 +144,7 @@ export function summarizeTranslationCoverage(input: {
       "Source identity, URLs, numeric fields, citation metadata, attribution, and other corpus-excluded fields remain canonical by design.",
       "Blog publications, unpublished records, and non-publishable replications are outside these public translation corpora.",
       "Copy blocks, About content, warning datasets, UI catalogs, and generated labels need separate catalog or rendered-page verification.",
-      "Current means the stored translation's own stamp matches the glossary rows its English uses today. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Current means the stored translation's own stamp matches the glossary rows its English uses today, or, for a row without a stamp (not yet backfilled), that its language digest equals today's. It does not mean human-reviewed, linguistically correct, or verified live.",
       "Locked counts pages a translator approved and locked. Their machine rows are no longer refreshed automatically, so stale counts on a locked page describe the hidden machine layer, not what readers see.",
       "Glossary disagreements are advisory and may need a contextual exception; they overlap storage states.",
       "Doubled punctuation and leftover English count stored targets and overlap storage states. Doubled punctuation blocks new output; leftover English is a review finding.",
@@ -182,8 +182,7 @@ export async function isPageFullyHumanReviewed(
   if (!record) return false;
   const canonical = "slug" in record && typeof record.slug === "string" ? record.slug : slug;
   const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: canonical }, kind);
-  const ids = segments.map((segment) => narrativeIdentity(kind, segment));
-  const { approved } = await readApprovedNarratives(locale, ids);
-  const decisions = approvedNarrativeDecisions(kind, segments, approved);
-  return isFullyReviewed(pageReviewState(ids.map((id) => decisions.get(id) ?? null), ids.map(() => null)));
+  const { approved } = await readPageApprovals(locale, kind, segments);
+  const resolved = resolvePageNarratives(kind, segments, approved);
+  return isFullyReviewed(pageReviewState(resolved.map((entry) => entry.decision), resolved.map(() => null)));
 }

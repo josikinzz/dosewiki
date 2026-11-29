@@ -15,13 +15,13 @@ import {
   TRANSLATION_RECORD_KINDS,
   type TranslationRecordKind,
 } from "./liveTranslation";
-import { humanCoveredHashes, readApprovedNarratives } from "./narrativeOverlay";
+import { humanCoveredHashes, readApprovedNarratives, readPageApprovals } from "./narrativeOverlay";
 import { readLockedPages } from "./pageReviewStore";
 import { narrativePageHref, narrativeSegmentHref } from "./reviewInboxTypes";
 import { storedTargetRevision } from "./reviewInboxFindings";
 import { readReviewEntries, TranslationReviewError } from "./reviewStore";
 import { narrativeOverlayApplies, type ReviewSnapshot } from "./reviewTypes";
-import { approvedNarrativeDecisions, narrativeIdentity } from "./narrativeIdentity";
+import { resolvePageNarratives } from "./narrativeIdentity";
 import {
   enqueueTranslationJobs,
   markSegmentsForReapply,
@@ -243,13 +243,9 @@ async function buildWorkList(reads: PublicDataReadAdapter, locale: string, scope
     if (!source) continue;
     const segments = segmentsOf({ ...(source as Record<string, unknown>), slug: record.slug }, record.kind);
     covered.set(key, humanCoveredHashes(record.kind, segments, approvals));
-    const decisions = approvedNarrativeDecisions(record.kind, segments, approvals);
     const views: ApprovedView[] = [];
-    for (const segment of segments) {
-      const id = narrativeIdentity(record.kind, segment);
-      const snapshot = approvals.get(id);
-      if (snapshot && narrativeOverlayApplies(decisions.get(id))) views.push({ id, hash: segment.hash, source: segment.source, target: snapshot.target });
-    }
+    for (const { segment, id, decision, approved: snapshot } of resolvePageNarratives(record.kind, segments, approvals))
+      if (snapshot && narrativeOverlayApplies(decision)) views.push({ id, hash: segment.hash, source: segment.source, target: snapshot.target });
     if (views.length) approved.push({ record, key, views });
   }
   return { hashes: [...uses.keys()].sort(), uses, covered, approved };
@@ -671,7 +667,7 @@ async function coveredOnPage(reads: PublicDataReadAdapter, locale: string, jobSl
   let covered = new Set<string>();
   if (record) {
     const segments = segmentsOf({ ...(record as Record<string, unknown>), slug }, kind);
-    const { approved } = await readApprovedNarratives(locale, segments.map((segment) => narrativeIdentity(kind, segment)));
+    const { approved } = await readPageApprovals(locale, kind, segments);
     covered = humanCoveredHashes(kind, segments, approved);
   }
   cache.set(jobSlug, covered);

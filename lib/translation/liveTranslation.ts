@@ -20,13 +20,13 @@ import {
   replaceRecordSegments,
   STALE_MARK,
   writeTranslationRejections,
+  type RecordLinkFence,
   type TranslationSegmentRow,
 } from "./segmentStore";
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
-import { approvedNarrativeOverlay, humanCoveredHashes, readApprovedNarratives } from "./narrativeOverlay";
-import { narrativeIdentity } from "./narrativeIdentity";
+import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals } from "./narrativeOverlay";
 import { readPageLock } from "./pageReviewStore";
 import { pageReviewState, type PageReviewState } from "./pageReview";
 import { isPublishableReplication } from "../../src/types/replications";
@@ -205,6 +205,8 @@ export type TranslationExecutionOptions = {
   wave?: TranslationWave;
   onUsage?: (usage: { prompt: number; completion: number }) => void;
   onStored?: (count: number) => void;
+  linkFence?: RecordLinkFence;
+  generation?: number;
 };
 
 export type TranslationContext = {
@@ -385,7 +387,8 @@ export async function translateUnits(
   const usage = { prompt: 0, completion: 0, requests: 0 };
   const rows: TranslationSegmentRow[] = [];
   const rejected: RefreshOutcome["rejected"] = [];
-  const claim = wave ? wave.claim(localeCode, units, (unit) => stamper.stamp(unit.source).version) : soloClaim(units);
+  const generation = options.generation === undefined ? "" : `\u0000${options.generation}`;
+  const claim = wave ? wave.claim(localeCode, units, (unit) => `${stamper.stamp(unit.source).version}${generation}`) : soloClaim(units);
 
   const batches = planBatches(claim.owned);
   let cursor = 0;
@@ -474,7 +477,7 @@ export async function recordHumanCoverage(
   segments: readonly Segment[],
 ): Promise<{ covered: Set<string>; locked: boolean }> {
   const [{ approved }, lock] = await Promise.all([
-    readApprovedNarratives(localeCode, segments.map((segment) => narrativeIdentity(kind, segment))),
+    readPageApprovals(localeCode, kind, segments),
     readPageLock(localeCode, kind, slug),
   ]);
   return { covered: humanCoveredHashes(kind, segments, approved), locked: lock.locked };
@@ -492,7 +495,7 @@ export async function refreshRecordTranslations(
   const localeCode = context.locale.code;
   const segments = segmentsOf(record, kind);
   const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
-  await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash));
+  await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash), options.linkFence);
   const human = await recordHumanCoverage(localeCode, kind, record.slug, segments);
   const machineUnits = units.filter((unit) => !human.covered.has(unit.hash));
   const due = await dueTranslationUnits(machineUnits, context, { locked: human.locked });

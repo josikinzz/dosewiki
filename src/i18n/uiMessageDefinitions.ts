@@ -54,12 +54,6 @@ export const UI_MESSAGE_DEFINITIONS = {
     locations: ["src/features/article/components/MachineTranslationNotice.tsx"],
     glossaryTerms: [],
   },
-  "article.sourceUpdatedNotice": {
-    source: "The English original changed after a person reviewed this page.",
-    context: "Added after the machine-translation notice on a localized page when the English of a paragraph a person approved has since changed. The page is no longer counted as fully reviewed until a person approves again. Plain sentence, no placeholders.",
-    locations: ["src/features/article/components/MachineTranslationNotice.tsx"],
-    glossaryTerms: [],
-  },
   "article.translatorNote.label": {
     source: "Translator's note",
     context: "Heading of a boxed note a translator wrote for local readers under one section of a localized substance article. A conventional label, like 译者注 in Chinese.",

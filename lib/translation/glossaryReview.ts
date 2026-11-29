@@ -31,6 +31,7 @@ import {
   type GlossaryDetails,
   type GlossaryDetailsInput,
 } from "./glossaryDetails";
+import { assertSegmentStampsSettled } from "./segmentStampGuard";
 
 export type GlossaryReviewRow = TranslationGlossaryRow & {
   revision: string;
@@ -80,6 +81,7 @@ export function glossaryReviewOptions(
       : { seedDraft: liveSnapshot(row) }),
     beforeTransition: lockGlossaryRow(locale, row),
     onApprove: async (tx: ReviewTransaction, approved: ReviewSnapshot) => {
+      await assertSegmentStampsSettled(tx, [locale]);
       const now = Math.max(Date.now(), row.updated_at + 1);
       const details = glossaryDetailsOfSnapshot(approved);
       await tx.query(

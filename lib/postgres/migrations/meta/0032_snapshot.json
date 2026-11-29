@@ -1,5 +1,5 @@
 {
-  "id": "f86c1bf8-642c-49bc-97e0-721d986bd35a",
+  "id": "ff13bf8e-b924-4f31-b46a-11e3d1115c9a",
   "prevId": "62ffd777-0e53-4ca1-a349-dc25bc686201",
   "version": "7",
   "dialect": "postgresql",
@@ -12867,6 +12867,49 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.translationSegmentBackfills": {
+      "name": "translationSegmentBackfills",
+      "schema": "",
+      "columns": {
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "language_version": {
+          "name": "language_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stamp_base": {
+          "name": "stamp_base",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "records": {
+          "name": "records",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.translationSegmentHistory": {
       "name": "translationSegmentHistory",
       "schema": "",
@@ -13059,6 +13102,28 @@
           "isUnique": false,
           "concurrently": false,
           "method": "gin",
+          "with": {}
+        },
+        "translationSegments_unstamped": {
+          "name": "translationSegments_unstamped",
+          "columns": [
+            {
+              "expression": "locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prompt_version",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"segment_version\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
           "with": {}
         }
       },

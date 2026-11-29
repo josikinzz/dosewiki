@@ -59,7 +59,8 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
   enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
     (forced: marks every machine segment in scope stale first; human-approved text is untouched
-     and never sent to the model; locked pages are skipped unless --include-locked)
+     and never sent to the model; locked pages are skipped unless --include-locked;
+     its own write phrase is --confirm-write=live-mirror-reapply)
   Plain enqueue retranslates only missing or stale segments; --reapply retranslates all of them.
   run [--limit=<n>]
   backfill [--kind=<article|effect|report|library|replication>] (default: every kind)
@@ -67,12 +68,13 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   status
 Options: [--locale=<code>] [--target=<postgres-url>] [--allow-remote] [--dry-run]
 Set TARGET_POSTGRES_URL instead of --target. Every command reports only by default.
-A write needs DATA_BACKEND=postgres, --write, --confirm-write=live-mirror-<command>,
+A write needs DATA_BACKEND=postgres, --write, --confirm-write=live-mirror-<command> (live-mirror-reapply for enqueue --reapply),
 and --expected-deployment=<host/database>; status never writes.
 Follow docs/operations/data-credentials.md for the Postgres write ceremony.`);
 }
+if (values.reapply && command !== "enqueue") throw new Error("--reapply is an enqueue option: live-mirror.ts enqueue --reapply ...");
 const writeCommand = createProductionWriteCommand({
-  operation: `live-mirror-${command}`,
+  operation: values.reapply ? "live-mirror-reapply" : `live-mirror-${command}`,
   env: values.write ? process.env : { ...process.env, DATA_BACKEND: "postgres" },
   loadsEnvLocal: false,
 });
@@ -287,14 +289,15 @@ async function runQueue() {
       processed += 1;
       try {
         const { kind, slug } = live.parseTranslationJobSlug(job.slug);
+        const linkFence = { readAt: Date.now(), job };
         const record = await live.readTranslationRecord(reads, kind, slug);
         if (!record) {
-          await store.replaceRecordSegments(job.slug, []);
+          await store.replaceRecordSegments(job.slug, [], linkFence);
           const completed = await store.completeTranslationJob(job);
           console.log(`  ${job.slug}: ${completed ? "not public, cleared" : "superseded lease, left pending"}`);
           continue;
         }
-        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey);
+        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey, { linkFence });
         if (outcome.rejected.length > 0) {
           const defects = [...new Set(outcome.rejected.flatMap((entry) => entry.defects))].join(", ");
           await store.failTranslationJob(job, `Rejected ${outcome.rejected.length} translation unit(s): ${defects}`);
@@ -444,6 +447,7 @@ async function status() {
   console.log(`Prompt        ${promptVersion} (language digest, ${Object.keys(context.glossary).length} approved glossary terms)`);
   console.log(`Segments      ${segments.total} stored, ${segments.current} current, ${segments.stale} stale`);
   console.log(`Stamps        ${segments.stamped} carry a segment stamp; ${segments.legacyCurrent} are current only under the language digest and await backfill-segment-stamps`);
+  console.log(`Approvals     ${segments.legacyCurrent > 0 ? "refused until translate:segment-stamps stamps those rows (storage upgrade in progress)" : "open"}; pages ${(await store.localeSegmentsLinked(LOCALE)) ? "come from the record links (backfill recorded)" : "are found by rescanning public records (no complete backfill recorded)"}`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
   const locked = await readLockedPages(LOCALE);
   console.log(`Locked pages  ${locked.length}${locked.length ? ` (${[...new Set(locked.map((page) => page.kind))].map((kind) => `${locked.filter((page) => page.kind === kind).length} ${kind}`).join(", ")})` : ""}`);

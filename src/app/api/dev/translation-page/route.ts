@@ -47,7 +47,7 @@ export const POST = protectedRouteOperation({
     if (denied) return denied;
     getDataBackend();
     if (body.action === "unlock") {
-      const lock = await unlockPage({ ...body, actor: actorEmail });
+      const lock = await unlockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
       return NextResponse.json({ ok: true, lock, approved: 0, publication: [] });
     }
     const result = await approveAndLockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
