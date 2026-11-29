@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import {
+  publicRecords,
   readTranslationRecord,
   recordHumanCoverage,
   segmentsOf,
@@ -16,6 +17,8 @@ import { readReviewEntries } from "./reviewStore";
 import { enqueueTranslationJobs, markSegmentsForReapply } from "./segmentStore";
 import { getCoverageInventory } from "./translationCoverage";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
+import { humanCoveredHashes } from "./narrativeOverlay";
+import type { ReviewSnapshot } from "./reviewTypes";
 
 export type ReapplyScope =
   | { kind: "record"; recordKind: TranslationRecordKind; slug: string }
@@ -61,6 +64,45 @@ async function approvedHashesByRecord(locale: string): Promise<Map<string, Set<s
     byRecord.set(record, hashes);
   }
   return byRecord;
+}
+
+export type MachineDemand = { needed: Set<string>; humanOnly: number; lockedOnly: number };
+
+export async function machineDemand(reads: PublicDataReadAdapter, locale: string): Promise<MachineDemand> {
+  const approved = new Map<string, Map<string, ReviewSnapshot>>();
+  for (const entry of await readReviewEntries(locale, "narrative")) {
+    if (!entry.approved || typeof entry.approved !== "object") continue;
+    const record = recordOfContext(entry.approved.context);
+    if (!record) continue;
+    const byId = approved.get(record) ?? new Map<string, ReviewSnapshot>();
+    byId.set(entry.sourceId, entry.approved);
+    approved.set(record, byId);
+  }
+  const locked = new Set((await readLockedPages(locale)).map((page) => translationJobSlug(page.kind as TranslationRecordKind, page.slug)));
+  const needed = new Set<string>();
+  const seen = new Set<string>();
+  const onLocked = new Set<string>();
+  for (const kind of TRANSLATION_RECORD_KINDS) {
+    for (const record of await publicRecords(reads, kind)) {
+      const jobSlug = translationJobSlug(kind, record.slug);
+      const segments = segmentsOf(record, kind);
+      const covered = humanCoveredHashes(kind, segments, approved.get(jobSlug) ?? new Map());
+      for (const segment of segments) {
+        seen.add(segment.hash);
+        if (covered.has(segment.hash)) continue;
+        if (locked.has(jobSlug)) onLocked.add(segment.hash);
+        else needed.add(segment.hash);
+      }
+    }
+  }
+  let humanOnly = 0;
+  let lockedOnly = 0;
+  for (const hash of seen) {
+    if (needed.has(hash)) continue;
+    if (onLocked.has(hash)) lockedOnly += 1;
+    else humanOnly += 1;
+  }
+  return { needed, humanOnly, lockedOnly };
 }
 
 export async function planReapply(

@@ -10,7 +10,7 @@ import { glossaryLocales, markRetranslationRequested } from "../../lib/translati
 import * as live from "../../lib/translation/liveTranslation";
 import * as store from "../../lib/translation/segmentStore";
 import { staleRecordsMentioning } from "../../lib/translation/glossaryImpact";
-import { applyReapply, describeReapplyScope, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
+import { applyReapply, describeReapplyScope, machineDemand, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
 import { readSegmentCurrency } from "../../lib/translation/segmentCurrency";
 import { readLockedPages } from "../../lib/translation/pageReviewStore";
 import { CORPORA } from "./corpora.mjs";
@@ -332,9 +332,11 @@ async function backfill() {
     }
   }
   const missing = new Set(await store.missingTranslationHashes(LOCALE, [...unitsByHash.keys()]));
-  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash));
+  const demand = await machineDemand(reads, LOCALE);
+  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash) && demand.needed.has(unit.hash));
   console.log(`Records       ${records} across ${kinds.join(", ")}`);
-  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing`);
+  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing and needed`);
+  console.log(`Held          ${demand.humanOnly} shown only as human-approved wording, ${demand.lockedOnly} used only on locked pages; not sent`);
   if (pending.length === 0) return;
   if (!write) {
     printWriteHint("translate");
@@ -367,8 +369,11 @@ async function retranslateStale() {
     const marked = await store.markSegmentsForReapply(LOCALE, mentioning.map((row) => row.hash));
     console.log(`Forced        ${marked} marked stale`);
   }
-  const hashes = (await readSegmentCurrency(context)).staleHashes;
-  console.log(`Stale rows    ${hashes.length} (segment stamp differs from the glossary rows its English uses today)`);
+  const demand = await machineDemand(getPublicDataReadAdapter(), LOCALE);
+  const staleHashes = (await readSegmentCurrency(context)).staleHashes;
+  const hashes = staleHashes.filter((hash) => demand.needed.has(hash));
+  console.log(`Stale rows    ${staleHashes.length} (segment stamp differs from the glossary rows its English uses today)`);
+  console.log(`Held          ${staleHashes.length - hashes.length} shown only as human-approved wording, used only on locked pages, or no longer public; not sent`);
   if (hashes.length === 0) return;
   if (!write) {
     printWriteHint("retranslate");

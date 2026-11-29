@@ -206,7 +206,10 @@ still raises a hand when its source or its terminology changes.
   skipped only when every occurrence of it on the page is covered this way; the
   same English on another page keeps its own machine translation. Each worker
   run records `skipped_approved` in `translationWorkerRuns` (migration `0031`),
-  and `live-mirror.ts status` prints it for the latest run of each mode.
+  and `live-mirror.ts status` prints it for the latest run of each mode. The
+  workstation `live-mirror.ts stale` and `backfill` commands apply the same
+  rule by hash: they send only English that some unlocked public page renders
+  without approved wording, and print how many they held back.
 - **Page locks.** `translationPageReviews(locale, kind, slug)` holds the lock,
   its revision, and who locked it and when; `translationPageReviewHistory`
   keeps every lock and unlock with actor, time and reason. **Approve and lock
