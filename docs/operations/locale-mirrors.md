@@ -494,41 +494,94 @@ workflow; remote reads and provider/model calls retain their own authorization.
   `backfill-publication-index.ts` accept `--locale`; their default remains
   `zh-Hans`. Domain readiness is separate from completed translation jobs.
 
-## Adding a locale
+## Adding a language
 
-Run the coverage audits and review any remaining fallback before launch. Then:
+Work through these in order. Each step names where it is checked, so a second
+mirror follows the same path as the first. Nothing here authorizes a production
+write; every write step keeps its own ceremony in
+[data credentials](data-credentials.md).
 
-1. Add the locale to `LOCALES` in `scripts/translation/locales.mjs` with its script
-   gate, length band and register notes. Prepare glossary drafts only through an
-   authorized editor path or reviewed local artifacts and the guarded importer.
-   The legacy production drafting CLI remains closed. Review every term in
-   `/dev/glossary` until no drafts remain; preserve collision and language-scope gates.
-2. Add the host to `LIVE_LOCALES` in `lib/next/localeHostPolicy.ts` (its
-   `code` union), `PUBLIC_HOSTS`, `ROOT_ROUTE_SEGMENTS` in
-   `lib/next/publicRouteAvailability.ts`, and mirror every route under
-   `src/app/zh/**` under the new prefix. Name the locale in the policy table
-   in `lib/next/prerenderPolicy.ts` (typecheck fails until you do); the
-   expected answer is on demand, so the new mirror adds no pages to the build.
-   Add the new host to the post-deploy warm command in the deployment runbook.
-3. Add the locale to `UI_LOCALES` and `CATALOGS` in `src/i18n/messages.ts`,
-   generalize the locale constant in `live-mirror.ts`, `mirror-coverage.ts`,
-   and `ui-catalog.ts`, then build its catalog.
-4. Add the domain on Vercel, then either "Start main translation" in the workbench's Runs drawer in Articles
-   (enqueues every record for the cron, slow but hands-free) or run
-   `backfill` from a workstation, and run both coverage lenses.
+1. **Registry and routes.** Add the language to
+   `content/i18n/localeRegistry.json` (host, path prefix, HTML language,
+   formatting locale, coverage policy) and to `LOCALES` in
+   `scripts/translation/locales.mjs` with its script gate, length band and
+   register notes. The host list (`LIVE_LOCALES` in
+   `lib/next/localeHostPolicy.ts`, `PUBLIC_HOSTS`) derives from the registry.
+   Add `ROOT_ROUTE_SEGMENTS` in `lib/next/publicRouteAvailability.ts`, mirror
+   every route under `src/app/zh/**` under the new prefix, and name the locale
+   in `lib/next/prerenderPolicy.ts` (typecheck fails until you do; the answer
+   is on demand, so the mirror adds no pages to the build). Add the language to
+   `UI_LOCALES` and `CATALOGS` in `src/i18n/messages.ts` and the host to the
+   post-deploy warm command in the deployment runbook. Release the registry to
+   the editor as well, so publications enqueue the language's jobs and expire
+   its cache paths.
+2. **Translator account and role.** An admin invites a native speaker with the
+   Translator checkbox and the new language in its glossary languages, as in
+   [the workbench runbook](../workflows/translation-workbench.md). Translator
+   scope is per language; Editor alone grants no translation access. Plan for
+   two translators who review each other's glossary choices blind with equal
+   weight, as zh-Hans did.
+3. **Glossary seed.** Prepare model drafts as local artifacts and import them
+   with `translate:glossary:import-drafts` (see
+   [importing generated glossary drafts](#importing-generated-glossary-drafts)).
+   The translators review every term in `/dev/glossary` until no drafts remain;
+   the main run refuses to start while drafts exist. Mark ordinary interface
+   words (Other, Sources, Media) label-only where the translator agrees, so the
+   interface catalog does not treat their mentions in prose as disagreements.
+4. **Style guide.** The translators write the language's style guide in the
+   workbench and approve it. Every request carries the approved guide; a later
+   change does not rewrite stored text by itself.
+5. **Interface catalog.** Build `content/i18n/messages/<locale>.json` with the
+   online `translate:ui --locale=<code> --live-copy --write` against an
+   authorized read target, read every changed string before committing (see
+   [the interface catalog review rule](../workflows/translation-workbench.md#waiting-for-glossary-refresh)),
+   and have the translators approve the short labels in the UI labels list.
+6. **First bulk run, with a cost estimate.** Before queuing, run the dry run of
+   `live-mirror.ts enqueue --all --bulk --locale=<code>` and read its segment
+   count. For scale: the full zh-Hans rerun on 2026-11-28 sent 38,061 segments
+   for about 31M prompt and 5.4M completion tokens, about 7.3 USD at list price
+   (`scripts/translation/model-pricing.mjs`). Check the provider balance covers
+   at least twice the estimate, then queue the run (or "Start main translation"
+   in the Runs drawer) and follow it on the Runs card. Afterwards run both
+   coverage lenses and the guarded publication-index backfill with
+   `--locale <code>`; confirm `readLocalizedPublicationIndex` succeeds.
+7. **Review targets.** Proofreading starts from the **Progress** section of the
+   Articles view, which counts machine, reviewed and flagged pages and
+   paragraphs per kind and lists what to review next (high-priority substances
+   first, starting with dosage and interactions, then effects). Set the first
+   target as every effect page and every high-priority substance fully
+   reviewed, then normal-priority substances.
+8. **Indexing policy.** A translated page is listed in search engines only once
+   every paragraph on it is human-reviewed. Until then it stays `noindex` and
+   names the English page as canonical. Today every mirror page is `noindex`;
+   per-page indexing, hreflang pairs and a per-language sitemap are roadmap
+   phase 6 and do not exist yet.
+9. **Domain and search consoles.** Add the domain to the public Vercel project,
+   verify it serves the mirror, then register the host with the search consoles
+   that matter for the language: Google Search Console and Bing Webmaster Tools
+   for every language, plus Baidu Webmaster Tools for Chinese and Yandex
+   Webmaster for Russian. Submit the language's sitemap once phase 6 provides
+   one; until then registration only establishes ownership.
 
-### Russian launch prerequisites
+### Russian: state on 2026-11-28
 
-The Russian route tree is `src/app/ru/`, with host `ru.dose.wiki` on the public
-project. Its UI catalog is `content/i18n/messages/ru.json`; the client loads only the
-active language catalog. Gallery API requests and cursor identities retain `ru`.
+Observed from the checkout and read-only production queries:
 
-Before promotion, run the guarded publication-index dry run with `--locale ru`.
-Apply the reviewed plan through the existing command and credential ceremony,
-then confirm `readLocalizedPublicationIndex` succeeds. Do not bypass its readiness
-error or replace the compact index with full narrative reads. Inspect failed
-translation jobs separately; a completed glossary does not establish corpus
-coverage. Build and verify host rewrites, Russian reading pages, Chinese About,
-and the public artifact audit before adding the new production domain. Release
-the matching locale registry to the editor as well so subsequent publications
-enqueue Russian translation jobs and expire Russian cache paths.
+- **Routes and host.** `ru` is in the locale registry with host `ru.dose.wiki`
+  and prefix `/ru`. `src/app/ru/` has the same 32 page routes as `src/app/zh/`,
+  and `lib/next/prerenderPolicy.ts` renders them on demand. The host answers
+  with `lang="ru"` pages marked `noindex, follow`, like the Chinese mirror.
+- **Interface catalog.** `content/i18n/messages/ru.json` has 2,594 entries
+  (zh-Hans has 2,645). Its record in `src/i18n/catalogPublication.json` is an
+  offline build (`offline-unverified`), so it has not been checked against
+  current approvals or built with `--live-copy`.
+- **Glossary.** 693 approved terms and no drafts (zh-Hans: 697).
+- **Style guide.** None approved for `ru`.
+- **Translators.** One account carries `ru` in its glossary languages; no
+  Russian narrative reviews exist, so no Russian page is human-reviewed.
+- **Content.** 40,894 Russian segments are stored, all on the current Russian
+  prompt version, last written 2026-10-28. The main run left 114 jobs open and
+  364 completed with rejected segments, which still show English. The compact
+  publication index has 9 clean rows, as for zh-Hans.
+- **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
+  review), 7, and 9 above; step 8 waits on roadmap phase 6.
