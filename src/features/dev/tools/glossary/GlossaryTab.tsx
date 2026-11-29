@@ -39,6 +39,7 @@ import {
   fetchGlossaryProgress,
   impactMapOf,
   impactSentence,
+  estimateReapply,
   reapplyTranslations,
   retranslationNote,
   glossRetranslationNote,
@@ -54,6 +55,7 @@ import {
   retryExhaustedPages,
   saveGloss,
   saveTermDraft,
+  estimateMainTranslation,
   startMainTranslation,
   STATE_WORD,
   type GlossaryDetailsPatch,
@@ -63,6 +65,7 @@ import {
   type GlossaryRow,
   type GlossaryRowPatch,
   type GlossaryStatusFilter,
+  type MainRunSpendCheck,
 } from "./glossaryModel";
 import type { ArticlesSection } from "./ArticlesView";
 import { DraftMap, useDraftMapHasEntries, type DraftMapOf } from "./draftMap";
@@ -74,6 +77,7 @@ import { StatusLegend } from "./StatusLegend";
 import { TermsWorkspace } from "./TermsWorkspace";
 import { type NextCategory } from "./TermsOverview";
 import type { UiEditDrafts } from "./UiTranslationWorkbench";
+import { MainRunSpend } from "./MainRunSpend";
 import { RowSkeletons } from "./workbenchParts";
 import { ArticlesView, ReaderSuggestions, ReviewInbox, StyleGuidePanel, UiTranslationWorkbench } from "./lazyPanels";
 import { useReaderSuggestionCount } from "./readerSuggestionCount";
@@ -84,9 +88,9 @@ type WriteResult = { message: string; patch: GlossaryRowPatch | null; queued?: b
 
 const queuedPages = (outcome: GlossaryRetranslation | null | undefined) => outcome?.status === "queued" && outcome.pages > 0;
 
-type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "start" | "retry" | "reapply" | "import" | null;
+type Busy = "load" | "approve" | "confirm" | "draft" | "retranslate" | "estimate" | "start" | "retry" | "reapply" | "import" | null;
 
-const RUN_WRITES = new Set<Busy>(["retranslate", "start", "retry", "reapply"]);
+const RUN_WRITES = new Set<Busy>(["retranslate", "estimate", "start", "retry", "reapply"]);
 
 const IMPACT_UNION_LIMIT = 150;
 
@@ -300,7 +304,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
       const next = await fetchGlossaryProgress(code, promptVersion);
       if (version !== loadVersion.current) return;
       setRefreshError(null);
-      setData((current) => current && current.locale === next.locale ? { ...current, jobs: next.jobs, segments: next.segments } : current);
+      setData((current) => current && current.locale === next.locale ? { ...current, jobs: next.jobs, segments: next.segments, ...(next.spend ? { spend: next.spend } : {}) } : current);
     } catch (error) {
       if (version === loadVersion.current) setRefreshError(error instanceof Error ? error.message : "Unable to refresh progress.");
     } finally {
@@ -611,20 +615,39 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     });
   };
 
-  const reapply = (scope: ReapplyScope, includeLocked: boolean) => {
+  const reapply = async (scope: ReapplyScope, includeLocked: boolean) => {
+    const code = locale;
+    if (!code) return;
     const where = scope.kind === "all" ? "every page" : scope.kind === "kind" ? `every page of this kind (${scope.recordKind})` : `the ${scope.recordKind} page "${scope.slug}"`;
+    const version = ++actionVersion.current;
+    setBusy("estimate");
+    setNotice(null);
+    let check: MainRunSpendCheck;
+    try {
+      check = await estimateReapply(code, scope, includeLocked);
+    } catch (error) {
+      if (version === actionVersion.current) setNotice({ tone: "danger", message: describeWriteRefusal(error, "The cost could not be estimated.").message, where: "runs" });
+      return;
+    } finally {
+      if (version === actionVersion.current) setBusy(null);
+    }
+    if (version !== actionVersion.current) return;
+    const override = { current: false };
     confirm({
-      title: `Re-apply the translation of ${where} in ${languageLabel(locale!)}?`,
+      title: `Re-apply the translation of ${where} in ${languageLabel(code)}?`,
       description: `Every machine paragraph in this scope is marked out of date and translated again in the background with the current terms and style guide, even where it is already current. This calls the translation model once per paragraph in scope. Human-approved paragraphs are never sent to the model and keep showing on the page. ${includeLocked ? "Locked pages are included: only the machine paragraphs under them are refreshed." : "Locked pages are left out, and so is any paragraph a locked page shows in machine translation, even where another page uses the same sentence."}`,
-      confirmLabel: "Re-apply",
-      destructive: scope.kind === "all" || includeLocked,
-      onConfirm: () =>
+      body: <MainRunSpend check={check} onOverrideChange={(value) => { override.current = value; }} />,
+      confirmLabel: check.allowed ? "Re-apply" : "Re-apply with override",
+      destructive: scope.kind === "all" || includeLocked || !check.allowed,
+      onConfirm: () => {
+        if (!check.allowed && !override.current) throw new Error("Tick the override to re-apply with this balance, or add credits first.");
         void run("reapply", async () => {
-          const result = await reapplyTranslations(locale!, scope, includeLocked);
+          const result = await reapplyTranslations(code, scope, includeLocked, !check.allowed && override.current);
           const skipped = result.skippedLocked > 0 ? ` Left out ${count(result.skippedLocked, "locked page")}.` : "";
           const held = result.heldForLocked > 0 ? ` Kept ${count(result.heldForLocked, "paragraph")} unchanged because a locked page shows ${result.heldForLocked === 1 ? "it" : "them"}.` : "";
-          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.${skipped}${held}`;
-        }),
+          return `Marked ${count(result.segments, "stored paragraph")} for retranslation and queued ${count(result.pages, "page")}.${skipped}${held}${result.overridden ? " Queued with the balance override." : ""}`;
+        });
+      },
     });
   };
 
@@ -664,17 +687,38 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
         }),
     });
 
-  const startMain = () =>
+  const startMain = async () => {
+    const code = locale;
+    if (!code) return;
+    const version = ++actionVersion.current;
+    setBusy("estimate");
+    setNotice(null);
+    let check: Awaited<ReturnType<typeof estimateMainTranslation>>;
+    try {
+      check = await estimateMainTranslation(code);
+    } catch (error) {
+      if (version === actionVersion.current) setNotice({ tone: "danger", message: describeWriteRefusal(error, "The cost could not be estimated.").message, where: "runs" });
+      return;
+    } finally {
+      if (version === actionVersion.current) setBusy(null);
+    }
+    if (version !== actionVersion.current) return;
+    const override = { current: false };
     confirm({
-      title: `Start the main translation for ${languageLabel(locale!)}?`,
+      title: `Start the main translation for ${languageLabel(code)}?`,
       description: "Every public page will be translated in the background through one shared pool capped at 100 simultaneous requests to the translation model.",
-      confirmLabel: "Start translation",
-      onConfirm: () =>
+      body: <MainRunSpend check={check} onOverrideChange={(value) => { override.current = value; }} />,
+      confirmLabel: check.allowed ? "Start translation" : "Start with override",
+      destructive: !check.allowed,
+      onConfirm: () => {
+        if (!check.allowed && !override.current) throw new Error("Tick the override to queue with this balance, or add credits first.");
         void run("start", async () => {
-          const result = await startMainTranslation(locale!);
-          return `Queued ${count(result.total, "page")} for translation.`;
-        }),
+          const result = await startMainTranslation(code, !check.allowed && override.current);
+          return `Queued ${count(result.total, "page")} for translation${result.overridden ? " with the balance override" : ""}.`;
+        });
+      },
     });
+  };
 
   const retryExhausted = () => {
     const pages = data?.jobs.exhausted ?? 0;
@@ -922,7 +966,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   starting: busy === "start",
                   refreshError,
                   onRefresh: () => void load(data.locale, true),
-                  onStart: startMain,
+                  onStart: () => void startMain(),
                   onRetranslate: retranslate,
                   onRetryExhausted: retryExhausted,
                   onReapply: reapply,
@@ -1000,6 +1044,7 @@ const BUSY_LABEL: Record<Exclude<Busy, null>, string> = {
   confirm: "Confirming",
   draft: "Drafting with the model",
   retranslate: "Queueing the retranslation",
+  estimate: "Estimating the cost and reading the balance",
   start: "Queueing every page",
   retry: "Queueing the failed pages",
   reapply: "Marking and queueing the re-apply",

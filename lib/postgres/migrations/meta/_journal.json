@@ -239,6 +239,13 @@
       "when": 1795947893641,
       "tag": "0033_community_proofreading",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795948416882,
+      "tag": "0034_translation_worker_spend",
+      "breakpoints": true
     }
   ]
 }

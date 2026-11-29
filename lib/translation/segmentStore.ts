@@ -35,6 +35,7 @@ export type TranslationJobRow = {
 };
 
 export type TranslationJobMode = "incremental" | "bulk";
+export type TranslationRunMode = TranslationJobMode | "operator";
 
 const JOB_LEASE_MS = 10 * 60 * 1000;
 export const MAX_TRANSLATION_JOB_ATTEMPTS = 5;
@@ -576,6 +577,18 @@ export async function failTranslationJob(job: TranslationJobRow, error: string, 
   });
 }
 
+export async function releaseTranslationJob(job: TranslationJobRow): Promise<boolean> {
+  assertDataWritesNotFrozen("releaseTranslationJob");
+  const rows = await getPostgresClient().sql<{ slug: string }>(
+    `UPDATE "translationJobs" SET "claimed_at" = NULL, "attempts" = GREATEST(0, "attempts" - 1)
+     WHERE "locale" = $1 AND "slug" = $2 AND "mode" = $3 AND "completed_at" IS NULL
+       AND "requested_at" = $4::bigint AND "claimed_at" = $5::bigint AND "attempts" = $6::int
+     RETURNING "slug"`,
+    [job.locale, job.slug, job.mode, job.requested_at, job.claimed_at, job.attempts],
+  );
+  return rows.length > 0;
+}
+
 export async function acquireTranslationWorkerLease(lane: string, owner: string, leaseMs: number): Promise<boolean> {
   assertDataWritesNotFrozen("acquireTranslationWorkerLease");
   const now = Date.now();
@@ -599,7 +612,7 @@ export async function releaseTranslationWorkerLease(lane: string, owner: string)
 
 export type TranslationWorkerRunRecord = {
   id: string;
-  mode: TranslationJobMode;
+  mode: TranslationRunMode;
   leaseHeld: boolean;
   startedAt: number;
   durationMs: number;
@@ -611,19 +624,25 @@ export type TranslationWorkerRunRecord = {
   usage: { prompt: number; completion: number; requests: number };
   skippedApproved: number;
   firstError: string | null;
+  segmentsSent?: number;
+  usageByRun?: Record<string, TranslationRunUsage>;
 };
+
+export type TranslationRunUsage = { prompt: number; completion: number; requests: number; segments: number };
 
 export async function recordTranslationWorkerRun(run: TranslationWorkerRunRecord): Promise<void> {
   assertDataWritesNotFrozen("recordTranslationWorkerRun");
   await getPostgresClient().sqlTransaction(async (client) => {
     await client.query(
       `INSERT INTO "translationWorkerRuns" ("id", "mode", "lease_held", "started_at", "duration_ms", "claimed", "completed",
-         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error", "skipped_approved")
-       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14, $15::int)`,
+         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error", "skipped_approved",
+         "segments_sent", "usage_by_run")
+       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14, $15::int,
+         $16::int, $17::jsonb)`,
       [
         run.id, run.mode, run.leaseHeld, run.startedAt, Math.round(run.durationMs), run.claimed, run.completed,
         run.failed, run.exhausted, run.cachePending, run.usage.prompt, run.usage.completion, run.usage.requests,
-        run.firstError?.slice(0, 2000) ?? null, run.skippedApproved,
+        run.firstError?.slice(0, 2000) ?? null, run.skippedApproved, run.segmentsSent ?? 0, JSON.stringify(run.usageByRun ?? {}),
       ],
     );
     await client.query(
@@ -634,7 +653,7 @@ export async function recordTranslationWorkerRun(run: TranslationWorkerRunRecord
 }
 
 type TranslationWorkerRunRow = {
-  id: string; mode: TranslationJobMode; lease_held: boolean; started_at: string; duration_ms: number;
+  id: string; mode: TranslationRunMode; lease_held: boolean; started_at: string; duration_ms: number;
   claimed: number; completed: number; failed: number; exhausted: number; cache_pending: number;
   prompt_tokens: string; completion_tokens: string; requests: number; first_error: string | null; skipped_approved: number | null;
 };
@@ -660,4 +679,193 @@ export async function readLatestTranslationWorkerRuns(): Promise<TranslationWork
     skippedApproved: Number(row.skipped_approved ?? 0),
     firstError: row.first_error,
   }));
+}
+
+export type TranslationSpendWindow = { prompt: number; completion: number; requests: number; segments: number; runs: number };
+export type TranslationRunSpend = TranslationRunUsage & { runId: string; firstSeenAt: number; lastSeenAt: number; locale: string | null; jobs: number | null };
+export type TranslationLaneRun = { mode: TranslationRunMode; startedAt: number; usage: TranslationWorkerRunRecord["usage"]; segmentsSent: number; firstError: string | null };
+
+const SPEND_SUM_COLUMNS = `COALESCE(SUM("prompt_tokens"), 0)::text AS prompt, COALESCE(SUM("completion_tokens"), 0)::text AS completion,
+  COALESCE(SUM("requests"), 0)::text AS requests, COALESCE(SUM("segments_sent"), 0)::text AS segments, COUNT(*) FILTER (WHERE "requests" > 0)::text AS runs`;
+
+type SpendSumRow = { prompt: string; completion: string; requests: string; segments: string; runs: string };
+
+function spendWindow(row: SpendSumRow | undefined): TranslationSpendWindow {
+  return {
+    prompt: Number(row?.prompt ?? 0), completion: Number(row?.completion ?? 0), requests: Number(row?.requests ?? 0),
+    segments: Number(row?.segments ?? 0), runs: Number(row?.runs ?? 0),
+  };
+}
+
+export async function readTranslationSpendSince(since: number): Promise<TranslationSpendWindow> {
+  const [row] = await getPostgresClient().sql<SpendSumRow>(
+    `SELECT ${SPEND_SUM_COLUMNS} FROM "translationWorkerRuns" WHERE "started_at" >= $1::bigint`,
+    [since],
+  );
+  return spendWindow(row);
+}
+
+export async function readMeasuredTokensPerSegment(since: number): Promise<{ prompt: number; completion: number; segments: number } | null> {
+  const [row] = await getPostgresClient().sql<SpendSumRow>(
+    `SELECT ${SPEND_SUM_COLUMNS} FROM "translationWorkerRuns" WHERE "started_at" >= $1::bigint AND "segments_sent" > 0`,
+    [since],
+  );
+  const window = spendWindow(row);
+  if (window.segments === 0) return null;
+  return { prompt: window.prompt / window.segments, completion: window.completion / window.segments, segments: window.segments };
+}
+
+export async function readLatestTranslationLaneRuns(creditStopError: string): Promise<TranslationLaneRun[]> {
+  const rows = await getPostgresClient().sql<{
+    mode: TranslationRunMode; started_at: string; prompt_tokens: string; completion_tokens: string; requests: number; segments_sent: number; first_error: string | null;
+  }>(
+    `SELECT DISTINCT ON ("mode") "mode", "started_at"::text, "prompt_tokens"::text, "completion_tokens"::text, "requests", "segments_sent", "first_error"
+     FROM "translationWorkerRuns" WHERE "lease_held" AND ("claimed" > 0 OR "first_error" = $1) ORDER BY "mode", "started_at" DESC, "id"`,
+    [creditStopError],
+  );
+  return rows.map((row) => ({
+    mode: row.mode,
+    startedAt: Number(row.started_at),
+    usage: { prompt: Number(row.prompt_tokens), completion: Number(row.completion_tokens), requests: row.requests },
+    segmentsSent: row.segments_sent,
+    firstError: row.first_error,
+  }));
+}
+
+export type TranslationCreditStop =
+  | { source: "worker"; mode: TranslationJobMode; locale: null; at: number }
+  | { source: "operator"; mode: "incremental"; locale: null; at: number }
+  | { source: "check"; mode: null; locale: string; at: number };
+
+const jobModeOf = (column: string) => `CASE WHEN ${column} = 'operator' THEN 'incremental' ELSE ${column} END`;
+
+export async function readActiveTranslationCreditStop(creditStopError: string): Promise<TranslationCreditStop | null> {
+  const rows = await getPostgresClient().sql<{ source: "worker" | "operator" | "check"; mode: string | null; locale: string | null; at: string }>(
+    `(SELECT CASE WHEN stop."mode" = 'operator' THEN 'operator' ELSE 'worker' END AS "source", ${jobModeOf('stop."mode"')} AS "mode",
+             NULL::text AS "locale", stop."started_at"::text AS "at"
+        FROM "translationWorkerRuns" stop
+       WHERE stop."first_error" = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM "translationWorkerRuns" later
+            WHERE ${jobModeOf('later."mode"')} = ${jobModeOf('stop."mode"')} AND later."started_at" > stop."started_at" AND later."completed" > 0
+         )
+         AND EXISTS (
+           SELECT 1 FROM "translationJobs" job
+            WHERE job."mode" = ${jobModeOf('stop."mode"')} AND job."completed_at" IS NULL AND job."attempts" < $2::int
+         )
+       ORDER BY stop."started_at" DESC, stop."id"
+       LIMIT 1)
+     UNION ALL
+     (SELECT 'check', NULL, stop."locale", COALESCE(stop."finished_at", stop."updated_at")::text
+        FROM "translationCheckRuns" stop
+       WHERE stop."status" = 'stopped' AND stop."stop_reason" = 'credits'
+         AND NOT EXISTS (
+           SELECT 1 FROM "translationCheckRuns" later
+            WHERE later."requested_at" > stop."requested_at"
+              AND (later."status" = 'done' OR (later."locale" = stop."locale" AND later."check_kind" = stop."check_kind"))
+         )
+       ORDER BY stop."requested_at" DESC, stop."id"
+       LIMIT 1)`,
+    [creditStopError, MAX_TRANSLATION_JOB_ATTEMPTS],
+  );
+  const latest = rows.map((row) => ({ ...row, at: Number(row.at) })).sort((a, b) => b.at - a.at)[0];
+  if (!latest) return null;
+  if (latest.source === "check") return { source: "check", mode: null, locale: latest.locale ?? "", at: latest.at };
+  if (latest.source === "operator") return { source: "operator", mode: "incremental", locale: null, at: latest.at };
+  return { source: "worker", mode: latest.mode as TranslationJobMode, locale: null, at: latest.at };
+}
+
+export async function readTranslationRunSpend(options: { runIds?: readonly string[]; limit?: number } = {}): Promise<TranslationRunSpend[]> {
+  const rows = await getPostgresClient().sql<{
+    run_id: string; prompt: string; completion: string; requests: string; segments: string; first_seen: string; last_seen: string;
+    locale: string | null; jobs: string | null;
+  }>(
+    `WITH spend AS (
+       SELECT usage.key AS run_id,
+              SUM((usage.value->>'prompt')::bigint) AS prompt, SUM((usage.value->>'completion')::bigint) AS completion,
+              SUM((usage.value->>'requests')::bigint) AS requests, SUM((usage.value->>'segments')::bigint) AS segments,
+              MIN(runs."started_at") AS first_seen, MAX(runs."started_at") AS last_seen
+         FROM "translationWorkerRuns" runs, jsonb_each(runs."usage_by_run") AS usage
+        WHERE $1::text[] IS NULL OR usage.key = ANY($1::text[])
+        GROUP BY usage.key
+        ORDER BY MIN(runs."started_at") DESC
+        LIMIT $2::int
+     )
+     SELECT spend.run_id, spend.prompt::text, spend.completion::text, spend.requests::text, spend.segments::text,
+            spend.first_seen::text, spend.last_seen::text, jobs.locale, jobs.jobs::text
+       FROM spend LEFT JOIN LATERAL (
+         SELECT MIN(j."locale") AS locale, COUNT(*) AS jobs FROM "translationJobs" j WHERE j."run_id" = spend.run_id
+       ) jobs ON TRUE
+      ORDER BY spend.first_seen DESC`,
+    [options.runIds ? [...options.runIds] : null, options.limit ?? 5],
+  );
+  return rows.map((row) => ({
+    runId: row.run_id,
+    prompt: Number(row.prompt), completion: Number(row.completion), requests: Number(row.requests), segments: Number(row.segments),
+    firstSeenAt: Number(row.first_seen), lastSeenAt: Number(row.last_seen),
+    locale: row.locale, jobs: row.jobs === null || Number(row.jobs) === 0 ? null : Number(row.jobs),
+  }));
+}
+
+export type SegmentDemandQuery = {
+  locale: string;
+  slugs: readonly string[];
+  locked: readonly string[];
+  covered: { slugs: readonly string[]; hashes: readonly string[] };
+  stale: readonly string[];
+  extra: { slugs: readonly string[]; hashes: readonly string[] };
+  useLinks: boolean;
+  lockedPages: "skip" | "missing-only" | "include";
+  forced: boolean;
+};
+
+export type SegmentDemandCount = { machine: number; due: number; unlinked: string[] };
+
+export async function countSegmentDemand(query: SegmentDemandQuery): Promise<SegmentDemandCount> {
+  const [row] = await getPostgresClient().sql<{ machine: string; due: string; unlinked: string[] | null }>(
+    `WITH wanted AS (SELECT DISTINCT w AS slug FROM UNNEST($2::text[]) AS w),
+     locked AS (SELECT DISTINCT l AS slug FROM UNNEST($3::text[]) AS l),
+     covered AS (SELECT DISTINCT c.slug, c.hash FROM UNNEST($4::text[], $5::text[]) AS c(slug, hash)),
+     stale AS (SELECT DISTINCT h AS hash FROM UNNEST($6::text[]) AS h),
+     extra AS (SELECT e.slug, e.hash FROM UNNEST($7::text[], $8::text[]) AS e(slug, hash)),
+     links AS (
+       SELECT rs."slug", rs."hash" FROM "translationRecordSegments" rs JOIN wanted ON wanted.slug = rs."slug" WHERE $9::boolean
+       UNION
+       SELECT extra.slug, extra.hash FROM extra JOIN wanted ON wanted.slug = extra.slug
+     ),
+     machine AS (
+       SELECT links.slug, links.hash, locked.slug IS NOT NULL AS locked
+         FROM links
+         LEFT JOIN locked ON locked.slug = links.slug
+         LEFT JOIN covered ON covered.slug = links.slug AND covered.hash = links.hash
+        WHERE covered.hash IS NULL
+     ),
+     judged AS (
+       SELECT machine.hash, machine.locked, s."hash" IS NULL AS missing, COALESCE(s."prompt_version" = $10, false) AS marked, stale.hash IS NOT NULL AS stale
+         FROM machine
+         LEFT JOIN "translationSegments" s ON s."locale" = $1 AND s."hash" = machine.hash
+         LEFT JOIN stale ON stale.hash = machine.hash
+     ),
+     held AS (SELECT DISTINCT hash FROM judged WHERE locked AND $12::boolean AND $11 = 'skip'),
+     sendable AS (
+       SELECT judged.* FROM judged
+        WHERE NOT (judged.locked AND $11 = 'skip') AND NOT EXISTS (SELECT 1 FROM held WHERE held.hash = judged.hash)
+     )
+     SELECT
+       (SELECT COUNT(DISTINCT hash) FROM sendable)::text AS "machine",
+       (SELECT COUNT(DISTINCT hash) FROM sendable
+         WHERE $12::boolean
+            OR CASE WHEN locked AND $11 = 'missing-only' THEN missing OR marked ELSE missing OR stale END)::text AS "due",
+       CASE WHEN $9::boolean THEN ARRAY(
+         SELECT wanted.slug FROM wanted
+          WHERE NOT EXISTS (SELECT 1 FROM "translationRecordSegments" r WHERE r."slug" = wanted.slug)
+            AND NOT EXISTS (SELECT 1 FROM extra WHERE extra.slug = wanted.slug)
+          ORDER BY wanted.slug
+       ) ELSE ARRAY[]::text[] END AS "unlinked"`,
+    [
+      query.locale, [...query.slugs], [...query.locked], [...query.covered.slugs], [...query.covered.hashes], [...query.stale],
+      [...query.extra.slugs], [...query.extra.hashes], query.useLinks, STALE_MARK, query.lockedPages, query.forced,
+    ],
+  );
+  return { machine: Number(row?.machine ?? 0), due: Number(row?.due ?? 0), unlinked: row?.unlinked ?? [] };
 }

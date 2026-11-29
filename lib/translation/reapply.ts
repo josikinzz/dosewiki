@@ -40,7 +40,7 @@ export function describeReapplyScope(scope: ReapplyScope): string {
   return `every kind (${TRANSLATION_RECORD_KINDS.join(", ")})`;
 }
 
-function recordOfContext(context: string): string | null {
+export function recordOfContext(context: string): string | null {
   try {
     const value = JSON.parse(context) as { kind?: unknown; slug?: unknown };
     return typeof value.kind === "string" && typeof value.slug === "string"

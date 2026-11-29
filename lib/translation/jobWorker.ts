@@ -13,12 +13,14 @@ import {
   type RefreshOutcome,
 } from "./liveTranslation";
 import { TRANSLATION_REQUEST_QUOTA, createTranslationRequestPool } from "./requestPool";
+import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "./providerBalance";
 import {
   MAX_TRANSLATION_JOB_ATTEMPTS,
   hasClaimableTranslationJobs,
   claimTranslationJobs,
   completeTranslationJob,
   failTranslationJob,
+  releaseTranslationJob,
   acquireTranslationWorkerLease,
   recordTranslationWorkerRun,
   releaseTranslationWorkerLease,
@@ -59,8 +61,13 @@ function reusedUntilRequested<T>(load: () => Promise<T>): (requestedAt: number) 
 }
 
 export type TranslationWorkerRun = Omit<TranslationWorkerRunRecord, "id" | "startedAt"> & {
+  segmentsSent: number;
+  usageByRun: NonNullable<TranslationWorkerRunRecord["usageByRun"]>;
+  creditsExhausted?: boolean;
   outcomes: (RefreshOutcome | { slug: string; locale: string; error: string })[];
 };
+
+
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message || error.name;
@@ -80,7 +87,7 @@ export async function runTranslationJobs(
   const started = Date.now();
   const run: TranslationWorkerRun = {
     mode: config.mode, leaseHeld: false, durationMs: 0, claimed: 0, completed: 0, failed: 0, exhausted: 0, cachePending: 0,
-    usage: { prompt: 0, completion: 0, requests: 0 }, skippedApproved: 0, firstError: null, outcomes: [],
+    usage: { prompt: 0, completion: 0, requests: 0 }, skippedApproved: 0, firstError: null, segmentsSent: 0, usageByRun: {}, outcomes: [],
   };
   const leaseOwner = crypto.randomUUID();
   try {
@@ -106,7 +113,7 @@ export async function runTranslationJobs(
 }
 
 async function recordRun(id: string, startedAt: number, run: TranslationWorkerRun): Promise<void> {
-  const { outcomes: _outcomes, ...summary } = run;
+  const { outcomes: _outcomes, creditsExhausted: _creditsExhausted, ...summary } = run;
   try {
     await recordTranslationWorkerRun({ id, startedAt, ...summary });
   } catch (error) {
@@ -120,7 +127,18 @@ async function processTranslationJobs(
   run: TranslationWorkerRun,
   started: number,
 ): Promise<void> {
-  const signal = AbortSignal.timeout(RUN_BUDGET_MS);
+  const stop = new AbortController();
+  const signal = AbortSignal.any([AbortSignal.timeout(RUN_BUDGET_MS), stop.signal]);
+  const stopForCredits = () => {
+    if (!run.creditsExhausted) {
+      run.creditsExhausted = true;
+      run.firstError = INSUFFICIENT_CREDITS_ERROR;
+      stop.abort(Object.assign(new Error(INSUFFICIENT_CREDITS_ERROR), { status: 402 }));
+    }
+  };
+  const release = async (job: TranslationJobRow) => {
+    if (await releaseTranslationJob(job)) run.claimed -= 1;
+  };
   const adapter = getPublicDataReadAdapter();
   const profilesFor = reusedUntilRequested(() => adapter.getPublicContributorProfiles());
   const contexts = new Map<string, (requestedAt: number) => ReturnType<typeof loadTranslationContext>>();
@@ -134,10 +152,26 @@ async function processTranslationJobs(
   };
   const laneQuota = Math.floor(TRANSLATION_REQUEST_QUOTA[config.mode] / LANES[config.mode]);
   const requestPool = createTranslationRequestPool(Math.min(config.requestConcurrency, laneQuota));
-  const onUsage = (used: { prompt: number; completion: number }) => {
+  const runUsage = (job: TranslationJobRow) => {
+    if (!job.run_id) return undefined;
+    run.usageByRun[job.run_id] ??= { prompt: 0, completion: 0, requests: 0, segments: 0 };
+    return run.usageByRun[job.run_id];
+  };
+  const onUsageFor = (job: TranslationJobRow) => (used: { prompt: number; completion: number }) => {
     run.usage.prompt += used.prompt;
     run.usage.completion += used.completion;
     run.usage.requests += 1;
+    const perRun = runUsage(job);
+    if (perRun) {
+      perRun.prompt += used.prompt;
+      perRun.completion += used.completion;
+      perRun.requests += 1;
+    }
+  };
+  const onSentFor = (job: TranslationJobRow) => (count: number) => {
+    run.segmentsSent += count;
+    const perRun = runUsage(job);
+    if (perRun) perRun.segments += count;
   };
 
   const expireLocally = (job: TranslationJobRow, targets: PublicationTarget[]) => {
@@ -169,7 +203,7 @@ async function processTranslationJobs(
         await contextFor(job),
         kind,
         apiKey,
-        { signal, requestPool, wave, onUsage, onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
+        { signal, requestPool, wave, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
       );
       run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();
@@ -192,6 +226,12 @@ async function processTranslationJobs(
       }
       run.outcomes.push(outcome);
     } catch (error) {
+      if (isInsufficientCredits(error) || run.creditsExhausted) {
+        stopForCredits();
+        console.error("[translation-worker] job:released", { locale: job.locale, slug: job.slug, mode: job.mode, reason: "insufficient-credits" });
+        await release(job);
+        return;
+      }
       const message = errorMessage(error);
       const progressed = signal.aborted && stored > 0;
       const exhausted = !progressed && job.attempts >= MAX_TRANSLATION_JOB_ATTEMPTS;
@@ -216,7 +256,8 @@ async function processTranslationJobs(
       for (const job of jobs) {
         if (signal.aborted || Date.now() - started >= RUN_BUDGET_MS - MIN_JOB_BUDGET_MS) {
           for (const pending of jobs.slice(jobs.indexOf(job))) {
-            await failTranslationJob(pending, "Released before processing: run budget exhausted", { progressed: true });
+            if (run.creditsExhausted) await releaseTranslationJob(pending);
+            else await failTranslationJob(pending, "Released before processing: run budget exhausted", { progressed: true });
           }
           return;
         }
