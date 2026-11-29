@@ -549,8 +549,21 @@ nothing unless someone starts the priced model check.
   the English in the target format: `2022年9月8日` in zh-Hans (with spaces,
   `2022 年 9 月 8 日`, when the paragraph spaces digits from Chinese) and
   `8 сентября 2022 года` in ru, without a second `года` when the model wrote
-  one. A token placed straight after a Latin-script word, such as a statute
-  title kept in French, gets the English spelling back. Russian month-and-year
+  one. A token placed straight after a Latin-script word gets the source
+  spelling back only when the source month word is not English (a statute
+  title kept in French) or the same word stands before the date in the
+  source (`post-July 1, 2025`); after `FDA` or `MDMA` the date is written in
+  the target language. A stray unit the model writes next to the token is
+  absorbed: one `年`, `月`, `日` or `号` straight after it, a repeated year or
+  lone `年` before it, a day or year digit run before it, and in ru a second
+  year word (`года года`, `году`). Whatever is not absorbed is rejected by the
+  date check, which blocks a rendered date with a stray unit beside it and,
+  when a paragraph has two or more date units, any date that does not appear
+  exactly as often as in the source. Two dates swapped with each other are
+  not detectable. Day ranges (`1 to 14 March 2025`, `5–7 June 2021`,
+  `March 1–14, 2025`) and month words that mean different months in
+  different languages (`listopad`, `Nisan`) keep the digit masking, and the
+  date repair never touches a date with an ambiguous month word. Russian month-and-year
   dates and numeric dates keep the digit masking, because their form depends
   on the sentence. Other languages keep the digit masking until they get a
   renderer in `scripts/translation/dates.mjs`. The token note is part of the

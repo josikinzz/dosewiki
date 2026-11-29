@@ -190,14 +190,16 @@ function numbersKept(source: string, target: string): CheckHit | null {
 }
 
 function dateFormat(source: string, target: string, locale: string): CheckHit | null {
-  const { impossible, mismatched } = checkDates({ source, target, locale });
-  if (!impossible.length && !mismatched.length) return null;
+  const { impossible, mismatched, stray, miscounted } = checkDates({ source, target, locale });
+  if (!impossible.length && !mismatched.length && !stray.length && !miscounted.length) return null;
   const parts = [
     ...(impossible.length ? [`cannot be right: ${impossible.slice(0, 5).join(", ")}`] : []),
     ...(mismatched.length ? [`does not match the English: ${mismatched.slice(0, 5).join(", ")}`] : []),
+    ...(stray.length ? [`has a doubled year, month or day word: ${stray.slice(0, 5).join(", ")}`] : []),
+    ...(miscounted.length ? [`appears a different number of times than in the English: ${miscounted.slice(0, 5).join(", ")}`] : []),
   ];
   const { target: fixed } = repairDates({ source, target, locale });
-  return { found: [...impossible, ...mismatched], message: `A date that ${parts.join("; a date that ")}`, ...(fixed !== target ? { fixed } : {}) };
+  return { found: [...impossible, ...mismatched, ...stray, ...miscounted], message: `A date that ${parts.join("; a date that ")}`, ...(fixed !== target ? { fixed } : {}) };
 }
 
 const ABBREVIATION = /(?<![A-Za-z0-9])(?=[A-Za-z0-9-]*[A-Z][A-Za-z0-9-]*)(?=[A-Za-z0-9-]*[A-Za-z]{2})[A-Za-z0-9][A-Za-z0-9-]*(?![A-Za-z0-9])/g;

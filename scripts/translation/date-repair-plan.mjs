@@ -23,7 +23,7 @@ function blockingOf(source, target, locale) {
 
 function dateDefects(source, target, code) {
   const found = checkDates({ source, target, locale: code });
-  return [...found.impossible, ...found.mismatched];
+  return [...found.impossible, ...found.mismatched, ...found.stray, ...found.miscounted];
 }
 
 export function judgeDateRepair({ locale, source, target, held = null }) {

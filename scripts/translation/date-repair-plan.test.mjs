@@ -58,3 +58,20 @@ test("the plan digest binds every planned text and the deployment", () => {
   const changed = planDateRepairs({ locale: "zh-Hans", rows: [{ ...legality, target: legality.target.replace("25 mg", "25 mg ") }] });
   assert.notEqual(dateRepairPlanDigest({ deployment: "127.0.0.1/a", plans: [changed] }), digest);
 });
+
+test("a month word that names different months in different languages is never rendered or repaired", async () => {
+  const { protectModelTokens } = await import("./engine.mjs");
+  for (const source of ["Zakaz od 1 listopada 2021.", "Yürürlük 3 Nisan 2020."]) {
+    assert.doesNotMatch(protectModelTokens(source, { locale: { code: "zh-Hans" } }).source, /DWDATE/, source);
+  }
+  const verdict = judgeDateRepair({ locale: "zh-Hans", source: "Zakaz od 1 listopada 2021.", target: "自 11 年 2021 月 1 日起禁止。" });
+  assert.notEqual(verdict?.outcome, DATE_REPAIR_OUTCOMES.REPAIRED);
+});
+
+test("a repair takes the stray day word after a scrambled date with it, and a repair that would leave a doubled unit is refused", () => {
+  const fixed = judgeDateRepair({ locale: "zh-Hans", source: "Controlled from 1 October 2015.", target: "自 1 年 2015 月 日起列管。" });
+  assert.equal(fixed.outcome, DATE_REPAIR_OUTCOMES.REPAIRED);
+  assert.equal(fixed.to, "自 2015 年 10 月 1 日起列管。");
+  const doubled = judgeDateRepair({ locale: "zh-Hans", source: "Controlled from 1 October 2015.", target: "自 2015 年 10 月 1 日日，列管。" });
+  assert.notEqual(doubled?.outcome, DATE_REPAIR_OUTCOMES.REPAIRED);
+});

@@ -92,3 +92,69 @@ test("languages without a date renderer keep the digit-only masking", () => {
   assert.equal(protectModelTokens(source, { locale: { code: "de" } }).source, protectModelTokens(source).source);
   assert.doesNotMatch(protectModelTokens(source, { locale: { code: "de" } }).source, /DWDATE/);
 });
+
+const restoreWith = (source, locale, write) => {
+  const protectedValue = protectModelTokens(source, { locale });
+  return protectedValue.restore(write(tokensOf(protectedValue.source, "DWDATE")));
+};
+const dateBlocked = (source, target, locale) => validateSegment({ source, target, locale }).defects.includes("DATE_MISMATCH");
+
+test("a stray date unit the model writes beside a date token is absorbed or rejected", () => {
+  const source = "In force on 22 March 1990.";
+  for (const write of [
+    ([date]) => `于{{${date}}}日生效。`,
+    ([date]) => `于{{${date}}}号生效。`,
+    ([date]) => `于{{${date}}}年起生效。`,
+    ([date]) => `于1990年{{${date}}}生效。`,
+    ([date]) => `于22{{${date}}}生效。`,
+  ]) {
+    const target = restoreWith(source, ZH, write);
+    assert.match(target, /^于1990年3月22日(?:起)?生效。$/);
+    assert.equal(dateBlocked(source, target, ZH), false);
+  }
+  assert.equal(restoreWith(source, ZH, ([date]) => `{{${date}}}日本政府决定。`), "1990年3月22日日本政府决定。");
+  for (const target of ["于1990年3月22日日，生效。", "于1990年3月22日号生效。", "于1989年1990年3月22日生效。", "于 22 1990 年 3 月 22 日生效。"]) {
+    assert.equal(dateBlocked(source, target, ZH), true, target);
+  }
+  assert.equal(dateBlocked("on 22 March", "每年3月22日", ZH), false);
+
+  assert.equal(restoreWith(source, RU, ([date]) => `Вступил в силу {{${date}}} году.`), "Вступил в силу 22 марта 1990 года.");
+  assert.equal(restoreWith(source, RU, ([date]) => `Вступил в силу {{${date}}} года года.`), "Вступил в силу 22 марта 1990 года.");
+  assert.equal(restoreWith(source, RU, ([date]) => `Вступил в силу {{${date}}} г. года.`), "Вступил в силу 22 марта 1990 года.");
+  assert.equal(dateBlocked(source, "Вступил в силу 22 марта 1990 года года.", RU), true);
+  assert.equal(dateBlocked(source, "Вступил в силу 22 марта 1990 г. года.", RU), true);
+  assert.equal(dateBlocked(source, "Вступил в силу 22 марта 1990 года.", RU), false);
+});
+
+test("an English date after a kept Latin word is written in the target language", () => {
+  const source = "The FDA approved it on 22 March 1990 and MDMA was listed on 1 July 1985.";
+  assert.equal(
+    restoreWith(source, ZH, ([approved, listed]) => `FDA {{${approved}}} 批准，MDMA {{${listed}}} 列管。`),
+    "FDA 1990 年 3 月 22 日 批准，MDMA 1985 年 7 月 1 日 列管。",
+  );
+  assert.equal(restoreWith(source, RU, ([approved]) => `FDA {{${approved}}} одобрило.`), "FDA 22 марта 1990 года одобрило.");
+  assert.equal(restoreWith("Rules post-July 1, 2025 apply.", ZH, ([date]) => `post-{{${date}}} 规则适用。`), "post-July 1, 2025 规则适用。");
+  assert.equal(restoreWith("Arrêté du 22 février 1990", ZH, ([date]) => `Arrêté du {{${date}}}`), "Arrêté du 22 février 1990");
+});
+
+test("a day range keeps the digit masking so no day is left outside a date", () => {
+  for (const source of ["Banned from 1 to 14 March 2025.", "Listed 5–7 June 2021.", "Held March 1–14, 2025.", "Valid between 3 and 9 May 2020.", "Closed 2-4 July 2019."]) {
+    const protectedValue = protectModelTokens(source, { locale: ZH });
+    assert.doesNotMatch(protectedValue.source, /DWDATE/, source);
+    assert.doesNotMatch(protectedValue.source, /\d/, source);
+    assert.equal(protectedValue.restore(protectedValue.source), source);
+  }
+  const twoDates = protectModelTokens("From 1 March to 14 March 2025.", { locale: ZH });
+  assert.equal(tokensOf(twoDates.source, "DWDATE").length, 2);
+});
+
+test("with two or more dates, each must appear exactly once", () => {
+  const source = "Listed on 1 March 2021 and removed on 2 April 2022.";
+  const twice = restoreWith(source, ZH, ([listed]) => `于{{${listed}}}列入，于{{${listed}}}移除。`);
+  assert.equal(twice, "于2021年3月1日列入，于2021年3月1日移除。");
+  assert.equal(dateBlocked(source, twice, ZH), true);
+  assert.equal(dateBlocked(source, restoreWith(source, ZH, ([listed]) => `于{{${listed}}}列入并移除。`), ZH), true);
+  assert.equal(dateBlocked(source, restoreWith(source, ZH, ([listed, removed]) => `于{{${listed}}}列入，于{{${removed}}}移除。`), ZH), false);
+  assert.equal(dateBlocked(source, restoreWith(source, RU, ([listed]) => `Внесён {{${listed}}} и исключён {{${listed}}}.`), RU), true);
+  assert.equal(dateBlocked(source, restoreWith(source, RU, ([listed, removed]) => `Внесён {{${listed}}} и исключён {{${removed}}}.`), RU), false);
+});
