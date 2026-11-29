@@ -32,7 +32,24 @@ export function isOpenDataDatasetName(value: string): value is OpenDataDatasetNa
   return Object.prototype.hasOwnProperty.call(OPEN_DATA_DATASETS, value);
 }
 
-export async function buildLocalizedOpenDataDocument(
+const localizedDocumentsInFlight = new Map<string, Promise<{ count: number; json: string }>>();
+
+export function buildLocalizedOpenDataDocument(
+  name: OpenDataDatasetName,
+  locale: PublicApiLocale,
+): Promise<{ count: number; json: string }> {
+  const key = `${name}\u0000${locale.code}`;
+  const existing = localizedDocumentsInFlight.get(key);
+  if (existing) return existing;
+  const pending = buildLocalizedDocument(name, locale);
+  localizedDocumentsInFlight.set(key, pending);
+  void pending.finally(() => {
+    if (localizedDocumentsInFlight.get(key) === pending) localizedDocumentsInFlight.delete(key);
+  }).catch(() => undefined);
+  return pending;
+}
+
+async function buildLocalizedDocument(
   name: OpenDataDatasetName,
   locale: PublicApiLocale,
 ): Promise<{ count: number; json: string }> {
