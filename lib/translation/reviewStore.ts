@@ -9,6 +9,7 @@ import { glossaryDetailsForSnapshot } from "./glossaryDetails";
 import { noteCreditLocaleInTransaction } from "./translationCredit";
 
 export type ReviewTransaction = Pick<SqlExecutor, "query">;
+const APPROVER_ID = 'SELECT "_id" FROM "memberships" WHERE "email" = lower($8)';
 export class TranslationReviewError extends Error {
   constructor(message: string, readonly status = 400, readonly code = "TRANSLATION_REVIEW_INVALID") { super(message); }
 }
@@ -93,7 +94,8 @@ export async function mutateReviewEntryInTransaction(tx: ReviewTransaction, inpu
     after.draft = null;
   }
   const now = Date.now();
-  await tx.query('UPDATE "translationReviewEntries" SET "revision"=$4,"draft"=$5::jsonb,"approved"=$6::jsonb,"updated_at"=$7 WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3', [...keys, after.revision, JSON.stringify(after.draft), JSON.stringify(after.approved), now]);
+  if (input.action === "approve") await tx.query(`UPDATE "translationReviewEntries" SET "revision"=$4,"draft"=$5::jsonb,"approved"=$6::jsonb,"updated_at"=$7,"approved_by"=(${APPROVER_ID}) WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3`, [...keys, after.revision, JSON.stringify(after.draft), JSON.stringify(after.approved), now, input.actor]);
+  else await tx.query('UPDATE "translationReviewEntries" SET "revision"=$4,"draft"=$5::jsonb,"approved"=$6::jsonb,"updated_at"=$7 WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3', [...keys, after.revision, JSON.stringify(after.draft), JSON.stringify(after.approved), now]);
   await tx.query('INSERT INTO "translationReviewHistory" ("locale","scope","source_id","revision","action","before_state","after_state","actor","reason","created_at") VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10)', [...keys, after.revision, input.action, JSON.stringify(before), JSON.stringify(after), input.actor, encodeReviewReason(parseReviewReason(input.reason)!, input.glossaryExceptions), now]);
   if (input.action === "approve") await noteCreditLocaleInTransaction(tx, input.actor, input.locale);
   return { ...current, ...after, updatedAt: now };
@@ -119,7 +121,7 @@ export async function approveShownInTransaction(tx: ReviewTransaction, input: Sh
   const before: ReviewState = { revision: current.revision, draft: current.draft, approved: current.approved };
   const after: ReviewState = { revision: before.revision + 1, draft: before.draft, approved: input.snapshot };
   const now = Date.now();
-  await tx.query('UPDATE "translationReviewEntries" SET "revision"=$4,"approved"=$5::jsonb,"updated_at"=$6 WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3', [...keys, after.revision, JSON.stringify(after.approved), now]);
+  await tx.query(`UPDATE "translationReviewEntries" SET "revision"=$4,"approved"=$5::jsonb,"updated_at"=$6,"approved_by"=(${APPROVER_ID.replace("$8", "$7")}) WHERE "locale"=$1 AND "scope"=$2 AND "source_id"=$3`, [...keys, after.revision, JSON.stringify(after.approved), now, input.actor]);
   await tx.query('INSERT INTO "translationReviewHistory" ("locale","scope","source_id","revision","action","before_state","after_state","actor","reason","created_at") VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10)', [...keys, after.revision, "page-approve", JSON.stringify(before), JSON.stringify(after), input.actor, encodeReviewReason(reason), now]);
   await noteCreditLocaleInTransaction(tx, input.actor, input.locale);
   return { ...current, ...after, updatedAt: now };

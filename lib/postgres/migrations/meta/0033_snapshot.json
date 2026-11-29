@@ -1,5 +1,5 @@
 {
-  "id": "f6172e5a-f66b-4918-a89e-a7dadbc6dde8",
+  "id": "f6d1c98c-698a-49fb-a617-5ea379190119",
   "prevId": "62ffd777-0e53-4ca1-a349-dc25bc686201",
   "version": "7",
   "dialect": "postgresql",
@@ -11905,14 +11905,20 @@
       "name": "translationCreditNames",
       "schema": "",
       "columns": {
-        "email": {
-          "name": "email",
+        "membership_id": {
+          "name": "membership_id",
           "type": "text",
           "primaryKey": true,
           "notNull": true
         },
         "display_name": {
           "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_key": {
+          "name": "name_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -11930,8 +11936,38 @@
           "notNull": true
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "translationCreditNames_name_key": {
+          "name": "translationCreditNames_name_key",
+          "columns": [
+            {
+              "expression": "name_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "translationCreditNames_membership_id_memberships__id_fk": {
+          "name": "translationCreditNames_membership_id_memberships__id_fk",
+          "tableFrom": "translationCreditNames",
+          "tableTo": "memberships",
+          "columnsFrom": [
+            "membership_id"
+          ],
+          "columnsTo": [
+            "_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -12576,6 +12612,12 @@
         "approved": {
           "name": "approved",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_by": {
+          "name": "approved_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

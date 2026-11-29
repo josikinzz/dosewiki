@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { memberships } from "./schema.generated";
 
 export const documentIds = pgTable(
   "documentIds",
@@ -209,6 +210,7 @@ export const translationReviewEntries = pgTable("translationReviewEntries", {
   revision: integer("revision").notNull(),
   draft: jsonb("draft"),
   approved: jsonb("approved"),
+  approved_by: text("approved_by"),
   updated_at: bigint("updated_at", { mode: "number" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.locale, t.scope, t.source_id] })]);
 
@@ -295,11 +297,12 @@ export const translationApprovalChanges = pgTable("translationApprovalChanges", 
 }, (t) => [index("translationApprovalChanges_open").on(t.locale, t.seen_at)]);
 
 export const translationCreditNames = pgTable("translationCreditNames", {
-  email: text("email").primaryKey(),
+  membership_id: text("membership_id").primaryKey().references(() => memberships._id, { onDelete: "cascade" }),
   display_name: text("display_name").notNull(),
+  name_key: text("name_key").notNull(),
   locales: jsonb("locales").$type<string[]>().notNull(),
   updated_at: bigint("updated_at", { mode: "number" }).notNull(),
-});
+}, (t) => [uniqueIndex("translationCreditNames_name_key").on(t.name_key)]);
 
 export const translationSegmentHistory = pgTable("translationSegmentHistory", {
   id: bigserial("id", { mode: "bigint" }).primaryKey(),

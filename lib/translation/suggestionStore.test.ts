@@ -8,11 +8,13 @@ import { approveAndLockPage, readNarrativeReview, writeNarrativeReview } from ".
 import { readOpenApprovalChanges } from "./approvalChanges";
 import { writeTranslations } from "./segmentStore";
 import { acceptSuggestion, createSuggestion, declineSuggestion, readSuggestionQueue, SuggestionError, withdrawSuggestion } from "./suggestionStore";
-import { readCommunityTranslationCredits, writeTranslationCredit } from "./translationCredit";
+import { getPublicCommunityTranslationCredits as readCommunityTranslationCredits } from "./reviewerCredits";
+import { clearTranslationCredit, writeTranslationCredit } from "./translationCredit";
 
 vi.setConfig({ testTimeout: 60_000 });
 const transport = vi.hoisted(() => ({ sql: vi.fn(), sqlTransaction: vi.fn() }));
 vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "postgres", getPostgresClient: () => transport }));
+vi.mock("../data/publicData.cache", async (original) => ({ ...(await original<object>()), publicDataCache: <T>(read: T) => read }));
 
 const LOCALE = "zh-Hans";
 const NAME = "Visual drifting";
@@ -64,7 +66,11 @@ beforeAll(async () => {
 }, 180_000);
 beforeEach(async () => {
   vi.stubEnv("DATA_WRITES_FROZEN", "0");
-  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationSuggestions", "translationApprovalChanges", "translationCreditNames"');
+  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationSuggestions", "translationApprovalChanges", "translationCreditNames", "memberships" CASCADE');
+  await db.exec(`INSERT INTO "memberships" ("_id", "_creationTime", "email", "role", "glossaryLocales", "proofreadLocales", "createdAt", "updatedAt") VALUES
+    ('member-translator', 1, '${TRANSLATOR}', 'translator', '["zh-Hans"]', NULL, 'now', 'now'),
+    ('member-second', 1, '${OTHER_TRANSLATOR}', 'translator', '["zh-Hans"]', NULL, 'now', 'now'),
+    ('member-proofreader', 1, '${PROOFREADER}', 'proofreader', NULL, '["zh-Hans"]', 'now', 'now')`);
   await writeTranslations(Object.entries(MACHINE).map(([source, target]) => ({ locale: LOCALE, hash: segmentHash(source), source, target, model: "test-model", prompt_version: "test" })));
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -102,6 +108,23 @@ describe("a suggestion is a draft until a translator accepts it", () => {
   it("refuses a second pending suggestion for the same paragraph by the same proofreader", async () => {
     await suggest();
     await expect(suggest("另一种说法：表面在扭曲流动。")).rejects.toMatchObject({ code: "SUGGESTION_DUPLICATE" });
+  });
+});
+
+describe("translators never see a proposer's sign-in identity", () => {
+  it("labels the proposer by credit name or as a proofreader in create, queue, accept and decline results", async () => {
+    const anonymous = await suggest();
+    expect(anonymous.proposer).toBe("a proofreader");
+    const declined = await declineSuggestion({ id: anonymous.id, locale: LOCALE, actor: TRANSLATOR, reason: "Keeps the glossary term." });
+    expect(declined.proposer).toBe("a proofreader");
+
+    await writeTranslationCredit(PROOFREADER, "Lin");
+    const named = await suggest();
+    const queue = await readSuggestionQueue(reads, LOCALE);
+    expect(queue.pages[0].suggestions.map((entry) => entry.proposer)).toEqual(["Lin"]);
+    const accepted = await acceptSuggestion(reads, { id: named.id, locale: LOCALE, actor: TRANSLATOR, reason: "x" });
+    expect(accepted.suggestion.proposer).toBe("Lin");
+    for (const payload of [anonymous, declined, named, queue, accepted.suggestion]) expect(JSON.stringify(payload)).not.toMatch(/@|proofreader@/);
   });
 });
 
@@ -163,6 +186,33 @@ describe("opt-in credit", () => {
     await writeTranslationCredit(TRANSLATOR, null);
     expect((await localizeRecord(published, LOCALE, "effect")).review.reviewers).toBeUndefined();
     expect(await readCommunityTranslationCredits(LOCALE)).toEqual([]);
+
+    await writeTranslationCredit(TRANSLATOR, "Mei");
+    expect(await clearTranslationCredit(TRANSLATOR)).toBe(true);
+    expect((await localizeRecord(published, LOCALE, "effect")).review.reviewers).toBeUndefined();
+  });
+
+  it("keeps the credit table free of sign-in identity and refuses a lookalike of a name in use", async () => {
+    await writeTranslationCredit(TRANSLATOR, "Mei Lin");
+    const stored = JSON.stringify((await db.query('SELECT * FROM "translationCreditNames"')).rows);
+    expect(stored).not.toContain("@");
+    expect(stored).toContain("member-translator");
+    await expect(writeTranslationCredit(PROOFREADER, "MEI  L1N")).rejects.toMatchObject({ status: 409, code: "TRANSLATION_CREDIT_TAKEN" });
+    await expect(writeTranslationCredit(PROOFREADER, "dose.wiki team")).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("renders approved text without names when the credit table cannot be read", async () => {
+    await correct(TRANSLATOR, "summary", TRANSLATOR_WORDING);
+    await writeTranslationCredit(TRANSLATOR, "Mei");
+    await db.exec('ALTER TABLE "translationCreditNames" RENAME TO "translationCreditNamesHidden"');
+    try {
+      const page = await localizeRecord(published, LOCALE, "effect");
+      expect(page.record.summary).toBe(TRANSLATOR_WORDING);
+      expect(page.review.reviewers).toBeUndefined();
+      expect(await readCommunityTranslationCredits(LOCALE)).toEqual([]);
+    } finally {
+      await db.exec('ALTER TABLE "translationCreditNamesHidden" RENAME TO "translationCreditNames"');
+    }
   });
 
   it("credits an opted-in proofreader for the language once a suggestion is accepted", async () => {

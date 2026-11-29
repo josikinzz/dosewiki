@@ -4,6 +4,7 @@ import {
   PUBLIC_SUBSTANCE_CONTENT_TAG,
   PUBLIC_SUBSTANCE_DOCUMENTS_TAG,
   PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_TRANSLATION_CREDITS_TAG,
   publicArticleHistoryTag,
   publicEffectTag,
   publicMoleculeTag,
@@ -214,6 +215,8 @@ function resolvePublicationEffect(
         paths: [{ path: "/about" }],
         tags: [PUBLIC_DATA_CACHE_TAGS.about],
       };
+    case "translation-credits":
+      return { paths: [], tags: [PUBLIC_TRANSLATION_CREDITS_TAG] };
     case "copy":
       return { paths: [], tags: [PUBLIC_DATA_CACHE_TAGS.copy] };
     case "banners":

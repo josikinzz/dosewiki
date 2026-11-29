@@ -28,7 +28,8 @@ import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
 import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals, type NarrativeOverlayDecision } from "./narrativeOverlay";
 import { readPageLock } from "./pageReviewStore";
-import { pageReviewState, type PageReviewState } from "./pageReview";
+import { isFullyReviewed, pageReviewState, type PageReviewState } from "./pageReview";
+import { pageReviewerNames } from "./reviewerCredits";
 import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
@@ -314,11 +315,13 @@ export async function localizeRecord<T extends { slug: string }>(
     corpus,
     parse: CORPUS_PARSE[kind] ?? null,
   });
+  const review = pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash)));
+  const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds) : [];
   return {
     record: assembled.dataset.items[0],
     applied: assembled.applied,
     missing: assembled.missing,
-    review: pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash))),
+    review: reviewers.length ? { ...review, reviewers } : review,
   };
 }
 

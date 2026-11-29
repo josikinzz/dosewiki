@@ -55,19 +55,21 @@ export function applyNarrativeOverlay(kind: string, segments: readonly Segment[]
     const translations = new Map(machine);
     const decisions: (NarrativeOverlayDecision | null)[] = [];
     const approvedAt: (number | null)[] = [];
+    const approvedIds: (string | null)[] = [];
     const scoped = resolvePageNarratives(kind, segments, read.approved).map(({ segment, key, id, decision, approved: snapshot }) => {
         decisions.push(decision);
         approvedAt.push(snapshot ? read.approvedTimes.get(id) ?? null : null);
+        approvedIds.push(snapshot && decision === "apply" ? id : null);
         if (!snapshot || !narrativeOverlayApplies(decision))
             return segment;
         const hash = `review:${key}`;
         translations.set(hash, snapshot.target);
         return { ...segment, hash };
     });
-    return { segments: scoped, translations, decisions, approvedAt };
+    return { segments: scoped, translations, decisions, approvedAt, approvedIds };
 }
 export async function approvedNarrativeOverlay(locale: string, kind: string, segments: readonly Segment[], machine: Map<string, string>) {
     if (!segments.length || locale === "en")
-        return { segments: [...segments], translations: machine, decisions: segments.map((): NarrativeOverlayDecision | null => null), approvedAt: segments.map((): number | null => null) };
+        return { segments: [...segments], translations: machine, decisions: segments.map((): NarrativeOverlayDecision | null => null), approvedAt: segments.map((): number | null => null), approvedIds: segments.map((): string | null => null) };
     return applyNarrativeOverlay(kind, segments, machine, await readPageApprovals(locale, kind, segments));
 }

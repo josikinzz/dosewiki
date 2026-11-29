@@ -67,6 +67,7 @@ export type PublicationTarget =
   | { kind: "writing-articles" }
   | { kind: "changelog" }
   | { kind: "about" }
+  | { kind: "translation-credits" }
   | { kind: "copy" }
   | { kind: "banners" }
   | { kind: "home" };
@@ -111,6 +112,7 @@ const UNKEYED_KINDS: Partial<Record<PublicationTarget["kind"], true>> = {
   "writing-articles": true,
   changelog: true,
   about: true,
+  "translation-credits": true,
   copy: true,
   banners: true,
   home: true,

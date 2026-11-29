@@ -131,10 +131,10 @@ export type ReviewRowState = {
     status: NarrativeRowStatus;
 };
 
-export async function readReviewRows(reads: PublicDataReadAdapter, locale: string, kind: TranslationRecordKind, slug: string): Promise<{ slug: string; sourceVersion: string; rows: ReviewRowState[] }> {
+export async function readReviewRows(reads: PublicDataReadAdapter, locale: string, kind: TranslationRecordKind, slug: string, context?: TranslationContext): Promise<{ slug: string; sourceVersion: string; rows: ReviewRowState[] }> {
     const code = resolveLocale(locale).code;
     const current = await sourceRecord(reads, kind, slug);
-    const plans = await planRows(code, kind, current.segments, await loadTranslationContext(code));
+    const plans = await planRows(code, kind, current.segments, context ?? await loadTranslationContext(code));
     return {
         slug: current.slug,
         sourceVersion: current.sourceVersion,

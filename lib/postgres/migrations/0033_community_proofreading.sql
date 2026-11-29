@@ -21,8 +21,9 @@ CREATE TABLE "translationApprovalChanges" (
 );
 --> statement-breakpoint
 CREATE TABLE "translationCreditNames" (
-	"email" text PRIMARY KEY NOT NULL,
+	"membership_id" text PRIMARY KEY NOT NULL,
 	"display_name" text NOT NULL,
+	"name_key" text NOT NULL,
 	"locales" jsonb NOT NULL,
 	"updated_at" bigint NOT NULL
 );
@@ -51,7 +52,15 @@ CREATE TABLE "translationSuggestions" (
 --> statement-breakpoint
 ALTER TABLE "inviteCodes" ADD COLUMN "proofreadLocales" jsonb;--> statement-breakpoint
 ALTER TABLE "memberships" ADD COLUMN "proofreadLocales" jsonb;--> statement-breakpoint
+ALTER TABLE "translationReviewEntries" ADD COLUMN "approved_by" text;--> statement-breakpoint
+ALTER TABLE "translationCreditNames" ADD CONSTRAINT "translationCreditNames_membership_id_memberships__id_fk" FOREIGN KEY ("membership_id") REFERENCES "public"."memberships"("_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "translationApprovalChanges_open" ON "translationApprovalChanges" USING btree ("locale","seen_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "translationCreditNames_name_key" ON "translationCreditNames" USING btree ("name_key");--> statement-breakpoint
 CREATE INDEX "translationSuggestions_by_locale_status" ON "translationSuggestions" USING btree ("locale","status","kind","slug");--> statement-breakpoint
 CREATE INDEX "translationSuggestions_by_proposer" ON "translationSuggestions" USING btree ("proposer","created_at");--> statement-breakpoint
-CREATE INDEX "translationSuggestions_by_source" ON "translationSuggestions" USING btree ("locale","source_id","status");
+CREATE INDEX "translationSuggestions_by_source" ON "translationSuggestions" USING btree ("locale","source_id","status");--> statement-breakpoint
+UPDATE "translationReviewEntries" e SET "approved_by" = (
+	SELECT m."_id" FROM "translationReviewHistory" h JOIN "memberships" m ON m."email" = lower(h."actor")
+	WHERE h."locale" = e."locale" AND h."scope" = e."scope" AND h."source_id" = e."source_id" AND h."action" IN ('approve', 'page-approve')
+	ORDER BY h."revision" DESC LIMIT 1
+) WHERE e."scope" = 'narrative' AND e."approved" IS NOT NULL;

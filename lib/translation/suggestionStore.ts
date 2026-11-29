@@ -3,12 +3,12 @@ import { createHash } from "node:crypto";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
-import type { TranslationRecordKind } from "./liveTranslation";
+import { loadTranslationContext, type TranslationRecordKind } from "./liveTranslation";
 import { planNarrativeReview, readReviewRows, type ReviewRowState } from "./narrativeReview";
 import { mutateReviewEntryInTransaction, TranslationReviewError, type ReviewTransaction } from "./reviewStore";
 import type { ReviewEntry } from "./reviewTypes";
 import type { ReviewReason } from "./reviewReason";
-import { noteCreditLocaleInTransaction } from "./translationCredit";
+import { noteCreditLocaleInTransaction, PROPOSER_FALLBACK, PROPOSER_LABEL_SQL, proposerLabelInTransaction } from "./translationCredit";
 import {
   checkProposal,
   SUGGESTION_DAILY_LIMIT,
@@ -50,7 +50,7 @@ type StoredSuggestion = {
   id: string | number; locale: string; kind: TranslationRecordKind; slug: string; source_id: string; field: string; source: string;
   base_target: string | null; base_revision: number; proposal: string; note: string | null; flags: SuggestionFlags; proposer: string;
   status: SuggestionStatus; decided_by: string | null; decided_at: string | number | null; decision_reason: string | null;
-  accepted_target: string | null; created_at: string | number; proposer_name?: string | null;
+  accepted_target: string | null; created_at: string | number; proposer_label?: string | null;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -110,7 +110,7 @@ export async function createSuggestion(reads: PublicDataReadAdapter, input: Crea
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,'pending',$13) RETURNING *`,
       [input.locale, input.kind, page.slug, input.id, row.field, row.source, row.shown, row.revision, checked.text, checked.note, JSON.stringify(checked.flags), input.proposer, Date.now()],
     );
-    return view(inserted.rows[0] as StoredSuggestion, input.proposer);
+    return view(inserted.rows[0] as StoredSuggestion, await proposerLabelInTransaction(tx, input.proposer));
   });
 }
 
@@ -132,7 +132,7 @@ export async function withdrawSuggestion(input: { id: number; locale: string; pr
     if (!row || row.proposer !== input.proposer) throw new SuggestionError("That suggestion does not exist.", 404, "SUGGESTION_UNKNOWN");
     requirePending(row, input.locale);
     const updated = await tx.query(`UPDATE "translationSuggestions" SET "status" = 'withdrawn', "decided_by" = $2, "decided_at" = $3 WHERE "id" = $1 RETURNING *`, [input.id, input.proposer, Date.now()]);
-    return view(updated.rows[0] as StoredSuggestion, input.proposer);
+    return view(updated.rows[0] as StoredSuggestion, await proposerLabelInTransaction(tx, input.proposer));
   });
 }
 
@@ -144,7 +144,7 @@ export async function declineSuggestion(input: { id: number; locale: string; act
       `UPDATE "translationSuggestions" SET "status" = 'declined', "decided_by" = $2, "decided_at" = $3, "decision_reason" = $4 WHERE "id" = $1 RETURNING *`,
       [input.id, input.actor, Date.now(), input.reason],
     );
-    return view(updated.rows[0] as StoredSuggestion, row.proposer);
+    return view(updated.rows[0] as StoredSuggestion, await proposerLabelInTransaction(tx, row.proposer));
   });
 }
 
@@ -195,51 +195,61 @@ export async function acceptSuggestion(reads: PublicDataReadAdapter, input: Acce
       [input.id, status, input.actor, Date.now(), entry.approved?.target ?? target],
     );
     await noteCreditLocaleInTransaction(tx, locked.proposer, input.locale);
-    return { suggestion: view(updated.rows[0] as StoredSuggestion, locked.proposer), entry, kind: suggestion.kind, slug: page.slug };
+    return { suggestion: view(updated.rows[0] as StoredSuggestion, await proposerLabelInTransaction(tx, locked.proposer)), entry, kind: suggestion.kind, slug: page.slug };
   });
 }
 
-const QUEUE_PAGE_LIMIT = 20;
+export const QUEUE_PAGE_LIMIT = 20;
 
 export async function readSuggestionQueue(reads: PublicDataReadAdapter, locale: string, offset = 0): Promise<{ pages: QueuePage[]; totalPages: number; totalSuggestions: number }> {
-  const rows = await getPostgresClient().sql<StoredSuggestion>(
-    `SELECT s.*, coalesce(m."name", m."username") AS proposer_name FROM "translationSuggestions" s
-       LEFT JOIN "memberships" m ON m."email" = s."proposer"
-      WHERE s."locale" = $1 AND s."status" = 'pending' ORDER BY s."kind", s."slug", s."created_at", s."id"`,
-    [locale],
-  );
+  const client = getPostgresClient();
+  const [totals, rows] = await Promise.all([
+    client.sql<{ pages: string | number; suggestions: string | number }>(
+      `SELECT count(DISTINCT ("kind", "slug")) AS pages, count(*) AS suggestions FROM "translationSuggestions" WHERE "locale" = $1 AND "status" = 'pending'`,
+      [locale],
+    ),
+    client.sql<StoredSuggestion>(
+      `WITH page AS (
+         SELECT "kind", "slug" FROM "translationSuggestions" WHERE "locale" = $1 AND "status" = 'pending'
+          GROUP BY "kind", "slug" ORDER BY "kind", "slug" LIMIT $2 OFFSET $3
+       )
+       SELECT s.*, ${PROPOSER_LABEL_SQL.replace("PROPOSER", 's."proposer"')} AS proposer_label
+         FROM "translationSuggestions" s JOIN page USING ("kind", "slug")
+        WHERE s."locale" = $1 AND s."status" = 'pending' ORDER BY s."kind", s."slug", s."created_at", s."id"`,
+      [locale, QUEUE_PAGE_LIMIT, offset],
+    ),
+  ]);
   const grouped = new Map<string, StoredSuggestion[]>();
   for (const row of rows) {
     const key = `${row.kind}\u0000${row.slug}`;
     grouped.set(key, [...(grouped.get(key) ?? []), row]);
   }
-  const keys = [...grouped.keys()];
-  const pages: QueuePage[] = [];
-  for (const key of keys.slice(offset, offset + QUEUE_PAGE_LIMIT)) {
-    const group = grouped.get(key)!;
+  const context = grouped.size ? await loadTranslationContext(locale) : undefined;
+  const pages = await Promise.all([...grouped.values()].map(async (group): Promise<QueuePage> => {
     const { kind, slug } = group[0];
-    const state = await readReviewRows(reads, locale, kind, slug).catch((error: unknown) => {
+    const state = await readReviewRows(reads, locale, kind, slug, context).catch((error: unknown) => {
       if (error instanceof TranslationReviewError && error.status === 404) return null;
       throw error;
     });
     const byId = new Map((state?.rows ?? []).map((row) => [row.id, row]));
-    pages.push({
+    return {
       kind, slug,
       suggestions: group.map((row) => {
         const live = byId.get(row.source_id);
-        return { ...view(row, row.proposer_name ?? "a proofreader"), current: currentOf(live), changed: changedSince(row, live) };
+        return { ...view(row, row.proposer_label ?? PROPOSER_FALLBACK), current: currentOf(live), changed: changedSince(row, live) };
       }),
-    });
-  }
-  return { pages, totalPages: keys.length, totalSuggestions: rows.length };
+    };
+  }));
+  return { pages, totalPages: Number(totals[0]?.pages ?? 0), totalSuggestions: Number(totals[0]?.suggestions ?? 0) };
 }
 
 export async function readMySuggestions(proposer: string, locale?: string): Promise<SuggestionView[]> {
   const rows = await getPostgresClient().sql<StoredSuggestion>(
-    `SELECT * FROM "translationSuggestions" WHERE "proposer" = $1 AND ($2::text IS NULL OR "locale" = $2) ORDER BY "created_at" DESC, "id" DESC LIMIT 200`,
+    `SELECT s.*, ${PROPOSER_LABEL_SQL.replace("PROPOSER", 's."proposer"')} AS proposer_label FROM "translationSuggestions" s
+      WHERE s."proposer" = $1 AND ($2::text IS NULL OR s."locale" = $2) ORDER BY s."created_at" DESC, s."id" DESC LIMIT 200`,
     [proposer, locale ?? null],
   );
-  return rows.map((row) => view(row, proposer));
+  return rows.map((row) => view(row, row.proposer_label ?? PROPOSER_FALLBACK));
 }
 
 export async function readPendingSuggestionIds(proposer: string, locale: string, kind: TranslationRecordKind, slug: string): Promise<Record<string, number>> {

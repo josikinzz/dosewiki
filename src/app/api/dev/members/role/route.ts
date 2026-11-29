@@ -4,6 +4,7 @@ import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { isManagedRole, parseGlossaryLocaleGrant, parseProofreadLocaleGrant, type ManagedRole } from "@/lib/auth/roles";
 import { MEMBER_BODY_MAX_BYTES, parseMemberEmail, type MemberActionBody } from "../memberRoutes";
+import { retireCreditAfterAccessChange } from "../memberCredit";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ type ParsedRole = { email: string; role: ManagedRole; glossaryLocales: string[];
 function parseRoleBody(raw: RoleBody): ParsedRole {
   const { email } = parseMemberEmail(raw);
   if (!isManagedRole(raw.role)) {
-    throw new JsonBodyError(400, "Choose Editor, Translator, both, or Contributor.");
+    throw new JsonBodyError(400, "Choose Editor, Translator, both, Contributor, or Proofreader.");
   }
   try {
     const glossaryLocales = parseGlossaryLocaleGrant(raw.role, raw.glossaryLocales);
@@ -49,6 +50,7 @@ export const POST = protectedRouteOperation<RoleBody, ParsedRole>({
       ...(body.proofreadLocales ? { proofreadLocales: body.proofreadLocales } : {}),
     });
 
-    return NextResponse.json({ ok: true, email: body.email, role: body.role });
+    const publication = await retireCreditAfterAccessChange(body.email);
+    return NextResponse.json({ ok: true, email: body.email, role: body.role, publication });
   },
 });

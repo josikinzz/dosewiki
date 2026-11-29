@@ -4,6 +4,7 @@ import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { publishPublicCache } from "@server/next/publishPublicCache";
 import { parseTranslationCreditName, readTranslationCredit, writeTranslationCredit } from "@server/translation/translationCredit";
+import { creditError, TRANSLATION_CREDIT_TARGETS } from "./creditRoutes";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,7 @@ function parseCreditBody(raw: Record<string, unknown>): CreditBody {
 }
 
 export const GET = protectedRouteOperation({
-  auth: "contributor",
+  auth: "proofreader",
   rateLimit: "editorPolledRead",
   unexpectedErrorLabel: "Translation credit read failed",
   unexpectedErrorMessage: "Unable to read your translation credit setting.",
@@ -28,15 +29,16 @@ export const GET = protectedRouteOperation({
 });
 
 export const POST = protectedRouteOperation({
-  auth: "contributor",
+  auth: "proofreader",
   rateLimit: "editorSmallWrite",
   body: { maxBytes: 2 * 1024, parse: parseCreditBody },
+  mapError: creditError,
   unexpectedErrorLabel: "Translation credit write failed",
   unexpectedErrorMessage: "Unable to save your translation credit setting.",
   operation: async ({ actorEmail, body }) => {
     getDataBackend();
     const credit = await writeTranslationCredit(actorEmail, body.displayName);
-    const publication = await publishPublicCache({ targets: [{ kind: "about" }], source: "manual" });
+    const publication = await publishPublicCache({ targets: TRANSLATION_CREDIT_TARGETS, source: "manual" });
     return NextResponse.json({ ok: true, ...credit, publication });
   },
 });
