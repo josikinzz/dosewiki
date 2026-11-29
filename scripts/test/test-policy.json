@@ -213,6 +213,7 @@
       "lib/translation/safetyLocalization.test.ts",
       "scripts/legality/apply-draft.test.mjs",
       "scripts/legality/validate-draft.test.mjs",
+      "scripts/translation/date-repair-plan.test.mjs",
       "scripts/translation/engineProtection.test.mjs",
       "scripts/translation/segment-manifest.test.mjs",
       "scripts/translation/validate.test.mjs",

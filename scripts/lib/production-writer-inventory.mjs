@@ -161,6 +161,7 @@ export const productionWriterClassifications = Object.freeze({
     "scripts/translation/live-mirror.ts",
     "scripts/translation/load-glosses.ts",
     "scripts/translation/propose-glossary-drafts.ts",
+    "scripts/translation/repair-scrambled-dates.ts",
   ]),
   localRehearsal: Object.freeze([
     "scripts/postgres/rehearse-article-lifecycle.ts",

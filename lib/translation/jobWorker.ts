@@ -11,6 +11,7 @@ import {
   readTranslationRecord,
   refreshRecordTranslations,
   type RefreshOutcome,
+  type TranslationRecordKind,
 } from "./liveTranslation";
 import { TRANSLATION_REQUEST_QUOTA, createTranslationRequestPool } from "./requestPool";
 import {
@@ -56,6 +57,12 @@ function reusedUntilRequested<T>(load: () => Promise<T>): (requestedAt: number) 
     }
     return cached.value;
   };
+}
+
+export function translationPublicationTargets(kind: TranslationRecordKind, slug: string, locale: string): PublicationTarget[] {
+  if (kind === "profile") return [{ kind: "contributor", slug }, { kind: "about" }];
+  if (kind === "article") return isPublicLocaleCode(locale) ? [{ kind: "article-translation", slug, locale }] : [];
+  return [{ kind, slug }];
 }
 
 export type TranslationWorkerRun = Omit<TranslationWorkerRunRecord, "id" | "startedAt"> & {
@@ -176,13 +183,7 @@ async function processTranslationJobs(
       const terminalDetail = outcome.rejected.length > 0
         ? `Translation completed with ${outcome.rejected.length} rejected ${outcome.rejected.length === 1 ? "segment" : "segments"}`
         : null;
-      const targets: PublicationTarget[] = kind === "profile"
-        ? [{ kind: "contributor" as const, slug }, { kind: "about" as const }]
-        : kind === "article"
-          ? isPublicLocaleCode(job.locale)
-            ? [{ kind: "article-translation" as const, slug, locale: job.locale }]
-            : []
-          : [{ kind, slug }];
+      const targets = translationPublicationTargets(kind, slug, job.locale);
       if (await completeTranslationJob(job, terminalDetail, targets)) {
         run.completed += 1;
         if (targets.length > 0) {
