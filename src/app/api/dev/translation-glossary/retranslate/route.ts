@@ -31,7 +31,7 @@ export const POST = protectedRouteOperation<RetranslateBody, ParsedRetranslate>(
 
     const context = await loadTranslationContext(body.locale);
     const stale = await staleRecordsMentioning(context, body.terms, async () =>
-      (await recordsMentioning(getPublicDataReadAdapter(), body.terms)).map((record) => translationJobSlug(record.kind, record.slug)));
+      (await recordsMentioning(getPublicDataReadAdapter(), body.terms, context.uses)).map((record) => translationJobSlug(record.kind, record.slug)));
     const runId = randomUUID();
     const queued = await enqueueTranslationJobs([body.locale], stale.records, { run: { id: runId, mode: "bulk" } });
     await markRetranslationRequested(body.locale, body.terms, requestedThrough);

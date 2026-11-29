@@ -12,6 +12,8 @@ export async function readGlossaryMentionIndex(locale: string): Promise<Glossary
       target: row.approved_target ?? row.target,
       ...(live?.variants.length ? { variants: [...live.variants] } : {}),
       ...(live?.labelOnly ? { labelOnly: true } : {}),
+      ...(live && live.matchCase !== "auto" ? { matchCase: live.matchCase } : {}),
+      kind: row.kind,
       approved: row.approved_target !== null,
       revision: row.revision,
     };

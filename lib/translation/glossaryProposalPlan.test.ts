@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { planGlossaryProposals, type GlossaryProposal } from "./glossaryProposalPlan";
 
-const none = { variants: [], usageNote: "", reference: "", labelOnly: false };
+const none = { variants: [], usageNote: "", reference: "", labelOnly: false, matchCase: "auto" as const };
 const row = (term: string, target: string) => ({ term, target, kind: "effect-name", status: "approved", updatedAt: 10, details: none });
 const proposal = (term: string, current: string, proposed: string, extra: Partial<GlossaryProposal> = {}): GlossaryProposal => ({ term, current, proposed, reason: "why", ...extra });
 const waiting = (target: string, revision = 3) => ({ sourceId: "Peak", revision, draft: { target, details: { ...none, usageNote: "earlier" } } });
@@ -53,7 +53,7 @@ describe("planGlossaryProposals for a new term", () => {
     const { planned, blocked } = planGlossaryProposals([fresh({ usageNote: "noun only" }), { term: "Peak", proposed: "高峰", reason: "omitted current" }], [], [], [{ term: "Peak", kind: "enum:duration-stage" }, ...listed]);
     expect(blocked).toEqual([]);
     expect(planned).toEqual([
-      { term: "Dissociation", creates: true, current: null, proposed: "解离", reason: "translator request", kind: "register", updatedAt: null, reviewRevision: 0, currentDetails: null, details: { variants: [], usageNote: "noun only", reference: "", labelOnly: false }, replacesDraft: null },
+      { term: "Dissociation", creates: true, current: null, proposed: "解离", reason: "translator request", kind: "register", updatedAt: null, reviewRevision: 0, currentDetails: null, details: { variants: [], usageNote: "noun only", reference: "", labelOnly: false, matchCase: "auto" }, replacesDraft: null },
       expect.objectContaining({ term: "Peak", creates: true, kind: "enum:duration-stage" }),
     ]);
   });

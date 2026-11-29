@@ -30,6 +30,7 @@ type EditBody = {
   usageNote?: unknown;
   reference?: unknown;
   labelOnly?: unknown;
+  matchCase?: unknown;
 };
 type ParsedEdit = {
   locale: string;

@@ -246,6 +246,13 @@
       "when": 1795948416882,
       "tag": "0034_translation_worker_spend",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795961628643,
+      "tag": "0035_glossary_match_case",
+      "breakpoints": true
     }
   ]
 }

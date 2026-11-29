@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
-import { glossaryDetailsOfRow } from "./glossaryDetails";
+import { glossaryDetailsOfRow, type MatchCase } from "./glossaryDetails";
 
 export type GlossaryStatus = "draft" | "approved";
 export type GlossarySource = "model" | "human";
@@ -25,6 +25,7 @@ export type TranslationGlossaryRow = {
   usage_note: string;
   reference: string;
   label_only: boolean;
+  match_case: MatchCase;
 };
 
 export type Glossary = Readonly<Record<string, string>>;
@@ -33,7 +34,7 @@ export type GlossaryDraft = Pick<TranslationGlossaryRow, "term" | "target" | "ki
 
 export type GlossaryLocaleSummary = { locale: string; draft: number; approved: number };
 
-const ROW_COLUMNS = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "retranslation_requested_at", "updated_at", "variants", "usage_note", "reference", "label_only"';
+const ROW_COLUMNS = '"locale", "term", "target", "kind", "status", "source", "reviewed_at", "reviewed_by", "retranslated_at", "retranslation_requested_at", "updated_at", "variants", "usage_note", "reference", "label_only", "match_case"';
 
 export async function readGlossaryRows(locale: string, options: { status?: GlossaryStatus } = {}): Promise<TranslationGlossaryRow[]> {
   const rows = options.status
@@ -55,6 +56,7 @@ export async function readGlossaryRows(locale: string, options: { status?: Gloss
         usage_note: details.usageNote,
         reference: details.reference,
         label_only: details.labelOnly,
+        match_case: details.matchCase,
       };
     })
     .sort((a, b) => a.term.localeCompare(b.term));
@@ -72,7 +74,7 @@ export async function readApprovedRowsOfTerms(terms: readonly string[]): Promise
   );
   return rows.map((row) => {
     const details = glossaryDetailsOfRow(row);
-    return { ...row, variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly };
+    return { ...row, variants: details.variants, usage_note: details.usageNote, reference: details.reference, label_only: details.labelOnly, match_case: details.matchCase };
   });
 }
 

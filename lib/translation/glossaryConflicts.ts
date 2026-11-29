@@ -1,14 +1,21 @@
-import { carriesRendering, isExactTerm } from "../../scripts/translation/glossary-use.mjs";
-import { mentionsTerm, termFragments } from "../../scripts/translation/term-match.mjs";
+import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
+import type { MatchCase } from "../../scripts/translation/glossary-use.mjs";
+import { termFinder } from "../../scripts/translation/term-match.mjs";
 
-export type GlossaryRendering = { term: string; target: string; variants?: readonly string[]; labelOnly?: boolean };
+export type GlossaryRendering = { term: string; target: string; variants?: readonly string[]; labelOnly?: boolean; matchCase?: MatchCase; kind?: string };
 export type GlossaryMention = GlossaryRendering & { approved: boolean; revision: string };
 
-export function mentionedTerms<T extends { term: string; labelOnly?: boolean }>(source: string, terms: readonly T[]): T[] {
-  const folded = source.toLowerCase();
-  return terms.filter((entry) => entry.labelOnly
-    ? isExactTerm(source, entry.term)
-    : termFragments(entry.term).every((fragment) => folded.includes(fragment.toLowerCase())) && mentionsTerm(source, entry.term));
+type MentionCandidate = { term: string; labelOnly?: boolean; matchCase?: MatchCase; kind?: string };
+
+const finders = new WeakMap<readonly MentionCandidate[], (text: string) => MentionCandidate[]>();
+
+export function mentionedTerms<T extends MentionCandidate>(source: string, terms: readonly T[]): T[] {
+  let find = finders.get(terms);
+  if (!find) {
+    find = termFinder<MentionCandidate>(terms, (entry) => entry.term, (entry) => ({ labelOnly: entry.labelOnly === true, matchCase: entry.matchCase, kind: entry.kind }));
+    finders.set(terms, find);
+  }
+  return find(source) as T[];
 }
 
 export function findGlossaryConflicts<T extends GlossaryRendering>(source: string, target: string, approved: readonly T[], exceptions: readonly string[] = []): T[] {

@@ -238,7 +238,8 @@
       "src/features/dev/forms/rhf/DurationStageStringInput.test.tsx",
       "src/hooks/useArticleForm.test.tsx",
       "src/lib/article/generatedSectionUpdate.test.ts",
-      "src/schema/substance/dosageDurationPresence.test.ts"
+      "src/schema/substance/dosageDurationPresence.test.ts",
+      "lib/translation/termMatch.test.ts"
     ]
   },
   "exceptions": {

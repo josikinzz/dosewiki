@@ -5,7 +5,7 @@ import type { GlossaryDetailsPatch, GlossaryImpactResponse, GlossaryListResponse
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import { devFetch } from "@/features/dev/tools/devFetch";
 import { isWriteFreezeRefusal } from "@/features/dev/components/writeFreezeRefusal";
-import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails, type GlossaryDetails } from "@server/translation/glossaryDetails";
+import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, sameGlossaryDetails, type GlossaryDetails, type MatchCase } from "@server/translation/glossaryDetails";
 
 export type GlossaryRow = GlossaryListResponse["rows"][number];
 
@@ -34,14 +34,16 @@ export type GlossaryList = GlossaryListResponse;
 export type GlossaryProgress = GlossaryProgressResponse;
 export type { GlossaryDetailsPatch, GlossaryRowPatch };
 
-export type GlossaryDetailsForm = { variants: string; usageNote: string; reference: string; labelOnly: boolean };
+export type GlossaryDetailsForm = { variants: string; usageNote: string; reference: string; labelOnly: boolean; matchCase: MatchCase };
 
-export function detailsOfRow(row: Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only">): GlossaryDetails {
-  return { variants: [...(row.variants ?? [])], usageNote: row.usage_note ?? "", reference: row.reference ?? "", labelOnly: row.label_only === true };
+export const MATCH_CASE_LABEL: Record<MatchCase, string> = { auto: "Automatic", exact: "Exact case", any: "Any case" };
+
+export function detailsOfRow(row: Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only" | "match_case">): GlossaryDetails {
+  return { variants: [...(row.variants ?? [])], usageNote: row.usage_note ?? "", reference: row.reference ?? "", labelOnly: row.label_only === true, matchCase: row.match_case ?? "auto" };
 }
 
 export function detailsForm(details: GlossaryDetails): GlossaryDetailsForm {
-  return { variants: details.variants.join("\n"), usageNote: details.usageNote, reference: details.reference, labelOnly: details.labelOnly };
+  return { variants: details.variants.join("\n"), usageNote: details.usageNote, reference: details.reference, labelOnly: details.labelOnly, matchCase: details.matchCase };
 }
 
 export function formVariants(form: GlossaryDetailsForm, target: string): string[] {
@@ -63,6 +65,7 @@ export function detailsPatch(form: GlossaryDetailsForm, row: GlossaryRow, target
   if (form.usageNote.trim() !== saved.usageNote) patch.usageNote = form.usageNote.trim();
   if (form.reference.trim() !== saved.reference) patch.reference = form.reference.trim();
   if (form.labelOnly !== saved.labelOnly) patch.labelOnly = form.labelOnly;
+  if (form.matchCase !== saved.matchCase) patch.matchCase = form.matchCase;
   return patch;
 }
 
@@ -84,6 +87,7 @@ export function detailsChanges(next: GlossaryDetails, live: GlossaryDetails | nu
   if (added) changes.push(`+ ${count(added, "variant")}`);
   if (removed) changes.push(`- ${count(removed, "variant")}`);
   if (next.labelOnly !== before.labelOnly) changes.push(next.labelOnly ? "label only" : "no longer label only");
+  if (next.matchCase !== before.matchCase) changes.push(`letter case: ${MATCH_CASE_LABEL[next.matchCase].toLowerCase()}`);
   if (next.usageNote !== before.usageNote) changes.push(!before.usageNote ? "usage note added" : !next.usageNote ? "usage note removed" : "usage note changed");
   if (next.reference !== before.reference) changes.push(!before.reference ? "source added" : !next.reference ? "source removed" : "source changed");
   return changes;
@@ -147,7 +151,7 @@ export function filterRows(rows: readonly GlossaryRow[], filters: GlossaryFilter
 }
 
 const GLOSSARY_CSV_COLUMNS = ["term", "target", "kind", "status"] as const;
-const GLOSSARY_DETAIL_COLUMNS = ["variants", "usage_note", "reference", "label_only"] as const;
+const GLOSSARY_DETAIL_COLUMNS = ["variants", "usage_note", "reference", "label_only", "match_case"] as const;
 const GLOSSARY_EXPORT_COLUMNS = [...GLOSSARY_CSV_COLUMNS, "gloss", ...GLOSSARY_DETAIL_COLUMNS] as const;
 
 export const GLOSSARY_CSV_VARIANT_SEPARATOR = " | ";
@@ -156,7 +160,7 @@ const CSV_BOM = "\uFEFF";
 
 export type GlossaryCsvRow = { term: string; target: string; kind: string; status: string; details?: GlossaryDetailsPatch };
 
-type GlossaryCsvExportRow = Pick<GlossaryRow, "term" | "target" | "kind" | "status"> & Partial<Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only">>;
+type GlossaryCsvExportRow = Pick<GlossaryRow, "term" | "target" | "kind" | "status"> & Partial<Pick<GlossaryRow, "variants" | "usage_note" | "reference" | "label_only" | "match_case">>;
 
 export class GlossaryCsvError extends Error {
   constructor(message: string) {
@@ -175,6 +179,7 @@ function exportCell(row: GlossaryCsvExportRow, column: (typeof GLOSSARY_EXPORT_C
   if (column === "usage_note") return row.usage_note ?? "";
   if (column === "reference") return row.reference ?? "";
   if (column === "label_only") return row.label_only ? "true" : "";
+  if (column === "match_case") return row.match_case && row.match_case !== "auto" ? row.match_case : "";
   return row[column];
 }
 
@@ -192,6 +197,13 @@ function csvLabelOnly(value: string, line: number): boolean {
   if (folded === "true") return true;
   if (folded === "" || folded === "false") return false;
   throw new GlossaryCsvError(`Line ${line} has label_only "${value}"; write true or leave it empty.`);
+}
+
+function csvMatchCase(value: string, line: number): MatchCase {
+  const folded = value.toLowerCase();
+  if (folded === "") return "auto";
+  if (folded === "auto" || folded === "exact" || folded === "any") return folded;
+  throw new GlossaryCsvError(`Line ${line} has match_case "${value}"; write exact, any, auto or leave it empty.`);
 }
 
 function csvRecords(text: string): string[][] {
@@ -243,6 +255,7 @@ export function parseGlossaryCsv(text: string): GlossaryCsvRow[] {
     if (column.usage_note >= 0) details.usageNote = cell(record, column.usage_note);
     if (column.reference >= 0) details.reference = cell(record, column.reference);
     if (column.label_only >= 0) details.labelOnly = csvLabelOnly(cell(record, column.label_only), offset + 2);
+    if (column.match_case >= 0) details.matchCase = csvMatchCase(cell(record, column.match_case), offset + 2);
     rows.push({ term, target: cell(record, column.target), kind: cell(record, column.kind), status: cell(record, column.status), ...(Object.keys(details).length ? { details } : {}) });
   });
   return rows;

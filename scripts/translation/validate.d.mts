@@ -13,6 +13,7 @@ export function validateSegment(input: {
   locale: TranslationLocale;
   glossary?: Readonly<Record<string, string>>;
   glossaryUses?: GlossaryUses;
+  glossaryKinds?: Readonly<Record<string, string>>;
   markup?: boolean;
   exactTarget?: string;
   latinNames?: Iterable<string>;

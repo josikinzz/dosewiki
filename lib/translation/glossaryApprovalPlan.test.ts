@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { planGlossaryApprovals, type GlossaryProposal } from "./glossaryProposalPlan";
 
-const none = { variants: [], usageNote: "", reference: "", labelOnly: false };
+const none = { variants: [], usageNote: "", reference: "", labelOnly: false, matchCase: "auto" as const };
 const row = (target: string) => ({ term: "Peak", target, kind: "effect-name", status: "approved", updatedAt: 10, details: none });
 const plan = (extra: Partial<GlossaryProposal> = {}): GlossaryProposal => ({ term: "Peak", current: "峰值", proposed: "顶峰", reason: "why", variants: ["高峰"], ...extra });
 const waiting = (target: string, details = { ...none, variants: ["高峰"] }) => ({ sourceId: "Peak", revision: 4, draft: { target, context: "effect-name", details } });

@@ -335,7 +335,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     const unit = result.unit;
     let target = repairedTarget(unit, result.target, locale);
     let evaluation = typeof target === "string"
-      ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
+      ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
       : { defects: [result.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
     let attempts = 1;
 
@@ -345,7 +345,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
         const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, { alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0) }));
         target = repairedTarget(unit, retry[0]?.target ?? null, locale);
         evaluation = typeof target === "string"
-          ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, markup: unit.markup })
+          ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
           : { defects: [retry[0]?.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
       } catch (error) {
         signal?.throwIfAborted();

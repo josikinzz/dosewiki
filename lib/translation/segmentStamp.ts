@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { glossaryMatcher, type GlossaryUse, type GlossaryUses } from "../../scripts/translation/glossary-use.mjs";
+import { glossaryMatcher, type GlossaryUse, type GlossaryUses, type MatchCase } from "../../scripts/translation/glossary-use.mjs";
 import type { TranslationLocale } from "../../scripts/translation/locales.mjs";
 
 export const SEGMENT_STAMP_REVISION = "segment-stamp-1";
@@ -15,6 +15,7 @@ export type GlossaryRowPrompt = {
   kind: string;
   variants: readonly string[];
   labelOnly: boolean;
+  matchCase: MatchCase;
   note: string;
   gloss: string;
 };
@@ -46,6 +47,7 @@ export function glossaryRowPrompt(
     kind,
     variants: use?.variants ?? [],
     labelOnly: use?.labelOnly === true,
+    matchCase: use?.matchCase ?? "auto",
     note: use?.note ?? "",
     gloss: gloss ?? "",
   };
@@ -78,7 +80,7 @@ export function createSegmentStamper(input: {
   for (const [term, target] of Object.entries(glossary)) {
     digests[term] = glossaryRowDigest(glossaryRowPrompt(term, target, kinds[term] ?? "", uses[term], glosses[term]));
   }
-  const termsIn = glossaryMatcher(glossary, uses);
+  const termsIn = glossaryMatcher(glossary, uses, kinds);
   const memo = new Map<string, SegmentStamp>();
   const stampOfTerms = (terms: readonly string[]): SegmentStamp => {
     const key = terms.join("\u0000");
