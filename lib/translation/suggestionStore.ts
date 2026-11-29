@@ -2,6 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
+import { enqueuePublications } from "../postgres/publicationOutboxStore";
+import type { PublicationTarget } from "../next/publicationWire";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { loadTranslationContext, type TranslationRecordKind } from "./liveTranslation";
 import { planNarrativeReview, readReviewRows, type ReviewRowState } from "./narrativeReview";
@@ -158,6 +160,8 @@ export type AcceptSuggestion = {
   glossaryExceptions?: string[];
 };
 
+export type AcceptPublication = { publications?: (kind: TranslationRecordKind, slug: string) => readonly PublicationTarget[] };
+
 export class SuggestionStaleError extends SuggestionError {
   constructor(current: SuggestionCurrent | null) {
     super(
@@ -171,7 +175,7 @@ export class SuggestionStaleError extends SuggestionError {
   }
 }
 
-export async function acceptSuggestion(reads: PublicDataReadAdapter, input: AcceptSuggestion): Promise<{ suggestion: SuggestionView; entry: ReviewEntry; kind: TranslationRecordKind; slug: string }> {
+export async function acceptSuggestion(reads: PublicDataReadAdapter, input: AcceptSuggestion, publish: AcceptPublication = {}): Promise<{ suggestion: SuggestionView; entry: ReviewEntry; kind: TranslationRecordKind; slug: string }> {
   assertDataWritesNotFrozen("acceptSuggestion");
   const stored = (await getPostgresClient().sql<StoredSuggestion>('SELECT * FROM "translationSuggestions" WHERE "id" = $1', [input.id]))[0] ?? null;
   const suggestion = requirePending(stored, input.locale);
@@ -195,6 +199,8 @@ export async function acceptSuggestion(reads: PublicDataReadAdapter, input: Acce
       [input.id, status, input.actor, Date.now(), entry.approved?.target ?? target],
     );
     await noteCreditLocaleInTransaction(tx, locked.proposer, input.locale);
+    const targets = publish.publications?.(suggestion.kind, page.slug) ?? [];
+    if (targets.length > 0) await enqueuePublications(tx, targets.map((target) => ({ target })), { now: Date.now(), origin: "translation" });
     return { suggestion: view(updated.rows[0] as StoredSuggestion, await proposerLabelInTransaction(tx, locked.proposer)), entry, kind: suggestion.kind, slug: page.slug };
   });
 }

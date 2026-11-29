@@ -18,7 +18,7 @@ vi.mock("@server/postgres/runtime/backend", () => ({ getDataBackend: () => "post
 vi.mock("../data/publicData.cache", async (original) => ({ ...(await original<object>()), publicDataCache: <T>(read: T) => read }));
 vi.mock("@server/data/publicData", async (original) => ({
   ...await original<typeof import("../data/publicData")>(),
-  getPublicEffectBySlug: async (slug: string) => (slug === published.slug ? published : null),
+  getPublicEffectBySlug: async (slug: string) => [published, ...others].find((effect) => effect.slug === slug) ?? null,
 }));
 vi.mock("../../scripts/translation/engine.mjs", async (original) => {
   const actual = await original<typeof import("../../scripts/translation/engine.mjs")>();
@@ -40,11 +40,12 @@ const HUMAN_SUMMARY = "效果持续期间，物体表面看起来会扭曲、流
 
 const effect = (text: { summary?: string; detail?: string } = {}) => ({ slug: "visual-drifting", name: NAME, summary: text.summary ?? SUMMARY, detail: text.detail ?? DETAIL });
 let published = effect();
+let others: Array<Record<string, string>> = [];
 const makeReads = () => ({
   getPublicSubstanceBySlug: async () => null,
   getPublicSubstanceSlugs: async () => [],
-  getPublicEffectBySlug: async (slug: string) => (slug === published.slug ? published : null),
-  getPublicEffects: async () => [{ slug: published.slug }],
+  getPublicEffectBySlug: async (slug: string) => [published, ...others].find((effect) => effect.slug === slug) ?? null,
+  getPublicEffects: async () => [published, ...others].map(({ slug }) => ({ slug })),
   getPublicTripReportRecords: async () => [],
   getPublishedEffectIndexArticles: async () => [],
   getPublicReplications: async () => [],
@@ -83,9 +84,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("DATA_WRITES_FROZEN", "0");
   published = effect();
+  others = [];
   reads = makeReads();
   model.sent.length = 0;
-  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationJobs", "translationRecordSegments"');
+  await db.exec('TRUNCATE "translationGlossary", "translationReviewEntries", "translationReviewHistory", "translationSegments", "translationPageReviews", "translationPageReviewHistory", "translationJobs", "translationRecordSegments", "publicCachePublications"');
   await storeMachine(MACHINE);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -126,6 +128,39 @@ describe("human-approved paragraphs and the model", () => {
     expect((await localizeRecord(published, LOCALE, "effect")).record.summary).toBe(MACHINE[SUMMARY]);
   });
 
+  it("never changes the machine text a locked page shows when a re-apply leaves locked pages out", async () => {
+    await lockPage();
+    const shared = "Some people report the effect after looking at clouds.";
+    const onlyOther = "It fades within a few minutes of rest.";
+    published = { ...effect(), shared } as typeof published;
+    others = [{ slug: "other-effect", name: "Other effect", shared, onlyOther }];
+    const current = (await loadTranslationContext(LOCALE)).promptVersion;
+    await storeMachine({ [shared]: "共享的机器译文。", [onlyOther]: "只在另一页的机器译文。", "Other effect": "另一个效果" }, current);
+    reads = makeReads();
+    const stamp = async (source: string) => (await db.query<{ prompt_version: string }>('SELECT "prompt_version" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = $2', [LOCALE, segmentHash(source)])).rows[0]?.prompt_version;
+
+    const plan = await planReapply(reads, LOCALE, { kind: "kind", recordKind: "effect" });
+    expect(plan.records).toEqual(["effect/other-effect"]);
+    expect(plan.hashes).not.toContain(segmentHash(shared));
+    expect(plan.hashes).toContain(segmentHash(onlyOther));
+    expect(plan.heldForLocked).toBe(1);
+    await applyReapply(LOCALE, plan);
+    expect(await stamp(shared)).toBe(current);
+
+    model.sent.length = 0;
+    await refreshRecordTranslations(others[0] as { slug: string }, await loadTranslationContext(LOCALE), "effect", "test-key");
+    expect(model.sent).toEqual(expect.arrayContaining([onlyOther]));
+    expect(model.sent).not.toContain(shared);
+    expect((await localizeRecord(published, LOCALE, "effect")).record).toEqual(expect.objectContaining({ shared: "共享的机器译文。", summary: MACHINE[SUMMARY] }));
+    expect((await readReviewInbox(reads, LOCALE, 0, { reason: "narrative-locked-new" })).items).toEqual([expect.objectContaining({ english: shared, locked: true })]);
+
+    const single = await planReapply(reads, LOCALE, { kind: "record", recordKind: "effect", slug: "other-effect" });
+    expect(single.hashes).not.toContain(segmentHash(shared));
+    const included = await planReapply(reads, LOCALE, { kind: "kind", recordKind: "effect" }, { includeLocked: true });
+    expect(included.hashes).toContain(segmentHash(shared));
+    expect(included.heldForLocked).toBe(0);
+  });
+
   it("leaves locked pages out of bulk runs but not out of publication refreshes", async () => {
     await lockPage();
     expect(await enqueueTranslationJobs([LOCALE], ["effect/visual-drifting", "effect/other"], { run: { id: "run", mode: "bulk" } })).toEqual({ queued: 1, skippedLocked: 1 });
@@ -152,6 +187,32 @@ describe("page approve and lock", () => {
     expect(history.map((entry) => [entry.action, entry.actor])).toEqual([["unlock", "admin@example.test"], ["lock", ACTOR]]);
   });
 
+  it("schedules the public refresh in the same transaction as a page or paragraph approval, so delivery is retried", async () => {
+    const outbox = async () => (await db.query<{ target: { kind: string; slug: string }; pending: boolean }>('SELECT "target", "pending" FROM "publicCachePublications"')).rows;
+    const publications = (slug: string) => [{ kind: "effect" as const, slug }];
+    const seen = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const input = { locale: LOCALE, kind: "effect" as const, slug: published.slug, sourceVersion: seen.sourceVersion, pageVersion: seen.page.version, expectedPageRevision: 0, actor: ACTOR, reason: "Approve" };
+
+    await db.exec('ALTER TABLE "publicCachePublications" ADD CONSTRAINT "refuse" CHECK (false)');
+    await expect(approveAndLockPage(reads, input, { publications })).rejects.toThrow();
+    await db.exec('ALTER TABLE "publicCachePublications" DROP CONSTRAINT "refuse"');
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.lock.locked).toBe(false);
+
+    await approveAndLockPage(reads, input, { publications });
+    expect(await outbox()).toEqual([{ target: { kind: "effect", slug: published.slug }, pending: true }]);
+
+    await db.exec('TRUNCATE "publicCachePublications"');
+    published = effect({ detail: "It is most visible on carpets and wallpaper." });
+    await storeMachine({ [published.detail]: "在地毯和墙纸上最明显。" });
+    const review = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const row = review.rows.find((candidate) => candidate.field === "detail")!;
+    const base = { locale: LOCALE, kind: "effect" as const, slug: published.slug, id: row.id, sourceVersion: review.sourceVersion, actor: ACTOR, reason: "Clearer wording" };
+    await writeNarrativeReview(reads, { ...base, action: "save", expectedRevision: row.revision, target: "在地毯和墙纸上最明显。" }, { publications });
+    expect(await outbox()).toEqual([]);
+    await writeNarrativeReview(reads, { ...base, action: "approve", expectedRevision: row.revision + 1 }, { publications });
+    expect(await outbox()).toEqual([{ target: { kind: "effect", slug: published.slug }, pending: true }]);
+  });
+
   it("refuses a stale page approval instead of approving text the reviewer did not see", async () => {
     const seen = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
     await storeMachine({ [DETAIL]: "被别人改过的机器译文。" });
@@ -165,6 +226,25 @@ describe("page approve and lock", () => {
     const after = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
     expect(after.tally.humanApproved).toBe(1);
     expect(after.page.lock.locked).toBe(false);
+  });
+
+  it("refuses a page approval after a glossary change that affects the page, but not after an unrelated one", async () => {
+    const seen = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    const input = { locale: LOCALE, kind: "effect" as const, slug: published.slug, sourceVersion: seen.sourceVersion, pageVersion: seen.page.version, expectedPageRevision: 0, actor: ACTOR, reason: "Approve" };
+    const addTerm = (term: string, target: string) => db.query(
+      `INSERT INTO "translationGlossary" ("locale", "term", "target", "kind", "status", "source", "updated_at") VALUES ($1, $2, $3, 'object', 'approved', 'human', 0)`,
+      [LOCALE, term, target],
+    );
+
+    await addTerm("Lightning", "闪电");
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.version).toBe(seen.page.version);
+
+    await addTerm("Carpet", "毛毯");
+    await expect(approveAndLockPage(reads, input)).rejects.toBeInstanceOf(TranslationReviewConflictError);
+    expect((await readNarrativeReview(reads, LOCALE, "effect", published.slug)).page.lock.locked).toBe(false);
+
+    const fresh = await readNarrativeReview(reads, LOCALE, "effect", published.slug);
+    expect((await approveAndLockPage(reads, { ...input, pageVersion: fresh.page.version })).lock.locked).toBe(true);
   });
 
   it("shows the machine translation once approved English changes, stops counting it as reviewed, and offers the earlier wording in the Inbox", async () => {
@@ -272,6 +352,22 @@ describe("approvals follow their English when paragraphs move", () => {
     reads = makeReads();
 
     expect(await shownNotes()).toEqual([HUMAN[THIRD], "机器新", HUMAN[FIRST], "漂移也从视野边缘开始。", HUMAN[SECOND]]);
+  });
+
+  it("keeps an approval when its paragraph moves into a slot that never held one", async () => {
+    await db.exec('TRUNCATE "translationReviewEntries", "translationReviewHistory"');
+    published = withNotes([ADDED, THIRD]);
+    reads = makeReads();
+    await correct("notes[1]", HUMAN[THIRD]);
+    published = withNotes([THIRD]);
+    reads = makeReads();
+
+    expect(await shownNotes()).toEqual([HUMAN[THIRD]]);
+    expect((await noteRows()).map((row) => [row.field, row.status, row.shown])).toEqual([["notes[0]", "recheck", HUMAN[THIRD]]]);
+    model.sent.length = 0;
+    await markSegmentsForReapply(LOCALE, [THIRD].map(segmentHash));
+    await refresh();
+    expect(model.sent).not.toContain(THIRD);
   });
 
   it("raises an Inbox item for each unapproved paragraph on a locked page", async () => {

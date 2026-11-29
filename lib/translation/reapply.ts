@@ -6,7 +6,6 @@ import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import {
   publicRecords,
   readTranslationRecord,
-  recordHumanCoverage,
   segmentsOf,
   translationJobSlug,
   TRANSLATION_RECORD_KINDS,
@@ -24,9 +23,9 @@ export type ReapplyScope =
   | { kind: "kind"; recordKind: TranslationRecordKind }
   | { kind: "all" };
 
-export type ReapplyPlan = { records: string[]; hashes: string[]; skippedLocked: string[]; includeLocked: boolean };
+export type ReapplyPlan = { records: string[]; hashes: string[]; skippedLocked: string[]; includeLocked: boolean; heldForLocked: number };
 
-export type ReapplyOutcome = { runId: string | null; pages: number; segments: number; skippedLocked: number };
+export type ReapplyOutcome = { runId: string | null; pages: number; segments: number; skippedLocked: number; heldForLocked: number };
 
 export class ReapplyRecordMissingError extends Error {
   constructor(kind: TranslationRecordKind, slug: string) {
@@ -103,6 +102,33 @@ export async function machineDemand(reads: PublicDataReadAdapter, locale: string
   return { needed, humanOnly, lockedOnly };
 }
 
+function canonicalSlugOf(record: object, fallback: string): string {
+  return "slug" in record && typeof record.slug === "string" ? record.slug : fallback;
+}
+
+async function machineShownOnLockedPages(
+  reads: PublicDataReadAdapter,
+  pages: ReadonlyArray<{ kind: string; slug: string }>,
+  approved: ReadonlyMap<string, ReviewSnapshot>,
+): Promise<Set<string>> {
+  const held = new Set<string>();
+  for (const page of pages) {
+    const kind = page.kind as TranslationRecordKind;
+    const record = await readTranslationRecord(reads, kind, page.slug);
+    if (!record) continue;
+    const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: canonicalSlugOf(record, page.slug) }, kind);
+    const covered = humanCoveredHashes(kind, segments, approved);
+    for (const segment of segments) if (!covered.has(segment.hash)) held.add(segment.hash);
+  }
+  return held;
+}
+
+function withoutHeld(hashes: Iterable<string>, held: ReadonlySet<string>): { hashes: string[]; heldForLocked: number } {
+  const unique = [...new Set(hashes)];
+  const kept = unique.filter((hash) => !held.has(hash));
+  return { hashes: kept, heldForLocked: unique.length - kept.length };
+}
+
 export async function planReapply(
   reads: PublicDataReadAdapter,
   locale: string,
@@ -110,22 +136,26 @@ export async function planReapply(
   options: { includeLocked?: boolean } = {},
 ): Promise<ReapplyPlan> {
   const includeLocked = options.includeLocked === true;
-  const locked = new Set((await readLockedPages(locale)).map((page) => translationJobSlug(page.kind as TranslationRecordKind, page.slug)));
+  const lockedPages = await readLockedPages(locale);
+  const locked = new Set(lockedPages.map((page) => translationJobSlug(page.kind as TranslationRecordKind, page.slug)));
+  const approved = await approvalsByRecord(locale);
+  const held = includeLocked || lockedPages.length === 0 ? new Set<string>() : await machineShownOnLockedPages(reads, lockedPages, approved.all);
   if (scope.kind === "record") {
     const record = await readTranslationRecord(reads, scope.recordKind, scope.slug);
     if (!record) throw new ReapplyRecordMissingError(scope.recordKind, scope.slug);
-    const jobSlug = translationJobSlug(scope.recordKind, scope.slug);
-    if (locked.has(jobSlug) && !includeLocked) return { records: [], hashes: [], skippedLocked: [jobSlug], includeLocked };
-    const segments = segmentsOf({ ...(record as Record<string, unknown>), slug: scope.slug }, scope.recordKind);
-    const { covered } = await recordHumanCoverage(locale, scope.recordKind, scope.slug, segments);
+    const slug = canonicalSlugOf(record, scope.slug);
+    const jobSlug = translationJobSlug(scope.recordKind, slug);
+    if (locked.has(jobSlug) && !includeLocked) return { records: [], hashes: [], skippedLocked: [jobSlug], includeLocked, heldForLocked: 0 };
+    const segments = segmentsOf({ ...(record as Record<string, unknown>), slug }, scope.recordKind);
+    const covered = humanCoveredHashes(scope.recordKind, segments, approved.all);
     return {
       records: [jobSlug],
-      hashes: [...new Set(segments.map((segment) => segment.hash))].filter((hash) => !covered.has(hash)),
+      ...withoutHeld(segments.map((segment) => segment.hash).filter((hash) => !covered.has(hash)), held),
       skippedLocked: [],
       includeLocked,
     };
   }
-  const [inventory, approved] = await Promise.all([getCoverageInventory(reads), approvalsByRecord(locale)]);
+  const inventory = await getCoverageInventory(reads);
   const chosen = inventory.records.filter((record) => scope.kind === "all" || record.kind === scope.recordKind);
   const skippedLocked: string[] = [];
   const records: string[] = [];
@@ -144,13 +174,13 @@ export async function planReapply(
     }
     for (const unit of record.units) if (!covered.has(unit.hash)) hashes.add(unit.hash);
   }
-  return { records, hashes: [...hashes], skippedLocked, includeLocked };
+  return { records, ...withoutHeld(hashes, held), skippedLocked, includeLocked };
 }
 
 export async function applyReapply(locale: string, plan: ReapplyPlan): Promise<ReapplyOutcome> {
   const segments = await markSegmentsForReapply(locale, plan.hashes);
-  if (plan.records.length === 0) return { runId: null, pages: 0, segments, skippedLocked: plan.skippedLocked.length };
+  if (plan.records.length === 0) return { runId: null, pages: 0, segments, skippedLocked: plan.skippedLocked.length, heldForLocked: plan.heldForLocked };
   const runId = randomUUID();
   const queued = await enqueueTranslationJobs([locale], plan.records, { run: { id: runId, mode: "bulk" }, includeLocked: plan.includeLocked });
-  return { runId, pages: queued.queued, segments, skippedLocked: plan.skippedLocked.length + queued.skippedLocked };
+  return { runId, pages: queued.queued, segments, skippedLocked: plan.skippedLocked.length + queued.skippedLocked, heldForLocked: plan.heldForLocked };
 }

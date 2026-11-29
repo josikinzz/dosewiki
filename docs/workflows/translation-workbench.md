@@ -355,8 +355,9 @@ needs `--confirm-collisions=<collisionConfirmation>` when renderings would be
 shared. The approve digest covers the actor and reason, so pass both to its dry
 run. Both run in one serializable transaction under the locale's glossary lock,
 verify what they wrote before committing, and roll back on any difference.
-Neither enqueues or marks retranslation; do that separately once the wording is
-live.
+Proposing drafts queues nothing. Approving queues the affected pages after the
+commit, as described above; run the printed `live-mirror.ts enqueue --term`
+command only when that queueing fails.
 
 ### Concept families
 
@@ -682,7 +683,10 @@ Runs) is the forced path: it marks every machine segment of one page, one kind,
 or every kind stale and queues those pages, so the current glossary and style
 guide reach text that is otherwise current. It never changes or resends a
 human-approved paragraph, and it leaves locked pages out unless **Include locked
-pages** is ticked. Coverage counts locked pages per kind in the **Locked**
+pages** is ticked. Without it, a sentence that a locked page shows in machine
+translation is not marked either, even when another page in scope uses the
+same sentence, so the locked page reads exactly as before; the result names how
+many paragraphs were kept for that reason. Coverage counts locked pages per kind in the **Locked**
 column. Rows from before the stamps count as current only under the old
 language-wide digest until the stamp backfill runs.
 

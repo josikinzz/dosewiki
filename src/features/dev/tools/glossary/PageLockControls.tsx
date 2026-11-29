@@ -35,7 +35,7 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
   tally: { humanApproved: number; total: number };
   busy: boolean;
   setBusy: (busy: boolean) => void;
-  onChanged: (message: string, publication: PublicationReceipt[]) => void;
+  onChanged: (message: string, publication: PublicationReceipt[]) => Promise<void>;
   onError: (message: string) => void;
 }) {
   const { confirm, dialog } = useConfirm();
@@ -47,7 +47,7 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
     setBusy(true);
     try {
       const result = await postPageAction({ locale, kind, slug, expectedPageRevision: lock.revision, ...body });
-      onChanged(success(result), result.publication);
+      await onChanged(success(result), result.publication);
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : "Unable to change the page review.");
     } finally {
@@ -57,8 +57,8 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
   const approve = () => confirm({
     title: `Approve every paragraph as shown and lock this page in ${languageLabel(locale)}?`,
     description: remaining > 0
-      ? `${count(remaining, "paragraph")} not yet approved will be approved exactly as readers see them now. The page is then left out of automatic retranslation; a later English or glossary change sends it to the Inbox instead of rewriting it.`
-      : "Every paragraph is already approved. Locking leaves the page out of automatic retranslation; a later English or glossary change sends it to the Inbox instead of rewriting it.",
+      ? `${count(remaining, "paragraph")} not yet approved will be approved exactly as readers see them now. The page is then left out of automatic retranslation while its English stays the same. If a paragraph's English changes, readers see the machine translation of the new English until someone approves it again, and it goes to the Inbox; a glossary change that affects an approved paragraph sends it to the Inbox and keeps its wording.`
+      : "Every paragraph is already approved. Locking leaves the page out of automatic retranslation while its English stays the same. If a paragraph's English changes, readers see the machine translation of the new English until someone approves it again, and it goes to the Inbox; a glossary change that affects an approved paragraph sends it to the Inbox and keeps its wording.",
     confirmLabel: "Approve and lock",
     onConfirm: () => run(
       { action: "approve-lock", sourceVersion, pageVersion: page.version, reason: { kind: "unspecified", note: "Approved the page as shown and locked it." } },

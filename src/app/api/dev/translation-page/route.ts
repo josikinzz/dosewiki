@@ -50,7 +50,9 @@ export const POST = protectedRouteOperation({
       const lock = await unlockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
       return NextResponse.json({ ok: true, lock, approved: 0, publication: [] });
     }
-    const result = await approveAndLockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
+    const result = await approveAndLockPage(getPublicDataReadAdapter(), { ...body, actor: actorEmail }, {
+      publications: (slug) => reviewPublicationTargets(body.kind, slug, body.locale),
+    });
     const targets = reviewPublicationTargets(body.kind, result.lock.slug, body.locale);
     const publication = result.approved > 0 && targets.length ? await publishPublicCache({ targets, source: "manual" }) : [];
     return NextResponse.json({ ok: true, ...result, publication });

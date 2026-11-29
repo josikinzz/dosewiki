@@ -368,7 +368,12 @@ export function glossRetranslationNote(outcomes: readonly GlossaryRetranslation[
   if (pending) return retranslationNote(pending);
   const queued = outcomes.filter((outcome): outcome is Extract<GlossaryRetranslation, { status: "queued" }> => outcome.status === "queued");
   if (queued.length === 0) return "";
-  return retranslationNote({ status: "queued", runId: null, pages: queued.reduce((sum, outcome) => sum + outcome.pages, 0), segments: queued.reduce((sum, outcome) => sum + outcome.segments, 0) });
+  return retranslationNote({
+    status: "queued", runId: null,
+    pages: queued.reduce((sum, outcome) => sum + outcome.pages, 0),
+    segments: queued.reduce((sum, outcome) => sum + outcome.segments, 0),
+    lockedPages: queued.reduce((sum, outcome) => sum + (outcome.lockedPages ?? 0), 0),
+  });
 }
 
 export async function retranslateTerms(locale: string, terms: readonly string[]): Promise<RetranslateResponse> {

@@ -7,13 +7,16 @@ import { loadTranslationContext, readTranslationRecord, segmentsOf, type Transla
 import { narrativeContext, narrativeOverlayDecision, narrativeSourceVersion, resolvePageNarratives } from "./narrativeIdentity";
 import { readSegmentGlossaryTerms, readTranslationCoverageRows } from "./segmentStore";
 import { getTranslationHashUsages } from "./translationCoverage";
-import { approveShownInTransaction, mutateReviewEntry, readReviewEntries, readReviewHistory, TranslationReviewConflictError, TranslationReviewError, type ReviewMutationOptions, type ReviewTransaction } from "./reviewStore";
+import { approveShownInTransaction, mutateReviewEntry, mutateReviewEntryInTransaction, readReviewEntries, readReviewHistory, TranslationReviewConflictError, TranslationReviewError, type ReviewMutationOptions, type ReviewTransaction } from "./reviewStore";
 import { narrativeOverlayApplies, type NarrativeOverlayDecision, type NarrativeRowStatus, type ReviewAction, type ReviewEntry, type ReviewMutation, type ReviewSnapshot } from "./reviewTypes";
 import type { ReviewReason } from "./reviewReason";
 import { assertCorrectionKeepsGlossary, glossaryMentionsFor, readGlossaryMentionIndex } from "./glossaryConflictCheck";
 import { approvedTermsFor, movedTerms, recordedTerms, type TermMove } from "./approvedTerms";
 import { mutatePageLockInTransaction, readPageLock, readPageReviewHistory, type PageLock, type PageReviewHistoryEntry } from "./pageReviewStore";
 import { recordApprovalChangeInTransaction } from "./approvalChanges";
+import { enqueuePublications } from "../postgres/publicationOutboxStore";
+import type { PublicationTarget } from "../next/publicationWire";
+import type { SqlClient } from "../postgres/documentStore";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { validateSegment, BLOCKING_DEFECTS } from "../../scripts/translation/validate.mjs";
 import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
@@ -48,6 +51,7 @@ type ReviewRowPlan = {
     machine: Awaited<ReturnType<typeof readTranslationCoverageRows>>[number] | null;
     shown: string | null;
     moved: TermMove[];
+    matched: [string, string, string][];
 };
 
 function approvedEntries(entries: Iterable<Pick<ReviewEntry, "sourceId" | "approved">>): Map<string, ReviewSnapshot> {
@@ -69,9 +73,10 @@ async function planRows(locale: string, kind: TranslationRecordKind, segments: r
         const moved = approved && overlay !== "stale" ? movedTerms(recordedTerms(approved.terms, machineTerms.get(s.hash)), context, s.source) : [];
         const row = machine.get(s.hash) ?? null;
         const shown = approved && narrativeOverlayApplies(overlay) ? approved.target : row?.target?.trim() ? row.target : null;
+        const matched = Object.entries(approvedTermsFor(context, s.source)).map(([term, { digest, target }]): [string, string, string] => [term, digest, target]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
         return {
             id, segment: s, context: narrativeContext(kind, s, segments), revision: e?.revision ?? 0, draft: e?.draft ?? null, approved,
-            overlay, status: rowStatus(overlay, draftDecision, Boolean(e?.draft), moved), machine: row, shown, moved,
+            overlay, status: rowStatus(overlay, draftDecision, Boolean(e?.draft), moved), machine: row, shown, moved, matched,
         };
     });
 }
@@ -85,8 +90,8 @@ async function approvedInTransaction(tx: ReviewTransaction, locale: string): Pro
     return (rows.rows as { source_id: string; approved: ReviewSnapshot | null }[]).map((row) => ({ sourceId: row.source_id, approved: row.approved }));
 }
 
-export function pageVersionOf(rows: readonly Pick<ReviewRowPlan, "id" | "revision" | "shown" | "segment">[]): string {
-    return createHash("sha256").update(JSON.stringify(rows.map((r) => [r.id, r.revision, r.segment.source, r.shown]))).digest("hex");
+export function pageVersionOf(rows: readonly Pick<ReviewRowPlan, "id" | "revision" | "shown" | "segment" | "matched">[]): string {
+    return createHash("sha256").update(JSON.stringify(rows.map((r) => [r.id, r.revision, r.segment.source, r.shown, r.matched]))).digest("hex");
 }
 
 export type PageReviewPacket = {
@@ -156,11 +161,23 @@ export type NarrativeMutation = {
     reason: ReviewReason | string;
     glossaryExceptions?: string[];
 };
-export async function writeNarrativeReview(reads: PublicDataReadAdapter, input: NarrativeMutation) {
-    const plan = await planNarrativeReview(reads, input);
-    return mutateReviewEntry(plan.mutation, plan.options);
+export type ReviewPublication = { publications?: (canonicalSlug: string) => readonly PublicationTarget[] };
+async function schedulePublication(tx: SqlClient, targets: readonly PublicationTarget[]) {
+    if (targets.length > 0)
+        await enqueuePublications(tx, targets.map((target) => ({ target })), { now: Date.now(), origin: "translation" });
 }
-export async function planNarrativeReview(reads: PublicDataReadAdapter, input: NarrativeMutation): Promise<{ mutation: ReviewMutation; options: ReviewMutationOptions }> {
+export async function writeNarrativeReview(reads: PublicDataReadAdapter, input: NarrativeMutation, publish: ReviewPublication = {}) {
+    const plan = await planNarrativeReview(reads, input);
+    const targets = input.action === "approve" ? publish.publications?.(plan.slug) ?? [] : [];
+    if (targets.length === 0)
+        return mutateReviewEntry(plan.mutation, plan.options);
+    return getPostgresClient().sqlTransaction(async (tx) => {
+        const entry = await mutateReviewEntryInTransaction(tx, plan.mutation, plan.options);
+        await schedulePublication(tx, targets);
+        return entry;
+    });
+}
+export async function planNarrativeReview(reads: PublicDataReadAdapter, input: NarrativeMutation): Promise<{ mutation: ReviewMutation; options: ReviewMutationOptions; slug: string }> {
     const locale = resolveLocale(input.locale);
     const current = await sourceRecord(reads, input.kind, input.slug);
     if (current.sourceVersion !== input.sourceVersion)
@@ -174,7 +191,7 @@ export async function planNarrativeReview(reads: PublicDataReadAdapter, input: N
     const termContext = input.action === "approve" ? await loadTranslationContext(locale.code) : null;
     const glossaryIndex = input.action === "approve" ? await readGlossaryMentionIndex(locale.code) : null;
     const mutation: ReviewMutation = { ...input, glossaryExceptions, scope: "narrative", sourceId: input.id, source: segment.source, context: narrativeContext(input.kind, segment, current.segments) };
-    return { mutation, options: {
+    return { mutation, slug: current.slug, options: {
         beforeTransition: async (tx, entry) => {
             const fresh = await sourceRecord(reads, input.kind, input.slug);
             if (fresh.sourceVersion !== input.sourceVersion)
@@ -219,7 +236,7 @@ function plural(n: number, one: string, many: string): string {
     return `${n} ${n === 1 ? one : many}`;
 }
 
-export async function approveAndLockPage(reads: PublicDataReadAdapter, input: PageApproval): Promise<{ approved: number; lock: PageLock }> {
+export async function approveAndLockPage(reads: PublicDataReadAdapter, input: PageApproval, publish: ReviewPublication = {}): Promise<{ approved: number; lock: PageLock }> {
     assertDataWritesNotFrozen("approveAndLockPage");
     const locale = resolveLocale(input.locale);
     const current = await sourceRecord(reads, input.kind, input.slug);
@@ -250,10 +267,13 @@ export async function approveAndLockPage(reads: PublicDataReadAdapter, input: Pa
                 snapshot: { source: p.segment.source, context: p.context, target: p.shown!, terms: approvedTermsFor(context, p.segment.source) },
             });
         }
-        return mutatePageLockInTransaction(tx, {
+        const locked = await mutatePageLockInTransaction(tx, {
             locale: locale.code, kind: input.kind, slug: current.slug, expectedRevision: input.expectedPageRevision, action: "lock",
             actor: input.actor, reason: input.reason, detail: { approved: due.length, paragraphs: plans.length },
         });
+        if (due.length > 0)
+            await schedulePublication(tx, publish.publications?.(current.slug) ?? []);
+        return locked;
     });
     return { approved: due.length, lock };
 }

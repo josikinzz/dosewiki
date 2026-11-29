@@ -192,7 +192,17 @@ the model with today's glossary and style guide. The scope is one record, one
 kind, or everything. Human-approved paragraphs are not marked and are never
 sent to the model. Locked pages are left out unless the admin ticks **Include
 locked pages** (`--include-locked` on the command line); even then only the
-machine paragraphs under a locked page are refreshed. Re-apply is admin only
+machine paragraphs under a locked page are refreshed. Stored machine
+translations are shared by sentence across pages, so a re-apply that leaves
+locked pages out also leaves unmarked every sentence a locked page shows in
+machine translation, even where an unlocked page in scope uses it too
+(`heldForLocked` in the plan and outcome). The rule: a locked page's
+reader-visible text changes only when a person acts (an approval, an English
+edit, a glossary or style-guide approval, or a re-apply that includes locked
+pages). Locking approves every paragraph as shown, so a locked page shows no
+machine text at lock time; a paragraph that later shows machine text on a
+locked page (new or changed English) is an Inbox item until someone approves
+it. Re-apply is admin only
 and runs under the same write freeze as every other write. From the workstation
 it has its own write phrase, `--confirm-write=live-mirror-reapply`;
 `live-mirror-enqueue` does not authorize it. A bulk worker does not share a
@@ -346,10 +356,16 @@ still raises a hand when its source or its terminology changes.
   and the indexing predicate and mirror sitemap all use
   `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
   cannot disagree about whether a paragraph or page is reviewed. The public
-  read stays one query: by identity for up to 1000 candidate paragraphs,
-  otherwise one read of the language's approvals. It reads the rest of the
-  page's approvals by context prefix only when an approval at its recorded
-  position no longer matches.
+  read stays one query: every approval of the page, matched by identity or by
+  the page key at the start of its context, for up to 1000 candidate
+  paragraphs, otherwise one read of the language's approvals. Because the
+  page's whole set of approvals is always read, an approval follows its
+  paragraph even when the position it was approved at no longer exists, such
+  as the old last paragraph of a field after a deletion above it. The page-key
+  match has no index, so the query reads every approval of the language once
+  per render (measured in the in-process test database at about 6 ms for
+  20,000 approvals and 18 ms for 60,000; mirror pages render through ISR, not
+  per request).
 - **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
   `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
   has an `apply` approval; the public notice, the API status
@@ -1024,16 +1040,13 @@ English, keeps the previous text and is reported. The rules are in the
 - The editorial article index (`localizedPublicationIndexes`) builds titles and
   short descriptions from machine rows, so an approved title shows on the
   article page but not yet in the article list.
-- After a paragraph is deleted, an approval of the field's old last paragraph
-  is found only when some other approval on the page no longer matches its
-  position. Otherwise that paragraph shows as unreviewed until approved again,
-  readers see its machine translation, and the page stops counting as fully
-  reviewed. Detecting it would need the page's stored approval count, which the
-  public render does not read: the page lock table is not on the public path,
-  and counting approvals by context prefix has no index and would scan every
-  approval of the language on each render.
-- Coverage stale counts on a locked page describe the machine rows under it,
-  not what readers see.
+- The page-key match in the public approval read scans the language's
+  approvals on each render. An expression index on the page key, in a later
+  numbered migration, would make it an index lookup once approvals number in
+  the tens of thousands.
+- Coverage stale counts on a locked page describe the hidden machine rows
+  under approved paragraphs, but a new or changed paragraph on a locked page
+  shows readers its machine translation, so a stale count there is visible.
 - A suggestion covers one paragraph. Proofreaders cannot yet suggest glossary
   terms, interface text or translator's notes, and the queue has no
   per-page bulk accept.

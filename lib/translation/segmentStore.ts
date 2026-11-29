@@ -376,7 +376,7 @@ export async function replaceRecordSegments(slug: string, hashes: readonly strin
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`translation-record-segments:${slug}`]);
     if (fence) {
       const newer = await client.query(
-        `SELECT EXISTS (SELECT 1 FROM "translationJobs" WHERE "locale" = ANY($2::text[]) AND "slug" = $1 AND "requested_at" > $3::bigint
+        `SELECT EXISTS (SELECT 1 FROM "translationJobs" WHERE "locale" = ANY($2::text[]) AND "slug" = $1 AND "requested_at" >= $3::bigint
            AND ($4::text IS NULL OR NOT ("locale" = $4::text AND "mode" = $5::text AND "requested_at" = $6::bigint))) AS "newer"`,
         [slug, JOB_LOCALES, fence.readAt, fence.job?.locale ?? null, fence.job?.mode ?? null, fence.job ? Number(fence.job.requested_at) : null],
       );

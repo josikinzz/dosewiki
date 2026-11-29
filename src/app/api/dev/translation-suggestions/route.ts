@@ -141,7 +141,7 @@ export const POST = protectedRouteOperation({
         if (denied) return denied;
         const accepted = await acceptSuggestion(getPublicDataReadAdapter(), {
           id: body.id, locale: body.locale, actor: actorEmail, target: body.target, confirmedVersion: body.confirmedVersion, reason: body.reason, glossaryExceptions: body.glossaryExceptions,
-        });
+        }, { publications: (kind, slug) => reviewPublicationTargets(kind, slug, body.locale) });
         const targets = reviewPublicationTargets(accepted.kind, accepted.slug, body.locale);
         const publication = targets.length ? await publishPublicCache({ targets, source: "manual" }) : [];
         return NextResponse.json({ ok: true, suggestion: accepted.suggestion, entry: accepted.entry, publication });

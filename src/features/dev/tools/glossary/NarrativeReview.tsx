@@ -425,7 +425,7 @@ export function NarrativeReview({
         )
       )
         setNotice(
-          "Approved, but the public page may not show it yet. A reload is not proof that it is live; ask an admin to publish it again.",
+          "Approved, but the public page may not show it yet. Publishing is retried automatically; a reload is not proof that it is live.",
         );
       await load(row.id);
     } catch (cause) {
@@ -652,7 +652,7 @@ export function NarrativeReview({
       {packet ? null : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start">
           <div className="min-w-0 space-y-2">
-            <ArticlesToReview locale={locale} kind={kind} kindLabel={kindLabelOf(kind).label} disabled={busy} onOpen={(next) => choose(next)} />
+            <ArticlesToReview key={`${locale}:${kind}`} locale={locale} kind={kind} kindLabel={kindLabelOf(kind).label} disabled={busy} onOpen={(next) => choose(next)} />
           </div>
           <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
             <EditorField htmlFor={`${formId}-kind`} label="Kind of page">
@@ -730,10 +730,10 @@ export function NarrativeReview({
                 setBusy={setBusy}
                 onChanged={(message, receipts) => {
                   setError(null);
-                  setNotice(receipts.some((receipt) => receipt.status !== "accepted") ? `${message} The public page may not show it yet; ask an admin to publish it again.` : message);
+                  setNotice(receipts.some((receipt) => receipt.status !== "accepted") ? `${message} The public page may not show it yet; publishing is retried automatically.` : message);
                   setPublication(receipts);
                   closeEditor();
-                  void load(undefined, packet.slug, undefined, packet.kind);
+                  return load(undefined, packet.slug, undefined, packet.kind);
                 }}
                 onError={(message) => { setNotice(""); setError(message); }}
               />
