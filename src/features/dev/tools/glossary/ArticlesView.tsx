@@ -4,6 +4,8 @@ import { useState } from "react";
 import { EditorSegmentedControl, EditorStatusPill, type NoticeMessage } from "@/features/dev/components";
 
 import { GlossaryReaderFeedback } from "./GlossaryReaderFeedback";
+import type { ReapplyScope } from "@/lib/glossary/glossaryApiTypes";
+import { LanguageProgress } from "./LanguageProgress";
 import type { GlossaryList } from "./glossaryModel";
 import { NarrativeReview } from "./NarrativeReview";
 import { RunsPanel } from "./RunsPanel";
@@ -11,7 +13,7 @@ import { TranslationChanges } from "./TranslationChanges";
 import { TranslationCoverage } from "./TranslationCoverage";
 import { ResultNotice } from "./workbenchParts";
 
-export type ArticlesSection = "reader" | "coverage" | "changes" | "feedback" | "runs";
+export type ArticlesSection = "reader" | "progress" | "coverage" | "changes" | "feedback" | "runs";
 
 export type RunsProps = {
   data: GlossaryList;
@@ -25,6 +27,7 @@ export type RunsProps = {
   onStart: () => void;
   onRetranslate: () => void;
   onRetryExhausted: () => void;
+  onReapply: (scope: ReapplyScope, includeLocked: boolean) => void;
   status: string | null;
   activity: string | null;
   notice: NoticeMessage | null;
@@ -61,6 +64,7 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
   };
   const options = [
     { value: "reader", label: "Reader" },
+    { value: "progress", label: "Progress" },
     { value: "coverage", label: "Coverage" },
     { value: "changes", label: "Recent changes" },
     { value: "feedback", label: "Reactions" },
@@ -73,6 +77,11 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
       <div hidden={section !== "reader"}>
         <NarrativeReview key={`${locale}:${articleLink}`} locale={locale} canAdmin={canAdmin} />
       </div>
+      {visited.has("progress") ? (
+        <div hidden={section !== "progress"}>
+          <LanguageProgress locale={locale} />
+        </div>
+      ) : null}
       {visited.has("coverage") ? (
         <div hidden={section !== "coverage"}>
           <TranslationCoverage locale={locale} />
@@ -106,6 +115,7 @@ export function ArticlesView({ locale, canAdmin, articleLink, initialSection, se
             onStart={runs.onStart}
             onRetranslate={runs.onRetranslate}
             onRetryExhausted={runs.onRetryExhausted}
+            onReapply={runs.onReapply}
             result={
               <>
                 {runs.activity ? <EditorStatusPill tone="info" loading live>{runs.activity}</EditorStatusPill> : null}

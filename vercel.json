@@ -8,9 +8,16 @@
     { "path": "/open-data/SubstanceIndex.json", "schedule": "0 9 * * *" },
     { "path": "/open-data/EffectIndex.json", "schedule": "0 9 * * *" },
     { "path": "/open-data/TripReports.json", "schedule": "0 9 * * *" },
+    { "path": "/open-data/zh-Hans/SubstanceIndex.json", "schedule": "10 9 * * *" },
+    { "path": "/open-data/zh-Hans/EffectIndex.json", "schedule": "10 9 * * *" },
+    { "path": "/open-data/zh-Hans/TripReports.json", "schedule": "10 9 * * *" },
+    { "path": "/open-data/ru/SubstanceIndex.json", "schedule": "20 9 * * *" },
+    { "path": "/open-data/ru/EffectIndex.json", "schedule": "20 9 * * *" },
+    { "path": "/open-data/ru/TripReports.json", "schedule": "20 9 * * *" },
     { "path": "/api/warm", "schedule": "0 * * * *" },
     { "path": "/api/cron/publication-delivery", "schedule": "* * * * *" },
     { "path": "/api/cron/translation-bulk", "schedule": "* * * * *" },
-    { "path": "/api/cron/translation-refresh", "schedule": "*/5 * * * *" }
+    { "path": "/api/cron/translation-refresh", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/translation-checks", "schedule": "* * * * *" }
   ]
 }

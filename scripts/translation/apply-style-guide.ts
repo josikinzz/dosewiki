@@ -25,7 +25,7 @@ const OPERATION = "apply-style-guide";
 const INTENT = "editorArticleWrite";
 const ENTRY_READ = `SELECT "revision", "draft", "approved" FROM "public"."translationReviewEntries" WHERE "locale" = $1 AND "scope" = 'style-guide' AND "source_id" = $2`;
 const ENTRY_LOCK = `${ENTRY_READ} FOR UPDATE`;
-const SEGMENT_COUNT = 'SELECT count(*)::int AS "count" FROM "public"."translationSegments" WHERE "locale" = $1';
+const SEGMENT_COUNT = 'SELECT count(*)::int AS "count", (count(*) FILTER (WHERE "segment_version" IS NULL))::int AS "unstamped" FROM "public"."translationSegments" WHERE "locale" = $1';
 const fileSchema = z.strictObject({
   locale: z.string().min(1).max(32),
   note: z.string().optional(),
@@ -43,7 +43,7 @@ type InputExample = z.infer<typeof fileSchema>["examples"][number];
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const contentKey = (example: Pick<StyleGuideExample, "source" | "before" | "after" | "why">) =>
   JSON.stringify([example.source?.trim() ?? "", example.before.trim(), example.after.trim(), example.why.trim()]);
-const describe = (document: StyleGuideDocument | null) => document ? { rules: document.rules.length, examples: document.examples.length } : null;
+const describe = (document: StyleGuideDocument | null) => document ? { rules: document.rules.length, examples: document.examples.length, checks: document.checks?.length ?? null } : null;
 const contentOf = (document: StyleGuideDocument) => JSON.stringify({ rules: document.rules, examples: document.examples.map(contentKey) });
 const revisionOf = (document: StyleGuideDocument) =>
   approvedStyleGuide({ approved: { source: STYLE_GUIDE_SOURCE_ID, context: "", target: JSON.stringify(document) } })?.revision ?? null;
@@ -106,7 +106,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`Usage: translate:style-guide:apply --locale <code> --guide <guide.json> (--save | --approve | --save --approve) --reason <note> [--reason-kind ${CORRECTION_REASON_KINDS.join("|")}] --actor-email <admin> --target <postgres-url> [--dry-run]\nSaves a reviewed { locale, rules, examples: [{ source?, before, after, why }], note? } file as the locale's style guide draft, approves it, or both in one transaction, through the same store functions as the workbench. --approve alone approves only a waiting draft whose content equals the file. Examples whose content matches a stored example keep its id, time, and origin. Approving a changed guide makes every stored segment of the locale stale; nothing is enqueued.\nThe planDigest covers the actions, the actor, and the reason, so pass the same --save/--approve, --actor-email, and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>.`);
+    console.log(`Usage: translate:style-guide:apply --locale <code> --guide <guide.json> (--save | --approve | --save --approve) --reason <note> [--reason-kind ${CORRECTION_REASON_KINDS.join("|")}] --actor-email <admin> --target <postgres-url> [--dry-run]\nSaves a reviewed { locale, rules, examples: [{ source?, before, after, why }], note? } file as the locale's style guide draft, approves it, or both in one transaction, through the same store functions as the workbench. --approve alone approves only a waiting draft whose content equals the file. Examples whose content matches a stored example keep its id, time, and origin. Approving a changed guide reaches every new request but changes no segment stamp, so stored segments stay current; only segments without a stamp (not yet backfilled) read as stale. Nothing is enqueued; use live-mirror.ts enqueue --reapply to apply a guide wholesale.\nThe planDigest covers the actions, the actor, and the reason, so pass the same --save/--approve, --actor-email, and --reason to the dry run.\nWrites additionally require --write --confirm-write=${OPERATION} --expected-deployment=<host/database> --confirm-plan=<dry-run planDigest> --recovery-out=<new journal>.`);
     return;
   }
   const command = createProductionWriteCommand({ operation: OPERATION, loadsEnvLocal: false });
@@ -157,10 +157,13 @@ async function main() {
       const draft = readStyleGuideSnapshot(stored?.draft?.target);
       const approved = readStyleGuideSnapshot(stored?.approved?.target);
       const currentApproved = approvedStyleGuide(stored);
-      const segments = (await client.query<{ count: number }>(SEGMENT_COUNT, [locale])).rows[0]?.count ?? 0;
+      const counted = (await client.query<{ count: number; unstamped: number }>(SEGMENT_COUNT, [locale])).rows[0];
+      const segments = counted?.count ?? 0;
+      const unstamped = counted?.unstamped ?? 0;
       const problems = problemsOf(file.rules, file.examples);
       const resolved = carryForward(file.examples, [...(approved?.examples ?? []), ...(draft?.examples ?? [])]);
-      const proposed = problems.length === 0 ? parseStyleGuideDraft({ rules: file.rules, examples: resolved }) : null;
+      const keptChecks = draft?.checks ?? approved?.checks;
+      const proposed = problems.length === 0 ? parseStyleGuideDraft({ rules: file.rules, examples: resolved, ...(keptChecks ? { checks: keptChecks } : {}) }) : null;
       const blocked: string[] = [...problems];
       if (values.approve && !values.save) {
         if (!stored?.draft) blocked.push("No style guide draft is waiting; pass --save --approve to save and approve the file.");
@@ -197,7 +200,7 @@ async function main() {
         approvalChangesGuide,
       };
       const planDigest = digest(JSON.stringify(plan));
-      const stale = { storedSegments: segments, staleIfApproved: approvalChangesGuide ? segments : 0 };
+      const stale = { storedSegments: segments, staleIfApproved: approvalChangesGuide ? unstamped : 0 };
       console.log(JSON.stringify({ mode: values.write ? "write-requested" : "dry-run", ...plan, ...stale, planDigest }, null, 2));
       if (!values.write) {
         await client.query("ROLLBACK");
@@ -213,7 +216,7 @@ async function main() {
       const tx = serialExecutor(client);
       let expectedRevision = revision;
       if (values.save) {
-        await writeStyleGuideInTransaction(tx, { locale, action: "save", expectedRevision, guide: { rules: file.rules, examples: resolved }, actor: actorEmail!, reason });
+        await writeStyleGuideInTransaction(tx, { locale, action: "save", expectedRevision, guide: { rules: file.rules, examples: resolved, ...(keptChecks ? { checks: keptChecks } : {}) }, actor: actorEmail!, reason });
         expectedRevision += 1;
       }
       const waiting = (await client.query<StoredEntry>(ENTRY_READ, [locale, STYLE_GUIDE_SOURCE_ID])).rows[0];
@@ -243,7 +246,7 @@ async function main() {
         approved: values.approve,
         entryRevision: expectedRevision,
         approvedRevision: values.approve ? approvedNow?.revision ?? null : currentApproved?.revision ?? null,
-        staleOnApproval: values.approve && approvedNow?.revision !== currentApproved?.revision ? segments : 0,
+        staleOnApproval: values.approve && approvedNow?.revision !== currentApproved?.revision ? unstamped : 0,
         enqueued: 0,
         recoveryFile: path.resolve(values["recovery-out"]!),
       }));

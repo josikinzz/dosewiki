@@ -1,7 +1,8 @@
 import "server-only";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
-import { termFragments, termMatcher } from "../../scripts/translation/term-match.mjs";
+import { LOCALES } from "../../scripts/translation/locales.mjs";
+import { termFragments } from "../../scripts/translation/term-match.mjs";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import type { TranslationQueueCoverage } from "./translationCoverageTypes";
 import { refreshLocalizedPublicationIndexes } from "./publicationIndexStore";
@@ -9,6 +10,8 @@ import { patchDocument, selectDocumentById, type SqlClient } from "../postgres/d
 import { enqueuePublications, lockPublications } from "../postgres/publicationOutboxStore";
 import { hasTranslationIntent, TRANSLATION_QUEUE_RECEIPT } from "../next/publicationOutbox";
 import type { PublicationTarget } from "../next/publicationWire";
+import type { SegmentGlossaryTerms, SegmentStampRow } from "./segmentStamp";
+import { LOCKED_JOB_FILTER_SQL } from "./pageReviewStore";
 
 export type TranslationSegmentRow = {
   locale: string;
@@ -17,6 +20,8 @@ export type TranslationSegmentRow = {
   target: string;
   model: string;
   prompt_version: string;
+  segment_version?: string | null;
+  glossary_terms?: SegmentGlossaryTerms | null;
 };
 
 export type TranslationJobRow = {
@@ -51,14 +56,104 @@ export async function missingTranslationHashes(locale: string, hashes: readonly 
   return hashes.filter((hash) => !stored.has(hash));
 }
 
-export async function pendingTranslationHashes(locale: string, hashes: readonly string[], promptVersion: string): Promise<string[]> {
-  if (hashes.length === 0) return [];
-  const rows = await getPostgresClient().sql<{ hash: string }>(
-    'SELECT "hash" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[]) AND "prompt_version" = $3',
-    [locale, [...hashes], promptVersion],
+export async function readSegmentStamps(locale: string, hashes: readonly string[]): Promise<Map<string, SegmentStampRow>> {
+  if (hashes.length === 0) return new Map();
+  const rows = await getPostgresClient().sql<SegmentStampRow & { hash: string }>(
+    'SELECT "hash", "segment_version", "prompt_version" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+    [locale, [...hashes]],
   );
-  const current = new Set(rows.map((row) => row.hash));
-  return hashes.filter((hash) => !current.has(hash));
+  return new Map(rows.map((row) => [row.hash, { segment_version: row.segment_version, prompt_version: row.prompt_version }]));
+}
+
+export async function readLocaleSegmentStamps(locale: string): Promise<Array<SegmentStampRow & { hash: string }>> {
+  return getPostgresClient().sql<SegmentStampRow & { hash: string }>(
+    'SELECT "hash", "segment_version", "prompt_version" FROM "translationSegments" WHERE "locale" = $1',
+    [locale],
+  );
+}
+
+export type SegmentStampEntry = SegmentStampRow & { hash: string; created_at: number };
+
+export type SegmentStampDelta = { total: number; fingerprint: number; latest: number; fresh: SegmentStampEntry[] };
+
+export const SEGMENT_STAMP_FINGERPRINT_SQL = `('x' || left(md5("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version"), 8))::bit(32)::bigint`;
+
+export async function readLocaleSegmentStampEntries(locale: string): Promise<SegmentStampEntry[]> {
+  const rows = await getPostgresClient().sql<SegmentStampRow & { hash: string; created_at: string }>(
+    'SELECT "hash", "segment_version", "prompt_version", "created_at" FROM "translationSegments" WHERE "locale" = $1',
+    [locale],
+  );
+  return rows.map((row) => ({ ...row, created_at: Number(row.created_at) }));
+}
+
+export async function readSegmentStampDelta(locale: string, since: number): Promise<SegmentStampDelta> {
+  const [row] = await getPostgresClient().sql<{ total: string; fingerprint: string; latest: string; fresh: Array<[string, string | null, string, number | string]> }>(
+    `SELECT COUNT(*)::text AS total, COALESCE(SUM(${SEGMENT_STAMP_FINGERPRINT_SQL}), 0)::text AS fingerprint,
+       COALESCE(MAX("created_at"), 0)::text AS latest,
+       COALESCE(json_agg(json_build_array("hash", "segment_version", "prompt_version", "created_at")) FILTER (WHERE "created_at" >= $2), '[]'::json) AS fresh
+     FROM "translationSegments" WHERE "locale" = $1`,
+    [locale, since],
+  );
+  return {
+    total: Number(row?.total ?? 0),
+    fingerprint: Number(row?.fingerprint ?? 0),
+    latest: Number(row?.latest ?? 0),
+    fresh: (row?.fresh ?? []).map(([hash, segment_version, prompt_version, created_at]) => ({ hash, segment_version, prompt_version, created_at: Number(created_at) })),
+  };
+}
+
+export type SegmentQueryable = { query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }> };
+
+export async function unstampedCurrentSegmentsExist(executor: SegmentQueryable, locale: string, languageVersion: string): Promise<boolean> {
+  const result = await executor.query(
+    `SELECT EXISTS (SELECT 1 FROM "translationSegments" WHERE "locale" = $1 AND "segment_version" IS NULL AND "prompt_version" = $2)
+       AND NOT EXISTS (SELECT 1 FROM "translationSegmentBackfills" WHERE "locale" = $1 AND "language_version" <> $2) AS "present"`,
+    [locale, languageVersion],
+  );
+  return result.rows[0]?.present === true;
+}
+
+export async function localesWithUnstampedSegments(executor: SegmentQueryable): Promise<string[]> {
+  const result = await executor.query('SELECT DISTINCT "locale" FROM "translationSegments" WHERE "segment_version" IS NULL ORDER BY "locale"');
+  return result.rows.map((row) => String(row.locale));
+}
+
+export async function localeSegmentsLinked(locale: string): Promise<boolean> {
+  const [row] = await getPostgresClient().sql<{ present: boolean }>(
+    'SELECT EXISTS (SELECT 1 FROM "translationSegmentBackfills" WHERE "locale" = $1) AS "present"',
+    [locale],
+  );
+  return row?.present === true;
+}
+
+export type SegmentBackfillMarker = { locale: string; languageVersion: string; stampBase: string; records: number };
+
+export async function recordSegmentBackfill(marker: SegmentBackfillMarker): Promise<void> {
+  assertDataWritesNotFrozen("recordSegmentBackfill");
+  await getPostgresClient().sql(
+    `INSERT INTO "translationSegmentBackfills" ("locale", "language_version", "stamp_base", "records", "completed_at") VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT ("locale") DO UPDATE SET "language_version" = EXCLUDED."language_version", "stamp_base" = EXCLUDED."stamp_base",
+       "records" = EXCLUDED."records", "completed_at" = EXCLUDED."completed_at"`,
+    [marker.locale, marker.languageVersion, marker.stampBase, marker.records, Date.now()],
+  );
+}
+
+export async function readSegmentSources(locale: string, hashes?: readonly string[]): Promise<Array<{ hash: string; source: string }>> {
+  if (hashes?.length === 0) return [];
+  return getPostgresClient().sql<{ hash: string; source: string }>(
+    hashes
+      ? 'SELECT "hash", "source" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])'
+      : 'SELECT "hash", "source" FROM "translationSegments" WHERE "locale" = $1',
+    hashes ? [locale, [...hashes]] : [locale],
+  );
+}
+
+export async function translationSegmentTotal(locale: string): Promise<number> {
+  const [row] = await getPostgresClient().sql<{ n: string }>(
+    'SELECT COUNT(*)::text AS n FROM "translationSegments" WHERE "locale" = $1',
+    [locale],
+  );
+  return Number(row?.n ?? 0);
 }
 
 export async function writeTranslations(rows: readonly TranslationSegmentRow[]): Promise<void> {
@@ -67,9 +162,13 @@ export async function writeTranslations(rows: readonly TranslationSegmentRow[]):
   const now = Date.now();
   const unique = [...new Map(rows.map((row) => [JSON.stringify([row.locale, row.hash]), row])).values()]
     .sort((a, b) => a.locale.localeCompare(b.locale) || a.hash.localeCompare(b.hash));
-  const values = [unique.map((r) => r.locale), unique.map((r) => r.hash), unique.map((r) => r.source), unique.map((r) => r.target), unique.map((r) => r.model), unique.map((r) => r.prompt_version), unique.map(() => now)];
-  const insert = `INSERT INTO "translationSegments" ("locale", "hash", "source", "target", "model", "prompt_version", "created_at")
-     SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::bigint[])`;
+  const values = [
+    unique.map((r) => r.locale), unique.map((r) => r.hash), unique.map((r) => r.source), unique.map((r) => r.target),
+    unique.map((r) => r.model), unique.map((r) => r.prompt_version), unique.map(() => now),
+    unique.map((r) => r.segment_version ?? null), unique.map((r) => (r.glossary_terms ? JSON.stringify(r.glossary_terms) : null)),
+  ];
+  const insert = `INSERT INTO "translationSegments" ("locale", "hash", "source", "target", "model", "prompt_version", "created_at", "segment_version", "glossary_terms")
+     SELECT l, h, s, t, m, p, c, v, g::jsonb FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::bigint[], $8::text[], $9::text[]) AS row(l, h, s, t, m, p, c, v, g)`;
   await getPostgresClient().sqlTransaction(async (client) => {
     const inserted = await client.query(`${insert} ON CONFLICT ("locale", "hash") DO NOTHING RETURNING "locale", "hash"`, values);
     const created = new Set(inserted.rows.map((row) => JSON.stringify([row.locale, row.hash])));
@@ -88,7 +187,8 @@ export async function writeTranslations(rows: readonly TranslationSegmentRow[]):
       SELECT x.locale,x.hash,x.before,x.after,$2 FROM jsonb_to_recordset($1::jsonb) AS x(locale text,hash text,before jsonb,after jsonb)`, [JSON.stringify(changes), now]);
     await client.query(`${insert} ON CONFLICT ("locale", "hash") DO UPDATE SET
       "source"=EXCLUDED."source", "target"=EXCLUDED."target", "model"=EXCLUDED."model",
-      "prompt_version"=EXCLUDED."prompt_version", "created_at"=EXCLUDED."created_at"`, values);
+      "prompt_version"=EXCLUDED."prompt_version", "created_at"=EXCLUDED."created_at",
+      "segment_version"=EXCLUDED."segment_version", "glossary_terms"=EXCLUDED."glossary_terms"`, values);
     await refreshLocalizedPublicationIndexes(client, { segments: unique });
   });
 }
@@ -141,21 +241,6 @@ export async function readTranslationRejections(locale: string, hashes?: readonl
   return new Map(rows.map((row) => [row.hash, { ...row, defects: row.defects.split(",").filter(Boolean) }]));
 }
 
-export async function readStaleTranslationHashes(locale: string, promptVersion: string): Promise<string[]> {
-  const rows = await getPostgresClient().sql<{ hash: string }>(
-    'SELECT "hash" FROM "translationSegments" WHERE "locale" = $1 AND "prompt_version" <> $2',
-    [locale, promptVersion],
-  );
-  return rows.map((row) => row.hash);
-}
-
-export async function translationSegmentCounts(locale: string, promptVersion: string): Promise<{ total: number; current: number }> {
-  const [row] = await getPostgresClient().sql<{ n: string; current: string }>(
-    'SELECT COUNT(*)::text AS n, COUNT(*) FILTER (WHERE "prompt_version" = $2)::text AS current FROM "translationSegments" WHERE "locale" = $1',
-    [locale, promptVersion],
-  );
-  return { total: Number(row?.n ?? 0), current: Number(row?.current ?? 0) };
-}
 
 export type TranslationJobCounts = {
   inFlight?: number;
@@ -213,42 +298,115 @@ export async function translationJobCounts(locale: string): Promise<TranslationJ
   };
 }
 
-export async function readTranslationsMentioning(locale: string, terms: readonly string[]): Promise<Array<{ hash: string; source: string }>> {
-  const matched = new Map<string, { hash: string; source: string }>();
-  for (const term of terms) {
-    const pattern = termMatcher(term);
-    const like = `%${termFragments(term).map((fragment) => fragment.replace(/[\\%_]/g, (char) => `\\${char}`)).join("%")}%`;
-    const rows = await getPostgresClient().sql<{ hash: string; source: string }>(
-      'SELECT "hash", "source" FROM "translationSegments" WHERE "locale" = $1 AND "source" ILIKE $2',
-      [locale, like],
-    );
-    for (const row of rows) if (pattern.test(row.source)) matched.set(row.hash, row);
-  }
-  return [...matched.values()];
-}
+export type SegmentScanRow = SegmentStampRow & { hash: string; source: string; glossary_terms: SegmentGlossaryTerms | null };
 
-const STALE_MARK = "stale";
+const likePattern = (term: string) => `%${termFragments(term).map((fragment) => fragment.replace(/[\\%_]/g, (char) => `\\${char}`)).join("%")}%`;
 
-export async function scopeStaleTranslations(
+export async function scanSegmentsMentioning(
   locale: string,
-  hashes: readonly string[],
-  _promptVersion: string,
-): Promise<{ marked: number; restamped: number }> {
-  assertDataWritesNotFrozen("scopeStaleTranslations");
-  const marked = await getPostgresClient().sql<{ hash: string }>(
-    'UPDATE "translationSegments" SET "prompt_version" = $3 WHERE "locale" = $1 AND "hash" = ANY($2::text[]) RETURNING "hash"',
-    [locale, [...hashes], STALE_MARK],
+  terms: readonly string[],
+  options: { unstampedOnly?: boolean } = {},
+): Promise<SegmentScanRow[]> {
+  if (terms.length === 0) return [];
+  return getPostgresClient().sql<SegmentScanRow>(
+    `SELECT "hash", "source", "segment_version", "prompt_version", "glossary_terms" FROM "translationSegments"
+     WHERE "locale" = $1 AND "source" ILIKE ANY($2::text[])${options.unstampedOnly ? ' AND "segment_version" IS NULL' : ""}`,
+    [locale, [...new Set(terms.map(likePattern))]],
   );
-  return { marked: marked.length, restamped: 0 };
 }
 
-export async function readTranslationCoverageRows(locale: string, hashes: readonly string[]): Promise<Array<{ hash: string; target: string; prompt_version: string; model: string }>> {
+export async function readSegmentsListingTerms(locale: string, terms: readonly string[]): Promise<SegmentScanRow[]> {
+  if (terms.length === 0) return [];
+  return getPostgresClient().sql<SegmentScanRow>(
+    `SELECT "hash", "source", "segment_version", "prompt_version", "glossary_terms" FROM "translationSegments"
+     WHERE "locale" = $1 AND "glossary_terms" ?| $2::text[]`,
+    [locale, [...new Set(terms)]],
+  );
+}
+
+export const STALE_MARK = "stale";
+const MARK_CHUNK = 1000;
+
+export async function markSegmentsForReapply(locale: string, hashes: readonly string[]): Promise<number> {
+  assertDataWritesNotFrozen("markSegmentsForReapply");
+  const unique = [...new Set(hashes)].sort();
+  let marked = 0;
+  for (let start = 0; start < unique.length; start += MARK_CHUNK) {
+    const rows = await getPostgresClient().sql<{ hash: string }>(
+      'UPDATE "translationSegments" SET "prompt_version" = $3, "segment_version" = NULL WHERE "locale" = $1 AND "hash" = ANY($2::text[]) RETURNING "hash"',
+      [locale, unique.slice(start, start + MARK_CHUNK), STALE_MARK],
+    );
+    marked += rows.length;
+  }
+  return marked;
+}
+
+export async function readLocaleSegmentHashes(locale: string): Promise<string[]> {
+  const rows = await getPostgresClient().sql<{ hash: string }>('SELECT "hash" FROM "translationSegments" WHERE "locale" = $1', [locale]);
+  return rows.map((row) => row.hash);
+}
+
+export type TranslationCoverageRow = { hash: string; target: string; prompt_version: string; segment_version: string | null; model: string };
+
+export async function readTranslationCoverageRows(locale: string, hashes: readonly string[]): Promise<TranslationCoverageRow[]> {
   if (hashes.length === 0) return [];
-  return getPostgresClient().sql<{ hash: string; target: string; prompt_version: string; model: string }>(
-    'SELECT "hash", "target", "prompt_version", "model" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+  return getPostgresClient().sql<TranslationCoverageRow>(
+    'SELECT "hash", "target", "prompt_version", "segment_version", "model" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
     [locale, [...hashes]],
   );
 }
+
+export async function readSegmentGlossaryTerms(locale: string, hashes: readonly string[]): Promise<Map<string, SegmentGlossaryTerms | null>> {
+  if (hashes.length === 0) return new Map();
+  const rows = await getPostgresClient().sql<{ hash: string; glossary_terms: SegmentGlossaryTerms | null }>(
+    'SELECT "hash", "glossary_terms" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+    [locale, [...new Set(hashes)]],
+  );
+  return new Map(rows.map((row) => [row.hash, row.glossary_terms]));
+}
+
+export type RecordLinkFence = { readAt: number; job?: Pick<TranslationJobRow, "locale" | "mode" | "requested_at"> };
+
+const JOB_LOCALES = Object.keys(LOCALES);
+
+export async function replaceRecordSegments(slug: string, hashes: readonly string[], fence?: RecordLinkFence): Promise<boolean> {
+  assertDataWritesNotFrozen("replaceRecordSegments");
+  const unique = [...new Set(hashes)].sort();
+  return getPostgresClient().sqlTransaction(async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`translation-record-segments:${slug}`]);
+    if (fence) {
+      const newer = await client.query(
+        `SELECT EXISTS (SELECT 1 FROM "translationJobs" WHERE "locale" = ANY($2::text[]) AND "slug" = $1 AND "requested_at" >= $3::bigint
+           AND ($4::text IS NULL OR NOT ("locale" = $4::text AND "mode" = $5::text AND "requested_at" = $6::bigint))) AS "newer"`,
+        [slug, JOB_LOCALES, fence.readAt, fence.job?.locale ?? null, fence.job?.mode ?? null, fence.job ? Number(fence.job.requested_at) : null],
+      );
+      if (newer.rows[0]?.newer === true) return false;
+    }
+    await client.query('DELETE FROM "translationRecordSegments" WHERE "slug" = $1 AND NOT ("hash" = ANY($2::text[]))', [slug, unique]);
+    if (unique.length > 0) {
+      await client.query(
+        'INSERT INTO "translationRecordSegments" ("slug", "hash") SELECT $1, h FROM UNNEST($2::text[]) AS h ON CONFLICT DO NOTHING',
+        [slug, unique],
+      );
+    }
+    return true;
+  });
+}
+
+const RECORD_LOOKUP_CHUNK = 5000;
+
+export async function readRecordsOfSegments(hashes: readonly string[]): Promise<Array<{ slug: string; hash: string }>> {
+  const unique = [...new Set(hashes)];
+  const rows: Array<{ slug: string; hash: string }> = [];
+  for (let start = 0; start < unique.length; start += RECORD_LOOKUP_CHUNK) {
+    rows.push(...await getPostgresClient().sql<{ slug: string; hash: string }>(
+      'SELECT "slug", "hash" FROM "translationRecordSegments" WHERE "hash" = ANY($1::text[])',
+      [unique.slice(start, start + RECORD_LOOKUP_CHUNK)],
+    ));
+  }
+  return rows;
+}
+
 
 export async function translationQueueCoverage(locale: string): Promise<TranslationQueueCoverage> {
   const [row] = await getPostgresClient().sql<Record<keyof TranslationQueueCoverage, string>>(
@@ -270,27 +428,35 @@ export async function translationQueueCoverage(locale: string): Promise<Translat
   };
 }
 
+export type EnqueueOutcome = { queued: number; skippedLocked: number };
+
 export async function enqueueTranslationJobs(
   locales: readonly string[],
   slugs: readonly string[],
   options: {
     publication?: { id: string; generation: number };
     run?: { id: string; mode: TranslationJobMode };
+    includeLocked?: boolean;
   } = {},
-): Promise<void> {
-  if (locales.length === 0 || slugs.length === 0) return;
+): Promise<EnqueueOutcome> {
+  if (locales.length === 0 || slugs.length === 0) return { queued: 0, skippedLocked: 0 };
   assertDataWritesNotFrozen("enqueueTranslationJobs");
   const pairs = [...new Set(locales)].flatMap((locale) => [...new Set(slugs)].map((slug) => ({ locale, slug })));
+  const excludeLocked = options.run?.mode === "bulk" && options.includeLocked !== true;
+  let queued = 0;
   const enqueue = async (client: SqlClient) => {
-    await client.query(
+    const result = await client.query(
       `INSERT INTO "translationJobs" ("locale", "slug", "requested_at", "claimed_at", "completed_at", "attempts", "last_error", "mode", "run_id", "terminal_status")
        SELECT l, s, $3::bigint, NULL, NULL, 0, NULL, $4, $5, NULL FROM UNNEST($1::text[], $2::text[]) AS pending(l, s)
+       ${excludeLocked ? `WHERE ${LOCKED_JOB_FILTER_SQL}` : ""}
        ON CONFLICT ("locale", "slug", "mode") DO UPDATE SET
          "requested_at" = GREATEST(EXCLUDED."requested_at", "translationJobs"."requested_at" + 1),
          "claimed_at" = NULL, "completed_at" = NULL, "attempts" = 0, "last_error" = NULL,
-         "run_id" = EXCLUDED."run_id", "terminal_status" = NULL, "next_attempt_at" = NULL`,
+         "run_id" = EXCLUDED."run_id", "terminal_status" = NULL, "next_attempt_at" = NULL
+       RETURNING "slug"`,
       [pairs.map((pair) => pair.locale), pairs.map((pair) => pair.slug), Date.now(), options.run?.mode ?? "incremental", options.run?.id ?? null],
     );
+    queued = result.rows.length;
   };
   await getPostgresClient().sqlTransaction(async (client) => {
     if (!options.publication) return enqueue(client);
@@ -305,6 +471,7 @@ export async function enqueueTranslationJobs(
         status: "accepted", attempts: 1, jobs: pairs.map(({ locale, slug }) => `${locale}/${slug}`) }],
     });
   });
+  return { queued, skippedLocked: excludeLocked ? pairs.length - queued : 0 };
 }
 
 export async function requeueExhaustedTranslationJobs(locale: string, runId: string): Promise<string[]> {
@@ -454,6 +621,7 @@ export type TranslationWorkerRunRecord = {
   exhausted: number;
   cachePending: number;
   usage: { prompt: number; completion: number; requests: number };
+  skippedApproved: number;
   firstError: string | null;
   segmentsSent?: number;
   usageByRun?: Record<string, TranslationRunUsage>;
@@ -466,14 +634,14 @@ export async function recordTranslationWorkerRun(run: TranslationWorkerRunRecord
   await getPostgresClient().sqlTransaction(async (client) => {
     await client.query(
       `INSERT INTO "translationWorkerRuns" ("id", "mode", "lease_held", "started_at", "duration_ms", "claimed", "completed",
-         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error",
+         "failed", "exhausted", "cache_pending", "prompt_tokens", "completion_tokens", "requests", "first_error", "skipped_approved",
          "segments_sent", "usage_by_run")
-       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14,
-         $15::int, $16::jsonb)`,
+       VALUES ($1, $2, $3, $4::bigint, $5::int, $6::int, $7::int, $8::int, $9::int, $10::int, $11::bigint, $12::bigint, $13::int, $14, $15::int,
+         $16::int, $17::jsonb)`,
       [
         run.id, run.mode, run.leaseHeld, run.startedAt, Math.round(run.durationMs), run.claimed, run.completed,
         run.failed, run.exhausted, run.cachePending, run.usage.prompt, run.usage.completion, run.usage.requests,
-        run.firstError?.slice(0, 2000) ?? null, run.segmentsSent ?? 0, JSON.stringify(run.usageByRun ?? {}),
+        run.firstError?.slice(0, 2000) ?? null, run.skippedApproved, run.segmentsSent ?? 0, JSON.stringify(run.usageByRun ?? {}),
       ],
     );
     await client.query(
@@ -486,13 +654,13 @@ export async function recordTranslationWorkerRun(run: TranslationWorkerRunRecord
 type TranslationWorkerRunRow = {
   id: string; mode: TranslationJobMode; lease_held: boolean; started_at: string; duration_ms: number;
   claimed: number; completed: number; failed: number; exhausted: number; cache_pending: number;
-  prompt_tokens: string; completion_tokens: string; requests: number; first_error: string | null;
+  prompt_tokens: string; completion_tokens: string; requests: number; first_error: string | null; skipped_approved: number | null;
 };
 
 export async function readLatestTranslationWorkerRuns(): Promise<TranslationWorkerRunRecord[]> {
   const rows = await getPostgresClient().sql<TranslationWorkerRunRow>(
     `SELECT DISTINCT ON ("mode") "id", "mode", "lease_held", "started_at"::text, "duration_ms", "claimed", "completed",
-       "failed", "exhausted", "cache_pending", "prompt_tokens"::text, "completion_tokens"::text, "requests", "first_error"
+       "failed", "exhausted", "cache_pending", "prompt_tokens"::text, "completion_tokens"::text, "requests", "first_error", "skipped_approved"
      FROM "translationWorkerRuns" ORDER BY "mode", "started_at" DESC, "id"`,
   );
   return rows.map((row) => ({
@@ -507,6 +675,7 @@ export async function readLatestTranslationWorkerRuns(): Promise<TranslationWork
     exhausted: row.exhausted,
     cachePending: row.cache_pending,
     usage: { prompt: Number(row.prompt_tokens), completion: Number(row.completion_tokens), requests: row.requests },
+    skippedApproved: Number(row.skipped_approved ?? 0),
     firstError: row.first_error,
   }));
 }

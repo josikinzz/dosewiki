@@ -1,4 +1,6 @@
-import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, bigserial, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { memberships } from "./schema.generated";
 
 export const documentIds = pgTable(
   "documentIds",
@@ -28,8 +30,32 @@ export const translationSegments = pgTable(
     model: text("model").notNull(),
     prompt_version: text("prompt_version").notNull(),
     created_at: bigint("created_at", { mode: "number" }).notNull(),
+    segment_version: text("segment_version"),
+    glossary_terms: jsonb("glossary_terms").$type<Record<string, string>>(),
   },
-  (t) => [primaryKey({ columns: [t.locale, t.hash] }), index("translationSegments_by_prompt").on(t.locale, t.prompt_version)],
+  (t) => [
+    primaryKey({ columns: [t.locale, t.hash] }),
+    index("translationSegments_by_prompt").on(t.locale, t.prompt_version),
+    index("translationSegments_by_glossary_terms").using("gin", t.glossary_terms),
+    index("translationSegments_unstamped").on(t.locale, t.prompt_version).where(sql`"segment_version" IS NULL`),
+  ],
+);
+
+export const translationSegmentBackfills = pgTable("translationSegmentBackfills", {
+  locale: text("locale").primaryKey(),
+  language_version: text("language_version").notNull(),
+  stamp_base: text("stamp_base").notNull(),
+  records: integer("records").notNull(),
+  completed_at: bigint("completed_at", { mode: "number" }).notNull(),
+});
+
+export const translationRecordSegments = pgTable(
+  "translationRecordSegments",
+  {
+    slug: text("slug").notNull(),
+    hash: text("hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.slug, t.hash] }), index("translationRecordSegments_by_hash").on(t.hash)],
 );
 
 export const translationJobs = pgTable(
@@ -76,6 +102,7 @@ export const translationWorkerRuns = pgTable(
     prompt_tokens: bigint("prompt_tokens", { mode: "number" }).notNull(),
     completion_tokens: bigint("completion_tokens", { mode: "number" }).notNull(),
     requests: integer("requests").notNull(),
+    skipped_approved: integer("skipped_approved").notNull().default(0),
     first_error: text("first_error"),
     segments_sent: integer("segments_sent").notNull().default(0),
     usage_by_run: jsonb("usage_by_run").$type<Record<string, { prompt: number; completion: number; requests: number; segments: number }>>().notNull().default({}),
@@ -185,6 +212,7 @@ export const translationReviewEntries = pgTable("translationReviewEntries", {
   revision: integer("revision").notNull(),
   draft: jsonb("draft"),
   approved: jsonb("approved"),
+  approved_by: text("approved_by"),
   updated_at: bigint("updated_at", { mode: "number" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.locale, t.scope, t.source_id] })]);
 
@@ -200,6 +228,141 @@ export const translationReviewHistory = pgTable("translationReviewHistory", {
   reason: text("reason").notNull(),
   created_at: bigint("created_at", { mode: "number" }).notNull(),
 }, (t) => [primaryKey({ columns: [t.locale, t.scope, t.source_id, t.revision] })]);
+
+export const translationPageReviews = pgTable("translationPageReviews", {
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  revision: integer("revision").notNull(),
+  locked: boolean("locked").notNull(),
+  locked_at: bigint("locked_at", { mode: "number" }),
+  locked_by: text("locked_by"),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.locale, t.kind, t.slug] }), index("translationPageReviews_locked").on(t.locale, t.locked)]);
+
+export const translationPageReviewHistory = pgTable("translationPageReviewHistory", {
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  revision: integer("revision").notNull(),
+  action: text("action").notNull(),
+  actor: text("actor").notNull(),
+  reason: text("reason").notNull(),
+  detail: jsonb("detail").notNull(),
+  created_at: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.locale, t.kind, t.slug, t.revision] })]);
+
+export const translationCheckRuns = pgTable("translationCheckRuns", {
+  id: text("id").primaryKey(),
+  locale: text("locale").notNull(),
+  check_kind: text("check_kind").notNull(),
+  scope: jsonb("scope").notNull(),
+  trigger: text("trigger").notNull(),
+  status: text("status").notNull(),
+  rules: jsonb("rules").notNull(),
+  rules_digest: text("rules_digest").notNull(),
+  cursor: text("cursor"),
+  total: integer("total").notNull().default(0),
+  processed: integer("processed").notNull().default(0),
+  checked: integer("checked").notNull().default(0),
+  found: integer("found").notNull().default(0),
+  estimate: jsonb("estimate"),
+  usage: jsonb("usage"),
+  requested_by: text("requested_by").notNull(),
+  requested_at: bigint("requested_at", { mode: "number" }).notNull(),
+  started_at: bigint("started_at", { mode: "number" }),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+  finished_at: bigint("finished_at", { mode: "number" }),
+  cancelled_by: text("cancelled_by"),
+  error: text("error"),
+  pages: jsonb("pages"),
+  skipped: integer("skipped").notNull().default(0),
+  stop_reason: text("stop_reason"),
+}, (t) => [index("translationCheckRuns_by_locale").on(t.locale, t.status, t.requested_at)]);
+
+export const translationCheckFindings = pgTable("translationCheckFindings", {
+  locale: text("locale").notNull(),
+  key: text("key").notNull(),
+  rule_id: text("rule_id").notNull(),
+  rule_digest: text("rule_digest").notNull(),
+  layer: text("layer").notNull(),
+  paragraph: text("paragraph").notNull(),
+  hash: text("hash").notNull(),
+  target_digest: text("target_digest").notNull(),
+  source: text("source").notNull(),
+  target: text("target").notNull(),
+  detail: jsonb("detail").notNull(),
+  records: jsonb("records").notNull(),
+  pages: integer("pages").notNull(),
+  status: text("status").notNull(),
+  run_id: text("run_id").notNull(),
+  found_at: bigint("found_at", { mode: "number" }).notNull(),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+  decided_by: text("decided_by"),
+  decided_at: bigint("decided_at", { mode: "number" }),
+  decision: text("decision"),
+  section: text("section"),
+  priority: integer("priority").notNull().default(1),
+  reopened_at: bigint("reopened_at", { mode: "number" }),
+}, (t) => [
+  primaryKey({ columns: [t.locale, t.key] }),
+  index("translationCheckFindings_open").on(t.locale, t.status, t.rule_id),
+  index("translationCheckFindings_by_hash").on(t.locale, t.hash),
+]);
+
+export const translationSuggestions = pgTable("translationSuggestions", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  source_id: text("source_id").notNull(),
+  field: text("field").notNull(),
+  source: text("source").notNull(),
+  base_target: text("base_target"),
+  base_revision: integer("base_revision").notNull(),
+  proposal: text("proposal").notNull(),
+  note: text("note"),
+  flags: jsonb("flags").notNull(),
+  proposer: text("proposer").notNull(),
+  status: text("status").notNull(),
+  decided_by: text("decided_by"),
+  decided_at: bigint("decided_at", { mode: "number" }),
+  decision_reason: text("decision_reason"),
+  accepted_target: text("accepted_target"),
+  created_at: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => [
+  index("translationSuggestions_by_locale_status").on(t.locale, t.status, t.kind, t.slug),
+  index("translationSuggestions_by_proposer").on(t.proposer, t.created_at),
+  index("translationSuggestions_by_source").on(t.locale, t.source_id, t.status),
+]);
+
+export const translationApprovalChanges = pgTable("translationApprovalChanges", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  locale: text("locale").notNull(),
+  kind: text("kind").notNull(),
+  slug: text("slug").notNull(),
+  source_id: text("source_id").notNull(),
+  field: text("field").notNull(),
+  english: text("english").notNull(),
+  earlier_source: text("earlier_source").notNull(),
+  earlier_target: text("earlier_target").notNull(),
+  earlier_approver: text("earlier_approver").notNull(),
+  next_target: text("next_target").notNull(),
+  actor: text("actor").notNull(),
+  revision: integer("revision").notNull(),
+  glossary: jsonb("glossary").notNull(),
+  created_at: bigint("created_at", { mode: "number" }).notNull(),
+  seen_by: text("seen_by"),
+  seen_at: bigint("seen_at", { mode: "number" }),
+}, (t) => [index("translationApprovalChanges_open").on(t.locale, t.seen_at)]);
+
+export const translationCreditNames = pgTable("translationCreditNames", {
+  membership_id: text("membership_id").primaryKey().references(() => memberships._id, { onDelete: "cascade" }),
+  display_name: text("display_name").notNull(),
+  name_key: text("name_key").notNull(),
+  locales: jsonb("locales").$type<string[]>().notNull(),
+  updated_at: bigint("updated_at", { mode: "number" }).notNull(),
+}, (t) => [uniqueIndex("translationCreditNames_name_key").on(t.name_key)]);
 
 export const translationSegmentHistory = pgTable("translationSegmentHistory", {
   id: bigserial("id", { mode: "bigint" }).primaryKey(),

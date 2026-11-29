@@ -13,14 +13,15 @@ import publicationMetadata from "@/i18n/catalogPublication.json";
 import { loadTranslationContext } from "@server/translation/liveTranslation";
 import { translationQueueCoverage } from "@server/translation/segmentStore";
 import { getTranslationCoverage } from "@server/translation/translationCoverage";
+import { readPageLockRevision } from "@server/translation/pageReviewStore";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const cachedCoverage = publicDataCache(
-  async (locale: string, _promptVersion: string, _kinds: string) => getTranslationCoverage(getPublicDataReadAdapter(), await loadTranslationContext(locale)),
-  ["dev-translation-coverage-v1"],
+  async (locale: string, _promptVersion: string, _kinds: string, _locks: string) => getTranslationCoverage(getPublicDataReadAdapter(), await loadTranslationContext(locale)),
+  ["dev-translation-coverage-v3"],
   { revalidate: 300 },
 );
 
@@ -41,8 +42,9 @@ export const GET = protectedRouteOperation({
     if (denied) return denied;
     const context = await loadTranslationContext(locale);
     const kinds = createHash("sha256").update(JSON.stringify(Object.entries(context.kinds).sort())).digest("hex").slice(0, 16);
+    const locks = await readPageLockRevision(locale);
     const [coverage, queue, approvedUi] = await Promise.all([
-      cachedCoverage(locale, context.promptVersion, kinds),
+      cachedCoverage(locale, context.promptVersion, kinds, locks),
       translationQueueCoverage(locale),
       readApprovedUiTranslations(locale),
     ]);

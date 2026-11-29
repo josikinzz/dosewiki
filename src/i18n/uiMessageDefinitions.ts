@@ -54,6 +54,12 @@ export const UI_MESSAGE_DEFINITIONS = {
     locations: ["src/features/article/components/MachineTranslationNotice.tsx"],
     glossaryTerms: [],
   },
+  "article.reviewedBy": {
+    source: "Reviewers: {{names}}",
+    context: "Follows the human-reviewed line on a localized page every paragraph of which a person approved. {{names}} is a list of display names the reviewers chose to show, already joined for the locale. Keep the placeholder; do not translate or transliterate the names.",
+    locations: ["src/features/article/components/MachineTranslationNotice.tsx"],
+    glossaryTerms: [],
+  },
   "article.translatorNote.label": {
     source: "Translator's note",
     context: "Heading of a boxed note a translator wrote for local readers under one section of a localized substance article. A conventional label, like 译者注 in Chinese.",
@@ -124,6 +130,12 @@ export const UI_MESSAGE_DEFINITIONS = {
     source: "Alcohol",
     context: "The drink (ethanol) named as a substance, for example the heading of a trip report group. Not the chemical class Alcohol, which has its own catalog entry and follows the approved glossary.",
     locations: ["src/features/reports/pages/TripReportsPresentation.tsx"],
+    glossaryTerms: [],
+  },
+  "translationCredits.community": {
+    source: "Proofreading and review",
+    context: "Label before a list of community proofreaders and translators who chose to be credited for this language edition, shown under the translation contributors heading on the About page. A short noun phrase.",
+    locations: ["src/features/language-glossary/TranslationCredits.tsx", "src/app/zh/about/page.tsx", "src/app/ru/about/page.tsx"],
     glossaryTerms: [],
   },
   "translationCredits.title": {

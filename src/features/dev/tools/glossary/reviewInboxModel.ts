@@ -41,8 +41,11 @@ export async function acceptInboxItem(locale: string, accept: InboxAccept, gloss
     case "suggestion-accept":
       await translationRequest("/api/dev/translation-inbox/suggestion", { locale, id: accept.id, expectedRevision: accept.expectedRevision });
       return;
+    case "approval-change-seen":
+      await translationRequest("/api/dev/translation-suggestions", { action: "approval-change-seen", locale, id: accept.id });
+      return;
     case "narrative-approve":
-      return saveThenApprove("/api/dev/translation-narrative", { locale, kind: "article", slug: accept.slug, id: accept.id, sourceVersion: accept.sourceVersion }, accept.expectedRevision, accept.target, (payload) => (payload.entry as { revision: number }).revision, glossaryExceptions);
+      return saveThenApprove("/api/dev/translation-narrative", { locale, kind: accept.recordKind ?? "article", slug: accept.slug, id: accept.id, sourceVersion: accept.sourceVersion }, accept.expectedRevision, accept.target, (payload) => (payload.entry as { revision: number }).revision, glossaryExceptions);
   }
 }
 

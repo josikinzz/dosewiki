@@ -5,7 +5,8 @@ import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { GLOSS_MAX_LENGTH, GlossaryGlossError, findGloss, knownGlossaryTerms, upsertGlosses } from "@server/translation/glossaryGloss";
-import { GLOSSARY_BODY_MAX_BYTES, parseTerm } from "../glossaryRoutes";
+import { queueGlossChange } from "@server/translation/glossaryImpact";
+import { GLOSSARY_BODY_MAX_BYTES, parseTerm, segmentStampUpgradeResponse } from "../glossaryRoutes";
 
 export const runtime = "nodejs";
 
@@ -29,7 +30,10 @@ export const POST = protectedRouteOperation<GlossBody, ParsedGloss>({
   },
   unexpectedErrorLabel: "Failed to save a glossary gloss via Next route:",
   unexpectedErrorMessage: "Unable to save that gloss right now.",
-  mapError: (error) => (error instanceof GlossaryGlossError ? NextResponse.json({ error: error.message }, { status: 400 }) : null),
+  mapError: (error, context) => {
+    if (error instanceof GlossaryGlossError) return NextResponse.json({ error: error.message }, { status: 400 });
+    return segmentStampUpgradeResponse(error, context);
+  },
   operation: async ({ actorEmail, body }) => {
     getDataBackend();
 
@@ -43,6 +47,7 @@ export const POST = protectedRouteOperation<GlossBody, ParsedGloss>({
     await upsertGlosses([{ term: known.term, kind: known.kind, gloss: body.gloss }], actorEmail);
     const row = await findGloss(known.term);
     if (!row) throw new Error(`The gloss for "${known.term}" was written but did not read back.`);
-    return NextResponse.json({ ok: true, row });
+    const retranslation = await queueGlossChange(row.term, existing?.term === row.term ? existing.gloss : "", row.gloss);
+    return NextResponse.json({ ok: true, row, retranslation });
   },
 });

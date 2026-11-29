@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { repairDates } from "./dates.mjs";
+import { retryNoteFor } from "./engine.mjs";
 import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
 import {
   DEFECT_CODES,
@@ -74,4 +76,53 @@ test("a prompt built without glossary details is unchanged", () => {
     "Use these fixed equivalents, each only in the segment it is listed under:",
     "[s0]\ntolerance -> 耐受性  (reduced response)",
   ].join("\n"));
+});
+
+const ru = resolveLocale("ru");
+
+test("a scrambled or impossible legality date is a blocking defect in zh-Hans and ru", () => {
+  for (const [source, target, locale] of [
+    ["The amendment entered into force on 8 September 2022.", "该修正案于 8 月 2022 日生效。", zh],
+    ["Royal Decree of 6 September 2017", "《2017年6月6日王室法令》", zh],
+    ["in force since 10 March 2026", "自 2026年10月 起生效", zh],
+    ["listed since November 26, 2016", "自26年11月起受管制", zh],
+    ["approved on 21 November 2003", "于 21 2003 日获批", zh],
+    ["Decreto-Lei n.º 54/2013, de 17 de abril", "第 54/2013 号法令，17年4月17日发布", zh],
+    ["in force from 1 October 2015", "вступил в силу 2015 октября 1", ru],
+    ["Resolution of 2024-03-26", "2024 年 26 月 26 日的决议", zh],
+  ]) {
+    const defects = defectsFor(source, target, locale);
+    assert.ok(defects.includes(DEFECT_CODES.DATE_MISMATCH), `${target} should be rejected`);
+    assert.equal(isBlocking(defects), true);
+  }
+});
+
+test("correct dates, durations and statute numbers pass the date check", () => {
+  for (const [source, target, locale] of [
+    ["The amendment entered into force on 8 September 2022.", "该修正案于 2022 年 9 月 8 日生效。", zh],
+    ["Royal Decree of 6 September 2017", "《2017年9月6日王室法令》", zh],
+    ["TİTCK's official 07.08.2024 red-prescription list", "TİTCK 官方 2024年8月7日红处方清单", zh],
+    ["a fine of 1,000 to 20,000 day-fines", "处 1,000–20,000日司法罚金", zh],
+    ["Effects last for 30 days and may persist for 18 months.", "效果持续 30 日，可能持续 18 个月。", zh],
+    ["the list dated 27/12/2016", "附于 27/12/2016 日期的清单", zh],
+    ["in force from 1 October 2015", "вступил в силу 1 октября 2015 года", ru],
+    ["RCW 69.50.4013 prohibits possession.", "RCW 69.50.4013 запрещает хранение.", ru],
+  ]) assert.ok(!defectsFor(source, target, locale).includes(DEFECT_CODES.DATE_MISMATCH), `${target} should pass`);
+});
+
+test("an unambiguous source date repairs the scrambled target date and nothing else", () => {
+  assert.deepEqual(
+    repairDates({ source: "The amendment entered into force on 8 September 2022.", target: "第 2022 号修正案于 8 月 2022 日生效。", locale: zh }).target,
+    "第 2022 号修正案于 2022 年 9 月 8 日生效。",
+  );
+  assert.equal(repairDates({ source: "in force from 27 January 2026", target: "自 27 月 2026 起生效", locale: zh }).target, "自 2026 年 1 月 27 日 起生效");
+  assert.equal(repairDates({ source: "in force from 1 October 2015", target: "вступил в силу 2015 октября 1 года", locale: ru }).target, "вступил в силу 1 октября 2015 года");
+  const ambiguous = { source: "listed on 1 March 2015 and amended on 1 March 2016", target: "于 1 年 3 月列入", locale: zh };
+  assert.equal(repairDates(ambiguous).target, ambiguous.target);
+  const correct = { source: "on 8 September 2022", target: "于 2022 年 9 月 8 日", locale: zh };
+  assert.equal(repairDates(correct).target, correct.target);
+});
+
+test("the retry note names a scrambled date", () => {
+  assert.match(retryNoteFor([DEFECT_CODES.DATE_MISMATCH]), /date was scrambled/);
 });

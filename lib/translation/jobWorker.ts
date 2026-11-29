@@ -24,6 +24,7 @@ import {
   acquireTranslationWorkerLease,
   recordTranslationWorkerRun,
   releaseTranslationWorkerLease,
+  replaceRecordSegments,
   type TranslationJobMode,
   type TranslationJobRow,
   type TranslationWorkerRunRecord,
@@ -86,7 +87,7 @@ export async function runTranslationJobs(
   const started = Date.now();
   const run: TranslationWorkerRun = {
     mode: config.mode, leaseHeld: false, durationMs: 0, claimed: 0, completed: 0, failed: 0, exhausted: 0, cachePending: 0,
-    usage: { prompt: 0, completion: 0, requests: 0 }, firstError: null, segmentsSent: 0, usageByRun: {}, outcomes: [],
+    usage: { prompt: 0, completion: 0, requests: 0 }, skippedApproved: 0, firstError: null, segmentsSent: 0, usageByRun: {}, outcomes: [],
   };
   const leaseOwner = crypto.randomUUID();
   try {
@@ -190,8 +191,10 @@ async function processTranslationJobs(
       signal.throwIfAborted();
       const { kind, slug } = parseTranslationJobSlug(job.slug);
       const reads: typeof adapter = { ...adapter, getPublicContributorProfiles: () => profilesFor(Number(job.requested_at)) };
+      const linkFence = { readAt: Date.now(), job };
       const record = await readTranslationRecord(reads, kind, slug);
       if (!record) {
+        await replaceRecordSegments(job.slug, [], linkFence);
         if (await completeTranslationJob(job)) run.completed += 1;
         return;
       }
@@ -200,8 +203,9 @@ async function processTranslationJobs(
         await contextFor(job),
         kind,
         apiKey,
-        { signal, requestPool, wave, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; } },
+        { signal, requestPool, wave, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
       );
+      run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();
       const terminalDetail = outcome.rejected.length > 0
         ? `Translation completed with ${outcome.rejected.length} rejected ${outcome.rejected.length === 1 ? "segment" : "segments"}`

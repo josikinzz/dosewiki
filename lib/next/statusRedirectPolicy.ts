@@ -129,6 +129,7 @@ export function buildRobotsPolicy(
   options: {
     editorHost?: boolean;
     site?: PublicSiteIdentity;
+    sitemapUrl?: string;
   } = {},
 ): MetadataRoute.Robots {
   if (options.editorHost) {
@@ -144,7 +145,7 @@ export function buildRobotsPolicy(
         PREVIEW_PATH_PREFIX,
       ],
     },
-    sitemap: buildSiteUrl("/sitemap.xml", options.site ?? PUBLIC_SITE),
+    sitemap: options.sitemapUrl ?? buildSiteUrl("/sitemap.xml", options.site ?? PUBLIC_SITE),
   };
 }
 

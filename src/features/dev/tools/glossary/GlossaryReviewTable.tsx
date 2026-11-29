@@ -19,6 +19,7 @@ import {
   detailsPatch,
   detailsProblem,
   formVariants,
+  impactSentence,
   isLiveUnchecked,
   kindLabel,
   standingLabel,
@@ -26,8 +27,10 @@ import {
   type GlossaryDetailsForm,
   type GlossaryDetailsPatch,
   type GlossaryGroup,
+  type GlossaryImpactMap,
   type GlossaryRow,
   type GlossaryRowPatch,
+  type GlossaryTermImpact,
 } from "./glossaryModel";
 import { groupByFamily } from "./glossaryFamilyGroups";
 
@@ -64,6 +67,7 @@ export type GlossaryGroupSectionProps = {
   writingTerm: string | null;
   glosses: Readonly<Record<string, string>>;
   usages: GlossaryUsageMap;
+  impacts?: GlossaryImpactMap;
   families?: Readonly<Record<string, GlossaryFamily>>;
   canDefine: boolean;
   headingLevel?: "h3" | "h4";
@@ -81,7 +85,7 @@ export type GlossaryGroupSectionProps = {
   rowNotice: GlossaryRowNotice | null;
 };
 
-export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writingTerm, glosses, usages, families, canDefine, headingLevel: Heading = "h3", headingId, lead, onApproveAll, onConfirmAll, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, rowNotice }: GlossaryGroupSectionProps) {
+export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writingTerm, glosses, usages, impacts, families, canDefine, headingLevel: Heading = "h3", headingId, lead, onApproveAll, onConfirmAll, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, rowNotice }: GlossaryGroupSectionProps) {
   const familyId = useId();
   const { category, rows, draftCount, uncheckedCount } = group;
   const open = standingLabel({ drafts: totals.draft, unchecked: totals.unchecked });
@@ -95,6 +99,7 @@ export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writ
       row={row}
       gloss={glosses[row.term]}
       usage={usages[row.term]}
+      impact={impacts?.[row.term]}
       canDefine={canDefine}
       disabled={disabled}
       writing={writingTerm === row.term}
@@ -203,6 +208,7 @@ type GlossaryTermRowProps = {
   row: GlossaryRow;
   gloss: string | undefined;
   usage: GlossaryUsageResponse | undefined;
+  impact: GlossaryTermImpact | undefined;
   canDefine: boolean;
   disabled: boolean;
   writing: boolean;
@@ -235,7 +241,7 @@ function liveDetailsNote(draft: GlossaryDetails, live: GlossaryDetails | null, l
   return <span className="theme-text-muted"> ({parts.map((part, index) => <span key={index}>{index ? "; " : ""}{part}</span>)})</span>;
 }
 
-function GlossaryTermRow({ row, editDrafts, gloss, usage, canDefine, disabled, writing, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, notice }: GlossaryTermRowProps) {
+function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, disabled, writing, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, notice }: GlossaryTermRowProps) {
   const fieldId = useId();
   const draftKey = JSON.stringify([row.locale, row.term]);
   const savedDetails = detailsOfRow(row);
@@ -455,6 +461,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, canDefine, disabled, w
           <p className="text-xs text-[color:var(--theme-danger-text)]">{problem}</p>
         ) : null}
         {unchecked && !dirty ? <p className="theme-text-muted text-xs">Readers already see this wording. Confirm it as it stands, or edit it and save a draft.</p> : null}
+        {row.status === "draft" && impact && form.labelOnly === savedDetails.labelOnly ? <p className="theme-text-muted text-xs">{impactSentence(impact)}</p> : null}
         {dirty ? <ReasonPicker value={reason} onChange={editReason} disabled={held} needed noteAriaLabel={`Note for ${row.term}`} /> : null}
         <ApprovalActions
           label={`Actions for ${row.term}`}

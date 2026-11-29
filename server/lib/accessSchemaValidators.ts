@@ -6,6 +6,7 @@ export const membershipRoleValidator = v.union(
   v.literal("editor_translator"),
   v.literal("translator"),
   v.literal("contributor"),
+  v.literal("proofreader"),
   v.literal("viewer"),
 );
 
@@ -23,6 +24,7 @@ export const membership = v.object({
   image: v.optional(v.string()),
   role: membershipRoleValidator,
   glossaryLocales: v.optional(v.array(v.string())),
+  proofreadLocales: v.optional(v.array(v.string())),
   provider: v.optional(v.string()),
   providerAccountId: v.optional(v.string()),
   createdAt: v.string(),
@@ -32,8 +34,9 @@ export const membership = v.object({
 
 export const inviteCode = v.object({
   codeHash: v.string(),
-  role: v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor")),
+  role: v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"), v.literal("proofreader")),
   glossaryLocales: v.optional(v.array(v.string())),
+  proofreadLocales: v.optional(v.array(v.string())),
   createdBy: v.string(),
   createdAt: v.string(),
   expiresAt: v.string(),

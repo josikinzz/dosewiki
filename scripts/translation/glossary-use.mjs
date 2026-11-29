@@ -1,4 +1,4 @@
-import { mentionsTerm } from "./term-match.mjs";
+import { mentionsTerm, termFinder } from "./term-match.mjs";
 
 const fold = (text) => String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -24,6 +24,38 @@ export function isExactTerm(source, term) {
 
 export function termApplies(source, term, use) {
   return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term);
+}
+
+const NO_USES = Object.freeze({});
+const matchers = new WeakMap();
+
+export function glossaryMatcher(glossary, uses) {
+  const terms = glossary ?? NO_USES;
+  const useMap = uses ?? NO_USES;
+  let byUses = matchers.get(terms);
+  if (!byUses) matchers.set(terms, (byUses = new WeakMap()));
+  let matcher = byUses.get(useMap);
+  if (matcher) return matcher;
+  const order = new Map();
+  const exact = new Map();
+  const mentioned = [];
+  for (const term of Object.keys(terms)) {
+    order.set(term, order.size);
+    if (useMap[term]?.labelOnly) {
+      const key = fold(term);
+      exact.set(key, [...(exact.get(key) ?? []), term]);
+    } else {
+      mentioned.push(term);
+    }
+  }
+  const find = termFinder(mentioned);
+  matcher = (source) => {
+    const text = String(source ?? "");
+    const found = [...find(text), ...(exact.get(fold(text)) ?? [])];
+    return found.length > 1 ? found.sort((a, b) => order.get(a) - order.get(b)) : found;
+  };
+  byUses.set(useMap, matcher);
+  return matcher;
 }
 
 export function glossaryUseOf(row) {

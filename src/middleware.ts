@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { getDevRouteDecision } from "@/lib/auth/roles";
+import { editorPathFloor, getDevRouteDecision } from "@/lib/auth/roles";
 import { authSecret } from "@server/auth/runtimePolicy";
 import { admitsDevScreenshotViewer } from "@server/auth/devScreenshotViewer";
 import {
@@ -43,6 +43,8 @@ const R2_UPLOAD_ORIGIN = process.env.NEXT_PUBLIC_EDITOR_BUILD === "true"
   ? process.env.CLOUDFLARE_R2_S3_ENDPOINT
   : undefined;
 const IS_DEVELOPMENT = process.env.NODE_ENV !== "production";
+const WWW_HOST = "www.dose.wiki";
+const APEX_ORIGIN = "https://dose.wiki";
 
 type BrowserSecurityHeaderSet = {
   responseHeaders: ResponseHeader[];
@@ -88,6 +90,8 @@ function getPublicSecurityHeaderSet(
 
   return headerSet;
 }
+
+const MIRROR_CRAWLER_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt"]);
 
 function getBrowserPolicyContext(request: NextRequest, appPath: string, privateResponse = false) {
   const pathname = appPath;
@@ -177,6 +181,25 @@ function getSubstanceAliasRedirectUrl(
 
   const targetUrl = request.nextUrl.clone();
   targetUrl.pathname = `/${aliasTarget}`;
+  return targetUrl;
+}
+
+function getSubstanceCaseRedirectUrl(
+  request: NextRequest,
+  appPath: string,
+): URL | null {
+  const match = appPath.match(/^\/([^/]+)$/);
+  if (!match || match[1] === match[1].toLowerCase()) {
+    return null;
+  }
+
+  const slug = publicSubstanceSlugForPath(appPath);
+  if (!slug) {
+    return null;
+  }
+
+  const targetUrl = request.nextUrl.clone();
+  targetUrl.pathname = `/${slug}`;
   return targetUrl;
 }
 
@@ -297,6 +320,10 @@ export async function middleware(request: NextRequest) {
   if (delivery === "public" ? isPresentationAsset(requestPath) : isEditorBootstrapAsset(requestPath)) {
     return browserPolicy.secure(NextResponse.next());
   }
+  if (delivery === "public" && normalizeHost(request.headers.get("host")) === WWW_HOST && !isEffectIndex()) {
+    const apexUrl = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, APEX_ORIGIN);
+    return browserPolicy.secure(NextResponse.redirect(apexUrl, 308));
+  }
   const isArticleRevalidation = request.method === "POST"
     && requestPath === "/api/dev/revalidate-article";
   if (delivery === "editor" && !isEditorAuthBootstrapPath(appPath) && !isArticleRevalidation && !isServiceCron) {
@@ -306,6 +333,7 @@ export async function middleware(request: NextRequest) {
       search: request.nextUrl.search,
       email: token?.email,
       role: token?.role,
+      floor: editorPathFloor(appPath),
     });
     if (decision.type !== "allow") {
       if (appPath.startsWith("/api/") || request.headers.get("rsc") === "1" || requestPath.startsWith("/_next/data/")) {
@@ -349,6 +377,12 @@ export async function middleware(request: NextRequest) {
 
   if (legacySearchRedirectUrl) {
     return browserPolicy.secure(NextResponse.redirect(legacySearchRedirectUrl, 308));
+  }
+
+  const substanceCaseRedirectUrl = getSubstanceCaseRedirectUrl(request, appPath);
+
+  if (substanceCaseRedirectUrl) {
+    return browserPolicy.secure(NextResponse.redirect(substanceCaseRedirectUrl, 308));
   }
 
   const substanceAliasRedirectUrl = getSubstanceAliasRedirectUrl(
@@ -452,9 +486,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (delivery === "editor" || !request.nextUrl.pathname.startsWith("/dev")) {
-    return browserPolicy.secure(
-      NextResponse.next({ request: { headers: browserPolicy.requestHeaders } }),
-    );
+    const response = NextResponse.next({ request: { headers: browserPolicy.requestHeaders } });
+    if (localeHost && !MIRROR_CRAWLER_FILES.has(appPath)) response.headers.set("X-Robots-Tag", "noindex, follow");
+    return browserPolicy.secure(response);
   }
 
   if (admitsDevScreenshotViewer({ method: request.method, pathname: request.nextUrl.pathname, headers: request.headers })) {
@@ -473,6 +507,7 @@ export async function middleware(request: NextRequest) {
     search: request.nextUrl.search,
     email: token?.email,
     role: token?.role,
+    floor: editorPathFloor(request.nextUrl.pathname),
   });
 
   if (decision.type === "sign-in") {

@@ -4,7 +4,11 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 import { getPublicDataReadAdapter } from "../../lib/data/publicData.reads";
+import { getPostgresClient } from "../../lib/postgres/runtime/backend";
 import { GLOSS_MAX_LENGTH, GlossaryGlossError, knownGlossaryTerms, loadGlosses, upsertGlosses } from "../../lib/translation/glossaryGloss";
+import { glossaryChangeImpact, glossChangesByLocale, queueGlossChanges, type GlossEdit } from "../../lib/translation/glossaryImpact";
+import { SEGMENT_STAMP_UPGRADE_MESSAGE } from "../../lib/translation/reviewStore";
+import { unsettledStampLocales } from "../../lib/translation/segmentStampGuard";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
 import { guardTarget } from "../postgres/targetGuard";
 
@@ -100,6 +104,18 @@ async function main() {
   console.log(`Known terms   ${universe.length}, ${Object.keys(existing).length} already glossed`);
   console.log(`To write      ${pending.length}${skipped > 0 ? ` (${skipped} already glossed, kept; pass --force to overwrite)` : ""}`);
 
+  const previous = new Map(Object.entries(existing).map(([term, gloss]) => [term.toLowerCase(), gloss]));
+  const edits: GlossEdit[] = pending.map((row) => ({ term: row.term, previousGloss: previous.get(row.term.toLowerCase()) ?? "", nextGloss: row.gloss }));
+  const byLocale = await glossChangesByLocale(edits);
+  const preview = new Map<string, { segments: number; pages: number; terms: string[] }>();
+  for (const [locale, changes] of byLocale) {
+    const impact = await glossaryChangeImpact(locale, changes);
+    preview.set(locale, { ...impact.total, terms: changes.map((change) => change.term) });
+    console.log(`Retranslate   ${locale}: ${impact.total.segments} stored paragraph(s) on ${impact.total.pages} page(s) use a changed gloss${dryRun ? " and would be queued after the write" : ""}`);
+  }
+  const unsettled = await unsettledStampLocales(null);
+  if (unsettled.length > 0) console.log(`Refused       ${SEGMENT_STAMP_UPGRADE_MESSAGE} Run translate:segment-stamps for ${unsettled.join(", ")} first.`);
+
   let written = 0;
   if (dryRun) {
     console.log(`Dry run: write with DATA_BACKEND=postgres --write --confirm-write=${OPERATION} --expected-deployment=${command.deploymentFingerprint}.`);
@@ -115,6 +131,17 @@ async function main() {
       throw error;
     }
     console.log(`Written       ${written}`);
+    for (const outcome of await queueGlossChanges(edits)) {
+      if (outcome.status === "queued") {
+        console.log(`Queued        ${outcome.locale}: ${outcome.segments} paragraph(s) on ${outcome.pages} page(s), run ${outcome.runId ?? "none"}`);
+        continue;
+      }
+      console.log(`Not queued    ${outcome.reason}`);
+      for (const [locale, { segments, pages, terms }] of preview) {
+        console.log(`  ${locale}: ${segments} paragraph(s) on ${pages} page(s). Queue with:\n    DATA_BACKEND=postgres bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/live-mirror.ts enqueue --locale=${locale} ${terms.map((term) => `--term=${JSON.stringify(term)}`).join(" ")} --target "$TARGET_POSTGRES_URL" --allow-remote --write --confirm-write=live-mirror-enqueue --expected-deployment=${command.deploymentFingerprint}`);
+      }
+      process.exitCode = 2;
+    }
   }
 
   const glossed = new Set([...existingKeys, ...(dryRun ? [] : pending.map((row) => row.term.toLowerCase()))]);
@@ -123,4 +150,8 @@ async function main() {
   for (const entry of missing) console.log(`  ${entry.term}  [${entry.kind}]`);
 }
 
-await main();
+try {
+  await main();
+} finally {
+  await getPostgresClient().end();
+}

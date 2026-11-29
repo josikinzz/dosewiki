@@ -12,10 +12,11 @@ import {
 import { readGlossaryReviewRows } from "@server/translation/glossaryReview";
 import { loadGlosses } from "@server/translation/glossaryGloss";
 import { loadApprovedStyleGuide } from "@server/translation/approvedStyleGuide";
-import { TRANSLATION_MODEL, translationContextFromRows } from "@server/translation/liveTranslation";
+import { TRANSLATION_MODEL, translationContextFromRows, type TranslationContext } from "@server/translation/liveTranslation";
 import { readTranslationSpendView } from "@server/translation/translationSpend";
 import { roleMeetsFloor } from "@/lib/auth/roles";
-import { translationJobCounts, translationSegmentCounts } from "@server/translation/segmentStore";
+import { translationJobCounts, translationSegmentTotal } from "@server/translation/segmentStore";
+import { readSegmentCurrencyWithin } from "@server/translation/segmentCurrency";
 import { getGlossaryUsages } from "@server/translation/glossaryUsage";
 import { loadGlossaryFamilies } from "@server/translation/glossaryFamilies";
 import { getPublicEffectIndex } from "@server/data/publicData";
@@ -28,6 +29,18 @@ import {
 import type { GlossaryListResponse, GlossaryLocaleOption, GlossaryProgressResponse } from "@/lib/glossary/glossaryApiTypes";
 
 export const runtime = "nodejs";
+
+const LIST_CURRENCY_BUDGET_MS = 1500;
+
+async function segmentsWithin(context: TranslationContext): Promise<{ total: number; current: number | null }> {
+  const currency = await readSegmentCurrencyWithin(context, LIST_CURRENCY_BUDGET_MS);
+  return currency ? { total: currency.total, current: currency.current } : { total: await translationSegmentTotal(context.locale.code), current: null };
+}
+
+async function localeContext(locale: string, rows?: Awaited<ReturnType<typeof readGlossaryRows>>): Promise<TranslationContext> {
+  const [glossaryRows, glosses, styleGuide] = await Promise.all([rows ?? readGlossaryRows(locale, { status: "approved" }), loadGlosses(), loadApprovedStyleGuide(locale)]);
+  return translationContextFromRows(locale, glossaryRows, glosses, styleGuide);
+}
 
 export const GET = protectedRouteOperation({
   auth: "translator",
@@ -70,8 +83,9 @@ export const GET = protectedRouteOperation({
     const spendFor = (runId: string | null) =>
       roleMeetsFloor(auth.role, "admin") ? readTranslationSpendView(TRANSLATION_MODEL, runId) : Promise.resolve(undefined);
     if (progressVersion !== null) {
+      const context = await localeContext(locale);
       const [segments, jobs] = await Promise.all([
-        translationSegmentCounts(locale, progressVersion),
+        segmentsWithin(context),
         translationJobCounts(locale),
       ]);
       const spend = await spendFor(jobs.runId);
@@ -79,7 +93,7 @@ export const GET = protectedRouteOperation({
         ok: true,
         generatedAt: Date.now(),
         locale,
-        promptVersion: progressVersion,
+        promptVersion: context.promptVersion,
         segments,
         jobs,
         ...(spend ? { spend } : {}),
@@ -87,15 +101,13 @@ export const GET = protectedRouteOperation({
       return NextResponse.json(progress);
     }
 
-    const [summaries, rows, glosses, styleGuide] = await Promise.all([
+    const [summaries, rows] = await Promise.all([
       glossaryLocales(allowedLocales),
       readGlossaryRows(locale),
-      loadGlosses(),
-      loadApprovedStyleGuide(locale),
     ]);
-    const context = translationContextFromRows(locale, rows, glosses, styleGuide);
+    const context = await localeContext(locale, rows);
     const [segments, jobs, reviewRows, families] = await Promise.all([
-      translationSegmentCounts(locale, context.promptVersion),
+      segmentsWithin(context),
       translationJobCounts(locale),
       readGlossaryReviewRows(locale, rows),
       loadGlossaryFamilies({ getPublicEffectIndex }, rows),

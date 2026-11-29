@@ -9,6 +9,7 @@ type EditorSession = Awaited<ReturnType<typeof getServerSession>> & {
     name?: string | null;
     role?: AppRole;
     glossaryLocales?: string[];
+    proofreadLocales?: string[];
   };
 };
 

@@ -9,6 +9,11 @@ import { getPostgresClient } from "../../lib/postgres/runtime/backend";
 import { glossaryLocales, markRetranslationRequested } from "../../lib/translation/glossary";
 import * as live from "../../lib/translation/liveTranslation";
 import * as store from "../../lib/translation/segmentStore";
+import { staleRecordsMentioning } from "../../lib/translation/glossaryImpact";
+import { applyReapply, describeReapplyScope, machineDemand, planReapply, type ReapplyScope } from "../../lib/translation/reapply";
+import { readSegmentCurrency } from "../../lib/translation/segmentCurrency";
+import { readLockedPages } from "../../lib/translation/pageReviewStore";
+import { unsettledStampLocales } from "../../lib/translation/segmentStampGuard";
 import { CORPORA } from "./corpora.mjs";
 import type { WorkUnit } from "./engine.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
@@ -18,6 +23,7 @@ import { isBlocking } from "./validate.mjs";
 import { costUsd, formatTokens, formatUsd, PRICES_CHECKED_ON } from "./model-pricing.mjs";
 import { INSUFFICIENT_CREDITS_ERROR, isInsufficientCredits } from "../../lib/translation/providerBalance";
 import { checkQueueSpend } from "../../lib/translation/translationSpend";
+import { termApplies } from "./glossary-use.mjs";
 
 const STALE_CHUNK = 200;
 const STALE_CONCURRENCY = 6;
@@ -31,6 +37,8 @@ const { values, positionals } = parseArgs({
     slug: { type: "string" },
     all: { type: "boolean", default: false },
     bulk: { type: "boolean", default: false },
+    reapply: { type: "boolean", default: false },
+    "include-locked": { type: "boolean", default: false },
     "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
     kind: { type: "string", default: "article" },
@@ -51,8 +59,14 @@ const command = positionals[0];
 if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].includes(command)) {
   throw new Error(`Usage: bun scripts/translation/live-mirror.ts <command> [options]
   import --run=<batch run directory> [--corpus=<corpus>]
-  enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication>]
+  enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
+  enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
+  enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
+    (forced: marks every machine segment in scope stale first; human-approved text is untouched
+     and never sent to the model; locked pages are skipped unless --include-locked;
+     its own write phrase is --confirm-write=live-mirror-reapply)
+  Plain enqueue retranslates only missing or stale segments; --reapply retranslates all of them.
     --all prints a cost estimate and the provider balance, and refuses to queue when the
     balance is below the estimate or unreadable unless --allow-low-balance is given
   run [--limit=<n>]
@@ -61,12 +75,13 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   status
 Options: [--locale=<code>] [--target=<postgres-url>] [--allow-remote] [--dry-run]
 Set TARGET_POSTGRES_URL instead of --target. Every command reports only by default.
-A write needs DATA_BACKEND=postgres, --write, --confirm-write=live-mirror-<command>,
+A write needs DATA_BACKEND=postgres, --write, --confirm-write=live-mirror-<command> (live-mirror-reapply for enqueue --reapply),
 and --expected-deployment=<host/database>; status never writes.
 Follow docs/operations/data-credentials.md for the Postgres write ceremony.`);
 }
+if (values.reapply && command !== "enqueue") throw new Error("--reapply is an enqueue option: live-mirror.ts enqueue --reapply ...");
 const writeCommand = createProductionWriteCommand({
-  operation: `live-mirror-${command}`,
+  operation: values.reapply ? "live-mirror-reapply" : `live-mirror-${command}`,
   env: values.write ? process.env : { ...process.env, DATA_BACKEND: "postgres" },
   loadsEnvLocal: false,
 });
@@ -131,20 +146,26 @@ async function importRun() {
 
   console.log(`Run           ${runDir}`);
   console.log(`Checkpoint    ${rows.size} usable, ${rejected} rejected, ${unknown} without a source segment`);
-  console.log(`Prompt        ${promptVersion} (stamped on every imported row)`);
+  console.log(`Prompt        ${promptVersion} (language digest; each imported row also gets its own segment stamp)`);
   if (!write) {
     printWriteHint("import");
     return;
   }
 
-  const batch = [...rows].map(([hash, { target }]) => ({
-    locale: LOCALE,
-    hash,
-    source: sourceByHash.get(hash)!,
-    target,
-    model: live.TRANSLATION_MODEL,
-    prompt_version: promptVersion,
-  }));
+  const batch = [...rows].map(([hash, { target }]) => {
+    const source = sourceByHash.get(hash)!;
+    const stamp = context.stamper.stamp(source);
+    return {
+      locale: LOCALE,
+      hash,
+      source,
+      target,
+      model: live.TRANSLATION_MODEL,
+      prompt_version: promptVersion,
+      segment_version: stamp.version,
+      glossary_terms: stamp.terms,
+    };
+  });
   for (let start = 0; start < batch.length; start += 2000) {
     await store.writeTranslations(batch.slice(start, start + 2000));
     console.log(`  wrote ${Math.min(start + 2000, batch.length)}/${batch.length}`);
@@ -219,7 +240,55 @@ async function enqueueMainRun() {
   console.log(`Run           ${runId}`);
 }
 
+function reapplyScope(): ReapplyScope {
+  if (values.all && values.bulk) return { kind: "all" };
+  const kind = requireKind(values.kind);
+  if (values.all) return { kind: "kind", recordKind: kind };
+  const slugs = (values.slug ?? "").split(",").map((slug) => slug.trim()).filter(Boolean);
+  if (slugs.length !== 1) throw new Error("enqueue --reapply needs one --slug=<slug> with --kind, --all with --kind, or --all --bulk");
+  return { kind: "record", recordKind: kind, slug: slugs[0] };
+}
+
+async function enqueueReapply() {
+  const scope = reapplyScope();
+  const plan = await planReapply(getPublicDataReadAdapter(), LOCALE, scope, { includeLocked: values["include-locked"] });
+  console.log(`Re-apply      ${describeReapplyScope(scope)} for ${LOCALE}: ${plan.records.length} record(s), ${plan.hashes.length} segment hash(es)`);
+  console.log(`Locked pages  ${plan.includeLocked ? "included; their human-approved paragraphs are still never sent to the model" : `${plan.skippedLocked.length} skipped, ${plan.heldForLocked} segment hash(es) they show left unmarked (pass --include-locked to refresh their machine layer)`}`);
+  if (!write) {
+    printWriteHint("mark them stale and queue them for the editor's bulk worker", " Human-approved text is never changed.");
+    return;
+  }
+  const outcome = await applyReapply(LOCALE, plan);
+  console.log(`Marked        ${outcome.segments} stored segment(s) stale`);
+  console.log(`Run           ${outcome.runId ?? "none"} (${outcome.pages} record(s) queued, ${outcome.skippedLocked} locked skipped)`);
+}
+
+async function enqueueTerms(terms: string[]) {
+  const stale = await staleRecordsMentioning(context, terms, async () =>
+    (await live.recordsMentioning(getPublicDataReadAdapter(), terms)).map((record) => live.translationJobSlug(record.kind, record.slug)));
+  console.log(`Mentions      ${stale.segments} stale segment(s) mention ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
+  console.log(`Records       ${stale.records.length}${stale.rescanned ? " (record links are not populated yet; found by rescanning public records)" : ""}`);
+  if (!write) {
+    printWriteHint("queue them for the editor's bulk worker");
+    return;
+  }
+  if (stale.records.length === 0) return;
+  const runId = randomUUID();
+  await store.enqueueTranslationJobs([LOCALE], stale.records, { run: { id: runId, mode: "bulk" } });
+  await markRetranslationRequested(LOCALE, terms, Date.now());
+  console.log(`Run           ${runId}`);
+}
+
 async function enqueue() {
+  if (values.reapply) {
+    await enqueueReapply();
+    return;
+  }
+  const terms = values.term.map((term) => term.trim()).filter(Boolean);
+  if (terms.length > 0) {
+    await enqueueTerms(terms);
+    return;
+  }
   if (values.bulk) {
     await enqueueMainRun();
     return;
@@ -264,13 +333,15 @@ async function runQueue() {
       processed += 1;
       try {
         const { kind, slug } = live.parseTranslationJobSlug(job.slug);
+        const linkFence = { readAt: Date.now(), job };
         const record = await live.readTranslationRecord(reads, kind, slug);
         if (!record) {
+          await store.replaceRecordSegments(job.slug, [], linkFence);
           const completed = await store.completeTranslationJob(job);
           console.log(`  ${job.slug}: ${completed ? "not public, cleared" : "superseded lease, left pending"}`);
           continue;
         }
-        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey);
+        const outcome = await live.refreshRecordTranslations({ ...record, slug }, await live.loadTranslationContext(job.locale), kind, apiKey, { linkFence });
         if (outcome.rejected.length > 0) {
           const defects = [...new Set(outcome.rejected.flatMap((entry) => entry.defects))].join(", ");
           await store.failTranslationJob(job, `Rejected ${outcome.rejected.length} translation unit(s): ${defects}`);
@@ -278,7 +349,7 @@ async function runQueue() {
           await store.completeTranslationJob(job);
         }
         console.log(
-          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
+          `  ${job.slug}: ${outcome.segments} segments, ${outcome.requested} requested, ${outcome.skippedApproved} human-approved skipped${outcome.locked ? " (page locked)" : ""}, ${outcome.stored} stored, ${outcome.rejected.length} rejected, ${outcome.usage.requests} requests`,
         );
       } catch (error) {
         if (isInsufficientCredits(error)) {
@@ -318,9 +389,11 @@ async function backfill() {
     }
   }
   const missing = new Set(await store.missingTranslationHashes(LOCALE, [...unitsByHash.keys()]));
-  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash));
+  const demand = await machineDemand(reads, LOCALE);
+  const pending = [...unitsByHash.values()].filter((unit) => missing.has(unit.hash) && demand.needed.has(unit.hash));
   console.log(`Records       ${records} across ${kinds.join(", ")}`);
-  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing`);
+  console.log(`Units         ${unitsByHash.size} unique, ${pending.length} missing and needed`);
+  console.log(`Held          ${demand.humanOnly} shown only as human-approved wording, ${demand.lockedOnly} used only on locked pages; not sent`);
   if (pending.length === 0) return;
   if (!write) {
     printWriteHint("translate");
@@ -342,18 +415,22 @@ async function backfill() {
 async function retranslateStale() {
   const terms = values.term.map((term) => term.trim()).filter(Boolean);
   if (terms.length > 0) {
-    const mentioning = await store.readTranslationsMentioning(LOCALE, terms);
+    const mentioning = (await store.scanSegmentsMentioning(LOCALE, terms))
+      .filter((row) => terms.some((term) => termApplies(row.source, term, context.uses[term])));
     console.log(`Matched rows  ${mentioning.length} mentioning ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
     if (mentioning.length === 0) return;
     if (!write) {
-      printWriteHint("mark matched rows stale and retranslate", " Other old digests remain stale.");
+      printWriteHint("mark matched rows stale (forced) and retranslate", " Rows whose own stamp is stale are retranslated too.");
       return;
     }
-    const scoped = await store.scopeStaleTranslations(LOCALE, mentioning.map((row) => row.hash), promptVersion);
-    console.log(`Scoped        ${scoped.marked} marked stale, ${scoped.restamped} restamped to ${promptVersion}`);
+    const marked = await store.markSegmentsForReapply(LOCALE, mentioning.map((row) => row.hash));
+    console.log(`Forced        ${marked} marked stale`);
   }
-  const hashes = await store.readStaleTranslationHashes(LOCALE, promptVersion);
-  console.log(`Stale rows    ${hashes.length} (prompt digest != ${promptVersion})`);
+  const demand = await machineDemand(getPublicDataReadAdapter(), LOCALE);
+  const staleHashes = (await readSegmentCurrency(context)).staleHashes;
+  const hashes = staleHashes.filter((hash) => demand.needed.has(hash));
+  console.log(`Stale rows    ${staleHashes.length} (segment stamp differs from the glossary rows its English uses today)`);
+  console.log(`Held          ${staleHashes.length - hashes.length} shown only as human-approved wording, used only on locked pages, or no longer public; not sent`);
   if (hashes.length === 0) return;
   if (!write) {
     printWriteHint("retranslate");
@@ -412,7 +489,7 @@ async function retranslateStale() {
 
 async function status() {
   const client = getPostgresClient();
-  const segments = await store.translationSegmentCounts(LOCALE, promptVersion);
+  const segments = await readSegmentCurrency(context);
   const [jobs] = await client.sql<{ due: string; done: string; failing: string }>(
     `SELECT COUNT(*) FILTER (WHERE "completed_at" IS NULL)::text AS due,
             COUNT(*) FILTER (WHERE "completed_at" IS NOT NULL)::text AS done,
@@ -421,9 +498,17 @@ async function status() {
     [LOCALE],
   );
   console.log(`Locale        ${LOCALE}`);
-  console.log(`Prompt        ${promptVersion} (${Object.keys(context.glossary).length} approved glossary terms)`);
-  console.log(`Segments      ${segments.total} stored, ${segments.current} on the current prompt`);
+  console.log(`Prompt        ${promptVersion} (language digest, ${Object.keys(context.glossary).length} approved glossary terms)`);
+  console.log(`Segments      ${segments.total} stored, ${segments.current} current, ${segments.stale} stale`);
+  console.log(`Stamps        ${segments.stamped} carry a segment stamp; ${segments.legacyCurrent} are current only under the language digest and await backfill-segment-stamps`);
+  const refused = (await unsettledStampLocales(null, [LOCALE])).length > 0;
+  console.log(`Approvals     ${refused ? "refused until translate:segment-stamps stamps the unstamped current rows (storage upgrade in progress)" : "open"}; pages ${(await store.localeSegmentsLinked(LOCALE)) ? "come from the record links (backfill recorded)" : "are found by rescanning public records (no complete backfill recorded)"}`);
   console.log(`Jobs          ${jobs?.due ?? 0} due, ${jobs?.done ?? 0} completed, ${jobs?.failing ?? 0} carrying an error`);
+  const locked = await readLockedPages(LOCALE);
+  console.log(`Locked pages  ${locked.length}${locked.length ? ` (${[...new Set(locked.map((page) => page.kind))].map((kind) => `${locked.filter((page) => page.kind === kind).length} ${kind}`).join(", ")})` : ""}`);
+  for (const run of await store.readLatestTranslationWorkerRuns()) {
+    console.log(`Last ${run.mode.padEnd(8)} ${new Date(run.startedAt).toISOString()}: ${run.completed} completed, ${run.usage.requests} model request(s), ${run.skippedApproved} human-approved segment(s) skipped`);
+  }
   const now = Date.now();
   const [lanes, day, runs, creditStop] = await Promise.all([
     store.readLatestTranslationLaneRuns(INSUFFICIENT_CREDITS_ERROR),
@@ -434,10 +519,10 @@ async function status() {
   if (creditStop) console.log(`Credit stop   the ${creditStop.mode} worker stopped at ${new Date(creditStop.startedAt).toISOString()} on insufficient credits and has not completed a job since; its jobs are still due`);
   console.log(`Prices        ${live.TRANSLATION_MODEL} at list price checked ${PRICES_CHECKED_ON}; estimates, not invoices`);
   for (const lane of lanes) {
-    console.log(`${`Last ${lane.mode}`.padEnd(13)} ${new Date(lane.startedAt).toISOString()}: ${spendLine({ ...lane.usage, segments: lane.segmentsSent })}${lane.firstError ? `; first error: ${lane.firstError}` : ""}`);
+    console.log(`${`Spend ${lane.mode}`.padEnd(13)} ${new Date(lane.startedAt).toISOString()}: ${spendLine({ ...lane.usage, segments: lane.segmentsSent })}${lane.firstError ? `; first error: ${lane.firstError}` : ""}`);
   }
   console.log(`Last 24 hours ${spendLine(day)} across ${day.runs} worker run(s), all languages`);
-  if (runs.length === 0) console.log("Runs          no per-run spend recorded yet (recorded from migration 0030 on)");
+  if (runs.length === 0) console.log("Runs          no per-run spend recorded yet (recorded from migration 0034 on)");
   for (const run of runs) {
     console.log(`Run           ${run.runId} ${run.locale ?? "locale not recorded"} ${new Date(run.firstSeenAt).toISOString()} to ${new Date(run.lastSeenAt).toISOString()}${run.jobs === null ? "" : `, ${run.jobs} jobs`}: ${spendLine(run)}`);
   }

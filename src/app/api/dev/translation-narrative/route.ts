@@ -4,19 +4,13 @@ import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { readNarrativeReview, writeNarrativeReview, narrativeHistory, type NarrativeMutation } from "@server/translation/narrativeReview";
-import { type TranslationRecordKind } from "@server/translation/liveTranslation";
 import { publishPublicCache } from "@server/next/publishPublicCache";
-import { isPublicLocaleCode } from "@/i18n/localeRegistry.mjs";
-import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
+import { glossaryLocaleAccess } from "../translation-glossary/glossaryRoutes";
 import { parseReasonFields, workbenchError } from "../translation-workbench/workbenchRoutes";
+import { parseReviewLocation, reviewPublicationTargets } from "./narrativeRoutes";
 export const runtime = "nodejs";
 export const maxDuration = 300;
-function location(raw: Record<string, unknown>) {
-    const kind = raw.kind as TranslationRecordKind;
-    if (kind !== "article" || typeof raw.slug !== "string" || !raw.slug.trim() || raw.slug.length > 300)
-        throw new JsonBodyError(400, "This first review surface supports public substance articles. Choose an article slug.");
-    return { locale: parseLocale(raw.locale), kind, slug: raw.slug };
-}
+const location = parseReviewLocation;
 function mutation(raw: Record<string, unknown>): Omit<NarrativeMutation, "actor"> {
     const source = location(raw);
     if (typeof raw.id !== "string" || !/^\w{64}$/.test(raw.id) || typeof raw.sourceVersion !== "string" || !/^\w{64}$/.test(raw.sourceVersion))
@@ -48,8 +42,10 @@ export const POST = protectedRouteOperation({ auth: "translator", rateLimit: "ed
         if (denied)
             return denied;
         getDataBackend();
-        const entry = await writeNarrativeReview(getPublicDataReadAdapter(), { ...body, actor: actorEmail });
-        const targets = body.kind === "article" ? isPublicLocaleCode(body.locale) ? [{ kind: "article-translation" as const, slug: body.slug, locale: body.locale }] : [] : body.kind === "profile" ? [{ kind: "contributor" as const, slug: body.slug }, { kind: "about" as const }] : [{ kind: body.kind, slug: body.slug }];
+        const entry = await writeNarrativeReview(getPublicDataReadAdapter(), { ...body, actor: actorEmail }, {
+            publications: (slug) => reviewPublicationTargets(body.kind, slug, body.locale),
+        });
+        const targets = reviewPublicationTargets(body.kind, body.slug, body.locale);
         const publication = body.action === "approve" && targets.length ? await publishPublicCache({ targets, source: "manual" }) : [];
         return NextResponse.json({ ok: true, entry, publication });
     } });

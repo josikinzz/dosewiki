@@ -36,10 +36,11 @@ export function nextPendingRefresh(input: {
   offline: boolean;
   previous: UiCatalogPublication | undefined;
   computed: readonly UiCatalogPendingRefresh[];
+  kept?: readonly UiCatalogPendingRefresh[];
   catalog: Readonly<Record<string, string>>;
   uses?: GlossaryUses;
 }): { pendingRefresh: UiCatalogPendingRefreshView[]; pendingRefreshStatus: "refreshed" | "not-refreshed" } {
-  if (!input.offline) return { pendingRefresh: [], pendingRefreshStatus: "refreshed" };
+  if (!input.offline) return { pendingRefresh: [...(input.kept ?? [])], pendingRefreshStatus: "refreshed" };
   const next = new Map<string, UiCatalogPendingRefreshView>();
   const uses = input.uses ?? {};
   const foldedUses = new Map(Object.entries(uses).map(([term, use]) => [term.toLowerCase(), use]));

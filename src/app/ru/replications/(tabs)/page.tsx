@@ -10,7 +10,7 @@ export const revalidate = 3600;
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
 
 export function generateMetadata() {
-  return getReplicationsGalleryMetadata(null, LOCALE);
+  return getReplicationsGalleryMetadata(null);
 }
 
 export default function LocalizedReplicationsPage() {

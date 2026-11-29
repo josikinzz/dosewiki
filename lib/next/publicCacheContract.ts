@@ -4,11 +4,14 @@ import {
   PUBLIC_SUBSTANCE_CONTENT_TAG,
   PUBLIC_SUBSTANCE_DOCUMENTS_TAG,
   PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_TRANSLATION_CREDITS_TAG,
   publicArticleHistoryTag,
   publicEffectTag,
   publicMoleculeTag,
+  publicReplicationTranslationTag,
   publicSubstanceGalleryTag,
   publicSubstanceTag,
+  publicSubstanceTranslationTag,
 } from "../data/publicData.cacheTags";
 import {
   localizedArticlePaths,
@@ -68,7 +71,7 @@ function resolvePublicationEffect(
           { path: `${locale.pathPrefix}/${target.slug}` },
           { path: `${locale.pathPrefix}/substances` },
         ],
-        tags: [],
+        tags: [publicSubstanceTranslationTag(locale.code, target.slug)],
       };
     }
     case "effect":
@@ -136,7 +139,10 @@ function resolvePublicationEffect(
           })),
           ...localizedIndexPaths("/replications").map((path) => ({ path })),
         ],
-        tags: [PUBLIC_DATA_CACHE_TAGS.replications],
+        tags: [
+          PUBLIC_DATA_CACHE_TAGS.replications,
+          ...Object.values(LIVE_LOCALES).map((locale) => publicReplicationTranslationTag(locale.code, target.slug)),
+        ],
       };
     case "blog-post":
       return {
@@ -209,6 +215,8 @@ function resolvePublicationEffect(
         paths: [{ path: "/about" }],
         tags: [PUBLIC_DATA_CACHE_TAGS.about],
       };
+    case "translation-credits":
+      return { paths: [], tags: [PUBLIC_TRANSLATION_CREDITS_TAG] };
     case "copy":
       return { paths: [], tags: [PUBLIC_DATA_CACHE_TAGS.copy] };
     case "banners":

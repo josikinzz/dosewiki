@@ -6,7 +6,8 @@ import {
   getPublicSubstanceLookup,
   type TripReportDetailRecord,
 } from "@server/data/publicData";
-import { getLocalizedPublicReportBySlug } from "@server/translation/localizedRecords";
+import { getLocalizedPublicReportPage } from "@server/translation/localizedRecords";
+import type { PageReviewState } from "@server/translation/pageReview";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { SITE_FLAVOR_CONFIG } from "../../src/config/siteFlavor";
 import { reportsIndexEmptyState, type PublicRouteEmptyState } from "./publicRouteOutcomes";
@@ -53,14 +54,17 @@ export const REPORT_FALLBACK_METADATA: RouteMetadataSource = {
 export type ReportRouteResult =
   | (OkRouteResult<{ report: TripReportDetailRecord }> & {
       substanceBySlug: Record<string, { name: string }>;
+      review?: PageReviewState;
     })
   | NotFoundRouteResult;
 
 export const loadReportRoute = cache(async (slug: string, locale: LiveLocale | null = null): Promise<ReportRouteResult> => {
-  const [report, substances] = await Promise.all([
-    locale ? getLocalizedPublicReportBySlug(slug, locale.code) : getPublicReportBySlug(slug),
+  const [localized, english, substances] = await Promise.all([
+    locale ? getLocalizedPublicReportPage(slug, locale.code) : null,
+    locale ? null : getPublicReportBySlug(slug),
     getPublicSubstanceLookup(),
   ]);
+  const report = locale ? localized?.record ?? null : english;
 
   if (!report) {
     return { kind: "not-found" };
@@ -68,6 +72,7 @@ export const loadReportRoute = cache(async (slug: string, locale: LiveLocale | n
 
   return {
     kind: "ok",
+    ...(localized ? { review: localized.review } : {}),
     pageProps: { report },
     substanceBySlug: Object.fromEntries(
       substances.map((substance) => [substance.slug, { name: substance.name }]),

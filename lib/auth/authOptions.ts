@@ -1,6 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { approvedGlossaryLocales, resolveSessionRole } from "@/lib/auth/roles";
+import { approvedGlossaryLocales, approvedProofreadLocales, resolveSessionRole } from "@/lib/auth/roles";
 import {
   getCredentialsByUsername,
   getMembershipByEmail,
@@ -77,10 +77,12 @@ export const authOptions: NextAuthOptions = {
           ? "viewer"
           : (resolveSessionRole({ role: membership?.role }) ?? "viewer");
         token.glossaryLocales = approvedGlossaryLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales });
+        token.proofreadLocales = approvedProofreadLocales({ role: token.role, glossaryLocales: membership?.glossaryLocales, proofreadLocales: membership?.proofreadLocales });
       } catch (error) {
         console.error("[Auth] Failed to read membership role; session degraded to viewer", error);
         token.role = "viewer";
         token.glossaryLocales = [];
+        token.proofreadLocales = [];
       }
 
       return token;
@@ -104,6 +106,7 @@ export const authOptions: NextAuthOptions = {
 
       session.user.role = token.role;
       session.user.glossaryLocales = approvedGlossaryLocales(token);
+      session.user.proofreadLocales = approvedProofreadLocales(token);
 
       return session;
     },

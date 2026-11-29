@@ -3,9 +3,9 @@ import type { Doc } from "../lib/postgres/runtime/dataModel";
 import { query } from "../lib/postgres/runtime/server";
 import { mutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
-import { approvedGlossaryLocales, parseGlossaryLocaleGrant } from "../src/lib/auth/roles";
+import { approvedGlossaryLocales, approvedProofreadLocales, parseGlossaryLocaleGrant, parseProofreadLocaleGrant } from "../src/lib/auth/roles";
 
-const inviteRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"));
+const inviteRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"), v.literal("proofreader"));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_EXPIRES_IN_DAYS = 7;
@@ -46,6 +46,7 @@ const inviteCodeSummaryValidator = v.object({
   id: v.id("inviteCodes"),
   role: inviteRoleValidator,
   glossaryLocales: v.optional(v.array(v.string())),
+  proofreadLocales: v.optional(v.array(v.string())),
   createdBy: v.string(),
   createdAt: v.string(),
   expiresAt: v.string(),
@@ -66,6 +67,7 @@ function summarize(row: Doc<"inviteCodes">, now: number) {
     id: row._id,
     role: row.role,
     glossaryLocales: approvedGlossaryLocales(row),
+    proofreadLocales: approvedProofreadLocales(row),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -83,6 +85,7 @@ export const mint = mutation({
     actorEmail: v.string(),
     role: inviteRoleValidator,
     glossaryLocales: v.optional(v.array(v.string())),
+    proofreadLocales: v.optional(v.array(v.string())),
     codeHash: v.string(),
     note: v.optional(v.string()),
     expiresInDays: v.optional(v.number()),
@@ -92,6 +95,7 @@ export const mint = mutation({
   handler: async (ctx, args) => {
     const actor = await requireRole(ctx, args, "admin");
     const glossaryLocales = parseGlossaryLocaleGrant(args.role, args.glossaryLocales);
+    const proofreadLocales = parseProofreadLocaleGrant(args.role, args.proofreadLocales, glossaryLocales);
 
     if (!/^[0-9a-f]{64}$/.test(args.codeHash)) {
       throw refuse("INVITE_HASH_INVALID", "The invite code hash is malformed.");
@@ -125,6 +129,7 @@ export const mint = mutation({
       codeHash: args.codeHash,
       role: args.role,
       glossaryLocales,
+      proofreadLocales,
       createdBy: actor.email,
       createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + expiresInDays * DAY_MS).toISOString(),
@@ -262,6 +267,7 @@ export const redeem = mutation({
       passwordUpdatedAt: at,
       role: code.role,
       glossaryLocales: approvedGlossaryLocales(code),
+      proofreadLocales: approvedProofreadLocales(code),
       invitedBy: code.createdBy,
       inviteCodeId: code._id,
       createdAt: at,

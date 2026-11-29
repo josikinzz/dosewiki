@@ -1,7 +1,8 @@
 # Locale mirrors (zh.dose.wiki and ru.dose.wiki)
 
-Unlisted, machine-translated mirrors of dose.wiki for readers who share the
-language. One subdomain per locale. The route registry includes Simplified
+Machine-translated mirrors of dose.wiki for readers who share the
+language, kept out of search engines page by page until a person has reviewed
+the page (see [Search indexing and agent access](#search-indexing-and-agent-access)). One subdomain per locale. The route registry includes Simplified
 Chinese and Russian. A new mirror needs its catalog, compact publication index,
 production build, and verified domain binding before it can serve readers.
 
@@ -12,7 +13,8 @@ The translator review UI and release checks are documented in the
 
 - **Not a parallel database.** There is no Chinese copy of any record. The
   store is an overlay: `translationSegments(locale, hash, source, target,
-  model, prompt_version)` keyed by a content hash of each English leaf. A page
+  model, prompt_version, segment_version, glossary_terms)` keyed by a content
+  hash of each English leaf. A page
   render segments the live English record exactly as the batch pipeline does,
   looks up the hashes, and splices the stored targets over a clone. A hash the
   store lacks renders in English. Identical English anywhere in the corpus is
@@ -22,8 +24,9 @@ The translator review UI and release checks are documented in the
   model. Untouched leaves keep their stored translation.
 - **One engine and prompt contract.** `scripts/translation/locales.mjs` owns
   locale models, prompts and register rules; callers use `scripts/translation/engine.mjs`.
-  Rows bind `prompt_version` to model, prompt and approved glossary. Prompt or
-  glossary changes require the scoped retranslation review below, not automatic writes.
+  Each row carries a segment stamp that binds it to the model, the system
+  prompt and the approved glossary rows its own English uses; see
+  [Segment stamps and scoped invalidation](#segment-stamps-and-scoped-invalidation).
 - **Canonical terms.** The glossary lives in Postgres
   (`translationGlossary`, migration `0008`; `lib/translation/glossary.ts`):
   one row per locale and term with `target`, `kind`, `status` (`draft` |
@@ -51,9 +54,10 @@ The translator review UI and release checks are documented in the
   inflections. The batch prompt lists each segment's own matched terms under
   its id, so a term never reaches an unrelated segment in the same batch;
   `GLOSSARY_MISS`, the QA packet, coverage, the UI catalog compiler, and the
-  scoped stale replay use the same matcher. The batch layout and the matcher
-  are not part of `prompt_version`, which still covers model, system prompt,
-  approved glossary, and glosses.
+  scoped stale replay use the same matcher. `glossaryMatcher` in
+  `scripts/translation/glossary-use.mjs` applies it to a whole glossary, and
+  both the prompt and the segment stamp call it, so the stamp lists exactly
+  the terms the matcher finds. The batch layout is not part of the stamp.
 - **Page context line.** A record refresh tells the model which page the text
   belongs to: the record kind ("trip report", "substance article"), the quoted
   record title, and the section taken from the top-level field ("Dosage",
@@ -62,7 +66,7 @@ The translator review UI and release checks are documented in the
   gets one line; mixed sections are listed per segment id. Titles are untrusted:
   control characters and line breaks are removed, whitespace is collapsed, and
   the title is cut to 80 characters and JSON-quoted. The line is not part of
-  `prompt_version`, because a stored translation is keyed by sentence hash and
+  the segment stamp, because a stored translation is keyed by sentence hash and
   reused on every page. A shared sentence is translated once, with the context
   of the first page that claims it; a sentence used in two sections of one page
   gets the page without a section, and in `translate:locale`, where batches mix
@@ -71,7 +75,7 @@ The translator review UI and release checks are documented in the
   an approved style guide also sees a changed style-rules heading in every
   prompt, with or without a page: it now says that a rule naming a kind of page
   or text takes precedence over the general register rule for that text. The
-  heading is not part of `prompt_version` either.
+  heading is not part of the stamp either.
 - **Source context.** Public/editor glossary links load on demand and are derived
   from canonical registries and public article content rather than stored alongside
   definitions. Counts describe unique source locations, not repeated mentions.
@@ -85,6 +89,665 @@ The translator review UI and release checks are documented in the
   retain reviewer identity and time. API retries carry `collisionConfirmation`
   for JSON requests or `X-Glossary-Collision-Confirmation` for raw CSV; both
   accept only the 64-character digest supplied by the refused request.
+
+## Segment stamps and scoped invalidation
+
+A stored translation is current when its `segment_version` equals the stamp
+its English would get today. `lib/translation/segmentStamp.ts` computes the
+stamp from four things only: the stamp revision (`SEGMENT_STAMP_REVISION`,
+raised by hand when the prompt template changes), the model, the locale and
+its system prompt, and the approved glossary rows the shared matcher finds in
+that English. Each matched row contributes a digest of its term, rendering,
+kind, accepted variants, label only setting, usage note and gloss. The
+matched rows and their digests are stored next to the translation in
+`glossary_terms` (migration `0030`, GIN indexed), so "which segments use this
+term" is one indexed query. `translationRecordSegments` maps every public
+record to the segment hashes it renders, so "which pages use them" is a second
+indexed query. Every record refresh rewrites its own map; a record that is no
+longer public clears it. A refresh skips the rewrite when a newer job for the
+same record was requested after it read the record, so an older read never
+replaces the links a newer publication wrote.
+
+The stamp leaves out the style guide and its examples, the page context line,
+the batch layout, retry notes and the gloss length cap. They are still sent
+with every request, but changing them marks nothing stale.
+
+- **Approving a glossary change is cheap and scoped.** Approval computes which
+  stored segments list the term with a different digest (or, for a new term or
+  a changed label only setting, which segments now match it), then queues only
+  the records that render those segments, in one bulk run. The worker sends
+  only the segments whose stamp changed to the model; the rest of each page
+  keeps its stored translation. A removed or demoted term affects the segments
+  that listed it. Saving a gloss in Definitions queues the same scoped run for
+  every language that has the term approved; saving an unchanged gloss queues
+  the pages whose segments for that term are still stale, so a failed queue
+  can be retried. The workstation scripts `translate:glossary:approve-drafts`
+  and `translate:glosses` queue through the same functions after their write
+  commits and print the exact `live-mirror.ts enqueue --term` command if
+  queueing fails.
+- **Pages come from the record map only after a complete backfill.** The stamp
+  backfill records each language it has fully linked in
+  `translationSegmentBackfills`. With that marker, approvals, previews and
+  **Retranslate** read pages from `translationRecordSegments`. Without it they
+  rescan the public records for every affected paragraph (a paragraph shared by a linked and an unlinked page is found on both), so they never
+  queue fewer pages than the paragraphs need, and a term leaves the pending
+  list only once its pages were queued. Records published after the marker are
+  linked by the worker as before.
+- **Saving or approving a style guide does nothing by itself.** No stamped
+  translation becomes stale and nothing is queued. Text translated afterwards
+  uses the new guide. To carry the guide into existing text, force a re-apply
+  for the pages that need it (below).
+- **Rows written before migration `0030`** have no `segment_version`. They
+  count as current while their `prompt_version` equals the language digest
+  (`promptVersionFor`: model, system prompt, the whole approved glossary,
+  glosses and style-guide revision), exactly as before. Any glossary, gloss or
+  style-guide approval changes that digest and would make every such row stale
+  for good, because the backfill only stamps rows that are still current. The
+  backfill gives every unstamped row that is not current the explicit stale
+  marker (`prompt_version = 'stale'`), so a digest that later returns to an
+  older value (a term approved and then reverted) cannot make such a row read
+  current again.
+- **Approvals wait for the backfill.** While a language still has an unstamped
+  row that is current under its language digest, glossary approval, gloss
+  saves (for every language, since glosses are shared) and style-guide approval
+  are refused with a 409 and "Translation storage upgrade in progress, try
+  again shortly", in the workbench and in the workstation scripts. Admins also
+  see which languages still need the backfill; translators see the plain
+  message. The check is one `EXISTS` on the partial index
+  `translationSegments_unstamped`. Once a language has a completion marker, the
+  check counts only unstamped rows on the language digest the marker recorded,
+  so after a complete backfill the refusal can come back only through rows that
+  old-format code wrote. It has no switch: it ends when the backfill has
+  stamped those rows.
+- **Human approvals are never overwritten and never sent to the model.**
+  Approved paragraphs live in `translationReviewEntries` and are applied over
+  the machine row at render time. Retranslation and re-apply write only the
+  machine row in `translationSegments`, and the worker leaves out every
+  paragraph whose approved wording readers see; see
+  [Human-approved text and page locks](#human-approved-text-and-page-locks).
+
+`readSegmentCurrency` (`lib/translation/segmentCurrency.ts`) counts current
+and stale rows for `live-mirror.ts status`, `stale`, and the Glossary tab's
+status line and progress poll. It keeps each language's stamp rows and the
+matched terms per hash in memory. Each count is one aggregate statement: it
+returns the row count, a checksum of every row's stamp computed in SQL, and
+only the rows written in the last two minutes; when the checksum agrees after
+merging those rows the cached rows are used, otherwise all rows are read again
+(after a re-apply or a backfill). The tab reuses a count for five seconds and
+waits at most 1.5 seconds for a new one, answering with the last count or
+"Counting ..." when it is late. A cold count of 45,000 rows takes about 1.5
+seconds; a poll costs one aggregate statement, comparable to the single count
+query it replaced.
+
+### Plain enqueue and forced re-apply
+
+A plain enqueue (`live-mirror.ts enqueue`, a publication, an approval, or
+**Run the main translation again**) retranslates only the segments of a
+record that are missing or stale. A record whose segments are all current
+costs no model call. A forced re-apply (**Re-apply** in the Runs drawer, or
+`live-mirror.ts enqueue --reapply`) first marks every stored machine segment
+in its scope stale (`prompt_version = 'stale'`, `segment_version` cleared),
+then queues the scope's records in one bulk run, so every segment goes back to
+the model with today's glossary and style guide. The scope is one record, one
+kind, or everything. Human-approved paragraphs are not marked and are never
+sent to the model. Locked pages are left out unless the admin ticks **Include
+locked pages** (`--include-locked` on the command line); even then only the
+machine paragraphs under a locked page are refreshed. Stored machine
+translations are shared by sentence across pages, so a re-apply that leaves
+locked pages out also leaves unmarked every sentence a locked page shows in
+machine translation, even where an unlocked page in scope uses it too
+(`heldForLocked` in the plan and outcome). The rule: a locked page's
+reader-visible text changes only when a person acts (an approval, an English
+edit, a glossary or style-guide approval, or a re-apply that includes locked
+pages). Locking approves every paragraph as shown, so a locked page shows no
+machine text at lock time; a paragraph that later shows machine text on a
+locked page (new or changed English) is an Inbox item until someone approves
+it. Re-apply is admin only
+and runs under the same write freeze as every other write. From the workstation
+it has its own write phrase, `--confirm-write=live-mirror-reapply`;
+`live-mirror-enqueue` does not authorize it. A bulk worker does not share a
+finished translation with a job requested later in the same run, so a re-apply
+during a run is not answered from that run's earlier result.
+
+### Stamp backfill
+
+`bun run translate:segment-stamps` stamps the rows written before migration
+`0030` without calling the model. It reads the locale's rows in hash order,
+`--batch` rows per page (default 500, at most 2000), and stamps only rows
+that have no stamp and whose `prompt_version` equals today's language digest.
+An unstamped row on any other digest gets `prompt_version = 'stale'`; its text
+is not touched and it stays stale. A stamped row whose `prompt_version` is `stale` (an old
+worker's forced retranslation, which did not know the stamp column) loses its
+stamp so it reads stale again. Each batch is one short `UPDATE` that rechecks
+its conditions, so a row the worker rewrites meanwhile is left alone. Then it
+rewrites `translationRecordSegments` for every public record, one record per
+statement (`--skip-records` skips this, and then no marker is written), and
+records the language in `translationSegmentBackfills`. If any record changed
+under the run (a newer job for it was queued), its links are left to that job
+and no marker is written: the run names the languages, says to rerun after
+the queued refreshes finish, and exits with status 2. `--locale=all` runs every
+language that has stored translations in one command under one `planDigest`
+(stamps per language, then the shared record links once, then a marker for
+each language); `--after` resumes a single `--locale`, and a rerun of either
+form only picks up what changed. It holds one pool
+connection, `--pause-ms` spaces the batches, `--after=<hash>` resumes, and a
+rerun only picks up what changed. It needs migration `0030` but not the new
+editor, so it runs before the editor deploy. The dry run, the default, prints
+the counts, whether a complete run is already recorded, whether approvals are
+refused, and a `planDigest` that binds the target, locale, language digest,
+stamp base and glossary digests; a glossary or style-guide approval after the
+dry run makes the write refuse. A write adds `DATA_BACKEND=postgres --write
+--confirm-write=backfill-segment-stamps --expected-deployment=<host/database>
+--confirm-plan=<planDigest>` under the ceremony in
+[data-credentials.md](data-credentials.md). Run it for every language that has
+stored translations (on 29 November 2026: `zh-Hans` with 45,087 rows, of which
+772 are unstamped on three older digests and 107 already carry the stale
+marker, and `ru` with 40,894), most simply with `--locale=all`.
+
+### Rollout order
+
+1. Apply migration `0030` with the migration credential. It adds two nullable
+   columns, two indexes, the record map and the backfill marker table, under a
+   five-second lock timeout. The running editor ignores them.
+2. Run `bun run deploy:localization-preflight` to confirm the runtime role has
+   DML on `translationRecordSegments` and `translationSegmentBackfills`.
+3. Run the stamp backfill with `--locale=all` (dry run, review, then write
+   with its `planDigest`). If it exits with status 2, rerun it until it records
+   a marker for every language. Do not approve glossary
+   terms, glosses or style guides from now until step 5: the old editor has no
+   guard.
+4. Drain the old workers (no translation run in flight), then deploy the
+   editor. From here the guard refuses approvals while unstamped current rows
+   exist.
+5. Rerun the backfill with `--locale=all` (dry run, then write). It stamps the
+   rows old workers wrote between steps 3 and 4, clears the stamps of rows they
+   forced stale, and relinks records they refreshed. A further rerun reports 0
+   stamped and 0 cleared. The storage upgrade refusal ends by itself; approvals
+   resume.
+
+Out of order:
+- Deploying before the migration makes the new reads and writes fail loudly.
+- Deploying before the first backfill is safe: approvals are refused as a
+  storage upgrade in progress until the backfill runs, and no row turns stale.
+- An approval in the old editor between steps 3 and 5 changes the language
+  digest; unstamped rows written by old workers afterwards then read stale and
+  are retranslated (cost, not wrong text). Stamped rows are judged by their
+  stamps.
+- Skipping step 5 leaves approvals refused if old workers wrote any rows, and
+  leaves their forced retranslations unapplied.
+
+## Human-approved text and page locks
+
+Once a person has reviewed a page it stays put, costs nothing to keep, and
+still raises a hand when its source or its terminology changes.
+
+- **The model never sees approved paragraphs.** `refreshRecordTranslations`
+  reads the record's approvals and lock before it plans work. A paragraph whose
+  approved wording readers see (overlay decision `apply` or `apply-recheck`) is
+  left out, including under forced re-apply. A hash is
+  skipped only when every occurrence of it on the page is covered this way; the
+  same English on another page keeps its own machine translation. Each worker
+  run records `skipped_approved` in `translationWorkerRuns` (migration `0031`),
+  and `live-mirror.ts status` prints it for the latest run of each mode. The
+  workstation `live-mirror.ts stale` and `backfill` commands apply the same
+  rule by hash: they send only English that some unlocked public page renders
+  without approved wording, and print how many they held back.
+- **Page locks.** `translationPageReviews(locale, kind, slug)` holds the lock,
+  its revision, and who locked it and when; `translationPageReviewHistory`
+  keeps every lock and unlock with actor, time and reason. **Approve and lock
+  page** in the paragraph reader approves every paragraph exactly as readers
+  see it now (machine wording where nothing was approved) and locks the page in
+  one transaction. It refuses with a conflict when the page, any paragraph's
+  revision, or the record changed since the reviewer loaded it, and refuses
+  when a paragraph has no translation yet. A paragraph whose English changed
+  after approval is approved as readers see it, which is the machine
+  translation of the new English. Translators of that language and admins can lock and unlock;
+  `POST /api/dev/translation-page` enforces the translator floor and the
+  language scope like every other review write.
+- **A locked page is excluded from automatic retranslation.** Bulk enqueues
+  (glossary approval, gloss saves, **Retranslate**, the main run, re-apply)
+  leave locked pages out in the same `INSERT` and report how many were left
+  out. A publication still queues a locked page, so new English gets a first
+  machine translation, but on a locked page the worker translates only English
+  with no stored row, or rows a forced re-apply marked. A row that is merely
+  stale under a newer glossary stays as it is.
+- **Approvals remember their glossary rows.** An approval stores the approved
+  glossary rows its English uses, with each row's digest and rendering, in
+  `approved.terms`. Approvals made before this change fall back to the machine
+  row's `glossary_terms`, which has no earlier rendering.
+- **Flag, do not rewrite.** The Waiting inbox lists, for every kind of page,
+  approved paragraphs whose English changed (`narrative-source-changed`),
+  whose neighbouring English changed (`narrative-recheck`), or whose glossary
+  rows changed, newly match, or were removed (`narrative-glossary-changed`,
+  with the term and its old and new rendering). On a locked page, every
+  paragraph without an approval readers see is listed too
+  (`narrative-locked-new`, "New or changed paragraph on a locked page"), so new
+  English on a locked page always raises a hand. Items on locked pages say so.
+  The Inbox reads every page's approvals, records and stored rows in a fixed
+  number of queries per locale, whatever the number of approved pages.
+- **What readers see when approved English changes.** Approved wording is shown
+  to readers only when the English it was approved for is identical to the
+  paragraph's English now (after the segment manifest's normalisation). This
+  holds for every kind of page and every section; there is no exception that
+  keeps old wording. When the English changed, the approval goes `stale`:
+  readers see the machine translation of the new English (or the English
+  itself until one exists), the paragraph counts as unreviewed in "N of M
+  paragraphs reviewed", the page stops counting as human-reviewed, and the
+  worker translates the new English like any unreviewed paragraph. The Inbox
+  item shows a word diff of the old and new English next to the earlier
+  approved wording, and **Accept** approves that earlier wording for the new
+  English in one action, for a change that does not affect the meaning.
+- **Approvals follow their English when paragraphs move.** Paragraph identity
+  is positional (field path and span index), so inserting or deleting a
+  paragraph shifts every later one. When an approval's English no longer
+  matches the paragraph at its recorded position, it moves to a paragraph in
+  the same field of the same page whose English is identical, if exactly as
+  many such paragraphs are unclaimed as there are moved approvals with that
+  English; identical paragraphs pair in order of position. No approval ever
+  attaches to two paragraphs, and no paragraph ever shows approved text for
+  other English. A moved approval applies as approved; the existing neighbour
+  rule marks it, and the rest of its field, for re-check
+  (`narrative-recheck`), because the field changed. When a moved approval
+  leaves its old position, a paragraph that lands there writes its own review
+  record under a second identity (`narrativeSlotIdentity`, which adds the
+  English hash), so approving it never overwrites the moved approval. The
+  reader, the Inbox, the worker, re-apply, coverage, the progress view, the
+  public overlay and notice, the API translation status, the open-data exports,
+  and the indexing predicate and mirror sitemap all use
+  `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
+  cannot disagree about whether a paragraph or page is reviewed. The public
+  read stays one query: every approval of the page, matched by identity or by
+  the page key at the start of its context, for up to 1000 candidate
+  paragraphs, otherwise one read of the language's approvals. Because the
+  page's whole set of approvals is always read, an approval follows its
+  paragraph even when the position it was approved at no longer exists, such
+  as the old last paragraph of a field after a deletion above it. The page-key
+  match has no index, so the query reads every approval of the language once
+  per render (measured in the in-process test database at about 6 ms for
+  20,000 approvals and 18 ms for 60,000; mirror pages render through ISR, not
+  per request).
+- **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
+  `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
+  has an `apply` approval; the public notice, the API status
+  (`human_reviewed`) and search indexing use the same rule (`isFullyReviewed`
+  in `lib/translation/pageReview.ts`). Locking is not part of it: a locked page
+  with any unreviewed, changed (`stale`) or re-check paragraph is not fully
+  reviewed.
+- **The notice on every page.** Substance, effect, trip report, editorial
+  article and replication pages on the mirrors show the machine-translation
+  notice, "N of M paragraphs reviewed by a person", or the human-reviewed line.
+  The state comes from the overlay query the page already runs and is cached
+  with the page; no query was added to the render path. Contributor profiles
+  are reviewable but show no notice, because the bio is a small part of the
+  page.
+- **Coverage counts locked pages** per kind (`locked` in `byKind` and
+  `summary`). The coverage cache key includes the lock revision, so a lock shows
+  at the next read.
+
+Rollout: apply migration `0031` (two tables, one index, one column with a
+default, under a five-second lock timeout) before deploying the editor. An
+editor deployed first fails the new reads and writes instead of guessing. The
+public build reads no new table.
+
+## Consistency checks
+
+A style-guide or glossary change rarely means every stored translation is
+wrong. A consistency check finds the paragraphs that break the approved rules
+and lists them for a person. It never changes text readers see, and it costs
+nothing unless someone starts the priced model check.
+
+- **Mechanical checks live in the style guide.** The style guide document
+  carries an optional `checks` list next to its prose `rules` and `examples`
+  (`lib/translation/styleChecks.ts`). Each check has an id, a kind, a short
+  description, an optional link to the prose rule it enforces, an optional
+  list of kinds of page, and an on/off switch. Translators edit the list in
+  the Style guide view, and it goes through the same Save, Approve and history
+  as the rest of the guide. The checks are not sent to the translation model
+  and are not part of the guide revision or the segment stamp, so editing them
+  changes no prompt. While a guide has no `checks` list, zh-Hans uses the
+  suggested checks below; saving the guide stores them as shown.
+- **What the suggested zh-Hans checks look for** (rule numbers refer to the
+  approved guide): half-width `, ; : ? ! .` and straight quotes in Chinese text
+  (24); half-width brackets in Chinese text, leaving legal citations such as
+  `812(a)` and chemical locants such as `1-(…)` alone (24); no single
+  half-width space between a number and a Latin unit, as in `5mg` (24); a
+  space before `%` (24); number ranges with a hyphen instead of the en dash,
+  leaving dates, article numbers and descending pairs alone (24); numbers in
+  the English missing from the translation, or numbers the English does not
+  have, allowing for months, number words and centuries (24); dates written
+  `年 月 日` with an impossible month or day, such as `28 年 2026 月`, or
+  whose year, month and day differ from the English date (24);
+  abbreviations whose capitalisation differs from the English (24); “滥用”
+  where the English does not say abuse or misuse (21); a few English sentence
+  patterns (6); and an emergency instruction without “立即就医” or an
+  emergency word (23). Spacing between Chinese and Latin letters or digits is
+  available but off, because the guide's rule does not ask for it. Translators
+  can add wording to avoid or expect, with `…` as a short wildcard and an
+  English condition. Rules that need judgement stay with the model check.
+- **Glossary rendering** is checked continuously by Waiting's existing
+  "Disagrees with the glossary" finding, which reruns whenever the approved
+  glossary changes. The check run does not duplicate it.
+- **Check runs.** `translationCheckRuns` (migration `0032`) holds each run:
+  locale, kind (`mechanical` or `model`), scope (one page, one kind of page,
+  or the whole language), trigger, the rule snapshot and its digest, a cursor,
+  and progress counts. Every approval of the style guide through the
+  workbench queues a mechanical run of the whole language and replaces any
+  queued one. Translators of the language and admins also start runs on
+  demand (`POST /api/dev/translation-checks`). The editor cron
+  `/api/cron/translation-checks` runs every minute. It takes the
+  `consistency-checks` worker lease, works through 1,000 stored paragraphs per
+  batch on one connection, saves the cursor after each batch, and stops at
+  its time budget. The next invocation resumes from the cursor. Cancel stops a
+  run at its next batch, and findings already written stay. The route and the
+  cron fail closed under the write freeze.
+- **What is checked.** A run checks what readers see: the approved wording
+  where a person's approval applies, else the stored machine row. Machine
+  rows are checked once per English hash, with the pages that show them;
+  approved wording is checked per paragraph. A run writes only to
+  `translationCheckFindings`; it never writes `translationSegments`,
+  `translationReviewEntries`, page locks or jobs.
+- **Findings and dismissals.** A finding's key is a digest of the rule id, the
+  rule digest (kind, logic revision, wording, English condition and kinds of
+  page), the paragraph (the machine hash or the approval id) and a digest of
+  the English and a digest of the checked wording. A rerun that finds the
+  same key leaves a dismissal alone, so it stays until the rule, the English
+  or the wording changes; this holds for approved wording too, whose
+  paragraph identity does not change with its English. A finding marked
+  applied returns to open when a later run still finds the same wording after
+  the retranslation settled (no job still waiting for its pages): the
+  retranslation returned the same text, failed or was cancelled. It then
+  carries the mark "Retranslation did not fix this" and offers no second
+  Retranslate, so the reviewer edits it by hand. Only a full run removes
+  findings: open findings that no longer apply, and findings of rules that
+  are gone. A run for one page or one kind of page only adds or updates
+  findings, and records every page that shows a shared paragraph, not just
+  the pages in its scope. Waiting shows only findings of the rules currently
+  approved.
+- **Safety first.** Each finding stores the section of the page it came from.
+  Findings in dosage, duration, interaction, harm potential and legality
+  sections sort first within their check, and Waiting puts a check with such
+  findings ahead of others of its reason. The checks that can change meaning,
+  numbers kept, dates and required safety wording, form their own Waiting
+  reason, "Meaning may have changed", ranked first.
+- **No flood.** Waiting shows one entry per check with its count (machine and
+  approved), a sample of three, and the time of the last full run. Opening it
+  lists the paragraphs 50 at a time, each rechecked against the current
+  wording. Waiting reads the groups in one indexed query.
+- **Acting on findings.** On unlocked machine wording, **Retranslate** marks
+  the row like a forced re-apply and queues the pages that show it in a bulk
+  run, so the current guide and glossary are used. Before anything is queued
+  the reviewer sees the paragraph and page count and an estimated cost, and
+  the write needs that count's digest; a changed selection is refused (409).
+  Bulk apply takes a selection or every machine finding of one check, at most
+  2,000 paragraphs. Approved wording, wording that readers see on a locked
+  page, wording that changed since the check, and findings a retranslation
+  did not fix are suggestions: the reviewer edits and approves in the reader,
+  or dismisses. Apply leaves out every page where a person's approval covers
+  the paragraph, locked or not. A retranslated row is checked again by the
+  next run.
+- **Model check.** The fluency check runs over a chosen scope on every kind of
+  page. Before it starts, the view shows the paragraph and page count, the
+  number of requests and an estimated cost; starting needs that estimate's
+  digest and fails if the scope changed. Starting freezes the page list, so
+  the run cannot grow. Each page has its own deadline; a page that times out
+  is skipped and counted. The run stops cleanly, keeping its reason and the
+  usage so far, when the provider answers 402 (insufficient credits) or 429
+  (rate limited), or when counted requests or counted token cost pass 1.25
+  times the approved estimate. A check started again for the same scope
+  resumes after the last page the stopped, failed or cancelled run finished,
+  and its estimate counts only the pages left. One model run per language at
+  a time. Approved paragraphs are not sent. Suggestions arrive in Waiting as
+  drafts, as before. Nothing starts it automatically. The estimate uses the
+  prices in `lib/translation/checkEstimate.ts`, which mirror the price table
+  in the pending spend change; when that lands, `estimateModelCost` should
+  call it.
+
+- **Dates are checked before they are stored.** The shared date check
+  (`scripts/translation/dates.mjs`) runs inside `validateSegment`, next to the
+  number comparison, for zh-Hans and ru. A translated date with an impossible
+  month or day, or whose year, month and day differ from the English date it
+  was built from, is the blocking defect `DATE_MISMATCH`. Before validating,
+  the engine repairs a scrambled date when the English date is unambiguous
+  (exactly one English date accounts for the scrambled numbers); otherwise it
+  retries with a note naming the scrambled date, and after the retry limit
+  the previous text stays and the paragraph is reported as rejected. Human
+  approvals and fluency suggestions are refused on the same defect. The
+  check is not part of the system prompt or any stamp, so no stored
+  translation turns stale. The UI catalog's resume checkpoint key includes
+  the validator files, so a partly built UI catalog checkpoint is rebuilt.
+
+Rollout: apply migration `0032` (two tables and three indexes under a
+five-second lock timeout) before deploying the editor, then have the table
+owner grant the editor runtime role `SELECT, INSERT, UPDATE` on
+`translationCheckRuns` and `SELECT, INSERT, UPDATE, DELETE` on
+`translationCheckFindings`; new tables get no runtime grant by default, and
+the public read-only role gets none. Stage the new cron with the editor's
+writer crons. An editor deployed first fails check reads and
+writes, and Waiting with them, instead of guessing. The public build reads no
+new table.
+
+## Search indexing and agent access
+
+Agents and search engines are treated differently. Agents get every
+translation now, labelled; search engines get a translated page only once a
+person has reviewed all of it.
+
+**Agents.** Every host serves `/llms.txt` in its own language
+(`lib/next/llmsTxt.ts`), listing all mirrors and the host-swap URL mapping. The
+public API defaults to English on every host; `?locale=` on
+`/api/v1/substances/{slug}`, `/api/v1/replications/{slug}` and `/api/v1/search`
+returns the translated record with a `translation` status object, and every
+record lists `available_languages`. The approved glossary is
+`/api/v1/glossary` and `/open-data/Glossary.json`; translated datasets are
+`/open-data/{locale}/{Dataset}.json`. See [the API contract](../api.md#languages).
+
+**The rule.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
+`lib/translation/pageIndexing.ts` is the only place that decides whether a
+translated page may be indexed. It covers substance articles, effects,
+editorial (library) articles, trip reports and replications, and is true when
+every paragraph has a current human approval (`isFullyReviewed` over the
+page's review state, as resolved by `resolvePageNarratives`). It reads the same
+React-cached localized page result the page renders from
+(`getLocalizedPublicSubstanceBySlug`, `getLocalizedPublicEffectPage`,
+`getLocalizedPublicReportPage`, `getLocalizedPublicArticlePage`,
+`getLocalizedPublicReplicationPage`), so it adds no query to a page render.
+Each of those mirror routes and its English route call the helpers in
+`lib/next/translatedPageIndexing.ts`. Contributor profiles stay
+`noindex, follow` on the mirrors. Extending review to another kind means adding
+an entry to `REVIEWABLE_PAGES` in the same file (how to read the rendered
+page's review state, and how to read the English record for the sitemap batch);
+every caller follows.
+
+**What each page gets.**
+
+| Page | Robots | Canonical | hreflang |
+| --- | --- | --- | --- |
+| English page | indexable | itself | itself, each mirror where the predicate is true, `x-default` to English |
+| Reviewed translated page | indexable | itself | the same set |
+| Unreviewed translated page | `noindex, follow` | the English page | none |
+| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, reports, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+| A mirror-host path with no localized route, which renders the English page (for example `/blog`, `/api/v1`) | `noindex, follow` through an `X-Robots-Tag` header set in `src/middleware.ts` | the English page | none |
+
+The mirror default lives in one place: `src/app/zh/layout.tsx` and
+`src/app/ru/layout.tsx` export `MIRROR_PAGE_DEFAULT_METADATA`
+(`lib/next/translatedPageIndexing.ts`), which is `noindex, follow`. A mirror
+page sets no robots of its own. Next replaces `robots` whole when a page
+returns the key, so `buildPublicPageMetadata` returns it only for English
+`noIndex` pages (`noindex, nofollow`) and for a reviewed translated page
+(`index, follow`, set by `translatedPageIndexing`). Shared English helpers that
+mirror pages reuse must not set `noIndex` for a mirror. A new mirror locale
+needs the same layout.
+
+Index and listing pages on mirrors stay `noindex, follow` because their
+interface catalog has no human-reviewed marker (`src/i18n/catalogPublication.json`
+records compilation, not review). Revisit when one exists.
+
+**Sitemaps and robots.** A mirror host's `/sitemap.xml` lists only its pages
+where the predicate is true (it is empty until the first page is reviewed), each
+with its hreflang set, and its `/robots.txt` points to that sitemap. The English
+sitemap adds the same hreflang set to each English URL that has a reviewed
+translation. Both read `getIndexableTranslatedPages()`, a `publicDataCache`
+entry with a one-hour revalidate and no tag. For each mirror locale it reads
+every approved narrative review entry in one query, takes the distinct pages
+named in their contexts, and decides each one in memory against the English
+record, using the same overlay and `isFullyReviewed` rule as the page.
+
+The entry has no tag on purpose. A cached read's tags attach to every page that
+renders it, and every English substance and effect page reads this one for its
+hreflang. A tag that translation publications expire would regenerate every
+English page on each completed translation, hundreds a minute during a bulk
+run. So the sitemaps and hreflang follow the hourly revalidate. The mirror page
+itself is revalidated by path when its translation is published or approved, so
+its own robots and canonical change on its next render.
+
+If the review read fails, English pages and the English sitemap log the error
+once and render without hreflang alternates. Mirror pages and mirror sitemaps
+fail the request instead, so a failed read never makes a page indexable and
+never serves an empty sitemap as if it were correct.
+
+**How a page becomes indexable.** A translator approves every paragraph of the
+page in the review workbench. Nothing else is needed: no deploy, flag or
+script. If an English edit or a neighbouring change leaves any paragraph without
+a current approval, the page drops back to `noindex, follow` on its next render.
+The mirror sitemap and the English hreflang catch up within the hour.
+
+**Search console registration (owner only).** Search engines learn about a
+mirror only when it is registered. For each mirror host:
+
+1. Google Search Console: add `https://zh.dose.wiki/` (and `ru`) as a URL-prefix
+   property or the `dose.wiki` domain property, then submit
+   `https://<mirror>/sitemap.xml`.
+2. Bing Webmaster Tools: add the site (it can import from Google Search Console)
+   and submit the same sitemap.
+3. For Chinese, Baidu Search Resource Platform (ziyuan.baidu.com): add
+   `https://zh.dose.wiki/`, verify by DNS or file, and submit the sitemap.
+   Baidu only lists pages it can fetch from mainland China.
+
+This needs the owner's search engine accounts and DNS access. An empty mirror
+sitemap is correct until the first page is fully reviewed.
+
+## Community proofreading
+
+More native speakers can help without each of them publishing to readers.
+Machine translation gives first coverage; proofreaders suggest, and a
+translator of the language decides.
+
+- **Who proofreads.** A proofreader is any member whose `memberships` row
+  lists the language in `proofreadLocales` (migration `0033`). It is stored and
+  re-read like a Translator's `glossaryLocales`, and any managed role can hold
+  it. A member invited only to proofread gets the `proofreader` role (untick
+  Contributor), which passes only the `proofreader` floor: the proofreading
+  tool and their own credit setting, and none of the contributor routes
+  (profile, playlists, trip reports, index layouts). An admin grants it from
+  People (Permissions, Proofreading languages) or at invite time, where the
+  invite carries the language. A language the member already translates is
+  dropped from the grant. The approve, page lock and unlock, glossary, style
+  guide and run routes refuse every proofreader.
+- **Suggesting.** In `/dev/proofreading`, Suggest, a proofreader opens any page
+  of any kind in their language, sees each paragraph's English and the wording
+  readers see now, and proposes a replacement with an optional note.
+  `POST /api/dev/translation-suggestions` (`action: "create"`) stores it in
+  `translationSuggestions` with the English, the wording readers saw and its
+  review revision at that moment. It never touches `translationReviewEntries`
+  or `translationSegments`, so nothing changes for readers.
+- **Limits.** A suggestion may be at most twice the English plus 80
+  characters. HTML, images and bracket tags the English does not have are
+  stripped before saving, and the stripped pieces are listed to the
+  translator. The text must pass the same blocking checks as machine output
+  (`validateSegment`): numbers, dates, citation markers, link targets, markup,
+  placeholders and script. A refusal names the failing check; for a date it
+  quotes the date that is not real or does not match the English. A suggestion that changes a number or unit relative
+  to what readers see is flagged; in a dosage, interaction or legality
+  paragraph it is refused without a note. Each proofreader may make 60
+  suggestions per 24 hours, hold 300 pending, and hold one pending suggestion
+  per paragraph.
+- **The queue.** Translators of the language and admins see To review in
+  `/dev/proofreading`: pending suggestions grouped by page, each with the
+  English, the wording readers see now, the proposal as a word-level diff
+  against it (character-level for Chinese), the proofreader's credit name or
+  "a proofreader" (never a username or email), the note and the flags. The
+  queue reads twenty pages per request and loads the translation context once
+  for all of them. They accept as is, edit then accept, or decline with a
+  reason of 3 to 300 characters.
+- **Accepting is a translator's approval.** Accept saves the wording as a
+  draft and approves it in one transaction, through `planNarrativeReview`, the
+  same path and checks as the translator's own approval, including the glossary
+  check with its Fine here exceptions. The wording being accepted, the
+  proposal or the translator's edit of it, is checked again first, so a
+  suggestion made before a check existed, or an edit that breaks a date or
+  number, is refused with `SUGGESTION_FAILS_CHECKS` and nothing changes. If the
+  paragraph's English or the
+  wording readers see changed since the suggestion was made, the server answers
+  `SUGGESTION_STALE` with the new state, and the translator must tick that they
+  checked it; the confirmation binds to that exact state. Accepting publishes
+  the page like any approval.
+- **The proofreader's view.** My suggestions lists each suggestion with its
+  outcome, the decline reason, and the approved wording when the translator
+  edited it. A pending suggestion can be withdrawn by its proposer only.
+- **Equal standing among translators.** When an approval replaces wording that
+  another person approved (a paragraph save and approve, Approve and lock page,
+  or accepting a suggestion), the earlier wording stays in the paragraph's
+  history and `translationApprovalChanges` records both wordings. The earlier
+  approver sees it in Waiting as "Another translator changed your wording" and
+  closes it with Seen. Nothing is reverted, and neither approval needs the
+  other's consent. When the two wordings differ in a glossary rendering, the
+  item names the glossary row and its accepted variants, and the translator who
+  changed it sees the item too, so both settle it on the glossary row.
+- **Opt-in credit.** Credit is off by default. Each member may set a public
+  display name in Proofreading, Credit (`/api/dev/translation-credit`); it is
+  the only thing published, and turning it off deletes it. It lives in
+  `translationCreditNames`, keyed by membership id (no email or username),
+  with a unique normalised `name_key`, and lists the languages the member
+  approved paragraphs in or had suggestions accepted for. A name is public for
+  a language only once it is in that list. Names are refused when they suggest
+  staff (dose, wiki, admin, team, translator, editor and their Chinese and
+  Russian equivalents), look like a domain or link, match a contributor
+  profile's name, key or alias, or differ from a name in use only by case,
+  spacing or lookalike characters. Each approval records the approver's
+  membership id in `translationReviewEntries.approved_by`.
+- **Where names render.** A fully human-reviewed page names the opted-in
+  approvers of the paragraphs readers see after the human-reviewed line
+  (`article.reviewedBy`). The names never ride on the approved-overlay query:
+  `lib/translation/reviewerCredits.ts` reads them in a separate per-language
+  `publicDataCache` entry (`translationReviewEntries.approved_by` joined to
+  `translationCreditNames`), and only fully reviewed pages read it. The mirror
+  About pages list opted-in contributors of that language
+  (`translationCredits.community`) from a second cached read. If either read
+  fails because the table, a column or the SELECT grant is missing, the page
+  renders without names and the server logs it once; any other failure
+  surfaces as an error. Both entries carry the
+  `data-public:translation-credits` tag. Saving or clearing a credit name,
+  a ban, and a role change that removes every language publish the
+  `translation-credits` target, which expires only that tag, so reviewed pages
+  and About pages show the change on their next render. A new approval by an
+  opted-in translator reaches the name list within the 15-minute cache window.
+- **Removing a name.** A ban, or a role change that leaves the member no
+  translation and no proofreading language, deletes their credit name. An
+  admin can clear any member's name from the member's page in People
+  (Translation credit, Clear name). Deleting a membership cascades to its
+  name.
+- **Promotion.** In People, a member with proofreading history shows a
+  Proofreading record per language: accepted, edited then accepted, declined
+  and waiting. Make translator adds the Translator role for that language,
+  after the usual confirmation.
+
+Rollout: apply migrations `0030` through `0033` in one run (their journal
+`when` values increase strictly; `drizzle-kit migrate` skips any migration
+older than the last one applied). `0033` adds three tables, five indexes, a
+nullable `proofreadLocales` column on `memberships` and `inviteCodes`, the
+nullable `approved_by` column on `translationReviewEntries`, and backfills
+`approved_by` from each current approval's latest approve history row. Grant
+SELECT on `translationCreditNames` to the public deployment's runtime role and
+to the read-only role the release build uses (`POSTGRES_POOLED_READONLY_URL`).
+The editor runtime role needs SELECT, INSERT, UPDATE and DELETE on
+`translationCreditNames`, `translationSuggestions` and
+`translationApprovalChanges`, plus USAGE on the sequences
+`translationSuggestions_id_seq` and `translationApprovalChanges_id_seq`, without
+which a suggestion or an approval change fails to insert. `bun run
+deploy:localization-preflight --surface public` and `--surface editor` check
+them. Then deploy the editor and the public build. An editor deployed before
+the migration fails approvals, because they write `approved_by`. A public build
+deployed before the grant renders pages without reviewer names and logs once.
 
 ## Deferred GT inputs
 
@@ -200,10 +863,10 @@ segment writer. Its jobs queue accepted segments, and the writer commits them
 one transaction at a time, coalescing whatever queued meanwhile, so a wave
 holds one pool connection and the global publication-index lock at most once
 at a time. A segment hash that two jobs in the wave need, for the same locale
-and prompt version, is requested once; the other job waits for that result. A
-job requested after a glossary approval carries a new prompt version, so it
-requests the segment itself rather than waiting on a translation made under
-the older prompt. The incremental lane still writes each record's segments
+and segment stamp, is requested once; the other job waits for that result. A
+job requested after a glossary approval computes a new stamp for the segments
+that use the term, so it requests those segments itself rather than waiting on
+a translation made under the older glossary. The incremental lane still writes each record's segments
 itself.
 
 Every worker invocation writes one `translationWorkerRuns` row (migration
@@ -420,7 +1083,8 @@ Every command reports only by default, and `status` never writes. A write
 by `import`, `backfill`, `enqueue`, `run`, or `stale` repeats the reviewed
 report under `DATA_BACKEND=postgres` with `--write`,
 `--confirm-write=live-mirror-<command>` (for example
-`--confirm-write=live-mirror-enqueue`), and
+`--confirm-write=live-mirror-enqueue`; `enqueue --reapply` takes
+`--confirm-write=live-mirror-reapply`), and
 `--expected-deployment=<host/database>`. The script refuses before connecting
 when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
 `--write` alone is not authorization: the owner approves each production
@@ -439,11 +1103,29 @@ default. A write adds `--write --confirm-write=load-glosses
 --expected-deployment=<host/database>` under the same ceremony, and `--force`
 also overwrites glosses that already exist.
 
-`stale --term` prints the rows it selects (`Matched rows  29 mentioning
-"Entactogen"` on 2026-09-12), marks them stale and replays the marked rows. It does not restamp unrelated old digests without evidence of unchanged prompt dependencies. The `/dev/glossary` workbench's **Retranslate** (in the admin Runs drawer in Articles) does
-the same marking and then enqueues the records that mention the term for the
-cron, which retranslates missing and stale hashes alike. The action records a
-request, not completion. Source coverage and queue state are reported separately.
+`status` prints the language digest, current and stale counts, how many rows
+carry a segment stamp, how many are current only under the language digest
+and wait for the stamp backfill, whether approvals are refused for that
+reason, and whether pages come from the record map.
+
+`stale` replays every stale row directly, without queueing records.
+`stale --term` first forces the rows that mention the term stale (`Matched
+rows  29 mentioning "Entactogen"` on 2026-09-12), then replays them with the
+other stale rows.
+
+`enqueue --term=<term>` queues, in one bulk run, only the records whose stale
+segments mention the term. The `/dev/glossary` workbench's **Retranslate** (in
+the admin Runs drawer in Articles) does the same for the pending terms. Neither
+marks anything stale: a segment is stale when its stamp says so. Until the
+stamp backfill has recorded the language both fall back to rescanning the
+public records.
+
+`enqueue --reapply` forces a re-apply: `--slug=<slug> --kind=<kind>` for one
+record, `--all --kind=<kind>` for one kind, `--all --bulk` for every kind. It
+marks every machine segment in scope stale and queues the records in one bulk
+run; human-approved text is untouched. Without `--write` it prints the record
+and segment counts. Each action records a request, not completion. Source
+coverage and queue state are reported separately.
 
 The semantic source-unit, concept-registry, artifact-generation, checkpoint,
 and semantic-store migration/import commands are deferred. Production has no
@@ -503,6 +1185,14 @@ or durations.
 After a UI string change, inspect `scripts/translation/ui-catalog.ts` and its
 package command. Review generated catalog changes through the producer-owned
 workflow; remote reads and provider/model calls retain their own authorization.
+Run the build with `--report` first: it lists every string the build would send
+to the model and why (a glossary rename recorded in
+`src/i18n/catalogProvenance/<locale>.json`, a changed declared source, or a
+missing entry) and makes no model call. A glossary row that merely appears in a
+string is advisory and never re-queues it. A model output that drops a
+placeholder, ICU argument, link, number or date marker, or leaves a link label in
+English, keeps the previous text and is reported. The rules are in the
+[translation workbench runbook](../workflows/translation-workbench.md#waiting-for-glossary-refresh).
 
 ## Deployment requirements
 
@@ -512,7 +1202,7 @@ workflow; remote reads and provider/model calls retain their own authorization.
 - Vercel invokes crons on the deployment URL, not a custom domain. The admin
   project's Deployment Protection is therefore `preview` only (production
   deployment URLs open; the app's own session gate still applies), and
-  `src/middleware.ts` lets the two cron GETs through the host gate. With
+  `src/middleware.ts` lets the service cron GETs through the host gate. With
   protection on `all_except_custom_domains` every cron on the project silently
   never ran (2026-01 to 2026-09-11).
 - Production builds must run with `DATA_BACKEND=postgres`, or the prerendered
@@ -550,42 +1240,126 @@ workflow; remote reads and provider/model calls retain their own authorization.
   `live-mirror.ts`, `mirror-coverage.ts`, `ui-catalog.ts`, and
   `backfill-publication-index.ts` accept `--locale`; their default remains
   `zh-Hans`. Domain readiness is separate from completed translation jobs.
+- The editorial article index (`localizedPublicationIndexes`) builds titles and
+  short descriptions from machine rows, so an approved title shows on the
+  article page but not yet in the article list.
+- The page-key match in the public approval read scans the language's
+  approvals on each render. An expression index on the page key, in a later
+  numbered migration, would make it an index lookup once approvals number in
+  the tens of thousands.
+- Coverage stale counts on a locked page describe the hidden machine rows
+  under approved paragraphs, but a new or changed paragraph on a locked page
+  shows readers its machine translation, so a stale count there is visible.
+- A suggestion covers one paragraph. Proofreaders cannot yet suggest glossary
+  terms, interface text or translator's notes, and the queue has no
+  per-page bulk accept.
+- Accepted suggestions of a member who later turns credit on count toward the
+  About listing, but the page reviewer line names approvers only, not
+  proofreaders.
+- A style-guide approval made from the workstation
+  (`translate:style-guide:apply`) does not queue a consistency check; start
+  one from the Style guide view.
+- Dismissed and applied findings are kept. Nothing prunes them yet.
+- A retranslation queued from a finding uses the same model, so a systematic
+  error can come back. Scrambled dates are now repaired or rejected before
+  they are stored; for other errors the finding returns marked "Retranslation
+  did not fix this".
 
-## Adding a locale
+## Adding a language
 
-Run the coverage audits and review any remaining fallback before launch. Then:
+Work through these in order. Each step names where it is checked, so a second
+mirror follows the same path as the first. Nothing here authorizes a production
+write; every write step keeps its own ceremony in
+[data credentials](data-credentials.md).
 
-1. Add the locale to `LOCALES` in `scripts/translation/locales.mjs` with its script
-   gate, length band and register notes. Prepare glossary drafts only through an
-   authorized editor path or reviewed local artifacts and the guarded importer.
-   The legacy production drafting CLI remains closed. Review every term in
-   `/dev/glossary` until no drafts remain; preserve collision and language-scope gates.
-2. Add the host to `LIVE_LOCALES` in `lib/next/localeHostPolicy.ts` (its
-   `code` union), `PUBLIC_HOSTS`, `ROOT_ROUTE_SEGMENTS` in
-   `lib/next/publicRouteAvailability.ts`, and mirror every route under
-   `src/app/zh/**` under the new prefix. Name the locale in the policy table
-   in `lib/next/prerenderPolicy.ts` (typecheck fails until you do); the
-   expected answer is on demand, so the new mirror adds no pages to the build.
-   Add the new host to the post-deploy warm command in the deployment runbook.
-3. Add the locale to `UI_LOCALES` and `CATALOGS` in `src/i18n/messages.ts`,
-   generalize the locale constant in `live-mirror.ts`, `mirror-coverage.ts`,
-   and `ui-catalog.ts`, then build its catalog.
-4. Add the domain on Vercel, then either "Start main translation" in the workbench's Runs drawer in Articles
-   (enqueues every record for the cron, slow but hands-free) or run
-   `backfill` from a workstation, and run both coverage lenses.
+1. **Registry and routes.** Add the language to
+   `content/i18n/localeRegistry.json` (host, path prefix, HTML language,
+   formatting locale, coverage policy) and to `LOCALES` in
+   `scripts/translation/locales.mjs` with its script gate, length band and
+   register notes. The host list (`LIVE_LOCALES` in
+   `lib/next/localeHostPolicy.ts`, `PUBLIC_HOSTS`) derives from the registry.
+   Add `ROOT_ROUTE_SEGMENTS` in `lib/next/publicRouteAvailability.ts`, mirror
+   every route under `src/app/zh/**` under the new prefix, and name the locale
+   in `lib/next/prerenderPolicy.ts` (typecheck fails until you do; the answer
+   is on demand, so the mirror adds no pages to the build). Add the language to
+   `UI_LOCALES` and `CATALOGS` in `src/i18n/messages.ts` and the host to the
+   post-deploy warm command in the deployment runbook. Release the registry to
+   the editor as well, so publications enqueue the language's jobs and expire
+   its cache paths.
+2. **Translator account and role.** An admin invites a native speaker with the
+   Translator checkbox and the new language in its glossary languages, as in
+   [the workbench runbook](../workflows/translation-workbench.md). Translator
+   scope is per language; Editor alone grants no translation access. Plan for
+   two translators who review each other's glossary choices blind with equal
+   weight, as zh-Hans did.
+3. **Glossary seed.** Prepare model drafts as local artifacts and import them
+   with `translate:glossary:import-drafts` (see
+   [importing generated glossary drafts](#importing-generated-glossary-drafts)).
+   The translators review every term in `/dev/glossary` until no drafts remain;
+   the main run refuses to start while drafts exist. Mark ordinary interface
+   words (Other, Sources, Media) label-only where the translator agrees, so the
+   interface catalog does not treat their mentions in prose as disagreements.
+4. **Style guide.** The translators write the language's style guide in the
+   workbench and approve it. Every request carries the approved guide; a later
+   change does not rewrite stored text by itself.
+5. **Interface catalog.** First run the report mode,
+   `translate:ui --locale=<code> --live-copy --report`, against an authorized
+   read target. It calls no model and writes nothing, and lists every string
+   the build would re-queue and why. Expect zero or near zero re-queued (the
+   missing strings it lists are new, not re-queues); a large count means
+   something is wrong with the catalog provenance, so stop and find out why
+   before building. Then build `content/i18n/messages/<locale>.json` with the
+   online `translate:ui --locale=<code> --live-copy --write`, read every
+   changed string before committing (see
+   [the interface catalog review rule](../workflows/translation-workbench.md#waiting-for-glossary-refresh)),
+   and have the translators approve the short labels in the UI labels list.
+6. **First bulk run, with a cost estimate.** Before queuing, run the dry run of
+   `live-mirror.ts enqueue --all --bulk --locale=<code>` and read its segment
+   count. For scale: the full zh-Hans rerun on 2026-11-28 sent 38,061 segments
+   for about 31M prompt and 5.4M completion tokens, about 7.3 USD at list price
+   (`scripts/translation/model-pricing.mjs`). Check the provider balance covers
+   at least twice the estimate, then queue the run (or "Start main translation"
+   in the Runs drawer) and follow it on the Runs card. Afterwards run both
+   coverage lenses and the guarded publication-index backfill with
+   `--locale <code>`; confirm `readLocalizedPublicationIndex` succeeds.
+7. **Review targets.** Proofreading starts from the **Progress** section of the
+   Articles view, which counts reviewed, fully machine-translated, partly
+   translated and flagged pages and
+   paragraphs per kind and lists what to review next (high-priority substances
+   first, starting with dosage and interactions, then effects). Set the first
+   target as every effect page and every high-priority substance fully
+   reviewed, then normal-priority substances.
+8. **Indexing policy.** A translated page is listed in search engines only once
+   every paragraph on it is human-reviewed. Until then it stays `noindex` and
+   names the English page as canonical. Today every mirror page is `noindex`;
+   per-page indexing, hreflang pairs and a per-language sitemap are roadmap
+   phase 6 and do not exist yet.
+9. **Domain and search consoles.** Add the domain to the public Vercel project,
+   verify it serves the mirror, then register the host with the search consoles
+   that matter for the language: Google Search Console and Bing Webmaster Tools
+   for every language, plus Baidu Webmaster Tools for Chinese and Yandex
+   Webmaster for Russian. Submit the language's sitemap once phase 6 provides
+   one; until then registration only establishes ownership.
 
-### Russian launch prerequisites
+### Russian: state on 2026-11-28
 
-The Russian route tree is `src/app/ru/`, with host `ru.dose.wiki` on the public
-project. Its UI catalog is `content/i18n/messages/ru.json`; the client loads only the
-active language catalog. Gallery API requests and cursor identities retain `ru`.
+Observed from the checkout and read-only production queries:
 
-Before promotion, run the guarded publication-index dry run with `--locale ru`.
-Apply the reviewed plan through the existing command and credential ceremony,
-then confirm `readLocalizedPublicationIndex` succeeds. Do not bypass its readiness
-error or replace the compact index with full narrative reads. Inspect failed
-translation jobs separately; a completed glossary does not establish corpus
-coverage. Build and verify host rewrites, Russian reading pages, Chinese About,
-and the public artifact audit before adding the new production domain. Release
-the matching locale registry to the editor as well so subsequent publications
-enqueue Russian translation jobs and expire Russian cache paths.
+- **Routes and host.** `ru` is in the locale registry with host `ru.dose.wiki`
+  and prefix `/ru`. `src/app/ru/` has the same 32 page routes as `src/app/zh/`,
+  and `lib/next/prerenderPolicy.ts` renders them on demand. The host answers
+  with `lang="ru"` pages marked `noindex, follow`, like the Chinese mirror.
+- **Interface catalog.** `content/i18n/messages/ru.json` has 2,594 entries
+  (zh-Hans has 2,645). Its record in `src/i18n/catalogPublication.json` is an
+  offline build (`offline-unverified`), so it has not been checked against
+  current approvals or built with `--live-copy`.
+- **Glossary.** 693 approved terms and no drafts (zh-Hans: 697).
+- **Style guide.** None approved for `ru`.
+- **Translators.** One account carries `ru` in its glossary languages; no
+  Russian narrative reviews exist, so no Russian page is human-reviewed.
+- **Content.** 40,894 Russian segments are stored, all on the current Russian
+  prompt version, last written 2026-10-28. The main run left 114 jobs open and
+  364 completed with rejected segments, which still show English. The compact
+  publication index has 9 clean rows, as for zh-Hans.
+- **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
+  review), 7, and 9 above; step 8 waits on roadmap phase 6.

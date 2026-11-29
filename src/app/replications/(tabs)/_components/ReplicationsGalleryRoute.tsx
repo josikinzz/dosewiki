@@ -44,7 +44,6 @@ const DESCRIPTION_FALLBACK = msg(
 
 export async function getReplicationsGalleryMetadata(
   viewerSlug: string | null,
-  locale: LiveLocale | null = null,
 ): Promise<Metadata> {
   const copy = await getCopyByKeys(["seo-replications-description"]);
 
@@ -53,7 +52,6 @@ export async function getReplicationsGalleryMetadata(
     description:
       t(copy.text("seo-replications-description") || DESCRIPTION_FALLBACK),
     route: { family: "replications" },
-    noIndex: locale !== null,
     socialImage:
       (viewerSlug ? replicationViewerSocialCardImage(viewerSlug) : undefined) ??
       pageSocialCardImage("replications", "dose.wiki Replications"),

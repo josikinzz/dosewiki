@@ -3,7 +3,7 @@ import { api } from "@server/postgres/runtime/api";
 import { generateInviteCode, hashInviteCode, normalizeInviteCode } from "@server/auth/inviteCodes";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
-import { isManagedRole, parseGlossaryLocaleGrant } from "@/lib/auth/roles";
+import { isManagedRole, parseGlossaryLocaleGrant, parseProofreadLocaleGrant } from "@/lib/auth/roles";
 import type { MintInviteInput } from "@/features/dev/tools/members/inviteCodeRequests";
 
 export const runtime = "nodejs";
@@ -15,6 +15,7 @@ const DEFAULT_MAX_USES = 1;
 type MintBody = {
   role?: unknown;
   glossaryLocales?: unknown;
+  proofreadLocales?: unknown;
   note?: unknown;
   expiresInDays?: unknown;
   maxUses?: unknown;
@@ -33,12 +34,14 @@ function parsePositiveInteger(raw: unknown, fallback: number, label: string): nu
 
 function parseMintBody(raw: MintBody): MintInviteInput {
   if (!isManagedRole(raw?.role)) {
-    throw new JsonBodyError(400, "Choose Editor, Translator, both, or Contributor.");
+    throw new JsonBodyError(400, "Choose Editor, Translator, both, Contributor, or Proofreader.");
   }
   const role = raw.role;
   let glossaryLocales: string[];
+  let proofreadLocales: string[];
   try {
     glossaryLocales = parseGlossaryLocaleGrant(role, raw.glossaryLocales);
+    proofreadLocales = parseProofreadLocaleGrant(role, raw.proofreadLocales, glossaryLocales);
   } catch (error) {
     throw new JsonBodyError(400, error instanceof Error ? error.message : "Invalid glossary language grant.");
   }
@@ -51,6 +54,7 @@ function parseMintBody(raw: MintBody): MintInviteInput {
   return {
     role,
     glossaryLocales,
+    proofreadLocales,
     ...(note ? { note } : {}),
     expiresInDays: parsePositiveInteger(raw.expiresInDays, DEFAULT_EXPIRES_IN_DAYS, "Expiry"),
     maxUses: parsePositiveInteger(raw.maxUses, DEFAULT_MAX_USES, "Uses"),
@@ -102,6 +106,7 @@ export const POST = protectedRouteOperation<MintBody, MintInviteInput>({
       actorEmail,
       role: body.role,
       glossaryLocales: body.glossaryLocales,
+      proofreadLocales: body.proofreadLocales,
       codeHash,
       note: body.note,
       expiresInDays: body.expiresInDays,

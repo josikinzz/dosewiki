@@ -10,6 +10,7 @@ export type CoverageCounts = {
   glossaryMisses: number;
   repeatedPunctuation: number;
   leftoverLatin: number;
+  locked: number;
 };
 export type TranslationQueueCoverage = {
   queued: number;
@@ -49,6 +50,34 @@ export type TranslationCoverageResponse = {
     approvedSnapshotCurrent: boolean;
     liveVerified: false;
   };
+  progress?: TranslationProgress;
   exclusions: string[];
   publication: { status: "unverified"; message: string };
+};
+
+export const PARAGRAPH_STATES = ["reviewed", "machine", "english"] as const;
+export type ParagraphState = (typeof PARAGRAPH_STATES)[number];
+export const PAGE_STATES = ["reviewed", "partly-reviewed", "machine", "partly-translated", "english"] as const;
+export type PageState = (typeof PAGE_STATES)[number];
+export type ProgressCounts = {
+  pages: Record<PageState, number> & { total: number; flagged: number; locked: number };
+  paragraphs: Record<ParagraphState, number> & { total: number; flagged: number };
+};
+export type ReviewNextItem = {
+  kind: TranslationRecordKind;
+  slug: string;
+  priority: string | null;
+  href: string;
+  reviewHref: string | null;
+  paragraphs: number;
+  reviewed: number;
+  flagged: number;
+  startWith: Array<{ section: string; unreviewed: number }>;
+};
+export type TranslationProgress = {
+  total: ProgressCounts;
+  byKind: Array<ProgressCounts & { kind: TranslationRecordKind }>;
+  reviewNext: ReviewNextItem[];
+  reviewNextTotal: number;
+  ranking: string;
 };

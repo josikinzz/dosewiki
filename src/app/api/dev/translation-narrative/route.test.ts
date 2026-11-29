@@ -20,6 +20,13 @@ it("requires assigned locale for both source and mutation", async () => {
     expect((await POST(post())).status).toBe(403);
     expect(store.writeNarrativeReview).not.toHaveBeenCalled();
 });
+it("refuses paragraph saves and approvals to a proofreader of the language", async () => {
+    auth.requireRoleSession.mockImplementation(roleSessionFor("contributor", { email: "proofreader@example.com", proofreadLocales: ["zh-Hans"] }));
+    expect((await POST(post())).status).toBe(403);
+    expect((await POST(post({ action: "approve" }))).status).toBe(403);
+    expect((await GET(new Request(`${url}?locale=zh-Hans&kind=article&slug=sample`))).status).toBe(403);
+    expect(store.writeNarrativeReview).not.toHaveBeenCalled();
+});
 it("rejects cross-origin and malformed revisions and identities", async () => {
     expect((await POST(post({}, "https://evil.example"))).status).toBe(403);
     for (const change of [{ id: "bad" }, { sourceVersion: "old" }, { expectedRevision: -1 }, { kind: "unknown" }, { reason: "" }])
@@ -28,7 +35,7 @@ it("rejects cross-origin and malformed revisions and identities", async () => {
 });
 it("derives actor and source authority on the server", async () => {
     expect((await POST(post({ actor: "attacker", source: "forged", context: "forged" }))).status).toBe(200);
-    expect(store.writeNarrativeReview).toHaveBeenCalledWith({}, expect.objectContaining({ actor: "translator@example.com" }));
+    expect(store.writeNarrativeReview).toHaveBeenCalledWith({}, expect.objectContaining({ actor: "translator@example.com" }), expect.objectContaining({ publications: expect.any(Function) }));
     expect(store.writeNarrativeReview.mock.calls[0][1]).not.toHaveProperty("source");
     expect(store.writeNarrativeReview.mock.calls[0][1]).not.toHaveProperty("context");
 });

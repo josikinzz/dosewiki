@@ -155,6 +155,6 @@ export async function readTranslationSpendView(model: string, runId: string | nu
     };
   } catch (error) {
     console.error("[translation-spend] read failed", { message: error instanceof Error ? error.message : String(error) });
-    return { ok: false, error: "Spend figures could not be read. Apply migration 0030 before this release." };
+    return { ok: false, error: "Spend figures could not be read. Apply migration 0034 before this release." };
   }
 }

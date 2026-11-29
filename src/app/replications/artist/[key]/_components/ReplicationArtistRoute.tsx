@@ -130,7 +130,6 @@ export async function getReplicationArtistMetadata(
       ? `${focus.group.count} replication ${focus.group.count === 1 ? "work" : "works"} by ${focus.label}: image and video recreations of subjective effects.`
       : "Replication works whose creator is unknown: image and video recreations of subjective effects awaiting attribution.",
     route: { family: "replicationArtist", params: { key: focus.key } },
-    noIndex: locale !== null,
     socialImage: profileKey
       ? entitySocialCardImage(
           "contributors",

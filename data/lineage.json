@@ -96,6 +96,30 @@
       }
     },
     {
+      "id": "translation-ui-catalog-provenance",
+      "path": "src/i18n/catalogProvenance/*.json",
+      "role": "derived-manifest",
+      "producer": "scripts/translation/ui-catalog.ts",
+      "consumers": [
+        "scripts/translation/ui-catalog.ts"
+      ],
+      "inputs": [
+        "content/i18n/messages/*.json",
+        "src/i18n/uiMessageDefinitions.ts",
+        "Postgres approved translation glossary (online mode only)"
+      ],
+      "freshnessRule": "Written by every catalog build that writes. An online build records, per catalog entry, the glossary renderings and declared source it was translated under, so the next build re-queues only renamed or changed entries. An offline build carries recorded entries over unchanged. No application surface reads it.",
+      "sourceDeployment": "local source plus explicitly selected Postgres read target in online mode",
+      "targetDeployment": null,
+      "schemaVersion": "lib/translation/uiCatalogCompiler.ts",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": {
+        "kind": "command",
+        "instructions": "Refreshed online with an explicitly authorized Postgres read target. An offline build carries recorded entries over and adds only declared source digests.",
+        "command": { "script": "translate:ui", "args": ["--live-copy", "--write"] }
+      }
+    },
+    {
       "id": "substance-index-export",
       "path": "src/data/SubstanceIndex.json",
       "role": "derived-export",

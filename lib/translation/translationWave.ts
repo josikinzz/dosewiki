@@ -15,7 +15,7 @@ export type WaveClaim = {
 };
 
 export type TranslationWave = {
-  claim(locale: string, promptVersion: string, units: readonly WorkUnit[]): WaveClaim;
+  claim(locale: string, units: readonly WorkUnit[], versionOf: (unit: WorkUnit) => string): WaveClaim;
 };
 
 type SegmentFate = { stored: boolean; defects: string[] };
@@ -23,7 +23,7 @@ type Writer = (rows: readonly TranslationSegmentRow[]) => Promise<void>;
 
 const WAVE_WRITE_ROWS = 2000;
 
-const identity = (locale: string, promptVersion: string, hash: string) => `${locale}\u0000${promptVersion}\u0000${hash}`;
+const identity = (locale: string, version: string, hash: string) => `${locale}\u0000${version}\u0000${hash}`;
 
 function serialWriter(write: Writer): Writer {
   type Queued = { rows: readonly TranslationSegmentRow[]; resolve: () => void; reject: (error: unknown) => void };
@@ -60,12 +60,12 @@ export function createTranslationWave(options: { write?: Writer } = {}): Transla
   const write = serialWriter(options.write ?? writeTranslations);
   const fates = new Map<string, Promise<SegmentFate>>();
   return {
-    claim(locale, promptVersion, units) {
+    claim(locale, units, versionOf) {
       const owned: WorkUnit[] = [];
       const shared: { hash: string; fate: Promise<SegmentFate> }[] = [];
       const open = new Map<string, { resolve: (fate: SegmentFate) => void; reject: (error: unknown) => void }>();
       for (const unit of units) {
-        const key = identity(locale, promptVersion, unit.hash);
+        const key = identity(locale, versionOf(unit), unit.hash);
         const existing = fates.get(key);
         if (existing) {
           shared.push({ hash: unit.hash, fate: existing });

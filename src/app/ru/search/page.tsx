@@ -20,7 +20,7 @@ type LocalizedSearchPageProps = {
 export async function generateMetadata({ searchParams }: LocalizedSearchPageProps) {
   setRequestLocale(LOCALE.code);
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  return getSearchIndexMetadata(searchQueryFromParam(resolvedSearchParams?.q));
+  return getSearchIndexMetadata(searchQueryFromParam(resolvedSearchParams?.q), { mirror: true });
 }
 
 export default async function LocalizedSearchPage({ searchParams }: LocalizedSearchPageProps) {

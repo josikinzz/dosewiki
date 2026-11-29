@@ -2,26 +2,34 @@ import "server-only";
 
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { kindInContext } from "../../scripts/translation/locales.mjs";
-import { termFinder } from "../../scripts/translation/term-match.mjs";
-import { carriesRendering, termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { carriesRendering } from "../../scripts/translation/glossary-use.mjs";
 import { findLeftoverLatin, findRepeatedPunctuation } from "../../scripts/translation/validate.mjs";
 import {
   publicRecords, segmentsOf, workUnitsOf, TRANSLATION_RECORD_KINDS,
   type TranslationContext, type TranslationRecordKind,
 } from "./liveTranslation";
+import { readLockedPages } from "./pageReviewStore";
+import { coveragePagePath } from "./pageReview";
 import {
   readTranslationCoverageRows, readTranslationRejections, translationQueueCoverage,
   type TranslationRejectionRow,
 } from "./segmentStore";
+import { isSegmentCurrent } from "./segmentStamp";
 import type { CoverageCounts, TranslationCoverageResponse, TranslationQueueCoverage } from "./translationCoverageTypes";
+import type { Segment } from "../../scripts/translation/segment-manifest.mjs";
+import { readReviewEntries } from "./reviewStore";
+import { summarizeTranslationProgress } from "./translationProgress";
+import type { ReviewEntry } from "./reviewTypes";
 
 export type CoverageSourceRecord = {
   kind: TranslationRecordKind;
   slug: string;
   units: Array<{ hash: string; source: string }>;
+  segments: Segment[];
+  priority: string | null;
 };
 export type CoverageInventory = { generatedAt: number; records: CoverageSourceRecord[] };
-export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string };
+export type CoverageStoredUnit = { hash: string; target: string; prompt_version: string; segment_version?: string | null };
 const INVENTORY_TTL_MS = 5 * 60_000;
 const MAX_INVENTORY_UNITS = 500_000;
 const PAGES_LIMIT = 200;
@@ -37,10 +45,12 @@ export async function buildCoverageInventory(reads: PublicDataReadAdapter): Prom
         ? await reads.getPublicEffectArticles()
         : await publicRecords(reads, kind);
     for (const source of sources) {
-      const recordUnits = workUnitsOf(segmentsOf(source, kind), kind).map(({ hash, source: text }) => ({ hash, source: text }));
+      const segments = segmentsOf(source, kind);
+      const recordUnits = workUnitsOf(segments, kind).map(({ hash, source: text }) => ({ hash, source: text }));
       units += recordUnits.length;
       if (units > MAX_INVENTORY_UNITS) throw new Error("Translation inventory exceeds the interactive audit limit. Run the offline coverage audit.");
-      records.push({ kind, slug: source.slug, units: recordUnits });
+      const priority = (source as { priority?: unknown }).priority;
+      records.push({ kind, slug: source.slug, units: recordUnits, segments, priority: typeof priority === "string" ? priority : null });
     }
   }
   return { generatedAt: Date.now(), records };
@@ -57,12 +67,7 @@ export async function getCoverageInventory(reads: PublicDataReadAdapter): Promis
   return entry.pending;
 }
 
-export function coveragePagePath(kind: TranslationRecordKind, slug: string): string {
-  const prefix: Record<TranslationRecordKind, string> = {
-    article: "", effect: "/effects", report: "/reports", library: "/articles", replication: "/replications", profile: "/contributors",
-  };
-  return `${prefix[kind]}/${encodeURIComponent(kind === "profile" ? slug.toLowerCase() : slug)}`;
-}
+export { coveragePagePath } from "./pageReview";
 export type TranslationHashUsage = {
   pages: Array<{ label: string; href: string; kind: TranslationRecordKind; slug: string }>;
   total: number;
@@ -92,7 +97,9 @@ export async function getTranslationHashUsages(
   return result;
 }
 
-const emptyCounts = (): CoverageCounts => ({ records: 0, units: 0, current: 0, missing: 0, stale: 0, rejected: 0, glossaryMisses: 0, repeatedPunctuation: 0, leftoverLatin: 0 });
+const emptyCounts = (): CoverageCounts => ({ records: 0, units: 0, current: 0, missing: 0, stale: 0, rejected: 0, glossaryMisses: 0, repeatedPunctuation: 0, leftoverLatin: 0, locked: 0 });
+
+export const lockedPageKey = (kind: string, slug: string) => `${kind}\u0000${slug}`;
 
 export function summarizeTranslationCoverage(input: {
   inventory: CoverageInventory;
@@ -100,10 +107,12 @@ export function summarizeTranslationCoverage(input: {
   stored: ReadonlyMap<string, CoverageStoredUnit>;
   rejections: ReadonlyMap<string, TranslationRejectionRow>;
   queue: TranslationQueueCoverage;
+  locked?: ReadonlySet<string>;
+  reviews?: readonly ReviewEntry[];
 }): TranslationCoverageResponse {
   const { inventory, context, stored, rejections, queue } = input;
+  const locked = input.locked ?? new Set<string>();
   const uses = context.uses ?? {};
-  const termsIn = termFinder(Object.entries(context.glossary).map(([term, target]) => ({ term, target })), (entry) => entry.term);
   const latinNames = inventory.records.filter((record) => record.kind === "article").map((record) => record.slug);
   const chinese = context.locale.scriptGate === "simplified";
   const summary = emptyCounts();
@@ -113,15 +122,16 @@ export function summarizeTranslationCoverage(input: {
   for (const record of inventory.records) {
     const counts = emptyCounts();
     counts.records = 1;
+    if (locked.has(lockedPageKey(record.kind, record.slug))) counts.locked = 1;
     const kinds = new Set([record.kind]);
     for (const unit of record.units) {
       counts.units += 1;
       const row = stored.get(unit.hash);
       if (rejections.has(unit.hash)) counts.rejected += 1;
       else if (!row || !row.target.trim()) counts.missing += 1;
-      else if (row.prompt_version !== context.promptVersion) counts.stale += 1;
+      else if (!isSegmentCurrent({ segment_version: row.segment_version ?? null, prompt_version: row.prompt_version }, context.stamper.stamp(unit.source).version, context.promptVersion)) counts.stale += 1;
       else counts.current += 1;
-      if (row && termsIn(unit.source).some(({ term, target }) => kindInContext(context.kinds[term] ?? "", kinds) && termApplies(unit.source, term, uses[term]) && !carriesRendering(row.target, target, uses[term]))) counts.glossaryMisses += 1;
+      if (row && context.stamper.matchedTerms(unit.source).some((term) => kindInContext(context.kinds[term] ?? "", kinds) && !carriesRendering(row.target, context.glossary[term], uses[term]))) counts.glossaryMisses += 1;
       if (row?.target.trim() && findRepeatedPunctuation(unit.source, row.target).length > 0) counts.repeatedPunctuation += 1;
       if (chinese && row?.target.trim() && findLeftoverLatin({ source: unit.source, target: row.target, glossary: context.glossary, glossaryUses: uses, latinNames }).length > 0) counts.leftoverLatin += 1;
     }
@@ -134,13 +144,22 @@ export function summarizeTranslationCoverage(input: {
   }
   return {
     ok: true, locale: context.locale.code, generatedAt: Date.now(), inventoryGeneratedAt: inventory.generatedAt,
+    progress: summarizeTranslationProgress({
+      locale: context.locale.code,
+      records: inventory.records.map((record) => ({ kind: record.kind, slug: record.slug, priority: record.priority, href: coveragePagePath(record.kind, record.slug), segments: record.segments })),
+      stored: new Set([...stored.values()].filter((row) => row.target.trim()).map((row) => row.hash)),
+      rejected: new Set(rejections.keys()),
+      reviews: input.reviews ?? [],
+      locked,
+    }),
     scope: "public-records", uniqueHashes: new Set(inventory.records.flatMap((record) => record.units.map((unit) => unit.hash))).size, summary, byKind, pages, affectedPagesTotal, pagesLimit: PAGES_LIMIT, queue,
     exclusions: [
       "This inventory covers the six runtime record corpora, not every rendered page or UI string.",
       "Source identity, URLs, numeric fields, citation metadata, attribution, and other corpus-excluded fields remain canonical by design.",
       "Blog publications, unpublished records, and non-publishable replications are outside these public translation corpora.",
       "Copy blocks, About content, warning datasets, UI catalogs, and generated labels need separate catalog or rendered-page verification.",
-      "Current means stored under the current prompt digest. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Current means the stored translation's own stamp matches the glossary rows its English uses today, or, for a row without a stamp (not yet backfilled), that its language digest equals today's. It does not mean human-reviewed, linguistically correct, or verified live.",
+      "Locked counts pages a translator approved and locked. Their machine rows are no longer refreshed automatically. Under a paragraph with an approval that applies, a stale count describes the hidden machine layer; a paragraph whose English changed or that is new shows readers its machine translation, so a stale count there is visible.",
       "Glossary disagreements are advisory and may need a contextual exception; they overlap storage states.",
       "Doubled punctuation and leftover English count stored targets and overlap storage states. Doubled punctuation blocks new output; leftover English is a review finding.",
     ],
@@ -161,6 +180,9 @@ export async function getTranslationCoverage(reads: PublicDataReadAdapter, conte
     for (const row of rows) stored.set(row.hash, row);
     for (const [hash, row] of rejected) rejections.set(hash, row);
   }
-  const queue = await translationQueueCoverage(context.locale.code);
-  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue });
+  const [queue, lockedPages, reviews] = await Promise.all([
+    translationQueueCoverage(context.locale.code), readLockedPages(context.locale.code), readReviewEntries(context.locale.code, "narrative"),
+  ]);
+  const locked = new Set(lockedPages.map((page) => lockedPageKey(page.kind, page.slug)));
+  return summarizeTranslationCoverage({ inventory, context, stored, rejections, queue, locked, reviews });
 }

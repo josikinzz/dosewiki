@@ -53,6 +53,7 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, RoleDescription> = {
     summary: "Reviews how the site reads in a language, in the Glossary. Translates the taxonomy, never changes it.",
     can: [
       "Start in the Glossary's Inbox, which lists what needs a person in their languages.",
+      "Accept, edit then accept, or decline proofreaders' suggestions for their languages, in Proofreading.",
       "Edit and approve glossary terms, interface text, article paragraphs, translator's notes, and the style guide, including their own edits, only in languages an admin has approved.",
       "Export and import glossary sheets for those approved languages.",
       "Edit their own profile.",
@@ -67,12 +68,33 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, RoleDescription> = {
   },
   contributor: {
     role: "contributor",
-    summary: "Owns their own things on the site and nothing else.",
-    can: ["Edit their own profile.", "Build and rearrange their own replication playlists.", "Edit their own trip reports."],
+    summary: "Owns their own things on the site and nothing else. With proofreading languages, also suggests corrections to translated pages.",
+    can: [
+      "Edit their own profile.",
+      "Build and rearrange their own replication playlists.",
+      "Edit their own trip reports.",
+      "With proofreading languages from an admin: suggest corrections to any translated paragraph in those languages, in Proofreading, and see each suggestion's outcome.",
+    ],
     cannot: [
+      "Publish a translation. A suggestion reaches readers only after a translator of the language accepts it.",
+      "Approve, lock or unlock pages, edit the glossary or style guide, or start translation runs.",
       "Open the article tools or the review queue.",
       "Change anything someone else owns.",
       "Delete anything outright. Removing a playlist they own hides it everywhere, and the server keeps an archived copy.",
+    ],
+  },
+  proofreader: {
+    role: "proofreader",
+    summary: "Suggests corrections to translated pages in the languages an admin chose, and nothing else.",
+    can: [
+      "Suggest corrections to any translated paragraph in their proofreading languages, in Proofreading, and see each suggestion's outcome.",
+      "Choose whether to show a public display name for translation credit.",
+    ],
+    cannot: [
+      "Publish a translation. A suggestion reaches readers only after a translator of the language accepts it.",
+      "Approve, lock or unlock pages, edit the glossary or style guide, or start translation runs.",
+      "Edit a contributor profile, replication playlists, trip reports or index layouts.",
+      "Open any other editor tool.",
     ],
   },
   viewer: {
@@ -88,4 +110,5 @@ export const INVITABLE_ROLE_DESCRIPTIONS: readonly RoleDescription[] = [
   ROLE_DESCRIPTIONS.translator,
   ROLE_DESCRIPTIONS.editor_translator,
   ROLE_DESCRIPTIONS.contributor,
+  ROLE_DESCRIPTIONS.proofreader,
 ];

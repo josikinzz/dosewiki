@@ -4,7 +4,7 @@ import { PostgresError, v } from "../lib/postgres/runtime/values";
 import { requireRole } from "./lib/auth";
 
 import { membershipRoleValidator as roleValidator } from "./lib/accessSchemaValidators";
-import { parseGlossaryLocaleGrant } from "../src/lib/auth/roles";
+import { parseGlossaryLocaleGrant, parseProofreadLocaleGrant } from "../src/lib/auth/roles";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (username: string) => username.trim().toLowerCase();
@@ -23,6 +23,7 @@ export const getByEmail = query({
       username: v.optional(v.string()),
       role: roleValidator,
       glossaryLocales: v.optional(v.array(v.string())),
+      proofreadLocales: v.optional(v.array(v.string())),
       name: v.optional(v.string()),
       image: v.optional(v.string()),
       bannedAt: v.optional(v.string()),
@@ -46,6 +47,7 @@ export const getByEmail = query({
       username: membership.username,
       role: membership.role,
       glossaryLocales: membership.glossaryLocales,
+      proofreadLocales: membership.proofreadLocales,
       name: membership.name,
       image: membership.image,
       bannedAt: membership.bannedAt,
@@ -288,7 +290,7 @@ export const retireViewerMemberships = mutation({
   },
 });
 
-const rosterRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"));
+const rosterRoleValidator = v.union(v.literal("editor"), v.literal("translator"), v.literal("editor_translator"), v.literal("contributor"), v.literal("proofreader"));
 
 const rosterRow = v.object({
   email: v.string(),
@@ -296,6 +298,7 @@ const rosterRow = v.object({
   name: v.optional(v.string()),
   role: roleValidator,
   glossaryLocales: v.optional(v.array(v.string())),
+  proofreadLocales: v.optional(v.array(v.string())),
   lastSeenAt: v.optional(v.string()),
   bannedAt: v.optional(v.string()),
   invitedBy: v.optional(v.string()),
@@ -319,6 +322,7 @@ export const listRoster = query({
       name: row.name,
       role: row.role,
       glossaryLocales: row.glossaryLocales,
+      proofreadLocales: row.proofreadLocales,
       lastSeenAt: row.lastSeenAt,
       bannedAt: row.bannedAt,
       invitedBy: row.invitedBy,
@@ -359,12 +363,14 @@ export const setRole = mutation({
     email: v.string(),
     role: rosterRoleValidator,
     glossaryLocales: v.optional(v.array(v.string())),
+    proofreadLocales: v.optional(v.array(v.string())),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const membership = await requireManagedTarget(ctx, args);
     const glossaryLocales = parseGlossaryLocaleGrant(args.role, args.glossaryLocales);
-    await ctx.db.patch(membership._id, { role: args.role, glossaryLocales, updatedAt: new Date().toISOString() });
+    const proofreadLocales = parseProofreadLocaleGrant(args.role, args.proofreadLocales ?? membership.proofreadLocales ?? [], glossaryLocales);
+    await ctx.db.patch(membership._id, { role: args.role, glossaryLocales, proofreadLocales, updatedAt: new Date().toISOString() });
     return null;
   },
 });

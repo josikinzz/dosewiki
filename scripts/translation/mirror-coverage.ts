@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { resolveLocaleIdentity } from "../../src/i18n/localeRegistry.mjs";
 import type { TranslationRecordKind } from "../../lib/translation/liveTranslation";
 import type { WorkUnit } from "./engine.mjs";
+import { isSegmentCurrent } from "../../lib/translation/segmentStamp";
 import { guardTarget } from "../postgres/targetGuard";
 
 const { values, positionals } = parseArgs({
@@ -59,12 +60,16 @@ async function storeLens() {
     }
 
     const hashes = [...new Set(records.flatMap((record) => record.units.map((unit) => unit.hash)))];
-    const [translations, staleHashes, rejections] = await Promise.all([
+    const [translations, stamps, rejections] = await Promise.all([
       store.readTranslations(locale.code, hashes),
-      store.readStaleTranslationHashes(locale.code, context.promptVersion),
+      store.readSegmentStamps(locale.code, hashes),
       store.readTranslationRejections(locale.code, hashes),
     ]);
-    const stale = new Set(staleHashes);
+    const stale = new Set<string>();
+    for (const unit of records.flatMap((record) => record.units)) {
+      const row = stamps.get(unit.hash);
+      if (row && !isSegmentCurrent(row, context.stamper.stamp(unit.source).version, context.promptVersion)) stale.add(unit.hash);
+    }
     const totals = {
       records: records.length,
       occurrences,

@@ -51,14 +51,17 @@ Terms opens with its categories closed and all review states included.
   running.
 - **Interface text** holds the UI labels. It shares the search with Terms, so
   a search carries across both.
-- **Articles** has five sections: **Reader** (the article reader, see
-  [Substance narrative review](#substance-narrative-review)), **Coverage**
+- **Articles** has six sections: **Reader** (the article reader, see
+  [Paragraph review on every kind of page](#paragraph-review-on-every-kind-of-page)), **Progress**
+  (how much a person has reviewed and what to review next, see
+  [Review progress](#review-progress)), **Coverage**
   (per-page coverage and the release evidence import), **Recent changes**
   (recorded automatic changes, grouped by day), and **Reactions** (reactions
   and website readiness). Admins also
   see **Runs** with the latest run's progress and every control that calls
   the model for a whole locale: start the main translation, **Retranslate**
-  pending terms, and retry failed pages; their results show in Runs. A
+  pending terms, **Re-apply** (one page, one kind, or everything), and retry
+  failed pages; their results show in Runs. A
   Translator without admin sees no run controls.
 - **Style guide** holds the locale's style guide, with its save actions in a
   dock and its history beside it.
@@ -100,9 +103,9 @@ Deep links keep working across the layout change. `translationView=inbox`,
 `labels`, or `style` opens that list (so `translationWords=style` opens the
 style guide). Older values map onto them: `glossary`
 (with `translationTerm`) and `labels` (with `translationLabel`) open Terms or
-Interface text, searched to the term or label; `narrative`, `coverage`, and
-`changes` open Articles, on the Coverage or Recent changes section for the
-latter two; `translationReview=article` (with `translationSlug`,
+Interface text, searched to the term or label; `narrative`, `progress`, `coverage`, and
+`changes` open Articles, on the Progress, Coverage or Recent changes section for
+the latter three; `translationReview=article` (with `translationSlug`,
 `translationSegment`, `translationVersion`, or `translationNote`) opens the
 article reader in Articles. `parseWorkbenchDeepLink` in
 `lib/translation/reviewInboxTypes.ts` owns the mapping.
@@ -213,6 +216,33 @@ dialog first. A category header reads, for
 example, "3 drafts, 2 never checked"; its **Approve all** approves the drafts
 only, and its **Confirm all** confirms the never-checked rows only.
 
+Each draft row says what approving it would retranslate, for example "Approving
+retranslates 21 stored paragraphs on 9 pages; every other paragraph keeps its
+translation". The server computes it from the stored
+segment stamps and the record map (`GET
+/api/dev/translation-glossary/impact?locale=<code>&term=<term>`), and the
+approval dialog repeats the total for the terms it approves. A row whose label
+only setting changes shows no estimate, because the change alters which text
+matches. After approval the server queues exactly those pages in one bulk run
+and the success message says how many paragraphs and pages are being
+retranslated; only the affected paragraphs go to the model. Until the stamp
+backfill has recorded the language, pages come from rescanning the public
+records instead of the record map, which gives the same pages more slowly.
+If the approval is saved but its retranslation cannot be queued, the message
+says so instead: no background run has started, the term stays in the
+pending list, and **Retranslate** in Runs queues it.
+
+While the stamp backfill has not yet stamped every stored translation that is
+current under the language-wide digest, approving a term, saving a definition,
+or approving a style guide is refused with "Translation storage upgrade in
+progress, try again shortly". Approving then would mark every unstamped
+translation outdated. The refusal ends by itself when the backfill has run.
+Saving a definition is refused until every language with stored translations
+has been backfilled, because definitions reach every language. Admins see the
+languages still waiting in the message; translators see the plain message.
+See
+[Segment stamps and scoped invalidation](../operations/locale-mirrors.md#segment-stamps-and-scoped-invalidation).
+
 ### Term details
 
 Each glossary row can carry four details beside its translation. All four are
@@ -306,7 +336,12 @@ review entry already exists for it, or when it names `replaceDraft`.
   equals the plan; the dry run reports it as `approve-new-term` with `live:
   null`. The same plan file serves both commands. One blocked row refuses the
   whole write, and a draft outside the plan is never touched. `--reason` (up to
-  500 characters) is the history note. `replaceDraft` is ignored.
+  500 characters) is the history note. `replaceDraft` is ignored. The dry run
+  also prints the retranslation the approval would queue (stored paragraphs and
+  pages). After the commit the write queues those pages in one bulk run through
+  the same function as the workbench approval; if queueing fails it prints the
+  exact `live-mirror.ts enqueue --term` command and exits with status 2. The
+  write is refused while the storage upgrade is in progress (see above).
 
 Each command prints a dry run by default: per term the live wording and details,
 what the write would save or put live, blocked rows, and a `planDigest`. The
@@ -320,8 +355,9 @@ needs `--confirm-collisions=<collisionConfirmation>` when renderings would be
 shared. The approve digest covers the actor and reason, so pass both to its dry
 run. Both run in one serializable transaction under the locale's glossary lock,
 verify what they wrote before committing, and roll back on any difference.
-Neither enqueues or marks retranslation; do that separately once the wording is
-live.
+Proposing drafts queues nothing. Approving queues the affected pages after the
+commit, as described above; run the printed `live-mirror.ts enqueue --term`
+command only when that queueing fails.
 
 ### Concept families
 
@@ -348,9 +384,21 @@ fails to load with an error rather than showing terms without their families.
 The **Waiting** view lists, in one place, everything in the locale that needs a
 person. This first slice checks three things: glossary rows that are live but
 never checked, UI labels whose English or context changed after a human
-approved them, and article sentences whose approval went stale (own English
-changed) or needs a re-check (a neighbouring sentence changed). Stale approvals
-come first, then re-checks, then never-checked terms.
+approved them, and approved paragraphs on every kind of page whose own English
+changed, whose neighbouring English changed, or whose glossary rows changed,
+newly match, or were removed since approval ("Glossary changed since
+approval", listing each term with its old and new rendering). On a locked
+page it also lists every paragraph that no person has approved ("New or
+changed paragraph on a locked page"), with the wording readers see now. Items
+on a locked page say "locked page". Changed English comes first, then new or
+changed paragraphs on locked pages, then re-checks, then glossary changes,
+then never-checked terms. Accept on a glossary change keeps the approved
+wording and records today's glossary for that paragraph; the glossary check
+may ask you to mark a term fine here first. A paragraph whose English changed
+shows a word diff of the old and new English and the earlier approved wording;
+readers see the machine translation of the new English meanwhile. Accept
+approves the earlier wording for the new English, for a change that does not
+affect the meaning; otherwise Edit it.
 
 Each item shows the English, the wording readers see now, why it is listed,
 and **Accept**, **Edit**, **Skip**. Accept calls the existing mutation at the
@@ -384,8 +432,11 @@ order within the whole list:
    sentence and term.
 4. **English left in**: the validator's `LEFTOVER_LATIN` finding over stored
    zh-Hans targets.
-5. Live, never checked glossary rows.
-6. **Reader suggestion** (last): new or in-review suggestions from the public
+5. **Model fluency suggestion**, then **Style guide check**: one entry per
+   mechanical check of the style guide, with its count and a sample (see
+   [Consistency checks](#consistency-checks)).
+6. Live, never checked glossary rows.
+7. **Reader suggestion** (last): new or in-review suggestions from the public
    glossary feedback queue, read through the existing feedback query.
 
 Findings run the validator over stored targets with the coverage inventory's
@@ -414,7 +465,10 @@ reader's wording, use Edit to open the term first.
 
 An admin can press **Review fluency** on the article open in Articles
 (`POST /api/dev/translation-fluency { locale, slug }`, admin only, one article
-per request). The model reads the article's English beside the wording readers
+per request). Translators of the language can run the same check over one
+page, one kind of page or the whole language from the Style guide view, after
+seeing its count and estimated cost (see
+[Consistency checks](#consistency-checks)). The model reads the article's English beside the wording readers
 see now, section by section (at most 12 requests of about 8,000 characters),
 and returns local edits: paragraph, current wording, suggested wording, reason.
 Paragraphs whose human approval applies are not sent. Each edit must quote a
@@ -429,8 +483,10 @@ and the pool's `review` share.
 Suggestions are stored as drafts in `translationReviewEntries` under scope
 `model-suggestion`, each carrying the model, run id, prompt version, and the
 token use of its request; the `run:<slug>` entry's history records every run's
-summary. They are listed as **Model fluency suggestion** after the QA
-findings. A suggestion expires, and leaves Waiting, when the sentence's
+summary; a scoped model run records its totals on its check run instead of
+one entry per page. They are listed as **Model fluency suggestion** after the
+QA findings. Suggestions now come from every kind of page, and their Edit
+opens that page's reader. A suggestion expires, and leaves Waiting, when the sentence's
 English or the wording readers see changes. **Accept as draft**
 (`POST /api/dev/translation-inbox/suggestion`, Translator and up) saves the
 suggested sentence as a narrative draft with reason `{ kind: "fluency" }` and
@@ -470,32 +526,70 @@ The UI labels list shows compiled wording separately from human approval.
 Compilation is not evidence that that wording is deployed. Approved UI overrides
 are tied to the current source and context. Source changes require a new review.
 The compiler uses human-approved UI wording first, applicable approved glossary
-terms second, then existing machine translations and baseline seeds. Existing
-machine UI prose that disagrees with current glossary terms enters targeted
-refresh during online compilation. Human overrides remain authoritative.
-Drafts do not enter the compiled catalog.
+terms second, then existing machine translations and baseline seeds. Human
+overrides remain authoritative. Drafts do not enter the compiled catalog.
 
 ### Waiting for glossary refresh
 
 The compiler checks every longer UI string against the approved glossary with
 the shared term matcher, so "Back to replications" and "Tutorials and resources
-for replicating ..." both mention Replication. A string whose compiled wording
-lacks the approved rendering (返回复现 while Replication is 体验再现) keeps its
-wording and enters `pendingRefresh` in `src/i18n/catalogPublication.json`, one
-entry per key naming the `term` and `expectedTarget` behind it. A human-approved
-UI override is never queued, even when it keeps the old rendering on purpose.
+for replicating ..." both mention Replication. A mention whose rendering the
+compiled wording lacks is advisory: it is listed in `qaGlossaryMisses` in
+`src/i18n/catalogPublication.json` and the string keeps its wording. Many
+glossary rows are ordinary words (Other, Drug, Media, Sources, Artist), and
+prose can rightly use another word for them, so a mention alone never sends a
+string back to the model.
 
-The **Waiting for glossary refresh** mode of the UI labels list lists those
-strings with their current wording, term, and approved rendering. **Review**
-opens a string in the one-at-a-time view, where approving the current wording
-takes it off the list. An online catalog build sends every waiting entry to the
-model and records the list as refreshed. An offline compile cannot refresh:
-it keeps the previous list, adds what its baseline terminology finds, and records
-`pendingRefreshStatus: "not-refreshed"`, which the view states. Records compiled
+A string is re-queued for the model only when something it was translated
+under has changed. An online build records, per string, the glossary rows that
+matched it and their renderings at the time, plus a source digest for declared
+messages, in `src/i18n/catalogProvenance/<locale>.json`. On the next build:
+
+- a row whose rendering differs from the recorded one, and which the wording
+  does not carry yet, re-queues that string and only that string (a rename);
+- a declared message whose English source changed re-queues that message;
+- a row that newly matches, or a variant added to a row, is advisory;
+- a human-approved UI override, or a label that takes its wording straight
+  from the glossary, is never re-queued.
+
+A string with no recorded provenance entry keeps its wording. Its current
+renderings are recorded and its mentions are advisory, so a language with no
+earlier online build, or a string added by an offline compile, is not sent back
+to the model on its first online build. Only a locale that has no provenance
+file at all but was last compiled online treats as renamed the rows approved
+after that compile (`compiledAt`).
+
+Each model output must keep the source's `{{placeholders}}`, ICU arguments,
+Markdown links and their destinations, numbers, and, for zh-Hans, every
+month-name date as `N月`, `N日` and `YYYY年`; a multi-word link label returned
+in English also fails. A failed output of a re-queued string keeps the previous
+wording, is printed under `kept`, stays in `pendingRefresh`, and is re-queued
+by the next build. A failed output for a string with no wording still stops the
+build, as before.
+
+The **Waiting for glossary refresh** mode of the UI labels list lists the
+strings in `pendingRefresh` with their current wording, term, and approved
+rendering. **Review** opens a string in the one-at-a-time view, where approving
+the current wording takes it off the list. An offline compile reads no
+glossary and re-queues nothing; it keeps the previous list and records
+`pendingRefreshStatus: "not-refreshed"`, which the view states. It still writes
+the provenance file: recorded entries are carried over unchanged, entries for
+removed strings are dropped, and a declared message without an entry gets its
+source digest. Records compiled
 before terms were recorded list bare keys; the view takes their term from
 `qaGlossaryMisses` and shows "Not recorded" when none names the key. Leaving the
 list requires an online build and a deployment; the list is not evidence of
 either.
+
+To see what an online build would send to the model, and why, without calling a
+model or writing a file:
+
+```sh
+bun run translate:ui -- --locale=zh-Hans --live-copy --report --allow-remote
+```
+
+with the same read target settings as a build. It prints each re-queued string
+with its reason and a count of advisory mentions per glossary row.
 
 ### Short labels
 
@@ -538,6 +632,43 @@ so plural and inflected English forms of a term count as mentions. Number, citat
 integrity checks continue to apply. Automated QA does not certify linguistic
 or medical accuracy.
 
+## Review progress
+
+Progress (a section of Articles) is visible to Translators for their languages
+and to admins. It loads when opened and reuses the Coverage computation: the
+same source inventory, one batched read of stored and rejected segments, and one
+read of narrative reviews, cached for five minutes per language and prompt
+version. It counts, per kind of page:
+
+- paragraphs that are **reviewed** (a person approved the text and the English
+  has not changed since), **machine-translated**, or **still English**
+  (nothing stored, or rejected);
+- pages that are fully reviewed, partly reviewed, fully machine-translated
+  (every paragraph has machine text, none reviewed), partly translated (some
+  paragraphs machine-translated, the rest still English, none reviewed), or
+  still English; pages with no translatable text are left out;
+- **flagged** paragraphs and pages: rejected text, or a review whose English
+  changed or whose neighbouring text changed (the inbox's "source changed" and
+  "recheck" items). Flags overlap the other counts;
+- **locked** pages, the same per-kind count Coverage shows. A locked page is
+  also counted in its review state, and counts as fully reviewed only when
+  every paragraph is.
+
+`lib/translation/translationProgress.ts` owns the rules: `classifyParagraph`
+and `classifyPage` decide every state, and `PARAGRAPH_STATES` and
+`PAGE_STATES` in `translationCoverageTypes.ts` list them. Which approval
+belongs to which paragraph comes from `resolvePageNarratives`, the same
+resolver the public page uses.
+
+**Review next** lists pages that are not fully reviewed. The repository
+records no readership data, so it ranks by the substance `priority` field and
+kind: high-priority substances, effects, normal-priority substances, library
+articles, low-priority substances, trip reports, replications, then contributor
+profiles. Within a group, pages with more unreviewed dosage and interaction
+paragraphs come first. Each row names the sections to start with, dosage and
+interactions first, and links to the page's first unreviewed paragraph in the
+reader, for every kind of page.
+
 ## Coverage and propagation
 
 Coverage (a section of Articles) runs on demand. It inventories all six published record kinds and the
@@ -552,12 +683,20 @@ records stamps a request time, never a completion time. A new glossary change
 made during enqueueing remains pending. Old `retranslated_at` stamps are not
 accepted as completion evidence because earlier code stamped them at enqueue.
 
-Scoped retranslation refreshes records that mention the requested terms. It no
-longer marks unrelated old prompt digests current without proof. Consequently,
-other records can remain conservatively stale after a glossary change. Use the
-existing full translation enqueue flow to refresh those records. A future
-optimization may record per-unit prompt dependencies; the current implementation
-does not assume that unrecorded dependencies are unchanged.
+Each stored segment records the approved glossary rows its English uses and
+a stamp over them, so a glossary change makes stale only the segments that use
+the changed term. **Retranslate** queues the records whose stale segments
+mention the pending terms and marks nothing itself. **Re-apply** (admin, in
+Runs) is the forced path: it marks every machine segment of one page, one kind,
+or every kind stale and queues those pages, so the current glossary and style
+guide reach text that is otherwise current. It never changes or resends a
+human-approved paragraph, and it leaves locked pages out unless **Include locked
+pages** is ticked. Without it, a sentence that a locked page shows in machine
+translation is not marked either, even when another page in scope uses the
+same sentence, so the locked page reads exactly as before; the result names how
+many paragraphs were kept for that reason. Coverage counts locked pages per kind in the **Locked**
+column. Rows from before the stamps count as current only under the old
+language-wide digest until the stamp backfill runs.
 
 Attribution names, identifiers, URLs, canonical numbers, and explicitly excluded
 record fields are not translated. Inventory coverage is distinct from rendered
@@ -615,25 +754,81 @@ Cantonese activation is outside this release. Choose written language and script
 with its reviewers before adding a locale; script conversion alone is not a new
 language translation.
 
-## Substance narrative review
+## Paragraph review on every kind of page
 
-The article reader in Articles shows one public substance article side by side. Find article
-searches substance titles and aliases in the public search manifests for English
-and, for a UI locale, the reviewed locale; **Article slug** with **Open article** remains as an exact fallback.
+The reader in Articles shows one public page side by side. **Kind of page**
+chooses substance articles, effects, editorial and library articles, trip
+reports, replications or contributor profiles; every kind uses the same review
+tables, keyed by kind and slug. The list on the left ranks unlocked pages of
+that kind with open work. Find searches titles and aliases in the public search
+manifests for English and, for a UI locale, the reviewed locale, for the kinds
+the manifest covers (substances, effects, trip reports, profiles); **Page slug**
+with **Open page** works for every kind and is the only way to open editorial
+articles and replications.
 English and the wording a reader sees now sit in two columns, paragraph by
 paragraph, and stack as pairs below 768px. Each translated paragraph carries one
-mark: Machine, Draft, Human approved, Re-check: nearby English changed, or Source
-changed. The header reads "N of M paragraphs human approved", counted by the read
-response from approvals whose overlay decision is `apply`; a re-check paragraph
-still shows the human wording but is not counted. Clicking a translated paragraph opens its
+mark: Machine, Draft, Human approved, Re-check: nearby English changed, or
+"English changed, machine wording shown", plus "Re-check: glossary changed" for
+an approved paragraph when a glossary row its English uses changed, was added or
+was removed since approval (the editor lists each term with its old and new
+rendering). The correction editor of a paragraph whose English changed opens
+with the earlier approved wording as its starting text. The header reads "N of M paragraphs human
+approved", counted by the read response from approvals whose overlay decision is
+`apply`; a re-check paragraph still shows the human wording but is not counted. Clicking a translated paragraph opens its
 correction editor in place and focuses it. The URL records `translationSlug`, and
 for an open paragraph `translationSegment` and `translationVersion`, so a link
 reopens that paragraph; a link to an older source version shows the refreshed text
 without opening the editor. Save draft, Approve saved draft,
 and Restore as draft use the same locale capability and revision history as the
-other workbench scopes. The initial HTTP surface accepts `article` only; other
-record kinds and independently produced publication indexes need separate rollout
-verification before they are enabled.
+other workbench scopes. The HTTP surface accepts every record kind. The editorial
+article list on the mirror still reads machine titles; see the known gaps in
+[locale mirrors](../operations/locale-mirrors.md#known-gaps). The model fluency
+check stays on substance articles.
+
+### Approve and lock a page
+
+**Approve and lock page** in the reader header approves every paragraph exactly
+as readers see it now and locks the page for this language. The dialog says how
+many paragraphs it will approve. A paragraph with an open draft keeps the draft;
+the approval records the wording readers see. The button is disabled, with the
+reason underneath, while a paragraph has no translation yet. A paragraph whose
+English changed after approval is approved as readers see it, which is the
+machine translation of the new English. If anything on the page
+changed since you opened it, the approval fails with a conflict and nothing is
+approved; reload and look again.
+
+A locked page is left out of automatic retranslation: glossary approvals, gloss
+saves, **Retranslate** and **Re-apply** skip it and say how many locked pages
+they left out. When its English or a glossary term saved against one of its
+paragraphs changes, the page goes to Waiting with the reason instead of being
+rewritten, and every paragraph on it that no person has approved (new English,
+or English that moved where no approval could follow) is listed as "New or
+changed paragraph on a locked page". On a locked page that is already approved, **Approve changes and keep
+locked** approves what changed since. **Unlock** returns the page's unapproved
+paragraphs to automatic retranslation and keeps every approved wording.
+Translators of the language and admins can lock and unlock. **Page history**
+lists every lock and unlock with who and when; each paragraph's own history
+shows a page approval as `page-approve`.
+
+The model never receives a paragraph whose approved wording readers see, even
+under a forced **Re-apply**. **Include locked pages** in Runs (admin) refreshes
+only the machine paragraphs under locked pages.
+
+Readers see approved wording only while the English it was approved for is
+identical to the paragraph's English now, on every kind of page and in every
+section. When the English changes, readers see the machine translation of the
+new English (or the English until one exists), the paragraph counts as
+unreviewed, and the page stops counting as reviewed until someone approves
+again. In Waiting the item shows a word diff of the old and new English and the
+earlier approved wording; **Accept** approves that earlier wording for the new
+English in one action, for a change that does not affect the meaning. Use Edit
+when it does.
+
+When a paragraph is inserted or deleted, later paragraphs change position.
+Each approval follows a paragraph in the same field with identical English, as
+long as there are exactly as many such unapproved paragraphs as moved approvals
+with that English; identical paragraphs pair in order. A moved approval keeps
+showing to readers and is marked for re-check with the rest of its field.
 
 Human corrections use scope `narrative` in the existing review tables. Their
 identity includes canonical record, field/span, exact source, an own-source hash,
@@ -641,21 +836,75 @@ and a separate neighbour version covering the other segments in the same field
 group. The reader overlays only applicable approvals over machine targets, and
 each approval gets one overlay decision: `apply`, `apply-recheck`, or `stale`.
 A machine refresh cannot overwrite a correction. Changing the approved sentence
-makes its approval stale. Changing only a neighbouring sentence keeps the approval
+makes its approval stale, and readers see the machine translation of the new
+sentence. Changing only a neighbouring sentence keeps the approval
 on the page as `apply-recheck`, shown in the reader's state marks as
 "Re-check: nearby English changed"; a re-check approval does not count as
 reviewed until someone saves and approves it again. Approvals stored before this
-split carry the old whole-group fingerprint and go stale on any change in their
-field group until their next approval. Shared English in another record does not
+split carry the old whole-group fingerprint and go to re-check on any change in
+their field group until their next approval. Shared English in another record does not
 inherit a correction.
-The public article notice reads page review state from the same overlay at
-render, cached with the page: when every paragraph (segment) of a substance
-article has an `apply` approval, the machine-translation notice becomes the quiet
-line "人工审校 · date" with the latest approval date and the English link; a
-partly reviewed article keeps the notice and adds "N of M paragraphs reviewed".
-`apply-recheck` and `stale` count as not reviewed. Reviewer names never appear.
+The public notice reads page review state from the same overlay at render,
+cached with the page, on substance, effect, trip report, editorial article and
+replication pages: when every paragraph (segment) has an `apply` approval, the
+machine-translation notice becomes the quiet line "人工审校 · date" with the
+latest approval date and the English link; a partly reviewed page keeps the
+notice and adds "N of M paragraphs reviewed". `apply-recheck` and `stale` count
+as not reviewed. A fully reviewed page names only the reviewers who turned on
+public credit, after the human-reviewed line (`article.reviewedBy`); nobody else
+is ever named.
+`isTranslatedPageFullyReviewed(kind, slug, locale)` in
+`lib/translation/pageIndexing.ts` is the one server function for "fully
+human-reviewed". The same page is then indexable on its mirror, listed in the
+mirror sitemap and labelled `human_reviewed` by the API. **Progress** counts
+locked pages per kind next to the review states.
 Approval returns cache publication receipts; failed propagation remains distinct
 from a successful saved approval. Verify the public result before claiming delivery.
+
+### Proofreaders' suggestions
+
+Proofreaders are members with proofreading languages; they suggest and never
+publish. Their suggestions come to translators in **Proofreading**
+(`/dev/proofreading`), not in the workbench, so the workbench stays the place
+for your own edits.
+
+- **To review** lists pending suggestions for your languages, grouped by page,
+  twenty pages at a time. Each shows the English, what readers see now, the
+  suggestion as a word-level diff against it, the proofreader's chosen credit
+  name (or "a proofreader"; never their username or email), their note, and
+  flags: "Dosage,
+  interaction or legality", "Changes a number or unit" (check it against the
+  English before accepting), "Changed since suggested", and any markup removed
+  before saving.
+- **Accept as is** approves the suggestion as your own approval would: same
+  checks, same glossary prompt, same history (`save` then `approve` under your
+  name), and it publishes the page. **Edit, then accept** lets you adjust the
+  wording first; the proofreader sees what you approved. **Decline** needs a
+  short reason, which the proofreader sees.
+- **Changed since suggested**: the English or the current wording moved after
+  the suggestion was made. The card shows the new state, and Accept stays off
+  until you tick that you checked it. If it moves again before you accept, the
+  server refuses and the card reloads.
+- **Open in Articles** opens the paragraph in the paragraph reader, with its
+  history.
+
+Proofreaders use **Suggest** and **My suggestions** in the same tool. Everyone
+can turn public credit on or off under **Credit**; it is off by default and
+shows only the display name the member types, and only for a language where
+they approved a paragraph or had a suggestion accepted. Names that suggest
+dose.wiki staff, look like a domain, match a contributor profile, or differ
+from a name in use only by case, spacing or lookalike characters are refused.
+
+### When another translator changes your wording
+
+No translator is another's approver. When someone approves different wording
+for a paragraph you approved, Waiting lists it as "Another translator changed
+your wording", with your wording under "Approved for" and theirs under "Readers
+see". Your wording stays in the paragraph's history; restore it from there, or
+Edit and approve again, if you disagree. When the difference is a glossary
+rendering, the item lists the glossary row and its accepted variants, both of
+you see it, and the place to settle it is that row. **Seen** closes the item
+for both of you and changes nothing on the site.
 
 ### Translator's notes
 
@@ -708,11 +957,72 @@ Only the approved document reaches prompts. `loadTranslationContext` (and
 are chosen per batch in a fixed order: the most words shared with the batch's
 English (through the shared term matcher, so inflections count), then the most
 recent, then id, within a 2,400-character cap
-(`scripts/translation/style-guide.mjs`). The approved revision, a digest of the
-approved document, joins `promptVersionFor`. Approving a change therefore makes
-stored translations read as stale, but it enqueues nothing; a later run or
-retranslation picks it up. A draft changes neither the prompt nor the digest,
-and a locale with no approved guide keeps its previous digest.
+(`scripts/translation/style-guide.mjs`). The style guide is not part of the
+segment stamp, so saving or approving a change makes no stamped translation
+stale and enqueues nothing: text translated afterwards uses it, and
+**Re-apply** in Runs carries it into existing pages. A row without a stamp
+still depends on the language-wide digest, which includes the guide's
+revision; approval is therefore refused while any such row is current (see
+the storage upgrade refusal above), so an approval never turns them stale. A
+draft never reaches a prompt. Approval in this view queues a mechanical
+consistency check instead, so the paragraphs that break the new rules land in
+Waiting.
+
+### Consistency checks
+
+Under the guide's rules and examples, **Mechanical checks** lists the rules a
+program can check on stored translations at no cost: full-width punctuation
+and brackets, number and unit spacing, percent signs, ranges, numbers kept,
+real dates, capitalisation of abbreviations, wording to avoid, and wording an
+English phrase calls for. Each check can be switched off, limited to some
+kinds of page, linked to a rule number, and given wording and an English
+condition (`…` is a short wildcard). A new language starts with no checks;
+zh-Hans starts with checks suggested from its rules. Changes to the list are
+part of the guide and follow Save, Approve and history; the checks never reach
+a prompt.
+
+**Consistency checks**, below the guide, starts a mechanical check of one
+page, one kind of page or the whole language, or estimates a model fluency
+check of the same scope. The estimate shows paragraphs, pages, requests,
+tokens, an estimated cost and the spend ceiling (1.25 times the estimate);
+**Start the model check** sends that estimate's digest, a changed scope is
+refused, and the page list is fixed from then on. A run stops by itself on
+insufficient provider credits, rate limiting or the ceiling, and shows why;
+starting a check of the same scope again resumes after the pages it already
+reviewed, and the estimate says so. A page that runs past its own deadline is
+skipped and counted. Recent runs show their progress, findings and token use,
+and a running or queued run can be cancelled. Every
+approval of the guide in this view queues a mechanical check of the whole
+language. A workstation approval does not; start one here.
+
+In Waiting, each check with open findings is one entry. Numbers kept, dates
+and required safety wording appear first, under **Meaning may have changed**;
+the other checks appear under **Style guide check**. Inside each entry,
+paragraphs in dosage, duration, interaction, harm potential and legality
+sections come first and carry a **Safety section** mark.
+**Show all** lists its paragraphs 50 at a time with the English, the wording
+readers see, what was found, and a suggested fix for typography. On unlocked
+machine wording, **Retranslate** (one paragraph, a selection, or every machine
+paragraph in the check) first shows the paragraph and page count and an
+estimated cost, then queues those pages with the current guide and glossary.
+Readers keep the current wording until the new one is stored. Approved wording
+and wording on a locked page are suggestions: **Open in the reader** to edit
+and approve, or **Dismiss**. A dismissal holds until the check, the English or
+the wording changes. A paragraph that a check still flags after its
+retranslation finished carries **Retranslation did not fix this** and offers
+no second Retranslate; edit it by hand in the reader. A machine translation
+whose date does not match the English is now refused before it is stored, and
+a scrambled date is repaired from the English when that is unambiguous, so
+retranslating a date finding fixes it or reports the paragraph as rejected.
+
+`GET /api/dev/translation-checks?locale=<code>` returns the recent runs and
+the number of checks switched on; `&rule=<id>&offset=<n>` returns one page of
+findings. `POST /api/dev/translation-checks` takes `{ locale, action }` with
+`start-mechanical` or `estimate-model` and a `scope`, `start-model` with a
+`scope` and the estimate's `confirm` digest, `cancel` with a `runId`,
+`dismiss` with `keys`, and `estimate-apply` or `apply` with `keys` or a
+`ruleId` (apply also needs the estimate's `confirm` digest). Every action needs
+Translator access to that language, or an admin, and obeys the write freeze.
 
 `GET /api/dev/translation-style-guide?locale=<code>[&history=1]` returns
 `{ revision, draft, approved, approvedRevision, history? }`; `POST` takes
@@ -722,6 +1032,7 @@ and a locale with no approved guide keeps its previous digest.
 From a workstation, `translate:style-guide:apply` saves a reviewed guide file
 as the draft, approves it, or both in one transaction. The file is
 `{ locale, rules: string[], examples: [{ source?, before, after, why }], note? }`.
+The stored mechanical checks are carried forward unchanged.
 The command calls the same store functions as the route, so the limits,
 validation, revision check, freeze and history are the same. An example whose
 content matches a stored example keeps that example's id, time and origin.
@@ -729,9 +1040,10 @@ content matches a stored example keeps that example's id, time and origin.
 The dry run, which is the default, prints the current draft and approved
 counts, the proposed counts and rules, every validation problem,
 `storedSegments` and `staleIfApproved`, and a `planDigest` that covers the
-actions, actor and reason. Approving any change to a guide marks every stored
-segment of that locale stale, because the approved revision is part of the
-prompt version. Approval enqueues nothing.
+actions, actor and reason. `staleIfApproved` counts only rows without a
+segment stamp, which still depend on the language-wide digest; once the stamp
+backfill has run it is 0. While unstamped rows are still current the write is
+refused as a storage upgrade in progress. Approval enqueues nothing.
 
 ```sh
 DATA_BACKEND=postgres bun run translate:style-guide:apply --locale zh-Hans \

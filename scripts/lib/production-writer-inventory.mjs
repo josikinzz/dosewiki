@@ -156,6 +156,7 @@ export const productionWriterClassifications = Object.freeze({
     "scripts/replications/repoint-renditions.mjs",
     "scripts/translation/apply-style-guide.ts",
     "scripts/translation/approve-glossary-drafts.ts",
+    "scripts/translation/backfill-segment-stamps.ts",
     "scripts/translation/import-glossary-drafts.ts",
     "scripts/translation/live-mirror.ts",
     "scripts/translation/load-glosses.ts",

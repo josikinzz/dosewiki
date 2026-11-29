@@ -10,6 +10,7 @@ declare module "next-auth" {
       id?: string;
       role?: AppRole;
       glossaryLocales?: string[];
+      proofreadLocales?: string[];
     };
   }
 }
@@ -19,5 +20,6 @@ declare module "next-auth/jwt" {
     passwordUpdatedAt?: string;
     role?: AppRole;
     glossaryLocales?: string[];
+    proofreadLocales?: string[];
   }
 }
