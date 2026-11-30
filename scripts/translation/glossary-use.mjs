@@ -11,11 +11,47 @@ export function acceptedRenderings(target, use) {
   return renderings;
 }
 
-export function carriesRendering(text, target, use, { foldCase = false } = {}) {
+const RUSSIAN_ENDINGS = ["ый", "ий", "ой", "ая", "яя", "ое", "ее", "ые", "ие", "а", "я", "о", "е", "ы", "и", "ь", "й"];
+const RUSSIAN_MIN_STEM = 3;
+const RUSSIAN_MAX_SUFFIX = 3;
+const CYRILLIC_TAIL = /\p{Script=Cyrillic}+$/u;
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const withoutYo = (value) => value.replace(/ё/g, "е").replace(/Ё/g, "Е");
+
+function russianWordPattern(word) {
+  const tail = CYRILLIC_TAIL.exec(word)?.[0] ?? "";
+  if (tail.length < RUSSIAN_MIN_STEM + 1) return escapeRegExp(word);
+  const ending = RUSSIAN_ENDINGS.find((candidate) => tail.endsWith(candidate) && tail.length - candidate.length >= RUSSIAN_MIN_STEM) ?? "";
+  return `${escapeRegExp(word.slice(0, word.length - ending.length))}\\p{Script=Cyrillic}{0,${RUSSIAN_MAX_SUFFIX}}`;
+}
+
+const russianPatterns = new Map();
+
+function russianRendering(rendering) {
+  let pattern = russianPatterns.get(rendering);
+  if (!pattern) {
+    const words = withoutYo(rendering).split(/\s+/).filter(Boolean);
+    pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.map(russianWordPattern).join("[\\s\\u00a0]+")}(?!\\p{L})`, "iu");
+    russianPatterns.set(rendering, pattern);
+  }
+  return pattern;
+}
+
+const INFLECTED_RENDERINGS = Object.freeze({ ru: russianRendering });
+
+export function inflectsRenderings(locale) {
+  return Object.hasOwn(INFLECTED_RENDERINGS, locale ?? "");
+}
+
+export function carriesRendering(text, target, use, { foldCase = false, locale = null } = {}) {
   const renderings = acceptedRenderings(target, use);
   if (renderings.length === 0) return true;
   const folded = foldCase ? text.toLowerCase() : null;
-  return renderings.some((rendering) => text.includes(rendering) || (folded !== null && folded.includes(rendering.toLowerCase())));
+  if (renderings.some((rendering) => text.includes(rendering) || (folded !== null && folded.includes(rendering.toLowerCase())))) return true;
+  if (!inflectsRenderings(locale)) return false;
+  const inflected = INFLECTED_RENDERINGS[locale];
+  const plain = withoutYo(text);
+  return renderings.some((rendering) => inflected(rendering).test(plain));
 }
 
 export function isExactTerm(source, term) {

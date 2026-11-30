@@ -25,12 +25,12 @@ export function glossaryMentionsFor(source: string, index: readonly GlossaryMent
 }
 
 export async function assertCorrectionKeepsGlossary(locale: string, source: string, target: string, exceptions: readonly string[] = []): Promise<string[]> {
-  return assertKeepsGlossaryIn(await readGlossaryMentionIndex(locale), source, target, exceptions);
+  return assertKeepsGlossaryIn(await readGlossaryMentionIndex(locale), source, target, exceptions, locale);
 }
 
-export function assertKeepsGlossaryIn(index: readonly GlossaryMention[], source: string, target: string, exceptions: readonly string[] = []): string[] {
+export function assertKeepsGlossaryIn(index: readonly GlossaryMention[], source: string, target: string, exceptions: readonly string[] = [], locale: string | null = null): string[] {
   const approved = memoizedSubset(index, "approved", (row) => row.approved);
-  const conflicts = findGlossaryConflicts(source, target, approved);
+  const conflicts = findGlossaryConflicts(source, target, approved, [], locale);
   const excused = new Set(exceptions);
   const remaining = conflicts.filter((row) => !excused.has(row.term));
   if (remaining.length) throw new GlossaryConflictError(remaining.map(({ term, target: rendering, variants }) => ({ term, target: rendering, ...(variants?.length ? { variants } : {}) })));

@@ -197,7 +197,7 @@ export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter,
       else if (!isSegmentCurrent(row, context.stamper.stampOfTerms(matched).version, context.promptVersion)) recordCounts.stale += 1;
       else recordCounts.current += 1;
       if (!row) continue;
-      if (matched.some((term) => kindInContext(context.kinds[term] ?? "", kinds) && !carriesRendering(row.target, context.glossary[term], uses[term]))) recordCounts.glossaryMisses += 1;
+      if (matched.some((term) => kindInContext(context.kinds[term] ?? "", kinds) && !carriesRendering(row.target, context.glossary[term], uses[term], { locale: context.locale.code }))) recordCounts.glossaryMisses += 1;
       const unit = factsOf(hash, row.source, row.target);
       if (unit.repeatedPunctuation) recordCounts.repeatedPunctuation += 1;
       if (unit.leftoverLatin) recordCounts.leftoverLatin += 1;

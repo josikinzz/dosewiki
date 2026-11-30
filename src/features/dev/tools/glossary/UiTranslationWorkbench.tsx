@@ -148,7 +148,7 @@ function UiLabel({ locale, row, update, edits }: { locale: string; row: UiTransl
   };
   const editTarget = (value: string) => { remember(value, correction); setTarget(value); };
   const editCorrection = (next: CorrectionDraft) => { remember(target, next); setCorrection(next); };
-  const conflicts = openConflicts(row.source, target, row.glossary, exceptionsFor(correction, row.id));
+  const conflicts = openConflicts(row.source, target, row.glossary, exceptionsFor(correction, row.id), locale);
   const savedTarget = row.draft?.target ?? row.approved?.target ?? row.compiledTarget ?? "";
   const dirty = target.trim() !== savedTarget;
   const canSave = Boolean(target.trim()) && (dirty || row.status === "stale" || row.status === "unreviewed");

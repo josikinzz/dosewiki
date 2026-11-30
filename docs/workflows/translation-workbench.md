@@ -665,8 +665,14 @@ that new human corrections were incorporated.
 Exact contextual labels can use the blocking `EXACT_TRANSLATION_MISMATCH` check.
 Prose glossary misses remain review findings because a contextual rendering is
 not necessarily wrong. The miss check uses the same term matcher as the prompt,
-so plural and inflected English forms of a term count as mentions. Number, citation, markup, and placeholder
-integrity checks continue to apply. Automated QA does not certify linguistic
+so plural and inflected English forms of a term count as mentions. In Russian a
+rendering also counts when the translation inflects it for case or number (the
+approved "Головная боль" is carried by "головную боль"): each word may change its
+ending by up to three Cyrillic letters, case and ё/е are ignored, and Latin parts
+must match exactly. The same Russian rule applies to the workbench correction
+check, the Inbox glossary findings, coverage counts and the interface catalog
+audit, so a translator's inflected wording is not reported as a disagreement.
+Number, citation, markup, and placeholder integrity checks continue to apply. Automated QA does not certify linguistic
 or medical accuracy.
 
 ## Review progress

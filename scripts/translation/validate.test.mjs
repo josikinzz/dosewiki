@@ -126,3 +126,53 @@ test("an unambiguous source date repairs the scrambled target date and nothing e
 test("the retry note names a scrambled date", () => {
   assert.match(retryNoteFor([DEFECT_CODES.DATE_MISMATCH]), /date was scrambled/);
 });
+
+const ruDefects = (source, target, extra = {}) => validateSegment({ source, target, locale: ru, ...extra }).defects;
+
+test("a Russian legality citation that keeps statute names and citation markers in Latin script is not untranslated", () => {
+  const markers = "[cite:legislation-gov-uk-misuse-of-drugs-act-1971-schedule-2-part-i][cite:legislation-gov-uk-misuse-of-drugs-act-1971-schedule-2-part-i-294d20]";
+  for (const [source, target] of [
+    [`Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`, `Misuse of Drugs Act 1971, приложение 2, часть I ${markers}`],
+    [`Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`, `Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`],
+    [
+      "Controlled Drugs and Substances Act, Schedule I, as amended by the Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+      "Controlled Drugs and Substances Act, Schedule I, с изменениями, внесёнными Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+    ],
+  ]) assert.ok(!ruDefects(source, target).includes(DEFECT_CODES.UNTRANSLATED), target);
+});
+
+test("English prose copied into a Russian translation is still untranslated", () => {
+  for (const source of [
+    "Contraindicated in patients with cerebral hemorrhage. Caution advised when combining with pharmaceutical blood thinners such as Warfarin.[citation-needed]",
+    "Prohibited under the Suchtmittelgesetz since June 26, 2019.[cite:url-checkit-wien-methoxetamin-mxe] Possession, production, and sale are criminal offenses.",
+    "Controlled Drugs and Substances Act, Schedule I, as amended by the Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+  ]) {
+    const defects = ruDefects(source, source);
+    assert.ok(defects.includes(DEFECT_CODES.UNTRANSLATED), source);
+    assert.equal(isBlocking(defects), true);
+  }
+});
+
+test("Russian translations stay strict about doses, units and dates", () => {
+  assert.ok(ruDefects("A strong dose is 20-30 mg taken orally.", "Сильная доза составляет 20-300 mg перорально.").includes(DEFECT_CODES.NUMBER_MISMATCH));
+  assert.ok(ruDefects("A strong dose is 20 mg taken orally.", "Сильная доза составляет 20 mg перорально, до 3 раз.").includes(DEFECT_CODES.NUMBER_ADDED));
+  assert.ok(ruDefects("in force from 1 October 2015", "вступил в силу 2015 октября 1").includes(DEFECT_CODES.DATE_MISMATCH));
+  assert.deepEqual(ruDefects("A strong dose is 20-30 mg taken orally.", "Сильная доза составляет 20-30 mg перорально."), []);
+});
+
+test("an inflected Russian form of an approved rendering satisfies the glossary check", () => {
+  const misses = (source, target, glossary) => validateSegment({ source, target, locale: ru, glossary }).details.glossaryMisses ?? [];
+  const glossary = { Tolerance: "Толерантность", Headache: "Головная боль", "Serotonin syndrome": "Серотониновый синдром" };
+  assert.deepEqual(misses("Tolerance builds quickly.", "Толерантность развивается быстро.", glossary), []);
+  assert.deepEqual(misses("Rapid development of tolerance.", "Быстрое развитие толерантности.", glossary), []);
+  assert.deepEqual(misses("It can cause a headache.", "Может вызывать головную боль.", glossary), []);
+  assert.deepEqual(misses("Risk of serotonin syndrome.", "Риск серотонинового синдрома.", glossary), []);
+  assert.deepEqual(misses("It can cause a headache.", "Может вызывать мигрень.", glossary), ["Headache"]);
+  assert.deepEqual(misses("Tolerance builds quickly.", "Привыкание развивается быстро.", glossary), ["Tolerance"]);
+  assert.deepEqual(glossaryMisses("Tolerance builds quickly.", "很快产生耐受。", { tolerance: "耐受性" }), ["tolerance"]);
+});
+
+test("the Russian retry note asks for inflected glossary renderings", () => {
+  assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS], { inflects: true }), /inflected for case and number/);
+  assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS]), /exactly as provided/);
+});

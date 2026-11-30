@@ -13,8 +13,8 @@ export const EMPTY_CORRECTION: CorrectionDraft = { kind: null, note: "", segment
 export function exceptionsFor(draft: CorrectionDraft, segment: string): string[] {
   return draft.segment === segment ? draft.exceptions : [];
 }
-export function openConflicts(source: string, target: string, mentions: readonly GlossaryMention[] | undefined, exceptions: readonly string[]): GlossaryMention[] {
-  return findGlossaryConflicts(source, target, (mentions ?? []).filter((row) => row.approved), exceptions);
+export function openConflicts(source: string, target: string, mentions: readonly GlossaryMention[] | undefined, exceptions: readonly string[], locale: string): GlossaryMention[] {
+  return findGlossaryConflicts(source, target, (mentions ?? []).filter((row) => row.approved), exceptions, locale);
 }
 
 export function ReasonKindChips({ value, onChange, disabled, label = "Reason" }: { value: CorrectionReasonKind | null; onChange: (kind: CorrectionReasonKind) => void; disabled?: boolean; label?: string }) {
@@ -94,7 +94,7 @@ export function CorrectionReasonFields({ value, onChange, segment, source, targe
 }) {
   const [proposal, setProposal] = useState<string | null>(null);
   const exceptions = exceptionsFor(value, segment);
-  const conflicts = openConflicts(source, target, mentions, exceptions);
+  const conflicts = openConflicts(source, target, mentions, exceptions, locale);
   const proposable = mentions ?? [];
   return <div className="space-y-2">
     <ReasonPicker value={value} onChange={(next) => onChange({ ...value, ...next })} disabled={disabled} needed={needed} noteLabel={noteLabel} noteAriaLabel={noteAriaLabel} />
