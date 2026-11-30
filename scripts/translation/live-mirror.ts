@@ -237,6 +237,7 @@ async function checkSpendBeforeQueue(
   lockedPages: LockedPagesRule,
   forced = false,
   planned?: number,
+  enforce = true,
 ): Promise<void> {
   const spend = { model: live.TRANSLATION_MODEL, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: values["allow-low-balance"] };
   const check = planned === undefined
@@ -253,6 +254,7 @@ async function checkSpendBeforeQueue(
     for (const reading of balance.readings) console.log(`Balance       ${formatUsd(reading.remainingUsd)} remaining (${reading.source})`);
     for (const reason of balance.unavailable) console.log(`Balance       not available: ${reason}`);
   }
+  if (!enforce) return;
   if (!write) {
     if (!decision.allowed) console.log(`Would refuse  ${decision.reason}; a write needs --allow-low-balance`);
     return;
@@ -356,6 +358,7 @@ async function enqueue() {
   const slugs = bare.map((slug) => live.translationJobSlug(kind, slug));
   console.log(`Enqueue       ${slugs.length} ${kind}(s) for ${LOCALE}`);
   if (values.all) await checkSpendBeforeQueue([kind], slugs, "missing-only");
+  else if (!write) await checkSpendBeforeQueue([kind], slugs, "missing-only", false, undefined, false);
   if (!write) {
     printWriteHint("enqueue");
     return;
