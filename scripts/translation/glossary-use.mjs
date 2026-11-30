@@ -12,27 +12,43 @@ export function acceptedRenderings(target, use) {
 }
 
 const RUSSIAN_ENDINGS = ["ый", "ий", "ой", "ая", "яя", "ое", "ее", "ые", "ие", "а", "я", "о", "е", "ы", "и", "ь", "й"];
+const RUSSIAN_CASE_ENDINGS = [
+  "ами", "ями", "ого", "его", "ому", "ему", "ыми", "ими",
+  "ой", "ей", "ом", "ем", "ам", "ям", "ах", "ях", "ов", "ев", "ью", "ая", "яя", "ое", "ее", "ые", "ие", "ый", "ий", "ую", "юю", "ых", "их", "ым", "им",
+  "а", "я", "о", "е", "ы", "и", "у", "ю", "ь", "й",
+];
 const RUSSIAN_MIN_STEM = 3;
-const RUSSIAN_MAX_SUFFIX = 3;
 const CYRILLIC_TAIL = /\p{Script=Cyrillic}+$/u;
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const withoutYo = (value) => value.replace(/ё/g, "е").replace(/Ё/g, "Е");
 
-function russianWordPattern(word) {
+function caseClass(character, foldCase) {
+  if (!foldCase || !/\p{Script=Cyrillic}/u.test(character)) return escapeRegExp(character);
+  const lower = character.toLowerCase();
+  const upper = character.toUpperCase();
+  return lower === upper ? character : `[${lower}${upper}]`;
+}
+
+const literal = (text, foldCase, foldFirst = foldCase) => Array.from(text, (character, index) => caseClass(character, index === 0 ? foldFirst : foldCase)).join("");
+
+function russianWordPattern(word, foldCase, foldFirst) {
   const tail = CYRILLIC_TAIL.exec(word)?.[0] ?? "";
-  if (tail.length < RUSSIAN_MIN_STEM + 1) return escapeRegExp(word);
+  if (tail.length < RUSSIAN_MIN_STEM + 1) return literal(word, foldCase, foldFirst);
   const ending = RUSSIAN_ENDINGS.find((candidate) => tail.endsWith(candidate) && tail.length - candidate.length >= RUSSIAN_MIN_STEM) ?? "";
-  return `${escapeRegExp(word.slice(0, word.length - ending.length))}\\p{Script=Cyrillic}{0,${RUSSIAN_MAX_SUFFIX}}`;
+  const endings = RUSSIAN_CASE_ENDINGS.map((candidate) => literal(candidate, foldCase)).join("|");
+  return `${literal(word.slice(0, word.length - ending.length), foldCase, foldFirst)}(?:${endings})?`;
 }
 
 const russianPatterns = new Map();
 
-function russianRendering(rendering) {
-  let pattern = russianPatterns.get(rendering);
+function russianRendering(rendering, foldCase) {
+  const key = `${foldCase ? 1 : 0}\u0000${rendering}`;
+  let pattern = russianPatterns.get(key);
   if (!pattern) {
     const words = withoutYo(rendering).split(/\s+/).filter(Boolean);
-    pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.map(russianWordPattern).join("[\\s\\u00a0]+")}(?!\\p{L})`, "iu");
-    russianPatterns.set(rendering, pattern);
+    const body = words.map((word, index) => russianWordPattern(word, foldCase, foldCase || index === 0)).join("[\\s\\u00a0]+");
+    pattern = new RegExp(`(?<![\\p{L}\\p{N}])${body}(?!\\p{L})`, "u");
+    russianPatterns.set(key, pattern);
   }
   return pattern;
 }
@@ -51,7 +67,7 @@ export function carriesRendering(text, target, use, { foldCase = false, locale =
   if (!inflectsRenderings(locale)) return false;
   const inflected = INFLECTED_RENDERINGS[locale];
   const plain = withoutYo(text);
-  return renderings.some((rendering) => inflected(rendering).test(plain));
+  return renderings.some((rendering) => inflected(rendering, foldCase).test(plain));
 }
 
 export function isExactTerm(source, term) {
