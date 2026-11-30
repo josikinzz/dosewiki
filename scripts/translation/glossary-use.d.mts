@@ -10,8 +10,10 @@ export function carriesRendering(
   text: string,
   target: string | null | undefined,
   use?: Pick<GlossaryUse, "variants"> | null,
-  options?: { foldCase?: boolean },
+  options?: { foldCase?: boolean; locale?: string | null },
 ): boolean;
+
+export function inflectsRenderings(locale: string | null | undefined): boolean;
 
 export function isExactTerm(source: string, term: string): boolean;
 

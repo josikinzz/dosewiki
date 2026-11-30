@@ -210,10 +210,20 @@ async function processTranslationJobs(
         await contextFor(job),
         kind,
         apiKey,
-        { signal, requestPool, wave, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
+        { signal, requestPool, wave, deadline: started + RUN_BUDGET_MS, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
       );
       run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();
+      if (outcome.deferred > 0) {
+        const message = `Run deadline reached with ${outcome.deferred} ${outcome.deferred === 1 ? "segment" : "segments"} left to retry`;
+        console.error("[translation-worker] job:deferred", { locale: job.locale, slug: job.slug, mode: job.mode, attempts: job.attempts, stored, deferred: outcome.deferred });
+        await failTranslationJob(job, message, { progressed: stored > 0 });
+        run.failed += 1;
+        if (stored === 0 && job.attempts >= MAX_TRANSLATION_JOB_ATTEMPTS) run.exhausted += 1;
+        run.firstError ??= message;
+        run.outcomes.push(outcome);
+        return;
+      }
       const terminalDetail = outcome.rejected.length > 0
         ? `Translation completed with ${outcome.rejected.length} rejected ${outcome.rejected.length === 1 ? "segment" : "segments"}`
         : null;

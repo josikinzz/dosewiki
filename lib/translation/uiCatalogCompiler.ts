@@ -58,6 +58,7 @@ export function getUiCatalogGlossaryMisses(
   glossary: ReadonlyMap<string, string>,
   approvedOverrides: Readonly<Record<string, string>> = {},
   uses: GlossaryUses = {},
+  locale: string | null = null,
 ): UiCatalogGlossaryMiss[] {
   const expandedUses = expandUiGlossaryUses(glossary, uses);
   const entries = [...expandUiGlossaryAliases(glossary)].filter(([, target]) => target.trim()).map(([term, target]) => ({ term, target, use: expandedUses[term] }));
@@ -66,7 +67,7 @@ export function getUiCatalogGlossaryMisses(
     if (getUiMessageDefinition(key) || UI_MESSAGE_ALIASES[key]) continue;
     const reported = new Set<string>();
     for (const entry of entries) {
-      if (termApplies(key, entry.term, entry.use) && !carriesRendering(target, entry.target, entry.use) && !reported.has(entry.target)) {
+      if (termApplies(key, entry.term, entry.use) && !carriesRendering(target, entry.target, entry.use, { locale }) && !reported.has(entry.target)) {
         reported.add(entry.target);
         misses.push({ catalogKey: key, term: entry.term, expectedTarget: entry.target, humanApproved: Boolean(approvedOverrides[key]) });
       }
@@ -97,6 +98,7 @@ function refreshFor(
   recorded: UiCatalogEntryProvenance | undefined,
   changedSinceLastCompile: ReadonlySet<string> | null,
   uses: Record<string, GlossaryUse>,
+  locale: string,
 ): UiCatalogPendingRefresh | null {
   if (!current) return null;
   if (current.source !== undefined) {
@@ -108,7 +110,7 @@ function refreshFor(
   for (const [term, rendering] of Object.entries(current.terms ?? {})) {
     const previous = recorded ? recorded.terms?.[term] : undefined;
     const changed = recorded ? previous !== undefined && previous !== rendering : changedSinceLastCompile!.has(term);
-    if (changed && !carriesRendering(target, rendering, uses[term])) {
+    if (changed && !carriesRendering(target, rendering, uses[term], { locale })) {
       return { catalogKey: key, reason: "glossary-rename", term, previousTarget: previous || null, expectedTarget: rendering };
     }
   }
@@ -156,13 +158,13 @@ export function compileUiCatalog(input: {
     if (UI_MESSAGE_ALIASES[key]) continue;
     const current = provenanceOf(key, entries);
     const refresh = approved || glossaryTarget ? null
-      : refreshFor(key, target, current, input.provenance?.entries[key], changedSinceLastCompile, expandedUses);
+      : refreshFor(key, target, current, input.provenance?.entries[key], changedSinceLastCompile, expandedUses, input.locale);
     if (refresh) refreshByKey.set(key, refresh);
   }
   for (const [literal, id] of Object.entries(UI_MESSAGE_ALIASES)) {
     if (catalog[id]) catalog[literal] = catalog[id];
   }
-  const glossaryMisses = getUiCatalogGlossaryMisses(catalog, auditGlossary, input.approvedOverrides, input.uses);
+  const glossaryMisses = getUiCatalogGlossaryMisses(catalog, auditGlossary, input.approvedOverrides, input.uses, input.locale);
   return { catalog, pending: [...pending, ...refreshByKey.keys()], pendingRefresh: [...refreshByKey.values()], glossaryMisses };
 }
 

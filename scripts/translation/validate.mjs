@@ -173,10 +173,16 @@ export function findTraditionalCharacter(text, source = "") {
 }
 
 const HAN = /[\u4E00-\u9FFF]/u;
-const LATIN_WORD = /[A-Za-z]{3,}/g;
 
-const FUNCTION_WORDS =
-  /\b(?:the|and|with|for|from|that|which|are|is|was|were|been|be|may|can|not|this|these|those|has|have|had|than|then|when|after|before|under|into|more|most|also|such|both|each|per|over|between|during|without|including|its|their|his|her|it|as|at|by|of|on|in|to|or|but|if|while|about|through|because|although|however)\b/i;
+const ENGLISH_FUNCTION_WORD_LIST = Object.freeze([
+  "the", "and", "with", "for", "from", "that", "which", "are", "is", "was", "were", "been", "be", "may", "can", "not",
+  "this", "these", "those", "has", "have", "had", "than", "then", "when", "after", "before", "under", "into", "more",
+  "most", "also", "such", "both", "each", "per", "over", "between", "during", "without", "including", "its", "their",
+  "his", "her", "it", "as", "at", "by", "of", "on", "in", "to", "or", "but", "if", "while", "about", "through",
+  "because", "although", "however",
+]);
+
+const FUNCTION_WORDS = new RegExp(`\\b(?:${ENGLISH_FUNCTION_WORD_LIST.join("|")})\\b`, "i");
 
 export function looksTranslatable(text) {
   return FUNCTION_WORDS.test(text.replace(CITE_MARKER, " "));
@@ -251,12 +257,86 @@ export function findLeftoverLatin({ source, target, glossary = {}, glossaryUses 
   return found;
 }
 
-function latinWordRatio(source, target) {
-  const sourceWords = source.match(LATIN_WORD) ?? [];
-  if (sourceWords.length === 0) return 0;
-  const targetWords = new Set((target.match(LATIN_WORD) ?? []).map((word) => word.toLowerCase()));
-  const carried = sourceWords.filter((word) => targetWords.has(word.toLowerCase()));
-  return carried.length / sourceWords.length;
+const ENGLISH_FUNCTION_WORDS = new Set(ENGLISH_FUNCTION_WORD_LIST);
+const NAME_CONNECTORS = new Set(["of", "and", "the", "for", "on", "in", "to"]);
+const PROSE_TOKEN = /[\p{L}\p{N}§]+(?:['’.-][\p{L}\p{N}]+)*/gu;
+const PROSE_WORD = /^[A-Za-z]{3,}$/;
+const UNTRANSLATED_MIN_PROSE_WORDS = 2;
+const UNIT_SYMBOLS = new Set(["mcg", "mol", "mmol", "nmol", "umol", "kcal"]);
+const SCRIPT_LETTERS = Object.freeze({
+  Hans: /\p{Script=Han}/u,
+  Cyrl: /\p{Script=Cyrillic}/u,
+  Arab: /\p{Script=Arabic}/u,
+  Deva: /\p{Script=Devanagari}/u,
+  Jpan: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+  Kore: /\p{Script=Hangul}/u,
+});
+
+function withoutCopiedSyntax(text) {
+  return text
+    .replace(CITE_MARKER, " ")
+    .replace(PLACEHOLDER, " ")
+    .replace(/\]\((?=[^)\s]*[/:#.])[^)\s]*(?:\s+"[^"]*")?\)/g, "] ")
+    .replace(/<\/?[A-Za-z][^>]*>/g, " ")
+    .replace(/\[\/?[A-Za-z][^\]]*\]/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
+    .replace(/`[^`]*`/g, " ");
+}
+
+export function proseWords(text) {
+  const tokens = withoutCopiedSyntax(text).match(PROSE_TOKEN) ?? [];
+  const lower = tokens.map((token) => token.toLowerCase());
+  const isName = tokens.map((token, index) => !ENGLISH_FUNCTION_WORDS.has(lower[index]) && (/^\p{Lu}/u.test(token) || /[\p{N}§]/u.test(token)));
+  const neighbourIsName = (index, step) => {
+    for (let at = index + step; at >= 0 && at < tokens.length; at += step) {
+      if (NAME_CONNECTORS.has(lower[at])) continue;
+      return isName[at];
+    }
+    return false;
+  };
+  return lower.filter((word, index) => !isName[index] && PROSE_WORD.test(word) && !UNIT_SYMBOLS.has(word) &&
+    !(NAME_CONNECTORS.has(word) && neighbourIsName(index, -1) && neighbourIsName(index, 1)));
+}
+
+const LEADING_PREDICATE = /(?:^|[.;:!?]\s+)\p{Lu}\p{Ll}+\s+(?:in|to)\s/u;
+const SHORT_FUNCTION_WORD = /(?<![\p{L}\p{N}'’.-])(?:as|at|be|by|if|is|it|or)(?![\p{L}\p{N}'’-])/u;
+const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Conventions?|Decree|Law|List|Order|Ordinance|Part|Regulations?|Schedules?|Section|Statute)\b/;
+
+const SCHEDULED_IN_PLACE = /^\s*(?:Class|Schedule|List|Category|Annex|Group)\s+(?:[IVX]{1,4}|[A-Z]|\d{1,2})(?:\s+\p{Lu}\p{Ll}+){0,3}\s+(?:in|under|throughout)\s+(?:the\s+)?\p{Lu}/u;
+
+export function hasTranslatableProse(text) {
+  if (!looksTranslatable(text)) return false;
+  const plain = withoutCopiedSyntax(text);
+  if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain) || SCHEDULED_IN_PLACE.test(plain)) return true;
+  if (CITATION_CONTEXT.test(text)) return false;
+  return (plain.match(PROSE_TOKEN) ?? []).some((token) => /^\p{L}{4,}$/u.test(token) && !/\p{Lu}.*\p{Lu}/u.test(token) && !ENGLISH_FUNCTION_WORDS.has(token.toLowerCase()));
+}
+
+export function carriedProseShare(source, target) {
+  const sourceWords = proseWords(source);
+  if (sourceWords.length < UNTRANSLATED_MIN_PROSE_WORDS) return 0;
+  const targetWords = new Set(proseWords(target));
+  return sourceWords.filter((word) => targetWords.has(word)).length / sourceWords.length;
+}
+
+function addsScriptLetters(source, target, letters) {
+  const words = (text) => (text.match(/[\p{L}\p{M}]+/gu) ?? []).filter((word) => letters.test(word));
+  const kept = new Set(words(source).map((word) => word.toLowerCase()));
+  return words(target).some((word) => !kept.has(word.toLowerCase()));
+}
+
+function sameText(source, target) {
+  const fold = (text) => text.replace(/[\s.,;:!?]+/g, " ").trim().toLowerCase();
+  return fold(source) === fold(target);
+}
+
+export function looksUntranslated(source, target, locale) {
+  if (!hasTranslatableProse(source)) return false;
+  const letters = SCRIPT_LETTERS[locale.script ?? "Latn"];
+  if (letters) return !addsScriptLetters(source, target, letters);
+  if (sameText(source, target)) return true;
+  return source.length > 40 && carriedProseShare(source, target) > 0.9;
 }
 
 export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {
@@ -347,7 +427,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.repeatedPunctuation = repeatedPunctuation;
   }
 
-  if (locale.scriptGate !== "simplified" && translatable && latinWordRatio(source, trimmed) > 0.9 && source.length > 40) {
+  if (locale.scriptGate !== "simplified" && looksUntranslated(source, trimmed, locale)) {
     defects.push(DEFECT_CODES.UNTRANSLATED);
   }
 
@@ -359,7 +439,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
   }
 
   const glossaryMisses = glossaryMatcher(glossary, glossaryUses, glossaryKinds)(source)
-    .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term]));
+    .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term], { locale: locale.code }));
   if (glossaryMisses.length > 0) {
     defects.push(DEFECT_CODES.GLOSSARY_MISS);
     details.glossaryMisses = glossaryMisses;

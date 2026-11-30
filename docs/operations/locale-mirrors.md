@@ -257,6 +257,49 @@ it has its own write phrase, `--confirm-write=live-mirror-reapply`;
 finished translation with a job requested later in the same run, so a re-apply
 during a run is not answered from that run's earlier result.
 
+### Retrying failed pages
+
+`live-mirror.ts enqueue --retry-failed --locale=<code>` requeues every page of
+one language whose job exhausted its five attempts, in either lane, or finished
+with rejected segments. `--locale` is required; the command never falls back to
+zh-Hans. Pages whose bulk job failed go into one new bulk run, so the Runs card
+follows it and "Retry failed pages" works on it. A page whose only failure is
+its incremental job is requeued in the incremental lane, and its completed bulk
+job is left alone. On a page that goes into the bulk run, an exhausted
+incremental job is reset but not due for an hour, so it finds the bulk run's
+work done and costs no model call, and a rejected incremental job is handed to
+the bulk run: its rejected status is cleared, so the next `--retry-failed` does
+not pick the page up again once the bulk run completes cleanly. Only missing or
+stale segments go to the model; stored, human-approved and locked text is
+untouched, and locked pages are left out. The dry run, the default, prints the
+failed jobs by lane and state, how each lane is handled, the segment count and
+the cost estimate from `scripts/translation/model-pricing.mjs`. A write takes
+`DATA_BACKEND=postgres --write --confirm-write=live-mirror-retry-failed
+--expected-deployment=<host/database>`; `live-mirror-enqueue` does not
+authorize it. Use it after a change that fixes why pages failed; otherwise the
+same pages fail again.
+
+Within a record, accepted segments are written as soon as their answer is
+validated, not when the whole request batch is done. A segment that fails a
+blocking check is retried on its own, through the same request pool as every
+other request, so the retries of different segments run side by side and never
+hold back the accepted segments of their batch. A worker run passes its run
+deadline to the engine: a retry starts only when the expected length of one
+retry still fits before the deadline. The first estimate is the batch's latency
+divided by its segment count; after that it is the segment's own last retry. A
+segment that runs out of time this way is deferred, not rejected: nothing is
+stored for it and no rejection row is written. The worker then fails the job
+instead of completing it. If the run stored at least one segment of the record,
+the job counts as progressed: its attempt is given back and the next run sends
+only the still missing segments at once. If it stored nothing, the attempt is
+spent and the usual retry delay applies. So a record ends within its number of
+missing segments plus five runs: each progressed run stores at least one more
+segment, and at most five runs in a row can make no progress before the job is
+exhausted. A segment that uses all twelve attempts inside the deadline is still
+rejected, and the record completes with terminal rejection detail. A record
+whose run is cut off anyway keeps every segment already written, gives back its
+attempt, and the next claim sends only what is still missing.
+
 ### Stamp backfill
 
 `bun run translate:segment-stamps` stamps the rows written before migration
@@ -1172,6 +1215,19 @@ short by a timeout, an abort or a 402 does not count segments that never got an
 answer. Tokens of every request, answered or not, are counted, so tokens per
 segment errs high.
 
+Within a record, accepted segments are written as soon as their answer is
+validated, not when the whole request batch is done. A segment that fails a
+blocking check is retried on its own, through the same request pool as every
+other request, so the retries of different segments run side by side and never
+hold back the accepted segments of their batch. A worker run passes its run
+deadline to the engine: a retry starts only when the previous attempt for that
+segment would still fit before the deadline. Otherwise the segment is recorded
+as rejected with its last defects and the record completes with terminal
+rejection detail, instead of being cut off by the run budget with nothing
+stored and the attempt spent. A record whose run is cut off anyway keeps every
+segment already written, gives back its attempt, and the next claim sends only
+what is still missing.
+
 Accepted segments complete their record job without waiting for public
 delivery. The completion transaction enqueues the record's public surfaces into
 the publication outbox (`lib/next/publicationOutbox.ts`), the same queue
@@ -1671,3 +1727,64 @@ Observed from the checkout and read-only production queries:
   publication index has 9 clean rows, as for zh-Hans.
 - **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
   review), 7, and 9 above; step 8 waits on roadmap phase 6.
+
+### Russian: failed pages on 2026-11-29
+
+Read-only production data: 114 `ru` jobs had exhausted their attempts (106 from
+the September bulk run, 8 incremental), 364 more had finished with rejected
+segments, and `translationRejections` held 1,705 `ru` rows and none for
+zh-Hans. Almost every rejection was a legality citation (a statute name, its
+section and its `[cite:...]` markers), and 1,686 of the 1,705 carried
+`UNTRANSLATED`.
+
+- **The untranslated check could not be satisfied.** For languages without the
+  Chinese script gate it compared Latin words of the source with the
+  translation, counting the citation markers and statute names that the prompt
+  requires to stay in Latin script. Replaying the 1,705 sources with their
+  stored zh-Hans translations as a stand-in for a faithful translation (Han runs
+  replaced by Cyrillic), the old check rejected all of them and the current
+  check rejects none. The check now follows the locale's `script` in
+  `scripts/translation/locales.mjs`. For Cyrillic, Arabic, Devanagari, Japanese
+  and Korean, a source with translatable English prose must come back with at
+  least one word in that script that the source does not already contain. For
+  Latin-script languages, a copy identical to the source is rejected, and so is a
+  longer source whose prose words are more than 90% carried over. Translatable
+  prose means an English function word plus a lowercase prose word, a short
+  predicate such as "Listed in" or "Similar to", or, outside citation context
+  (a `[cite:...]` marker, a section sign, or a word such as Act, Schedule,
+  Convention or List), any plain word of four or more letters. Copied syntax
+  (citation markers, link targets, placeholders, URLs, markup) never counts. So a
+  source that is only a statute title, a citation, a drug name or a number stays
+  passable in Latin script. Of the 375 stored `ru` sources over 40 characters
+  that the first version of this check let through when copied unchanged, 31
+  still pass: 29 statute, convention or registry titles that the prompt keeps in
+  Latin script, and 2 artwork titles. 32 stored `ru` translations would fail it
+  if they were produced again, all titles of artworks, videos or songs kept in
+  English; zh-Hans translates the same titles.
+- **Why the pages timed out.** Each rejected segment was retried up to eleven
+  times, one segment after another, inside its batch, and nothing in the batch
+  was stored until all retries ended. Legality-heavy pages (on average 154
+  segments, 29 missing) kept exceeding the 200 second run budget with nothing
+  stored, so each run spent an attempt. Chinese passed the same segments on the
+  first try. The engine now stores segments as they pass and stops retrying at
+  the run deadline (see [Durable refresh and rollout](#durable-refresh-and-rollout)).
+- **Glossary misses.** Exact matching ignored Russian case endings: 43,243 of
+  51,426 glossary checks over the stored `ru` rows missed, 21,640 with the
+  inflection rule (20,697 where a check folds case). Most remaining misses are
+  ordinary-word rows (High, Visual, Low, Drug, Other) that the Russian
+  translators can mark label only.
+
+After the fix is deployed, `live-mirror.ts enqueue --retry-failed --locale=ru`
+(see [Retrying failed pages](#retrying-failed-pages)) queues the 360 affected
+pages; on 2026-11-29 its dry run counted 3,941 segments to send, about 0.77 USD
+at list price.
+
+The interface catalog (2,640 entries, the same key set as its source inventory)
+had one mechanical defect: the "Browse all replications" link used ICU plural
+syntax, which `formatMessage` does not support, so every language showed the raw
+pattern. It now uses `{{count}}`, with seeds for zh-Hans and ru. A native
+speaker still needs to read 24 link labels left in English inside Russian
+sentences where zh-Hans translates them (for example "How substance articles
+are made", "ego death", "licensing terms") and sentences that put a count next
+to a noun ("{{reviewed}} из {{total}} абзацев"), because `formatMessage` has no
+plural forms.

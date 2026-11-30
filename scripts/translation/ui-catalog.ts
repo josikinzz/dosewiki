@@ -471,7 +471,7 @@ async function main() {
     approvedUiSource: values.offline ? "offline-unverified" : "store",
     sourceInventoryDigest: createHash("sha256").update(JSON.stringify(inventory)).digest("hex"),
     ...nextPendingRefresh({ offline: values.offline, previous: publications[localeCode], computed: pendingRefresh, kept: [...kept.values()], catalog: sorted, uses: expandUiGlossaryUses(auditGlossary, uses) }),
-    qaGlossaryMisses: getUiCatalogGlossaryMisses(sorted, auditGlossary, approvedOverrides, uses),
+    qaGlossaryMisses: getUiCatalogGlossaryMisses(sorted, auditGlossary, approvedOverrides, uses, localeCode),
     exactLabels: Object.fromEntries([...new Set([...Object.keys(UI_MESSAGE_DEFINITIONS), ...Object.keys(approvedOverrides)])].filter((key) => sorted[key]).map((key) => [key, {
       source: getUiMessageDefinition(key)?.source ?? key, target: sorted[key], targetDigest: createHash("sha256").update(sorted[key]).digest("hex"),
     }])),
