@@ -1,13 +1,16 @@
 import "server-only";
 import { publicDataCache } from "../data/publicData.cache";
+import { PUBLIC_DATA_CACHE_TAGS } from "../data/publicData.cacheTags";
 import releases from "../../src/i18n/languageReleases.json";
 import {
   glossaryLanguage,
   glossaryLanguages,
   projectGlossary,
+  type GlossaryExample,
+  type PublicGlossaryEntry,
   type Rendering,
 } from "../../src/features/language-glossary/languageGlossary";
-import { getPublicDataReadAdapter } from "../data/publicData.reads";
+import { createDataPublicDataReadAdapter } from "../data/publicData.reads";
 import { glossaryLocales } from "./glossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import {
@@ -17,13 +20,19 @@ import {
 import { readGlosses } from "./glossaryGloss";
 import { collectGlossaryTerms, type GlossaryTerm } from "./glossaryTerms";
 import { languageReadiness, type LanguageRelease } from "./languageReadiness";
-import { getGlossaryUsages } from "./glossaryUsage";
 import { readGlossaryExamples } from "./glossaryExamples";
 
 type GlossaryExampleEntry = Parameters<typeof readGlossaryExamples>[1][number] & {
   variants?: readonly string[];
   labelOnly?: boolean;
 };
+
+type PublicGloss = { term: string; kind: string; gloss: string };
+
+const GLOSSARY_ROWS_REVALIDATE_SECONDS = 60;
+const GLOSSARY_EXAMPLES_REVALIDATE_SECONDS = 300;
+const GLOSSARY_ROW_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
+const GLOSSARY_EXAMPLE_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 
 export async function readPublicGlossaryRenderings(
   locales: readonly string[],
@@ -42,10 +51,77 @@ export async function readPublicGlossaryRenderings(
   return byLocale;
 }
 
+function uncachedReads() {
+  return createDataPublicDataReadAdapter();
+}
+
+function collectRequiredTerms(): Promise<GlossaryTerm[]> {
+  return collectGlossaryTerms(uncachedReads());
+}
+
 export const readRequiredGlossaryTerms = publicDataCache(
-  async () => collectGlossaryTerms(getPublicDataReadAdapter()),
-  ["public-glossary-required-terms"],
-  { revalidate: 300 },
+  collectRequiredTerms,
+  ["public-glossary-required-terms-v2"],
+  { revalidate: 300, tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.effects] },
+);
+
+export const readPublicGlosses = publicDataCache(
+  async (): Promise<PublicGloss[]> =>
+    (await readGlosses()).map(({ term, kind, gloss }) => ({ term, kind, gloss })),
+  ["public-glossary-glosses-v1"],
+  { revalidate: GLOSSARY_ROWS_REVALIDATE_SECONDS, tags: GLOSSARY_ROW_TAGS },
+);
+
+const readLanguageGlossaryRows = publicDataCache(
+  async (locale: string): Promise<Rendering[]> =>
+    (await readPublicGlossaryRenderings([locale])).get(locale) ?? [],
+  ["public-language-glossary-rows-v1"],
+  { revalidate: GLOSSARY_ROWS_REVALIDATE_SECONDS, tags: GLOSSARY_ROW_TAGS },
+);
+
+function projectLanguageGlossary(
+  rows: readonly Rendering[],
+  glosses: readonly PublicGloss[],
+  required: readonly GlossaryTerm[],
+): PublicGlossaryEntry[] {
+  const definitions = new Map(
+    required.map((row) => [row.term, { ...row, gloss: "" }]),
+  );
+  for (const row of glosses) definitions.set(row.term, row);
+  return projectGlossary([...definitions.values()], rows);
+}
+
+const readLanguageGlossaryExamples = publicDataCache(
+  async (locale: string): Promise<Record<string, GlossaryExample>> => {
+    const reads = uncachedReads();
+    const [rows, glosses, required] = await Promise.all([
+      readPublicGlossaryRenderings([locale]).then((byLocale) => byLocale.get(locale) ?? []),
+      readGlosses(),
+      collectGlossaryTerms(reads),
+    ]);
+    if (!rows.length) return {};
+    const labelOnly = new Set(
+      rows.filter((row) => row.label_only).map((row) => row.term),
+    );
+    const examples = await readGlossaryExamples(
+      locale,
+      projectLanguageGlossary(rows, glosses, required).map((entry): GlossaryExampleEntry => ({
+        term: entry.term,
+        target: entry.target,
+        kind: entry.kind,
+        variants: entry.variants,
+        labelOnly: labelOnly.has(entry.term),
+      })),
+      {
+        getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
+        getPublicEffectArticles: () => reads.getPublicEffectArticles(),
+        getPublishedEffectIndexArticles: () => reads.getPublishedEffectIndexArticles(),
+      },
+    );
+    return Object.fromEntries(examples);
+  },
+  ["public-language-glossary-examples-v1"],
+  { revalidate: GLOSSARY_EXAMPLES_REVALIDATE_SECONDS, tags: GLOSSARY_EXAMPLE_TAGS },
 );
 
 function readinessFor(
@@ -64,58 +140,32 @@ function readinessFor(
   );
 }
 
-const readPublicLanguageGlossaryBase = publicDataCache(
-  async (locale: string) => {
-    const language = glossaryLanguage(locale);
-    if (!language) return null;
-    const [renderings, glosses, required] = await Promise.all([
-      readPublicGlossaryRenderings([locale]),
-      readGlosses(),
-      readRequiredGlossaryTerms(),
-    ]);
-    const rows = renderings.get(locale) ?? [];
-    if (!rows.length) return null;
-    const definitions = new Map(
-      required.map((row) => [row.term, { ...row, gloss: "" }]),
-    );
-    for (const row of glosses) definitions.set(row.term, row);
-    const projected = projectGlossary([...definitions.values()], rows);
-    const labelOnly = new Set(
-      rows.filter((row) => row.label_only).map((row) => row.term),
-    );
-    const examples = await readGlossaryExamples(
-      locale,
-      projected.map((entry): GlossaryExampleEntry => ({
-        term: entry.term,
-        target: entry.target,
-        kind: entry.kind,
-        variants: entry.variants,
-        labelOnly: labelOnly.has(entry.term),
-      })),
-    );
-    const entries = projected.map((entry) => ({
-      ...entry,
-      example: examples.get(entry.term) ?? null,
-    }));
-    return {
-      language,
-      entries,
-      readiness: readinessFor(locale, required, rows),
-    };
-  },
-  ["public-language-glossary-base"],
-  { revalidate: 60 },
-);
-
-export async function readPublicLanguageGlossary(locale: string) {
-  const page = await readPublicLanguageGlossaryBase(locale);
-  if (!page) return null;
+export async function readPublicLanguageGlossary(
+  locale: string,
+  options: { examples: boolean },
+) {
+  const language = glossaryLanguage(locale);
+  if (!language) return null;
+  const [rows, glosses, required, examples] = await Promise.all([
+    readLanguageGlossaryRows(locale),
+    readPublicGlosses(),
+    readRequiredGlossaryTerms(),
+    options.examples ? readLanguageGlossaryExamples(locale) : {},
+  ]);
+  if (!rows.length) return null;
+  const entries = projectLanguageGlossary(rows, glosses, required).map((entry) => ({
+    ...entry,
+    example: examples[entry.term] ?? null,
+  }));
   return {
-    language: page.language,
-    entries: page.entries,
-    usages: await getGlossaryUsages(page.entries.map((entry) => ({ term: entry.term, kind: entry.kind }))),
-    readiness: page.readiness,
+    language,
+    entries,
+    readiness: readinessFor(locale, required, rows),
   };
+}
+
+export async function readPublicReferenceGlossary(): Promise<PublicGlossaryEntry[]> {
+  return projectGlossary(await readPublicGlosses(), []);
 }
 
 export async function readPublicLanguageReadiness(locale: string) {
@@ -132,7 +182,7 @@ export const readPublicLanguageDirectory = publicDataCache(
   async () => {
     const [summaries, required] = await Promise.all([
       glossaryLocales(glossaryLanguages.map((language) => language.code)),
-      readRequiredGlossaryTerms(),
+      collectRequiredTerms(),
     ]);
     const renderings = await readPublicGlossaryRenderings(
       summaries.map((row) => row.locale),

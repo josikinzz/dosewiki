@@ -5,7 +5,7 @@ import { findTerm } from "../../scripts/translation/term-match.mjs";
 import { acceptedRenderings, isExactTerm, type MatchCase } from "../../scripts/translation/glossary-use.mjs";
 import type { GlossaryExample } from "../../src/features/language-glossary/languageGlossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
-import { getGlossaryExampleCandidates, type GlossaryExampleCandidate } from "./glossaryUsage";
+import { getGlossaryExampleCandidates, type GlossaryExampleCandidate, type GlossaryUsageReads } from "./glossaryUsage";
 
 const ENGLISH_RADIUS = 60;
 const ELLIPSIS = "…";
@@ -84,8 +84,9 @@ function glossaryExample(
 export async function readGlossaryExamples(
   locale: string,
   entries: readonly GlossaryExampleEntry[],
+  sources?: GlossaryUsageReads,
 ): Promise<Map<string, GlossaryExample>> {
-  const candidates = await getGlossaryExampleCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })));
+  const candidates = await getGlossaryExampleCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })), sources);
   const hashes = [...new Set(Object.values(candidates).flat().map((candidate) => candidate.hash))];
   const rows = hashes.length
     ? await getPostgresClient().sql<{ hash: string; target: string }>(

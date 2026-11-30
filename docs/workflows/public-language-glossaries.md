@@ -63,6 +63,38 @@ single-query snapshot of canonical and review rows. Feedback versions and releas
 evidence include the review revision, so an intervening draft, approval or restore
 invalidates older feedback forms and readiness evidence even if wording repeats.
 
+## Page size, loading and machine access
+
+The server renders the first 40 terms in display order (`initialGlossaryRows`
+in `languageGlossary.ts`), without their in-context examples, plus the totals
+for the progress line. After hydration the page fetches the full list with
+examples from `/glossary-page.json?locale=<code>` (CDN-cached for 60 seconds,
+`noindex`) and renders every term, so search, filters, the suggestion box,
+examples and browser find-in-page work as before once the list arrives. The
+HTML therefore never waits on the example read, which is the only glossary
+read that needs the public corpus.
+While it loads, the count line reads "Loading all N terms..."; a failed load
+shows an error with a retry button and keeps the first terms on screen.
+"Where it is used" loads its links only when a reader opens it, from
+`/api/glossary-usage`, which returns titles and links but never the matching
+paragraph text.
+
+The page data comes from three public data caches that never call another
+cached read (Next skips the cache lookup for a cached read inside another):
+the language's renderings and the English definitions (60 seconds, so an
+approval shows within a minute, as before), the required term list (300
+seconds), and the in-context examples (300 seconds, read only by
+`/glossary-page.json`). The examples entry reads the public corpus through the
+uncached read adapter, so a miss costs one corpus read instead of a corpus read
+nested inside another cached entry.
+
+Each glossary page links a machine-readable copy for AI agents and scripts and
+declares it with `<link rel="alternate">`: `/glossary.md?locale=<code>`
+(Markdown, approved rows only) and `/api/v1/glossary?locale=<code>` (JSON).
+Both take `term`, `q`, `kind`, `limit` and `offset`; see
+[the API contract](../api.md#glossary) and the
+[locale mirrors runbook](../operations/locale-mirrors.md#search-indexing-and-agent-access).
+
 The homepage language menu replaces the bottom-left supporter mark. An
 unreleased language links to its glossary; released websites keep a glossary
 link in the directory. Locale identity comes from the translation locale names,

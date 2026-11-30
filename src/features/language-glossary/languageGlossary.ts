@@ -1,4 +1,10 @@
 import names from "@/i18n/translationLocaleNames.json";
+import {
+  GLOSSARY_CATEGORIES,
+  OTHER_CATEGORY,
+  categoryForKind,
+} from "@/lib/glossary/glossaryCategories";
+import { msg } from "@/i18n/messages";
 
 const nativeNames: Record<keyof typeof names, string> = {
   "zh-Hans": "简体中文",
@@ -151,6 +157,42 @@ export function sortByReviewPriority<T extends Pick<PublicGlossaryEntry, "proven
       a.term.localeCompare(b.term, "en")
     );
   });
+}
+export const GLOSSARY_INITIAL_ROWS = 40;
+export type GlossaryDisplaySection<T> = {
+  id: string;
+  label: string;
+  rows: T[];
+};
+export function glossaryDisplaySections<
+  T extends Pick<PublicGlossaryEntry, "provenance" | "term" | "kind">,
+>(entries: readonly T[], reference: boolean): GlossaryDisplaySection<T>[] {
+  const sorted = sortByReviewPriority(entries);
+  if (reference)
+    return [...GLOSSARY_CATEGORIES, OTHER_CATEGORY].map((item) => ({
+      id: item.id,
+      label: item.label,
+      rows: sorted.filter((entry) => categoryForKind(entry.kind).id === item.id),
+    }));
+  return [
+    {
+      id: "needs-review",
+      label: msg("Needs a person"),
+      rows: sorted.filter(needsHumanReview),
+    },
+    {
+      id: "checked",
+      label: msg("languageGlossary.status.human_review"),
+      rows: sorted.filter((entry) => !needsHumanReview(entry)),
+    },
+  ];
+}
+export function initialGlossaryRows<
+  T extends Pick<PublicGlossaryEntry, "provenance" | "term" | "kind">,
+>(entries: readonly T[], reference: boolean, count = GLOSSARY_INITIAL_ROWS): T[] {
+  return glossaryDisplaySections(entries, reference)
+    .flatMap((section) => section.rows)
+    .slice(0, count);
 }
 export type LanguageDestination = {
   code: string;

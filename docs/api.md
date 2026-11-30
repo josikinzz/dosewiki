@@ -237,6 +237,17 @@ Every record in every response lists `available_languages`, one entry per publis
 
 `GET /glossary` returns every approved glossary row; `GET /glossary?locale=zh-Hans` returns one language. Each row has `locale`, `term` (English), `kind`, `rendering` (the approved translation), `variants` (other accepted renderings), `aliases` (other English names for the same concept, such as chemical-class aliases), `provenance` (`human_review` when the approval is recorded with its reviewer, otherwise `legacy_unverified`), and `updated_at`. Drafts, usage notes, references, and reviewer identities are never included. `meta.languages` lists the languages with approved rows. The same data is downloadable as `https://dose.wiki/open-data/Glossary.json`.
 
+Lookup parameters apply before paging, and `meta.total` counts the matching rows:
+
+- `term=<English term>` matches the English term or one of its English aliases exactly, ignoring case. `GET /glossary?locale=ru&term=tolerance` answers "how is this term rendered in Russian".
+- `q=<text>` matches a case-insensitive substring of the English term, rendering, accepted variants, or English aliases.
+- `kind=<kind>[,<kind>...]` keeps the named kinds; `meta.kinds` lists the kinds present for the selected language.
+- `limit=<1-1000>` and `offset=<n>` page the result; with any filter, `meta.returned`, `meta.offset`, `meta.next_offset` and `meta.filters` describe the page.
+
+A glossary language with no approved rows yet returns an empty list; any other unknown `locale` returns 400 `unsupported_locale` with `supported_locales`. Invalid `term`, `q`, `kind`, `limit` or `offset` values return 400 `invalid_request`.
+
+`GET https://dose.wiki/glossary.md?locale=<code>` returns the same approved rows as a compact Markdown table (English term, kind, rendering, also accepted, English aliases, review state) for fetch tools that cannot read large pages, and takes the same parameters. On a mirror host `/glossary.md` defaults to that mirror's language, `locale=en` lists the English definitions, and without a locale it lists every glossary language with its links. It uses the content API rate limit and cache headers.
+
 ### Translated open data
 
 `https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Like the English files, each one is regenerated once a day by a scheduled request and served from cache in between.

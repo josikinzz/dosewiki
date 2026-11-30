@@ -213,7 +213,7 @@ export function queryGlossaryUsage(index: GlossaryUsageIndex, term: string, offs
   const nodes = matchingNodes(index, term, kind);
   return {
     term,
-    nodes: nodes.slice(offset, offset + PAGE_SIZE).map(({ text: _text, segment: _segment, ...node }) => node),
+    nodes: nodes.slice(offset, offset + PAGE_SIZE).map(({ text: _text, segment: _segment, prose: _prose, ...node }) => node),
     totalSourceNodes: nodes.length,
     nextOffset: offset + PAGE_SIZE < nodes.length ? offset + PAGE_SIZE : null,
     coverage: GLOSSARY_USAGE_COVERAGE,
@@ -221,7 +221,7 @@ export function queryGlossaryUsage(index: GlossaryUsageIndex, term: string, offs
 }
 
 let snapshot: { target: string; reads: PublicDataReadAdapter; expiresAt: number; promise: Promise<GlossaryUsageIndex> } | undefined;
-async function getGlossaryUsageIndex(): Promise<GlossaryUsageIndex> {
+async function getGlossaryUsageIndex(sources?: GlossaryUsageReads): Promise<GlossaryUsageIndex> {
   const reads = getPublicDataReadAdapter();
   const target = resolveRuntimePostgresTarget().url;
   if (!snapshot || snapshot.target !== target || snapshot.reads !== reads || snapshot.expiresAt <= Date.now()) {
@@ -229,7 +229,7 @@ async function getGlossaryUsageIndex(): Promise<GlossaryUsageIndex> {
       target,
       reads,
       expiresAt: Infinity,
-      promise: buildGlossaryUsageIndex({
+      promise: buildGlossaryUsageIndex(sources ?? {
         getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
         getPublicEffectArticles,
         getPublishedEffectIndexArticles,
@@ -255,9 +255,9 @@ export function queryGlossaryExampleCandidates(index: GlossaryUsageIndex, term: 
 const uniqueTerms = (terms: readonly GlossaryUsageTerm[]): GlossaryUsageTerm[] =>
   [...new Map(terms.map((entry) => [entry.term, { term: entry.term, kind: entry.kind ?? null }])).values()];
 
-export async function getGlossaryExampleCandidates(terms: readonly GlossaryUsageTerm[]): Promise<Record<string, GlossaryExampleCandidate[]>> {
+export async function getGlossaryExampleCandidates(terms: readonly GlossaryUsageTerm[], sources?: GlossaryUsageReads): Promise<Record<string, GlossaryExampleCandidate[]>> {
   if (terms.length === 0) return {};
-  const index = await getGlossaryUsageIndex();
+  const index = await getGlossaryUsageIndex(sources);
   return Object.fromEntries(uniqueTerms(terms).map((entry) => [entry.term, queryGlossaryExampleCandidates(index, entry.term, entry.kind)]));
 }
 

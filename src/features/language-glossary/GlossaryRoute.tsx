@@ -1,18 +1,31 @@
 import { notFound } from "next/navigation";
-import { readGlosses } from "@server/translation/glossaryGloss";
-import { readPublicLanguageGlossary } from "@server/translation/publicGlossary";
-import { getGlossaryUsages } from "@server/translation/glossaryUsage";
+import {
+  readPublicLanguageGlossary,
+  readPublicReferenceGlossary,
+} from "@server/translation/publicGlossary";
 import { getPublicTranslationCredits } from "@server/data/publicData";
 import { glossaryUiCatalogFor } from "@/i18n/serverMessages";
 import { UiLocaleProvider, UiMessagesProvider } from "@/i18n/client";
 import { parseUiLocale } from "@/i18n/messages";
 import { LanguageGlossaryPage } from "./LanguageGlossaryPage";
-import { projectGlossary } from "./languageGlossary";
+import {
+  initialGlossaryRows,
+  needsHumanReview,
+  type PublicGlossaryEntry,
+} from "./languageGlossary";
+
+function glossarySummary(entries: readonly PublicGlossaryEntry[], reference: boolean) {
+  const initialEntries = initialGlossaryRows(entries, reference);
+  return {
+    initialEntries,
+    complete: reference && initialEntries.length === entries.length,
+    total: entries.length,
+    checked: entries.filter((entry) => !needsHumanReview(entry)).length,
+  };
+}
 
 export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
   if (locale === "en") {
-    const entries = projectGlossary(await readGlosses(), []);
-    const usages = await getGlossaryUsages(entries.map((entry) => ({ term: entry.term, kind: entry.kind })));
     return (
       <LanguageGlossaryPage
         reference
@@ -22,13 +35,12 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
           nativeName: "English",
           direction: "ltr",
         }}
-        entries={entries}
-        usages={usages}
+        {...glossarySummary(await readPublicReferenceGlossary(), true)}
       />
     );
   }
   const [page, credits] = await Promise.all([
-    readPublicLanguageGlossary(locale),
+    readPublicLanguageGlossary(locale, { examples: false }),
     getPublicTranslationCredits(locale),
   ]);
   if (!page) notFound();
@@ -36,7 +48,11 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
     <UiMessagesProvider locale={locale} messages={glossaryUiCatalogFor(locale)}>
       <UiLocaleProvider locale={parseUiLocale(locale)}>
         <div lang={locale} dir={page.language.direction}>
-          <LanguageGlossaryPage {...page} credits={credits} />
+          <LanguageGlossaryPage
+            language={page.language}
+            credits={credits}
+            {...glossarySummary(page.entries, false)}
+          />
         </div>
       </UiLocaleProvider>
     </UiMessagesProvider>
