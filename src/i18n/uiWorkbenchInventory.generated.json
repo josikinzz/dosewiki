@@ -7587,6 +7587,17 @@
       "Where the Subjective Effect Index began."
     ]
   },
+  "legacy.40352aa73cd01e7cb82de89cda9d48bdd7059f59a4204f42edb342fd7c3986a2": {
+    "catalogKey": "Browse all replications ({{count}})",
+    "source": "Browse all replications ({{count}})",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/app/_components/public-routes/EffectReplicationsSection.tsx"
+    ],
+    "glossaryTerms": [
+      "Browse all replications ({{count}})"
+    ]
+  },
   "legacy.404314b1f4bd8fa2ff42a84cd851ddc011c76fb64e12dfe3748101b03ed8ce7c": {
     "catalogKey": "hours",
     "source": "hours",
@@ -10294,17 +10305,6 @@
       "Personality regression"
     ]
   },
-  "legacy.56e6185185843c76f34432dd168a750d6f997d8949c6b62c5d77e2c772c4238d": {
-    "catalogKey": "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}",
-    "source": "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}",
-    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
-    "locations": [
-      "src/app/_components/public-routes/EffectReplicationsSection.tsx"
-    ],
-    "glossaryTerms": [
-      "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}"
-    ]
-  },
   "legacy.571187ff413fd5c6fd7d96e1d6de245cde7ea300e02c27bba15ad28670c99db4": {
     "catalogKey": "Phenyltropane",
     "source": "Phenyltropane",
@@ -12008,6 +12008,17 @@
     ],
     "glossaryTerms": [
       "Critical: safety or data issue"
+    ]
+  },
+  "legacy.676d50809f69e7aaa493a5a7b3a82e46d7ac98aac16e8924d16b9d8c70d1b9fe": {
+    "catalogKey": "Replication Artist",
+    "source": "Replication Artist",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/features/replications/replicationVocabulary.ts"
+    ],
+    "glossaryTerms": [
+      "Replication Artist"
     ]
   },
   "legacy.678d0eee68af2e565844c2b93c7cc989bc98ce58d09a31bcf179c64667a57b51": {
@@ -26880,6 +26891,17 @@
     ],
     "glossaryTerms": [
       "Point-in-time ProtestKit reagent-test results, keyed by substance slug."
+    ]
+  },
+  "legacy.ea7940ff31af2e90275c1825e007ab75181e6578f43ab27de8a4494bc7e7c20a": {
+    "catalogKey": "Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.",
+    "source": "Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.",
+    "context": "UI label or copy rendered through the translation catalog. Inspect source locations for its usage.",
+    "locations": [
+      "src/app/replications/artist/[key]/_components/ReplicationArtistRoute.tsx"
+    ],
+    "glossaryTerms": [
+      "Replication works by {{name}} ({{count}}): image and video recreations of subjective effects."
     ]
   },
   "legacy.ea9fdd7fac665287e5124d13499136d39a30dcf95cda3e4656f06b62ca0f833d": {
