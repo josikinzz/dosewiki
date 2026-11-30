@@ -12,6 +12,8 @@ import {
 import { getLocalizedPublicEffectBySlug, getLocalizedPublicReplicationPage } from "@server/translation/localizedRecords";
 import type { PageReviewState } from "@server/translation/pageReview";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
+import { msg, type UiLocale } from "../../src/i18n/messages";
+import { translateMessage } from "../../src/i18n/serverMessages";
 import {
   isPublishableReplication,
   type ReplicationWithUrl,
@@ -48,6 +50,21 @@ export type ReplicationRouteResult =
 
 const hasRealEffect = (effectSlug?: string | null): effectSlug is string =>
   Boolean(effectSlug && effectSlug !== "unknown");
+
+function replicationMetadata(title: string, creator: string | null, subject: string | null, locale: UiLocale) {
+  const values = { title, creator: creator ?? "", effect: subject ?? "" };
+  const description = subject
+    ? creator
+      ? msg("{{title}} by {{creator}} - a replication of the subjective effect {{effect}}.")
+      : msg("{{title}} - a replication of the subjective effect {{effect}}.")
+    : creator
+      ? msg("{{title}} by {{creator}} - a subjective effect replication.")
+      : msg("{{title}} - a subjective effect replication.");
+  return {
+    title: creator ? translateMessage(locale, msg("{{title}} by {{creator}}"), values) : title,
+    description: translateMessage(locale, description, values),
+  };
+}
 
 export const loadReplicationRoute = cache(
   async (slug: string, locale: LiveLocale | null = null): Promise<ReplicationRouteResult> => {
@@ -127,14 +144,7 @@ export const loadReplicationRoute = cache(
         identityAttribution,
         effectCategories: effect ? resolveEffectCategories(effect.tags) : [],
       },
-      metadata: toRouteMetadata({
-        title: creator
-          ? `${replication.title} by ${creator}`
-          : replication.title,
-        description: subject
-          ? `${replication.title}${creator ? ` by ${creator}` : ""} - a replication of the subjective effect ${subject}.`
-          : `${replication.title}${creator ? ` by ${creator}` : ""} - a subjective effect replication.`,
-      }),
+      metadata: toRouteMetadata(replicationMetadata(replication.title, creator, subject, locale?.code ?? "en")),
       canonicalRoute: { family: "replication", params: { slug } },
     };
   },

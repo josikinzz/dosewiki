@@ -1,4 +1,5 @@
 import { msg } from "../../src/i18n/messages";
+import { translateMessage } from "../../src/i18n/serverMessages";
 import "server-only";
 
 import { cache } from "react";
@@ -89,7 +90,8 @@ export const loadArticleRoute = cache(async (slug: string, locale: LiveLocale | 
     metadata: {
       title: article.title,
       description:
-        article.shortDescription?.trim() || `${article.title} Effect Index article.`,
+        article.shortDescription?.trim()
+          || translateMessage(locale?.code ?? "en", msg("{{title}} Effect Index article."), { title: article.title }),
       noIndex: article.publication_status !== "published",
     },
     canonicalRoute: { family: "article", params: { slug } },
@@ -117,7 +119,11 @@ export const loadArticlesIndexRoute = cache(
       },
       metadata: {
         title: msg("Articles"),
-        description: `Browse ${articles.length} published Effect Index articles in ${SITE_FLAVOR_CONFIG.name}.`,
+        description: translateMessage(
+          locale?.code ?? "en",
+          msg("Browse {{count}} published Effect Index articles in {{siteName}}."),
+          { count: articles.length, siteName: SITE_FLAVOR_CONFIG.name },
+        ),
       },
       canonicalRoute: { family: "articles" },
     };

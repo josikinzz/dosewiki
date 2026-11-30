@@ -11,7 +11,7 @@ import { ContentCard, Surface } from "@/components/ui/surface";
 import { DocsInline } from "../_components/DocsProse";
 import subjectiveEffectsProvenance from "@data/effects/subjectiveEffectsProvenance.json";
 
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 
 const DOCS_LICENSE_COPY_KEYS = [
   "seo-docs-license-description",
@@ -23,9 +23,7 @@ export async function generateMetadata() {
 
   return buildPublicPageMetadata({
     title: t("Licensing and reuse"),
-    description:
-      copy.text("seo-docs-license-description") ||
-      t("Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data."),
+    description: t(copy.text("seo-docs-license-description") || msg("Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.")),
     pathname: "/docs/license",
   });
 }

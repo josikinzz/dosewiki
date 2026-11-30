@@ -14,7 +14,7 @@ import {
   EFFECT_INDEX_VIEW_PARAMS,
   type EffectIndexView,
 } from "@/utils/indexViewRoutes";
-import { buildItemListSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { buildItemListSchema, serializeJsonLd, subjectiveEffectIndexName } from "@/utils/seo/structuredData";
 import { getCopyByKeys, getCopyKeysByPrefix, type CopyResolver } from "@server/next/copyBlocks";
 import { resolveEmptyStateCopy } from "@server/next/emptyStateCopy";
 import {
@@ -59,7 +59,7 @@ export async function getEffectsIndexMetadata(
     pathname: options.canonicalPathname ?? pathname,
     socialImage: pageSocialCardImage(
       "effects",
-      `${SITE_FLAVOR_CONFIG.name} Subjective Effect Index`,
+      `${SITE_FLAVOR_CONFIG.name} ${t(msg("Subjective Effect Index"))}`,
     ),
   });
 }
@@ -78,8 +78,8 @@ export async function EffectsIndexRoute({
   const itemListJsonLd = serializeJsonLd(
     buildItemListSchema({
       url: canonicalUrl,
-      name: SITE_FLAVOR_CONFIG.organization.subjectiveEffectIndexName,
-      description: `Browse ${SITE_FLAVOR_CONFIG.name} subjective effect descriptions and related substance pages.`,
+      name: subjectiveEffectIndexName(SITE_FLAVOR_CONFIG, t),
+      description: t(msg("Browse {{siteName}} subjective effect descriptions and related substance pages."), { siteName: SITE_FLAVOR_CONFIG.name }),
       items: result.pageProps.effects.slice(0, ITEM_LIST_LIMIT).map((effect) => ({
         name: effect.name,
         url: buildSiteUrl(

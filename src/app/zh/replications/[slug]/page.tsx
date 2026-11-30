@@ -6,7 +6,7 @@ import { ReplicationDetailPage } from "@/features/effects/pages/ReplicationDetai
 import { buildReplicationSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale } from "@/i18n/server";
+import { msg, setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
@@ -27,13 +27,14 @@ type LocalizedReplicationPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedReplicationPageProps) {
+  setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReplicationRoute(slug, LOCALE);
 
   if (result.kind !== "ok") {
     return buildPublicPageMetadata({
-      title: "Replication",
-      description: `Browse subjective effect replications on ${SITE_FLAVOR_CONFIG.name}.`,
+      title: msg("Replication"),
+      description: t(msg("Browse subjective effect replications on {{siteName}}."), { siteName: SITE_FLAVOR_CONFIG.name }),
       route: result.kind === "redirect" ? result.canonicalRoute : { family: "replication", params: { slug } },
     });
   }
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: LocalizedReplicationPageProps
     socialImage: entitySocialCardImage(
       "replications",
       result.pageProps.replication.slug,
-      `${result.pageProps.replication.title} replication card`,
+      t(msg("{{title}} replication card"), { title: result.pageProps.replication.title }),
     ),
     ...(await translatedPageIndexing("replication", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
   });
@@ -87,6 +88,8 @@ export default async function LocalizedReplicationPage({ params }: LocalizedRepl
         effectName,
       },
       canonicalUrl,
+      undefined,
+      t,
     ),
   );
 

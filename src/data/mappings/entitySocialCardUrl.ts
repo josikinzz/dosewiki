@@ -30,10 +30,10 @@ export function entitySocialCardImage(
     : undefined;
 }
 
-export function replicationViewerSocialCardImage(viewerSlug: string) {
+export function replicationViewerSocialCardImage(viewerSlug: string, alt = "Linked replication card") {
   return entitySocialCardImage(
     "replications",
     viewerSlug,
-    "Linked replication card",
+    alt,
   );
 }

@@ -9,6 +9,8 @@ import {
 import { getLocalizedPublicReportPage } from "@server/translation/localizedRecords";
 import type { PageReviewState } from "@server/translation/pageReview";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
+import { msg } from "../../src/i18n/messages";
+import { translateMessage } from "../../src/i18n/serverMessages";
 import { SITE_FLAVOR_CONFIG } from "../../src/config/siteFlavor";
 import { reportsIndexEmptyState, type PublicRouteEmptyState } from "./publicRouteOutcomes";
 import { buildMetadataDescription, buildReportsIndexViewModel, type ReportsIndexViewModel } from "./publicRouteViewModels";
@@ -51,6 +53,8 @@ export const REPORT_FALLBACK_METADATA: RouteMetadataSource = {
   description: `Browse experience reports from ${SITE_FLAVOR_CONFIG.name} contributors.`,
 };
 
+const REPORT_FALLBACK_DESCRIPTION = msg("Browse experience reports from {{siteName}} contributors.");
+
 export type ReportRouteResult =
   | (OkRouteResult<{ report: TripReportDetailRecord }> & {
       substanceBySlug: Record<string, { name: string }>;
@@ -79,7 +83,9 @@ export const loadReportRoute = cache(async (slug: string, locale: LiveLocale | n
     ),
     metadata: {
       title: report.title,
-      description: buildMetadataDescription(report.introduction ?? REPORT_FALLBACK_METADATA.description),
+      description: buildMetadataDescription(
+        report.introduction ?? translateMessage(locale?.code ?? "en", REPORT_FALLBACK_DESCRIPTION, { siteName: SITE_FLAVOR_CONFIG.name }),
+      ),
     },
     canonicalRoute: { family: "report", params: { slug } },
   };

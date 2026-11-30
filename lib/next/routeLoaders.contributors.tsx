@@ -28,6 +28,8 @@ import { getPublicRoutePath, type PublicRouteIdentity } from "./publicSite";
 import type { OkRouteResult, RouteMetadataSource } from "./routeLoaderResults";
 import { mapArtistPageKeysByProfile } from "../../src/features/replications/galleryFocus";
 import type { LiveLocale } from "./localeHostPolicy";
+import { msg } from "../../src/i18n/messages";
+import { translateMessage } from "../../src/i18n/serverMessages";
 import {
   getLocalizedEffectArticlesByContributor,
   getLocalizedPublicContributorByKey,
@@ -87,9 +89,9 @@ export const loadContributorIdentityRoute = cache(
       params: { profileKey: profile.key },
     };
     const metadata: RouteMetadataSource = {
-      title: profile.displayName || "Contributor",
+      title: profile.displayName || msg("Contributor"),
       description: buildMetadataDescription(
-        profile.bio || `Browse contributor profile ${normalizedKey}.`,
+        profile.bio || translateMessage(locale?.code ?? "en", msg("Browse contributor profile {{key}}."), { key: normalizedKey }),
       ),
     };
 

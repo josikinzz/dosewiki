@@ -14,7 +14,7 @@ import { ContentCard } from "@/components/ui/surface";
 import { DocsInline } from "../_components/DocsProse";
 import { Mermaid } from "../_components/Mermaid";
 
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 
 const DOCS_CODE_COPY_KEYS = [
   "seo-docs-code-description",
@@ -26,9 +26,7 @@ export async function generateMetadata() {
 
   return buildPublicPageMetadata({
     title: t("How dose.wiki is built"),
-    description:
-      copy.text("seo-docs-code-description") ||
-      t("An educational tour of the dose.wiki codebase: its architecture, data layer, and the systems that power the public site."),
+    description: t(copy.text("seo-docs-code-description") || msg("An educational tour of the dose.wiki codebase: its architecture, data layer, and the systems that power the public site.")),
     pathname: "/docs/code",
   });
 }

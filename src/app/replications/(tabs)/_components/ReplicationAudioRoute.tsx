@@ -15,16 +15,17 @@ import {
   collectAudioReplications,
   countAudioReplicationArtists,
 } from "@/features/effects/audioReplicationIndex";
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 
 export async function getReplicationAudioMetadata() {
   const copy = await getCopyByKeys(["seo-replications-audio-description"]);
 
   return buildPublicPageMetadata({
-    title: "Audio Replications",
-    description:
+    title: msg("Audio Replications"),
+    description: t(
       copy.text("seo-replications-audio-description") ||
-      "Audio recreations of subjective effects, credited to the artists who made them and preserved from the Effect Index archive.",
+        msg("Audio recreations of subjective effects, credited to the artists who made them and preserved from the Effect Index archive."),
+    ),
     route: { family: "replicationAudio" },
   });
 }

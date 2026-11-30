@@ -45,7 +45,7 @@ export async function generateMetadata() {
       t(resolveAboutSubtitle(about.subtitle)) ||
       t(msg("Learn about the {{siteName}} project."), { siteName: SITE_FLAVOR_CONFIG.name }),
     route: { family: "about" },
-    socialImage: pageSocialCardImage("about", "About dose.wiki"),
+    socialImage: pageSocialCardImage("about", `${t(msg("About"))} ${SITE_FLAVOR_CONFIG.name}`),
   });
 }
 

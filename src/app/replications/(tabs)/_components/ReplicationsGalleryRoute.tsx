@@ -53,8 +53,8 @@ export async function getReplicationsGalleryMetadata(
       t(copy.text("seo-replications-description") || DESCRIPTION_FALLBACK),
     route: { family: "replications" },
     socialImage:
-      (viewerSlug ? replicationViewerSocialCardImage(viewerSlug) : undefined) ??
-      pageSocialCardImage("replications", "dose.wiki Replications"),
+      (viewerSlug ? replicationViewerSocialCardImage(viewerSlug, t(msg("Linked replication card"))) : undefined) ??
+      pageSocialCardImage("replications", `${SITE_FLAVOR_CONFIG.name} ${t(msg("Replications"))}`),
   });
 }
 
@@ -88,9 +88,8 @@ async function GalleryRouteContent({
   const itemListJsonLd = serializeJsonLd(
     buildItemListSchema({
       url: canonicalUrl,
-      name: `${SITE_FLAVOR_CONFIG.name} replication gallery`,
-      description:
-        "Image and video replications of subjective effects, credited to the artists who made them.",
+      name: t(msg("{{siteName}} replication gallery"), { siteName: SITE_FLAVOR_CONFIG.name }),
+      description: t(msg("Image and video replications of subjective effects, credited to the artists who made them.")),
       items: railWorks.slice(0, ITEM_LIST_LIMIT).map((replication) => ({
         name: replication.title,
         url: buildSiteUrl(
