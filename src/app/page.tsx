@@ -18,6 +18,7 @@ import {
   type CopyResolver,
 } from "@server/next/copyBlocks";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
+import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,10 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
     SITE_FLAVOR_CONFIG.description,
   );
   const socialImage = pageSocialCardImage("home", "dose.wiki home");
+  const languages = interfacePageAlternates("/");
 
   return {
     title: SITE_FLAVOR_CONFIG.homeTitle,
     description,
+    ...(languages ? { alternates: { canonical: buildSiteUrl("/"), languages } } : {}),
     ...(socialImage
       ? {
           openGraph: {

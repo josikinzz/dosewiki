@@ -627,8 +627,48 @@ A paragraph whose segment is missing or rejected is shown in English and
 counts against the page. A human approval with no stored machine row (rare:
 the paragraph was approved after its English changed) also counts as missing,
 so the rule errs toward `noindex`. Human review state, locks and re-check
-flags are not read. Contributor profiles and every interface-only mirror page
-stay `noindex, follow` (see the table).
+flags are not read. Contributor profiles stay `noindex, follow`; interface
+pages follow their own rule below.
+
+**The interface rule.** An interface page on a mirror (a page whose text is the
+interface catalog plus record titles) is indexable when both hold:
+
+- the path has a localized version: it is in
+  `LOCALIZED_ROUTE_FAMILIES` (`lib/next/localeHostPolicy.ts`) as an index path,
+  or as a category, effect category, chemical class, replication artist or
+  psychoactive summary page, and it is not one of the two exclusions below;
+- the locale's interface catalog is served: at least 99% of the catalog keys
+  in the source inventory (`src/i18n/uiWorkbenchInventory.generated.json`)
+  have a translation in `content/i18n/messages/<locale>.json` or the locale's
+  seeds. Approval state and whether the build was online or offline are not
+  read.
+
+`/search` stays `noindex` because the English search page is `noindex` and
+disallowed in `robots.txt`. `/changes` stays `noindex` because its body is the
+English edit log. Listing pages count as translated when the catalog rule
+holds, since their items are record titles. Query-string variants (filters,
+views, pagination) carry the same canonical as the English page does: the bare
+path.
+
+The catalog numbers are computed at build time, not per request.
+`src/i18n/catalogCoverage.generated.json` holds `{ total, translated }` per
+locale; `scripts/translation/ui-catalog-coverage.ts` (`bun run
+translate:ui:coverage --write`) writes it, every catalog build that writes
+regenerates it, and `verify:checkout` fails if it disagrees with the committed
+catalogs. `isInterfaceServedInLocale` in `lib/translation/uiCatalogCoverage.ts`
+is the threshold; `lib/next/interfacePageIndexing.ts` reads the file once at
+module load. On 2026-11-29 zh-Hans had 2,645 of 2,645 keys and ru 2,638 of
+2,645 (seven glossary-only labels missing), so both pass; the eleven catalog
+locales without a mirror have 68.
+
+`buildPublicPageMetadata` applies the rule to every page that passes no
+robots, canonical or hreflang of its own: on a mirror (the request locale set
+by `setRequestLocale`) it returns `index, follow`, the mirror canonical and the
+hreflang set; on English it adds the same hreflang set. The mirror home pages
+and the English home page call `interfacePageIndexing` and
+`interfacePageAlternates` directly, because they build their own metadata.
+Every mirror interface page must call `setRequestLocale` in
+`generateMetadata`, or it is treated as English.
 
 `isServedInLocale` in `lib/translation/pageIndexing.ts` is the rule;
 `readPageTranslationCoverage` in the same file is its one query, an aggregate
@@ -650,7 +690,9 @@ sitemap or middleware request runs the query itself.
 | English page | indexable | itself | itself, each mirror where the rule holds, `x-default` to English |
 | Translated page where the rule holds | indexable | itself | the same set |
 | Translated page still mostly English | `noindex, follow` | the English page | none |
-| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+| English interface page with a localized version | indexable (as before) | itself | itself, each mirror whose catalog passes, `x-default` to English |
+| Mirror interface page (home, indexes and their group views, category, effect category, chemical class and psychoactive summary pages, replication gallery, tabs, viewer and artist pages, About, docs, glossary) where the catalog passes | indexable | itself (the viewer, like English, points at the gallery) | the same set |
+| The same pages where the catalog fails, search, changes, contributor profiles | `noindex, follow` | the English page | none |
 | A mirror-host path with no localized route, which renders the English page (for example `/blog`, `/api/v1`) | `noindex, follow` through an `X-Robots-Tag` header set in `src/middleware.ts` | the English page | none |
 
 The mirror default lives in one place: `src/app/zh/layout.tsx` and
@@ -664,31 +706,36 @@ mirror pages reuse must not set `noIndex` for a mirror. A new mirror locale
 needs the same layout. Editor hosts and the editor and auth paths stay
 disallowed by `robots.txt` and `X-Robots-Tag` as before.
 
-Interface-only mirror pages (home, indexes, listings and the rest of that row)
-are not covered by this rule yet. Their text is the interface catalog, so they
-need their own coverage test over `src/i18n/catalogPublication.json` and
-reciprocal hreflang on their English routes. Until that exists they stay
-`noindex, follow`; crawlers still follow their links to indexable pages.
-
 **Sitemaps and robots.** A mirror host's `/sitemap.xml` lists its indexable
-pages that the English sitemap also lists (low-priority substances are
-indexable but, as in English, not listed), each with its hreflang set, and its
-`/robots.txt` points to that sitemap. The English sitemap adds the same
-hreflang set to each English URL that has an indexable translation. On
-2026-11-29 a mirror sitemap held about 7,400 URLs, far below the 50,000 URL
-and 50 MB limits, so it is one file; split it with `generateSitemaps` if a
-mirror ever passes 40,000 URLs.
+pages that the English sitemap also lists (low-priority substances, chemical
+class, group view, docs and viewer pages are indexable but, as in English, not
+listed), each with its hreflang set, and its `/robots.txt` points to that
+sitemap. The English sitemap adds the same hreflang set to each English URL
+that has an indexable translation or interface page. On 2026-11-29 (local
+`next dev` against production, read-only) the zh-Hans sitemap held 9,535 URLs
+(7,365 record pages and 2,170 interface pages, 2,115 of them replication
+artist pages) in 6.1 MB, ru 9,439, and English 9,755, of which 9,535 carry
+alternates. That is far below the 50,000 URL and 50 MB limits, so each is one
+file; split it with `generateSitemaps` if a mirror ever passes 40,000 URLs.
 
-The entry has no tag on purpose. A cached read's tags attach to every page that
-renders it, and every English and mirror record page reads this one for its
-robots and hreflang. A tag that translation publications expire would
-regenerate every such page on each completed translation, hundreds a minute
-during a bulk run. So indexing follows the 300-second revalidate (served stale
-while it refreshes). A mirror page is revalidated by path when its translation
-is published; if the entry has not refreshed yet, the page keeps its old
-robots until its next hourly regeneration. A page therefore becomes indexable
-within about an hour of its translation landing, and the mirror sitemap and
-English hreflang within five minutes.
+The shared entry has no tag on purpose. A cached read's tags attach to every
+page that renders it, and every English record page reads this one for its
+hreflang. A tag that translation publications expire would regenerate every
+such page on each completed translation, hundreds a minute during a bulk run.
+So the sitemaps and English hreflang follow the 300-second revalidate (served
+stale while it refreshes).
+
+A mirror record page reads its robots, canonical and hreflang from its own
+small entry instead, `servedLocalesForPage(kind, slug)` in
+`lib/translation/pageIndexing.ts`: the same rule and query for that one page,
+tagged with the tags a stored translation of that page already expires
+(`pageCoverageTags`): the per-locale substance or replication translation tag,
+the effect's own tag, or the report or editorial article list tag. The
+translation worker expires them together with the page path, so the page
+regenerates with its new robots within minutes of the translation landing,
+and no other page is added to the invalidation set. The read runs only when
+that page regenerates: a cache lookup on a hit, and on a miss the cached route
+plan and title lists plus one primary-key aggregate for one page.
 
 **Failures.** If the indexing read fails, no page render throws and nothing
 becomes indexable by accident: a mirror page logs the error once and renders
@@ -703,7 +750,10 @@ paragraphs. Nothing else is needed: no review, deploy, flag or script. If an
 English edit leaves more than a tenth of a page's paragraphs (or its title)
 without a stored translation, the page drops back to `noindex, follow` once the
 entry refreshes and the page regenerates, and returns when the retranslation
-lands.
+lands. Interface pages change state only with a deploy, because the catalog
+ships with the build: a catalog build that drops a locale below 99% makes its
+interface pages `noindex` in that release, and one that brings it back makes
+them indexable again.
 
 **Search console registration (owner only).** Search engines learn about a
 mirror only when it is registered. For each mirror host:
@@ -1615,10 +1665,12 @@ write; every write step keeps its own ceremony in
    target as every effect page and every high-priority substance fully
    reviewed, then normal-priority substances.
 8. **Indexing policy.** A translated record page is indexable once at least
-   90% of its paragraphs and its title are translated, reviewed or not; see
-   [Search indexing and agent access](#search-indexing-and-agent-access). The
-   new mirror's sitemap, hreflang pairs and robots follow automatically from
-   its first bulk run.
+   90% of its paragraphs and its title are translated, reviewed or not, and
+   the interface pages once the locale's catalog is at least 99% translated;
+   see [Search indexing and agent access](#search-indexing-and-agent-access).
+   The new mirror's sitemap, hreflang pairs and robots follow automatically
+   from its first bulk run and its first catalog build. Its route files must
+   call `setRequestLocale` in every `generateMetadata`.
 9. **Domain and search consoles.** Add the domain to the public Vercel project,
    verify it serves the mirror, then register the host with the search consoles
    that matter for the language: Google Search Console and Bing Webmaster Tools

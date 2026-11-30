@@ -12,6 +12,7 @@ import {
 } from "../../src/config/siteFlavor";
 import { getRequestLocale, t } from "../../src/i18n/requestLocale";
 import { resolveLocaleIdentity } from "../../src/i18n/localeRegistry.mjs";
+import { interfacePageIndexing } from "./interfacePageIndexing";
 
 export { buildCanonicalPath, getPublicRoutePath, type PublicRouteIdentity };
 
@@ -130,10 +131,14 @@ function composePageTitle(title: string, site: PublicSiteIdentity): string {
 }
 
 export function buildPublicPageMetadata(
-  { title, description, route, pathname, noIndex = false, indexable = false, canonicalUrl, languages, socialImage }: PublicPageMetadataInput,
+  input: PublicPageMetadataInput,
   site: PublicSiteIdentity = PUBLIC_SITE,
 ): Metadata {
-  const canonicalPath = buildCanonicalPath(pathname ?? (route ? getPublicRoutePath(route) : "/"));
+  const canonicalPath = buildCanonicalPath(input.pathname ?? (input.route ? getPublicRoutePath(input.route) : "/"));
+  const interfaceIndexing = input.noIndex || input.indexable || input.canonicalUrl || input.languages
+    ? {}
+    : interfacePageIndexing(canonicalPath, getRequestLocale());
+  const { title, description, noIndex = false, indexable = false, canonicalUrl, languages, socialImage } = { ...input, ...interfaceIndexing };
   const absoluteUrl = canonicalUrl ?? buildSiteUrl(canonicalPath, site);
   const socialCard = socialImage ?? {
     path: site.socialCard.path,

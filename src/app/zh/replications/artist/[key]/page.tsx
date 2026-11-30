@@ -22,6 +22,7 @@ type LocalizedArtistPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedArtistPageProps): Promise<Metadata> {
+  setRequestLocale(LOCALE.code);
   const { key } = await params;
   return getReplicationArtistMetadata(key, LOCALE);
 }

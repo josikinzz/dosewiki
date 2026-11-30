@@ -11,6 +11,7 @@ import {
   getCopyByKeys,
 } from "@server/next/copyBlocks";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
+import { interfacePageIndexing } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
 export const revalidate = 3600;
@@ -22,12 +23,14 @@ export async function generateMetadata() {
   const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
   const description = t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description));
   const socialImage = pageSocialCardImage("home", "dose.wiki home");
-  const englishUrl = buildSiteUrl("/");
+  const indexing = interfacePageIndexing("/", LOCALE.code);
+  const canonicalUrl = indexing.canonicalUrl ?? buildSiteUrl("/");
 
   return {
     title: SITE_FLAVOR_CONFIG.homeTitle,
     description,
-    alternates: { canonical: englishUrl },
+    alternates: { canonical: canonicalUrl, ...(indexing.languages ? { languages: indexing.languages } : {}) },
+    ...(indexing.indexable ? { robots: { index: true, follow: true } } : {}),
     ...(socialImage
       ? {
           openGraph: {
@@ -35,7 +38,7 @@ export async function generateMetadata() {
             siteName: PUBLIC_SITE.name,
             title: SITE_FLAVOR_CONFIG.rootMetadata.title,
             description,
-            url: englishUrl,
+            url: canonicalUrl,
             images: [
               {
                 url: buildSiteAssetUrl(socialImage.path),

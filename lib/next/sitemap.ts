@@ -6,7 +6,7 @@ import {
   getPublicRouteSitemapPaths,
 } from "./publicRoutePlan";
 import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from "./publicSite";
-import { englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
+import { englishSitemapAlternates, englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
 import {
   getPublicEffectIndexPosts,
   getPublishedEffectIndexArticles,
@@ -103,7 +103,7 @@ export async function buildSitemapEntries(
     ...buildFlavorGatedSitemapPaths(flavorInput, config),
   ].map((pathname) => {
     const entry = buildPublicSitemapEntry(pathname, site);
-    const languages = alternates.get(pathname);
+    const languages = englishSitemapAlternates(pathname, alternates);
     return languages ? { ...entry, alternates: { languages } } : entry;
   });
 }

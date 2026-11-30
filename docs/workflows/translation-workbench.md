@@ -662,6 +662,12 @@ The operator command does not select an ambient application connection.
 Do not replace a reviewed production catalog with an offline artifact and claim
 that new human corrections were incorporated.
 
+Every build that writes also rewrites `src/i18n/catalogCoverage.generated.json`
+(how many inventory keys each locale translates). A mirror's interface pages
+are open to search engines while its locale stays at or above 99%; commit the
+file with the catalog, or `verify:checkout` fails. See the
+[locale mirrors runbook](../operations/locale-mirrors.md#search-indexing-and-agent-access).
+
 Exact contextual labels can use the blocking `EXACT_TRANSLATION_MISMATCH` check.
 Prose glossary misses remain review findings because a contextual rendering is
 not necessarily wrong. The miss check uses the same term matcher as the prompt,

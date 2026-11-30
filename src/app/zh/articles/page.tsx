@@ -13,6 +13,7 @@ const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 const ARTICLE_EMPTY_COPY_KEYS = getCopyKeysByPrefix("empty-articles-");
 
 export async function generateMetadata() {
+  setRequestLocale(LOCALE.code);
   const result = await loadArticlesIndexRoute(LOCALE);
 
   return buildPublicPageMetadata({
