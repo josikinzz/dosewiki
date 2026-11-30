@@ -550,6 +550,56 @@ export async function requeueExhaustedTranslationJobs(locale: string, runId: str
   return rows.map((row) => row.slug);
 }
 
+export type FailedTranslationJob = { slug: string; mode: TranslationJobMode; state: "exhausted" | "rejected"; runId: string | null };
+
+export async function readFailedTranslationJobs(locale: string): Promise<FailedTranslationJob[]> {
+  const rows = await getPostgresClient().sql<{ slug: string; mode: TranslationJobMode; state: FailedTranslationJob["state"]; run_id: string | null }>(
+    `SELECT "slug", "mode", "run_id", CASE WHEN "completed_at" IS NULL THEN 'exhausted' ELSE 'rejected' END AS "state"
+     FROM "translationJobs"
+     WHERE "locale" = $1 AND (
+       ("completed_at" IS NULL AND "attempts" >= $2::int AND ("claimed_at" IS NULL OR "claimed_at" <= $3::bigint - $4::bigint))
+       OR ("completed_at" IS NOT NULL AND "terminal_status" = 'rejected'))
+     ORDER BY "slug", "mode"`,
+    [locale, MAX_TRANSLATION_JOB_ATTEMPTS, Date.now(), JOB_LEASE_MS],
+  );
+  return rows.map((row) => ({ slug: row.slug, mode: row.mode, state: row.state, runId: row.run_id }));
+}
+
+export async function requeueFailedTranslationJobs(
+  locale: string,
+  jobs: readonly FailedTranslationJob[],
+  options: { runId: string; deferIncrementalMs: number },
+): Promise<{ bulk: number; incremental: number; skipped: number }> {
+  assertDataWritesNotFrozen("requeueFailedTranslationJobs");
+  const slugs = [...new Set(jobs.map((job) => job.slug))];
+  const exhaustedIncremental = [...new Set(jobs.filter((job) => job.mode === "incremental" && job.state === "exhausted").map((job) => job.slug))];
+  if (slugs.length === 0) return { bulk: 0, incremental: 0, skipped: 0 };
+  return getPostgresClient().sqlTransaction(async (client) => {
+    const now = Date.now();
+    const bulk = await client.query(
+      `INSERT INTO "translationJobs" ("locale", "slug", "requested_at", "claimed_at", "completed_at", "attempts", "last_error", "mode", "run_id", "terminal_status")
+       SELECT pending.l, pending.s, $3::bigint, NULL, NULL, 0, NULL, 'bulk', $4, NULL
+       FROM (SELECT $1::text AS l, input.s FROM UNNEST($2::text[]) AS input(s)) AS pending
+       WHERE ${LOCKED_JOB_FILTER_SQL}
+       ON CONFLICT ("locale", "slug", "mode") DO UPDATE SET
+         "requested_at" = GREATEST(EXCLUDED."requested_at", "translationJobs"."requested_at" + 1),
+         "claimed_at" = NULL, "completed_at" = NULL, "attempts" = 0, "last_error" = NULL,
+         "run_id" = EXCLUDED."run_id", "terminal_status" = NULL, "next_attempt_at" = NULL
+       WHERE "translationJobs"."claimed_at" IS NULL OR "translationJobs"."claimed_at" <= $3::bigint - $5::bigint
+       RETURNING "slug"`,
+      [locale, slugs, now, options.runId, JOB_LEASE_MS],
+    );
+    const incremental = exhaustedIncremental.length === 0 ? { rows: [] } : await client.query(
+      `UPDATE "translationJobs" SET "attempts" = 0, "claimed_at" = NULL, "last_error" = NULL, "next_attempt_at" = $3::bigint
+       WHERE "locale" = $1 AND "slug" = ANY($2::text[]) AND "mode" = 'incremental' AND "completed_at" IS NULL AND "attempts" >= $4::int
+         AND ("claimed_at" IS NULL OR "claimed_at" <= $5::bigint - $6::bigint)
+       RETURNING "slug"`,
+      [locale, exhaustedIncremental, now + options.deferIncrementalMs, MAX_TRANSLATION_JOB_ATTEMPTS, now, JOB_LEASE_MS],
+    );
+    return { bulk: bulk.rows.length, incremental: incremental.rows.length, skipped: slugs.length - bulk.rows.length };
+  });
+}
+
 export async function hasClaimableTranslationJobs(mode: TranslationJobMode = "incremental", locale?: string): Promise<boolean> {
   const rows = await getPostgresClient().sql<{ present: boolean }>(
     `SELECT EXISTS (

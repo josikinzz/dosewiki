@@ -42,6 +42,7 @@ const { values, positionals } = parseArgs({
     all: { type: "boolean", default: false },
     bulk: { type: "boolean", default: false },
     reapply: { type: "boolean", default: false },
+    "retry-failed": { type: "boolean", default: false },
     "include-locked": { type: "boolean", default: false },
     "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
@@ -67,6 +68,9 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
+  enqueue --retry-failed (pages whose job exhausted its attempts or finished with rejected segments,
+    as one new bulk run; only their missing or stale segments go to the model; its own write phrase is
+    --confirm-write=live-mirror-retry-failed)
   enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
     (forced: marks every machine segment in scope stale first; human-approved text is untouched
      and never sent to the model; locked pages are skipped unless --include-locked;
@@ -85,8 +89,10 @@ and --expected-deployment=<host/database>; status never writes.
 Follow docs/operations/data-credentials.md for the Postgres write ceremony.`);
 }
 if (values.reapply && command !== "enqueue") throw new Error("--reapply is an enqueue option: live-mirror.ts enqueue --reapply ...");
+if (values["retry-failed"] && command !== "enqueue") throw new Error("--retry-failed is an enqueue option: live-mirror.ts enqueue --retry-failed ...");
+if (values["retry-failed"] && values.reapply) throw new Error("Pass --retry-failed or --reapply, not both.");
 const writeCommand = createProductionWriteCommand({
-  operation: values.reapply ? "live-mirror-reapply" : `live-mirror-${command}`,
+  operation: values.reapply ? "live-mirror-reapply" : values["retry-failed"] ? "live-mirror-retry-failed" : `live-mirror-${command}`,
   env: values.write ? process.env : { ...process.env, DATA_BACKEND: "postgres" },
   loadsEnvLocal: false,
 });
@@ -330,9 +336,34 @@ async function enqueueTerms(terms: string[]) {
   console.log(`Run           ${runId}`);
 }
 
+const INCREMENTAL_RETRY_DEFER_MS = 60 * 60 * 1000;
+
+async function enqueueRetryFailed() {
+  const failed = await store.readFailedTranslationJobs(LOCALE);
+  const tally = new Map<string, number>();
+  for (const job of failed) tally.set(`${job.mode} ${job.state}`, (tally.get(`${job.mode} ${job.state}`) ?? 0) + 1);
+  for (const [key, count] of [...tally].sort()) console.log(`Failed        ${count} ${key} job(s)`);
+  const slugs = [...new Set(failed.map((job) => job.slug))];
+  const exhaustedIncremental = new Set(failed.filter((job) => job.mode === "incremental" && job.state === "exhausted").map((job) => job.slug)).size;
+  console.log(`Retry         ${slugs.length} page(s) for ${LOCALE} as one bulk run${exhaustedIncremental ? `; ${exhaustedIncremental} exhausted incremental job(s) reset to run after ${INCREMENTAL_RETRY_DEFER_MS / 60_000} minutes` : ""}`);
+  if (slugs.length === 0) return;
+  await checkSpendBeforeQueue(live.TRANSLATION_RECORD_KINDS, slugs, "skip");
+  if (!write) {
+    printWriteHint("queue them for the editor's bulk worker", " Stored and human-approved text is not changed.");
+    return;
+  }
+  const runId = randomUUID();
+  const outcome = await store.requeueFailedTranslationJobs(LOCALE, failed, { runId, deferIncrementalMs: INCREMENTAL_RETRY_DEFER_MS });
+  console.log(`Run           ${runId} (${outcome.bulk} page(s) queued, ${outcome.skipped} skipped as locked or running, ${outcome.incremental} incremental job(s) reset)`);
+}
+
 async function enqueue() {
   if (values.reapply) {
     await enqueueReapply();
+    return;
+  }
+  if (values["retry-failed"]) {
+    await enqueueRetryFailed();
     return;
   }
   const terms = values.term.map((term) => term.trim()).filter(Boolean);
