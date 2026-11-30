@@ -96,12 +96,13 @@ export async function recordsMentioning(
   reads: PublicDataReadAdapter,
   terms: readonly string[],
   uses: GlossaryUses = {},
+  termKinds: Readonly<Record<string, string>> = {},
 ): Promise<Array<{ kind: TranslationRecordKind; slug: string }>> {
   const hits: Array<{ kind: TranslationRecordKind; slug: string }> = [];
   for (const kind of TRANSLATION_RECORD_KINDS) {
     for (const record of await publicRecords(reads, kind)) {
       const segments = segmentsOf(record, kind);
-      if (segments.some((segment) => terms.some((term) => termApplies(segment.source, term, uses[term])))) hits.push({ kind, slug: record.slug });
+      if (segments.some((segment) => terms.some((term) => termApplies(segment.source, term, uses[term], termKinds[term])))) hits.push({ kind, slug: record.slug });
     }
   }
   return hits;

@@ -95,7 +95,7 @@ export function chunkFluencyParagraphs(
 }
 
 function termsFor(chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): FluencyGlossaryTerm[] {
-  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => termApplies(paragraph.source, entry.term, entry)));
+  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => termApplies(paragraph.source, entry.term, entry, entry.kind)));
 }
 
 export function buildFluencyPrompt(locale: TranslationLocale, chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): string {

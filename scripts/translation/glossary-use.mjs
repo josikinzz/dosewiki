@@ -26,8 +26,8 @@ export function matchCaseOf(value) {
   return MATCH_CASE_MODES.includes(value) ? value : "auto";
 }
 
-export function termApplies(source, term, use) {
-  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase });
+export function termApplies(source, term, use, kind) {
+  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase, kind });
 }
 
 const NO_USES = Object.freeze({});

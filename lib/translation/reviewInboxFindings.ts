@@ -487,7 +487,7 @@ export async function recordQaException(locale: string, exception: InboxExceptio
     const term = (await readGlossaryRows(locale, { status: "approved" })).find((candidate) => candidate.term === exception.term);
     if (!term || glossaryFindingRevision(glossaryRenderingRevision(term), row.target) !== exception.revision) throw new TranslationReviewConflictError();
     const use = glossaryUseOf(term);
-    if (!termApplies(row.source, term.term, use) || carriesRendering(row.target, term.target, use, { foldCase: true }))
+    if (!termApplies(row.source, term.term, use, term.kind) || carriesRendering(row.target, term.target, use, { foldCase: true }))
       throw new TranslationReviewError("This translation no longer disagrees with the glossary. Reload the inbox.", 409, "QA_FINDING_GONE");
     context = { finding: exception.finding, hash: exception.hash, term: term.term, rendering: term.target, glossaryRevision: glossaryRenderingRevision(term), targetRevision: digest };
   } else {

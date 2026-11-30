@@ -126,15 +126,28 @@ export function termMatcher(term, options = {}) {
   return compiled(term, termIsExactCase(term, options.matchCase)).test;
 }
 
+const REAGENT_AFTER = /^(?:['’]s)?[\s-]+(?:reagents?|tests?|test\s+kits?|kits?|solutions?)\b/i;
+
+export function kindMatching(kind) {
+  return kind === "reagent-name" ? "reagent" : "";
+}
+
+function inReagentContext(text, start, end) {
+  if (!text.slice(0, start).trim() && !text.slice(end).replace(/[\s.:;,]+$/, "")) return true;
+  return REAGENT_AFTER.test(text.slice(end, end + ROUTE_WINDOW));
+}
+
 function spansInProse(prose, term, options = {}) {
   const entry = compiled(term, termIsExactCase(term, options.matchCase));
   if (!entry.test.test(prose)) return [];
+  const reagent = kindMatching(options.kind) === "reagent";
   const spans = [];
   entry.all.lastIndex = 0;
   for (const match of prose.matchAll(entry.all)) {
     const start = match.index;
     const end = start + match[0].length;
     if (entry.roman && !inRouteContext(prose, start, end)) continue;
+    if (reagent && !inReagentContext(prose, start, end)) continue;
     spans.push([start, end]);
   }
   return spans;

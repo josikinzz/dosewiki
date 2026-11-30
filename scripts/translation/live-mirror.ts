@@ -316,7 +316,7 @@ async function enqueueReapply() {
 
 async function enqueueTerms(terms: string[]) {
   const stale = await staleRecordsMentioning(context, terms, async () =>
-    (await live.recordsMentioning(getPublicDataReadAdapter(), terms, context.uses)).map((record) => live.translationJobSlug(record.kind, record.slug)));
+    (await live.recordsMentioning(getPublicDataReadAdapter(), terms, context.uses, context.kinds)).map((record) => live.translationJobSlug(record.kind, record.slug)));
   console.log(`Mentions      ${stale.segments} stale segment(s) mention ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
   console.log(`Records       ${stale.records.length}${stale.rescanned ? " (record links are not populated yet; found by rescanning public records)" : ""}`);
   if (!write) {
@@ -488,7 +488,7 @@ async function retranslateStale() {
   const terms = values.term.map((term) => term.trim()).filter(Boolean);
   if (terms.length > 0) {
     const mentioning = (await store.scanSegmentsMentioning(LOCALE, terms))
-      .filter((row) => terms.some((term) => termApplies(row.source, term, context.uses[term])));
+      .filter((row) => terms.some((term) => termApplies(row.source, term, context.uses[term], context.kinds[term])));
     console.log(`Matched rows  ${mentioning.length} mentioning ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
     if (mentioning.length === 0) return;
     if (!write) {
