@@ -2,6 +2,7 @@ import glossarySeeds from "./glossaryMessageSeeds.json";
 
 const BASE_UI_MESSAGE_SEEDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "zh-Hans": {
+    "Browse all replications ({{count}})": "浏览全部再现作品（{{count}}）",
     "This term changed. Reload the page before trying again.": "此术语已更改。请刷新页面后重试。",
     "Feedback is temporarily unavailable. Your draft has been kept.": "暂时无法提交反馈。草稿已保留。",
     "Help translate dose.wiki. Click any term to suggest a translation. A person reviews every suggestion before anything changes.": "帮助翻译 dose.wiki。点击任意术语即可提出翻译建议。任何更改都须经人工审校。",
@@ -70,6 +71,7 @@ const BASE_UI_MESSAGE_SEEDS: Readonly<Record<string, Readonly<Record<string, str
     "**`package.json`, `scripts/README.md`**: find batch, citation, replication, migration, and sync entry points.": "**`package.json`、`scripts/README.md`**：查找批处理、引用、再现、迁移和同步入口点。",
   },
   ru: {
+    "Browse all replications ({{count}})": "Просмотреть все репликации ({{count}})",
     "Help improve these translations": "Помогите улучшить эти переводы",
     "See a wording that could be better? Tap the suggest button on any term to propose a fix. A person reviews every suggestion before anything changes.": "Видите формулировку, которую можно улучшить? Нажмите кнопку предложения у любого термина, чтобы предложить исправление. Каждое предложение проверяет человек, прежде чем что-либо изменится.",
     "article.machineTranslationNotice": "Эта страница переведена автоматически, приоритет имеет [английский оригинал]({{englishUrl}}). Ещё не переведённые абзацы остаются на английском.",
