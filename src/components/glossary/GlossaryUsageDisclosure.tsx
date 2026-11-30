@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/client";
-import type { GlossaryUsageResponse } from "@/lib/glossary/glossaryUsage";
+import { glossaryUsageKind, type GlossaryUsageResponse } from "@/lib/glossary/glossaryUsage";
 
 const COMPACT_LINK_COUNT = 3;
 
@@ -22,7 +22,8 @@ export function GlossaryUsageDisclosure({ term, kind, initialData = null }: { te
     setLoading(true);
     setError(false);
     try {
-      const response = await fetch(`/api/glossary-usage?${new URLSearchParams({ term, offset: String(offset), ...(kind ? { kind } : {}) })}`);
+      const usageKind = glossaryUsageKind(kind);
+      const response = await fetch(`/api/glossary-usage?${new URLSearchParams({ term, offset: String(offset), ...(usageKind ? { kind: usageKind } : {}) })}`);
       if (!response.ok) throw new Error("Usage request failed");
       const next: GlossaryUsageResponse = await response.json();
       setData((current) => offset && current
