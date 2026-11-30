@@ -77,7 +77,7 @@ export function getUiCatalogCoverage(
     missingIds,
     approved: Object.keys(approved).length,
     approvalMismatches,
-    glossaryMisses: getUiCatalogGlossaryMisses(catalog, glossary, approved, uses),
+    glossaryMisses: getUiCatalogGlossaryMisses(catalog, glossary, approved, uses, locale),
     compiledAt: metadata?.compiledAt ?? null,
     approvedSnapshotCurrent: metadata?.approvedUiSource === "store"
       && metadata.approvedUiDigest === getApprovedUiTranslationsDigest(approved)

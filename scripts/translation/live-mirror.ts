@@ -42,6 +42,7 @@ const { values, positionals } = parseArgs({
     all: { type: "boolean", default: false },
     bulk: { type: "boolean", default: false },
     reapply: { type: "boolean", default: false },
+    "retry-failed": { type: "boolean", default: false },
     "include-locked": { type: "boolean", default: false },
     "confirm-drafts": { type: "string" },
     corpus: { type: "string", default: "substances" },
@@ -67,6 +68,10 @@ if (!command || !["import", "enqueue", "run", "backfill", "stale", "status"].inc
   enqueue (--all|--slug=<a,b>) [--kind=<article|effect|report|library|replication|profile>]
   enqueue --all --bulk [--confirm-drafts=<n>] (every kind, for the editor's bulk worker)
   enqueue --term=<term> (records whose stale segments mention the term; repeat --term)
+  enqueue --retry-failed --locale=<code> (pages whose job exhausted its attempts or finished with
+    rejected segments: failed bulk jobs as one new bulk run, failed incremental jobs requeued in their
+    own lane; only missing or stale segments go to the model; its own write phrase is
+    --confirm-write=live-mirror-retry-failed)
   enqueue --reapply (--slug=<a> --kind=<kind> | --all --kind=<kind> | --all --bulk) [--include-locked]
     (forced: marks every machine segment in scope stale first; human-approved text is untouched
      and never sent to the model; locked pages are skipped unless --include-locked;
@@ -85,8 +90,13 @@ and --expected-deployment=<host/database>; status never writes.
 Follow docs/operations/data-credentials.md for the Postgres write ceremony.`);
 }
 if (values.reapply && command !== "enqueue") throw new Error("--reapply is an enqueue option: live-mirror.ts enqueue --reapply ...");
+if (values["retry-failed"] && command !== "enqueue") throw new Error("--retry-failed is an enqueue option: live-mirror.ts enqueue --retry-failed ...");
+if (values["retry-failed"] && values.reapply) throw new Error("Pass --retry-failed or --reapply, not both.");
+if (values["retry-failed"] && !process.argv.slice(2).some((arg) => arg === "--locale" || arg.startsWith("--locale="))) {
+  throw new Error("--retry-failed needs an explicit --locale=<code>; it never defaults to zh-Hans.");
+}
 const writeCommand = createProductionWriteCommand({
-  operation: values.reapply ? "live-mirror-reapply" : `live-mirror-${command}`,
+  operation: values.reapply ? "live-mirror-reapply" : values["retry-failed"] ? "live-mirror-retry-failed" : `live-mirror-${command}`,
   env: values.write ? process.env : { ...process.env, DATA_BACKEND: "postgres" },
   loadsEnvLocal: false,
 });
@@ -330,9 +340,37 @@ async function enqueueTerms(terms: string[]) {
   console.log(`Run           ${runId}`);
 }
 
+const INCREMENTAL_RETRY_DEFER_MS = 60 * 60 * 1000;
+
+async function enqueueRetryFailed() {
+  const failed = await store.readFailedTranslationJobs(LOCALE);
+  const tally = new Map<string, number>();
+  for (const job of failed) tally.set(`${job.mode} ${job.state}`, (tally.get(`${job.mode} ${job.state}`) ?? 0) + 1);
+  for (const [key, count] of [...tally].sort()) console.log(`Failed        ${count} ${key} job(s)`);
+  const plan = store.planFailedJobRequeue(failed);
+  const slugs = [...plan.bulk, ...plan.incremental];
+  console.log(`Retry         ${slugs.length} page(s) for ${LOCALE}: ${plan.bulk.length} as one bulk run, ${plan.incremental.length} incremental job(s) requeued in their lane`);
+  if (plan.deferIncremental.length + plan.clearIncremental.length > 0) {
+    console.log(`Incremental   ${plan.deferIncremental.length} exhausted job(s) on bulk-queued pages reset to run after ${INCREMENTAL_RETRY_DEFER_MS / 60_000} minutes; ${plan.clearIncremental.length} rejected job(s) on bulk-queued pages handed to the bulk run`);
+  }
+  if (slugs.length === 0) return;
+  await checkSpendBeforeQueue(live.TRANSLATION_RECORD_KINDS, slugs, "skip");
+  if (!write) {
+    printWriteHint("queue them for the editor's workers", " Stored and human-approved text is not changed.");
+    return;
+  }
+  const runId = randomUUID();
+  const outcome = await store.requeueFailedTranslationJobs(LOCALE, failed, { runId, deferIncrementalMs: INCREMENTAL_RETRY_DEFER_MS });
+  console.log(`Run           ${runId} (${outcome.bulk} bulk page(s) queued, ${outcome.incremental} incremental job(s) requeued, ${outcome.deferred} deferred, ${outcome.cleared} handed to the bulk run, ${outcome.skipped} skipped as locked or running)`);
+}
+
 async function enqueue() {
   if (values.reapply) {
     await enqueueReapply();
+    return;
+  }
+  if (values["retry-failed"]) {
+    await enqueueRetryFailed();
     return;
   }
   const terms = values.term.map((term) => term.trim()).filter(Boolean);

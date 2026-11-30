@@ -24,6 +24,7 @@ export const LOCALES = Object.freeze({
     code: "zh-Hans",
     label: translationLocaleNames["zh-Hans"],
     scriptGate: "simplified",
+    script: "Hans",
     lengthBand: [0.12, 1.2],
     systemPrompt: `You are a professional Simplified Chinese (zh-Hans) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -36,6 +37,7 @@ ${SHARED_RULES}
     code: "nl",
     label: translationLocaleNames.nl,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Dutch (nl) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -46,6 +48,7 @@ ${SHARED_RULES}
     code: "ar",
     label: translationLocaleNames.ar,
     scriptGate: "none",
+    script: "Arab",
     lengthBand: [0.4, 1.8],
     systemPrompt: `You are a professional Arabic (ar) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -56,6 +59,7 @@ ${SHARED_RULES}
     code: "cs",
     label: translationLocaleNames.cs,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Czech (cs) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -66,6 +70,7 @@ ${SHARED_RULES}
     code: "de",
     label: translationLocaleNames.de,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional German (de) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -76,6 +81,7 @@ ${SHARED_RULES}
     code: "es",
     label: translationLocaleNames.es,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Spanish (es) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -86,6 +92,7 @@ ${SHARED_RULES}
     code: "fr",
     label: translationLocaleNames.fr,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional French (fr) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -96,6 +103,7 @@ ${SHARED_RULES}
     code: "hi",
     label: translationLocaleNames.hi,
     scriptGate: "none",
+    script: "Deva",
     lengthBand: [0.4, 2.0],
     systemPrompt: `You are a professional Hindi (hi) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -106,6 +114,7 @@ ${SHARED_RULES}
     code: "ja",
     label: translationLocaleNames.ja,
     scriptGate: "none",
+    script: "Jpan",
     lengthBand: [0.15, 1.4],
     systemPrompt: `You are a professional Japanese (ja) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -116,6 +125,7 @@ ${SHARED_RULES}
     code: "ko",
     label: translationLocaleNames.ko,
     scriptGate: "none",
+    script: "Kore",
     lengthBand: [0.2, 1.6],
     systemPrompt: `You are a professional Korean (ko) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -126,6 +136,7 @@ ${SHARED_RULES}
     code: "pl",
     label: translationLocaleNames.pl,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Polish (pl) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -136,6 +147,7 @@ ${SHARED_RULES}
     code: "pt",
     label: translationLocaleNames.pt,
     scriptGate: "none",
+    script: "Latn",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Portuguese (pt) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
@@ -146,6 +158,7 @@ ${SHARED_RULES}
     code: "ru",
     label: translationLocaleNames.ru,
     scriptGate: "none",
+    script: "Cyrl",
     lengthBand: [0.6, 1.8],
     systemPrompt: `You are a professional Russian (ru) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 

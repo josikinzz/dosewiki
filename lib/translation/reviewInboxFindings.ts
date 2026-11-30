@@ -82,10 +82,11 @@ export function scanInboxFindings(input: {
   rejections: ReadonlyMap<string, { source: string; defects: string[]; attempts: number; last_tried_at: number }>;
   glossary: readonly ScanGlossaryTerm[];
   chinese: boolean;
+  locale?: string;
   corrections?: ReadonlyMap<string, ReadonlyMap<string, ArticleCorrection>>;
   matched?: (hash: string) => readonly string[] | undefined;
 }): QaFinding[] {
-  const { records, latinNames, stored, rejections, glossary, chinese, corrections, matched } = input;
+  const { records, latinNames, stored, rejections, glossary, chinese, corrections, matched, locale = null } = input;
   const finder: (text: string) => ScanGlossaryTerm[] = termFinder(
     glossary,
     (entry: ScanGlossaryTerm) => entry.term,
@@ -136,7 +137,7 @@ export function scanInboxFindings(input: {
       for (const { target: text, glossaryExceptions, machine } of shown) {
         let terms = machine ? mentioned.get(unit.hash) : undefined;
         if (!terms) {
-          terms = termsIn(unit.hash, unit.source).filter((term) => !carriesRendering(text, term.target, glossaryUses[term.term], { foldCase: true }));
+          terms = termsIn(unit.hash, unit.source).filter((term) => !carriesRendering(text, term.target, glossaryUses[term.term], { foldCase: true, locale }));
           if (machine) mentioned.set(unit.hash, terms);
         }
         for (const term of terms) {
@@ -267,7 +268,7 @@ async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossa
     records.push({ kind: record.kind, slug: record.slug, units });
   }
   const chinese = resolveLocale(locale).scriptGate === "simplified";
-  const findings = scanInboxFindings({ records, latinNames, stored, rejections, glossary, chinese, corrections, matched: (hash) => (stored.has(hash) ? matched.get(hash) : undefined) });
+  const findings = scanInboxFindings({ records, latinNames, stored, rejections, glossary, chinese, locale, corrections, matched: (hash) => (stored.has(hash) ? matched.get(hash) : undefined) });
   return compactFindings(findings, stored);
 }
 
@@ -487,7 +488,7 @@ export async function recordQaException(locale: string, exception: InboxExceptio
     const term = (await readGlossaryRows(locale, { status: "approved" })).find((candidate) => candidate.term === exception.term);
     if (!term || glossaryFindingRevision(glossaryRenderingRevision(term), row.target) !== exception.revision) throw new TranslationReviewConflictError();
     const use = glossaryUseOf(term);
-    if (!termApplies(row.source, term.term, use) || carriesRendering(row.target, term.target, use, { foldCase: true }))
+    if (!termApplies(row.source, term.term, use) || carriesRendering(row.target, term.target, use, { foldCase: true, locale }))
       throw new TranslationReviewError("This translation no longer disagrees with the glossary. Reload the inbox.", 409, "QA_FINDING_GONE");
     context = { finding: exception.finding, hash: exception.hash, term: term.term, rendering: term.target, glossaryRevision: glossaryRenderingRevision(term), targetRevision: digest };
   } else {

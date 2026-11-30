@@ -5,11 +5,12 @@ import { writeTranslations, type TranslationSegmentRow } from "./segmentStore";
 
 export type SegmentRejection = { hash: string; defects: string[] };
 
-export type ClaimOutcome = { stored: number; rejected: SegmentRejection[] };
+export type ClaimOutcome = { stored: number; rejected: SegmentRejection[]; deferred: number };
 
 export type WaveClaim = {
   readonly owned: readonly WorkUnit[];
   settle(rows: readonly TranslationSegmentRow[], rejected: readonly SegmentRejection[]): Promise<void>;
+  defer(hashes: readonly string[]): void;
   abandon(error: unknown): void;
   shared(): Promise<ClaimOutcome>;
 };
@@ -18,7 +19,7 @@ export type TranslationWave = {
   claim(locale: string, units: readonly WorkUnit[], versionOf: (unit: WorkUnit) => string): WaveClaim;
 };
 
-type SegmentFate = { stored: boolean; defects: string[] };
+type SegmentFate = { stored: boolean; defects: string[]; deferred?: true };
 type Writer = (rows: readonly TranslationSegmentRow[]) => Promise<void>;
 
 const WAVE_WRITE_ROWS = 2000;
@@ -63,7 +64,7 @@ export function createTranslationWave(options: { write?: Writer } = {}): Transla
     claim(locale, units, versionOf) {
       const owned: WorkUnit[] = [];
       const shared: { hash: string; fate: Promise<SegmentFate> }[] = [];
-      const open = new Map<string, { resolve: (fate: SegmentFate) => void; reject: (error: unknown) => void }>();
+      const open = new Map<string, { key: string; resolve: (fate: SegmentFate) => void; reject: (error: unknown) => void }>();
       for (const unit of units) {
         const key = identity(locale, versionOf(unit), unit.hash);
         const existing = fates.get(key);
@@ -72,11 +73,11 @@ export function createTranslationWave(options: { write?: Writer } = {}): Transla
           continue;
         }
         owned.push(unit);
-        const fate = new Promise<SegmentFate>((resolve, reject) => open.set(unit.hash, { resolve, reject }));
+        const fate = new Promise<SegmentFate>((resolve, reject) => open.set(unit.hash, { key, resolve, reject }));
         fate.catch(() => {});
         fates.set(key, fate);
       }
-      const close = (hash: string, settleFate: (entry: { resolve: (fate: SegmentFate) => void; reject: (error: unknown) => void }) => void) => {
+      const close = (hash: string, settleFate: (entry: { key: string; resolve: (fate: SegmentFate) => void; reject: (error: unknown) => void }) => void) => {
         const entry = open.get(hash);
         if (!entry) return;
         open.delete(hash);
@@ -94,6 +95,12 @@ export function createTranslationWave(options: { write?: Writer } = {}): Transla
           for (const row of rows) close(row.hash, (entry) => entry.resolve({ stored: true, defects: [] }));
           for (const { hash, defects } of rejected) close(hash, (entry) => entry.resolve({ stored: false, defects }));
         },
+        defer(hashes) {
+          for (const hash of hashes) close(hash, (entry) => {
+            fates.delete(entry.key);
+            entry.resolve({ stored: false, defects: [], deferred: true });
+          });
+        },
         abandon(error) {
           for (const hash of [...open.keys()]) close(hash, (entry) => entry.reject(error));
         },
@@ -104,10 +111,11 @@ export function createTranslationWave(options: { write?: Writer } = {}): Transla
 }
 
 async function outcomeOf(shared: readonly { hash: string; fate: Promise<SegmentFate> }[]): Promise<ClaimOutcome> {
-  const outcome: ClaimOutcome = { stored: 0, rejected: [] };
+  const outcome: ClaimOutcome = { stored: 0, rejected: [], deferred: 0 };
   for (const { hash, fate } of shared) {
-    const { stored, defects } = await fate;
+    const { stored, defects, deferred } = await fate;
     if (stored) outcome.stored += 1;
+    else if (deferred) outcome.deferred += 1;
     else outcome.rejected.push({ hash, defects });
   }
   return outcome;
@@ -117,7 +125,8 @@ export function soloClaim(units: readonly WorkUnit[], write: Writer = writeTrans
   return {
     owned: units,
     settle: (rows) => write(rows),
+    defer() {},
     abandon() {},
-    shared: async () => ({ stored: 0, rejected: [] }),
+    shared: async () => ({ stored: 0, rejected: [], deferred: 0 }),
   };
 }

@@ -5,6 +5,7 @@ export type TranslationLocale = {
   code: string;
   label: string;
   scriptGate: "simplified" | "none";
+  script?: "Latn" | "Hans" | "Cyrl" | "Arab" | "Deva" | "Jpan" | "Kore";
   lengthBand: [number, number];
   systemPrompt: string;
   instructions?: Partial<PromptInstructions>;

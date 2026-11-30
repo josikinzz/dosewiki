@@ -54,7 +54,7 @@ export async function EffectReplicationsSection({
                 )}
                 className={proseLinkClassName}
               >
-                {t("Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}", {
+                {t("Browse all replications ({{count}})", {
                   count: works.length,
                 })}
               </Link>
