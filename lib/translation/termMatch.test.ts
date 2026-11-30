@@ -138,6 +138,7 @@ describe("reagent names match only where they name a reagent", () => {
     for (const term of ["Marquis", "Mecke", "Mandelin"]) expect(reagent("Test with Marquis, Mecke and Mandelin.", term)).toBe(true);
     expect(reagent("Marquis and Mecke reagents", "Marquis")).toBe(true);
     expect(reagent("Marquis and Mecke reagents", "Mecke")).toBe(true);
+    expect(mentionsTerm("marquis and mecke", "Marquis", { kind: "reagent-name", matchCase: "any" })).toBe(true);
     expect(reagent("tested with Simon's", "Simon")).toBe(true);
     expect(reagent("Marquis: purple", "Marquis")).toBe(true);
     expect(reagent("| Marquis | purple |", "Marquis")).toBe(true);

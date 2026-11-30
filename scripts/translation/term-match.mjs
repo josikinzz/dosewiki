@@ -139,10 +139,11 @@ const REAGENT_BEFORE = /\btest(?:s|ed|ing)?\s+(?:it\s+|them\s+|this\s+|samples?\
 const LABEL_BEFORE = /(?:^|\n|\|)[ \t]*(?:[-*\u2022][ \t]+)?$/;
 const LABEL_AFTER = /^(?:['\u2019]s)?[ \t]*(?::|\||\n|$)/;
 const REAGENT_NAME = new RegExp(`\\b(?:${REAGENT_NAMES.join("|")})\\b`, "g");
+const REAGENT_NAME_ANY_CASE = new RegExp(REAGENT_NAME.source, "gi");
 const LIST_GAP = /^(?:['\u2019]s)?[\s,;/|&+()-]*(?:(?:and|or|vs\.?)\s+)?(?:(?:the|a)\s+)?$/i;
 
-function besideAnotherReagent(text, start, end) {
-  for (const other of text.matchAll(REAGENT_NAME)) {
+function besideAnotherReagent(text, start, end, exact) {
+  for (const other of text.matchAll(exact ? REAGENT_NAME : REAGENT_NAME_ANY_CASE)) {
     const otherEnd = other.index + other[0].length;
     if (other.index === start) continue;
     if (otherEnd <= start && LIST_GAP.test(text.slice(otherEnd, start))) return true;
@@ -151,18 +152,19 @@ function besideAnotherReagent(text, start, end) {
   return false;
 }
 
-function inReagentContext(text, start, end) {
+function inReagentContext(text, start, end, exact) {
   if (!text.slice(0, start).trim() && !text.slice(end).replace(/[\s.:;,]+$/, "")) return true;
   if (REAGENT_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
   if (REAGENT_TOPIC.test(text)) return true;
   const before = text.slice(Math.max(0, start - ROUTE_WINDOW), start);
   if (REAGENT_BEFORE.test(before)) return true;
   if (LABEL_BEFORE.test(before) && LABEL_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
-  return besideAnotherReagent(text, start, end);
+  return besideAnotherReagent(text, start, end, exact);
 }
 
 function spansInProse(prose, term, options = {}) {
-  const entry = compiled(term, termIsExactCase(term, options.matchCase));
+  const exact = termIsExactCase(term, options.matchCase);
+  const entry = compiled(term, exact);
   if (!entry.test.test(prose)) return [];
   const reagent = kindMatching(options.kind) === "reagent";
   const spans = [];
@@ -171,7 +173,7 @@ function spansInProse(prose, term, options = {}) {
     const start = match.index;
     const end = start + match[0].length;
     if (entry.roman && !inRouteContext(prose, start, end)) continue;
-    if (reagent && !inReagentContext(prose, start, end)) continue;
+    if (reagent && !inReagentContext(prose, start, end, exact)) continue;
     spans.push([start, end]);
   }
   return spans;

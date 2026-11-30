@@ -203,6 +203,22 @@ test("English copied unchanged into any non-Chinese locale is untranslated, what
   }
 });
 
+test("an English Markdown link label copied unchanged is untranslated, while its target stays exempt", () => {
+  const source = "[Possession and sale are prohibited under this law](/law)";
+  for (const code of ["ru", "es"]) {
+    const locale = resolveLocale(code);
+    assert.ok(validateSegment({ source, target: source, locale }).defects.includes(DEFECT_CODES.UNTRANSLATED), code);
+  }
+  assert.ok(!ruDefects(source, "[Хранение и продажа запрещены этим законом](/law)").includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects("See [cite:dea-csa-schedules](https://www.dea.gov/drug-scheduling)", "См. [cite:dea-csa-schedules](https://www.dea.gov/drug-scheduling)").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
+test("one added Cyrillic word does not exempt copied English prose", () => {
+  const source = "This substance is prohibited under the law because possession and sale are criminal offenses.";
+  assert.ok(ruDefects(source, `${source} Да.`).includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects(source, "Это вещество запрещено законом, поскольку хранение и продажа являются уголовными преступлениями.").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
 test("a Russian output that only repeats the source's own Cyrillic words is untranslated", () => {
   const source = "Метаквалон is named in Ukraine's list of narcotic drugs, psychotropic substances and precursors.";
   assert.ok(ruDefects(source, source).includes(DEFECT_CODES.UNTRANSLATED));
@@ -243,4 +259,8 @@ test("a Russian inflection must keep the stem and Latin case of the approved ren
   assert.equal(holds("дОза", "доза", true), true);
   assert.equal(holds("агонист 5-HT2A-рецепторов", "5-HT2A-рецептор"), true);
   assert.equal(holds("агонист 5-ht2a-рецепторов", "5-HT2A-рецептор"), false);
+  assert.equal(holds("Изменения восприятия", "восприятие"), true);
+  assert.equal(holds("Изменения восприятию", "восприятие"), true);
+  assert.equal(holds("Изменения восприятием", "восприятие"), true);
+  assert.equal(holds("Изменения восприятии", "восприятие"), true);
 });
