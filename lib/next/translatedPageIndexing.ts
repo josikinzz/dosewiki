@@ -7,6 +7,7 @@ import {
   getIndexableTranslatedPages,
   getMirrorSitemapIndexablePages,
   indexableLocalesFor,
+  servedLocalesForPage,
   translatedPagePath,
 } from "../translation/pageIndexing";
 import {
@@ -57,7 +58,7 @@ export async function translatedPageIndexing(
   locale: LiveLocale,
   pathname: string,
 ): Promise<Pick<PublicPageMetadataInput, "indexable" | "canonicalUrl" | "languages">> {
-  const locales = await withFallbackOnFailure("mirror", () => indexableLocalesFor(kind, slug), []);
+  const locales = await withFallbackOnFailure("mirror", () => servedLocalesForPage(kind, slug), []);
   if (!locales.includes(locale.code)) return {};
   return {
     indexable: true,

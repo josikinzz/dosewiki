@@ -11,6 +11,12 @@ import {
   getPublicReports,
 } from "../data/publicData";
 import { publicDataCache } from "../data/publicData.cache";
+import {
+  PUBLIC_DATA_CACHE_TAGS,
+  publicEffectTag,
+  publicReplicationTranslationTag,
+  publicSubstanceTranslationTag,
+} from "../data/publicData.cacheTags";
 import { getPublicRoutePlan, type PublicRoutePlan } from "../next/publicRoutePlan";
 import { parseTranslationJobSlug, translationJobSlug, type TranslationRecordKind } from "./liveTranslation";
 
@@ -92,17 +98,22 @@ async function translatedTitles(): Promise<TranslatedTitles> {
   };
 }
 
+function candidateFrom(kind: IndexedKind, entry: PublicRoutePlan["families"][keyof PublicRoutePlan["families"]][number], titles: TranslatedTitles): IndexCandidate | null {
+  const listed = entry.includeInSitemap !== false;
+  if (!listed && kind !== "article") return null;
+  const params = entry.params as Record<string, string>;
+  const slug = kind === "effect" ? params.effectSlug : params.slug;
+  return slug ? { kind, slug, title: titles[kind]?.get(slug) ?? "", listed } : null;
+}
+
 export function indexCandidatesFrom(
   plan: Pick<PublicRoutePlan, "families">,
   titles: TranslatedTitles,
 ): IndexCandidate[] {
   return INDEXED_KINDS.flatMap((kind) =>
     plan.families[INDEXED_ROUTE_FAMILIES[kind]].flatMap((entry) => {
-      const listed = entry.includeInSitemap !== false;
-      if (!listed && kind !== "article") return [];
-      const params = entry.params as Record<string, string>;
-      const slug = kind === "effect" ? params.effectSlug : params.slug;
-      return slug ? [{ kind, slug, title: titles[kind]?.get(slug) ?? "", listed }] : [];
+      const candidate = candidateFrom(kind, entry, titles);
+      return candidate ? [candidate] : [];
     }),
   );
 }
@@ -167,4 +178,45 @@ export async function getMirrorSitemapIndexablePages(locale: string): Promise<In
 
 export async function indexableLocalesFor(kind: TranslationRecordKind, slug: string): Promise<string[]> {
   return (await readIndexablePageIndex()).localesByJobSlug.get(translationJobSlug(kind, slug)) ?? [];
+}
+
+function isIndexedKind(kind: TranslationRecordKind): kind is IndexedKind {
+  return kind in INDEXED_ROUTE_FAMILIES;
+}
+
+export function pageCoverageTags(kind: TranslationRecordKind, slug: string): string[] {
+  switch (kind) {
+    case "article":
+      return PUBLIC_LOCALES.map((locale) => publicSubstanceTranslationTag(locale.code, slug));
+    case "replication":
+      return PUBLIC_LOCALES.map((locale) => publicReplicationTranslationTag(locale.code, slug));
+    case "effect":
+      return [publicEffectTag(slug)];
+    case "report":
+      return [PUBLIC_DATA_CACHE_TAGS.reports];
+    case "library":
+      return [PUBLIC_DATA_CACHE_TAGS.articles];
+    default:
+      return [];
+  }
+}
+
+const readServedLocalesForPage = publicDataCache(
+  async (kind: TranslationRecordKind, slug: string): Promise<string[]> => {
+    if (!isIndexedKind(kind)) return [];
+    const [plan, titles] = await Promise.all([getPublicRoutePlan(), translatedTitles()]);
+    const match = (entry: { params: Record<string, string | string[]> }) =>
+      (kind === "effect" ? entry.params.effectSlug : entry.params.slug) === slug;
+    const entry = plan.families[INDEXED_ROUTE_FAMILIES[kind]].find(match);
+    const candidate = entry ? candidateFrom(kind, entry, titles) : null;
+    if (!candidate) return [];
+    const locales = PUBLIC_LOCALES.map((locale) => locale.code);
+    return (await readPageTranslationCoverage([candidate], locales)).filter(isServedInLocale).map((row) => row.locale);
+  },
+  ["translation-page-served-locales-v1"],
+  { revalidate: INDEXABLE_PAGES_REVALIDATE_SECONDS, tags: pageCoverageTags },
+);
+
+export function servedLocalesForPage(kind: TranslationRecordKind, slug: string): Promise<string[]> {
+  return readServedLocalesForPage(kind, slug);
 }
