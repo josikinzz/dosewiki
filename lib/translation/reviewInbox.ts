@@ -26,13 +26,19 @@ import {
   type InboxReason,
 } from "./reviewInboxTypes";
 import type { ReviewEntry, ReviewSnapshot } from "./reviewTypes";
+import { afterEditorResponse, EDITOR_WARM_START_SECONDS, sharedPackedEditorRead } from "./editorReadCache";
+import { getPublicDataReadAdapter } from "../data/publicData.reads";
 import {
+  FINDINGS_STATE_COLUMNS,
+  FINDINGS_STATE_CTES,
   getInboxFindings,
   hydrateFindingTexts,
+  peekInboxFindings,
   qaFindingItems,
   readerSuggestionItems,
   readQaExceptionKeys,
   resolveFindingLinks,
+  type InboxFindings,
   type ReaderSuggestionRow,
 } from "./reviewInboxFindings";
 
@@ -239,11 +245,6 @@ async function noteItems(reads: PublicDataReadAdapter, locale: string): Promise<
   return items;
 }
 
-async function findingItems(reads: PublicDataReadAdapter, locale: string): Promise<InboxItem[]> {
-  const [findings, exceptions] = await Promise.all([getInboxFindings(reads, locale), readQaExceptionKeys(locale)]);
-  return qaFindingItems(locale, findings, exceptions);
-}
-
 async function checkItems(locale: string): Promise<InboxItem[]> {
   return (await readCheckGroups(locale)).map((group) => {
     const parts = [group.machine ? `${group.machine} machine` : "", group.approved ? `${group.approved} approved` : ""].filter(Boolean).join(", ");
@@ -266,18 +267,24 @@ async function checkItems(locale: string): Promise<InboxItem[]> {
   });
 }
 
+export type ReviewInboxTiming = { fingerprint?: number; snapshot?: number; settle?: number; source?: "memory" | "recomposed" | "built" };
+
 export type ReviewInboxOptions = {
   suggestions?: readonly ReaderSuggestionRow[] | null | Promise<readonly ReaderSuggestionRow[] | null>;
   reason?: InboxReason | null;
   viewer?: string | null;
+  timing?: ReviewInboxTiming;
 };
 
-const SNAPSHOT_MAX_AGE_MS = 5 * 60_000;
+const SNAPSHOT_REFRESH_SECONDS = 600;
 const RECORD_PUBLICATION_KINDS = ["article", "effect", "report", "library", "replication", "contributor", "substance-lists"];
 
-async function readInboxFingerprint(locale: string): Promise<string> {
-  const [row] = await getPostgresClient().sql<{ fingerprint: string }>(
-    `SELECT concat_ws('|',
+type InboxFingerprint = { fingerprint: string; findings: string; segments: string };
+
+async function readInboxFingerprint(locale: string): Promise<InboxFingerprint> {
+  const [row] = await getPostgresClient().sql<InboxFingerprint>(
+    `WITH ${FINDINGS_STATE_CTES}
+     SELECT concat_ws('|',
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(e."scope" || chr(31) || e."source_id" || chr(31) || e."revision" || chr(31) || e."updated_at", 0)), 0)
           FROM "translationReviewEntries" e WHERE e."locale" = $1),
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) FROM "translationGlossary" g WHERE g."locale" = $1),
@@ -285,27 +292,32 @@ async function readInboxFingerprint(locale: string): Promise<string> {
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(p::text, 0)), 0) FROM "translationPageReviews" p WHERE p."locale" = $1),
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(f::text, 0)), 0) FROM "translationCheckFindings" f WHERE f."locale" = $1),
        (SELECT COALESCE(MAX("finished_at"), 0)::text FROM "translationCheckRuns" WHERE "locale" = $1 AND "check_kind" = 'mechanical' AND "status" = 'done'),
-       (SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0)
-          FROM "translationSegments" WHERE "locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(j::text, 0)), 0) FROM "translationRejections" j WHERE j."locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) FROM "translationRecordSegments"),
+       (SELECT "v" FROM "inboxSegments"),
+       (SELECT "v" FROM "inboxRejections"),
+       (SELECT "v" FROM "inboxRecordLinks"),
        (SELECT COUNT(*) || ':' || COALESCE(SUM("generation"), 0) FROM "publicCachePublications" WHERE "target"->>'kind' = ANY($2::text[]))
-     ) AS "fingerprint"`,
+     ) AS "fingerprint", ${FINDINGS_STATE_COLUMNS}`,
     [locale, RECORD_PUBLICATION_KINDS],
   );
-  return row?.fingerprint ?? "";
+  return { fingerprint: row?.fingerprint ?? "", findings: row?.findings ?? "", segments: row?.segments ?? "" };
 }
 
+type SnapshotBase = { before: InboxItem[]; after: InboxItem[]; exceptions: string[] };
 type Snapshot = {
   fingerprint: string;
-  builtAt: number;
+  base: SnapshotBase;
+  baseLoadedAt: number;
+  findings: InboxFindings;
+  findingItems: InboxItem[];
   items: InboxItem[];
   counts: Partial<Record<InboxReason, number>>;
   shown: WeakMap<InboxItem, Promise<boolean>>;
   linked: WeakMap<InboxItem, Promise<void>>;
 };
-type SnapshotEntry = { value?: Snapshot; pending?: { fingerprint: string; build: Promise<Snapshot> } };
+type SnapshotEntry = { value?: Snapshot; pending?: { fingerprint: string; build: Promise<Snapshot> }; refreshUntil: number };
 const snapshots = new WeakMap<PublicDataReadAdapter, Map<string, SnapshotEntry>>();
+const REFRESH_ABANDON_MS = 10 * 60_000;
+const REFRESH_RECHECK_MS = 45_000;
 
 const order = (item: InboxItem) => INBOX_ORDER[item.reason];
 const compareItems = (a: InboxItem, b: InboxItem) =>
@@ -316,29 +328,88 @@ function countReasons(items: readonly InboxItem[], counts: Partial<Record<InboxR
   return counts;
 }
 
-async function buildSnapshot(reads: PublicDataReadAdapter, locale: string, fingerprint: string): Promise<Snapshot> {
-  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale)]);
-  const items = scopes.flat();
+async function buildBase(reads: PublicDataReadAdapter, locale: string): Promise<SnapshotBase> {
+  const [glossary, ui, narrative, notes, model, checks, exceptions] = await Promise.all([
+    glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale),
+    readQaExceptionKeys(locale),
+  ]);
+  return { before: [...glossary, ...ui, ...narrative], after: [...notes, ...model, ...checks], exceptions: [...exceptions] };
+}
+
+const sharedBase = sharedPackedEditorRead(
+  async (locale: string, _fingerprint: string) => buildBase(getPublicDataReadAdapter(), locale),
+  ["dev-translation-inbox-base-v1"],
+  EDITOR_WARM_START_SECONDS,
+);
+
+function readBase(reads: PublicDataReadAdapter, locale: string, fingerprint: string): Promise<SnapshotBase> {
+  return reads === getPublicDataReadAdapter() ? sharedBase(locale, fingerprint) : buildBase(reads, locale);
+}
+
+function compose(locale: string, fingerprint: string, base: SnapshotBase, findings: InboxFindings, previous?: Snapshot): Snapshot {
+  const baseLoadedAt = previous?.base === base ? previous.baseLoadedAt : Date.now();
+  const reuse = previous?.findings === findings && previous.base.exceptions.join("\u0000") === base.exceptions.join("\u0000");
+  const findingItems = reuse ? previous.findingItems : qaFindingItems(locale, findings.findings, new Set(base.exceptions));
+  const items = [...base.before, ...findingItems, ...base.after];
   const counts = countReasons(items);
-  return { fingerprint, builtAt: Date.now(), items: items.sort(compareItems), counts, shown: new WeakMap(), linked: new WeakMap() };
+  return { fingerprint, base, baseLoadedAt, findings, findingItems, items: items.sort(compareItems), counts, shown: previous?.shown ?? new WeakMap(), linked: previous?.linked ?? new WeakMap() };
+}
+
+async function buildSnapshot(reads: PublicDataReadAdapter, locale: string, print: InboxFingerprint): Promise<Snapshot> {
+  const { fingerprint } = print;
+  const [base, findings] = await Promise.all([readBase(reads, locale, fingerprint), getInboxFindings(reads, locale, print)]);
+  return compose(locale, fingerprint, base, findings);
 }
 
 function snapshotEntry(reads: PublicDataReadAdapter, locale: string): SnapshotEntry {
   let byLocale = snapshots.get(reads);
   if (!byLocale) { byLocale = new Map(); snapshots.set(reads, byLocale); }
   let entry = byLocale.get(locale);
-  if (!entry) { entry = {}; byLocale.set(locale, entry); }
+  if (!entry) { entry = { refreshUntil: 0 }; byLocale.set(locale, entry); }
   return entry;
 }
 
-async function readSnapshot(reads: PublicDataReadAdapter, locale: string, fingerprint: string): Promise<Snapshot> {
+function refreshSnapshot(reads: PublicDataReadAdapter, locale: string, entry: SnapshotEntry, fingerprint: string): void {
+  if (Date.now() < entry.refreshUntil) return;
+  entry.refreshUntil = Date.now() + REFRESH_ABANDON_MS;
+  afterEditorResponse("Review inbox snapshot refresh", async () => {
+    let done = false;
+    try {
+      const [base, findings] = await Promise.all([buildBase(reads, locale), getInboxFindings(reads, locale)]);
+      const known = entry.value;
+      if (known?.fingerprint === fingerprint && !entry.pending) entry.value = compose(locale, fingerprint, base, findings, known);
+      done = true;
+    } finally {
+      entry.refreshUntil = done ? 0 : Date.now() + REFRESH_RECHECK_MS;
+    }
+  });
+}
+
+const baseIsOld = (snapshot: Snapshot) => Date.now() - snapshot.baseLoadedAt >= SNAPSHOT_REFRESH_SECONDS * 1000;
+
+async function readSnapshot(reads: PublicDataReadAdapter, locale: string, print: InboxFingerprint, timing?: ReviewInboxTiming): Promise<Snapshot> {
+  const { fingerprint } = print;
   const entry = snapshotEntry(reads, locale);
   const known = entry.value;
-  if (known?.fingerprint === fingerprint && Date.now() - known.builtAt < SNAPSHOT_MAX_AGE_MS) return known;
+  if (known?.fingerprint === fingerprint) {
+    const findings = peekInboxFindings(reads, locale, print.segments);
+    let snapshot = known;
+    if (findings && findings !== known.findings) {
+      snapshot = compose(locale, fingerprint, known.base, findings, known);
+      entry.value = snapshot;
+    }
+    if (baseIsOld(snapshot)) refreshSnapshot(reads, locale, entry, fingerprint);
+    if (timing) timing.source = snapshot === known ? "memory" : "recomposed";
+    return snapshot;
+  }
+  if (timing) timing.source = "built";
   if (entry.pending?.fingerprint !== fingerprint) {
-    const build = buildSnapshot(reads, locale, fingerprint)
+    const build = buildSnapshot(reads, locale, print)
       .then((snapshot) => {
-        if (entry.pending?.build === build) entry.value = snapshot;
+        if (entry.pending?.build === build) {
+          entry.value = snapshot;
+          if (baseIsOld(snapshot)) refreshSnapshot(reads, locale, entry, fingerprint);
+        }
         return snapshot;
       })
       .finally(() => {
@@ -378,12 +449,21 @@ export async function readReviewInbox(
   offset = 0,
   options: ReviewInboxOptions = {},
 ): Promise<{ items: InboxItem[]; total: number; checked: InboxReason[]; counts: Partial<Record<InboxReason, number>>; reason: InboxReason | null }> {
-  const [fingerprint, approvals, suggestions] = await Promise.all([
-    readInboxFingerprint(locale),
+  const timing = options.timing;
+  const started = performance.now();
+  const fingerprintRead = readInboxFingerprint(locale).then((value) => {
+    if (timing) timing.fingerprint = performance.now() - started;
+    return value;
+  });
+  const [print, approvals, suggestions] = await Promise.all([
+    fingerprintRead,
     approvalChangeItems(locale, options.viewer ?? null),
     Promise.resolve(options.suggestions ?? null),
   ]);
-  const snapshot = await readSnapshot(reads, locale, fingerprint);
+  const snapshotStarted = performance.now();
+  const snapshot = await readSnapshot(reads, locale, print, timing);
+  const settleStarted = performance.now();
+  if (timing) timing.snapshot = settleStarted - snapshotStarted;
   const extra = [...approvals, ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
   const counts = countReasons(extra, { ...snapshot.counts });
   extra.sort(compareItems);
@@ -399,6 +479,7 @@ export async function readReviewInbox(
     forget(reads, locale, snapshot);
     throw error;
   }
+  if (timing) timing.settle = performance.now() - settleStarted;
   if (items.length < page.length) {
     const kept = new Set(items);
     for (const item of page) if (!kept.has(item)) counts[item.reason] = Math.max(0, (counts[item.reason] ?? 1) - 1);
