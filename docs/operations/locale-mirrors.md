@@ -19,6 +19,19 @@ The translator review UI and release checks are documented in the
   looks up the hashes, and splices the stored targets over a clone. A hash the
   store lacks renders in English. Identical English anywhere in the corpus is
   one row.
+- **Machine fields are never text.** `isTranslatableValue` in
+  `scripts/translation/segment-manifest.mjs` skips URLs, bare measurements,
+  values without two letters in a row, and whole values that are an
+  identifier: a hex digest of 32 or more characters or a UUID, optionally
+  after a `prefix:` or `prefix/` (such as `reddit-sha256:<digest>`). A corpus
+  may also name `includedGroups`, the only top-level fields it translates;
+  replications translate `title` and nothing else, so a new column on the
+  replication record never reaches the model. Before this, the single
+  replication read carried `source_catalog_id`, so the worker sent 6,148
+  catalog identifiers per language to the model (some, such as `video-0326`,
+  are not hex) and a replication page counted one more paragraph than its
+  links. Those stored rows are orphans now: no page renders them and nothing
+  links them.
 - **English is the only baseline.** Article prose is translated from English; contextual UI wording and glossary terms can be edited directly in the review workbench. An English
   edit changes the hash of the edited leaf; only that leaf goes back to the
   model. Untouched leaves keep their stored translation.
@@ -71,6 +84,13 @@ The translator review UI and release checks are documented in the
     bracket with a dose unit nearby, or when the text is the term alone.
     "Schedule IV", "List IV", "Group IV-P", "Schedule (IV)" and "DSM-IV" do
     not mention IV.
+  - A `reagent-name` term (Hofmann, Simon, Scott, Ehrlich, Marquis) counts
+    only before "reagent", "test", "test kit", "kit" or "solution" (with or
+    without "'s" or a hyphen), or when the text is the term alone. A surname
+    in prose ("Albert Hofmann", "Simon Haiduk", "Scott County") does not
+    mention the reagent. `kindMatching` in `scripts/translation/term-match.mjs`
+    names the rule, and a change of kind into or out of `reagent-name` counts
+    as a matching change for approval impact.
   - The longest approved term wins at a position: "Respiratory depression"
     does not also report Depression, and "IV/IM" does not report IV or IM. The
     shorter term is still reported where it also stands alone. A longer term
@@ -288,7 +308,7 @@ one English date explains each scrambled date, every date in it repairs, and the
 repair adds no other blocking defect. A paragraph that a person approved on any
 page, or that appears on a locked page, is never touched. Everything else is
 counted as left for retranslation; use Retranslate on the "Meaning may have
-changed" date finding in Waiting for those. Only `target` changes: model,
+changed" date finding in Waiting for those, or `--retranslate` below. Only `target` changes: model,
 `prompt_version`, `segment_version` and `glossary_terms` stay, so no paragraph
 turns stale. Each batch of 200 is one transaction that rechecks the old text,
 records before and after in `translationSegmentHistory`, refreshes the
@@ -298,6 +318,30 @@ samples and a `planDigest` over every planned text. A write takes
 `DATA_BACKEND=postgres --write --confirm-write=repair-scrambled-dates
 --expected-deployment=<host/database> --confirm-plan=<planDigest>`, and is
 refused if any planned paragraph changed since the dry run.
+
+`--retranslate` selects exactly the paragraphs the repair leaves for
+retranslation (no single explaining English date, only partly repairable, or a
+repair that would add another defect), never one a person approved or one on a
+locked page. It marks those stored machine paragraphs stale through the same
+function as **Re-apply** and queues the pages that show them in one bulk run
+per language, so the worker sends only those paragraphs, with each recognised
+date as a `{{DWDATE...}}` token. The dry run prints the count per language, the
+pages, a cost estimate from the shared price table, the provider balance and a
+`planDigest` over every paragraph's hash, current text and pages; it refuses to
+queue on a low or unreadable balance unless `--allow-low-balance` is given. A
+write takes `DATA_BACKEND=postgres --write
+--confirm-write=retranslate-scrambled-dates
+--expected-deployment=<host/database> --confirm-plan=<planDigest>` and
+`OPENROUTER_API_KEY` for the balance.
+
+`bun run translate:date-token-trial --target <url> --allow-remote [--locale
+zh-Hans|ru] [--limit 5]` only reads. For the first paragraphs left for
+retranslation it prints the English, the stored text, the segment as the model
+receives it, and with `OPENROUTER_API_KEY` set the model's raw output, the
+rendered result and the validator verdict (one attempt, no retries, nothing
+stored). Dates written day-month-year with hyphens (`16-Sep-2023`) are a
+recognised source date, so they reach the model as one token and the repair
+can fix them.
 
 ### Rollout order
 
@@ -388,7 +432,14 @@ still raises a hand when its source or its terminology changes.
   public overlay and notice, the API translation status, the open-data exports,
   and the indexing predicate and mirror sitemap all use
   `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
-  cannot disagree about whether a paragraph or page is reviewed. The public
+  cannot disagree about whether a paragraph or page is reviewed. List and index
+  surfaces that show a title without the rest of its page (the report and
+  replication browse indexes, the gallery effect filter, search labels, effect
+  names in artist views, and the editorial article index) resolve the title
+  through the same function with `approvedTitles` in
+  `lib/translation/approvedTitles.ts`: one read of the language's approved
+  title entries for that kind, held in the public data cache under the kind's
+  public tag, so an approval refreshes the lists with the page. The public
   read stays one query: every approval of the page, matched by identity or by
   the page key at the start of its context, for up to 1000 candidate
   paragraphs, otherwise one read of the language's approvals. Because the

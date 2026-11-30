@@ -743,7 +743,10 @@ accepted as completion evidence because earlier code stamped them at enqueue.
 Each stored segment records the approved glossary rows its English uses and
 a stamp over them, so a glossary change makes stale only the segments that use
 the changed term. **Retranslate** queues the records whose stale segments
-mention the pending terms and marks nothing itself. **Re-apply** (admin, in
+mention the pending terms and marks nothing itself. Like the main run and
+**Re-apply**, it first shows the cost estimate and the provider balance, and
+refuses to queue on a low or unreadable balance unless the admin ticks the
+override. **Re-apply** (admin, in
 Runs) is the forced path: it marks every machine segment of one page, one kind,
 or every kind stale and queues those pages, so the current glossary and style
 guide reach text that is otherwise current. It never changes or resends a
