@@ -44,6 +44,7 @@ Act on reversible work without asking. Ask before deleting data, force-pushing, 
 - ripgrep 15.0.0 applies `.rgignore` unreliably when one invocation names several roots: `rg -l dosage data content vendor public` leaked about 60 bulk paths in 18 of 20 runs. Pass no path or one root per invocation, or add explicit `--glob '!<path>/**'` exclusions. Each of those forms leaked nothing in 20 runs.
 - [docs/README.md](docs/README.md) indexes every runbook and workflow.
 - [docs/glossary.md](docs/glossary.md) defines the domain vocabulary.
+- `bun run translate:glossary:snapshot -- --locale <code>` prints one language's approved translation glossary and pending drafts as JSON, read-only; the public forms are `/glossary.md?locale=<code>` and `/api/v1/glossary` ([locale mirrors](docs/operations/locale-mirrors.md#search-indexing-and-agent-access)).
 - [docs/operations/data-credentials.md](docs/operations/data-credentials.md) is the production write ceremony.
 - [docs/operations/deployment.md](docs/operations/deployment.md) covers hosts, builds, and releases.
 - [docs/design/ui-kit.md](docs/design/ui-kit.md) covers shared UI.

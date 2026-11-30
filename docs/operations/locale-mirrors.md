@@ -720,6 +720,43 @@ record lists `available_languages`. The approved glossary is
 `/open-data/{locale}/{Dataset}.json`. See [the API contract](../api.md#languages).
 None of these filter on indexing.
 
+**The glossary for agents.** The `/glossary` HTML page is not for agents: it
+renders only its first terms and loads the rest in the browser. Agents read:
+
+- `/glossary.md?locale={code}`: the approved glossary for one language as a
+  Markdown table (English term, kind, rendering, also accepted, English
+  aliases, review state), about 50 KB for a full language. On a mirror host
+  `/glossary.md` is that mirror's language; `locale=en` lists the English
+  definitions; no locale lists every glossary language.
+- `/api/v1/glossary?locale={code}` with `term=` (exact English term or alias),
+  `q=` (substring), `kind=` (comma-separated) and `limit=`/`offset=`; the
+  Markdown form takes the same parameters. One term is
+  `/api/v1/glossary?locale=zh-Hans&term=tolerance`.
+
+Every glossary page names both with `<link rel="alternate">` and a visible
+link, `llms.txt` lists them, and `robots.txt` blocks none of them. They use the
+content API rate limit (120 requests a minute per address) and no user-agent
+check, so `curl` and crawler user agents get the same 200 as a browser. Only
+approved rows are public.
+
+**Coding agents in a checkout** read the approved glossary and the pending
+drafts for one language with a read-only command. It prints JSON to stdout,
+or writes `--out <file>`; it reads Postgres through the application
+environment, never writes, and sets `DATA_WRITES_FROZEN=1` itself:
+
+```sh
+bun run translate:glossary:snapshot -- --locale zh-Hans
+bun run translate:glossary:snapshot -- --locale ru --term tolerance
+bun run translate:glossary:snapshot -- --locale zh-Hans --status draft --out tmp/zh-drafts.json
+```
+
+Each term lists `approved` (the live rendering, variants, usage note, source,
+label-only and match-case flags, `human_review` or `legacy_unverified`) and
+`draft` (a machine draft or a saved correction waiting for approval), or
+`null` for either. Reviewer identities are not printed. The older
+`translate:glossary -- --export` writes `data/i18n/glossary/<code>.json` for
+diffing and leaves out saved corrections to approved rows.
+
 **The rule.** A substance article, effect, editorial (library) article, trip
 report or replication page on a mirror is indexable when all of these hold:
 
