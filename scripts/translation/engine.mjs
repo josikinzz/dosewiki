@@ -369,14 +369,19 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
   });
   if (accepted.length > 0) await onSettled?.(accepted);
 
+  let retryMs = firstMs / Math.max(1, units.length);
   const retry = async ({ index, unit, target: firstTarget, evaluation: firstEvaluation }) => {
     let target = firstTarget;
     let evaluation = firstEvaluation;
     let attempts = 1;
-    let lastMs = firstMs;
+    let lastMs;
+    let deferred = false;
     while (isBlocking(evaluation.defects) && attempts < MAX_ATTEMPTS) {
       signal?.throwIfAborted();
-      if (deadline !== undefined && Date.now() + lastMs >= deadline) break;
+      if (deadline !== undefined && Date.now() + (lastMs ?? retryMs) >= deadline) {
+        deferred = true;
+        break;
+      }
       attempts += 1;
       const started = Date.now();
       try {
@@ -389,9 +394,10 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
         evaluation = { defects: [DEFECT_CODES.UNPARSABLE_OUTPUT], details: {} };
       }
       lastMs = Date.now() - started;
+      retryMs = lastMs;
     }
-    verdicts[index] = verdictOf(unit, target, evaluation, attempts);
-    await onSettled?.([verdicts[index]]);
+    verdicts[index] = deferred ? { ...verdictOf(unit, target, evaluation, attempts), deferred: true } : verdictOf(unit, target, evaluation, attempts);
+    if (!deferred) await onSettled?.([verdicts[index]]);
   };
 
   if (schedule) {

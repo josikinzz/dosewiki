@@ -214,6 +214,16 @@ async function processTranslationJobs(
       );
       run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();
+      if (outcome.deferred > 0) {
+        const message = `Run deadline reached with ${outcome.deferred} ${outcome.deferred === 1 ? "segment" : "segments"} left to retry`;
+        console.error("[translation-worker] job:deferred", { locale: job.locale, slug: job.slug, mode: job.mode, attempts: job.attempts, stored, deferred: outcome.deferred });
+        await failTranslationJob(job, message, { progressed: stored > 0 });
+        run.failed += 1;
+        if (stored === 0 && job.attempts >= MAX_TRANSLATION_JOB_ATTEMPTS) run.exhausted += 1;
+        run.firstError ??= message;
+        run.outcomes.push(outcome);
+        return;
+      }
       const terminalDetail = outcome.rejected.length > 0
         ? `Translation completed with ${outcome.rejected.length} rejected ${outcome.rejected.length === 1 ? "segment" : "segments"}`
         : null;

@@ -42,6 +42,7 @@ export type SegmentVerdict = {
   defects: string[];
   details: Record<string, unknown>;
   attempts: number;
+  deferred?: true;
 };
 
 export function planBatches(units: readonly WorkUnit[], batchChars?: number): WorkUnit[][];

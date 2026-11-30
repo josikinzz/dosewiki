@@ -403,6 +403,7 @@ export type RefreshOutcome = {
   locked: boolean;
   stored: number;
   rejected: { hash: string; defects: string[] }[];
+  deferred: number;
   usage: { prompt: number; completion: number; requests: number };
 };
 
@@ -411,7 +412,7 @@ export async function translateUnits(
   context: TranslationContext,
   apiKey: string,
   options: TranslationExecutionOptions = {},
-): Promise<Pick<RefreshOutcome, "stored" | "rejected" | "usage">> {
+): Promise<Pick<RefreshOutcome, "stored" | "rejected" | "deferred" | "usage">> {
   const { signal, wave } = options;
   const requestPool = options.requestPool ?? createTranslationRequestPool(REFRESH_CONCURRENCY);
   const { locale, glossary, kinds, glosses, uses, styleGuide, promptVersion, stamper } = context;
@@ -419,6 +420,7 @@ export async function translateUnits(
   const usage = { prompt: 0, completion: 0, requests: 0 };
   const rows: TranslationSegmentRow[] = [];
   const rejected: RefreshOutcome["rejected"] = [];
+  let deferred = 0;
   const generation = options.generation === undefined ? "" : `\u0000${options.generation}`;
   const claim = wave ? wave.claim(localeCode, units, (unit) => `${stamper.stamp(unit.source).version}${generation}`) : soloClaim(units);
 
@@ -490,7 +492,10 @@ export async function translateUnits(
             options.onUsage?.(used);
           },
         });
-        await settle(batch, verdicts);
+        const cut = verdicts.filter((verdict) => verdict.deferred);
+        claim.defer(cut.map((verdict) => verdict.unit.hash));
+        deferred += cut.length;
+        await settle(batch, verdicts.filter((verdict) => !verdict.deferred));
       }
     }),
   );
@@ -500,7 +505,7 @@ export async function translateUnits(
   if (failure?.status === "rejected") throw failure.reason;
   signal?.throwIfAborted();
   const shared = await claim.shared();
-  return { stored: rows.length + shared.stored, rejected: [...rejected, ...shared.rejected], usage };
+  return { stored: rows.length + shared.stored, rejected: [...rejected, ...shared.rejected], deferred: deferred + shared.deferred, usage };
 }
 
 export async function dueTranslationUnits(units: readonly WorkUnit[], context: TranslationContext, page: { locked?: boolean } = {}): Promise<WorkUnit[]> {
@@ -544,7 +549,7 @@ export async function refreshRecordTranslations(
   const due = await dueTranslationUnits(machineUnits, context, { locked: human.locked });
   const result = due.length > 0
     ? await translateUnits(due, context, apiKey, options)
-    : { stored: 0, rejected: [], usage: { prompt: 0, completion: 0, requests: 0 } };
+    : { stored: 0, rejected: [], deferred: 0, usage: { prompt: 0, completion: 0, requests: 0 } };
   return {
     slug: record.slug, locale: localeCode, segments: segments.length, requested: due.length,
     skippedApproved: units.length - machineUnits.length, locked: human.locked, ...result,
