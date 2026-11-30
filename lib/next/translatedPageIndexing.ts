@@ -5,7 +5,6 @@ import { isEffectIndex } from "../../src/config/siteFlavor";
 import type { TranslationRecordKind } from "../translation/liveTranslation";
 import {
   getIndexableTranslatedPages,
-  getMirrorSitemapIndexablePages,
   servedLocalesForPage,
   translatedPagePath,
 } from "../translation/pageIndexing";
@@ -17,7 +16,7 @@ import {
   mirrorUrl,
 } from "./interfacePageIndexing";
 import type { LiveLocale } from "./localeHostPolicy";
-import { getPublicRoutePlan, getPublicRouteSitemapPaths } from "./publicRoutePlan";
+import { getPublicRouteSitemapPaths, getPublicRouteSource, type PublicRoutePlan, type PublicRouteSource } from "./publicRoutePlan";
 import type { PublicPageMetadataInput } from "./publicSite";
 
 export { hreflangAlternates };
@@ -66,10 +65,10 @@ export async function translatedPageIndexing(
   };
 }
 
-export async function translationAlternatesByPath(): Promise<Map<string, Record<string, string>>> {
+export async function translationAlternatesByPath(source: PublicRouteSource): Promise<Map<string, Record<string, string>>> {
   if (isEffectIndex()) return new Map();
   const localesByPath = new Map<string, string[]>();
-  for (const page of await getIndexableTranslatedPages()) {
+  for (const page of await getIndexableTranslatedPages(source)) {
     const path = translatedPagePath(page.kind, page.slug);
     localesByPath.set(path, [...(localesByPath.get(path) ?? []), page.locale]);
   }
@@ -81,8 +80,8 @@ export async function translationAlternatesByPath(): Promise<Map<string, Record<
   return result;
 }
 
-export function englishSitemapAlternatesByPath(): Promise<Map<string, Record<string, string>>> {
-  return withFallbackOnFailure("english", translationAlternatesByPath, new Map());
+export function englishSitemapAlternatesByPath(source: PublicRouteSource): Promise<Map<string, Record<string, string>>> {
+  return withFallbackOnFailure("english", () => translationAlternatesByPath(source), new Map());
 }
 
 export function englishSitemapAlternates(
@@ -92,9 +91,9 @@ export function englishSitemapAlternates(
   return recordAlternates.get(pathname) ?? interfacePageAlternates(pathname);
 }
 
-async function mirrorInterfaceSitemapPages(localeCode: string) {
+function mirrorInterfaceSitemapPages(localeCode: string, plan: PublicRoutePlan) {
   if (isEffectIndex() || !INTERFACE_INDEXABLE_LOCALES.includes(localeCode)) return [];
-  const paths = getPublicRouteSitemapPaths(await getPublicRoutePlan()).filter(isLocalizedInterfacePath);
+  const paths = getPublicRouteSitemapPaths(plan).filter(isLocalizedInterfacePath);
   return paths.flatMap((path) => {
     const url = mirrorUrl(localeCode, path);
     return url ? [{ url, languages: interfacePageAlternates(path) }] : [];
@@ -102,11 +101,10 @@ async function mirrorInterfaceSitemapPages(localeCode: string) {
 }
 
 export async function mirrorSitemapPages(localeCode: string): Promise<Array<{ url: string; languages: Record<string, string> | undefined }>> {
-  const [pages, everyLocale, interfacePages] = await Promise.all([
-    getMirrorSitemapIndexablePages(localeCode),
-    getIndexableTranslatedPages(),
-    mirrorInterfaceSitemapPages(localeCode),
-  ]);
+  const source = await getPublicRouteSource();
+  const everyLocale = await getIndexableTranslatedPages(source);
+  const pages = everyLocale.filter((page) => page.locale === localeCode && page.listed);
+  const interfacePages = mirrorInterfaceSitemapPages(localeCode, source.plan);
   const othersByPath = new Map<string, string[]>();
   for (const page of everyLocale) {
     if (page.locale === localeCode) continue;

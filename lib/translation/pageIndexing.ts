@@ -1,6 +1,5 @@
 import "server-only";
 
-import { cache } from "react";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
@@ -8,12 +7,8 @@ import { isPublishableReplication } from "../../src/types/replications";
 import {
   getPublicEffectBySlug,
   getPublicEffectIndexArticleBySlug,
-  getPublicEffectIndexArticles,
-  getPublicEffects,
   getPublicReplicationBySlug,
-  getPublicReplications,
   getPublicReportBySlug,
-  getPublicReports,
 } from "../data/publicData";
 import { PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, publicDataCache } from "../data/publicData.cache";
 import { getPublicSubstanceBySlug } from "../data/publicData.substances";
@@ -24,7 +19,7 @@ import {
   publicReplicationTranslationTag,
   publicSubstanceTranslationTag,
 } from "../data/publicData.cacheTags";
-import { getPublicRoutePlan, type PublicRoutePlan } from "../next/publicRoutePlan";
+import type { PublicRoutePlan, PublicRouteSource } from "../next/publicRoutePlan";
 import { parseTranslationJobSlug, translationJobSlug, type TranslationRecordKind } from "./liveTranslation";
 
 export type TranslatedPage = { kind: TranslationRecordKind; slug: string; locale: string };
@@ -94,13 +89,7 @@ async function readServedRows(jobSlugs: readonly string[], titleHashes: readonly
 
 type TranslatedTitles = Partial<Record<IndexedKind, ReadonlyMap<string, string>>>;
 
-async function translatedTitles(): Promise<TranslatedTitles> {
-  const [effects, reports, articles, replications] = await Promise.all([
-    getPublicEffects(),
-    getPublicReports(),
-    getPublicEffectIndexArticles(),
-    getPublicReplications(),
-  ]);
+function translatedTitles({ effects, reports, articles, replications }: PublicRouteSource["records"]): TranslatedTitles {
   const titles = <T extends { slug?: string | null }>(rows: readonly T[], title: (row: T) => string | undefined) =>
     new Map(rows.flatMap((row) => (row.slug ? [[row.slug, title(row) ?? ""] as const] : [])));
   return {
@@ -154,9 +143,8 @@ const readServedFlags = publicDataCache(
   { revalidate: INDEXABLE_PAGES_REVALIDATE_SECONDS, tags: INDEXABLE_PAGE_SET_TAGS },
 );
 
-async function readIndexablePageSet(): Promise<IndexablePageSet> {
-  const [plan, titles] = await Promise.all([getPublicRoutePlan(), translatedTitles()]);
-  const candidates = indexCandidatesFrom(plan, titles);
+async function readIndexablePageSet(source: PublicRouteSource): Promise<IndexablePageSet> {
+  const candidates = indexCandidatesFrom(source.plan, translatedTitles(source.records));
   const jobSlugs = candidates.map((candidate) => translationJobSlug(candidate.kind, candidate.slug));
   return {
     jobSlugs,
@@ -167,8 +155,8 @@ async function readIndexablePageSet(): Promise<IndexablePageSet> {
 
 export type IndexableTranslatedPage = TranslatedPage & { listed: boolean };
 
-const readIndexablePages = cache(async (): Promise<IndexableTranslatedPage[]> => {
-  const set = await readIndexablePageSet();
+export async function getIndexableTranslatedPages(source: PublicRouteSource): Promise<IndexableTranslatedPage[]> {
+  const set = await readIndexablePageSet(source);
   return PUBLIC_LOCALES.flatMap((locale) => {
     const flags = set.locales[locale.code] ?? "";
     return set.jobSlugs.flatMap((jobSlug, index) => {
@@ -177,14 +165,6 @@ const readIndexablePages = cache(async (): Promise<IndexableTranslatedPage[]> =>
       return [{ kind, slug, locale: locale.code, listed: set.listed[index] === "1" }];
     });
   });
-});
-
-export async function getIndexableTranslatedPages(): Promise<IndexableTranslatedPage[]> {
-  return readIndexablePages();
-}
-
-export async function getMirrorSitemapIndexablePages(locale: string): Promise<IndexableTranslatedPage[]> {
-  return (await readIndexablePages()).filter((page) => page.locale === locale && page.listed);
 }
 
 function isIndexedKind(kind: TranslationRecordKind): kind is IndexedKind {

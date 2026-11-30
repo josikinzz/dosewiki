@@ -815,8 +815,12 @@ cached. There are two entries:
   cache lookup; a miss is one primary-key aggregate for one page.
 - **The shared set**, `getIndexableTranslatedPages()` and
   `getMirrorSitemapIndexablePages(locale)`, read only by the English and mirror
-  sitemaps. The sitemap resolves `getPublicRoutePlan()` and the title lists
-  itself (it needs them for its URL list anyway), and the cached entry holds the
+  sitemaps. Each sitemap request calls `getPublicRouteSource()`
+  (`lib/next/publicRoutePlan.ts`) once and passes the result down: the route
+  plan and the effect, report, editorial article and replication lists it was
+  built from, which give the titles. React `cache` does not deduplicate inside a
+  route handler, so a second call would read the replication corpus again. The
+  cached entry holds the
   aggregate for those job slugs and title hashes: one `0`/`1` string per locale
   (about 15 KB for two locales), far under the public cache's 1.8 MB item limit.
   Its key is the job slugs and title hashes, so a membership or title change

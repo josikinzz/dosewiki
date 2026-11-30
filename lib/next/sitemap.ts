@@ -2,7 +2,7 @@ import "server-only";
 
 import type { MetadataRoute } from "next";
 import {
-  getPublicRoutePlan,
+  getPublicRouteSource,
   getPublicRouteSitemapPaths,
 } from "./publicRoutePlan";
 import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from "./publicSite";
@@ -92,11 +92,12 @@ export async function buildSitemapEntries(
   site: PublicSiteIdentity = PUBLIC_SITE,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
 ): Promise<MetadataRoute.Sitemap> {
-  const [plan, flavorInput, alternates] = await Promise.all([
-    getPublicRoutePlan(),
+  const [source, flavorInput] = await Promise.all([
+    getPublicRouteSource(),
     loadFlavorGatedSitemapInput(config),
-    englishSitemapAlternatesByPath(),
   ]);
+  const { plan } = source;
+  const alternates = await englishSitemapAlternatesByPath(source);
 
   return [
     ...getPublicRouteSitemapPaths(plan),
