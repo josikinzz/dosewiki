@@ -80,7 +80,7 @@ const BASE_UI_MESSAGE_SEEDS: Readonly<Record<string, Readonly<Record<string, str
     "See a wording that could be better? Tap the suggest button on any term to propose a fix. A person reviews every suggestion before anything changes.": "Видите формулировку, которую можно улучшить? Нажмите кнопку предложения у любого термина, чтобы предложить исправление. Каждое предложение проверяет человек, прежде чем что-либо изменится.",
     "article.machineTranslationNotice": "Эта страница переведена автоматически, приоритет имеет [английский оригинал]({{englishUrl}}). Ещё не переведённые абзацы остаются на английском.",
     "article.humanReviewedNotice": "Проверено человеком · {{date}} · [английский оригинал]({{englishUrl}})",
-    "article.paragraphsReviewed": "Проверено человеком: {{reviewed}} из {{total}} абзацев.",
+    "article.paragraphsReviewed": "Абзацы, проверенные человеком: {{reviewed}} из {{total}}.",
     "article.reviewedBy": "Проверили: {{names}}",
     "article.translatorNote.label": "Примечание переводчика",
     "article.translatorNote.disclaimer": "Добавлено переводчиком для русскоязычных читателей. В английском оригинале этого нет.",

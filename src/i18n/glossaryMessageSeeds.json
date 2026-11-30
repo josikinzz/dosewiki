@@ -6,7 +6,7 @@
     "Help translate dose.wiki. Click any term to suggest a translation. A person reviews every suggestion before anything changes.": "Помогите перевести dose.wiki. Нажмите на любой термин, чтобы предложить перевод. Человек проверяет каждое предложение до внесения изменений.",
     "All glossaries": "Глоссарии всех языков",
     "translationCredits.title": "Участники перевода",
-    "{{checked}} of {{total}} terms checked by a person": "Проверено человеком: {{checked}} из {{total}} терминов",
+    "{{checked}} of {{total}} terms checked by a person": "Термины, проверенные человеком: {{checked}} из {{total}}",
     "{{count}} need help": "Нужна помощь: {{count}}",
     "Terms checked by a person": "Термины, проверенные человеком",
     "Search terms": "Поиск терминов",

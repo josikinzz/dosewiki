@@ -14,11 +14,6 @@
         "Legality": "法律地位"
       }
     },
-    "{{artist}}’s own site (opens in a new tab)": {
-      "terms": {
-        "Artist": "创作者"
-      }
-    },
     "{{className}} classification": {
       "terms": {
         "Classification": "分类"
@@ -119,11 +114,6 @@
         "Library": "资料库"
       }
     },
-    "{{title}} by {{artist}}": {
-      "terms": {
-        "Artist": "创作者"
-      }
-    },
     "{{title}} media controls": {
       "terms": {
         "Media": "媒体"
@@ -160,9 +150,7 @@
     "**`replications/`**: gallery exploration, media viewing, and artist showcases.": {
       "terms": {
         "Artist": "创作者",
-        "Media": "媒体",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Media": "媒体"
       }
     },
     "**`tools/`**: ~14 tools, including substance, replication, copy, molecule, and banner editors; citation review; three intake queues; contributors; writing; and index layout.": {
@@ -321,7 +309,6 @@
     "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).": {
       "terms": {
         "Effect Index": "Effect Index",
-        "Interactions": "相互作用",
         "Media": "媒体",
         "Replication": "体验再现",
         "trip report": "体验报告",
@@ -392,16 +379,9 @@
         "Wakefulness": "清醒"
       }
     },
-    "**Ten smaller modules:** `blog/`, `articles/`, `chemical-classes/`, `coverage/`, `mantras/`, `site-feedback/`, `mailing-list/`, `effect-index/`, `psychoactive-summaries/`, `theme-lab/`.": {
-      "terms": {
-        "Summary": "摘要"
-      }
-    },
     "**Why this art is here.** We host replications for educational and archival purposes: they show what altered states of consciousness actually look and sound like, so you can understand these experiences without having them. We believe this non-commercial, educational use constitutes fair use. We have tried in good faith to credit every artist and to link their pages so you can find and support them. Rights remain with the original creator or rightsholder unless an individual item states another license. See the [licensing terms](/docs/license#replication-media-terms).\n\nIf your art appears here and you want it taken down, email [contact@dose.wiki](mailto:contact@dose.wiki) and we will remove it. Use the same address to correct a misattribution, ask a question, or share more of your work.": {
       "terms": {
         "Artist": "创作者",
-        "dose.wiki": "dose.wiki",
-        "Media": "媒体",
         "Replication": "体验再现",
         "Replications": "再现作品"
       }
@@ -421,10 +401,7 @@
     },
     "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.": {
       "terms": {
-        "Artist": "创作者",
-        "Audio": "音频",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Artist": "创作者"
       }
     },
     "`NEXT_PUBLIC_SITE_FLAVOR` selects **dose.wiki** or **Effect Index** at build time. `src/config/siteFlavor.ts` controls their navigation, wordmarks, and available routes; both publications share content records. Public DoseWiki, editor DoseWiki, and Effect Index are separate build artifacts and deployments. Only the editor carries general admin credentials; public DoseWiki has restricted create-only intake permissions, and Effect Index is read-only.": {
@@ -432,16 +409,6 @@
         "dose.wiki": "dose.wiki",
         "Effect Index": "Effect Index",
         "Restricted": "受限制"
-      }
-    },
-    "`scripts/citations/verdict-*`: citation-support audits, run by the citation workflow in `docs/workflows/citations.md`.": {
-      "terms": {
-        "Citations": "引用"
-      }
-    },
-    "`scripts/contributors/`: contributor avatars.": {
-      "terms": {
-        "Contributors": "贡献者"
       }
     },
     "`scripts/legality/`: legal-source research, run by the legality workflow in `docs/workflows/legality.md`.": {
@@ -452,15 +419,12 @@
     "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.": {
       "terms": {
         "Media": "媒体",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Replication": "体验再现"
       }
     },
     "`scripts/replications/`: media intake and R2 migration, the largest family.": {
       "terms": {
-        "Media": "媒体",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Media": "媒体"
       }
     },
     "`src/features/article/` renders sections, tables, and citations.": {
@@ -470,9 +434,7 @@
     },
     "`substanceGalleries` controls pinned and suppressed showcase items; `replicationPlaylists` supplies ordered sets to gallery drafts; `siteConfig` stores the Effect Index homepage carousel order. These database edits need no deploy. Public reads use `lib/data/publicData.replications.ts`, `/api/replications/gallery`, and `/api/replications/showcase`; both JSON endpoints are cacheable.": {
       "terms": {
-        "Effect Index": "Effect Index",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Effect Index": "Effect Index"
       }
     },
     "<b>Deliriants</b> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.": {
@@ -949,8 +911,7 @@
     },
     "About 17 `replication*` and `contributor*` tables retain source attribution, artist/contributor identity bindings, alias and taxonomy evidence, duplicate reconciliation, date research, and reversible merge/social operations. Separate display records keep gallery reads small.": {
       "terms": {
-        "Artist": "创作者",
-        "Replication": "体验再现"
+        "Artist": "创作者"
       }
     },
     "Adamantane": {
@@ -1794,9 +1755,8 @@
         "Subjective Effects": "主观效应"
       }
     },
-    "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}": {
+    "Browse all replications ({{count}})": {
       "terms": {
-        "Other": "其他",
         "Replication": "体验再现",
         "Replications": "再现作品"
       }
@@ -1828,16 +1788,6 @@
     "Buccal": {
       "terms": {
         "Buccal": "颊黏膜给药"
-      }
-    },
-    "by {{artist}}": {
-      "terms": {
-        "Artist": "创作者"
-      }
-    },
-    "By {{artist}}.": {
-      "terms": {
-        "Artist": "创作者"
       }
     },
     "By artist": {
@@ -1950,7 +1900,6 @@
     "CC0 covers the downloadable snapshot, the dose.wiki schema, and the normalization work. Every article document also carries an `interactions` object built from TripSit combination guidance, which keeps TripSit's terms (section 4). Strip or separately license that field before commercial reuse. CC0 grants no rights to external sources cited by articles.": {
       "terms": {
         "dose.wiki": "dose.wiki",
-        "Interactions": "相互作用",
         "Sources": "来源",
         "TripSit": "TripSit"
       }
@@ -1973,7 +1922,6 @@
     },
     "Citation auditing and legality research run as editorial agent workflows maintained outside this repository; the runbooks they follow are `docs/workflows/citations.md` and `docs/workflows/legality.md`. Other workflow guidance lives beside its scripts or in `docs/workflows/`.": {
       "terms": {
-        "Citations": "引用",
         "Legality": "法律地位",
         "Other": "其他"
       }
@@ -2878,13 +2826,10 @@
     "Effect Index serves as the platform for the [Subjective Effect Index (SEI)](/effects), a resource containing formalised documentation of the vast number of distinct subjective states that may occur under the influence of hallucinogens. We strive to comprehensively document and describe the wide variety of potential hallucinogenic experiences. The SEI is presented in an easily readable format that contains not only descriptions, but also image, video, and audio [replications](/replications) of these effects.\n\nWe believe that in pioneering formalised subjective effect documentation, we may demystify the psychedelic experience. This has the potential to allow hallucinogen usage to become more culturally acceptable, better understood, and create a platform on top of which these substances may be more easily studied.\n\nEffect Index was initially founded as a side project on 30 June, 2017 by [Josie Kins](/contributors/josie), the founder of [PsychonautWiki](https://psychonautwiki.org) and [DisregardEverythingISay](https://disregardeverythingisay.com/). It serves as a platform for content that has been in constant development for the previous six years on these sites. However, the aforementioned content is now hosted on its own dedicated platform with the hope of further spreading the documentation and creating a universal terminology set that gives people the vernacular to fully describe experiences that were previously considered ineffable.\n\nIf you find this project interesting, we encourage you to join our active communities within both our [subreddit](https://reddit.com/r/replications) and our [Discord](/discord).": {
       "terms": {
         "Audio": "音频",
-        "Contributors": "贡献者",
         "Effect Index": "Effect Index",
         "hallucinogen": "致幻剂",
         "psychedelic": "迷幻剂",
         "PsychonautWiki": "PsychonautWiki",
-        "Replication": "体验再现",
-        "Replications": "再现作品",
         "SEI": "SEI",
         "Subjective Effect Index": "主观效应索引"
       }
@@ -2904,7 +2849,6 @@
     },
     "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [contact@dose.wiki](mailto:contact@dose.wiki) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [contact@dose.wiki](mailto:contact@dose.wiki)": {
       "terms": {
-        "dose.wiki": "dose.wiki",
         "Replication": "体验再现",
         "Replications": "再现作品",
         "SEI": "SEI"
@@ -3167,7 +3111,6 @@
         "Artist": "创作者",
         "Artists": "创作者",
         "dose.wiki": "dose.wiki",
-        "Media": "媒体",
         "psychedelic": "迷幻剂",
         "Replication": "体验再现",
         "Replications": "再现作品",
@@ -3597,7 +3540,6 @@
     },
     "If a replication file is miscredited, has no source link, or must be removed, email [contact@dose.wiki](mailto:contact@dose.wiki) with the item title, creator name, and preferred correction.": {
       "terms": {
-        "dose.wiki": "dose.wiki",
         "Replication": "体验再现"
       }
     },
@@ -3666,11 +3608,6 @@
       "terms": {
         "Replication": "体验再现",
         "Replications": "再现作品"
-      }
-    },
-    "Image works by {{artist}}": {
-      "terms": {
-        "Artist": "创作者"
       }
     },
     "Image, video, and audio recreations of the sensory experiences produced by subjective effects.": {
@@ -3935,8 +3872,6 @@
       "terms": {
         "Artist": "创作者",
         "Artists": "创作者",
-        "Replication": "体验再现",
-        "Replications": "再现作品",
         "Unattributed": "未署名"
       }
     },
@@ -4522,7 +4457,6 @@
     },
     "Next replication by {{artist}}": {
       "terms": {
-        "Artist": "创作者",
         "Replication": "体验再现"
       }
     },
@@ -4625,7 +4559,6 @@
       "terms": {
         "Audio": "音频",
         "dose.wiki": "dose.wiki",
-        "Media": "媒体",
         "Replication": "体验再现"
       }
     },
@@ -4679,7 +4612,6 @@
     },
     "None of the other categories suit the type of feedback? Feel free to write it here. For collaboration, legal or media inquiries, or takedown requests, please email contact@dose.wiki instead.": {
       "terms": {
-        "dose.wiki": "dose.wiki",
         "Media": "媒体",
         "Other": "其他"
       }
@@ -4902,8 +4834,6 @@
     },
     "Other pages: `/interactions`, `/search`, `/about`, `/contributors`, `/articles`, `/blog`, `/mantras`, `/documentation-style-guide`.": {
       "terms": {
-        "Contributors": "贡献者",
-        "Interactions": "相互作用",
         "Other": "其他"
       }
     },
@@ -4984,8 +4914,7 @@
     },
     "Per-substance Replication Showcase curation: a pinned first item and suppressed `replications` slugs.": {
       "terms": {
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Replication": "体验再现"
       }
     },
     "Perception": {
@@ -5391,7 +5320,6 @@
     },
     "Previous replication by {{artist}}": {
       "terms": {
-        "Artist": "创作者",
         "Replication": "体验再现"
       }
     },
@@ -5604,11 +5532,6 @@
         "Rare": "罕见"
       }
     },
-    "Raw per-substance text from the [source sites](/docs/how#sources), used for AI quote extraction.": {
-      "terms": {
-        "Sources": "来源"
-      }
-    },
     "Reagent color reactions are fetched from [protestkit.eu](https://protestkit.eu) when an article is viewed. They are not included in the downloadable dataset, and dose.wiki does not grant reuse rights for them. Consult ProtestKit directly before republishing reagent-test data.": {
       "terms": {
         "dose.wiki": "dose.wiki"
@@ -5680,6 +5603,12 @@
         "Replication": "体验再现"
       }
     },
+    "Replication Artist": {
+      "terms": {
+        "Artist": "创作者",
+        "Replication": "体验再现"
+      }
+    },
     "Replication gallery metadata for videos, images, and audio, plus Effect Index methodology articles. R2 holds the media files.": {
       "terms": {
         "Audio": "音频",
@@ -5725,6 +5654,12 @@
         "Replication": "体验再现"
       }
     },
+    "Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.": {
+      "terms": {
+        "Replication": "体验再现",
+        "Subjective Effects": "主观效应"
+      }
+    },
     "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.": {
       "terms": {
         "Replication": "体验再现",
@@ -5744,7 +5679,6 @@
     },
     "Replications by {{artist}}": {
       "terms": {
-        "Artist": "创作者",
         "Replication": "体验再现",
         "Replications": "再现作品"
       }
@@ -6620,14 +6554,8 @@
         "Disconnective Effects": "断连效应"
       }
     },
-    "The downloadable `SubstanceIndex.json` snapshot and schema, apart from its `interactions` field.": {
-      "terms": {
-        "Interactions": "相互作用"
-      }
-    },
     "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.": {
       "terms": {
-        "Interactions": "相互作用",
         "Media": "媒体",
         "References": "参考文献",
         "Replication": "体验再现",
@@ -6666,7 +6594,6 @@
         "References": "参考文献",
         "Replication": "体验再现",
         "Replications": "再现作品",
-        "Sources": "来源",
         "Subjective Effect Index": "主观效应索引",
         "trip report": "体验报告",
         "Trip Reports": "体验报告"
@@ -6684,7 +6611,6 @@
         "References": "参考文献",
         "Replication": "体验再现",
         "Replications": "再现作品",
-        "Sources": "来源",
         "Subjective Effect Index": "主观效应索引",
         "trip report": "体验报告",
         "Trip Reports": "体验报告"
@@ -6924,9 +6850,7 @@
     "These effects are organised into categories based on the sense affected and their behaviour. Many of these are further broken down into levels, subcomponents, and variations in style, which can occur across different substances. Detailed [replications](/replications) are included whenever possible to supplement the text descriptions in the form of images, audio clips, and animations.": {
       "terms": {
         "Audio": "音频",
-        "Images": "图片",
-        "Replication": "体验再现",
-        "Replications": "再现作品"
+        "Images": "图片"
       }
     },
     "Thienodiazepine": {
@@ -7112,11 +7036,6 @@
     "Tinnitus": {
       "terms": {
         "Tinnitus": "耳鸣"
-      }
-    },
-    "To collectively contact the staff members of this site, please email us at [contact@dose.wiki.](mailto:contact@dose.wiki) However, if you would like to contact the site founder directly, please refer to the contact information below:": {
-      "terms": {
-        "dose.wiki": "dose.wiki"
       }
     },
     "To reach dose.wiki with questions, legal, media, takedown requests, collaboration, or any other needs, please use the form or write to {{email}}.": {
@@ -7482,19 +7401,9 @@
         "Replications": "再现作品"
       }
     },
-    "Video works by {{artist}}": {
-      "terms": {
-        "Artist": "创作者"
-      }
-    },
     "Videos": {
       "terms": {
         "Videos": "视频"
-      }
-    },
-    "Viewing {{title}} by {{artist}}. {{collection}}. Work {{position}} of {{total}}.": {
-      "terms": {
-        "Artist": "创作者"
       }
     },
     "Viewing mode": {
@@ -7721,11 +7630,6 @@
     "withdrawal": {
       "terms": {
         "withdrawal": "戒断反应"
-      }
-    },
-    "works by {{artist}}": {
-      "terms": {
-        "Artist": "创作者"
       }
     },
     "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).": {

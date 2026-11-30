@@ -1913,9 +1913,14 @@ at list price.
 The interface catalog (2,640 entries, the same key set as its source inventory)
 had one mechanical defect: the "Browse all replications" link used ICU plural
 syntax, which `formatMessage` does not support, so every language showed the raw
-pattern. It now uses `{{count}}`, with seeds for zh-Hans and ru. A native
-speaker still needs to read 24 link labels left in English inside Russian
-sentences where zh-Hans translates them (for example "How substance articles
-are made", "ego death", "licensing terms") and sentences that put a count next
-to a noun ("{{reviewed}} из {{total}} абзацев"), because `formatMessage` has no
-plural forms.
+pattern. It now uses `{{count}}`, with seeds for zh-Hans and ru.
+
+The catalog build of 2026-11-30 translated the Russian link labels that had
+been left in English (names, addresses and licence titles stay in Latin) and
+reworded every Russian string that put a count variable directly before a noun
+into a count-neutral form ("Работ: {{count}}", "Статьи о веществах
+({{count}})", "(всего {{count}})"), because `formatMessage` has no plural
+forms. Keep that form for new Russian strings. One count stays outside the
+catalog's reach: `GlossaryUsageDisclosure.tsx` prints a number before the
+"matching source locations" label, so its Russian noun agrees only with some
+counts until the component puts the number after a label.

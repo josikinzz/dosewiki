@@ -14,16 +14,6 @@
         "Legality": "Правовой статус"
       }
     },
-    "{{artist}}’s own site (opens in a new tab)": {
-      "terms": {
-        "Artist": "Художник"
-      }
-    },
-    "{{checked}} of {{total}} terms checked by a person": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
     "{{className}} classification": {
       "terms": {
         "Classification": "Классификация"
@@ -79,11 +69,6 @@
         "Replications": "Репликации"
       }
     },
-    "{{count}} of its {{total}} sections have no published data.": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
     "{{count}} videos": {
       "terms": {
         "Videos": "Видео"
@@ -124,11 +109,6 @@
         "Replications": "Репликации"
       }
     },
-    "{{shown}} of {{total}} works": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
     "{{siteName}} hit an unexpected issue while loading this page. Retry once, or head back to the public library if the problem persists.": {
       "terms": {
         "Library": "Набор ресурсов"
@@ -139,24 +119,9 @@
         "Unknown": "Канцерогенность не установлена"
       }
     },
-    "{{title}} by {{artist}}": {
-      "terms": {
-        "Artist": "Художник"
-      }
-    },
     "{{title}} media controls": {
       "terms": {
         "Media": "Медиа"
-      }
-    },
-    "{{title}}, work {{position}} of {{total}}": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
-    "{{title}}, work {{position}} of {{total}}, {{group}}": {
-      "terms": {
-        "Total": "Общая длительность"
       }
     },
     "{{topic}} are likely somewhat similar to other {{family}}:": {
@@ -167,11 +132,6 @@
     "{{topic}} is likely somewhat similar to other {{family}}:": {
       "terms": {
         "Other": "Прочее"
-      }
-    },
-    "{{visible}} of {{total}} reports": {
-      "terms": {
-        "Total": "Общая длительность"
       }
     },
     "{{works}} works · {{artists}} artists · {{effects}} effects": {
@@ -195,9 +155,7 @@
     "**`replications/`**: gallery exploration, media viewing, and artist showcases.": {
       "terms": {
         "Artist": "Художник",
-        "Media": "Медиа",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Media": "Медиа"
       }
     },
     "**`save-orchestrator/`**: coordinates multi-endpoint saves.": {
@@ -380,7 +338,6 @@
     "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).": {
       "terms": {
         "Effect Index": "Effect Index",
-        "Interactions": "Взаимодействия",
         "Media": "Медиа",
         "Replication": "Репликация",
         "trip report": "отчёт о психоактивном опыте",
@@ -462,16 +419,9 @@
         "Wakefulness": "Бодрствование"
       }
     },
-    "**Ten smaller modules:** `blog/`, `articles/`, `chemical-classes/`, `coverage/`, `mantras/`, `site-feedback/`, `mailing-list/`, `effect-index/`, `psychoactive-summaries/`, `theme-lab/`.": {
-      "terms": {
-        "Summary": "Краткое описание"
-      }
-    },
     "**Why this art is here.** We host replications for educational and archival purposes: they show what altered states of consciousness actually look and sound like, so you can understand these experiences without having them. We believe this non-commercial, educational use constitutes fair use. We have tried in good faith to credit every artist and to link their pages so you can find and support them. Rights remain with the original creator or rightsholder unless an individual item states another license. See the [licensing terms](/docs/license#replication-media-terms).\n\nIf your art appears here and you want it taken down, email [contact@dose.wiki](mailto:contact@dose.wiki) and we will remove it. Use the same address to correct a misattribution, ask a question, or share more of your work.": {
       "terms": {
         "Artist": "Художник",
-        "dose.wiki": "dose.wiki",
-        "Media": "Медиа",
         "Replication": "Репликация",
         "Replications": "Репликации"
       }
@@ -491,10 +441,7 @@
     },
     "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.": {
       "terms": {
-        "Artist": "Художник",
-        "Audio": "Аудио",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Artist": "Художник"
       }
     },
     "`NEXT_PUBLIC_SITE_FLAVOR` selects **dose.wiki** or **Effect Index** at build time. `src/config/siteFlavor.ts` controls their navigation, wordmarks, and available routes; both publications share content records. Public DoseWiki, editor DoseWiki, and Effect Index are separate build artifacts and deployments. Only the editor carries general admin credentials; public DoseWiki has restricted create-only intake permissions, and Effect Index is read-only.": {
@@ -509,16 +456,6 @@
         "Social": "Социальные эффекты"
       }
     },
-    "`scripts/citations/verdict-*`: citation-support audits, run by the citation workflow in `docs/workflows/citations.md`.": {
-      "terms": {
-        "Citations": "Ссылки на источники"
-      }
-    },
-    "`scripts/contributors/`: contributor avatars.": {
-      "terms": {
-        "Contributors": "Авторы и редакторы"
-      }
-    },
     "`scripts/legality/`: legal-source research, run by the legality workflow in `docs/workflows/legality.md`.": {
       "terms": {
         "Legality": "Правовой статус"
@@ -527,15 +464,12 @@
     "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.": {
       "terms": {
         "Media": "Медиа",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Replication": "Репликация"
       }
     },
     "`scripts/replications/`: media intake and R2 migration, the largest family.": {
       "terms": {
-        "Media": "Медиа",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Media": "Медиа"
       }
     },
     "`src/features/article/` renders sections, tables, and citations.": {
@@ -545,9 +479,7 @@
     },
     "`substanceGalleries` controls pinned and suppressed showcase items; `replicationPlaylists` supplies ordered sets to gallery drafts; `siteConfig` stores the Effect Index homepage carousel order. These database edits need no deploy. Public reads use `lib/data/publicData.replications.ts`, `/api/replications/gallery`, and `/api/replications/showcase`; both JSON endpoints are cacheable.": {
       "terms": {
-        "Effect Index": "Effect Index",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Effect Index": "Effect Index"
       }
     },
     "<b>Deliriants</b> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.": {
@@ -577,30 +509,26 @@
     "<strong>Auditory effects</strong> are any subjective effect which directly alters a person's sense of hearing.": {
       "terms": {
         "Auditory": "Слуховые",
-        "Auditory Effects": "Слуховые эффекты",
-        "Strong": "Высокая доза"
+        "Auditory Effects": "Слуховые эффекты"
       }
     },
     "<strong>Cognitive amplifications</strong> are defined as any subjective effect that increases, enhances, or intensifies a facet of a person's sense of cognition.": {
       "terms": {
         "Amplifications": "Усиления",
         "Cognitive": "Когнитивные",
-        "Cognitive Amplifications": "Когнитивные усиления",
-        "Strong": "Высокая доза"
+        "Cognitive Amplifications": "Когнитивные усиления"
       }
     },
     "<strong>Cognitive effects</strong> are any subjective experience which directly alter or introduce new content to an element of a person's cognition.": {
       "terms": {
         "Cognitive": "Когнитивные",
-        "Cognitive Effects": "Когнитивные эффекты",
-        "Strong": "Высокая доза"
+        "Cognitive Effects": "Когнитивные эффекты"
       }
     },
     "<strong>Cognitive suppressions</strong> are any subjective effect which decreases or lowers the intensity of an aspect of a person's cognition.": {
       "terms": {
         "Cognitive": "Когнитивные",
         "Cognitive Suppressions": "Когнитивные подавления",
-        "Strong": "Высокая доза",
         "Suppressions": "Подавления"
       }
     },
@@ -615,8 +543,7 @@
         "psychedelic": "психоделик",
         "Psychedelics": "Психоделики",
         "Psychosis": "Психоз",
-        "Sensory": "Перцептивные",
-        "Strong": "Высокая доза"
+        "Sensory": "Перцептивные"
       }
     },
     "<strong>Disconnective effects</strong> are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness.<br /><br />These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to the receptor, but do not activate it and block other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.": {
@@ -626,8 +553,7 @@
         "dissociative": "диссоциатив",
         "hallucinogen": "галлюциноген",
         "Other": "Прочее",
-        "Sensory": "Перцептивные",
-        "Strong": "Высокая доза"
+        "Sensory": "Перцептивные"
       }
     },
     "<strong>Dissociatives</strong> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.": {
@@ -637,22 +563,19 @@
         "hallucinogen": "галлюциноген",
         "Other": "Прочее",
         "Perception": "Восприятие",
-        "Sensory": "Перцептивные",
-        "Strong": "Высокая доза"
+        "Sensory": "Перцептивные"
       }
     },
     "<strong>Geometric patterns</strong> are defined as any subjective effect that introduces complex arrays of shapes, colours, symbols, patterns, geometry, form constants, and fractals to one's field of vision.": {
       "terms": {
         "Geometric Patterns": "Геометрические узоры",
-        "Geometry": "Геометрия",
-        "Strong": "Высокая доза"
+        "Geometry": "Геометрия"
       }
     },
     "<strong>Hallucinatory states</strong> are any subjective effect which changes the perception or appearance of pre-existing visual data by adding entirely new content in a manner which is similar to that of dreams.": {
       "terms": {
         "Hallucinatory States": "Галлюцинаторные состояния",
         "Perception": "Восприятие",
-        "Strong": "Высокая доза",
         "Visual": "Зрительные"
       }
     },
@@ -662,7 +585,6 @@
         "Hallucinatory Effects": "Галлюцинаторные эффекты",
         "Multisensory": "Мультимодальные",
         "Multisensory Effects": "Мультимодальные эффекты",
-        "Strong": "Высокая доза",
         "Tactile": "Тактильные",
         "Visual": "Зрительные"
       }
@@ -671,7 +593,6 @@
       "terms": {
         "Physical": "Физические",
         "Physical Effects": "Физические эффекты",
-        "Strong": "Высокая доза",
         "Uncomfortable": "Дискомфортные эффекты",
         "Uncomfortable Physical Effects": "Дискомфортные физические эффекты"
       }
@@ -679,8 +600,7 @@
     "<strong>Physical effects</strong> are any subjective experience which directly affects an aspect of a person's physical body.": {
       "terms": {
         "Physical": "Физические",
-        "Physical Effects": "Физические эффекты",
-        "Strong": "Высокая доза"
+        "Physical Effects": "Физические эффекты"
       }
     },
     "<strong>Psychological effects</strong> are any cognitive effect that is either established within the psychological literature or arises as a result of the complex interplay between other more simplistic components such as cognitive enhancements and suppressions.": {
@@ -688,13 +608,11 @@
         "Cognitive": "Когнитивные",
         "Enhancements": "Усиление восприятия",
         "Other": "Прочее",
-        "Strong": "Высокая доза",
         "Suppressions": "Подавления"
       }
     },
     "<strong>Tactile effects</strong> are any subjective effect which directly alters a person's sense of touch.": {
       "terms": {
-        "Strong": "Высокая доза",
         "Tactile": "Тактильные",
         "Tactile Effects": "Тактильные эффекты"
       }
@@ -702,7 +620,6 @@
     "<strong>Transpersonal states</strong> are any subjective effect which feels as if it alters a person's cognition in a manner which relates to or contains information regarding their place in the universe, the inner workings of reality or consciousness, and the context of their existence. The fullest manifestation of these effects fall under what are sometimes called \"peak\", \"transcendent\" or \"transformative\" experiences.": {
       "terms": {
         "Peak": "Пик эффектов",
-        "Strong": "Высокая доза",
         "Transpersonal": "Трансперсональные",
         "Transpersonal States": "Трансперсональные состояния"
       }
@@ -710,7 +627,6 @@
     "<strong>Visual amplifications</strong> are defined as any subjective effect that increases, enhances, or intensifies a facet of a person's sense of sight.": {
       "terms": {
         "Amplifications": "Усиления",
-        "Strong": "Высокая доза",
         "Visual": "Зрительные",
         "Visual Amplifications": "Усиление зрительного восприятия"
       }
@@ -719,14 +635,12 @@
       "terms": {
         "Distortions": "Искажения",
         "Perception": "Восприятие",
-        "Strong": "Высокая доза",
         "Visual": "Зрительные",
         "Visual Distortions": "Зрительные искажения"
       }
     },
     "<strong>Visual effects</strong> are any subjective experience which directly alters a person's sense of sight.": {
       "terms": {
-        "Strong": "Высокая доза",
         "Visual": "Зрительные",
         "Visual Effects": "Зрительные эффекты"
       }
@@ -943,7 +857,6 @@
       "terms": {
         "Cognitive": "Когнитивные",
         "Novel States": "Необычные состояния",
-        "Strong": "Высокая доза",
         "Transpersonal": "Трансперсональные"
       }
     },
@@ -1061,7 +974,6 @@
     "About 17 `replication*` and `contributor*` tables retain source attribution, artist/contributor identity bindings, alias and taxonomy evidence, duplicate reconciliation, date research, and reversible merge/social operations. Separate display records keep gallery reads small.": {
       "terms": {
         "Artist": "Художник",
-        "Replication": "Репликация",
         "Social": "Социальные эффекты"
       }
     },
@@ -1254,7 +1166,6 @@
     "An <strong>uncomfortable physical effect</strong> is any substance-induced alteration of a person's physical state which is unpleasant, undesirable, painful, or otherwise a source of distress. In most cases they indicate a temporary part of a substance's interaction with the body. However, in certain contexts, they can also indicate the need for attention or even medical treatment if they become dangerously severe.": {
       "terms": {
         "Physical": "Физические",
-        "Strong": "Высокая доза",
         "Uncomfortable": "Дискомфортные эффекты"
       }
     },
@@ -1441,8 +1352,7 @@
     },
     "Artist {{position}}/{{total}}": {
       "terms": {
-        "Artist": "Художник",
-        "Total": "Общая длительность"
+        "Artist": "Художник"
       }
     },
     "Artist practice": {
@@ -1936,9 +1846,8 @@
         "Subjective Effects": "Субъективные эффекты"
       }
     },
-    "Browse all {count, plural, =0 {# replications} one {# replication} other {# replications}}": {
+    "Browse all replications ({{count}})": {
       "terms": {
-        "Other": "Прочее",
         "Replication": "Репликация",
         "Replications": "Репликации"
       }
@@ -1970,16 +1879,6 @@
     "Buccal": {
       "terms": {
         "Buccal": "Буккально"
-      }
-    },
-    "by {{artist}}": {
-      "terms": {
-        "Artist": "Художник"
-      }
-    },
-    "By {{artist}}.": {
-      "terms": {
-        "Artist": "Художник"
       }
     },
     "By artist": {
@@ -2095,7 +1994,6 @@
     "CC0 covers the downloadable snapshot, the dose.wiki schema, and the normalization work. Every article document also carries an `interactions` object built from TripSit combination guidance, which keeps TripSit's terms (section 4). Strip or separately license that field before commercial reuse. CC0 grants no rights to external sources cited by articles.": {
       "terms": {
         "dose.wiki": "dose.wiki",
-        "Interactions": "Взаимодействия",
         "Sources": "Источники",
         "TripSit": "TripSit"
       }
@@ -2123,7 +2021,6 @@
     },
     "Citation auditing and legality research run as editorial agent workflows maintained outside this repository; the runbooks they follow are `docs/workflows/citations.md` and `docs/workflows/legality.md`. Other workflow guidance lives beside its scripts or in `docs/workflows/`.": {
       "terms": {
-        "Citations": "Ссылки на источники",
         "Legality": "Правовой статус",
         "Other": "Прочее"
       }
@@ -3033,11 +2930,6 @@
         "Trip Reports": "Отчёты о психоактивном опыте"
       }
     },
-    "Effect {{position}}/{{total}}": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
     "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).": {
       "terms": {
         "Audio": "Аудио",
@@ -3061,13 +2953,10 @@
     "Effect Index serves as the platform for the [Subjective Effect Index (SEI)](/effects), a resource containing formalised documentation of the vast number of distinct subjective states that may occur under the influence of hallucinogens. We strive to comprehensively document and describe the wide variety of potential hallucinogenic experiences. The SEI is presented in an easily readable format that contains not only descriptions, but also image, video, and audio [replications](/replications) of these effects.\n\nWe believe that in pioneering formalised subjective effect documentation, we may demystify the psychedelic experience. This has the potential to allow hallucinogen usage to become more culturally acceptable, better understood, and create a platform on top of which these substances may be more easily studied.\n\nEffect Index was initially founded as a side project on 30 June, 2017 by [Josie Kins](/contributors/josie), the founder of [PsychonautWiki](https://psychonautwiki.org) and [DisregardEverythingISay](https://disregardeverythingisay.com/). It serves as a platform for content that has been in constant development for the previous six years on these sites. However, the aforementioned content is now hosted on its own dedicated platform with the hope of further spreading the documentation and creating a universal terminology set that gives people the vernacular to fully describe experiences that were previously considered ineffable.\n\nIf you find this project interesting, we encourage you to join our active communities within both our [subreddit](https://reddit.com/r/replications) and our [Discord](/discord).": {
       "terms": {
         "Audio": "Аудио",
-        "Contributors": "Авторы и редакторы",
         "Effect Index": "Effect Index",
         "hallucinogen": "галлюциноген",
         "psychedelic": "психоделик",
         "PsychonautWiki": "PsychonautWiki",
-        "Replication": "Репликация",
-        "Replications": "Репликации",
         "SEI": "SEI",
         "Subjective Effect Index": "Индекс субъективных эффектов"
       }
@@ -3088,7 +2977,6 @@
     "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [contact@dose.wiki](mailto:contact@dose.wiki) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [contact@dose.wiki](mailto:contact@dose.wiki)": {
       "terms": {
         "Common": "Часто",
-        "dose.wiki": "dose.wiki",
         "Replication": "Репликация",
         "Replications": "Репликации",
         "SEI": "SEI"
@@ -3354,7 +3242,6 @@
         "Artist": "Художник",
         "Artists": "Художники",
         "dose.wiki": "dose.wiki",
-        "Media": "Медиа",
         "Possible": "Канцерогенность возможна",
         "psychedelic": "психоделик",
         "Replication": "Репликация",
@@ -3532,11 +3419,6 @@
     "Glossolalia": {
       "terms": {
         "Glossolalia": "Глоссолалия"
-      }
-    },
-    "Group {{position}}/{{total}}": {
-      "terms": {
-        "Total": "Общая длительность"
       }
     },
     "Guides and resources for replicating specific subjective effects.": {
@@ -3814,7 +3696,6 @@
     },
     "If a replication file is miscredited, has no source link, or must be removed, email [contact@dose.wiki](mailto:contact@dose.wiki) with the item title, creator name, and preferred correction.": {
       "terms": {
-        "dose.wiki": "dose.wiki",
         "Replication": "Репликация"
       }
     },
@@ -3886,11 +3767,6 @@
         "Replications": "Репликации"
       }
     },
-    "Image works by {{artist}}": {
-      "terms": {
-        "Artist": "Художник"
-      }
-    },
     "Image, video, and audio recreations of the sensory experiences produced by subjective effects.": {
       "terms": {
         "Audio": "Аудио",
@@ -3949,7 +3825,6 @@
         "Gustatory": "Вкусовые",
         "Miscellaneous": "Прочие вещества",
         "Sensory": "Перцептивные",
-        "Strong": "Высокая доза",
         "Tactile": "Тактильные",
         "Visual": "Зрительные"
       }
@@ -4168,10 +4043,7 @@
       "terms": {
         "Artist": "Художник",
         "Artists": "Художники",
-        "Replication": "Репликация",
-        "Replications": "Репликации",
-        "Unattributed": "Автор неизвестен",
-        "Unknown": "Канцерогенность не установлена"
+        "Unattributed": "Автор неизвестен"
       }
     },
     "Language suppression": {
@@ -4770,7 +4642,6 @@
     },
     "Next replication by {{artist}}": {
       "terms": {
-        "Artist": "Художник",
         "Replication": "Репликация"
       }
     },
@@ -4874,7 +4745,6 @@
       "terms": {
         "Audio": "Аудио",
         "dose.wiki": "dose.wiki",
-        "Media": "Медиа",
         "None": "Исследования отсутствуют",
         "Replication": "Репликация",
         "Unknown": "Канцерогенность не установлена"
@@ -4936,7 +4806,6 @@
     },
     "None of the other categories suit the type of feedback? Feel free to write it here. For collaboration, legal or media inquiries, or takedown requests, please email contact@dose.wiki instead.": {
       "terms": {
-        "dose.wiki": "dose.wiki",
         "Media": "Медиа",
         "None": "Исследования отсутствуют",
         "Other": "Прочее"
@@ -5178,8 +5047,6 @@
     },
     "Other pages: `/interactions`, `/search`, `/about`, `/contributors`, `/articles`, `/blog`, `/mantras`, `/documentation-style-guide`.": {
       "terms": {
-        "Contributors": "Авторы и редакторы",
-        "Interactions": "Взаимодействия",
         "Other": "Прочее"
       }
     },
@@ -5264,8 +5131,7 @@
     },
     "Per-substance Replication Showcase curation: a pinned first item and suppressed `replications` slugs.": {
       "terms": {
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Replication": "Репликация"
       }
     },
     "Perception": {
@@ -5644,7 +5510,6 @@
     },
     "Previous replication by {{artist}}": {
       "terms": {
-        "Artist": "Художник",
         "Replication": "Репликация"
       }
     },
@@ -5854,11 +5719,6 @@
         "Racetam": "Рацетам"
       }
     },
-    "Raw per-substance text from the [source sites](/docs/how#sources), used for AI quote extraction.": {
-      "terms": {
-        "Sources": "Источники"
-      }
-    },
     "Reagent color reactions are fetched from [protestkit.eu](https://protestkit.eu) when an article is viewed. They are not included in the downloadable dataset, and dose.wiki does not grant reuse rights for them. Consult ProtestKit directly before republishing reagent-test data.": {
       "terms": {
         "dose.wiki": "dose.wiki"
@@ -5930,6 +5790,12 @@
         "Replication": "Репликация"
       }
     },
+    "Replication Artist": {
+      "terms": {
+        "Artist": "Художник",
+        "Replication": "Репликация"
+      }
+    },
     "Replication gallery metadata for videos, images, and audio, plus Effect Index methodology articles. R2 holds the media files.": {
       "terms": {
         "Audio": "Аудио",
@@ -5975,6 +5841,12 @@
         "Replication": "Репликация"
       }
     },
+    "Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.": {
+      "terms": {
+        "Replication": "Репликация",
+        "Subjective Effects": "Субъективные эффекты"
+      }
+    },
     "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.": {
       "terms": {
         "Auditory": "Слуховые",
@@ -5996,7 +5868,6 @@
     },
     "Replications by {{artist}}": {
       "terms": {
-        "Artist": "Художник",
         "Replication": "Репликация",
         "Replications": "Репликации"
       }
@@ -6258,11 +6129,6 @@
         "Citations": "Ссылки на источники"
       }
     },
-    "Show {{title}}, work {{position}} of {{total}}": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
     "Show more artists": {
       "terms": {
         "Artist": "Художник",
@@ -6277,13 +6143,7 @@
     "Showing {{visible}} of {{total}} artists": {
       "terms": {
         "Artist": "Художник",
-        "Artists": "Художники",
-        "Total": "Общая длительность"
-      }
-    },
-    "Showing {{visible}} of {{total}} works": {
-      "terms": {
-        "Total": "Общая длительность"
+        "Artists": "Художники"
       }
     },
     "Simon": {
@@ -6908,14 +6768,8 @@
         "Disconnective Effects": "Эффекты отстранённости"
       }
     },
-    "The downloadable `SubstanceIndex.json` snapshot and schema, apart from its `interactions` field.": {
-      "terms": {
-        "Interactions": "Взаимодействия"
-      }
-    },
     "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.": {
       "terms": {
-        "Interactions": "Взаимодействия",
         "Media": "Медиа",
         "None": "Исследования отсутствуют",
         "References": "Список литературы",
@@ -6961,7 +6815,6 @@
         "References": "Список литературы",
         "Replication": "Репликация",
         "Replications": "Репликации",
-        "Sources": "Источники",
         "Subjective Effect Index": "Индекс субъективных эффектов",
         "Total": "Общая длительность",
         "trip report": "отчёт о психоактивном опыте",
@@ -6981,7 +6834,6 @@
         "References": "Список литературы",
         "Replication": "Репликация",
         "Replications": "Репликации",
-        "Sources": "Источники",
         "Subjective Effect Index": "Индекс субъективных эффектов",
         "Total": "Общая длительность",
         "trip report": "отчёт о психоактивном опыте",
@@ -7245,9 +7097,7 @@
       "terms": {
         "Audio": "Аудио",
         "Images": "Изображения",
-        "Possible": "Канцерогенность возможна",
-        "Replication": "Репликация",
-        "Replications": "Репликации"
+        "Possible": "Канцерогенность возможна"
       }
     },
     "Thienodiazepine": {
@@ -7438,11 +7288,6 @@
     "Tinnitus": {
       "terms": {
         "Tinnitus": "Шум в ушах"
-      }
-    },
-    "To collectively contact the staff members of this site, please email us at [contact@dose.wiki.](mailto:contact@dose.wiki) However, if you would like to contact the site founder directly, please refer to the contact information below:": {
-      "terms": {
-        "dose.wiki": "dose.wiki"
       }
     },
     "To reach dose.wiki with questions, legal, media, takedown requests, collaboration, or any other needs, please use the form or write to {{email}}.": {
@@ -7825,20 +7670,9 @@
         "Replications": "Репликации"
       }
     },
-    "Video works by {{artist}}": {
-      "terms": {
-        "Artist": "Художник"
-      }
-    },
     "Videos": {
       "terms": {
         "Videos": "Видео"
-      }
-    },
-    "Viewing {{title}} by {{artist}}. {{collection}}. Work {{position}} of {{total}}.": {
-      "terms": {
-        "Artist": "Художник",
-        "Total": "Общая длительность"
       }
     },
     "Viewing mode": {
@@ -8087,16 +7921,6 @@
     "withdrawal": {
       "terms": {
         "withdrawal": "синдром отмены"
-      }
-    },
-    "Work {{position}}/{{total}}": {
-      "terms": {
-        "Total": "Общая длительность"
-      }
-    },
-    "works by {{artist}}": {
-      "terms": {
-        "Artist": "Художник"
       }
     },
     "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).": {
