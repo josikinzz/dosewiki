@@ -7,6 +7,7 @@ import {
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 const CACHE_HEADERS = {
   "Cache-Control": "public, max-age=0, must-revalidate",

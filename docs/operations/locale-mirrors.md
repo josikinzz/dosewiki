@@ -741,14 +741,21 @@ approved rows are public.
 
 **Coding agents in a checkout** read the approved glossary and the pending
 drafts for one language with a read-only command. It prints JSON to stdout,
-or writes `--out <file>`; it reads Postgres through the application
-environment, never writes, and sets `DATA_WRITES_FROZEN=1` itself:
+or writes `--out <file>`. It never writes and sets `DATA_WRITES_FROZEN=1`
+itself. Like every remote read it needs an explicit target (`--target` or
+`TARGET_POSTGRES_URL`) and, for a remote host, `--allow-remote` with
+`POSTGRES_IMPORT_CONFIRM` set to that host, as in
+[data credentials](data-credentials.md). A read-only connection string is
+enough:
 
 ```sh
-bun run translate:glossary:snapshot -- --locale zh-Hans
-bun run translate:glossary:snapshot -- --locale ru --term tolerance
-bun run translate:glossary:snapshot -- --locale zh-Hans --status draft --out tmp/zh-drafts.json
+bun run translate:glossary:snapshot -- --allow-remote --locale zh-Hans
+bun run translate:glossary:snapshot -- --allow-remote --locale ru --term tolerance
+bun run translate:glossary:snapshot -- --allow-remote --locale zh-Hans --status draft --out tmp/zh-drafts.json
 ```
+
+For approved rows only, no credentials are needed: use
+`/glossary.md?locale=<code>` or `/api/v1/glossary`.
 
 Each term lists `approved` (the live rendering, variants, usage note, source,
 label-only and match-case flags, `human_review` or `legacy_unverified`) and

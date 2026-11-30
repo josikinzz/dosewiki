@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import {
   glossaryDisplaySections,
   glossarySearchText,
+  needsHumanReview,
   PUBLIC_GLOSSARY_PROVENANCES,
   type glossaryLanguages,
   type PublicGlossaryEntry,
@@ -86,8 +87,8 @@ export function LanguageGlossaryPage({
   language,
   initialEntries,
   complete,
-  total,
-  checked,
+  total: initialTotal,
+  checked: initialChecked,
   credits = [],
   reference = false,
 }: {
@@ -109,6 +110,11 @@ export function LanguageGlossaryPage({
     initialEntries,
     complete,
   );
+  const loaded = load === "ready";
+  const total = loaded ? entries.length : initialTotal;
+  const checked = loaded
+    ? entries.filter((entry) => !needsHumanReview(entry)).length
+    : initialChecked;
   const query = search.trim().toLocaleLowerCase(language.code);
   const visible = entries.filter(
     (entry) =>

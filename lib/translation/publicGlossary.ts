@@ -1,10 +1,6 @@
 import "server-only";
 import { publicDataCache } from "../data/publicData.cache";
-import {
-  PUBLIC_DATA_CACHE_TAGS,
-  PUBLIC_SUBSTANCE_CONTENT_TAG,
-  PUBLIC_SUBSTANCE_DOCUMENTS_TAG,
-} from "../data/publicData.cacheTags";
+import { PUBLIC_DATA_CACHE_TAGS } from "../data/publicData.cacheTags";
 import releases from "../../src/i18n/languageReleases.json";
 import {
   glossaryLanguage,
@@ -36,13 +32,7 @@ type PublicGloss = { term: string; kind: string; gloss: string };
 const GLOSSARY_ROWS_REVALIDATE_SECONDS = 60;
 const GLOSSARY_EXAMPLES_REVALIDATE_SECONDS = 300;
 const GLOSSARY_ROW_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
-const GLOSSARY_EXAMPLE_TAGS = [
-  PUBLIC_DATA_CACHE_TAGS.all,
-  PUBLIC_SUBSTANCE_CONTENT_TAG,
-  PUBLIC_SUBSTANCE_DOCUMENTS_TAG,
-  PUBLIC_DATA_CACHE_TAGS.effects,
-  PUBLIC_DATA_CACHE_TAGS.articles,
-];
+const GLOSSARY_EXAMPLE_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 
 export async function readPublicGlossaryRenderings(
   locales: readonly string[],

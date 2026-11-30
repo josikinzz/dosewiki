@@ -97,7 +97,7 @@ export async function GET(request: Request) {
             { name: "q", in: "query", schema: { type: "string", minLength: 1, maxLength: 160 }, description: "Case-insensitive substring of the English term, rendering, accepted variants, or English aliases." },
             { name: "kind", in: "query", schema: { type: "string" }, description: "One or more comma-separated kinds, for example effect-name or enum:dose-tier. meta.kinds lists the kinds present." },
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 1000 }, description: "Maximum rows to return. Omitted returns every matching row." },
-            { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 }, description: "Rows to skip; meta.next_offset gives the next page." },
+            { name: "offset", in: "query", schema: { type: "integer", minimum: 0, maximum: 1000000, default: 0 }, description: "Rows to skip; meta.next_offset gives the next page." },
           ],
           responses: { "200": jsonResponse({ type: "object", properties: { data: { type: "array", items: ref("GlossaryEntry") }, meta: ref("Meta") }, required: ["data", "meta"] }, "Glossary rows"), "400": { $ref: "#/components/responses/BadRequest" }, "503": { $ref: "#/components/responses/Unavailable" } },
         },
