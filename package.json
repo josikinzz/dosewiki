@@ -105,6 +105,7 @@
     "translate:charset": "node scripts/translation/build-traditional-charset.mjs",
     "translate:audit": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/glossary-audit.mjs",
     "translate:ui": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/ui-catalog.ts",
+    "translate:ui:coverage": "bun scripts/translation/ui-catalog-coverage.ts",
     "translate:evaluation-candidates": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/evaluation-candidates.ts",
     "translate:verify-release": "bun scripts/translation/verify-release.ts",
     "translate:registry": "bun scripts/translation/export-registry.ts",
@@ -178,7 +179,7 @@
     "check:build-wiring": "node scripts/deploy/check-build-command-wiring.mjs",
     "check:repository-policy": "node scripts/security/check-repository-policy.mjs",
     "check:command-catalog": "node scripts/lint/check-command-catalog.mjs",
-    "verify:checkout": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run openchemlib:verify && bun run test && bun run test:workflow && bun run typecheck && bun run lint && bun run typecheck:scripts && bun run typecheck:handlers && bun run provenance:check && bun run schema:check && bun run check:function-references && bun run check:build-wiring && bun run check:test-policy && bun run check:repository-policy && bun run check:command-catalog",
+    "verify:checkout": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run openchemlib:verify && bun run test && bun run test:workflow && bun run typecheck && bun run lint && bun run typecheck:scripts && bun run typecheck:handlers && bun run provenance:check && bun run schema:check && bun run check:function-references && bun run check:build-wiring && bun run check:test-policy && bun run check:repository-policy && bun run check:command-catalog && bun run translate:ui:coverage",
     "verify:drift": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run postgres:verify-migrations && bun run postgres:check-schema",
     "verify": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run security:check && bun run verify:checkout && bun run verify:drift"
   },

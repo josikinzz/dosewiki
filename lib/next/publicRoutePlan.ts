@@ -349,8 +349,18 @@ export function getPublicRouteSitemapPaths(plan: PublicRoutePlan) {
   return unique([...plan.staticPaths, ...dynamicPaths]);
 }
 
-export const getPublicRoutePlan = cache(
-  async () => {
+export type PublicRouteSource = {
+  plan: PublicRoutePlan;
+  records: {
+    effects: Awaited<ReturnType<typeof getPublicEffects>>;
+    replications: Awaited<ReturnType<typeof getPublicReplications>>;
+    articles: Awaited<ReturnType<typeof getPublicEffectIndexArticles>>;
+    reports: Awaited<ReturnType<typeof getPublicReports>>;
+  };
+};
+
+export const getPublicRouteSource = cache(
+  async (): Promise<PublicRouteSource> => {
     const [
       substances,
       categoryLayout,
@@ -373,17 +383,22 @@ export const getPublicRoutePlan = cache(
       getPublicMechanismRouteInput(),
     ]);
 
-    return buildPublicRoutePlan({
-      substances,
-      categories: categoryLayout?.categories ?? [],
-      effects,
-      replications,
-      galleryReplications,
-      articles,
-      reports,
-      contributorDirectory,
-      mechanismRouteInput,
-    });
+    return {
+      plan: buildPublicRoutePlan({
+        substances,
+        categories: categoryLayout?.categories ?? [],
+        effects,
+        replications,
+        galleryReplications,
+        articles,
+        reports,
+        contributorDirectory,
+        mechanismRouteInput,
+      }),
+      records: { effects, replications, articles, reports },
+    };
   },
 );
+
+export const getPublicRoutePlan = cache(async () => (await getPublicRouteSource()).plan);
 

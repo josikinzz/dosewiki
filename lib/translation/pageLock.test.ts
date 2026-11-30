@@ -6,7 +6,6 @@ import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { loadTranslationContext, localizeRecord, refreshRecordTranslations } from "./liveTranslation";
 import { approveAndLockPage, readNarrativeReview, unlockPage, writeNarrativeReview } from "./narrativeReview";
 import { readReviewInbox } from "./reviewInbox";
-import { isTranslatedPageFullyReviewed } from "./pageIndexing";
 import { applyReapply, planReapply } from "./reapply";
 import { TranslationReviewConflictError } from "./reviewStore";
 import { enqueueTranslationJobs, markSegmentsForReapply, writeTranslations } from "./segmentStore";
@@ -259,7 +258,6 @@ describe("page approve and lock", () => {
 
     expect(localized.record.detail).toBe("在地毯和墙纸上最明显。");
     expect(localized.review).toEqual(expect.objectContaining({ reviewed: 2, total: 3 }));
-    expect(await isTranslatedPageFullyReviewed("effect", published.slug, LOCALE)).toBe(false);
     expect(review.rows.find((row) => row.field === "detail")!.status).toBe("stale");
     expect(inbox.items).toEqual([expect.objectContaining({
       english: changed, live: "在地毯和墙纸上最明显。", previous: { english: DETAIL, target: MACHINE[DETAIL] }, locked: true,
@@ -267,8 +265,9 @@ describe("page approve and lock", () => {
     })]);
 
     await correct("detail", MACHINE[DETAIL]);
-    expect((await localizeRecord(published, LOCALE, "effect")).record.detail).toBe(MACHINE[DETAIL]);
-    expect(await isTranslatedPageFullyReviewed("effect", published.slug, LOCALE)).toBe(true);
+    const corrected = await localizeRecord(published, LOCALE, "effect");
+    expect(corrected.record.detail).toBe(MACHINE[DETAIL]);
+    expect(corrected.review).toEqual(expect.objectContaining({ reviewed: 3, total: 3 }));
   });
 
   it("sends a changed approved paragraph back to the model", async () => {

@@ -4,6 +4,7 @@ import {
   PUBLIC_SUBSTANCE_CONTENT_TAG,
   PUBLIC_SUBSTANCE_DOCUMENTS_TAG,
   PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_TRANSLATED_PAGE_INDEX_TAG,
   PUBLIC_TRANSLATION_CREDITS_TAG,
   publicArticleHistoryTag,
   publicEffectTag,
@@ -71,7 +72,7 @@ function resolvePublicationEffect(
           { path: `${locale.pathPrefix}/${target.slug}` },
           { path: `${locale.pathPrefix}/substances` },
         ],
-        tags: [publicSubstanceTranslationTag(locale.code, target.slug)],
+        tags: [publicSubstanceTranslationTag(locale.code, target.slug), PUBLIC_TRANSLATED_PAGE_INDEX_TAG],
       };
     }
     case "effect":

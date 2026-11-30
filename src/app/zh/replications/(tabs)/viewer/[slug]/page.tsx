@@ -22,6 +22,7 @@ type LocalizedViewerPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedViewerPageProps) {
+  setRequestLocale(LOCALE.code);
   const { slug } = await params;
   return getReplicationsGalleryMetadata(
     parseReplicationViewerSlug(new URLSearchParams({ viewer: slug })),

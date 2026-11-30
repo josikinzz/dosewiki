@@ -662,6 +662,12 @@ The operator command does not select an ambient application connection.
 Do not replace a reviewed production catalog with an offline artifact and claim
 that new human corrections were incorporated.
 
+Every build that writes also rewrites `src/i18n/catalogCoverage.generated.json`
+(how many inventory keys each locale translates). A mirror's interface pages
+are open to search engines while its locale stays at or above 99%; commit the
+file with the catalog, or `verify:checkout` fails. See the
+[locale mirrors runbook](../operations/locale-mirrors.md#search-indexing-and-agent-access).
+
 Exact contextual labels can use the blocking `EXACT_TRANSLATION_MISMATCH` check.
 Prose glossary misses remain review findings because a contextual rendering is
 not necessarily wrong. The miss check uses the same term matcher as the prompt,
@@ -921,10 +927,11 @@ notice and adds "N of M paragraphs reviewed". `apply-recheck` and `stale` count
 as not reviewed. A fully reviewed page names only the reviewers who turned on
 public credit, after the human-reviewed line (`article.reviewedBy`); nobody else
 is ever named.
-`isTranslatedPageFullyReviewed(kind, slug, locale)` in
-`lib/translation/pageIndexing.ts` is the one server function for "fully
-human-reviewed". The same page is then indexable on its mirror, listed in the
-mirror sitemap and labelled `human_reviewed` by the API. **Progress** counts
+`isFullyReviewed` in `lib/translation/pageReview.ts` is the one function for
+"fully human-reviewed"; the API labels such a page `human_reviewed`. Review
+does not decide search indexing: a mirror page is indexable once it is mostly
+translated, reviewed or not (see the
+[locale mirrors runbook](../operations/locale-mirrors.md#search-indexing-and-agent-access)). **Progress** counts
 locked pages per kind next to the review states.
 Approval returns cache publication receipts; failed propagation remains distinct
 from a successful saved approval. Verify the public result before claiming delivery.

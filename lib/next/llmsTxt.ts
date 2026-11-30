@@ -47,12 +47,22 @@ A paragraph that has not been translated yet is shown in English on the mirror.
 Each host serves its own /llms.txt in its own language.
 
 ### Search engines
-A translated page is open to search engines only when every paragraph on it is
-human-reviewed; it is then its own canonical URL and names its English original
-(and the English page names it) with hreflang. Every other translated page is
-noindex, follow, with its canonical pointing at the English page. This applies
-only to search engines: the API and open data always serve every translation
-with its status label.
+A translated substance, effect, editorial article, trip report or replication
+page is open to search engines once it is served in the mirror's language: at
+least 90% of its stored paragraphs are translated, including its title where
+the title is translated. Human review is not required; the page says how much
+of it a person has reviewed. Interface pages (home, the substance, effect,
+report and article indexes, category, chemical class, psychoactive class and
+effect category pages, the replication gallery and artist pages, About, docs
+and glossary) are open once the mirror's interface catalog is at least 99%
+translated. An indexable page is its own canonical URL and names its English
+original (and the English page names it) with hreflang, and is listed in the
+mirror's /sitemap.xml when the English page is listed in the English one. A
+record page still mostly in English, search, recent changes, contributor
+profiles, and paths with no translated version are noindex, follow, with
+their canonical pointing at the English page. This applies only to search
+engines: the API and open data always serve every translation with its status
+label.
 
 ### Translation status labels
 Translated records carry one of these labels, in the public API and the
@@ -169,7 +179,7 @@ Each substance article contains structured data in the following format:
   /open-data/${mirror.code}/EffectIndex.json), each item labelled with its
   translation status
 - /sitemap.xml - Canonical public URL inventory. Each mirror host serves its
-  own /sitemap.xml listing only its human-reviewed pages.
+  own /sitemap.xml listing its translated pages that search engines may index.
 - Substance and effect pages - Server-rendered content and schema.org JSON-LD
 
 There is no /open-data index page. The /data route redirects to the Downloads
@@ -253,11 +263,16 @@ reviewed_at 是该记录最近一次人工审核的时间（如有）。两种�
 - https://dose.wiki/open-data/${current.code}/SubstanceIndex.json、EffectIndex.json、TripReports.json -
   翻译后的数据集，每条记录带翻译状态
 - https://dose.wiki/open-data/SubstanceIndex.json 等 - 英文原始数据集
-- https://${current.host}/sitemap.xml - 本镜像中已人工审核、可被搜索引擎收录的页面
+- https://${current.host}/sitemap.xml - 本镜像中已翻译、可被搜索引擎收录的页面
 
 ## 收录说明
-只有全部段落都经过人工审核的翻译页面才允许搜索引擎收录，并以自身网址为规范网址，
-与英文原页通过 hreflang 互相标注；其余翻译页面标记为 noindex, follow，规范网址指向英文页面。
+物质、效应、编辑文章、体验报告和再现作品页面以本镜像的语言提供后即允许搜索引擎收录：
+已存储段落中至少 90% 已翻译，标题需要翻译时标题也已翻译。收录不要求人工审核，页面会注明
+其中经人工审核的部分。界面页面（首页、物质、效应、报告和文章索引，分类、化学类别、精神活性类别和
+效应类别页面，再现作品库和创作者页面，关于、文档和术语表）在本镜像的界面文案至少 99% 已翻译时
+允许收录。可收录的页面以自身网址为规范网址，并与英文原页通过 hreflang 互相标注；英文页面列入英文
+站点地图时，它也列入本镜像的 /sitemap.xml。仍以英文为主的记录页面、搜索、最近更改、贡献者页面以及
+没有翻译版本的路径标记为 noindex, follow，规范网址指向英文页面。
 这一限制只针对搜索引擎，API 和开放数据始终提供全部译文及其状态标签。
 
 
@@ -336,14 +351,22 @@ SMILES), классификацию, дозировки по способам в
 - https://dose.wiki/open-data/${current.code}/SubstanceIndex.json, EffectIndex.json, TripReports.json -
   переведённые наборы данных, у каждой записи есть статус перевода
 - https://dose.wiki/open-data/SubstanceIndex.json и другие - исходные английские наборы данных
-- https://${current.host}/sitemap.xml - страницы этого зеркала, проверенные человеком и открытые
+- https://${current.host}/sitemap.xml - переведённые страницы этого зеркала, открытые
   для поисковых систем
 
 ## Индексация
-Поисковым системам открыты только переведённые страницы, у которых все абзацы проверены
-человеком; их канонический адрес - собственный, а с английской страницей они связаны
-через hreflang. Остальные переведённые страницы помечены noindex, follow, а канонический
-адрес указывает на английскую страницу. Это ограничение касается только поисковых систем:
+Страницы веществ, эффектов, редакционных статей, отчётов о трипах и репликаций открыты
+поисковым системам, когда они показываются на языке зеркала: переведено не менее 90%
+сохранённых абзацев, включая заголовок, если он переводится. Проверка человеком для этого
+не нужна; на странице указано, какая её часть проверена человеком. Страницы интерфейса (главная,
+указатели веществ, эффектов, отчётов и статей, страницы категорий, химических классов,
+психоактивных классов и категорий эффектов, галерея репликаций и страницы авторов, «О проекте»,
+документация и глоссарий) открыты, когда каталог интерфейса зеркала переведён не менее чем на 99%.
+Канонический адрес такой страницы - собственный, с английской страницей она связана через hreflang,
+а в /sitemap.xml зеркала она попадает, если английская страница есть в английской карте сайта.
+Страницы записей, которые пока в основном на английском, поиск, свежие правки, профили участников
+и пути без переведённой версии помечены noindex, follow, а канонический адрес указывает на
+английскую страницу. Это ограничение касается только поисковых систем:
 API и открытые данные всегда отдают все переводы с метками статуса.
 
 

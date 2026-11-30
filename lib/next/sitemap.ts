@@ -2,11 +2,11 @@ import "server-only";
 
 import type { MetadataRoute } from "next";
 import {
-  getPublicRoutePlan,
+  getPublicRouteSource,
   getPublicRouteSitemapPaths,
 } from "./publicRoutePlan";
 import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from "./publicSite";
-import { englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
+import { englishSitemapAlternates, englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
 import {
   getPublicEffectIndexPosts,
   getPublishedEffectIndexArticles,
@@ -92,18 +92,19 @@ export async function buildSitemapEntries(
   site: PublicSiteIdentity = PUBLIC_SITE,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
 ): Promise<MetadataRoute.Sitemap> {
-  const [plan, flavorInput, alternates] = await Promise.all([
-    getPublicRoutePlan(),
+  const [source, flavorInput] = await Promise.all([
+    getPublicRouteSource(),
     loadFlavorGatedSitemapInput(config),
-    englishSitemapAlternatesByPath(),
   ]);
+  const { plan } = source;
+  const alternates = await englishSitemapAlternatesByPath(source);
 
   return [
     ...getPublicRouteSitemapPaths(plan),
     ...buildFlavorGatedSitemapPaths(flavorInput, config),
   ].map((pathname) => {
     const entry = buildPublicSitemapEntry(pathname, site);
-    const languages = alternates.get(pathname);
+    const languages = englishSitemapAlternates(pathname, alternates);
     return languages ? { ...entry, alternates: { languages } } : entry;
   });
 }

@@ -21,6 +21,26 @@
       "refresh": { "kind": "command", "command": { "script": "translate:ui", "args": ["--offline", "--write"] } }
     },
     {
+      "id": "translation-ui-catalog-coverage",
+      "path": "src/i18n/catalogCoverage.generated.json",
+      "role": "derived-manifest",
+      "producer": "scripts/translation/ui-catalog-coverage.ts",
+      "consumers": [
+        "lib/next/interfacePageIndexing.ts"
+      ],
+      "inputs": [
+        "src/i18n/uiWorkbenchInventory.generated.json",
+        "content/i18n/messages/*.json",
+        "src/i18n/uiMessageSeeds.ts"
+      ],
+      "freshnessRule": "Written by every catalog build that writes, and by its own producer. Per locale: how many interface catalog keys in the source inventory have a compiled translation. verify:checkout fails when it disagrees with the committed catalogs. Decides whether mirror interface pages are indexable.",
+      "sourceDeployment": "local compiled catalogs",
+      "targetDeployment": null,
+      "schemaVersion": "locale to { total, translated } map",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "translate:ui:coverage", "args": ["--write"] } }
+    },
+    {
       "id": "translation-ui-workbench-inventory",
       "path": "src/i18n/uiWorkbenchInventory.generated.json",
       "role": "derived-manifest",
