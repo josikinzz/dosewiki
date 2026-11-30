@@ -1,8 +1,8 @@
 # Locale mirrors (zh.dose.wiki and ru.dose.wiki)
 
 Machine-translated mirrors of dose.wiki for readers who share the
-language, kept out of search engines page by page until a person has reviewed
-the page (see [Search indexing and agent access](#search-indexing-and-agent-access)). One subdomain per locale. The route registry includes Simplified
+language. A translated page is open to search engines once it is served in the
+mirror's language, reviewed by a person or not (see [Search indexing and agent access](#search-indexing-and-agent-access)). One subdomain per locale. The route registry includes Simplified
 Chinese and Russian. A new mirror needs its catalog, compact publication index,
 production build, and verified domain binding before it can serve readers.
 
@@ -386,7 +386,7 @@ still raises a hand when its source or its terminology changes.
   English hash), so approving it never overwrites the moved approval. The
   reader, the Inbox, the worker, re-apply, coverage, the progress view, the
   public overlay and notice, the API translation status, the open-data exports,
-  and the indexing predicate and mirror sitemap all use
+  all use
   `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
   cannot disagree about whether a paragraph or page is reviewed. The public
   read stays one query: every approval of the page, matched by identity or by
@@ -399,11 +399,10 @@ still raises a hand when its source or its terminology changes.
   per render (measured in the in-process test database at about 6 ms for
   20,000 approvals and 18 ms for 60,000; mirror pages render through ISR, not
   per request).
-- **One predicate.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
-  `lib/translation/pageIndexing.ts` answers whether every paragraph of a page
-  has an `apply` approval; the public notice, the API status
-  (`human_reviewed`) and search indexing use the same rule (`isFullyReviewed`
-  in `lib/translation/pageReview.ts`). Locking is not part of it: a locked page
+- **One predicate.** `isFullyReviewed` in `lib/translation/pageReview.ts`
+  answers whether every paragraph of a page has an `apply` approval; the
+  public notice and the API status (`human_reviewed`) use it. Search indexing
+  does not (see [Search indexing and agent access](#search-indexing-and-agent-access)). Locking is not part of it: a locked page
   with any unreviewed, changed (`stale`) or re-check paragraph is not fully
   reviewed.
 - **The notice on every page.** Substance, effect, trip report, editorial
@@ -593,9 +592,10 @@ new table.
 
 ## Search indexing and agent access
 
-Agents and search engines are treated differently. Agents get every
-translation now, labelled; search engines get a translated page only once a
-person has reviewed all of it.
+Agents get every translation, labelled. Search engines get every translated
+page that is actually served in the mirror's language; human review plays no
+part in indexing. Pages still served wholly or mostly in English stay out, so
+a mirror never publishes English duplicates under its own host.
 
 **Agents.** Every host serves `/llms.txt` in its own language
 (`lib/next/llmsTxt.ts`), listing all mirrors and the host-swap URL mapping. The
@@ -605,32 +605,52 @@ returns the translated record with a `translation` status object, and every
 record lists `available_languages`. The approved glossary is
 `/api/v1/glossary` and `/open-data/Glossary.json`; translated datasets are
 `/open-data/{locale}/{Dataset}.json`. See [the API contract](../api.md#languages).
+None of these filter on indexing.
 
-**The rule.** `isTranslatedPageFullyReviewed(kind, slug, locale)` in
-`lib/translation/pageIndexing.ts` is the only place that decides whether a
-translated page may be indexed. It covers substance articles, effects,
-editorial (library) articles, trip reports and replications, and is true when
-every paragraph has a current human approval (`isFullyReviewed` over the
-page's review state, as resolved by `resolvePageNarratives`). It reads the same
-React-cached localized page result the page renders from
-(`getLocalizedPublicSubstanceBySlug`, `getLocalizedPublicEffectPage`,
-`getLocalizedPublicReportPage`, `getLocalizedPublicArticlePage`,
-`getLocalizedPublicReplicationPage`), so it adds no query to a page render.
-Each of those mirror routes and its English route call the helpers in
-`lib/next/translatedPageIndexing.ts`. Contributor profiles stay
-`noindex, follow` on the mirrors. Extending review to another kind means adding
-an entry to `REVIEWABLE_PAGES` in the same file (how to read the rendered
-page's review state, and how to read the English record for the sitemap batch);
-every caller follows.
+**The rule.** A substance article, effect, editorial (library) article, trip
+report or replication page on a mirror is indexable when all of these hold:
+
+- the page is public: it is in the public route plan
+  (`getPublicRoutePlan`), and for every kind except substances it is also in
+  the English sitemap (unpublished editorial articles are not);
+- the record has at least one translatable paragraph
+  (`translationRecordSegments` rows for its job slug);
+- at least 90% of those paragraphs have a stored translation in the language
+  (`translationSegments` row for the locale and hash), whatever its review
+  state;
+- the title has a stored translation, where the title is translatable.
+  Substance titles are never translated (the `title` group is excluded from
+  the corpus), so the rule applies to effect names and to report, editorial
+  article and replication titles.
+
+A paragraph whose segment is missing or rejected is shown in English and
+counts against the page. A human approval with no stored machine row (rare:
+the paragraph was approved after its English changed) also counts as missing,
+so the rule errs toward `noindex`. Human review state, locks and re-check
+flags are not read. Contributor profiles and every interface-only mirror page
+stay `noindex, follow` (see the table).
+
+`isServedInLocale` in `lib/translation/pageIndexing.ts` is the rule;
+`readPageTranslationCoverage` in the same file is its one query, an aggregate
+over `translationRecordSegments` joined to `translationSegments` for every
+candidate page and every public locale at once (about one second from a
+workstation for 7,700 pages and two locales). The query and the route plan
+reads run inside one `publicDataCache` entry, `getIndexableTranslatedPages()`,
+with a 300-second revalidate and no tag. The entry stores the candidate job
+slugs once and one `0`/`1` string per locale (about 435 KB for two locales),
+so it stays under the public cache's 1.8 MB item limit as languages are added.
+Each mirror route and its English route call the helpers in
+`lib/next/translatedPageIndexing.ts`, which read that entry; no page render,
+sitemap or middleware request runs the query itself.
 
 **What each page gets.**
 
 | Page | Robots | Canonical | hreflang |
 | --- | --- | --- | --- |
-| English page | indexable | itself | itself, each mirror where the predicate is true, `x-default` to English |
-| Reviewed translated page | indexable | itself | the same set |
-| Unreviewed translated page | `noindex, follow` | the English page | none |
-| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, reports, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
+| English page | indexable | itself | itself, each mirror where the rule holds, `x-default` to English |
+| Translated page where the rule holds | indexable | itself | the same set |
+| Translated page still mostly English | `noindex, follow` | the English page | none |
+| Every other mirror page (home, indexes, listings, About, docs, glossary, search, changes, replications gallery and artist pages, contributors) | `noindex, follow` | the English page | none |
 | A mirror-host path with no localized route, which renders the English page (for example `/blog`, `/api/v1`) | `noindex, follow` through an `X-Robots-Tag` header set in `src/middleware.ts` | the English page | none |
 
 The mirror default lives in one place: `src/app/zh/layout.tsx` and
@@ -638,43 +658,52 @@ The mirror default lives in one place: `src/app/zh/layout.tsx` and
 (`lib/next/translatedPageIndexing.ts`), which is `noindex, follow`. A mirror
 page sets no robots of its own. Next replaces `robots` whole when a page
 returns the key, so `buildPublicPageMetadata` returns it only for English
-`noIndex` pages (`noindex, nofollow`) and for a reviewed translated page
+`noIndex` pages (`noindex, nofollow`) and for an indexable translated page
 (`index, follow`, set by `translatedPageIndexing`). Shared English helpers that
 mirror pages reuse must not set `noIndex` for a mirror. A new mirror locale
-needs the same layout.
+needs the same layout. Editor hosts and the editor and auth paths stay
+disallowed by `robots.txt` and `X-Robots-Tag` as before.
 
-Index and listing pages on mirrors stay `noindex, follow` because their
-interface catalog has no human-reviewed marker (`src/i18n/catalogPublication.json`
-records compilation, not review). Revisit when one exists.
+Interface-only mirror pages (home, indexes, listings and the rest of that row)
+are not covered by this rule yet. Their text is the interface catalog, so they
+need their own coverage test over `src/i18n/catalogPublication.json` and
+reciprocal hreflang on their English routes. Until that exists they stay
+`noindex, follow`; crawlers still follow their links to indexable pages.
 
-**Sitemaps and robots.** A mirror host's `/sitemap.xml` lists only its pages
-where the predicate is true (it is empty until the first page is reviewed), each
-with its hreflang set, and its `/robots.txt` points to that sitemap. The English
-sitemap adds the same hreflang set to each English URL that has a reviewed
-translation. Both read `getIndexableTranslatedPages()`, a `publicDataCache`
-entry with a one-hour revalidate and no tag. For each mirror locale it reads
-every approved narrative review entry in one query, takes the distinct pages
-named in their contexts, and decides each one in memory against the English
-record, using the same overlay and `isFullyReviewed` rule as the page.
+**Sitemaps and robots.** A mirror host's `/sitemap.xml` lists its indexable
+pages that the English sitemap also lists (low-priority substances are
+indexable but, as in English, not listed), each with its hreflang set, and its
+`/robots.txt` points to that sitemap. The English sitemap adds the same
+hreflang set to each English URL that has an indexable translation. On
+2026-11-29 a mirror sitemap held about 7,400 URLs, far below the 50,000 URL
+and 50 MB limits, so it is one file; split it with `generateSitemaps` if a
+mirror ever passes 40,000 URLs.
 
 The entry has no tag on purpose. A cached read's tags attach to every page that
-renders it, and every English substance and effect page reads this one for its
-hreflang. A tag that translation publications expire would regenerate every
-English page on each completed translation, hundreds a minute during a bulk
-run. So the sitemaps and hreflang follow the hourly revalidate. The mirror page
-itself is revalidated by path when its translation is published or approved, so
-its own robots and canonical change on its next render.
+renders it, and every English and mirror record page reads this one for its
+robots and hreflang. A tag that translation publications expire would
+regenerate every such page on each completed translation, hundreds a minute
+during a bulk run. So indexing follows the 300-second revalidate (served stale
+while it refreshes). A mirror page is revalidated by path when its translation
+is published; if the entry has not refreshed yet, the page keeps its old
+robots until its next hourly regeneration. A page therefore becomes indexable
+within about an hour of its translation landing, and the mirror sitemap and
+English hreflang within five minutes.
 
-If the review read fails, English pages and the English sitemap log the error
-once and render without hreflang alternates. Mirror pages and mirror sitemaps
-fail the request instead, so a failed read never makes a page indexable and
-never serves an empty sitemap as if it were correct.
+**Failures.** If the indexing read fails, no page render throws and nothing
+becomes indexable by accident: a mirror page logs the error once and renders
+its full content as `noindex, follow` with the English canonical and no
+hreflang; an English page logs once and renders without hreflang alternates;
+the English sitemap is served without alternates. A mirror sitemap fails the
+request (500) instead of serving an empty or partial list as if it were
+correct, and crawlers retry it.
 
-**How a page becomes indexable.** A translator approves every paragraph of the
-page in the review workbench. Nothing else is needed: no deploy, flag or
-script. If an English edit or a neighbouring change leaves any paragraph without
-a current approval, the page drops back to `noindex, follow` on its next render.
-The mirror sitemap and the English hreflang catch up within the hour.
+**How a page becomes indexable.** The translation worker stores its
+paragraphs. Nothing else is needed: no review, deploy, flag or script. If an
+English edit leaves more than a tenth of a page's paragraphs (or its title)
+without a stored translation, the page drops back to `noindex, follow` once the
+entry refreshes and the page regenerates, and returns when the retranslation
+lands.
 
 **Search console registration (owner only).** Search engines learn about a
 mirror only when it is registered. For each mirror host:
@@ -688,8 +717,7 @@ mirror only when it is registered. For each mirror host:
    `https://zh.dose.wiki/`, verify by DNS or file, and submit the sitemap.
    Baidu only lists pages it can fetch from mainland China.
 
-This needs the owner's search engine accounts and DNS access. An empty mirror
-sitemap is correct until the first page is fully reviewed.
+This needs the owner's search engine accounts and DNS access.
 
 ## Community proofreading
 
@@ -1586,17 +1614,16 @@ write; every write step keeps its own ceremony in
    first, starting with dosage and interactions, then effects). Set the first
    target as every effect page and every high-priority substance fully
    reviewed, then normal-priority substances.
-8. **Indexing policy.** A translated page is listed in search engines only once
-   every paragraph on it is human-reviewed. Until then it stays `noindex` and
-   names the English page as canonical. Today every mirror page is `noindex`;
-   per-page indexing, hreflang pairs and a per-language sitemap are roadmap
-   phase 6 and do not exist yet.
+8. **Indexing policy.** A translated record page is indexable once at least
+   90% of its paragraphs and its title are translated, reviewed or not; see
+   [Search indexing and agent access](#search-indexing-and-agent-access). The
+   new mirror's sitemap, hreflang pairs and robots follow automatically from
+   its first bulk run.
 9. **Domain and search consoles.** Add the domain to the public Vercel project,
    verify it serves the mirror, then register the host with the search consoles
    that matter for the language: Google Search Console and Bing Webmaster Tools
    for every language, plus Baidu Webmaster Tools for Chinese and Yandex
-   Webmaster for Russian. Submit the language's sitemap once phase 6 provides
-   one; until then registration only establishes ownership.
+   Webmaster for Russian. Submit the mirror's `/sitemap.xml`.
 
 ### Russian: state on 2026-11-28
 

@@ -1,154 +1,170 @@
 import "server-only";
 
+import { cache } from "react";
+import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
+import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import {
-  getPublicEffectBySlug,
-  getPublicEffectIndexArticleBySlug,
-  getPublicReplicationBySlug,
-  getPublicReportBySlug,
+  getPublicEffectIndexArticles,
+  getPublicEffects,
+  getPublicReplications,
+  getPublicReports,
 } from "../data/publicData";
 import { publicDataCache } from "../data/publicData.cache";
-import { getPublicSubstanceBySlug } from "../data/publicData.substances";
-import { segmentsOf, type TranslationRecordKind } from "./liveTranslation";
-import {
-  getLocalizedPublicArticlePage,
-  getLocalizedPublicEffectPage,
-  getLocalizedPublicReplicationPage,
-  getLocalizedPublicReportPage,
-} from "./localizedRecords";
-import { getLocalizedPublicSubstanceBySlug } from "./localizedSubstance";
-import { applyNarrativeOverlay, readLocaleApprovedNarratives, type ApprovedNarratives } from "./narrativeOverlay";
-import { isFullyReviewed, pageReviewState, type PageReviewState } from "./pageReview";
+import { getPublicRoutePlan, type PublicRoutePlan } from "../next/publicRoutePlan";
+import { parseTranslationJobSlug, translationJobSlug, type TranslationRecordKind } from "./liveTranslation";
 
 export type TranslatedPage = { kind: TranslationRecordKind; slug: string; locale: string };
 
-type ReviewablePage = {
-  renderedReview: (slug: string, locale: string) => Promise<PageReviewState | null>;
-  sourceRecord: (slug: string) => Promise<{ slug: string } | null>;
-};
+export type IndexCandidate = { kind: TranslationRecordKind; slug: string; title: string; listed: boolean };
 
-const withSlug = <T extends object>(slug: string, record: T | null): (T & { slug: string }) | null => (record ? { ...record, slug } : null);
+export type PageTranslationCoverage = { locale: string; jobSlug: string; total: number; translated: number; titleMissing: boolean };
 
-const REVIEWABLE_PAGES: Partial<Record<TranslationRecordKind, ReviewablePage>> = {
-  article: {
-    renderedReview: async (slug, locale) => (await getLocalizedPublicSubstanceBySlug(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => withSlug(slug, await getPublicSubstanceBySlug(slug)),
-  },
-  effect: {
-    renderedReview: async (slug, locale) => (await getLocalizedPublicEffectPage(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => withSlug(slug, await getPublicEffectBySlug(slug)),
-  },
-  report: {
-    renderedReview: async (slug, locale) => (await getLocalizedPublicReportPage(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => withSlug(slug, await getPublicReportBySlug(slug)),
-  },
-  library: {
-    renderedReview: async (slug, locale) => (await getLocalizedPublicArticlePage(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => withSlug(slug, await getPublicEffectIndexArticleBySlug(slug)),
-  },
-  replication: {
-    renderedReview: async (slug, locale) => (await getLocalizedPublicReplicationPage(slug, locale))?.review ?? null,
-    sourceRecord: async (slug) => getPublicReplicationBySlug(slug),
-  },
-};
+export const INDEXABLE_TRANSLATED_SHARE = { numerator: 9, denominator: 10 } as const;
 
 const PAGE_PREFIX: Readonly<Record<TranslationRecordKind, string>> = {
   article: "", effect: "/effects", report: "/reports", library: "/articles", replication: "/replications", profile: "/contributors",
 };
 
-const CANDIDATE_CONCURRENCY = 8;
+const INDEXED_ROUTE_FAMILIES = {
+  article: "substances",
+  effect: "effects",
+  report: "reports",
+  library: "articles",
+  replication: "replications",
+} as const satisfies Partial<Record<TranslationRecordKind, keyof PublicRoutePlan["families"]>>;
+
+type IndexedKind = keyof typeof INDEXED_ROUTE_FAMILIES;
+
+const INDEXED_KINDS = Object.keys(INDEXED_ROUTE_FAMILIES) as IndexedKind[];
+
+const INDEXABLE_PAGES_REVALIDATE_SECONDS = 300;
 
 export function translatedPagePath(kind: TranslationRecordKind, slug: string): string {
   return `${PAGE_PREFIX[kind]}/${kind === "profile" ? slug.toLowerCase() : slug}`;
 }
 
-function isPublicLocale(locale: string): boolean {
-  return PUBLIC_LOCALES.some((entry) => entry.code === locale);
+export function isServedInLocale(coverage: Pick<PageTranslationCoverage, "total" | "translated" | "titleMissing">): boolean {
+  if (coverage.total <= 0 || coverage.titleMissing) return false;
+  return coverage.translated * INDEXABLE_TRANSLATED_SHARE.denominator >= coverage.total * INDEXABLE_TRANSLATED_SHARE.numerator;
 }
 
-export async function isTranslatedPageFullyReviewed(
-  kind: TranslationRecordKind,
-  slug: string,
-  locale: string,
-): Promise<boolean> {
-  const reviewable = REVIEWABLE_PAGES[kind];
-  if (!reviewable || !isPublicLocale(locale)) return false;
-  const review = await reviewable.renderedReview(slug, locale);
-  return review ? isFullyReviewed(review) : false;
+const COVERAGE_SQL = `
+  WITH pages AS (
+    SELECT p.job_slug, p.title_hash FROM UNNEST($1::text[], $2::text[]) AS p(job_slug, title_hash)
+  )
+  SELECT l.locale, p.job_slug AS "jobSlug", COUNT(*)::int AS "total", COUNT(s."hash")::int AS "translated",
+         COALESCE(BOOL_OR(r."hash" = p.title_hash AND s."hash" IS NULL), false) AS "titleMissing"
+    FROM pages p
+    JOIN "translationRecordSegments" r ON r."slug" = p.job_slug
+    CROSS JOIN UNNEST($3::text[]) AS l(locale)
+    LEFT JOIN "translationSegments" s ON s."locale" = l.locale AND s."hash" = r."hash"
+   GROUP BY l.locale, p.job_slug`;
+
+export async function readPageTranslationCoverage(
+  candidates: readonly IndexCandidate[],
+  locales: readonly string[],
+): Promise<PageTranslationCoverage[]> {
+  if (candidates.length === 0 || locales.length === 0) return [];
+  return getPostgresClient().sql<PageTranslationCoverage>(COVERAGE_SQL, [
+    candidates.map((candidate) => translationJobSlug(candidate.kind, candidate.slug)),
+    candidates.map((candidate) => (candidate.title ? segmentHash(candidate.title) : "")),
+    [...locales],
+  ]);
 }
 
-function sourceReviewState(kind: TranslationRecordKind, record: { slug: string }, read: ApprovedNarratives): PageReviewState {
-  const overlay = applyNarrativeOverlay(kind, segmentsOf(record, kind), new Map(), read);
-  return pageReviewState(overlay.decisions, overlay.approvedAt);
+type TranslatedTitles = Partial<Record<IndexedKind, ReadonlyMap<string, string>>>;
+
+async function translatedTitles(): Promise<TranslatedTitles> {
+  const [effects, reports, articles, replications] = await Promise.all([
+    getPublicEffects(),
+    getPublicReports(),
+    getPublicEffectIndexArticles(),
+    getPublicReplications(),
+  ]);
+  const titles = <T extends { slug?: string | null }>(rows: readonly T[], title: (row: T) => string | undefined) =>
+    new Map(rows.flatMap((row) => (row.slug ? [[row.slug, title(row) ?? ""] as const] : [])));
+  return {
+    effect: titles(effects, (row) => row.name),
+    report: titles(reports, (row) => row.title),
+    library: titles(articles, (row) => row.title),
+    replication: titles(replications, (row) => row.title),
+  };
 }
 
-async function isSourceFullyReviewed(page: TranslatedPage, read: ApprovedNarratives): Promise<boolean> {
-  const reviewable = REVIEWABLE_PAGES[page.kind];
-  const record = reviewable ? await reviewable.sourceRecord(page.slug) : null;
-  if (!record) return false;
-  return isFullyReviewed(sourceReviewState(page.kind, record, read));
+export function indexCandidatesFrom(
+  plan: Pick<PublicRoutePlan, "families">,
+  titles: TranslatedTitles,
+): IndexCandidate[] {
+  return INDEXED_KINDS.flatMap((kind) =>
+    plan.families[INDEXED_ROUTE_FAMILIES[kind]].flatMap((entry) => {
+      const listed = entry.includeInSitemap !== false;
+      if (!listed && kind !== "article") return [];
+      const params = entry.params as Record<string, string>;
+      const slug = kind === "effect" ? params.effectSlug : params.slug;
+      return slug ? [{ kind, slug, title: titles[kind]?.get(slug) ?? "", listed }] : [];
+    }),
+  );
 }
 
-const TRANSLATION_KINDS: ReadonlySet<string> = new Set<TranslationRecordKind>([
-  "article", "effect", "report", "library", "replication", "profile",
-]);
+export type IndexablePageSet = { jobSlugs: string[]; listed: string; locales: Record<string, string> };
 
-function candidateOf(locale: string, context: unknown): TranslatedPage | null {
-  if (typeof context !== "string") return null;
-  try {
-    const parsed: unknown = JSON.parse(context);
-    if (!parsed || typeof parsed !== "object") return null;
-    const { kind, slug } = parsed as { kind?: unknown; slug?: unknown };
-    if (typeof kind !== "string" || !TRANSLATION_KINDS.has(kind) || typeof slug !== "string" || !slug) return null;
-    return { kind: kind as TranslationRecordKind, slug, locale };
-  } catch {
-    return null;
-  }
+export function indexablePageSetFrom(
+  candidates: readonly IndexCandidate[],
+  coverage: readonly PageTranslationCoverage[],
+  locales: readonly string[],
+): IndexablePageSet {
+  const served = new Set(coverage.filter(isServedInLocale).map((row) => `${row.locale}\u0000${row.jobSlug}`));
+  const jobSlugs = candidates.map((candidate) => translationJobSlug(candidate.kind, candidate.slug));
+  return {
+    jobSlugs,
+    listed: candidates.map((candidate) => (candidate.listed ? "1" : "0")).join(""),
+    locales: Object.fromEntries(locales.map((locale) => [
+      locale,
+      jobSlugs.map((jobSlug) => (served.has(`${locale}\u0000${jobSlug}`) ? "1" : "0")).join(""),
+    ])),
+  };
 }
 
-async function indexablePagesForLocale(locale: string): Promise<TranslatedPage[]> {
-  const read = await readLocaleApprovedNarratives(locale);
-  const candidates = new Map<string, TranslatedPage>();
-  for (const snapshot of read.approved.values()) {
-    const candidate = candidateOf(locale, snapshot.context);
-    if (candidate && REVIEWABLE_PAGES[candidate.kind]) candidates.set(`${candidate.kind}\u0000${candidate.slug}`, candidate);
-  }
-  const queue = [...candidates.values()];
-  const pages: TranslatedPage[] = [];
-  let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(CANDIDATE_CONCURRENCY, queue.length) }, async () => {
-    while (cursor < queue.length) {
-      const candidate = queue[cursor];
-      cursor += 1;
-      if (await isSourceFullyReviewed(candidate, read)) pages.push(candidate);
-    }
-  }));
-  return pages;
-}
-
-export const getIndexableTranslatedPages = publicDataCache(
-  async (): Promise<TranslatedPage[]> => {
-    const pages = (await Promise.all(PUBLIC_LOCALES.map((locale) => indexablePagesForLocale(locale.code)))).flat();
-    return pages.sort((a, b) => a.locale.localeCompare(b.locale) || a.kind.localeCompare(b.kind) || a.slug.localeCompare(b.slug));
+const readIndexablePageSet = publicDataCache(
+  async (): Promise<IndexablePageSet> => {
+    const [plan, titles] = await Promise.all([getPublicRoutePlan(), translatedTitles()]);
+    const candidates = indexCandidatesFrom(plan, titles);
+    const locales = PUBLIC_LOCALES.map((locale) => locale.code);
+    return indexablePageSetFrom(candidates, await readPageTranslationCoverage(candidates, locales), locales);
   },
-  ["translation-indexable-pages-v3"],
-  { revalidate: 3600 },
+  ["translation-indexable-pages-v4"],
+  { revalidate: INDEXABLE_PAGES_REVALIDATE_SECONDS },
 );
 
-const MIRROR_SITEMAP_REVALIDATE_SECONDS = 300;
+export type IndexableTranslatedPage = TranslatedPage & { listed: boolean };
 
-export const getMirrorSitemapIndexablePages = publicDataCache(
-  async (locale: string): Promise<TranslatedPage[]> => {
-    if (!isPublicLocale(locale)) return [];
-    const pages = await indexablePagesForLocale(locale);
-    return pages.sort((a, b) => a.kind.localeCompare(b.kind) || a.slug.localeCompare(b.slug));
-  },
-  ["translation-mirror-sitemap-pages-v1"],
-  { revalidate: MIRROR_SITEMAP_REVALIDATE_SECONDS },
-);
+type IndexablePageIndex = { pages: IndexableTranslatedPage[]; localesByJobSlug: Map<string, string[]> };
+
+const readIndexablePageIndex = cache(async (): Promise<IndexablePageIndex> => {
+  const set = await readIndexablePageSet();
+  const pages: IndexableTranslatedPage[] = [];
+  const localesByJobSlug = new Map<string, string[]>();
+  for (const locale of PUBLIC_LOCALES) {
+    const flags = set.locales[locale.code] ?? "";
+    set.jobSlugs.forEach((jobSlug, index) => {
+      if (flags[index] !== "1") return;
+      const { kind, slug } = parseTranslationJobSlug(jobSlug);
+      pages.push({ kind, slug, locale: locale.code, listed: set.listed[index] === "1" });
+      localesByJobSlug.set(jobSlug, [...(localesByJobSlug.get(jobSlug) ?? []), locale.code]);
+    });
+  }
+  return { pages, localesByJobSlug };
+});
+
+export async function getIndexableTranslatedPages(): Promise<IndexableTranslatedPage[]> {
+  return (await readIndexablePageIndex()).pages;
+}
+
+export async function getMirrorSitemapIndexablePages(locale: string): Promise<IndexableTranslatedPage[]> {
+  return (await getIndexableTranslatedPages()).filter((page) => page.locale === locale && page.listed);
+}
 
 export async function indexableLocalesFor(kind: TranslationRecordKind, slug: string): Promise<string[]> {
-  return (await getIndexableTranslatedPages())
-    .filter((page) => page.kind === kind && page.slug === slug)
-    .map((page) => page.locale);
+  return (await readIndexablePageIndex()).localesByJobSlug.get(translationJobSlug(kind, slug)) ?? [];
 }

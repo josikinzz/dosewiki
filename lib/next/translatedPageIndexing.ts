@@ -8,7 +8,6 @@ import {
   getIndexableTranslatedPages,
   getMirrorSitemapIndexablePages,
   indexableLocalesFor,
-  isTranslatedPageFullyReviewed,
   translatedPagePath,
 } from "../translation/pageIndexing";
 import type { LiveLocale } from "./localeHostPolicy";
@@ -18,7 +17,7 @@ export const MIRROR_PAGE_DEFAULT_METADATA: Metadata = { robots: { index: false, 
 
 const ENGLISH_ORIGIN = `https://${LOCALE_REGISTRY.en.publicHost}`;
 
-let englishAlternatesFailureLogged = false;
+const failureLogged = { english: false, mirror: false };
 
 function mirrorUrl(code: string, pathname: string): string | null {
   const locale = PUBLIC_LOCALES.find((entry) => entry.code === code);
@@ -37,15 +36,15 @@ export function hreflangAlternates(pathname: string, locales: readonly string[])
   return { ...languages, "x-default": english };
 }
 
-async function withoutEnglishAlternatesOnFailure<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+async function withFallbackOnFailure<T>(surface: keyof typeof failureLogged, read: () => Promise<T>, fallback: T): Promise<T> {
   try {
     const value = await read();
-    englishAlternatesFailureLogged = false;
+    failureLogged[surface] = false;
     return value;
   } catch (error) {
-    if (!englishAlternatesFailureLogged) {
-      englishAlternatesFailureLogged = true;
-      console.error("[translated-page-indexing] english-alternates:failed", {
+    if (!failureLogged[surface]) {
+      failureLogged[surface] = true;
+      console.error(`[translated-page-indexing] ${surface}-indexing:failed`, {
         message: error instanceof Error ? error.message : String(error),
       });
     }
@@ -55,7 +54,8 @@ async function withoutEnglishAlternatesOnFailure<T>(read: () => Promise<T>, fall
 
 export async function englishPageAlternates(kind: TranslationRecordKind, slug: string, pathname: string) {
   if (isEffectIndex()) return undefined;
-  return withoutEnglishAlternatesOnFailure(
+  return withFallbackOnFailure(
+    "english",
     async () => hreflangAlternates(pathname, await indexableLocalesFor(kind, slug)),
     undefined,
   );
@@ -67,12 +67,12 @@ export async function translatedPageIndexing(
   locale: LiveLocale,
   pathname: string,
 ): Promise<Pick<PublicPageMetadataInput, "indexable" | "canonicalUrl" | "languages">> {
-  if (!(await isTranslatedPageFullyReviewed(kind, slug, locale.code))) return {};
-  const others = await indexableLocalesFor(kind, slug);
+  const locales = await withFallbackOnFailure("mirror", () => indexableLocalesFor(kind, slug), []);
+  if (!locales.includes(locale.code)) return {};
   return {
     indexable: true,
     canonicalUrl: mirrorUrl(locale.code, pathname) ?? undefined,
-    languages: hreflangAlternates(pathname, [...new Set([locale.code, ...others])]),
+    languages: hreflangAlternates(pathname, locales),
   };
 }
 
@@ -92,7 +92,7 @@ export async function translationAlternatesByPath(): Promise<Map<string, Record<
 }
 
 export function englishSitemapAlternatesByPath(): Promise<Map<string, Record<string, string>>> {
-  return withoutEnglishAlternatesOnFailure(translationAlternatesByPath, new Map());
+  return withFallbackOnFailure("english", translationAlternatesByPath, new Map());
 }
 
 export async function mirrorSitemapPages(localeCode: string): Promise<Array<{ url: string; languages: Record<string, string> | undefined }>> {
