@@ -4,6 +4,7 @@ import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { readReviewHistory } from "@server/translation/reviewStore";
 import { viewerOf, withActorLabels } from "@server/translation/actorLabels";
 import { mutateGlossaryReview } from "@server/translation/glossaryReview";
+import { warmInboxFindings } from "@server/translation/reviewInboxFindings";
 import {
   GLOSSARY_BODY_MAX_BYTES,
   glossaryCollisionResponse,
@@ -76,6 +77,7 @@ export const POST = protectedRouteOperation({
       undefined,
       "Restore historical rendering as draft",
     );
+    warmInboxFindings(body.locale);
     return NextResponse.json({
       ok: true,
       row: rows.find((row) => row.term === body.term),

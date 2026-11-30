@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { getPublicDataReadAdapter, type PublicDataReadAdapter } from "../data/publicData.reads";
-import { sharedEditorListRead } from "./editorReadCache";
+import { afterEditorResponse, EDITOR_WARM_START_SECONDS, sharedEditorRead, sharedPackedEditorRead } from "./editorReadCache";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
 import { kindInContext, resolveLocale } from "../../scripts/translation/locales.mjs";
 import { termFinder } from "../../scripts/translation/term-match.mjs";
@@ -162,10 +162,6 @@ export function scanInboxFindings(input: {
   return [...findings.values()];
 }
 
-type FindingsScan = { key: string; findings: QaFinding[] };
-type ScanEntry = { value?: FindingsScan; pending?: { key: string; scan: Promise<FindingsScan> } };
-const scanCache = new WeakMap<PublicDataReadAdapter, Map<string, ScanEntry>>();
-
 function approvedTerms(rows: readonly TranslationGlossaryRow[]): ScanGlossaryTerm[] {
   return rows
     .filter((row) => row.status === "approved")
@@ -245,10 +241,9 @@ function compactFindings(findings: readonly QaFinding[], stored: ReadonlyMap<str
   });
 }
 
-async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossary: ScanGlossaryTerm[]): Promise<QaFinding[]> {
-  const [linked, latinNames, rejections, context, { corrections, sources }] = await Promise.all([
+async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossary: ScanGlossaryTerm[], latinNames: readonly string[]): Promise<QaFinding[]> {
+  const [linked, rejections, context, { corrections, sources }] = await Promise.all([
     readLinkedInventory(),
-    readPublicArticleSlugs(reads),
     readTranslationRejections(locale),
     loadTranslationContext(locale),
     readArticleCorrections(reads, locale),
@@ -272,55 +267,140 @@ async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossa
   return compactFindings(findings, stored);
 }
 
-async function readFindingsRevision(locale: string): Promise<string> {
-  const [row] = await getPostgresClient().sql<{ revision: string }>(
-    `SELECT concat_ws('|',
-       (SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0)
-          FROM "translationSegments" WHERE "locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(MAX("last_tried_at"), 0) || ':' || COALESCE(SUM("attempts"), 0) FROM "translationRejections" WHERE "locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) FROM "translationRecordSegments"),
+export const FINDINGS_STATE_CTES = `"inboxRejections" AS (
+       SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(j::text, 0)), 0) AS "v" FROM "translationRejections" j WHERE j."locale" = $1),
+     "inboxRecordLinks" AS (
+       SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) AS "v" FROM "translationRecordSegments"),
+     "inboxSegments" AS (
+       SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0) AS "v"
+         FROM "translationSegments" WHERE "locale" = $1)`;
+export const FINDINGS_STATE_COLUMNS = `concat_ws('|',
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) FROM "translationGlossary" g WHERE g."locale" = $1 AND g."status" = 'approved'),
+       (SELECT "v" FROM "inboxRejections"),
+       (SELECT "v" FROM "inboxRecordLinks"),
        (SELECT COUNT(*) || ':' || COALESCE(SUM("revision"), 0) || ':' || COALESCE(MAX("updated_at"), 0) FROM "translationReviewEntries" WHERE "locale" = $1 AND "scope" = 'narrative')
-     ) AS "revision"`,
-    [locale],
-  );
-  return row?.revision ?? "";
+     ) AS "findings", (SELECT "v" FROM "inboxSegments") AS "segments"`;
+
+export type FindingsState = { findings: string; segments: string };
+
+async function readFindingsState(locale: string): Promise<FindingsState> {
+  const [row] = await getPostgresClient().sql<FindingsState>(`WITH ${FINDINGS_STATE_CTES} SELECT ${FINDINGS_STATE_COLUMNS}`, [locale]);
+  return { findings: row?.findings ?? "", segments: row?.segments ?? "" };
 }
 
-const FINDINGS_PER_CACHE_CHUNK = 2000;
+const FINDINGS_REFRESH_MS = 120_000;
+const FINDINGS_SAFETY_MS = 60 * 60_000;
+const REFRESH_RETRY_MS = 45_000;
+const REFRESH_ABANDON_MS = 10 * 60_000;
 
-const sharedFindings = sharedEditorListRead(
-  async (locale: string, _key: string) => {
-    const glossary = approvedTerms(await readGlossaryRows(locale, { status: "approved" }));
-    return scanFindings(getPublicDataReadAdapter(), locale, glossary);
+type FindingsInputs = { key: string; latinNames: string[]; segments: string };
+export type InboxFindings = { key: string; scannedAt: number; segments: string; findings: QaFinding[] };
+type FindingsEntry = { value?: InboxFindings; loadedAt: number; pending?: { key: string; load: Promise<InboxFindings> }; refreshing?: { at: number }; again?: boolean; retryAt: number };
+const findingsCache = new WeakMap<PublicDataReadAdapter, Map<string, FindingsEntry>>();
+
+async function readFindingsInputs(reads: PublicDataReadAdapter, locale: string, state: FindingsState): Promise<FindingsInputs> {
+  const latinNames = await readPublicArticleSlugs(reads);
+  return { key: createHash("sha256").update(JSON.stringify([state.findings, latinNames])).digest("hex"), latinNames, segments: state.segments };
+}
+
+async function scanWithGlossary(reads: PublicDataReadAdapter, locale: string, latinNames: readonly string[]): Promise<QaFinding[]> {
+  return scanFindings(reads, locale, approvedTerms(await readGlossaryRows(locale, { status: "approved" })), latinNames);
+}
+
+const sharedFindings = sharedPackedEditorRead(
+  async (locale: string, _key: string, latinNames: string[]) => {
+    const scannedAt = Date.now();
+    const { segments } = await readFindingsState(locale);
+    return { scannedAt, segments, findings: await scanWithGlossary(getPublicDataReadAdapter(), locale, latinNames) };
   },
-  ["dev-translation-inbox-findings-v2"],
-  3600,
-  FINDINGS_PER_CACHE_CHUNK,
+  ["dev-translation-inbox-findings-v3"],
+  EDITOR_WARM_START_SECONDS,
 );
 
-export async function getInboxFindings(reads: PublicDataReadAdapter, locale: string): Promise<QaFinding[]> {
-  const [rows, revision] = await Promise.all([readGlossaryRows(locale, { status: "approved" }), readFindingsRevision(locale)]);
-  const glossary = approvedTerms(rows);
-  const key = createHash("sha256").update(JSON.stringify([glossary, revision])).digest("hex");
-  let byLocale = scanCache.get(reads);
-  if (!byLocale) { byLocale = new Map(); scanCache.set(reads, byLocale); }
+function findingsEntry(reads: PublicDataReadAdapter, locale: string): FindingsEntry {
+  let byLocale = findingsCache.get(reads);
+  if (!byLocale) { byLocale = new Map(); findingsCache.set(reads, byLocale); }
   let entry = byLocale.get(locale);
-  if (!entry) { entry = {}; byLocale.set(locale, entry); }
-  if (entry.value?.key === key) return entry.value.findings;
+  if (!entry) { entry = { loadedAt: 0, retryAt: 0 }; byLocale.set(locale, entry); }
+  return entry;
+}
+
+function refreshDue(entry: FindingsEntry, segments: string | undefined): boolean {
+  const now = Date.now();
+  const value = entry.value!;
+  return now - entry.loadedAt >= FINDINGS_SAFETY_MS || (now - value.scannedAt >= FINDINGS_REFRESH_MS && segments !== undefined && segments !== value.segments);
+}
+
+async function loadFindings(reads: PublicDataReadAdapter, locale: string, { key, latinNames, segments }: FindingsInputs, direct: boolean): Promise<InboxFindings> {
+  if (!direct && reads === getPublicDataReadAdapter()) return { key, ...(await sharedFindings(locale, key, latinNames)) };
+  const scannedAt = Date.now();
+  return { key, scannedAt, segments, findings: await scanWithGlossary(reads, locale, latinNames) };
+}
+
+function settleFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, locale: string, inputs: FindingsInputs, direct = false): Promise<InboxFindings> {
+  const { key } = inputs;
   if (entry.pending?.key !== key) {
-    const current = entry;
-    const scan = (reads === getPublicDataReadAdapter() ? sharedFindings(locale, key) : scanFindings(reads, locale, glossary))
-      .then((findings) => {
-        const value = { key, findings };
-        if (current.pending?.scan === scan) current.value = value;
+    const load: Promise<InboxFindings> = loadFindings(reads, locale, inputs, direct)
+      .then((value) => {
+        if (entry.pending?.load === load) {
+          entry.value = value;
+          entry.loadedAt = Date.now();
+        }
         return value;
       })
       .finally(() => {
-        if (current.pending?.scan === scan) current.pending = undefined;
+        if (entry.pending?.load === load) entry.pending = undefined;
       });
-    current.pending = { key, scan };
+    entry.pending = { key, load };
   }
-  return (await entry.pending!.scan).findings;
+  return entry.pending!.load;
+}
+
+function refreshFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, locale: string): void {
+  const now = Date.now();
+  if (entry.refreshing && now - entry.refreshing.at < REFRESH_ABANDON_MS) {
+    entry.again = true;
+    return;
+  }
+  const refreshing = { at: now };
+  entry.refreshing = refreshing;
+  afterEditorResponse("Review inbox findings refresh", async () => {
+    try {
+      do {
+        entry.again = false;
+        await entry.pending?.load.catch(() => undefined);
+        const inputs = await readFindingsInputs(reads, locale, await readFindingsState(locale));
+        const known = entry.value?.key === inputs.key;
+        if (known && !refreshDue(entry, inputs.segments)) continue;
+        await settleFindings(entry, reads, locale, inputs, known);
+      } while (entry.again);
+    } catch (error) {
+      entry.retryAt = Date.now() + REFRESH_RETRY_MS;
+      throw error;
+    } finally {
+      if (entry.refreshing === refreshing) entry.refreshing = undefined;
+    }
+  });
+}
+
+export function peekInboxFindings(reads: PublicDataReadAdapter, locale: string, segments?: string): InboxFindings | undefined {
+  const entry = findingsEntry(reads, locale);
+  if (entry.value && Date.now() >= entry.retryAt && refreshDue(entry, segments)) refreshFindings(entry, reads, locale);
+  return entry.value;
+}
+
+export async function getInboxFindings(reads: PublicDataReadAdapter, locale: string, state?: FindingsState): Promise<InboxFindings> {
+  const entry = findingsEntry(reads, locale);
+  const current = state ?? await readFindingsState(locale);
+  const inputs = await readFindingsInputs(reads, locale, current);
+  const value = entry.value?.key === inputs.key ? entry.value : await settleFindings(entry, reads, locale, inputs);
+  peekInboxFindings(reads, locale, current.segments);
+  return value;
+}
+
+export function warmInboxFindings(locale: string): void {
+  const reads = getPublicDataReadAdapter();
+  refreshFindings(findingsEntry(reads, locale), reads, locale);
 }
 
 export async function readQaExceptionKeys(locale: string): Promise<Set<string>> {
@@ -416,7 +496,7 @@ export function qaFindingItems(locale: string, findings: readonly QaFinding[], e
 
 type ArticleSegments = ReturnType<typeof segmentsOf> | null;
 type CachedArticleSegments = { version: string; at: number; segments: ArticleSegments };
-const ARTICLE_SEGMENTS_MAX_AGE_MS = 5 * 60_000;
+const ARTICLE_SEGMENTS_REFRESH_SECONDS = 300;
 const articleSegmentCache = new WeakMap<PublicDataReadAdapter, Map<string, CachedArticleSegments>>();
 
 async function readArticleVersions(slugs: readonly string[]): Promise<Map<string, string>> {
@@ -430,28 +510,55 @@ async function readArticleVersions(slugs: readonly string[]): Promise<Map<string
   return versions;
 }
 
+async function readArticleSegmentsOf(reads: PublicDataReadAdapter, slug: string): Promise<ArticleSegments> {
+  const record = await readTranslationRecord(reads, "article", slug);
+  return record ? segmentsOf({ ...record, slug }, "article") : null;
+}
+
+const sharedArticleSegments = sharedEditorRead(
+  async (slug: string, _version: string) => readArticleSegmentsOf(getPublicDataReadAdapter(), slug),
+  ["dev-translation-inbox-article-segments-v1"],
+  EDITOR_WARM_START_SECONDS,
+);
+
 async function readArticleSegments(reads: PublicDataReadAdapter, slugs: readonly string[]): Promise<Map<string, ArticleSegments>> {
   const bySlug = new Map<string, ArticleSegments>();
   if (!slugs.length) return bySlug;
   let cache = articleSegmentCache.get(reads);
   if (!cache) { cache = new Map(); articleSegmentCache.set(reads, cache); }
-  const versions = reads === getPublicDataReadAdapter() ? await readArticleVersions(slugs) : new Map<string, string>();
+  const known = cache;
+  const versioned = reads === getPublicDataReadAdapter();
+  const versions = versioned ? await readArticleVersions(slugs) : new Map<string, string>();
+  const read = (slug: string) => (versioned ? sharedArticleSegments(slug, versions.get(slug)!) : readArticleSegmentsOf(reads, slug));
   const now = Date.now();
+  const stale: string[] = [];
   const missing = slugs.filter((slug) => {
-    const known = cache.get(slug);
-    if (!known || known.version !== versions.get(slug) || now - known.at >= ARTICLE_SEGMENTS_MAX_AGE_MS) return true;
-    bySlug.set(slug, known.segments);
+    const cached = known.get(slug);
+    if (!cached || cached.version !== versions.get(slug)) return true;
+    if (now - cached.at >= ARTICLE_SEGMENTS_REFRESH_SECONDS * 1000) {
+      cached.at = now;
+      stale.push(slug);
+    }
+    bySlug.set(slug, cached.segments);
     return false;
   });
+  if (stale.length) {
+    afterEditorResponse("Review inbox article segments refresh", async () => {
+      for (const slug of stale) {
+        const version = versions.get(slug)!;
+        const segments = await readArticleSegmentsOf(reads, slug);
+        if (known.get(slug)?.version === version) known.set(slug, { version, at: Date.now(), segments });
+      }
+    });
+  }
   let cursor = 0;
   await Promise.all(Array.from({ length: Math.min(LINK_READS, missing.length) }, async () => {
     while (cursor < missing.length) {
       const slug = missing[cursor++];
-      const record = await readTranslationRecord(reads, "article", slug);
-      const segments = record ? segmentsOf({ ...record, slug }, "article") : null;
+      const segments = await read(slug);
       bySlug.set(slug, segments);
       const version = versions.get(slug);
-      if (version !== undefined) cache.set(slug, { version, at: now, segments });
+      if (version !== undefined) known.set(slug, { version, at: now, segments });
     }
   }));
   return bySlug;

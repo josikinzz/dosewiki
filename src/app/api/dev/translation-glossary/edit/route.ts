@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { getDataBackend } from "@server/postgres/runtime/backend";
 import { mutateGlossaryReview } from "@server/translation/glossaryReview";
+import { warmInboxFindings } from "@server/translation/reviewInboxFindings";
 import {
   GLOSSARY_BODY_MAX_BYTES,
   glossaryCollisionResponse,
@@ -86,6 +87,7 @@ export const POST = protectedRouteOperation<EditBody, ParsedEdit>({
         { status: 404 },
       );
     }
+    warmInboxFindings(body.locale);
     return NextResponse.json({ ok: true, row, ...glossaryRowPatch(rows, [body.term]) });
   },
 });

@@ -5,7 +5,7 @@ import { getPublicDataReadAdapter } from "@server/data/publicData.reads";
 import { getServerDataWriteCapability } from "@server/data/serverWriteCapability";
 import { api } from "@server/postgres/runtime/api";
 import { getDataBackend } from "@server/postgres/runtime/backend";
-import { INBOX_CHECKS, readReviewInbox } from "@server/translation/reviewInbox";
+import { INBOX_CHECKS, readReviewInbox, type ReviewInboxTiming } from "@server/translation/reviewInbox";
 import type { ReaderSuggestionRow } from "@server/translation/reviewInboxFindings";
 import { INBOX_PAGE_SIZE, type InboxReason, type InboxResponse } from "@server/translation/reviewInboxTypes";
 import { glossaryLocaleAccess, parseLocale } from "../translation-glossary/glossaryRoutes";
@@ -60,12 +60,14 @@ export const GET = protectedRouteOperation({
       suggestionsRead = performance.now();
       return rows;
     });
-    const inbox = await readReviewInbox(getPublicDataReadAdapter(), locale, offset, { suggestions, reason, viewer: actorEmail });
+    const timing: ReviewInboxTiming = {};
+    const inbox = await readReviewInbox(getPublicDataReadAdapter(), locale, offset, { suggestions, reason, viewer: actorEmail, timing });
     const inboxRead = performance.now();
+    const parts = (["fingerprint", "snapshot", "settle"] as const).flatMap((name) => (timing[name] === undefined ? [] : [`${name};dur=${timing[name]!.toFixed(1)}${name === "snapshot" && timing.source ? `;desc=${timing.source}` : ""}`]));
     const body: InboxResponse = { ok: true, locale, offset, pageSize: INBOX_PAGE_SIZE, ...inbox };
     return NextResponse.json(body, { headers: {
       "Cache-Control": "private, no-store",
-      "Server-Timing": `suggestions;dur=${(suggestionsRead - started).toFixed(1)}, inbox;dur=${(inboxRead - started).toFixed(1)}`,
+      "Server-Timing": [`suggestions;dur=${(suggestionsRead - started).toFixed(1)}`, `inbox;dur=${(inboxRead - started).toFixed(1)}`, ...parts].join(", "),
     } });
   },
 });

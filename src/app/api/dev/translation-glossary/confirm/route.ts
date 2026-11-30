@@ -16,6 +16,7 @@ import {
   parseTerms,
 } from "../glossaryRoutes";
 import type { ReviewReason } from "@server/translation/reviewReason";
+import { warmInboxFindings } from "@server/translation/reviewInboxFindings";
 
 export const runtime = "nodejs";
 
@@ -71,6 +72,7 @@ export const POST = protectedRouteOperation<ConfirmBody, ParsedConfirm>({
       actorEmail,
       { collisionConfirmation: body.collisionConfirmation, reason: body.reason },
     );
+    warmInboxFindings(body.locale);
     return NextResponse.json({ ok: true, locale: body.locale, confirmed: body.terms, ...glossaryRowPatch(rows, body.terms) });
   },
 });

@@ -534,6 +534,98 @@ default, under a five-second lock timeout) before deploying the editor. An
 editor deployed first fails the new reads and writes instead of guessing. The
 public build reads no new table.
 
+### How current the review inbox is
+
+`readReviewInbox` (`lib/translation/reviewInbox.ts`, served by
+`GET /api/dev/translation-inbox`) answers from a per-locale snapshot held in
+server memory. Every read runs one fingerprint query over the tables the inbox
+reads: review entries, glossary, glosses, page reviews, check findings,
+finished mechanical runs, segments, rejections, record links, and publication
+generations for the record kinds the inbox shows. Approval changes and reader
+suggestions are read on every request and are never cached.
+
+- **Changed fingerprint:** the snapshot is rebuilt before the response, as
+  before.
+- **Unchanged fingerprint:** the snapshot is served whatever its age. Once this
+  instance has held its non-QA part for 600 seconds, the next read rebuilds that
+  part after the response (Next `after()`), so a translator coming back after
+  idle time never waits for a rebuild. The fingerprint covers every database
+  input, so this rebuild is only a safety net in case one is ever missed.
+- **New deployment:** interface label items take their English text and
+  compiled rendering from the deployed code, not the database. Shared entries
+  are keyed by deployment, so a new deployment never reuses an older one's
+  snapshot; its first read per language builds from scratch.
+- **Fresh server instance:** the parts of the snapshot other than the QA
+  findings (glossary rows never checked, UI labels, paragraphs, notes, model
+  suggestions, style checks and QA exceptions) are kept in the shared editor
+  cache under the fingerprint (`dev-translation-inbox-base-v1`), and the QA
+  findings under their key (`dev-translation-inbox-findings-v3`). Both are
+  gzip-packed. A fresh instance reads them instead of rebuilding when an
+  earlier read stored them for the same fingerprint and key.
+
+The shared entries are warm starts, not the freshness mechanism. They keep a
+one-day revalidate (`EDITOR_WARM_START_SECONDS`), and every time-based refresh
+is done in server memory after the response. Next starts an `unstable_cache`
+revalidation inside the request that finds an entry stale, not after the
+response. On the two-connection pool, a short revalidate made the first read on
+a fresh instance after idle time take 15 seconds, because the record re-reads
+and the findings scan started by those revalidations ran ahead of the request's
+own queries. A shared value is exactly as current as a new build when its
+fingerprint, key and segment hash match, so a fresh instance uses it as it is,
+and safety refreshes count from when the instance loaded it.
+
+The QA findings (`segment-rejected`, `glossary-disagreement`, `leftover-latin`)
+come from a scan of every linked segment (`getInboxFindings` in
+`lib/translation/reviewInboxFindings.ts`). Their key is the approved glossary,
+rejections, record links, paragraph review entries and the public article slug
+list; the same fingerprint query returns that revision, so the key costs no
+extra query. Stored machine text is not in the key, because translation
+workers write it in bursts and each burst would otherwise force a full scan
+before the next inbox read. Each scan records the segment hash it started from.
+The windows this leaves:
+
+- **Machine text a worker writes:** a finding whose stored text changed since
+  the scan is dropped when its page is shown, because filling in the item text
+  rechecks the stored text revision (for rejected segments: the rejection's
+  last try and that no text is stored). Until the next scan, counts and the
+  total still include such findings, and findings for newly written text are
+  missing. A read that sees a segment hash different from the scan's, with the
+  scan at least 120 seconds old, rescans after the response. With steady use,
+  the findings trail worker writes by at most 120 seconds plus one scan. A fresh
+  instance whose shared scan has a different segment hash serves it on the
+  first read and rescans after that response. With no segment change, the
+  instance rescans once it has held the findings for an hour, as a safety net.
+- **Public article slugs** (the names `leftover-latin` ignores): part of the key,
+  read through the shared slug cache (300-second revalidate, 60-second memo).
+  The key is recomputed at each snapshot rebuild and each background refresh.
+  Publishing or unpublishing an article changes the fingerprint, so the next
+  read rebuilds and picks up the slug list as the slug cache then holds it.
+  The slug cache can lag by up to 360 seconds, so in the worst case the new list
+  waits for the next rebuild or refresh, at most the one-hour safety rescan.
+- **Glosses** are not in the key because the findings do not depend on them:
+  the scan uses only the glossary's term matching, and glosses feed only the
+  segment stamp digests.
+- **Glossary approvals, confirmations, edits and restores** change the key. The
+  route starts the new scan after it answers (`warmInboxFindings`) and stores
+  it in the shared cache, so the next inbox read usually finds it ready and
+  otherwise waits for that scan. Re-apply only marks segments, which are not in
+  the key, so it starts no scan.
+
+Link resolution reads each article's segments once per content version (an md5
+of its `substanceIndex` row, the only row the public article projection reads),
+in memory and in the shared editor cache
+(`dev-translation-inbox-article-segments-v1`). A version change reads the
+article again before the response; a matching version held in memory for more
+than 300 seconds is served and read again after the response.
+
+Background refreshes share the instance's database pool with requests, so a
+read that arrives while one runs can wait for a connection.
+
+The route's `Server-Timing` header reports `suggestions`, `inbox` (from the
+start of the request), `fingerprint`, `snapshot` (with `desc` `memory`,
+`recomposed` after a background findings refresh, or `built`) and `settle`
+(text and link resolution for the page).
+
 ## Consistency checks
 
 A style-guide or glossary change rarely means every stored translation is

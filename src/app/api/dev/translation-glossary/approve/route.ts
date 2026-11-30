@@ -5,6 +5,7 @@ import { getDataBackend } from "@server/postgres/runtime/backend";
 import { mutateGlossaryReview } from "@server/translation/glossaryReview";
 import { readGlossaryRows } from "@server/translation/glossary";
 import { queueApprovedTerms } from "@server/translation/glossaryImpact";
+import { warmInboxFindings } from "@server/translation/reviewInboxFindings";
 import {
   GLOSSARY_BODY_MAX_BYTES,
   glossaryCollisionResponse,
@@ -74,6 +75,7 @@ export const POST = protectedRouteOperation<ApproveBody, ParsedApprove>({
     );
     const approved = body.terms;
     const retranslation = await queueApprovedTerms(body.locale, before, approved);
+    warmInboxFindings(body.locale);
     return NextResponse.json({ ok: true, locale: body.locale, approved, retranslation, ...glossaryRowPatch(rows, approved) });
   },
 });
