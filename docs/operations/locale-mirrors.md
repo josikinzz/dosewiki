@@ -84,11 +84,17 @@ The translator review UI and release checks are documented in the
     bracket with a dose unit nearby, or when the text is the term alone.
     "Schedule IV", "List IV", "Group IV-P", "Schedule (IV)" and "DSM-IV" do
     not mention IV.
-  - A `reagent-name` term (Hofmann, Simon, Scott, Ehrlich, Marquis) counts
-    only before "reagent", "test", "test kit", "kit" or "solution" (with or
-    without "'s" or a hyphen), or when the text is the term alone. A surname
-    in prose ("Albert Hofmann", "Simon Haiduk", "Scott County") does not
-    mention the reagent. `kindMatching` in `scripts/translation/term-match.mjs`
+  - A `reagent-name` term (Hofmann, Simon, Scott, Ehrlich, Marquis and the
+    other reagent-table names) counts before "reagent", "test", "test kit",
+    "kit" or "solution" (with or without "'s" or a hyphen), when the text is
+    the term alone, anywhere in a paragraph that says "reagent", "reagents",
+    "test kit" or "testing kit", after "tested with" or "test using", as a
+    label at the start of a line, list item or table cell ("Marquis: purple",
+    "| Marquis | purple |"), and next to another reagent name in a list
+    ("Marquis, Mecke and Mandelin"). A surname in prose ("Albert Hofmann",
+    "Simon Haiduk", "Scott County") does not mention the reagent.
+    `REAGENT_NAMES` in the matcher must equal the reagent table labels; a test
+    checks it. `kindMatching` in `scripts/translation/term-match.mjs`
     names the rule, and a change of kind into or out of `reagent-name` counts
     as a matching change for approval impact.
   - The longest approved term wins at a position: "Respiratory depression"
@@ -367,11 +373,21 @@ retranslation (no single explaining English date, only partly repairable, or a
 repair that would add another defect), never one a person approved or one on a
 locked page. It marks those stored machine paragraphs stale through the same
 function as **Re-apply** and queues the pages that show them in one bulk run
-per language, so the worker sends only those paragraphs, with each recognised
-date as a `{{DWDATE...}}` token. The dry run prints the count per language, the
-pages, a cost estimate from the shared price table, the provider balance and a
-`planDigest` over every paragraph's hash, current text and pages; it refuses to
-queue on a low or unreadable balance unless `--allow-low-balance` is given. A
+per language. The worker sends those paragraphs with each recognised date as a
+`{{DWDATE...}}` token, and in the same jobs it also sends every other paragraph
+on those pages that is already missing or out of date (approved paragraphs and
+locked pages excepted). The dry run counts that real demand the way the
+enqueue estimate does (`countSegmentsToSend` over the queued pages, with the
+date paragraphs added as due) and prints, per language, the scrambled-date
+paragraphs, the other paragraphs already due on those pages and the total
+sent, then a cost estimate over the total from the shared price table, the
+provider balance and a `planDigest` over every date paragraph's hash and
+current text, the pages and the exact set of paragraphs that will be sent. The
+write is refused when any of these changed since the dry run, and on a low or
+unreadable balance unless `--allow-low-balance` is given. On 2026-11-29 the
+production dry run found 184 date paragraphs (ru 30 on 29 pages, zh-Hans 154
+on 106 pages) and 491 other paragraphs already due on those pages (ru 478,
+zh-Hans 13), so 675 are sent, about $0.13 at recorded-default token counts. A
 write takes `DATA_BACKEND=postgres --write
 --confirm-write=retranslate-scrambled-dates
 --expected-deployment=<host/database> --confirm-plan=<planDigest>` and

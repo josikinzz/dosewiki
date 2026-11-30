@@ -458,6 +458,7 @@ function TermRow({
         </PublicPill>
         <GlossaryUsageDisclosure
           term={entry.term}
+          kind={entry.kind}
           initialData={usages[entry.term]}
         />
       </div>

@@ -8,7 +8,7 @@ import type { GlossaryUsageResponse } from "@/lib/glossary/glossaryUsage";
 
 const COMPACT_LINK_COUNT = 3;
 
-export function GlossaryUsageDisclosure({ term, initialData = null }: { term: string; initialData?: GlossaryUsageResponse | null }) {
+export function GlossaryUsageDisclosure({ term, kind, initialData = null }: { term: string; kind?: string | null; initialData?: GlossaryUsageResponse | null }) {
   const t = useT();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
@@ -22,7 +22,7 @@ export function GlossaryUsageDisclosure({ term, initialData = null }: { term: st
     setLoading(true);
     setError(false);
     try {
-      const response = await fetch(`/api/glossary-usage?${new URLSearchParams({ term, offset: String(offset) })}`);
+      const response = await fetch(`/api/glossary-usage?${new URLSearchParams({ term, offset: String(offset), ...(kind ? { kind } : {}) })}`);
       if (!response.ok) throw new Error("Usage request failed");
       const next: GlossaryUsageResponse = await response.json();
       setData((current) => offset && current

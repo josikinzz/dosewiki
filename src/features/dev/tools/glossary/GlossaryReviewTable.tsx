@@ -531,7 +531,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
       <div className="min-w-0 md:col-span-2 md:row-start-2">
         <div className="flex flex-wrap items-start gap-x-5 [&>*:has([aria-expanded=true])]:basis-full">
           <div className="min-w-0">
-            <GlossaryUsageDisclosure term={row.term} initialData={usage} />
+            <GlossaryUsageDisclosure term={row.term} kind={row.kind} initialData={usage} />
           </div>
           <div className="min-w-0 text-xs">
             <TranslationHistory revision={row.revision} name={row.term} disabled={held || dirty}

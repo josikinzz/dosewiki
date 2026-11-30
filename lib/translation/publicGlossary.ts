@@ -88,6 +88,7 @@ const readPublicLanguageGlossaryBase = publicDataCache(
       projected.map((entry): GlossaryExampleEntry => ({
         term: entry.term,
         target: entry.target,
+        kind: entry.kind,
         variants: entry.variants,
         labelOnly: labelOnly.has(entry.term),
       })),
@@ -112,7 +113,7 @@ export async function readPublicLanguageGlossary(locale: string) {
   return {
     language: page.language,
     entries: page.entries,
-    usages: await getGlossaryUsages(page.entries.map((entry) => entry.term)),
+    usages: await getGlossaryUsages(page.entries.map((entry) => ({ term: entry.term, kind: entry.kind }))),
     readiness: page.readiness,
   };
 }

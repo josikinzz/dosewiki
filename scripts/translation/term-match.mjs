@@ -132,9 +132,33 @@ export function kindMatching(kind) {
   return kind === "reagent-name" ? "reagent" : "";
 }
 
+export const REAGENT_NAMES = Object.freeze(["Marquis", "Mecke", "Mandelin", "Simon", "Robadope", "Froehde", "Liebermann", "Ehrlich", "Hofmann", "Folin", "Gallic", "Scott"]);
+
+const REAGENT_TOPIC = /\breagents?\b|\btest(?:ing)?\s+kits?\b/i;
+const REAGENT_BEFORE = /\btest(?:s|ed|ing)?\s+(?:it\s+|them\s+|this\s+|samples?\s+)?(?:with|using)\s+(?:(?:a|an|the)\s+)?$/i;
+const LABEL_BEFORE = /(?:^|\n|\|)[ \t]*(?:[-*\u2022][ \t]+)?$/;
+const LABEL_AFTER = /^(?:['\u2019]s)?[ \t]*(?::|\||\n|$)/;
+const REAGENT_NAME = new RegExp(`\\b(?:${REAGENT_NAMES.join("|")})\\b`, "g");
+const LIST_GAP = /^(?:['\u2019]s)?[\s,;/|&+()-]*(?:(?:and|or|vs\.?)\s+)?(?:(?:the|a)\s+)?$/i;
+
+function besideAnotherReagent(text, start, end) {
+  for (const other of text.matchAll(REAGENT_NAME)) {
+    const otherEnd = other.index + other[0].length;
+    if (other.index === start) continue;
+    if (otherEnd <= start && LIST_GAP.test(text.slice(otherEnd, start))) return true;
+    if (other.index >= end && LIST_GAP.test(text.slice(end, other.index))) return true;
+  }
+  return false;
+}
+
 function inReagentContext(text, start, end) {
   if (!text.slice(0, start).trim() && !text.slice(end).replace(/[\s.:;,]+$/, "")) return true;
-  return REAGENT_AFTER.test(text.slice(end, end + ROUTE_WINDOW));
+  if (REAGENT_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
+  if (REAGENT_TOPIC.test(text)) return true;
+  const before = text.slice(Math.max(0, start - ROUTE_WINDOW), start);
+  if (REAGENT_BEFORE.test(before)) return true;
+  if (LABEL_BEFORE.test(before) && LABEL_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
+  return besideAnotherReagent(text, start, end);
 }
 
 function spansInProse(prose, term, options = {}) {
