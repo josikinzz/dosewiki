@@ -6,7 +6,6 @@ import type { TranslationRecordKind } from "../translation/liveTranslation";
 import {
   getIndexableTranslatedPages,
   getMirrorSitemapIndexablePages,
-  indexableLocalesFor,
   servedLocalesForPage,
   translatedPagePath,
 } from "../translation/pageIndexing";
@@ -47,7 +46,7 @@ export async function englishPageAlternates(kind: TranslationRecordKind, slug: s
   if (isEffectIndex()) return undefined;
   return withFallbackOnFailure(
     "english",
-    async () => hreflangAlternates(pathname, await indexableLocalesFor(kind, slug)),
+    async () => hreflangAlternates(pathname, await servedLocalesForPage(kind, slug)),
     undefined,
   );
 }
