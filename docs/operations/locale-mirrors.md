@@ -549,8 +549,12 @@ suggestions are read on every request and are never cached.
 - **Unchanged fingerprint:** the snapshot is served whatever its age. Once this
   instance has held its non-QA part for 600 seconds, the next read rebuilds that
   part after the response (Next `after()`), so a translator coming back after
-  idle time never waits for a rebuild. Because the fingerprint covers every
-  input, this rebuild is only a safety net in case an input is ever missed.
+  idle time never waits for a rebuild. The fingerprint covers every database
+  input, so this rebuild is only a safety net in case one is ever missed.
+- **New deployment:** interface label items take their English text and
+  compiled rendering from the deployed code, not the database. Shared entries
+  are keyed by deployment, so a new deployment never reuses an older one's
+  snapshot; its first read per language builds from scratch.
 - **Fresh server instance:** the parts of the snapshot other than the QA
   findings (glossary rows never checked, UI labels, paragraphs, notes, model
   suggestions, style checks and QA exceptions) are kept in the shared editor

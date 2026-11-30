@@ -11,12 +11,14 @@ export const EDITOR_WARM_START_SECONDS = 86_400;
 
 const insideNextServer = () => Boolean(process.env.NEXT_RUNTIME);
 
+const deploymentKey = () => `deployment:${process.env.VERCEL_DEPLOYMENT_ID ?? process.env.NEXT_DEPLOYMENT_ID ?? "local"}`;
+
 export function sharedEditorRead<Args extends unknown[], Result>(
   read: (...args: Args) => Promise<Result>,
   keyParts: string[],
   revalidateSeconds: number,
 ): (...args: Args) => Promise<Result> {
-  const cached = publicDataCache(read, keyParts, { revalidate: revalidateSeconds });
+  const cached = publicDataCache(read, [...keyParts, deploymentKey()], { revalidate: revalidateSeconds });
   return (...args) => (insideNextServer() ? cached(...args) : read(...args));
 }
 
@@ -28,7 +30,7 @@ export function sharedPackedEditorRead<Args extends unknown[], Result>(
   const version = createHash("sha256").update(read.toString()).digest("hex").slice(0, 16);
   const cached = publicDataCache(
     async (...args: Args) => gzipSync(JSON.stringify(await read(...args))).toString("base64"),
-    [...keyParts, version],
+    [...keyParts, version, deploymentKey()],
     { revalidate: revalidateSeconds },
   );
   return async (...args) => (insideNextServer() ? JSON.parse(gunzipSync(Buffer.from(await cached(...args), "base64")).toString("utf8")) as Result : read(...args));
