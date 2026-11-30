@@ -76,7 +76,7 @@ try {
     console.log(`Stored     ${JSON.stringify(row.target)}`);
     console.log(`Tokenised  ${JSON.stringify(protectedSource.source)}`);
     if (!apiKey) continue;
-    const userMessage = buildBatchPrompt(context.locale, [{ id: "s0", hash: row.hash, source: protectedSource.source, originalSource: row.source, contextClass }], {
+    const userMessage = buildBatchPrompt(context.locale, [{ id: "s0", source: protectedSource.source, originalSource: row.source, contextClass } as { id: string; source: string; contextClass: string }], {
       glossary: context.glossary, glosses: context.glosses, kinds: context.kinds, uses: context.uses, styleGuide: context.styleGuide ?? null,
     });
     const response = await sendBatch({ locale: context.locale, model: live.TRANSLATION_MODEL, apiKey, userMessage });

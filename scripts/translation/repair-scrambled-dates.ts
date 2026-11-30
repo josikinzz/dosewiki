@@ -255,7 +255,7 @@ async function retranslateMain(plans: LocalePlan[]) {
   for (const entry of retranslations) {
     if (entry.paragraphs.length === 0) continue;
     assertDataWritesNotFrozen(DATE_RETRANSLATE_OPERATION);
-    const outcome = await applyReapply(entry.locale, { records: entry.records, hashes: entry.paragraphs.map((paragraph) => paragraph.hash), skippedLocked: [], includeLocked: false, heldForLocked: 0 });
+    const outcome = await applyReapply(entry.locale, { records: [...entry.records], hashes: entry.paragraphs.map((paragraph) => paragraph.hash), skippedLocked: [], includeLocked: false, heldForLocked: 0 });
     console.log(`Queued        ${entry.locale}: marked ${outcome.segments} paragraph(s) out of date, queued ${outcome.pages} page(s) in run ${outcome.runId ?? "none"}; ${outcome.skippedLocked} locked page(s) left out`);
   }
 }
