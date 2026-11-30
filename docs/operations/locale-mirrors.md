@@ -783,18 +783,49 @@ and the English home page call `interfacePageIndexing` and
 Every mirror interface page must call `setRequestLocale` in
 `generateMetadata`, or it is treated as English.
 
-`isServedInLocale` in `lib/translation/pageIndexing.ts` is the rule;
-`readPageTranslationCoverage` in the same file is its one query, an aggregate
-over `translationRecordSegments` joined to `translationSegments` for every
-candidate page and every public locale at once (about one second from a
-workstation for 7,700 pages and two locales). The query and the route plan
-reads run inside one `publicDataCache` entry, `getIndexableTranslatedPages()`,
-with a 300-second revalidate and no tag. The entry stores the candidate job
-slugs once and one `0`/`1` string per locale (about 435 KB for two locales),
-so it stays under the public cache's 1.8 MB item limit as languages are added.
-Each mirror route and its English route call the helpers in
-`lib/next/translatedPageIndexing.ts`, which read that entry; no page render,
-sitemap or middleware request runs the query itself.
+`isServedInLocale` in `lib/translation/pageIndexing.ts` is the rule, and
+`COVERAGE_SQL` in the same file is its one query: an aggregate over
+`translationRecordSegments` joined to `translationSegments` for a list of job
+slugs and title hashes and every public locale at once. The title is checked on
+its own and left out of the 90% share, except on a page whose title is its only
+row (every replication on 2026-11-29), where the title is the whole page.
+
+No cached entry in this module calls another cached read. Next skips the cache
+lookup for an `unstable_cache` call made inside another one's callback
+(`isNestedUnstableCache` in
+`node_modules/next/dist/server/web/spec-extension/unstable-cache.js`), so a route
+plan read nested in an indexing entry went to the database for the whole
+replication corpus (about 110 sequential pages), effects, reports and
+contributors on every miss. Callers resolve the record, route plan and titles
+first and pass plain job slugs and title hashes in; only the aggregate is
+cached. There are two entries:
+
+- **The page entry**, `servedLocalesForPage(kind, slug)`, read by a mirror
+  record page and by its English page for robots, canonical and hreflang
+  (through `lib/next/translatedPageIndexing.ts`). It takes the English title
+  from the per-slug public record the page has already loaded
+  (`getPublicEffectBySlug` and its siblings, shared within the render by React
+  `cache`) and applies the route plan's membership rules for that one record: an
+  editorial article must be published and not a blog post, a replication must
+  have media and be publishable. The cached part is the one-page aggregate,
+  keyed by kind, slug and title hash, with a 900-second revalidate and the tags
+  a stored translation for that page already expires (`pageCoverageTags`: the
+  per-locale substance or replication translation tags, the effect's own tag,
+  or the report or editorial article list tag, plus `data-public`). A hit is one
+  cache lookup; a miss is one primary-key aggregate for one page.
+- **The shared set**, `getIndexableTranslatedPages()` and
+  `getMirrorSitemapIndexablePages(locale)`, read only by the English and mirror
+  sitemaps. The sitemap resolves `getPublicRoutePlan()` and the title lists
+  itself (it needs them for its URL list anyway), and the cached entry holds the
+  aggregate for those job slugs and title hashes: one `0`/`1` string per locale
+  (about 15 KB for two locales), far under the public cache's 1.8 MB item limit.
+  Its key is the job slugs and title hashes, so a membership or title change
+  reads a new entry. It revalidates hourly and carries `data-public`, the
+  effect, report, editorial article and replication list tags, and
+  `data-public:translated-page-index`, which a substance translation
+  publication (`article-translation`) also expires. Every translation landing
+  therefore rebuilds it on the next sitemap request, rather than a short timer
+  rebuilding it whether or not anything changed.
 
 **What each page gets.**
 
@@ -831,24 +862,20 @@ artist pages) in 6.1 MB, ru 9,439, and English 9,755, of which 9,535 carry
 alternates. That is far below the 50,000 URL and 50 MB limits, so each is one
 file; split it with `generateSitemaps` if a mirror ever passes 40,000 URLs.
 
-The shared entry has no tag on purpose. A cached read's tags attach to every
-page that renders it, and every English record page reads this one for its
-hreflang. A tag that translation publications expire would regenerate every
-such page on each completed translation, hundreds a minute during a bulk run.
-So the sitemaps and English hreflang follow the 300-second revalidate (served
-stale while it refreshes).
-
-A mirror record page reads its robots, canonical and hreflang from its own
-small entry instead, `servedLocalesForPage(kind, slug)` in
-`lib/translation/pageIndexing.ts`: the same rule and query for that one page,
-tagged with the tags a stored translation of that page already expires
-(`pageCoverageTags`): the per-locale substance or replication translation tag,
-the effect's own tag, or the report or editorial article list tag. The
-translation worker expires them together with the page path, so the page
-regenerates with its new robots within minutes of the translation landing,
-and no other page is added to the invalidation set. The read runs only when
-that page regenerates: a cache lookup on a hit, and on a miss the cached route
-plan and title lists plus one primary-key aggregate for one page.
+**When pages change.** A cached read's tags attach to every page that renders
+it. ISR pages read only the page entry, whose tags name one record, so a
+completed translation expires that record's mirror pages and its English page
+and no other page. The translation worker publishes its target, which expires
+those tags (and the mirror paths, plus the English path for effects, reports,
+editorial articles and replications); each page regenerates with its new
+robots, canonical and hreflang on its next request. The English substance page
+has no path in the `article-translation` publication and is expired through the
+translation tags it now carries. Without a publication (a direct database
+repair, say) the page entry refreshes within 15 minutes and the pages when
+their hourly ISR revalidate (`revalidate = 3600`) next regenerates them, so the
+worst case is about 75 minutes. The sitemaps render per request, because they
+read the request host, and follow the shared set: fresh on the first request
+after a translation publication, otherwise within the hour.
 
 **Failures.** If the indexing read fails, no page render throws and nothing
 becomes indexable by accident: a mirror page logs the error once and renders
@@ -1825,7 +1852,8 @@ Observed from the checkout and read-only production queries:
   364 completed with rejected segments, which still show English. The compact
   publication index has 9 clean rows, as for zh-Hans.
 - **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
-  review), 7, and 9 above; step 8 waits on roadmap phase 6.
+  review), 7, and 9 above. Step 8 needs no separate action: the indexing rule
+  covers Russian from the release that ships it.
 
 ### Russian: failed pages on 2026-11-29
 
