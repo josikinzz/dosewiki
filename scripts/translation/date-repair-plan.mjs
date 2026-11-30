@@ -76,6 +76,6 @@ export function dateRetranslatePlanDigest({ deployment, plans }) {
   return digest(JSON.stringify({
     operation: DATE_RETRANSLATE_OPERATION,
     deployment,
-    plans: plans.map((plan) => ({ locale: plan.locale, paragraphs: plan.paragraphs.map((entry) => [entry.hash, digest(entry.target)]), records: plan.records })),
+    plans: plans.map((plan) => ({ locale: plan.locale, paragraphs: plan.paragraphs.map((entry) => [entry.hash, digest(entry.target)]), records: plan.records, sent: [...plan.sent].sort() })),
   }));
 }

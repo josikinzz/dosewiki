@@ -35,5 +35,5 @@ export function planDateRepairs(input: {
 export function dateRepairPlanDigest(input: { deployment: string; plans: readonly DateRepairPlan[] }): string;
 export const DATE_RETRANSLATE_OPERATION: "retranslate-scrambled-dates";
 export function retranslationCandidates(plan: DateRepairPlan): DateRepairPlan["remaining"];
-export type DateRetranslatePlan = { locale: string; paragraphs: ReadonlyArray<{ hash: string; target: string }>; records: readonly string[] };
+export type DateRetranslatePlan = { locale: string; paragraphs: ReadonlyArray<{ hash: string; target: string }>; records: readonly string[]; sent: readonly string[] };
 export function dateRetranslatePlanDigest(input: { deployment: string; plans: readonly DateRetranslatePlan[] }): string;

@@ -52,10 +52,12 @@ Writes additionally require DATA_BACKEND=postgres --write --confirm-write=${DATE
 
   --retranslate selects the paragraphs left for retranslation instead (no single explaining English date, only partly
 repairable, or a repair that would add another defect), never one a person approved or one on a locked page. It marks
-exactly those stored machine paragraphs out of date and queues the pages that show them in one bulk run per language, so
-the worker sends only those paragraphs to the model, with their dates protected as {{DWDATE...}} tokens. Its dry run
-prints the count, a cost estimate and the provider balance, and refuses to queue on a low or unreadable balance unless
---allow-low-balance is given. Its writes require --write --confirm-write=${DATE_RETRANSLATE_OPERATION}
+exactly those stored machine paragraphs out of date and queues the pages that show them in one bulk run per language.
+The worker sends those paragraphs to the model with their dates protected as {{DWDATE...}} tokens, and in the same jobs
+it also sends every other paragraph on those pages that is already missing or out of date. Its dry run prints both
+counts, a cost estimate over everything that will be sent and the provider balance, binds the planDigest to the exact
+set of paragraphs that will be sent, and refuses to queue on a low or unreadable balance unless --allow-low-balance is
+given. Its writes require --write --confirm-write=${DATE_RETRANSLATE_OPERATION}
 --expected-deployment=<host/database> --confirm-plan=<its dry-run planDigest>, plus OPENROUTER_API_KEY for the balance.`);
   process.exit(0);
 }
@@ -81,7 +83,7 @@ process.env.DATA_BACKEND = "postgres";
 process.env.POSTGRES_POOLED_URL = target;
 delete process.env.POSTGRES_DIRECT_URL;
 
-const [{ getPostgresClient }, { getPublicDataReadAdapter }, { buildCoverageInventory }, { approvedParagraphHashes }, live, { translationPublicationTargets }, { refreshLocalizedPublicationIndexes }, { enqueuePublications, lockPublications }, { assertDataWritesNotFrozen }, { applyReapply }, { checkSpend }, { formatUsd, PRICES_CHECKED_ON }] = await Promise.all([
+const [{ getPostgresClient }, { getPublicDataReadAdapter }, { buildCoverageInventory }, { approvedParagraphHashes }, live, { translationPublicationTargets }, { refreshLocalizedPublicationIndexes }, { enqueuePublications, lockPublications }, { assertDataWritesNotFrozen }, { applyReapply }, { checkSpend }, { countSegmentsToSend }, { formatUsd, PRICES_CHECKED_ON }] = await Promise.all([
   import("../../lib/postgres/runtime/backend"),
   import("../../lib/data/publicData.reads"),
   import("../../lib/translation/translationCoverage"),
@@ -93,6 +95,7 @@ const [{ getPostgresClient }, { getPublicDataReadAdapter }, { buildCoverageInven
   import("../../lib/runtime/dataWriteFreeze"),
   import("../../lib/translation/reapply"),
   import("../../lib/translation/translationSpend"),
+  import("../../lib/translation/segmentDemand"),
   import("./model-pricing.mjs"),
 ]);
 
@@ -215,40 +218,52 @@ async function writeLocale({ plan, uses }: LocalePlan): Promise<{ written: numbe
   return { written, changed: plan.repairs.length - written };
 }
 
-type RetranslatePlan = DateRetranslatePlan & { safety: number };
+type RetranslatePlan = DateRetranslatePlan & { safety: number; countedFrom: string };
 
-function retranslatePlanOf({ plan, uses, targets }: LocalePlan): RetranslatePlan {
+async function retranslatePlanOf({ plan, uses, targets }: LocalePlan): Promise<RetranslatePlan> {
   const paragraphs = retranslationCandidates(plan).map((entry) => ({ hash: entry.hash, target: targets.get(entry.hash) ?? "" }));
   const records = [...new Set(paragraphs.flatMap((entry) => (uses.get(entry.hash)?.records ?? []).map(recordKey)))].sort();
-  return { locale: plan.locale, paragraphs, records, safety: paragraphs.filter((entry) => uses.get(entry.hash)?.safety).length };
+  const base = { locale: plan.locale, paragraphs, records, safety: paragraphs.filter((entry) => uses.get(entry.hash)?.safety).length };
+  if (records.length === 0) return { ...base, sent: [], countedFrom: "re-apply plan" };
+  const demand = await countSegmentsToSend({
+    reads: getPublicDataReadAdapter(), context: await live.loadTranslationContext(plan.locale), kinds: live.TRANSLATION_RECORD_KINDS,
+    slugs: records, outdated: records, alsoDue: paragraphs.map((entry) => entry.hash), lockedPages: "skip", forced: false, listDue: true,
+  });
+  return { ...base, sent: demand.dueHashes ?? [], countedFrom: demand.countedFrom };
 }
 
 async function retranslateMain(plans: LocalePlan[]) {
-  const retranslations = plans.map(retranslatePlanOf);
+  const retranslations: RetranslatePlan[] = [];
+  for (const entry of plans) retranslations.push(await retranslatePlanOf(entry));
   const planDigest = dateRetranslatePlanDigest({ deployment: command.deploymentFingerprint, plans: retranslations });
   const total = retranslations.reduce((sum, entry) => sum + entry.paragraphs.length, 0);
+  const sent = retranslations.reduce((sum, entry) => sum + entry.sent.length, 0);
   const check = await checkSpend({
     model: live.TRANSLATION_MODEL,
-    demand: { machine: total, due: total, countedFrom: "re-apply plan" },
+    demand: { machine: sent, due: sent, countedFrom: "record links" },
     apiKey: process.env.OPENROUTER_API_KEY,
     allowLowBalance: values["allow-low-balance"],
   });
   for (const entry of retranslations) {
     const byOutcome = new Map(plans.find((candidate) => candidate.plan.locale === entry.locale)!.plan.remaining.map((item) => [item.hash, item.outcome]));
+    const dated = new Set(entry.paragraphs.map((paragraph) => paragraph.hash));
+    const missing = entry.paragraphs.filter((paragraph) => !entry.sent.includes(paragraph.hash)).length;
     console.log(`\n== ${entry.locale}`);
     console.log(`Retranslate   ${entry.paragraphs.length} paragraph(s) with a scrambled date (${entry.safety} in safety sections) on ${entry.records.length} page(s)`);
+    console.log(`Also due      ${entry.sent.filter((hash) => !dated.has(hash)).length} other paragraph(s) already missing or out of date on those pages, which the worker sends in the same jobs`);
+    console.log(`Sent          ${entry.sent.length} paragraph(s) in all (counted from the ${entry.countedFrom}; approved paragraphs and locked pages not counted)${missing > 0 ? `; ${missing} scrambled-date paragraph(s) not counted as sendable` : ""}`);
     for (const paragraph of entry.paragraphs.slice(0, samples)) console.log(`  ${paragraph.hash}  ${byOutcome.get(paragraph.hash)}`);
   }
   const balance = check.balance?.availableUsd ?? null;
-  console.log(`\nEstimate      ${total} paragraph(s), about ${formatUsd(check.estimate.costUsd)} at ${live.TRANSLATION_MODEL} list prices checked ${PRICES_CHECKED_ON} (${Math.round(check.estimate.perSegment.prompt)} prompt + ${Math.round(check.estimate.perSegment.completion)} completion tokens per paragraph, ${check.estimate.perSegment.source})`);
+  console.log(`\nEstimate      ${sent} paragraph(s) sent (${total} with a scrambled date, ${sent - total} other due), about ${formatUsd(check.estimate.costUsd)} at ${live.TRANSLATION_MODEL} list prices checked ${PRICES_CHECKED_ON} (${Math.round(check.estimate.perSegment.prompt)} prompt + ${Math.round(check.estimate.perSegment.completion)} completion tokens per paragraph, ${check.estimate.perSegment.source})`);
   console.log(`Balance       ${balance === null ? "could not be read" : formatUsd(balance)}: ${check.balance ? check.decision.reason : "OPENROUTER_API_KEY is not set, so the provider balance cannot be read"}`);
-  console.log(`\n${JSON.stringify({ mode: write ? "write" : "dry-run", operation: DATE_RETRANSLATE_OPERATION, locales: retranslations.map((entry) => entry.locale), paragraphs: total, pages: retranslations.reduce((sum, entry) => sum + entry.records.length, 0), estimateUsd: check.estimate.costUsd, balanceAllowed: check.decision.allowed, planDigest })}`);
+  console.log(`\n${JSON.stringify({ mode: write ? "write" : "dry-run", operation: DATE_RETRANSLATE_OPERATION, locales: retranslations.map((entry) => entry.locale), paragraphs: total, alsoDue: sent - total, sent, pages: retranslations.reduce((sum, entry) => sum + entry.records.length, 0), estimateUsd: check.estimate.costUsd, balanceAllowed: check.decision.allowed, planDigest })}`);
   if (!write) {
     console.log(`Dry run: to queue, add DATA_BACKEND=postgres --write --confirm-write=${DATE_RETRANSLATE_OPERATION} --expected-deployment=<deployment> --confirm-plan=${planDigest}${check.decision.allowed ? "" : " (and add credits, or pass --allow-low-balance)"}.`);
     return;
   }
   if (values["confirm-plan"] !== planDigest) {
-    throw new Error("The plan changed since the dry run (a paragraph was retranslated, repaired, approved or locked, or a page changed). Run the dry run again and review the new planDigest.");
+    throw new Error("The plan changed since the dry run (a paragraph was retranslated, repaired, approved or locked, a page changed, or the set of other due paragraphs on those pages changed). Run the dry run again and review the new planDigest.");
   }
   if (!check.decision.allowed) throw new Error(`Not queued: ${check.decision.reason}. Add credits, or pass --allow-low-balance.`);
   if (check.overridden) console.warn(`Queueing with the balance override: ${check.decision.reason}`);
