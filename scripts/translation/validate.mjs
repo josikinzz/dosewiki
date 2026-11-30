@@ -262,17 +262,26 @@ const NAME_CONNECTORS = new Set(["of", "and", "the", "for", "on", "in", "to"]);
 const PROSE_TOKEN = /[\p{L}\p{N}§]+(?:['’.-][\p{L}\p{N}]+)*/gu;
 const PROSE_WORD = /^[A-Za-z]{3,}$/;
 const UNTRANSLATED_MIN_PROSE_WORDS = 2;
+const UNIT_SYMBOLS = new Set(["mcg", "mol", "mmol", "nmol", "umol", "kcal"]);
+const SCRIPT_LETTERS = Object.freeze({
+  Hans: /\p{Script=Han}/u,
+  Cyrl: /\p{Script=Cyrillic}/u,
+  Arab: /\p{Script=Arabic}/u,
+  Deva: /\p{Script=Devanagari}/u,
+  Jpan: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+  Kore: /\p{Script=Hangul}/u,
+});
 
 function withoutCopiedSyntax(text) {
   return text
     .replace(CITE_MARKER, " ")
     .replace(PLACEHOLDER, " ")
-    .replace(/\]\([^)]*\)/g, "] ")
+    .replace(/\]\((?=[^)\s]*[/:#.])[^)\s]*(?:\s+"[^"]*")?\)/g, "] ")
+    .replace(/<\/?[A-Za-z][^>]*>/g, " ")
+    .replace(/\[\/?[A-Za-z][^\]]*\]/g, " ")
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/<\/?[A-Za-z][^>]*>/g, " ")
-    .replace(/\[\/?[A-Za-z][^\]]*\]/g, " ");
+    .replace(/`[^`]*`/g, " ");
 }
 
 export function proseWords(text) {
@@ -286,8 +295,20 @@ export function proseWords(text) {
     }
     return false;
   };
-  return lower.filter((word, index) => !isName[index] && PROSE_WORD.test(word) &&
+  return lower.filter((word, index) => !isName[index] && PROSE_WORD.test(word) && !UNIT_SYMBOLS.has(word) &&
     !(NAME_CONNECTORS.has(word) && neighbourIsName(index, -1) && neighbourIsName(index, 1)));
+}
+
+const LEADING_PREDICATE = /(?:^|[.;:!?]\s+)\p{Lu}\p{Ll}+\s+(?:in|to)\s/u;
+const SHORT_FUNCTION_WORD = /(?<![\p{L}\p{N}'’.-])(?:as|at|be|by|if|is|it|or)(?![\p{L}\p{N}'’-])/u;
+const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Conventions?|Decree|Law|List|Order|Ordinance|Part|Regulations?|Schedules?|Section|Statute)\b/;
+
+export function hasTranslatableProse(text) {
+  if (!looksTranslatable(text)) return false;
+  const plain = withoutCopiedSyntax(text);
+  if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain)) return true;
+  if (CITATION_CONTEXT.test(text)) return false;
+  return (plain.match(PROSE_TOKEN) ?? []).some((token) => /^\p{L}{4,}$/u.test(token) && !/\p{Lu}.*\p{Lu}/u.test(token) && !ENGLISH_FUNCTION_WORDS.has(token.toLowerCase()));
 }
 
 export function carriedProseShare(source, target) {
@@ -295,6 +316,25 @@ export function carriedProseShare(source, target) {
   if (sourceWords.length < UNTRANSLATED_MIN_PROSE_WORDS) return 0;
   const targetWords = new Set(proseWords(target));
   return sourceWords.filter((word) => targetWords.has(word)).length / sourceWords.length;
+}
+
+function addsScriptLetters(source, target, letters) {
+  const words = (text) => (text.match(/[\p{L}\p{M}]+/gu) ?? []).filter((word) => letters.test(word));
+  const kept = new Set(words(source).map((word) => word.toLowerCase()));
+  return words(target).some((word) => !kept.has(word.toLowerCase()));
+}
+
+function sameText(source, target) {
+  const fold = (text) => text.replace(/[\s.,;:!?]+/g, " ").trim().toLowerCase();
+  return fold(source) === fold(target);
+}
+
+export function looksUntranslated(source, target, locale) {
+  if (!hasTranslatableProse(source)) return false;
+  const letters = SCRIPT_LETTERS[locale.script ?? "Latn"];
+  if (letters) return !addsScriptLetters(source, target, letters);
+  if (sameText(source, target)) return true;
+  return source.length > 40 && carriedProseShare(source, target) > 0.9;
 }
 
 export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {
@@ -385,7 +425,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.repeatedPunctuation = repeatedPunctuation;
   }
 
-  if (locale.scriptGate !== "simplified" && translatable && carriedProseShare(source, trimmed) > 0.9 && source.length > 40) {
+  if (locale.scriptGate !== "simplified" && looksUntranslated(source, trimmed, locale)) {
     defects.push(DEFECT_CODES.UNTRANSLATED);
   }
 

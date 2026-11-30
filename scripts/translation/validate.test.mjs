@@ -4,6 +4,7 @@ import test from "node:test";
 import { repairDates } from "./dates.mjs";
 import { retryNoteFor } from "./engine.mjs";
 import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
+import { carriesRendering } from "./glossary-use.mjs";
 import {
   DEFECT_CODES,
   compareNumbers,
@@ -175,4 +176,67 @@ test("an inflected Russian form of an approved rendering satisfies the glossary 
 test("the Russian retry note asks for inflected glossary renderings", () => {
   assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS], { inflects: true }), /inflected for case and number/);
   assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS]), /exactly as provided/);
+});
+
+const COPIED_ENGLISH = [
+  "Controlled under Schedule I of the Controlled Substances Act in the United States. [cite:dea-csa-schedules]",
+  "Methiopropamine is prohibited in Thailand.",
+  "Naloxone is considered non-habit-forming.",
+  "Serotonin Syndrome Risk With MAOIs And SSRIs In Combination",
+  "Listed in Lijst I of the Opiumwet (Opium Act) as of April 27, 2018.",
+  "Similar to MDMA[cite:p2-f2b1fe3caff08c0b]",
+  "[b][int-link to=\"/effectsnausea\"]Nausea[/int-link][/b] [sup](common)[/sup]",
+];
+
+test("English copied unchanged into any non-Chinese locale is untranslated, whatever its script", () => {
+  for (const code of ["ru", "ar", "hi", "ja", "ko", "es", "nl", "de"]) {
+    const locale = resolveLocale(code);
+    for (const source of COPIED_ENGLISH) {
+      const defects = validateSegment({ source, target: source, locale }).defects;
+      assert.ok(defects.includes(DEFECT_CODES.UNTRANSLATED), `${code}: ${source}`);
+      assert.equal(isBlocking(defects), true);
+    }
+  }
+});
+
+test("a Russian output that only repeats the source's own Cyrillic words is untranslated", () => {
+  const source = "Метаквалон is named in Ukraine's list of narcotic drugs, psychotropic substances and precursors.";
+  assert.ok(ruDefects(source, source).includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects(source, "Метаквалон включён в украинский перечень наркотических средств, психотропных веществ и прекурсоров.").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
+test("a statute title, citation, drug name or number that stays in Latin script is not untranslated", () => {
+  for (const code of ["ru", "es"]) {
+    const locale = resolveLocale(code);
+    for (const source of [
+      "Misuse of Drugs Act 1971, Schedule 2, Part I [cite:legislation-gov-uk-mda-1971-sch2]",
+      "UN Convention on Psychotropic Substances 1971 (Schedule I)",
+      "Class A (Misuse of Drugs Act)",
+      "Opiumwet, lijst I [cite:wetten-overheid-nl-opiumwet-lijst-i]",
+      "Schedule I",
+      "LSD",
+      "25 mg",
+      "100 mcg (oral)",
+    ]) assert.ok(!validateSegment({ source, target: source, locale }).defects.includes(DEFECT_CODES.UNTRANSLATED), `${code}: ${source}`);
+  }
+});
+
+test("Russian legality and harm text translated into Cyrillic passes the untranslated gate", () => {
+  for (const [source, target] of [
+    ["Methiopropamine is prohibited in Thailand.", "Метиопропамин запрещён в Таиланде."],
+    ["Naloxone is considered non-habit-forming.", "Налоксон не считается вызывающим привыкание."],
+    ["Controlled under Schedule I of the Controlled Substances Act in the United States. [cite:dea-csa-schedules]", "В США контролируется по Schedule I Controlled Substances Act. [cite:dea-csa-schedules]"],
+  ]) assert.ok(!ruDefects(source, target).includes(DEFECT_CODES.UNTRANSLATED), target);
+});
+
+test("a Russian inflection must keep the stem and Latin case of the approved rendering", () => {
+  const holds = (text, rendering, foldCase = false) => carriesRendering(text, rendering, undefined, { locale: "ru", foldCase });
+  assert.equal(holds("Солнце светит.", "соль", true), false);
+  assert.equal(holds("Он стоял в дозоре.", "доза", true), false);
+  assert.equal(holds("Не превышайте дозы.", "доза"), true);
+  assert.equal(holds("Доза зависит от веса.", "доза"), true);
+  assert.equal(holds("дОза", "доза"), false);
+  assert.equal(holds("дОза", "доза", true), true);
+  assert.equal(holds("агонист 5-HT2A-рецепторов", "5-HT2A-рецептор"), true);
+  assert.equal(holds("агонист 5-ht2a-рецепторов", "5-HT2A-рецептор"), false);
 });
