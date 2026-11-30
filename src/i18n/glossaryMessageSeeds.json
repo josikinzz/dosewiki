@@ -68,7 +68,10 @@
     "languageGlossary.suggest.better": "Предложить лучший перевод",
     "Also written": "Также пишут",
     "Translators' note": "Примечание переводчиков",
-    "languageGlossary.reference": "Источник"
+    "languageGlossary.reference": "Источник",
+    "Machine-readable copy for AI agents and scripts:": "Машиночитаемая версия для ИИ-агентов и скриптов:",
+    "Loading all {{count}} terms...": "Загрузка всех терминов ({{count}})...",
+    "The full term list could not be loaded.": "Не удалось загрузить полный список терминов."
   },
   "nl": {
     "Needs a person": "Controle door een persoon nodig",
@@ -139,7 +142,10 @@
     "languageGlossary.suggest.better": "Een betere vertaling voorstellen",
     "Also written": "Ook geschreven als",
     "Translators' note": "Opmerking van de vertalers",
-    "languageGlossary.reference": "Bron"
+    "languageGlossary.reference": "Bron",
+    "Machine-readable copy for AI agents and scripts:": "Machineleesbare versie voor AI-agents en scripts:",
+    "Loading all {{count}} terms...": "Alle {{count}} termen laden...",
+    "The full term list could not be loaded.": "De volledige termenlijst kon niet worden geladen."
   },
   "cs": {
     "Needs a person": "Vyžaduje kontrolu člověkem",
@@ -210,7 +216,10 @@
     "languageGlossary.suggest.better": "Navrhnout lepší překlad",
     "Also written": "Také psáno jako",
     "Translators' note": "Poznámka překladatelů",
-    "languageGlossary.reference": "Zdroj"
+    "languageGlossary.reference": "Zdroj",
+    "Machine-readable copy for AI agents and scripts:": "Strojově čitelná verze pro agenty AI a skripty:",
+    "Loading all {{count}} terms...": "Načítání všech termínů ({{count}})...",
+    "The full term list could not be loaded.": "Úplný seznam termínů se nepodařilo načíst."
   },
   "de": {
     "Needs a person": "Prüfung durch einen Menschen nötig",
@@ -281,7 +290,10 @@
     "languageGlossary.suggest.better": "Verbesserung vorschlagen",
     "Also written": "Auch geschrieben als",
     "Translators' note": "Anmerkung des Übersetzungsteams",
-    "languageGlossary.reference": "Quelle"
+    "languageGlossary.reference": "Quelle",
+    "Machine-readable copy for AI agents and scripts:": "Maschinenlesbare Fassung für KI-Agenten und Skripte:",
+    "Loading all {{count}} terms...": "Alle {{count}} Begriffe werden geladen...",
+    "The full term list could not be loaded.": "Die vollständige Begriffsliste konnte nicht geladen werden."
   },
   "es": {
     "Needs a person": "Necesita revisión humana",
@@ -352,7 +364,10 @@
     "languageGlossary.suggest.better": "Sugerir una traducción mejor",
     "Also written": "También se escribe",
     "Translators' note": "Nota de traducción",
-    "languageGlossary.reference": "Fuente"
+    "languageGlossary.reference": "Fuente",
+    "Machine-readable copy for AI agents and scripts:": "Versión legible por máquina para agentes de IA y scripts:",
+    "Loading all {{count}} terms...": "Cargando los {{count}} términos...",
+    "The full term list could not be loaded.": "No se pudo cargar la lista completa de términos."
   },
   "fr": {
     "Needs a person": "Vérification humaine nécessaire",
@@ -423,7 +438,10 @@
     "languageGlossary.suggest.better": "Proposer une meilleure traduction",
     "Also written": "Aussi écrit",
     "Translators' note": "Note de traduction",
-    "languageGlossary.reference": "Source"
+    "languageGlossary.reference": "Source",
+    "Machine-readable copy for AI agents and scripts:": "Version lisible par machine pour les agents d’IA et les scripts :",
+    "Loading all {{count}} terms...": "Chargement des {{count}} termes...",
+    "The full term list could not be loaded.": "Impossible de charger la liste complète des termes."
   },
   "pl": {
     "Needs a person": "Wymaga sprawdzenia przez człowieka",
@@ -494,7 +512,10 @@
     "languageGlossary.suggest.better": "Zaproponuj lepsze tłumaczenie",
     "Also written": "Również zapisywane jako",
     "Translators' note": "Uwaga tłumaczy",
-    "languageGlossary.reference": "Źródło"
+    "languageGlossary.reference": "Źródło",
+    "Machine-readable copy for AI agents and scripts:": "Wersja do odczytu maszynowego dla agentów AI i skryptów:",
+    "Loading all {{count}} terms...": "Wczytywanie wszystkich terminów ({{count}})...",
+    "The full term list could not be loaded.": "Nie udało się wczytać pełnej listy terminów."
   },
   "pt": {
     "Needs a person": "Precisa de revisão humana",
@@ -565,7 +586,10 @@
     "languageGlossary.suggest.better": "Sugerir uma tradução melhor",
     "Also written": "Também se escreve",
     "Translators' note": "Nota de tradução",
-    "languageGlossary.reference": "Fonte"
+    "languageGlossary.reference": "Fonte",
+    "Machine-readable copy for AI agents and scripts:": "Versão legível por máquina para agentes de IA e scripts:",
+    "Loading all {{count}} terms...": "A carregar os {{count}} termos...",
+    "The full term list could not be loaded.": "Não foi possível carregar a lista completa de termos."
   },
   "ar": {
     "Needs a person": "يحتاج إلى مراجعة بشرية",
@@ -636,7 +660,10 @@
     "languageGlossary.suggest.better": "اقتراح ترجمة أفضل",
     "Also written": "يُكتب أيضًا",
     "Translators' note": "ملاحظة المترجمين",
-    "languageGlossary.reference": "المصدر"
+    "languageGlossary.reference": "المصدر",
+    "Machine-readable copy for AI agents and scripts:": "نسخة قابلة للقراءة آليًا لوكلاء الذكاء الاصطناعي والبرامج النصية:",
+    "Loading all {{count}} terms...": "جارٍ تحميل جميع المصطلحات ({{count}})...",
+    "The full term list could not be loaded.": "تعذّر تحميل القائمة الكاملة للمصطلحات."
   },
   "hi": {
     "Needs a person": "मानव समीक्षा की ज़रूरत है",
@@ -707,7 +734,10 @@
     "languageGlossary.suggest.better": "बेहतर अनुवाद सुझाएँ",
     "Also written": "इसे ऐसे भी लिखते हैं",
     "Translators' note": "अनुवादकों की टिप्पणी",
-    "languageGlossary.reference": "स्रोत"
+    "languageGlossary.reference": "स्रोत",
+    "Machine-readable copy for AI agents and scripts:": "AI एजेंटों और स्क्रिप्ट के लिए मशीन-पठनीय संस्करण:",
+    "Loading all {{count}} terms...": "सभी {{count}} शब्द लोड हो रहे हैं...",
+    "The full term list could not be loaded.": "शब्दों की पूरी सूची लोड नहीं हो सकी।"
   },
   "ja": {
     "Needs a person": "人による確認が必要",
@@ -778,7 +808,10 @@
     "languageGlossary.suggest.better": "よりよい翻訳を提案",
     "Also written": "別表記",
     "Translators' note": "訳注",
-    "languageGlossary.reference": "出典"
+    "languageGlossary.reference": "出典",
+    "Machine-readable copy for AI agents and scripts:": "AIエージェントやスクリプト向けの機械可読版：",
+    "Loading all {{count}} terms...": "全 {{count}} 用語を読み込み中...",
+    "The full term list could not be loaded.": "用語の一覧全体を読み込めませんでした。"
   },
   "ko": {
     "Needs a person": "사람의 검토 필요",
@@ -849,7 +882,10 @@
     "languageGlossary.suggest.better": "더 나은 번역 제안",
     "Also written": "다른 표기",
     "Translators' note": "번역자 메모",
-    "languageGlossary.reference": "출처"
+    "languageGlossary.reference": "출처",
+    "Machine-readable copy for AI agents and scripts:": "AI 에이전트와 스크립트용 기계 판독 가능 버전:",
+    "Loading all {{count}} terms...": "용어 {{count}}개를 모두 불러오는 중...",
+    "The full term list could not be loaded.": "전체 용어 목록을 불러올 수 없습니다."
   },
   "zh-Hans": {
     "Needs a person": "需要人工审校",
@@ -920,6 +956,9 @@
     "languageGlossary.suggest.better": "建议改进翻译",
     "Also written": "也写作",
     "Translators' note": "译者注",
-    "languageGlossary.reference": "来源"
+    "languageGlossary.reference": "来源",
+    "Machine-readable copy for AI agents and scripts:": "供 AI 智能体和脚本使用的机器可读版本：",
+    "Loading all {{count}} terms...": "正在加载全部 {{count}} 个术语...",
+    "The full term list could not be loaded.": "无法加载完整的术语列表。"
   }
 }

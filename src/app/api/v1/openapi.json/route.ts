@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     openapi: "3.1.0",
     info: {
       title: "DoseWiki Public API",
-      version: "1.3.0",
+      version: "1.4.0",
       description: "Read-only access to live public articles, reagent results, molecule depictions, effect and substance replication media, search, and the approved translation glossary. English by default; detail endpoints accept a locale for the translated mirrors, labelled with their translation status. Harm-reduction education only; not medical advice.",
       license: { name: "DoseWiki license and reuse terms", url: "https://dose.wiki/docs/license" },
     },
@@ -89,9 +89,16 @@ export async function GET(request: Request) {
       },
       "/glossary": {
         get: {
-          summary: "Get the approved translation glossary",
-          description: "Approved rows only. Drafts, usage notes, references, and reviewer identities are never included. Also downloadable as https://dose.wiki/open-data/Glossary.json.",
-          parameters: [{ name: "locale", in: "query", schema: { type: "string" }, description: "One language code from meta.languages. Omitted returns every language." }],
+          summary: "Get or look up the approved translation glossary",
+          description: "Approved rows only. Drafts, usage notes, references, and reviewer identities are never included. Filters apply before limit and offset; meta.total counts the matching rows. The same rows are available as Markdown at https://dose.wiki/glossary.md?locale={code} (same parameters) and as a download at https://dose.wiki/open-data/Glossary.json.",
+          parameters: [
+            { name: "locale", in: "query", schema: { type: "string" }, description: "One glossary language code, matched case-insensitively. A glossary language with no approved rows yet returns an empty list. Omitted returns every language. Other values return 400 unsupported_locale." },
+            { name: "term", in: "query", schema: { type: "string", minLength: 1, maxLength: 160 }, description: "One English term or English alias, matched exactly and case-insensitively. Example: term=tolerance." },
+            { name: "q", in: "query", schema: { type: "string", minLength: 1, maxLength: 160 }, description: "Case-insensitive substring of the English term, rendering, accepted variants, or English aliases." },
+            { name: "kind", in: "query", schema: { type: "string" }, description: "One or more comma-separated kinds, for example effect-name or enum:dose-tier. meta.kinds lists the kinds present." },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 1000 }, description: "Maximum rows to return. Omitted returns every matching row." },
+            { name: "offset", in: "query", schema: { type: "integer", minimum: 0, default: 0 }, description: "Rows to skip; meta.next_offset gives the next page." },
+          ],
           responses: { "200": jsonResponse({ type: "object", properties: { data: { type: "array", items: ref("GlossaryEntry") }, meta: ref("Meta") }, required: ["data", "meta"] }, "Glossary rows"), "400": { $ref: "#/components/responses/BadRequest" }, "503": { $ref: "#/components/responses/Unavailable" } },
         },
       },

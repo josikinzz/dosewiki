@@ -1,4 +1,5 @@
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, PUBLIC_SITE } from "@server/next/publicSite";
+import { glossaryAlternateTypes } from "@/lib/glossary/glossaryMachineAccess";
 import { GlossaryRoute } from "@/features/language-glossary/GlossaryRoute";
 import { msg } from "@/i18n/messages";
 import { setRequestLocale, t } from "@/i18n/server";
@@ -7,7 +8,7 @@ export const revalidate = 60;
 
 export function generateMetadata() {
   setRequestLocale("zh-Hans");
-  return buildPublicPageMetadata({
+  const metadata = buildPublicPageMetadata({
     title: t(msg("Glossary")),
     description: t(
       msg(
@@ -16,6 +17,10 @@ export function generateMetadata() {
     ),
     route: { family: "glossary" },
   });
+  return {
+    ...metadata,
+    alternates: { ...metadata.alternates, types: glossaryAlternateTypes(PUBLIC_SITE.url, "zh-Hans") },
+  };
 }
 
 export default async function LocalizedGlossaryPage() {

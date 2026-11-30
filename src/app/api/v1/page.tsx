@@ -68,6 +68,16 @@ const endpoints = [
   },
   {
     method: "GET",
+    path: "/api/v1/glossary?locale={code}&term={English term}",
+    description: "How one term is rendered in one language. term matches the English term or an English alias exactly, ignoring case. q={text} searches terms, renderings, variants, and aliases; kind filters by one or more comma-separated kinds; limit and offset page the result.",
+  },
+  {
+    method: "GET",
+    path: "/glossary.md?locale={code}",
+    description: "The same approved glossary as a compact Markdown table for AI agents and fetch tools. Takes the same term, q, kind, limit, and offset parameters. locale=en lists the English definitions; without a locale it lists every glossary language.",
+  },
+  {
+    method: "GET",
     path: "/api/v1/effects/{slug}/replications",
     description: "All image and video replications associated with one subjective effect.",
   },

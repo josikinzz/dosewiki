@@ -1,4 +1,7 @@
 import { PUBLIC_API_LOCALES, type PublicApiLocale } from "../public-api/locales";
+import { glossaryLanguages } from "../../src/features/language-glossary/languageGlossary";
+
+const GLOSSARY_CODES = glossaryLanguages.map((language) => `\`${language.code}\``).join(", ");
 
 const LANGUAGE_NAMES: Readonly<Record<string, { native: string; en: string }>> = {
   en: { native: "English", en: "English" },
@@ -185,6 +188,27 @@ Each substance article contains structured data in the following format:
 There is no /open-data index page. The /data route redirects to the Downloads
 section on /about.
 
+## Translation Glossary
+The glossary is the fixed vocabulary every translation of dose.wiki uses: for
+each English term, the approved rendering in each language, the other accepted
+forms, and the kind of term. Only approved rows are public; drafts are not.
+Read these forms instead of the /glossary HTML page, which loads its full list
+in the browser.
+- /glossary.md - Markdown index of every glossary language with links
+- /glossary.md?locale={code} - One language as a compact Markdown table: English
+  term, kind, rendering, also accepted, English aliases, review state. On a
+  mirror host /glossary.md is that mirror's language.
+- /glossary.md?locale=en - English definitions: what each term means on dose.wiki
+- /api/v1/glossary?locale={code}&term={English term} - How one term is rendered.
+  term is exact and case-insensitive and also matches English aliases.
+- /api/v1/glossary?locale={code}&q={text}&kind={kind}&limit={n}&offset={n} -
+  Search English terms, renderings, variants and aliases; filter by one or more
+  comma-separated kinds (meta.kinds lists them); page with limit and offset.
+  /glossary.md takes the same parameters.
+- /api/v1/glossary - Every language as JSON; /open-data/Glossary.json is the
+  same rows as a download
+Glossary language codes: ${GLOSSARY_CODES}.
+
 ## Content Guidelines
 
 - Information is provided for harm reduction purposes only
@@ -264,6 +288,19 @@ reviewed_at 是该记录最近一次人工审核的时间（如有）。两种�
   翻译后的数据集，每条记录带翻译状态
 - https://dose.wiki/open-data/SubstanceIndex.json 等 - 英文原始数据集
 - https://${current.host}/sitemap.xml - 本镜像中已翻译、可被搜索引擎收录的页面
+
+## 翻译术语表
+术语表是 dose.wiki 所有译文共用的固定词汇：每个英文术语在各语言中的批准译名、其他可接受的写法以及术语类别。
+只公开已批准的条目，草稿不公开。请读取以下格式，而不是 /glossary 网页（该网页在浏览器中加载完整列表）。
+- https://${current.host}/glossary.md - 本镜像语言的术语表，紧凑的 Markdown 表格：英文术语、类别、译名、
+  其他可接受写法、英文别名和审核状态
+- https://dose.wiki/glossary.md - 所有术语表语言的索引；https://dose.wiki/glossary.md?locale=en 为英文释义
+- https://dose.wiki/api/v1/glossary?locale=${current.code}&term={英文术语} - 查询单个术语的译名，
+  term 精确匹配、不区分大小写，也匹配英文别名
+- https://dose.wiki/api/v1/glossary?locale=${current.code}&q={文本}&kind={类别}&limit={n}&offset={n} -
+  在英文术语、译名、异体译名和别名中搜索，按一个或多个以逗号分隔的类别筛选（meta.kinds 列出全部类别），
+  用 limit 和 offset 分页；/glossary.md 接受相同的参数
+术语表语言代码：${GLOSSARY_CODES}。
 
 ## 收录说明
 物质、效应、编辑文章、体验报告和再现作品页面以本镜像的语言提供后即允许搜索引擎收录：
@@ -353,6 +390,23 @@ SMILES), классификацию, дозировки по способам в
 - https://dose.wiki/open-data/SubstanceIndex.json и другие - исходные английские наборы данных
 - https://${current.host}/sitemap.xml - переведённые страницы этого зеркала, открытые
   для поисковых систем
+
+## Глоссарий перевода
+Глоссарий - это закреплённая лексика, которой пользуются все переводы dose.wiki: для каждого
+английского термина одобренный перевод на каждый язык, другие допустимые варианты и вид термина.
+Публикуются только одобренные строки, черновики не публикуются. Читайте эти форматы вместо
+HTML-страницы /glossary, которая загружает полный список в браузере.
+- https://${current.host}/glossary.md - глоссарий языка этого зеркала компактной таблицей Markdown:
+  английский термин, вид, перевод, допустимые варианты, английские синонимы, статус проверки
+- https://dose.wiki/glossary.md - список всех языков глоссария; https://dose.wiki/glossary.md?locale=en -
+  английские определения
+- https://dose.wiki/api/v1/glossary?locale=${current.code}&term={английский термин} - перевод одного
+  термина; term сравнивается точно, без учёта регистра, и совпадает также с английскими синонимами
+- https://dose.wiki/api/v1/glossary?locale=${current.code}&q={текст}&kind={вид}&limit={n}&offset={n} -
+  поиск по английским терминам, переводам, вариантам и синонимам, фильтр по одному или нескольким
+  видам через запятую (meta.kinds перечисляет их), постраничный вывод через limit и offset;
+  /glossary.md принимает те же параметры
+Коды языков глоссария: ${GLOSSARY_CODES}.
 
 ## Индексация
 Страницы веществ, эффектов, редакционных статей, отчётов о трипах и репликаций открыты

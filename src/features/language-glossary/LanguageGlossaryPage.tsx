@@ -1,6 +1,6 @@
 "use client";
 import { GlossaryFeedback } from "./GlossaryFeedback";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   DefinitionList,
   DefinitionRow,
@@ -18,6 +18,7 @@ import {
   PublicContentShell,
   PublicSectionHeading,
 } from "@/components/layout/PublicPagePrimitives";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -33,18 +34,17 @@ import {
   OTHER_CATEGORY,
   categoryForKind,
 } from "@/lib/glossary/glossaryCategories";
+import { glossaryMarkdownHref, glossaryJsonHref } from "@/lib/glossary/glossaryMachineAccess";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import {
+  glossaryDisplaySections,
   glossarySearchText,
-  needsHumanReview,
   PUBLIC_GLOSSARY_PROVENANCES,
-  sortByReviewPriority,
   type glossaryLanguages,
   type PublicGlossaryEntry,
   type PublicGlossaryProvenance,
 } from "./languageGlossary";
-import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
 
 const STATUS_MESSAGE: Record<PublicGlossaryProvenance, string> = {
   human_review: "languageGlossary.status.human_review",
@@ -53,18 +53,50 @@ const STATUS_MESSAGE: Record<PublicGlossaryProvenance, string> = {
   missing: "languageGlossary.status.missing",
 };
 
+type EntriesLoad = "loading" | "ready" | "error";
+
+function useGlossaryEntries(
+  locale: string,
+  initialEntries: PublicGlossaryEntry[],
+  complete: boolean,
+) {
+  const [entries, setEntries] = useState(initialEntries);
+  const [load, setLoad] = useState<EntriesLoad>(complete ? "ready" : "loading");
+  const fetchEntries = useCallback(async () => {
+    setLoad("loading");
+    try {
+      const response = await fetch(
+        `/glossary-page.json?${new URLSearchParams({ locale })}`,
+      );
+      if (!response.ok) throw new Error("Glossary request failed");
+      const body: { entries: PublicGlossaryEntry[] } = await response.json();
+      setEntries(body.entries);
+      setLoad("ready");
+    } catch {
+      setLoad("error");
+    }
+  }, [locale]);
+  useEffect(() => {
+    if (!complete) void fetchEntries();
+  }, [complete, fetchEntries]);
+  return { entries, load, retry: fetchEntries };
+}
+
 export function LanguageGlossaryPage({
   language,
-  entries,
-  usages,
+  initialEntries,
+  complete,
+  total,
+  checked,
   credits = [],
   reference = false,
 }: {
   reference?: boolean;
   language: (typeof glossaryLanguages)[number];
-  entries: PublicGlossaryEntry[];
-  usages: GlossaryUsageMap;
-  readiness?: { state: string; href: string; glossaryHref: string };
+  initialEntries: PublicGlossaryEntry[];
+  complete: boolean;
+  total: number;
+  checked: number;
   credits?: readonly PublicTranslationCredit[];
 }) {
   const [search, setSearch] = useState("");
@@ -72,38 +104,23 @@ export function LanguageGlossaryPage({
   const [status, setStatus] = useState<PublicGlossaryProvenance | "all">("all");
   const [openTerm, setOpenTerm] = useState<string | null>(null);
   const t = useT();
-  const query = search.trim().toLocaleLowerCase(language.code);
-  const visible = sortByReviewPriority(
-    entries.filter(
-      (entry) =>
-        (category === "all" || categoryForKind(entry.kind).id === category) &&
-        (status === "all" || entry.provenance === status) &&
-        glossarySearchText(entry)
-          .toLocaleLowerCase(language.code)
-          .includes(query),
-    ),
+  const { entries, load, retry } = useGlossaryEntries(
+    language.code,
+    initialEntries,
+    complete,
   );
-  const checked = entries.filter((entry) => !needsHumanReview(entry)).length;
-  const sections = reference
-    ? [...GLOSSARY_CATEGORIES, OTHER_CATEGORY].map((item) => ({
-        id: item.id,
-        title: t(item.label),
-        rows: visible.filter(
-          (entry) => categoryForKind(entry.kind).id === item.id,
-        ),
-      }))
-    : [
-        {
-          id: "needs-review",
-          title: t("Needs a person"),
-          rows: visible.filter(needsHumanReview),
-        },
-        {
-          id: "checked",
-          title: t("languageGlossary.status.human_review"),
-          rows: visible.filter((entry) => !needsHumanReview(entry)),
-        },
-      ];
+  const query = search.trim().toLocaleLowerCase(language.code);
+  const visible = entries.filter(
+    (entry) =>
+      (category === "all" || categoryForKind(entry.kind).id === category) &&
+      (status === "all" || entry.provenance === status) &&
+      glossarySearchText(entry)
+        .toLocaleLowerCase(language.code)
+        .includes(query),
+  );
+  const sections = glossaryDisplaySections(visible, reference).map(
+    (section) => ({ ...section, title: t(section.label) }),
+  );
   return (
     <PublicContentShell focusTarget width="standard">
       <PageHeader
@@ -132,6 +149,24 @@ export function LanguageGlossaryPage({
           {t("All glossaries")}
         </SmartLink>
       </p>
+      <p data-glossary-machine-access className="theme-text-muted mb-6 text-sm">
+        {t("Machine-readable copy for AI agents and scripts:")}{" "}
+        <a
+          className="underline"
+          type="text/markdown"
+          href={glossaryMarkdownHref(language.code)}
+        >
+          Markdown
+        </a>
+        {" · "}
+        <a
+          className="underline"
+          type="application/json"
+          href={glossaryJsonHref(language.code)}
+        >
+          JSON
+        </a>
+      </p>
       <ContributeCallout reference={reference} />
       <TranslationCredits
         className="mb-8"
@@ -143,24 +178,24 @@ export function LanguageGlossaryPage({
           <p className="theme-text-primary font-semibold">
             {t("{{checked}} of {{total}} terms checked by a person", {
               checked,
-              total: entries.length,
+              total,
             })}
-            {entries.length > checked
-              ? ` · ${t("{{count}} need help", { count: entries.length - checked })}`
+            {total > checked
+              ? ` · ${t("{{count}} need help", { count: total - checked })}`
               : ""}
           </p>
           <div
             role="progressbar"
             aria-label={t("Terms checked by a person")}
             aria-valuemin={0}
-            aria-valuemax={entries.length}
+            aria-valuemax={total}
             aria-valuenow={checked}
             className="bg-dose-border h-1.5 overflow-hidden rounded-full"
           >
             <div
               className="bg-dose-accent-strong h-full rounded-full"
               style={{
-                width: `${entries.length ? (checked / entries.length) * 100 : 0}%`,
+                width: `${total ? (checked / total) * 100 : 0}%`,
               }}
             />
           </div>
@@ -221,11 +256,23 @@ export function LanguageGlossaryPage({
         ) : null}
       </div>
       <p role="status" className="theme-text-muted mb-6 text-sm">
-        {visible.length
-          ? t("{{count}} terms", { count: visible.length })
-          : t("No terms match your search.")}
+        {load === "loading"
+          ? t("Loading all {{count}} terms...", { count: total })
+          : visible.length
+            ? t("{{count}} terms", { count: visible.length })
+            : t("No terms match your search.")}
       </p>
-      {!entries.length ? (
+      {load === "error" ? (
+        <div role="alert" className="mb-6 space-y-2 text-sm">
+          <p className="theme-text-primary">
+            {t("The full term list could not be loaded.")}
+          </p>
+          <Button type="button" variant="outline" size="xs" onClick={() => void retry()}>
+            {t("Try again")}
+          </Button>
+        </div>
+      ) : null}
+      {!total ? (
         <StateCard
           icon="lucide:book-open-text"
           tone="neutral"
@@ -249,7 +296,6 @@ export function LanguageGlossaryPage({
                     entry={entry}
                     reference={reference}
                     language={language}
-                    usages={usages}
                     open={openTerm === entry.term}
                     onToggle={() =>
                       setOpenTerm((current) =>
@@ -310,14 +356,12 @@ function TermRow({
   entry,
   reference,
   language,
-  usages,
   open,
   onToggle,
 }: {
   entry: PublicGlossaryEntry;
   reference: boolean;
   language: (typeof glossaryLanguages)[number];
-  usages: GlossaryUsageMap;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -456,11 +500,7 @@ function TermRow({
         <PublicPill size="sm">
           {t(categoryForKind(entry.kind).label)}
         </PublicPill>
-        <GlossaryUsageDisclosure
-          term={entry.term}
-          kind={entry.kind}
-          initialData={usages[entry.term]}
-        />
+        <GlossaryUsageDisclosure term={entry.term} kind={entry.kind} />
       </div>
       {!reference && open && entry.version ? (
         <div id={panelId}>
