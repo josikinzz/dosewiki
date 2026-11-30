@@ -126,15 +126,54 @@ export function termMatcher(term, options = {}) {
   return compiled(term, termIsExactCase(term, options.matchCase)).test;
 }
 
+const REAGENT_AFTER = /^(?:['’]s)?[\s-]+(?:reagents?|tests?|test\s+kits?|kits?|solutions?)\b/i;
+
+export function kindMatching(kind) {
+  return kind === "reagent-name" ? "reagent" : "";
+}
+
+export const REAGENT_NAMES = Object.freeze(["Marquis", "Mecke", "Mandelin", "Simon", "Robadope", "Froehde", "Liebermann", "Ehrlich", "Hofmann", "Folin", "Gallic", "Scott"]);
+
+const REAGENT_TOPIC = /\breagents?\b|\btest(?:ing)?\s+kits?\b/i;
+const REAGENT_BEFORE = /\btest(?:s|ed|ing)?\s+(?:it\s+|them\s+|this\s+|samples?\s+)?(?:with|using)\s+(?:(?:a|an|the)\s+)?$/i;
+const LABEL_BEFORE = /(?:^|\n|\|)[ \t]*(?:[-*\u2022][ \t]+)?$/;
+const LABEL_AFTER = /^(?:['\u2019]s)?[ \t]*(?::|\||\n|$)/;
+const REAGENT_NAME = new RegExp(`\\b(?:${REAGENT_NAMES.join("|")})\\b`, "g");
+const REAGENT_NAME_ANY_CASE = new RegExp(REAGENT_NAME.source, "gi");
+const LIST_GAP = /^(?:['\u2019]s)?[\s,;/|&+()-]*(?:(?:and|or|vs\.?)\s+)?(?:(?:the|a)\s+)?$/i;
+
+function besideAnotherReagent(text, start, end, exact) {
+  for (const other of text.matchAll(exact ? REAGENT_NAME : REAGENT_NAME_ANY_CASE)) {
+    const otherEnd = other.index + other[0].length;
+    if (other.index === start) continue;
+    if (otherEnd <= start && LIST_GAP.test(text.slice(otherEnd, start))) return true;
+    if (other.index >= end && LIST_GAP.test(text.slice(end, other.index))) return true;
+  }
+  return false;
+}
+
+function inReagentContext(text, start, end, exact) {
+  if (!text.slice(0, start).trim() && !text.slice(end).replace(/[\s.:;,]+$/, "")) return true;
+  if (REAGENT_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
+  if (REAGENT_TOPIC.test(text)) return true;
+  const before = text.slice(Math.max(0, start - ROUTE_WINDOW), start);
+  if (REAGENT_BEFORE.test(before)) return true;
+  if (LABEL_BEFORE.test(before) && LABEL_AFTER.test(text.slice(end, end + ROUTE_WINDOW))) return true;
+  return besideAnotherReagent(text, start, end, exact);
+}
+
 function spansInProse(prose, term, options = {}) {
-  const entry = compiled(term, termIsExactCase(term, options.matchCase));
+  const exact = termIsExactCase(term, options.matchCase);
+  const entry = compiled(term, exact);
   if (!entry.test.test(prose)) return [];
+  const reagent = kindMatching(options.kind) === "reagent";
   const spans = [];
   entry.all.lastIndex = 0;
   for (const match of prose.matchAll(entry.all)) {
     const start = match.index;
     const end = start + match[0].length;
     if (entry.roman && !inRouteContext(prose, start, end)) continue;
+    if (reagent && !inReagentContext(prose, start, end, exact)) continue;
     spans.push([start, end]);
   }
   return spans;

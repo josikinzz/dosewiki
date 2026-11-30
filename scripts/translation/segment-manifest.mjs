@@ -15,12 +15,15 @@ const BARE_MEASUREMENT =
   /^[\s(<>~≈+-]*\d[\d\s.,:/xX*+-]*(?:to|and|or)?[\s\d.,:/-]*(?:%|mg|g|kg|ug|µg|mcg|ng|ml|l|mol|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s|days?|d|weeks?|wks?|months?|years?|yrs?)?[\s).]*$/i;
 const HAS_LETTERS = /[A-Za-z]{2}/;
 const LOOKS_LIKE_URL = /^(?:https?:\/\/|www\.|mailto:)/i;
+const MACHINE_IDENTIFIER =
+  /^(?:[a-z0-9]+(?:[-_.][a-z0-9]+)*[:/])?(?:[0-9a-f]{32,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 export function isTranslatableValue(value) {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
   if (trimmed.length < 2) return false;
   if (LOOKS_LIKE_URL.test(trimmed)) return false;
+  if (MACHINE_IDENTIFIER.test(trimmed)) return false;
   if (!HAS_LETTERS.test(trimmed)) return false;
   if (BARE_MEASUREMENT.test(trimmed)) return false;
   return true;
@@ -69,6 +72,7 @@ function prepare(corpus) {
     ...corpus,
     excludedGroupSet: new Set(corpus.excludedGroups ?? []),
     excludedKeySet: new Set(corpus.excludedKeys ?? []),
+    includedGroupSet: corpus.includedGroups ? new Set(corpus.includedGroups) : null,
     safetyGroupSet: new Set(corpus.safetyGroups ?? []),
     conditionalKeys: corpus.conditionalKeys ?? {},
     markupFields: corpus.markupFields ?? {},
@@ -89,7 +93,7 @@ export function extractSegments(dataset, corpusInput = CORPORA.substances) {
     const id = String(item[itemKey]);
 
     for (const group of Object.keys(item).sort()) {
-      if (corpus.excludedGroupSet.has(group) || corpus.excludedKeySet.has(group)) {
+      if (corpus.excludedGroupSet.has(group) || corpus.excludedKeySet.has(group) || (corpus.includedGroupSet && !corpus.includedGroupSet.has(group))) {
         excludedWords[group] = (excludedWords[group] ?? 0) + countJsonWords(item[group]);
         continue;
       }

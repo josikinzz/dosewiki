@@ -36,7 +36,8 @@ import type { PageReviewState } from "./pageReview";
 import { readTranslations } from "./segmentStore";
 import type { ArticleIndexEntry } from "../../src/features/articles/domain/articlesIndex";
 import { getPostgresClient } from "../postgres/runtime/backend";
-import { readLocalizedPublicationIndex } from "./publicationIndexStore";
+import { readLocalizedPublicationIndexWithSources } from "./publicationIndexStore";
+import { approvedTitles } from "./approvedTitles";
 
 export async function getLocalizedLeaves(
   values: readonly string[],
@@ -180,7 +181,9 @@ export const getLocalizedPublicArticleBySlug = cache(async (
 export const getLocalizedPublicArticles = cache(async (
   locale: string,
 ): Promise<ArticleIndexEntry[]> => {
-  return getPostgresClient().sqlTransaction((client) => readLocalizedPublicationIndex(client, locale));
+  const { entries, sourceTitles } = await getPostgresClient().sqlTransaction((client) => readLocalizedPublicationIndexWithSources(client, locale));
+  const approved = await approvedTitles(locale, "library", entries.map((entry) => ({ slug: entry.slug, title: sourceTitles.get(entry.slug) ?? "" })));
+  return approved.size === 0 ? entries : entries.map((entry) => ({ ...entry, title: approved.get(entry.slug) ?? entry.title }));
 });
 
 export const getLocalizedPublicGalleryReplications = cache(async (
@@ -273,6 +276,13 @@ export async function getLocalizedEffectNames(
   const unique = [...new Set(names)];
   if (locale === "en" || unique.length === 0) return new Map(unique.map((name) => [name, name]));
   const hashes = unique.map((name) => segmentHash(name));
-  const translations = await readTranslations(locale, hashes);
-  return new Map(unique.map((name, index) => [name, translations.get(hashes[index]) ?? name]));
+  const wanted = new Set(unique);
+  const [translations, effects] = await Promise.all([readTranslations(locale, hashes), getPublicEffects()]);
+  const named = effects.filter((effect) => wanted.has(effect.name)).map((effect) => ({ slug: effect.slug, title: effect.name }));
+  const approved = await approvedTitles(locale, "effect", named);
+  const approvedByName = new Map(named.flatMap((effect) => {
+    const title = approved.get(effect.slug);
+    return title === undefined ? [] : [[effect.title, title] as const];
+  }));
+  return new Map(unique.map((name, index) => [name, approvedByName.get(name) ?? translations.get(hashes[index]) ?? name]));
 }

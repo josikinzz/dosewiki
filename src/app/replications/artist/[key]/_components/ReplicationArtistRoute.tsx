@@ -127,8 +127,8 @@ export async function getReplicationArtistMetadata(
   return buildPublicPageMetadata({
     title: t("{{name}} Replications", { name: focus.label }),
     description: attributed
-      ? `${focus.group.count} replication ${focus.group.count === 1 ? "work" : "works"} by ${focus.label}: image and video recreations of subjective effects.`
-      : "Replication works whose creator is unknown: image and video recreations of subjective effects awaiting attribution.",
+      ? t("Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.", { name: focus.label, count: focus.group.count })
+      : t("Image and video recreations of subjective effects whose creator is unknown, awaiting attribution."),
     route: { family: "replicationArtist", params: { key: focus.key } },
     socialImage: profileKey
       ? entitySocialCardImage(

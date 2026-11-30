@@ -276,6 +276,7 @@ function withoutCopiedSyntax(text) {
   return text
     .replace(CITE_MARKER, " ")
     .replace(PLACEHOLDER, " ")
+    .replace(/\[([^\]]*)\]\((?=[^)\s]*[/:#.])[^)\s]*(?:\s+"[^"]*")?\)/g, " $1 ")
     .replace(/\]\((?=[^)\s]*[/:#.])[^)\s]*(?:\s+"[^"]*")?\)/g, "] ")
     .replace(/<\/?[A-Za-z][^>]*>/g, " ")
     .replace(/\[\/?[A-Za-z][^\]]*\]/g, " ")
@@ -320,6 +321,16 @@ export function carriedProseShare(source, target) {
   return sourceWords.filter((word) => targetWords.has(word)).length / sourceWords.length;
 }
 
+const CARRIED_FUNCTION_WORDS_MIN = 3;
+
+function carriesEnglishSyntax(source, target) {
+  const functionWords = (text) => (withoutCopiedSyntax(text).match(PROSE_TOKEN) ?? []).map((token) => token.toLowerCase()).filter((word) => ENGLISH_FUNCTION_WORDS.has(word));
+  const sourceWords = functionWords(source);
+  if (sourceWords.length < CARRIED_FUNCTION_WORDS_MIN) return false;
+  const targetWords = new Set(functionWords(target));
+  return sourceWords.filter((word) => targetWords.has(word)).length / sourceWords.length > 0.9;
+}
+
 function addsScriptLetters(source, target, letters) {
   const words = (text) => (text.match(/[\p{L}\p{M}]+/gu) ?? []).filter((word) => letters.test(word));
   const kept = new Set(words(source).map((word) => word.toLowerCase()));
@@ -334,9 +345,10 @@ function sameText(source, target) {
 export function looksUntranslated(source, target, locale) {
   if (!hasTranslatableProse(source)) return false;
   const letters = SCRIPT_LETTERS[locale.script ?? "Latn"];
-  if (letters) return !addsScriptLetters(source, target, letters);
+  const carriesProse = source.length > 40 && carriedProseShare(source, target) > 0.9;
+  if (letters) return !addsScriptLetters(source, target, letters) || (carriesProse && carriesEnglishSyntax(source, target));
   if (sameText(source, target)) return true;
-  return source.length > 40 && carriedProseShare(source, target) > 0.9;
+  return carriesProse;
 }
 
 export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {

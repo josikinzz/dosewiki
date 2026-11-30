@@ -19,7 +19,7 @@ export function isExactTerm(source: string, term: string): boolean;
 
 export function matchCaseOf(value: unknown): MatchCase;
 
-export function termApplies(source: string, term: string, use?: Pick<GlossaryUse, "labelOnly" | "matchCase"> | null): boolean;
+export function termApplies(source: string, term: string, use?: Pick<GlossaryUse, "labelOnly" | "matchCase"> | null, kind?: string | null): boolean;
 
 export function glossaryMatcher(
   glossary: Readonly<Record<string, string>> | null | undefined,

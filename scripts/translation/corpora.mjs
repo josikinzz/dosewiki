@@ -239,6 +239,7 @@ const REPLICATION_CORPUS = {
       .sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
     return { dataset: envelope("Replications", items, `Postgres replications:getAll`), origin };
   },
+  includedGroups: Object.freeze(["title"]),
   excludedGroups: Object.freeze([
     "effect_tags",
     "viewing_mode_tags",
@@ -262,6 +263,7 @@ const REPLICATION_CORPUS = {
     "duplicate_evidence_digest",
     "duplicate_operation_id",
     "duplicate_suppressed_at",
+    "source_catalog_id",
     "type",
     "storage_id",
     "effect_slug",

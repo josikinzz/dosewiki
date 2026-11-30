@@ -972,12 +972,13 @@ export type SegmentDemandQuery = {
   lockedPages: "skip" | "missing-only" | "include";
   forced: boolean;
   replaced?: readonly string[];
+  listDue?: boolean;
 };
 
-export type SegmentDemandCount = { machine: number; due: number; unlinked: string[] };
+export type SegmentDemandCount = { machine: number; due: number; unlinked: string[]; dueHashes?: string[] };
 
 export async function countSegmentDemand(query: SegmentDemandQuery): Promise<SegmentDemandCount> {
-  const [row] = await getPostgresClient().sql<{ machine: string; due: string; unlinked: string[] | null }>(
+  const [row] = await getPostgresClient().sql<{ machine: string; due: string; unlinked: string[] | null; due_hashes: string[] | null }>(
     `WITH wanted AS (SELECT DISTINCT w AS slug FROM UNNEST($2::text[]) AS w),
      locked AS (SELECT DISTINCT l AS slug FROM UNNEST($3::text[]) AS l),
      covered AS (SELECT DISTINCT c.slug, c.hash FROM UNNEST($4::text[], $5::text[]) AS c(slug, hash)),
@@ -1005,12 +1006,16 @@ export async function countSegmentDemand(query: SegmentDemandQuery): Promise<Seg
      sendable AS (
        SELECT judged.* FROM judged
         WHERE NOT (judged.locked AND $11 = 'skip') AND NOT EXISTS (SELECT 1 FROM held WHERE held.hash = judged.hash)
+     ),
+     due AS (
+       SELECT DISTINCT hash FROM sendable
+        WHERE $12::boolean
+           OR CASE WHEN locked AND $11 = 'missing-only' THEN missing OR marked ELSE missing OR stale END
      )
      SELECT
        (SELECT COUNT(DISTINCT hash) FROM sendable)::text AS "machine",
-       (SELECT COUNT(DISTINCT hash) FROM sendable
-         WHERE $12::boolean
-            OR CASE WHEN locked AND $11 = 'missing-only' THEN missing OR marked ELSE missing OR stale END)::text AS "due",
+       (SELECT COUNT(*) FROM due)::text AS "due",
+       CASE WHEN $14::boolean THEN ARRAY(SELECT hash FROM due ORDER BY hash) ELSE NULL END AS "due_hashes",
        CASE WHEN $9::boolean THEN ARRAY(
          SELECT wanted.slug FROM wanted
           WHERE NOT EXISTS (SELECT 1 FROM "translationRecordSegments" r WHERE r."slug" = wanted.slug)
@@ -1020,7 +1025,10 @@ export async function countSegmentDemand(query: SegmentDemandQuery): Promise<Seg
     [
       query.locale, [...query.slugs], [...query.locked], [...query.covered.slugs], [...query.covered.hashes], [...query.stale],
       [...query.extra.slugs], [...query.extra.hashes], query.useLinks, STALE_MARK, query.lockedPages, query.forced, [...(query.replaced ?? [])],
+      query.listDue === true,
     ],
   );
-  return { machine: Number(row?.machine ?? 0), due: Number(row?.due ?? 0), unlinked: row?.unlinked ?? [] };
+  const counted: SegmentDemandCount = { machine: Number(row?.machine ?? 0), due: Number(row?.due ?? 0), unlinked: row?.unlinked ?? [] };
+  if (query.listDue) counted.dueHashes = row?.due_hashes ?? [];
+  return counted;
 }

@@ -17,6 +17,7 @@ const RUSSIAN_CASE_ENDINGS = [
   "ой", "ей", "ом", "ем", "ам", "ям", "ах", "ях", "ов", "ев", "ью", "ая", "яя", "ое", "ее", "ые", "ие", "ый", "ий", "ую", "юю", "ых", "их", "ым", "им",
   "а", "я", "о", "е", "ы", "и", "у", "ю", "ь", "й",
 ];
+const RUSSIAN_IE_NOUN_ENDINGS = ["иями", "иям", "иях", "ием", "ия", "ию", "ии", "ий"];
 const RUSSIAN_MIN_STEM = 3;
 const CYRILLIC_TAIL = /\p{Script=Cyrillic}+$/u;
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -35,7 +36,8 @@ function russianWordPattern(word, foldCase, foldFirst) {
   const tail = CYRILLIC_TAIL.exec(word)?.[0] ?? "";
   if (tail.length < RUSSIAN_MIN_STEM + 1) return literal(word, foldCase, foldFirst);
   const ending = RUSSIAN_ENDINGS.find((candidate) => tail.endsWith(candidate) && tail.length - candidate.length >= RUSSIAN_MIN_STEM) ?? "";
-  const endings = RUSSIAN_CASE_ENDINGS.map((candidate) => literal(candidate, foldCase)).join("|");
+  const forms = ending === "ие" ? [...RUSSIAN_IE_NOUN_ENDINGS, ...RUSSIAN_CASE_ENDINGS] : RUSSIAN_CASE_ENDINGS;
+  const endings = forms.map((candidate) => literal(candidate, foldCase)).join("|");
   return `${literal(word.slice(0, word.length - ending.length), foldCase, foldFirst)}(?:${endings})?`;
 }
 
@@ -78,8 +80,8 @@ export function matchCaseOf(value) {
   return MATCH_CASE_MODES.includes(value) ? value : "auto";
 }
 
-export function termApplies(source, term, use) {
-  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase });
+export function termApplies(source, term, use, kind) {
+  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase, kind });
 }
 
 const NO_USES = Object.freeze({});

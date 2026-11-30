@@ -76,4 +76,5 @@ export type RetranslateResponse = {
   runId: string;
   jobs: Partial<Record<TranslationRecordKind, number>>;
   lockedPages: number;
+  overridden: boolean;
 };

@@ -139,7 +139,7 @@ export const GET = protectedRouteOperation({
       ...(spend ? { spend } : {}),
       locales: Object.values(byLocale).sort((a, b) => a.locale.localeCompare(b.locale)),
       rows: reviewRows,
-      usages: includeUsage ? await getGlossaryUsages(reviewRows.map((row) => row.term)) : undefined,
+      usages: includeUsage ? await getGlossaryUsages(reviewRows.map((row) => ({ term: row.term, kind: row.kind }))) : undefined,
       pending: pendingRetranslation(rows),
       glosses: context.glosses,
       families,

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { glossaryMatcher, termApplies } from "../../scripts/translation/glossary-use.mjs";
 import { buildBatchPrompt, resolveLocale } from "../../scripts/translation/locales.mjs";
-import { findTerm, mentionsTerm, termIsExactCase } from "../../scripts/translation/term-match.mjs";
+import { findTerm, mentionsTerm, REAGENT_NAMES, termIsExactCase } from "../../scripts/translation/term-match.mjs";
+import { REAGENT_LABELS } from "../../src/lib/reagentTesting";
 import { validateSegment } from "../../scripts/translation/validate.mjs";
 import { mentionedTerms } from "./glossaryConflicts";
 import { createSegmentStamper } from "./segmentStamp";
@@ -127,6 +128,34 @@ describe("the longest approved term wins at a position", () => {
 
   it("keeps a broad term when the longer one applies only to some pages", () => {
     expect(matched("Visionary psychedelic art often shows fractals.")).toEqual(["psychedelic", "Visionary psychedelic art"]);
+  });
+});
+
+describe("reagent names match only where they name a reagent", () => {
+  const reagent = (text: string, term: string) => mentionsTerm(text, term, { kind: "reagent-name" });
+
+  it("matches reagent names in lists, tables and reagent paragraphs", () => {
+    for (const term of ["Marquis", "Mecke", "Mandelin"]) expect(reagent("Test with Marquis, Mecke and Mandelin.", term)).toBe(true);
+    expect(reagent("Marquis and Mecke reagents", "Marquis")).toBe(true);
+    expect(reagent("Marquis and Mecke reagents", "Mecke")).toBe(true);
+    expect(mentionsTerm("marquis and mecke", "Marquis", { kind: "reagent-name", matchCase: "any" })).toBe(true);
+    expect(reagent("tested with Simon's", "Simon")).toBe(true);
+    expect(reagent("Marquis: purple", "Marquis")).toBe(true);
+    expect(reagent("| Marquis | purple |", "Marquis")).toBe(true);
+    expect(reagent("Reagents: Marquis", "Marquis")).toBe(true);
+    expect(reagent("Ehrlich's reagent test turns purple.", "Ehrlich")).toBe(true);
+    expect(reagent("Hofmann", "Hofmann")).toBe(true);
+  });
+
+  it("does not match a surname in prose", () => {
+    expect(reagent("Albert Hofmann first synthesized LSD", "Hofmann")).toBe(false);
+    expect(reagent("Simon said", "Simon")).toBe(false);
+    expect(reagent("Scott County reported overdoses.", "Scott")).toBe(false);
+    expect(mentionsTerm("Albert Hofmann first synthesized LSD", "Hofmann")).toBe(true);
+  });
+
+  it("knows the same reagent names as the reagent tables", () => {
+    expect([...REAGENT_NAMES]).toEqual([...REAGENT_LABELS]);
   });
 });
 

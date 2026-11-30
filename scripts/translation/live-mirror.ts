@@ -247,6 +247,7 @@ async function checkSpendBeforeQueue(
   lockedPages: LockedPagesRule,
   forced = false,
   planned?: number,
+  enforce = true,
 ): Promise<void> {
   const spend = { model: live.TRANSLATION_MODEL, apiKey: process.env.OPENROUTER_API_KEY, allowLowBalance: values["allow-low-balance"] };
   const check = planned === undefined
@@ -263,6 +264,7 @@ async function checkSpendBeforeQueue(
     for (const reading of balance.readings) console.log(`Balance       ${formatUsd(reading.remainingUsd)} remaining (${reading.source})`);
     for (const reason of balance.unavailable) console.log(`Balance       not available: ${reason}`);
   }
+  if (!enforce) return;
   if (!write) {
     if (!decision.allowed) console.log(`Would refuse  ${decision.reason}; a write needs --allow-low-balance`);
     return;
@@ -326,7 +328,7 @@ async function enqueueReapply() {
 
 async function enqueueTerms(terms: string[]) {
   const stale = await staleRecordsMentioning(context, terms, async () =>
-    (await live.recordsMentioning(getPublicDataReadAdapter(), terms, context.uses)).map((record) => live.translationJobSlug(record.kind, record.slug)));
+    (await live.recordsMentioning(getPublicDataReadAdapter(), terms, context.uses, context.kinds)).map((record) => live.translationJobSlug(record.kind, record.slug)));
   console.log(`Mentions      ${stale.segments} stale segment(s) mention ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
   console.log(`Records       ${stale.records.length}${stale.rescanned ? " (record links are not populated yet; found by rescanning public records)" : ""}`);
   if (!write) {
@@ -394,6 +396,7 @@ async function enqueue() {
   const slugs = bare.map((slug) => live.translationJobSlug(kind, slug));
   console.log(`Enqueue       ${slugs.length} ${kind}(s) for ${LOCALE}`);
   if (values.all) await checkSpendBeforeQueue([kind], slugs, "missing-only");
+  else if (!write) await checkSpendBeforeQueue([kind], slugs, "missing-only", false, undefined, false);
   if (!write) {
     printWriteHint("enqueue");
     return;
@@ -526,7 +529,7 @@ async function retranslateStale() {
   const terms = values.term.map((term) => term.trim()).filter(Boolean);
   if (terms.length > 0) {
     const mentioning = (await store.scanSegmentsMentioning(LOCALE, terms))
-      .filter((row) => terms.some((term) => termApplies(row.source, term, context.uses[term])));
+      .filter((row) => terms.some((term) => termApplies(row.source, term, context.uses[term], context.kinds[term])));
     console.log(`Matched rows  ${mentioning.length} mentioning ${terms.map((term) => JSON.stringify(term)).join(", ")}`);
     if (mentioning.length === 0) return;
     if (!write) {

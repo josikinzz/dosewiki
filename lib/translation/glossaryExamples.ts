@@ -27,7 +27,7 @@ export function trimAround(text: string, start: number, end: number, radius: num
   return `${from > 0 ? ELLIPSIS : ""}${text.slice(from, to).trim()}${to < text.length ? ELLIPSIS : ""}`;
 }
 
-type GlossaryExampleEntry = { term: string; target: string | null; variants?: readonly string[]; labelOnly?: boolean; matchCase?: MatchCase };
+type GlossaryExampleEntry = { term: string; target: string | null; kind?: string | null; variants?: readonly string[]; labelOnly?: boolean; matchCase?: MatchCase };
 
 type TermHit = { index: number; text: string };
 
@@ -48,7 +48,7 @@ export function buildGlossaryExample(
     if (!stored?.trim()) continue;
     const english = readable(candidate.english);
     if (entry.labelOnly && !isExactTerm(english, entry.term)) continue;
-    const match = entry.labelOnly ? { index: 0, text: english } : findTerm(english, entry.term, { matchCase: entry.matchCase });
+    const match = entry.labelOnly ? { index: 0, text: english } : findTerm(english, entry.term, { matchCase: entry.matchCase, kind: entry.kind ?? undefined });
     if (!match) continue;
     const translated = readable(stored);
     const standard = entry.target ? locate(translated, entry.target) : null;
@@ -85,7 +85,7 @@ export async function readGlossaryExamples(
   locale: string,
   entries: readonly GlossaryExampleEntry[],
 ): Promise<Map<string, GlossaryExample>> {
-  const candidates = await getGlossaryExampleCandidates(entries.map((entry) => entry.term));
+  const candidates = await getGlossaryExampleCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })));
   const hashes = [...new Set(Object.values(candidates).flat().map((candidate) => candidate.hash))];
   const rows = hashes.length
     ? await getPostgresClient().sql<{ hash: string; target: string }>(

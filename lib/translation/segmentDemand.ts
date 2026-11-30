@@ -27,6 +27,7 @@ export type SegmentDemand = {
   due: number;
   countedFrom: "record links" | "public records" | "re-apply plan";
   recordsRead: number;
+  dueHashes?: string[];
 };
 
 const CORPUS_MEMO_MS = 10 * 60 * 1000;
@@ -93,6 +94,8 @@ export async function countSegmentsToSend(input: {
   outdated?: readonly string[];
   lockedPages: LockedPagesRule;
   forced: boolean;
+  alsoDue?: readonly string[];
+  listDue?: boolean;
   now?: number;
 }): Promise<SegmentDemand> {
   const locale = input.context.locale.code;
@@ -107,24 +110,26 @@ export async function countSegmentsToSend(input: {
     slugs: input.slugs,
     locked: locked.map((page) => translationJobSlug(page.kind as TranslationRecordKind, page.slug)),
     covered,
-    stale: currency?.staleHashes ?? [],
+    stale: [...(currency?.staleHashes ?? []), ...(input.alsoDue ?? [])],
     lockedPages: input.lockedPages,
     forced: input.forced,
+    listDue: input.listDue,
   };
+  const listed = (counted: { dueHashes?: string[] }) => (counted.dueHashes ? { dueHashes: counted.dueHashes } : {});
   if (linked) {
     const outdated = input.outdated ?? [];
     const first = await countSegmentDemand({ ...base, extra: { slugs: [], hashes: [] }, useLinks: true });
-    if (first.unlinked.length === 0 && outdated.length === 0) return { machine: first.machine, due: first.due, countedFrom: "record links", recordsRead: 0 };
+    if (first.unlinked.length === 0 && outdated.length === 0) return { machine: first.machine, due: first.due, countedFrom: "record links", recordsRead: 0, ...listed(first) };
     const pending = [...new Set([...first.unlinked, ...outdated])];
     if (pending.length <= UNLINKED_READ_LIMIT) {
       const extra = await readRecordPairs(input.reads, pending);
       const counted = await countSegmentDemand({ ...base, extra, useLinks: true, replaced: outdated });
-      return { machine: counted.machine, due: counted.due, countedFrom: "record links", recordsRead: pending.length };
+      return { machine: counted.machine, due: counted.due, countedFrom: "record links", recordsRead: pending.length, ...listed(counted) };
     }
   }
   const extra = await corpusPairs(input.reads, input.kinds, input.now ?? Date.now());
   const counted = await countSegmentDemand({ ...base, extra, useLinks: false });
-  return { machine: counted.machine, due: counted.due, countedFrom: "public records", recordsRead: new Set(extra.slugs).size };
+  return { machine: counted.machine, due: counted.due, countedFrom: "public records", recordsRead: new Set(extra.slugs).size, ...listed(counted) };
 }
 
 export async function publicJobSlugs(

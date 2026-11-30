@@ -407,8 +407,18 @@ export function glossRetranslationNote(outcomes: readonly GlossaryRetranslation[
   });
 }
 
-export async function retranslateTerms(locale: string, terms: readonly string[]): Promise<RetranslateResponse> {
-  const payload = await postJson("retranslate", { locale, terms }, "Unable to enqueue the retranslation.");
+export async function estimateRetranslate(locale: string, terms: readonly string[]): Promise<MainRunSpendResponse["check"]> {
+  const query = new URLSearchParams({ locale });
+  for (const term of terms) query.append("term", term);
+  const payload = await requestJson(`${BASE_PATH}/retranslate?${query}`, { cache: "no-store" }, {
+    network: "Network error while estimating the retranslation.",
+    failure: "Unable to estimate the cost of the retranslation.",
+  });
+  return (payload as unknown as MainRunSpendResponse).check;
+}
+
+export async function retranslateTerms(locale: string, terms: readonly string[], allowLowBalance = false): Promise<RetranslateResponse> {
+  const payload = await postJson("retranslate", { locale, terms, ...(allowLowBalance ? { allowLowBalance: true } : {}) }, "Unable to enqueue the retranslation.");
   return payload as unknown as RetranslateResponse;
 }
 
