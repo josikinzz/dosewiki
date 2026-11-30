@@ -303,10 +303,12 @@ const LEADING_PREDICATE = /(?:^|[.;:!?]\s+)\p{Lu}\p{Ll}+\s+(?:in|to)\s/u;
 const SHORT_FUNCTION_WORD = /(?<![\p{L}\p{N}'’.-])(?:as|at|be|by|if|is|it|or)(?![\p{L}\p{N}'’-])/u;
 const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Conventions?|Decree|Law|List|Order|Ordinance|Part|Regulations?|Schedules?|Section|Statute)\b/;
 
+const SCHEDULED_IN_PLACE = /^\s*(?:Class|Schedule|List|Category|Annex|Group)\s+(?:[IVX]{1,4}|[A-Z]|\d{1,2})(?:\s+\p{Lu}\p{Ll}+){0,3}\s+(?:in|under|throughout)\s+(?:the\s+)?\p{Lu}/u;
+
 export function hasTranslatableProse(text) {
   if (!looksTranslatable(text)) return false;
   const plain = withoutCopiedSyntax(text);
-  if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain)) return true;
+  if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain) || SCHEDULED_IN_PLACE.test(plain)) return true;
   if (CITATION_CONTEXT.test(text)) return false;
   return (plain.match(PROSE_TOKEN) ?? []).some((token) => /^\p{L}{4,}$/u.test(token) && !/\p{Lu}.*\p{Lu}/u.test(token) && !ENGLISH_FUNCTION_WORDS.has(token.toLowerCase()));
 }

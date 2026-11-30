@@ -185,6 +185,10 @@ const COPIED_ENGLISH = [
   "Serotonin Syndrome Risk With MAOIs And SSRIs In Combination",
   "Listed in Lijst I of the Opiumwet (Opium Act) as of April 27, 2018.",
   "Similar to MDMA[cite:p2-f2b1fe3caff08c0b]",
+  "Class A in the United Kingdom.",
+  "Schedule I in the United States.",
+  "Schedule 9 in Australia (Poisons Standard). [cite:tga-poisons-standard]",
+  "Schedule III Controlled Substance in the United States.",
   "[b][int-link to=\"/effectsnausea\"]Nausea[/int-link][/b] [sup](common)[/sup]",
 ];
 
