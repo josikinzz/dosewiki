@@ -210,7 +210,7 @@ async function processTranslationJobs(
         await contextFor(job),
         kind,
         apiKey,
-        { signal, requestPool, wave, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
+        { signal, requestPool, wave, deadline: started + RUN_BUDGET_MS, onUsage: onUsageFor(job), onSent: onSentFor(job), onStored: (count) => { stored += count; }, linkFence, generation: Number(job.requested_at) },
       );
       run.skippedApproved += outcome.skippedApproved;
       signal.throwIfAborted();

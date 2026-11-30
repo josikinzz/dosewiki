@@ -69,9 +69,12 @@ export function translateBatchWithRetries(input: {
   apiKey: string;
   signal?: AbortSignal;
   onUsage?: (usage: BatchUsage, attempt: number) => void;
+  schedule?: <T>(task: () => Promise<T>) => Promise<T>;
+  onSettled?: (verdicts: SegmentVerdict[]) => Promise<void> | void;
+  deadline?: number;
 }): Promise<SegmentVerdict[]>;
 
-export function retryNoteFor(defects: readonly string[], options?: { alternatives?: boolean }): string;
+export function retryNoteFor(defects: readonly string[], options?: { alternatives?: boolean; inflects?: boolean }): string;
 
 
 export function protectModelTokens(source: string, options?: { locale?: string | { code: string } | null }): { source: string; restore(target: string): string };
