@@ -1,4 +1,5 @@
 import "server-only";
+import { getPostgresClient } from "@server/postgres/runtime/backend";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { readGlossaryReviewRows } from "./glossaryReview";
@@ -266,10 +267,110 @@ async function checkItems(locale: string): Promise<InboxItem[]> {
 }
 
 export type ReviewInboxOptions = {
-  suggestions?: readonly ReaderSuggestionRow[] | null;
+  suggestions?: readonly ReaderSuggestionRow[] | null | Promise<readonly ReaderSuggestionRow[] | null>;
   reason?: InboxReason | null;
   viewer?: string | null;
 };
+
+const SNAPSHOT_MAX_AGE_MS = 5 * 60_000;
+const RECORD_PUBLICATION_KINDS = ["article", "effect", "report", "library", "replication", "contributor", "substance-lists"];
+
+async function readInboxFingerprint(locale: string): Promise<string> {
+  const [row] = await getPostgresClient().sql<{ fingerprint: string }>(
+    `SELECT concat_ws('|',
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(e."scope" || chr(31) || e."source_id" || chr(31) || e."revision" || chr(31) || e."updated_at", 0)), 0)
+          FROM "translationReviewEntries" e WHERE e."locale" = $1),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) FROM "translationGlossary" g WHERE g."locale" = $1),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(t::text, 0)), 0) FROM "translationGlossaryTerms" t),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(p::text, 0)), 0) FROM "translationPageReviews" p WHERE p."locale" = $1),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(f::text, 0)), 0) FROM "translationCheckFindings" f WHERE f."locale" = $1),
+       (SELECT COALESCE(MAX("finished_at"), 0)::text FROM "translationCheckRuns" WHERE "locale" = $1 AND "check_kind" = 'mechanical' AND "status" = 'done'),
+       (SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0)
+          FROM "translationSegments" WHERE "locale" = $1),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(j::text, 0)), 0) FROM "translationRejections" j WHERE j."locale" = $1),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) FROM "translationRecordSegments"),
+       (SELECT COUNT(*) || ':' || COALESCE(SUM("generation"), 0) FROM "publicCachePublications" WHERE "target"->>'kind' = ANY($2::text[]))
+     ) AS "fingerprint"`,
+    [locale, RECORD_PUBLICATION_KINDS],
+  );
+  return row?.fingerprint ?? "";
+}
+
+type Snapshot = {
+  fingerprint: string;
+  builtAt: number;
+  items: InboxItem[];
+  counts: Partial<Record<InboxReason, number>>;
+  shown: WeakMap<InboxItem, Promise<boolean>>;
+  linked: WeakMap<InboxItem, Promise<void>>;
+};
+type SnapshotEntry = { value?: Snapshot; pending?: { fingerprint: string; build: Promise<Snapshot> } };
+const snapshots = new WeakMap<PublicDataReadAdapter, Map<string, SnapshotEntry>>();
+
+const order = (item: InboxItem) => INBOX_ORDER[item.reason];
+const compareItems = (a: InboxItem, b: InboxItem) =>
+  order(a) - order(b) || (a.priority ?? 1) - (b.priority ?? 1) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id);
+
+function countReasons(items: readonly InboxItem[], counts: Partial<Record<InboxReason, number>> = {}): Partial<Record<InboxReason, number>> {
+  for (const item of items) counts[item.reason] = (counts[item.reason] ?? 0) + 1;
+  return counts;
+}
+
+async function buildSnapshot(reads: PublicDataReadAdapter, locale: string, fingerprint: string): Promise<Snapshot> {
+  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale)]);
+  const items = scopes.flat();
+  const counts = countReasons(items);
+  return { fingerprint, builtAt: Date.now(), items: items.sort(compareItems), counts, shown: new WeakMap(), linked: new WeakMap() };
+}
+
+function snapshotEntry(reads: PublicDataReadAdapter, locale: string): SnapshotEntry {
+  let byLocale = snapshots.get(reads);
+  if (!byLocale) { byLocale = new Map(); snapshots.set(reads, byLocale); }
+  let entry = byLocale.get(locale);
+  if (!entry) { entry = {}; byLocale.set(locale, entry); }
+  return entry;
+}
+
+async function readSnapshot(reads: PublicDataReadAdapter, locale: string, fingerprint: string): Promise<Snapshot> {
+  const entry = snapshotEntry(reads, locale);
+  const known = entry.value;
+  if (known?.fingerprint === fingerprint && Date.now() - known.builtAt < SNAPSHOT_MAX_AGE_MS) return known;
+  if (entry.pending?.fingerprint !== fingerprint) {
+    const build = buildSnapshot(reads, locale, fingerprint)
+      .then((snapshot) => {
+        if (entry.pending?.build === build) entry.value = snapshot;
+        return snapshot;
+      })
+      .finally(() => {
+        if (entry.pending?.build === build) entry.pending = undefined;
+      });
+    entry.pending = { fingerprint, build };
+  }
+  return entry.pending!.build;
+}
+
+function forget(reads: PublicDataReadAdapter, locale: string, snapshot: Snapshot): void {
+  const entry = snapshotEntry(reads, locale);
+  if (entry.value === snapshot) entry.value = undefined;
+}
+
+async function settlePage(reads: PublicDataReadAdapter, locale: string, snapshot: Snapshot, page: readonly InboxItem[]): Promise<InboxItem[]> {
+  const unread = page.filter((item) => !snapshot.shown.has(item));
+  if (unread.length) {
+    const kept = hydrateFindingTexts(locale, unread).then((items) => new Set(items));
+    for (const item of unread) snapshot.shown.set(item, kept.then((items) => items.has(item)));
+  }
+  const unlinked = page.filter((item) => !snapshot.linked.has(item));
+  if (unlinked.length) {
+    const resolved = resolveFindingLinks(reads, locale, unlinked);
+    for (const item of unlinked) snapshot.linked.set(item, resolved);
+  }
+  const [shown] = await Promise.all([
+    Promise.all(page.map((item) => snapshot.shown.get(item)!)),
+    Promise.all(page.map((item) => snapshot.linked.get(item))),
+  ]);
+  return page.filter((_, index) => shown[index]);
+}
 
 export async function readReviewInbox(
   reads: PublicDataReadAdapter,
@@ -277,24 +378,32 @@ export async function readReviewInbox(
   offset = 0,
   options: ReviewInboxOptions = {},
 ): Promise<{ items: InboxItem[]; total: number; checked: InboxReason[]; counts: Partial<Record<InboxReason, number>>; reason: InboxReason | null }> {
-  const chinese = resolveLocale(locale).scriptGate === "simplified";
-  const suggestions = options.suggestions ?? null;
-  const scopes = await Promise.all([glossaryItems(locale), uiItems(locale), narrativeItems(reads, locale), findingItems(reads, locale), noteItems(reads, locale), modelSuggestionItems(reads, locale), checkItems(locale), approvalChangeItems(locale, options.viewer ?? null)]);
-  const order = (item: InboxItem) => INBOX_ORDER[item.reason];
-  const every = [...scopes.flat(), ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
-  const counts: Partial<Record<InboxReason, number>> = {};
-  for (const item of every) counts[item.reason] = (counts[item.reason] ?? 0) + 1;
+  const [fingerprint, approvals, suggestions] = await Promise.all([
+    readInboxFingerprint(locale),
+    approvalChangeItems(locale, options.viewer ?? null),
+    Promise.resolve(options.suggestions ?? null),
+  ]);
+  const snapshot = await readSnapshot(reads, locale, fingerprint);
+  const extra = [...approvals, ...(suggestions ? readerSuggestionItems(locale, suggestions) : [])];
+  const counts = countReasons(extra, { ...snapshot.counts });
+  extra.sort(compareItems);
   const reason = options.reason ?? null;
-  const all = every
+  const all = [...snapshot.items, ...extra]
     .filter((item) => !reason || item.reason === reason)
-    .sort((a, b) => order(a) - order(b) || (a.priority ?? 1) - (b.priority ?? 1) || a.where.localeCompare(b.where) || a.id.localeCompare(b.id));
+    .sort((a, b) => order(a) - order(b));
   const page = all.slice(offset, offset + INBOX_PAGE_SIZE);
-  const items = await hydrateFindingTexts(locale, page);
+  let items: InboxItem[];
+  try {
+    items = await settlePage(reads, locale, snapshot, page);
+  } catch (error) {
+    forget(reads, locale, snapshot);
+    throw error;
+  }
   if (items.length < page.length) {
     const kept = new Set(items);
     for (const item of page) if (!kept.has(item)) counts[item.reason] = Math.max(0, (counts[item.reason] ?? 1) - 1);
   }
-  await resolveFindingLinks(reads, locale, items);
+  const chinese = resolveLocale(locale).scriptGate === "simplified";
   const checked = INBOX_CHECKS.filter((check) => (check !== "leftover-latin" || chinese) && (check !== "reader-suggestion" || suggestions));
   return { items, total: all.length - (page.length - items.length), checked, counts, reason };
 }

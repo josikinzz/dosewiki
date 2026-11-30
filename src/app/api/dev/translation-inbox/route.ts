@@ -55,14 +55,17 @@ export const GET = protectedRouteOperation({
     const denied = glossaryLocaleAccess(auth, locale);
     if (denied) return denied;
     getDataBackend();
-    const suggestions = await readSuggestions(locale, actorEmail);
-    const suggestionsRead = performance.now();
+    let suggestionsRead = started;
+    const suggestions = readSuggestions(locale, actorEmail).then((rows) => {
+      suggestionsRead = performance.now();
+      return rows;
+    });
     const inbox = await readReviewInbox(getPublicDataReadAdapter(), locale, offset, { suggestions, reason, viewer: actorEmail });
     const inboxRead = performance.now();
     const body: InboxResponse = { ok: true, locale, offset, pageSize: INBOX_PAGE_SIZE, ...inbox };
     return NextResponse.json(body, { headers: {
       "Cache-Control": "private, no-store",
-      "Server-Timing": `suggestions;dur=${(suggestionsRead - started).toFixed(1)}, inbox;dur=${(inboxRead - suggestionsRead).toFixed(1)}`,
+      "Server-Timing": `suggestions;dur=${(suggestionsRead - started).toFixed(1)}, inbox;dur=${(inboxRead - started).toFixed(1)}`,
     } });
   },
 });

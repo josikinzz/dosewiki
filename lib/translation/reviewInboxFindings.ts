@@ -414,20 +414,55 @@ export function qaFindingItems(locale: string, findings: readonly QaFinding[], e
     .filter((item) => !item.exception || !exceptions.has(qaExceptionKey(item.exception)));
 }
 
+type ArticleSegments = ReturnType<typeof segmentsOf> | null;
+type CachedArticleSegments = { version: string; at: number; segments: ArticleSegments };
+const ARTICLE_SEGMENTS_MAX_AGE_MS = 5 * 60_000;
+const articleSegmentCache = new WeakMap<PublicDataReadAdapter, Map<string, CachedArticleSegments>>();
+
+async function readArticleVersions(slugs: readonly string[]): Promise<Map<string, string>> {
+  const rows = await getPostgresClient().sql<{ slug: string; version: string }>(
+    `SELECT s."slug", string_agg(md5(s::text), ',' ORDER BY s."_id") AS "version"
+       FROM "substanceIndex" s WHERE s."slug" = ANY($1::text[]) GROUP BY s."slug"`,
+    [slugs],
+  );
+  const versions = new Map(slugs.map((slug) => [slug, ""]));
+  for (const row of rows) versions.set(row.slug, row.version);
+  return versions;
+}
+
+async function readArticleSegments(reads: PublicDataReadAdapter, slugs: readonly string[]): Promise<Map<string, ArticleSegments>> {
+  const bySlug = new Map<string, ArticleSegments>();
+  if (!slugs.length) return bySlug;
+  let cache = articleSegmentCache.get(reads);
+  if (!cache) { cache = new Map(); articleSegmentCache.set(reads, cache); }
+  const versions = reads === getPublicDataReadAdapter() ? await readArticleVersions(slugs) : new Map<string, string>();
+  const now = Date.now();
+  const missing = slugs.filter((slug) => {
+    const known = cache.get(slug);
+    if (!known || known.version !== versions.get(slug) || now - known.at >= ARTICLE_SEGMENTS_MAX_AGE_MS) return true;
+    bySlug.set(slug, known.segments);
+    return false;
+  });
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(LINK_READS, missing.length) }, async () => {
+    while (cursor < missing.length) {
+      const slug = missing[cursor++];
+      const record = await readTranslationRecord(reads, "article", slug);
+      const segments = record ? segmentsOf({ ...record, slug }, "article") : null;
+      bySlug.set(slug, segments);
+      const version = versions.get(slug);
+      if (version !== undefined) cache.set(slug, { version, at: now, segments });
+    }
+  }));
+  return bySlug;
+}
+
 export async function resolveFindingLinks(reads: PublicDataReadAdapter, locale: string, items: readonly InboxItem[]): Promise<void> {
   const slugs = [...new Set(items.flatMap((item) => {
     const origin = articleOrigins.get(item);
     return origin ? [origin.slug] : [];
   }))];
-  const bySlug = new Map<string, ReturnType<typeof segmentsOf> | null>();
-  let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(LINK_READS, slugs.length) }, async () => {
-    while (cursor < slugs.length) {
-      const slug = slugs[cursor++];
-      const record = await readTranslationRecord(reads, "article", slug);
-      bySlug.set(slug, record ? segmentsOf({ ...record, slug }, "article") : null);
-    }
-  }));
+  const bySlug = await readArticleSegments(reads, slugs);
   let approvals: Promise<Map<string, ReviewSnapshot>> | null = null;
   for (const item of items) {
     const origin = articleOrigins.get(item);
