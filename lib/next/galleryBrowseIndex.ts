@@ -7,6 +7,7 @@ import { getPublicGalleryReplicationsBySlugs } from "@server/data/publicData.rep
 import { publicDataCache, PUBLIC_DATA_CACHE_REVALIDATE_SECONDS } from "@server/data/publicData.cache";
 import { PUBLIC_DATA_CACHE_TAGS } from "@server/data/publicData.cacheTags";
 import { getLocalizedLeaves, getLocalizedLeavesRevision } from "@server/translation/localizedRecords";
+import { approvedTitles } from "@server/translation/approvedTitles";
 import { localizeRecords } from "@server/translation/liveTranslation";
 import { isDisplayable } from "@/features/effects/gallery/galleryArtistIdentity";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
@@ -69,10 +70,14 @@ export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBr
   const cacheIdentity = `${revision}:${localizedRevision}`;
   if (localizedCache?.revision !== cacheIdentity) {
     const value = (async () => {
-      const labels = await getLocalizedLeaves([...canonical.rows.map((row) => row.title), ...canonical.effects.map((effect) => effect.name)], locale);
+      const [labels, titles, names] = await Promise.all([
+        getLocalizedLeaves([...canonical.rows.map((row) => row.title), ...canonical.effects.map((effect) => effect.name)], locale),
+        approvedTitles(locale, "replication", canonical.rows),
+        approvedTitles(locale, "effect", canonical.effects.map((effect) => ({ slug: effect.slug, title: effect.name }))),
+      ]);
       return { ...canonical,
-        rows: canonical.rows.map((row) => ({ ...row, title: labels.get(row.title) ?? row.title })),
-        effects: canonical.effects.map((effect) => ({ ...effect, name: labels.get(effect.name) ?? effect.name })),
+        rows: canonical.rows.map((row) => ({ ...row, title: titles.get(row.slug) ?? labels.get(row.title) ?? row.title })),
+        effects: canonical.effects.map((effect) => ({ ...effect, name: names.get(effect.slug) ?? labels.get(effect.name) ?? effect.name })),
       };
     })();
     const entry = { revision: cacheIdentity, value };

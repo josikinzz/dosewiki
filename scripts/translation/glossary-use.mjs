@@ -11,11 +11,65 @@ export function acceptedRenderings(target, use) {
   return renderings;
 }
 
-export function carriesRendering(text, target, use, { foldCase = false } = {}) {
+const RUSSIAN_ENDINGS = ["ый", "ий", "ой", "ая", "яя", "ое", "ее", "ые", "ие", "а", "я", "о", "е", "ы", "и", "ь", "й"];
+const RUSSIAN_CASE_ENDINGS = [
+  "ами", "ями", "ого", "его", "ому", "ему", "ыми", "ими",
+  "ой", "ей", "ом", "ем", "ам", "ям", "ах", "ях", "ов", "ев", "ью", "ая", "яя", "ое", "ее", "ые", "ие", "ый", "ий", "ую", "юю", "ых", "их", "ым", "им",
+  "а", "я", "о", "е", "ы", "и", "у", "ю", "ь", "й",
+];
+const RUSSIAN_IE_NOUN_ENDINGS = ["иями", "иям", "иях", "ием", "ия", "ию", "ии", "ий"];
+const RUSSIAN_MIN_STEM = 3;
+const CYRILLIC_TAIL = /\p{Script=Cyrillic}+$/u;
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const withoutYo = (value) => value.replace(/ё/g, "е").replace(/Ё/g, "Е");
+
+function caseClass(character, foldCase) {
+  if (!foldCase || !/\p{Script=Cyrillic}/u.test(character)) return escapeRegExp(character);
+  const lower = character.toLowerCase();
+  const upper = character.toUpperCase();
+  return lower === upper ? character : `[${lower}${upper}]`;
+}
+
+const literal = (text, foldCase, foldFirst = foldCase) => Array.from(text, (character, index) => caseClass(character, index === 0 ? foldFirst : foldCase)).join("");
+
+function russianWordPattern(word, foldCase, foldFirst) {
+  const tail = CYRILLIC_TAIL.exec(word)?.[0] ?? "";
+  if (tail.length < RUSSIAN_MIN_STEM + 1) return literal(word, foldCase, foldFirst);
+  const ending = RUSSIAN_ENDINGS.find((candidate) => tail.endsWith(candidate) && tail.length - candidate.length >= RUSSIAN_MIN_STEM) ?? "";
+  const forms = ending === "ие" ? [...RUSSIAN_IE_NOUN_ENDINGS, ...RUSSIAN_CASE_ENDINGS] : RUSSIAN_CASE_ENDINGS;
+  const endings = forms.map((candidate) => literal(candidate, foldCase)).join("|");
+  return `${literal(word.slice(0, word.length - ending.length), foldCase, foldFirst)}(?:${endings})?`;
+}
+
+const russianPatterns = new Map();
+
+function russianRendering(rendering, foldCase) {
+  const key = `${foldCase ? 1 : 0}\u0000${rendering}`;
+  let pattern = russianPatterns.get(key);
+  if (!pattern) {
+    const words = withoutYo(rendering).split(/\s+/).filter(Boolean);
+    const body = words.map((word, index) => russianWordPattern(word, foldCase, foldCase || index === 0)).join("[\\s\\u00a0]+");
+    pattern = new RegExp(`(?<![\\p{L}\\p{N}])${body}(?!\\p{L})`, "u");
+    russianPatterns.set(key, pattern);
+  }
+  return pattern;
+}
+
+const INFLECTED_RENDERINGS = Object.freeze({ ru: russianRendering });
+
+export function inflectsRenderings(locale) {
+  return Object.hasOwn(INFLECTED_RENDERINGS, locale ?? "");
+}
+
+export function carriesRendering(text, target, use, { foldCase = false, locale = null } = {}) {
   const renderings = acceptedRenderings(target, use);
   if (renderings.length === 0) return true;
   const folded = foldCase ? text.toLowerCase() : null;
-  return renderings.some((rendering) => text.includes(rendering) || (folded !== null && folded.includes(rendering.toLowerCase())));
+  if (renderings.some((rendering) => text.includes(rendering) || (folded !== null && folded.includes(rendering.toLowerCase())))) return true;
+  if (!inflectsRenderings(locale)) return false;
+  const inflected = INFLECTED_RENDERINGS[locale];
+  const plain = withoutYo(text);
+  return renderings.some((rendering) => inflected(rendering, foldCase).test(plain));
 }
 
 export function isExactTerm(source, term) {
@@ -26,8 +80,8 @@ export function matchCaseOf(value) {
   return MATCH_CASE_MODES.includes(value) ? value : "auto";
 }
 
-export function termApplies(source, term, use) {
-  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase });
+export function termApplies(source, term, use, kind) {
+  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase, kind });
 }
 
 const NO_USES = Object.freeze({});

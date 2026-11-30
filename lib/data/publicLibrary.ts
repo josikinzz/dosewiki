@@ -35,6 +35,7 @@ import {
 import { stripCitationTokens } from "../../src/lib/citations/citationTokens";
 import { readPublicGlossaryDataForLocale } from "../translation/publicGlossaryData";
 import { getLocalizedLeaves } from "../translation/localizedRecords";
+import { approvedTitles } from "../translation/approvedTitles";
 import {
   getPublicEffectSummariesBySlugs,
   getPublicReportSearchSummaries,
@@ -276,12 +277,17 @@ const getPublicLocalizedSearchIndex = cache(async (locale: string): Promise<Sear
 
 async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, locale: string): Promise<SearchIndex> {
   const entries = canonicalIndex.entries;
-  const [previews, effectSummaries, reportSummaries, glossary] = await Promise.all([
+  const titledEntries = (type: string) => entries.filter((entry) => entry.type === type).map(({ slug, label }) => ({ slug, title: label }));
+  const [previews, effectSummaries, reportSummaries, glossary, effectTitles, reportTitles] = await Promise.all([
     getPublicSubstanceSearchSummaries(),
     getPublicEffectSummariesBySlugs(entries.filter(({ type }) => type === "effect").map(({ slug }) => slug)),
     getPublicReportSearchSummaries(),
     readPublicGlossaryDataForLocale(locale),
+    approvedTitles(locale, "effect", titledEntries("effect")),
+    approvedTitles(locale, "report", titledEntries("report")),
   ]);
+  const approvedLabel = (entry: { type: string; slug: string }) =>
+    entry.type === "effect" ? effectTitles.get(entry.slug) : entry.type === "report" ? reportTitles.get(entry.slug) : undefined;
   const glossaryRenderings = new Map<string, string[]>();
   for (const row of glossary) {
     const key = row.term.trim().toLowerCase();
@@ -308,7 +314,7 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
     id: entry.id,
     label: entry.type === "substance"
       ? entry.label
-      : (localizedLeaves.get(entry.label) ?? entry.label),
+      : (approvedLabel(entry) ?? localizedLeaves.get(entry.label) ?? entry.label),
     aliases: [
       ...(entry.type === "substance"
         ? [entry.label, ...(entry.aliases ?? [])].flatMap((name) => {

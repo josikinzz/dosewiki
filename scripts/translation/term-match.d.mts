@@ -6,6 +6,9 @@ export const MATCH_CASE_MODES: readonly MatchCase[];
 
 export function termIsExactCase(term: string, matchCase?: MatchCase | string | null): boolean;
 
+export const REAGENT_NAMES: readonly string[];
+export function kindMatching(kind: string | null | undefined): "reagent" | "";
+
 export function kindScope(kind: string | null | undefined): "any" | "article-effect" | "replication";
 
 export function proseOf(text: string): string;

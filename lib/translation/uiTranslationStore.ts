@@ -84,7 +84,7 @@ async function approveReviewedLabel(locale: string, actor: string, item: UiBatch
     if ((current?.revision ?? 0) !== item.expectedRevision) throw new TranslationReviewConflictError();
     const draft = current?.draft;
     const saved = draft && draft.provenance !== "compiled" && draft.source === definition.source && draft.context === definition.context && draft.target === target;
-    if (!saved) assertKeepsGlossaryIn(glossary, definition.source, target);
+    if (!saved) assertKeepsGlossaryIn(glossary, definition.source, target, [], locale);
     const revision = saved ? item.expectedRevision : (await mutateReviewEntryInTransaction(tx, { ...base, action: "save", target, expectedRevision: item.expectedRevision }, mutationOptions(locale, definition, "save"))).revision;
     return mutateReviewEntryInTransaction(tx, { ...base, action: "approve", expectedRevision: revision }, mutationOptions(locale, definition, "approve"));
   });

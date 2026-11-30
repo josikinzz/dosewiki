@@ -195,20 +195,22 @@ function postingsFrom(index: GlossaryUsageIndex, prefix: string): number[] {
   return found;
 }
 
-function matchingNodes(index: GlossaryUsageIndex, term: string): IndexedNode[] {
+export type GlossaryUsageTerm = { term: string; kind?: string | null };
+
+function matchingNodes(index: GlossaryUsageIndex, term: string, kind?: string | null): IndexedNode[] {
   const key = normalize(term);
   const matches = new Set(index.labels.get(key) ?? []);
   const stems = [...new Set(termFragments(term).flatMap((fragment) => words(fragment)))];
   const candidates = stems.map((stem) => postingsFrom(index, stem)).sort((a, b) => a.length - b.length)[0] ?? [];
   for (const position of candidates) {
     const node = index.nodes[position];
-    if (node.prose !== undefined && mentionsTerm(node.prose, term)) matches.add(position);
+    if (node.prose !== undefined && mentionsTerm(node.prose, term, { kind: kind ?? undefined })) matches.add(position);
   }
   return [...matches].map((position) => index.nodes[position]).sort((a, b) => a.kind.localeCompare(b.kind) * -1 || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 
-export function queryGlossaryUsage(index: GlossaryUsageIndex, term: string, offset = 0): GlossaryUsageResponse {
-  const nodes = matchingNodes(index, term);
+export function queryGlossaryUsage(index: GlossaryUsageIndex, term: string, offset = 0, kind?: string | null): GlossaryUsageResponse {
+  const nodes = matchingNodes(index, term, kind);
   return {
     term,
     nodes: nodes.slice(offset, offset + PAGE_SIZE).map(({ text: _text, segment: _segment, ...node }) => node),
@@ -239,34 +241,37 @@ async function getGlossaryUsageIndex(): Promise<GlossaryUsageIndex> {
   return snapshot.promise;
 }
 
-export async function getGlossaryUsage(term: string, offset = 0): Promise<GlossaryUsageResponse> {
-  return queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset);
+export async function getGlossaryUsage(term: string, offset = 0, kind?: string | null): Promise<GlossaryUsageResponse> {
+  return queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset, kind);
 }
 
 export type GlossaryExampleCandidate = { hash: string; english: string; href: string };
 
-export function queryGlossaryExampleCandidates(index: GlossaryUsageIndex, term: string): GlossaryExampleCandidate[] {
-  return matchingNodes(index, term).slice(0, PAGE_SIZE).flatMap((node) =>
+export function queryGlossaryExampleCandidates(index: GlossaryUsageIndex, term: string, kind?: string | null): GlossaryExampleCandidate[] {
+  return matchingNodes(index, term, kind).slice(0, PAGE_SIZE).flatMap((node) =>
     node.segment ? [{ hash: node.segment.hash, english: node.segment.english, href: node.href }] : []);
 }
 
-export async function getGlossaryExampleCandidates(terms: readonly string[]): Promise<Record<string, GlossaryExampleCandidate[]>> {
+const uniqueTerms = (terms: readonly GlossaryUsageTerm[]): GlossaryUsageTerm[] =>
+  [...new Map(terms.map((entry) => [entry.term, { term: entry.term, kind: entry.kind ?? null }])).values()];
+
+export async function getGlossaryExampleCandidates(terms: readonly GlossaryUsageTerm[]): Promise<Record<string, GlossaryExampleCandidate[]>> {
   if (terms.length === 0) return {};
   const index = await getGlossaryUsageIndex();
-  return Object.fromEntries([...new Set(terms)].map((term) => [term, queryGlossaryExampleCandidates(index, term)]));
+  return Object.fromEntries(uniqueTerms(terms).map((entry) => [entry.term, queryGlossaryExampleCandidates(index, entry.term, entry.kind)]));
 }
 
-async function buildGlossaryUsages(terms: readonly string[]): Promise<GlossaryUsageMap> {
+async function buildGlossaryUsages(terms: readonly GlossaryUsageTerm[]): Promise<GlossaryUsageMap> {
   if (terms.length === 0) return {};
   const index = await getGlossaryUsageIndex();
-  return Object.fromEntries([...new Set(terms)].map((term) => [term, queryGlossaryUsage(index, term)]));
+  return Object.fromEntries(terms.map((entry) => [entry.term, queryGlossaryUsage(index, entry.term, 0, entry.kind)]));
 }
 
 const GLOSSARY_USAGE_CHUNK_TERMS = 100;
 
 const readGlossaryUsageChunk = publicDataCache(
   buildGlossaryUsages,
-  ["glossary-usage-disclosures-v1"],
+  ["glossary-usage-disclosures-v2"],
   {
     revalidate: 300,
     tags: [
@@ -280,9 +285,9 @@ const readGlossaryUsageChunk = publicDataCache(
   },
 );
 
-export async function getGlossaryUsages(terms: readonly string[]): Promise<GlossaryUsageMap> {
-  const unique = [...new Set(terms)];
-  const chunks: string[][] = [];
+export async function getGlossaryUsages(terms: readonly GlossaryUsageTerm[]): Promise<GlossaryUsageMap> {
+  const unique = uniqueTerms(terms);
+  const chunks: GlossaryUsageTerm[][] = [];
   for (let offset = 0; offset < unique.length; offset += GLOSSARY_USAGE_CHUNK_TERMS) {
     chunks.push(unique.slice(offset, offset + GLOSSARY_USAGE_CHUNK_TERMS));
   }

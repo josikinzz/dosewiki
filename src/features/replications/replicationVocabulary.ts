@@ -10,6 +10,7 @@ const REPLICATION_NOUNS = [
 ] as const;
 
 export const APPROVED_REPLICATOR_LABEL = msg("Approved replicator");
+export const REPLICATION_ARTIST_ROLE = msg("Replication Artist");
 export const VERIFIED_REPLICATOR_LABEL = msg("Verified replicator");
 export const UNATTRIBUTED_LABEL = msg("Unattributed");
 

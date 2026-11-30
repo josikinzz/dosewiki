@@ -10,7 +10,7 @@ import { focusRingClassName } from "@/components/ui/surface";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { artistLinkPresentation, formatArtistWorksLine } from "./artistPageModel";
-import { APPROVED_REPLICATOR_LABEL, VERIFIED_REPLICATOR_LABEL } from "../replicationVocabulary";
+import { APPROVED_REPLICATOR_LABEL, REPLICATION_ARTIST_ROLE, VERIFIED_REPLICATOR_LABEL } from "../replicationVocabulary";
 
 export interface ArtistIdentityHeaderProps {
   name: string;
@@ -38,7 +38,8 @@ export function ArtistIdentityHeader({
   counts,
 }: ArtistIdentityHeaderProps) {
   const t = useT();
-  const trimmedRole = role?.trim() ?? "";
+  const storedRole = role?.trim() ?? "";
+  const trimmedRole = storedRole === REPLICATION_ARTIST_ROLE ? t(REPLICATION_ARTIST_ROLE) : storedRole;
 
   return (
     <header

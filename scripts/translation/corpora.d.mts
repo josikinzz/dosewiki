@@ -3,6 +3,7 @@ export type CorpusDescriptor = {
   label: string;
   dataset: string;
   itemKey: string;
+  includedGroups?: readonly string[];
   excludedGroups: readonly string[];
   excludedKeys: readonly string[];
   conditionalKeys: Readonly<Record<string, string>>;

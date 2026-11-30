@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { glossaryUseOf, termApplies } from "../../scripts/translation/glossary-use.mjs";
+import { kindMatching } from "../../scripts/translation/term-match.mjs";
 import { formatUsd } from "../../scripts/translation/model-pricing.mjs";
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
 import { markRetranslationDeferred, markRetranslationRequested, readApprovedRowsOfTerms, readGlossaryRows, type TranslationGlossaryRow } from "./glossary";
@@ -82,9 +83,11 @@ export async function readPagesOfSegments(locale: string, hashes: readonly strin
   return { linked, rows: [...pairs.values()] };
 }
 
-const matchingOf = (prompt: GlossaryRowPrompt | null) => (prompt ? `${prompt.labelOnly}\u0000${prompt.matchCase}` : null);
+const matchingOf = (prompt: GlossaryRowPrompt | null) => (prompt ? `${prompt.labelOnly}\u0000${prompt.matchCase}\u0000${kindMatching(prompt.kind)}` : null);
 
 const matchingUseOf = (prompt: GlossaryRowPrompt) => ({ labelOnly: prompt.labelOnly, matchCase: prompt.matchCase });
+
+const appliesTo = (source: string, term: string, prompt: GlossaryRowPrompt) => termApplies(source, term, matchingUseOf(prompt), prompt.kind);
 
 export async function glossaryChangeImpact(locale: string, changes: readonly GlossaryChange[]): Promise<GlossaryImpact> {
   const effective = changes.filter((change) => digestOf(change.previous) !== digestOf(change.next) || matchingOf(change.previous) !== matchingOf(change.next));
@@ -103,19 +106,19 @@ export async function glossaryChangeImpact(locale: string, changes: readonly Glo
       for (const change of effective) {
         const stored = row.glossary_terms?.[change.term];
         if (stored === undefined) continue;
-        if (stored !== nextDigest.get(change.term) || (change.next && !termApplies(row.source, change.term, matchingUseOf(change.next)))) affected.get(change.term)!.add(row.hash);
+        if (stored !== nextDigest.get(change.term) || (change.next && !appliesTo(row.source, change.term, change.next))) affected.get(change.term)!.add(row.hash);
       }
     }
     for (const row of rematched) {
       for (const change of gaining) {
-        if (!termApplies(row.source, change.term, matchingUseOf(change.next!))) continue;
+        if (!appliesTo(row.source, change.term, change.next!)) continue;
         if (!row.segment_version || row.glossary_terms?.[change.term] !== nextDigest.get(change.term)) affected.get(change.term)!.add(row.hash);
       }
     }
     for (const row of unstamped) {
       for (const change of settled) {
         const definition = change.next ?? change.previous!;
-        if (termApplies(row.source, change.term, matchingUseOf(definition))) affected.get(change.term)!.add(row.hash);
+        if (appliesTo(row.source, change.term, definition)) affected.get(change.term)!.add(row.hash);
       }
     }
   }
@@ -266,7 +269,7 @@ async function requeueStaleMentions(term: string): Promise<GlossaryQueueOutcome[
     for (const row of await readApprovedRowsOfTerms([term])) {
       const context = await loadTranslationContext(row.locale);
       const stale = await staleRecordsMentioning(context, [row.term], async () =>
-        (await recordsMentioning(getPublicDataReadAdapter(), [row.term], context.uses)).map((record) => translationJobSlug(record.kind, record.slug)));
+        (await recordsMentioning(getPublicDataReadAdapter(), [row.term], context.uses, context.kinds)).map((record) => translationJobSlug(record.kind, record.slug)));
       if (stale.records.length === 0) {
         outcomes.push({ status: "queued", runId: null, pages: 0, segments: 0 });
         continue;
@@ -304,7 +307,7 @@ export async function staleRecordsMentioning(
   const candidates = new Map<string, SegmentScanRow>();
   for (const row of listed) candidates.set(row.hash, row);
   for (const row of scanned) {
-    if (terms.some((term) => termApplies(row.source, term, context.uses[term]))) candidates.set(row.hash, row);
+    if (terms.some((term) => termApplies(row.source, term, context.uses[term], context.kinds[term]))) candidates.set(row.hash, row);
   }
   const stale = [...candidates.values()]
     .filter((row) => !isSegmentCurrent(row, context.stamper.stamp(row.source).version, context.promptVersion))

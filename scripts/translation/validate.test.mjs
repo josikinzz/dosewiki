@@ -4,6 +4,7 @@ import test from "node:test";
 import { repairDates } from "./dates.mjs";
 import { retryNoteFor } from "./engine.mjs";
 import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
+import { carriesRendering } from "./glossary-use.mjs";
 import {
   DEFECT_CODES,
   compareNumbers,
@@ -125,4 +126,141 @@ test("an unambiguous source date repairs the scrambled target date and nothing e
 
 test("the retry note names a scrambled date", () => {
   assert.match(retryNoteFor([DEFECT_CODES.DATE_MISMATCH]), /date was scrambled/);
+});
+
+const ruDefects = (source, target, extra = {}) => validateSegment({ source, target, locale: ru, ...extra }).defects;
+
+test("a Russian legality citation that keeps statute names and citation markers in Latin script is not untranslated", () => {
+  const markers = "[cite:legislation-gov-uk-misuse-of-drugs-act-1971-schedule-2-part-i][cite:legislation-gov-uk-misuse-of-drugs-act-1971-schedule-2-part-i-294d20]";
+  for (const [source, target] of [
+    [`Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`, `Misuse of Drugs Act 1971, приложение 2, часть I ${markers}`],
+    [`Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`, `Misuse of Drugs Act 1971 Schedule 2 Part I ${markers}`],
+    [
+      "Controlled Drugs and Substances Act, Schedule I, as amended by the Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+      "Controlled Drugs and Substances Act, Schedule I, с изменениями, внесёнными Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+    ],
+  ]) assert.ok(!ruDefects(source, target).includes(DEFECT_CODES.UNTRANSLATED), target);
+});
+
+test("English prose copied into a Russian translation is still untranslated", () => {
+  for (const source of [
+    "Contraindicated in patients with cerebral hemorrhage. Caution advised when combining with pharmaceutical blood thinners such as Warfarin.[citation-needed]",
+    "Prohibited under the Suchtmittelgesetz since June 26, 2019.[cite:url-checkit-wien-methoxetamin-mxe] Possession, production, and sale are criminal offenses.",
+    "Controlled Drugs and Substances Act, Schedule I, as amended by the Regulations Amending the Food and Drug Regulations [cite:laws-lois-justice-gc-ca-controlled-drugs-and-substances-act]",
+  ]) {
+    const defects = ruDefects(source, source);
+    assert.ok(defects.includes(DEFECT_CODES.UNTRANSLATED), source);
+    assert.equal(isBlocking(defects), true);
+  }
+});
+
+test("Russian translations stay strict about doses, units and dates", () => {
+  assert.ok(ruDefects("A strong dose is 20-30 mg taken orally.", "Сильная доза составляет 20-300 mg перорально.").includes(DEFECT_CODES.NUMBER_MISMATCH));
+  assert.ok(ruDefects("A strong dose is 20 mg taken orally.", "Сильная доза составляет 20 mg перорально, до 3 раз.").includes(DEFECT_CODES.NUMBER_ADDED));
+  assert.ok(ruDefects("in force from 1 October 2015", "вступил в силу 2015 октября 1").includes(DEFECT_CODES.DATE_MISMATCH));
+  assert.deepEqual(ruDefects("A strong dose is 20-30 mg taken orally.", "Сильная доза составляет 20-30 mg перорально."), []);
+});
+
+test("an inflected Russian form of an approved rendering satisfies the glossary check", () => {
+  const misses = (source, target, glossary) => validateSegment({ source, target, locale: ru, glossary }).details.glossaryMisses ?? [];
+  const glossary = { Tolerance: "Толерантность", Headache: "Головная боль", "Serotonin syndrome": "Серотониновый синдром" };
+  assert.deepEqual(misses("Tolerance builds quickly.", "Толерантность развивается быстро.", glossary), []);
+  assert.deepEqual(misses("Rapid development of tolerance.", "Быстрое развитие толерантности.", glossary), []);
+  assert.deepEqual(misses("It can cause a headache.", "Может вызывать головную боль.", glossary), []);
+  assert.deepEqual(misses("Risk of serotonin syndrome.", "Риск серотонинового синдрома.", glossary), []);
+  assert.deepEqual(misses("It can cause a headache.", "Может вызывать мигрень.", glossary), ["Headache"]);
+  assert.deepEqual(misses("Tolerance builds quickly.", "Привыкание развивается быстро.", glossary), ["Tolerance"]);
+  assert.deepEqual(glossaryMisses("Tolerance builds quickly.", "很快产生耐受。", { tolerance: "耐受性" }), ["tolerance"]);
+});
+
+test("the Russian retry note asks for inflected glossary renderings", () => {
+  assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS], { inflects: true }), /inflected for case and number/);
+  assert.match(retryNoteFor([DEFECT_CODES.GLOSSARY_MISS]), /exactly as provided/);
+});
+
+const COPIED_ENGLISH = [
+  "Controlled under Schedule I of the Controlled Substances Act in the United States. [cite:dea-csa-schedules]",
+  "Methiopropamine is prohibited in Thailand.",
+  "Naloxone is considered non-habit-forming.",
+  "Serotonin Syndrome Risk With MAOIs And SSRIs In Combination",
+  "Listed in Lijst I of the Opiumwet (Opium Act) as of April 27, 2018.",
+  "Similar to MDMA[cite:p2-f2b1fe3caff08c0b]",
+  "Class A in the United Kingdom.",
+  "Schedule I in the United States.",
+  "Schedule 9 in Australia (Poisons Standard). [cite:tga-poisons-standard]",
+  "Schedule III Controlled Substance in the United States.",
+  "[b][int-link to=\"/effectsnausea\"]Nausea[/int-link][/b] [sup](common)[/sup]",
+];
+
+test("English copied unchanged into any non-Chinese locale is untranslated, whatever its script", () => {
+  for (const code of ["ru", "ar", "hi", "ja", "ko", "es", "nl", "de"]) {
+    const locale = resolveLocale(code);
+    for (const source of COPIED_ENGLISH) {
+      const defects = validateSegment({ source, target: source, locale }).defects;
+      assert.ok(defects.includes(DEFECT_CODES.UNTRANSLATED), `${code}: ${source}`);
+      assert.equal(isBlocking(defects), true);
+    }
+  }
+});
+
+test("an English Markdown link label copied unchanged is untranslated, while its target stays exempt", () => {
+  const source = "[Possession and sale are prohibited under this law](/law)";
+  for (const code of ["ru", "es"]) {
+    const locale = resolveLocale(code);
+    assert.ok(validateSegment({ source, target: source, locale }).defects.includes(DEFECT_CODES.UNTRANSLATED), code);
+  }
+  assert.ok(!ruDefects(source, "[Хранение и продажа запрещены этим законом](/law)").includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects("See [cite:dea-csa-schedules](https://www.dea.gov/drug-scheduling)", "См. [cite:dea-csa-schedules](https://www.dea.gov/drug-scheduling)").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
+test("one added Cyrillic word does not exempt copied English prose", () => {
+  const source = "This substance is prohibited under the law because possession and sale are criminal offenses.";
+  assert.ok(ruDefects(source, `${source} Да.`).includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects(source, "Это вещество запрещено законом, поскольку хранение и продажа являются уголовными преступлениями.").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
+test("a Russian output that only repeats the source's own Cyrillic words is untranslated", () => {
+  const source = "Метаквалон is named in Ukraine's list of narcotic drugs, psychotropic substances and precursors.";
+  assert.ok(ruDefects(source, source).includes(DEFECT_CODES.UNTRANSLATED));
+  assert.ok(!ruDefects(source, "Метаквалон включён в украинский перечень наркотических средств, психотропных веществ и прекурсоров.").includes(DEFECT_CODES.UNTRANSLATED));
+});
+
+test("a statute title, citation, drug name or number that stays in Latin script is not untranslated", () => {
+  for (const code of ["ru", "es"]) {
+    const locale = resolveLocale(code);
+    for (const source of [
+      "Misuse of Drugs Act 1971, Schedule 2, Part I [cite:legislation-gov-uk-mda-1971-sch2]",
+      "UN Convention on Psychotropic Substances 1971 (Schedule I)",
+      "Class A (Misuse of Drugs Act)",
+      "Opiumwet, lijst I [cite:wetten-overheid-nl-opiumwet-lijst-i]",
+      "Schedule I",
+      "LSD",
+      "25 mg",
+      "100 mcg (oral)",
+    ]) assert.ok(!validateSegment({ source, target: source, locale }).defects.includes(DEFECT_CODES.UNTRANSLATED), `${code}: ${source}`);
+  }
+});
+
+test("Russian legality and harm text translated into Cyrillic passes the untranslated gate", () => {
+  for (const [source, target] of [
+    ["Methiopropamine is prohibited in Thailand.", "Метиопропамин запрещён в Таиланде."],
+    ["Naloxone is considered non-habit-forming.", "Налоксон не считается вызывающим привыкание."],
+    ["Controlled under Schedule I of the Controlled Substances Act in the United States. [cite:dea-csa-schedules]", "В США контролируется по Schedule I Controlled Substances Act. [cite:dea-csa-schedules]"],
+  ]) assert.ok(!ruDefects(source, target).includes(DEFECT_CODES.UNTRANSLATED), target);
+});
+
+test("a Russian inflection must keep the stem and Latin case of the approved rendering", () => {
+  const holds = (text, rendering, foldCase = false) => carriesRendering(text, rendering, undefined, { locale: "ru", foldCase });
+  assert.equal(holds("Солнце светит.", "соль", true), false);
+  assert.equal(holds("Он стоял в дозоре.", "доза", true), false);
+  assert.equal(holds("Не превышайте дозы.", "доза"), true);
+  assert.equal(holds("Доза зависит от веса.", "доза"), true);
+  assert.equal(holds("дОза", "доза"), false);
+  assert.equal(holds("дОза", "доза", true), true);
+  assert.equal(holds("агонист 5-HT2A-рецепторов", "5-HT2A-рецептор"), true);
+  assert.equal(holds("агонист 5-ht2a-рецепторов", "5-HT2A-рецептор"), false);
+  assert.equal(holds("Изменения восприятия", "восприятие"), true);
+  assert.equal(holds("Изменения восприятию", "восприятие"), true);
+  assert.equal(holds("Изменения восприятием", "восприятие"), true);
+  assert.equal(holds("Изменения восприятии", "восприятие"), true);
 });

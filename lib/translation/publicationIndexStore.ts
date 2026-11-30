@@ -67,19 +67,27 @@ export async function refreshLocalizedPublicationIndexes(client: IndexSqlClient,
 }
 
 export async function readLocalizedPublicationIndex(client: IndexSqlClient, locale: string): Promise<ArticleIndexEntry[]> {
+  return (await readLocalizedPublicationIndexWithSources(client, locale)).entries;
+}
+
+export async function readLocalizedPublicationIndexWithSources(
+  client: IndexSqlClient,
+  locale: string,
+): Promise<{ entries: ArticleIndexEntry[]; sourceTitles: Map<string, string> }> {
   type IndexRow = {
-    slug: string; tags: string[]; publicationDate: string | null; kind: "article" | "blog" | null;
+    slug: string; source_title: string | null; tags: string[]; publicationDate: string | null; kind: "article" | "blog" | null;
     bodyFormat: "markdown" | "vcode" | null; title: string | null; short_description: string | null;
     index_description: string | null; read_minutes: number | null; dirty: boolean | null; overlay_revision: string | null;
   };
-  const result = await client.query(`SELECT p."slug", p."tags", p."publicationDate", p."kind", p."bodyFormat",
+  const result = await client.query(`SELECT p."slug", p."title" AS "source_title", p."tags", p."publicationDate", p."kind", p."bodyFormat",
       i."title", i."short_description", i."index_description", i."read_minutes", i."dirty", i."overlay_revision"
     FROM "effectIndexArticles" p LEFT JOIN "localizedPublicationIndexes" i
       ON i."publication_id" = p."_id" AND i."locale" = $1
     WHERE p."status" IS DISTINCT FROM 'draft' AND p."publication_status" = 'published'
       AND p."kind" IS DISTINCT FROM 'blog'
     ORDER BY p."_creationTime" ASC, p."_id" ASC`, [locale]);
-  return (result.rows as IndexRow[]).map((row) => {
+  const rows = result.rows as IndexRow[];
+  const entries = rows.map((row) => {
     if (row.dirty !== false || row.title === null || row.overlay_revision === null) {
       throw new Error(`Localized publication index is not ready for ${locale}/${row.slug}; run the approved backfill before release`);
     }
@@ -90,4 +98,5 @@ export async function readLocalizedPublicationIndex(client: IndexSqlClient, loca
       kind: row.kind ?? undefined, bodyFormat: row.bodyFormat ?? undefined,
     };
   });
+  return { entries, sourceTitles: new Map(rows.map((row) => [row.slug, row.source_title ?? ""])) };
 }

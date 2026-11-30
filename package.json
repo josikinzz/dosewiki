@@ -100,6 +100,7 @@
     "translate:style-guide:apply": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/apply-style-guide.ts",
     "translate:segment-stamps": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/backfill-segment-stamps.ts",
     "translate:repair-dates": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/repair-scrambled-dates.ts",
+    "translate:date-token-trial": "bun --no-env-file --preload ./scripts/postgres/preload-server-only.ts scripts/translation/date-token-trial.ts",
     "translate:glosses": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/load-glosses.ts",
     "translate:charset": "node scripts/translation/build-traditional-charset.mjs",
     "translate:audit": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/glossary-audit.mjs",

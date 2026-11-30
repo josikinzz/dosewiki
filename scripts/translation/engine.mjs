@@ -2,6 +2,7 @@ import { callOpenRouterChat } from "../lib/openrouter-sdk.mjs";
 import { buildBatchPrompt } from "./locales.mjs";
 import { markupTokens } from "./markup.mjs";
 import { validateSegment, isBlocking, parseModelJson, DEFECT_CODES } from "./validate.mjs";
+import { inflectsRenderings } from "./glossary-use.mjs";
 import { absorbStrayUnits, precedingLatinWord, protectableDates, renderDate, repairDates } from "./dates.mjs";
 
 export const DEFAULT_MODEL = "z-ai/glm-5.3-flash";
@@ -251,7 +252,7 @@ export async function translateBatch({ units, locale, glossary, glosses, kinds, 
   };
 }
 
-export function retryNoteFor(defects, { alternatives = false } = {}) {
+export function retryNoteFor(defects, { alternatives = false, inflects = false } = {}) {
   const notes = [];
   if (defects.includes(DEFECT_CODES.NUMBER_MISMATCH)) {
     notes.push("a number, dose, or unit changed; copy every digit and unit exactly");
@@ -272,9 +273,15 @@ export function retryNoteFor(defects, { alternatives = false } = {}) {
     notes.push("an inline [tag] was dropped, added, or altered; reproduce every bracket tag exactly");
   }
   if (defects.includes(DEFECT_CODES.GLOSSARY_MISS)) {
-    notes.push(alternatives
-      ? "an approved glossary rendering was missed; use each required glossary rendering exactly as provided, or one of its listed alternatives, without other synonyms or spelling changes"
-      : "an approved glossary rendering was missed; use each required glossary target exactly as provided, without synonyms or spelling changes");
+    if (inflects) {
+      notes.push(alternatives
+        ? "an approved glossary rendering was missed; use each required glossary rendering, or one of its listed alternatives, inflected for case and number as the sentence needs, without other synonyms"
+        : "an approved glossary rendering was missed; use each required glossary target, inflected for case and number as the sentence needs, without synonyms");
+    } else {
+      notes.push(alternatives
+        ? "an approved glossary rendering was missed; use each required glossary rendering exactly as provided, or one of its listed alternatives, without other synonyms or spelling changes"
+        : "an approved glossary rendering was missed; use each required glossary target exactly as provided, without synonyms or spelling changes");
+    }
   }
   if (defects.includes(DEFECT_CODES.REPEATED_PUNCTUATION)) {
     notes.push("a punctuation mark was doubled (such as ，，); write each full-width mark once");
@@ -298,29 +305,49 @@ function repairedTarget(unit, target, locale) {
   return typeof target === "string" ? repairDates({ source: unit.source, target, locale }).target : target;
 }
 
-export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, onUsage, signal }) {
-  const attemptUnits = async (unitsToRun, attempt, retryNote) => {
+export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, onUsage, signal, schedule, onSettled, deadline }) {
+  const request = schedule ?? ((task) => task());
+  const attemptUnits = async (unitsToRun, attempt, retryNote, admit) => {
     signal?.throwIfAborted();
-    const { usage, results } = await translateBatch({
-      units: unitsToRun,
-      locale,
-      glossary,
-      glosses,
-      kinds,
-      uses,
-      styleGuide,
-      model,
-      apiKey,
-      retryNote,
-      temperature: attempt === 1 ? 0.2 : 0,
-      signal,
+    const answer = await request(() => {
+      if (admit && !admit()) return null;
+      return translateBatch({
+        units: unitsToRun,
+        locale,
+        glossary,
+        glosses,
+        kinds,
+        uses,
+        styleGuide,
+        model,
+        apiKey,
+        retryNote,
+        temperature: attempt === 1 ? 0.2 : 0,
+        signal,
+      });
     });
     signal?.throwIfAborted();
-    onUsage?.(usage, attempt);
-    return results;
+    if (answer === null) return null;
+    onUsage?.(answer.usage, attempt);
+    return answer.results;
+  };
+  const evaluate = (unit, target, parseCode) => typeof target === "string"
+    ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
+    : { defects: [parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
+  const verdictOf = (unit, target, evaluation, attempts) => ({
+    unit,
+    target: typeof target === "string" ? target : "",
+    defects: evaluation.defects,
+    details: evaluation.details,
+    attempts,
+  });
+  const noteOptions = {
+    alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0),
+    inflects: inflectsRenderings(locale?.code),
   };
 
   let results;
+  const firstStarted = Date.now();
   try {
     results = await attemptUnits(units, 1);
   } catch (error) {
@@ -328,39 +355,71 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     if (error instanceof TranslationTransportError) throw error;
     results = units.map((unit) => ({ unit, target: null, parseCode: DEFECT_CODES.UNPARSABLE_OUTPUT, error }));
   }
+  const firstMs = Date.now() - firstStarted;
 
-  const verdicts = [];
-  for (const result of results) {
+  const verdicts = new Array(results.length);
+  const pending = [];
+  const accepted = [];
+  results.forEach((result, index) => {
     signal?.throwIfAborted();
-    const unit = result.unit;
-    let target = repairedTarget(unit, result.target, locale);
-    let evaluation = typeof target === "string"
-      ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
-      : { defects: [result.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
-    let attempts = 1;
+    const target = repairedTarget(result.unit, result.target, locale);
+    const evaluation = evaluate(result.unit, target, result.parseCode);
+    if (isBlocking(evaluation.defects)) {
+      pending.push({ index, unit: result.unit, target, evaluation });
+      return;
+    }
+    verdicts[index] = verdictOf(result.unit, target, evaluation, 1);
+    accepted.push(verdicts[index]);
+  });
+  if (accepted.length > 0) await onSettled?.(accepted);
 
+  let retryMs = firstMs / Math.max(1, units.length);
+  const retry = async ({ index, unit, target: firstTarget, evaluation: firstEvaluation }) => {
+    let target = firstTarget;
+    let evaluation = firstEvaluation;
+    let attempts = 1;
+    let lastMs;
+    let deferred = false;
+    const withinBudget = () => deadline === undefined || Date.now() + (lastMs ?? retryMs) < deadline;
     while (isBlocking(evaluation.defects) && attempts < MAX_ATTEMPTS) {
-      attempts += 1;
+      signal?.throwIfAborted();
+      if (!withinBudget()) {
+        deferred = true;
+        break;
+      }
+      let started = Date.now();
       try {
-        const retry = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, { alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0) }));
-        target = repairedTarget(unit, retry[0]?.target ?? null, locale);
-        evaluation = typeof target === "string"
-          ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
-          : { defects: [retry[0]?.parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
+        const answer = await attemptUnits([unit], attempts + 1, retryNoteFor(evaluation.defects, noteOptions), () => {
+          if (!withinBudget()) return false;
+          started = Date.now();
+          return true;
+        });
+        if (answer === null) {
+          deferred = true;
+          break;
+        }
+        attempts += 1;
+        target = repairedTarget(unit, answer[0]?.target ?? null, locale);
+        evaluation = evaluate(unit, target, answer[0]?.parseCode);
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof TranslationTransportError) throw error;
+        attempts += 1;
         evaluation = { defects: [DEFECT_CODES.UNPARSABLE_OUTPUT], details: {} };
       }
+      lastMs = Date.now() - started;
+      retryMs = lastMs;
     }
+    verdicts[index] = deferred ? { ...verdictOf(unit, target, evaluation, attempts), deferred: true } : verdictOf(unit, target, evaluation, attempts);
+    if (!deferred) await onSettled?.([verdicts[index]]);
+  };
 
-    verdicts.push({
-      unit,
-      target: typeof target === "string" ? target : "",
-      defects: evaluation.defects,
-      details: evaluation.details,
-      attempts,
-    });
+  if (schedule) {
+    const settled = await Promise.allSettled(pending.map(retry));
+    const failure = settled.find((outcome) => outcome.status === "rejected");
+    if (failure) throw failure.reason;
+  } else {
+    for (const entry of pending) await retry(entry);
   }
   return verdicts;
 }

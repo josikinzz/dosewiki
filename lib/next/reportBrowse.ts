@@ -5,6 +5,7 @@ import { getPublicReports } from "@server/data/publicData";
 import { publicDataCache, PUBLIC_DATA_CACHE_REVALIDATE_SECONDS } from "@server/data/publicData.cache";
 import { PUBLIC_DATA_CACHE_TAGS } from "@server/data/publicData.cacheTags";
 import { getLocalizedLeaves, getLocalizedLeavesRevision } from "@server/translation/localizedRecords";
+import { approvedTitles } from "@server/translation/approvedTitles";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { foldSparseGroups, groupTripReports, selectFeaturedReports, selectRecentlyAddedReports } from "../../src/features/reports/domain/tripReportIndex";
 import { DEFAULT_SORT_ID, SORT_OPTIONS, type ReportBrowsePage, type ReportBrowseQuery } from "../../src/features/reports/domain/reportBrowsePage";
@@ -133,8 +134,11 @@ export async function getReportBrowsePage(input: ReportBrowseQuery, locale: stri
   const localizedRevision = JSON.stringify([revision, locale, translationRevision]);
   if (localizedCache?.revision !== localizedRevision) {
     const value = (async () => {
-      const titles = await getLocalizedLeaves(canonical.titles, locale);
-      return buildIndex(canonical.reports.map((report) => ({ ...report, title: titles.get(report.title) ?? report.title })));
+      const [titles, approved] = await Promise.all([
+        getLocalizedLeaves(canonical.titles, locale),
+        approvedTitles(locale, "report", canonical.reports),
+      ]);
+      return buildIndex(canonical.reports.map((report) => ({ ...report, title: approved.get(report.slug) ?? titles.get(report.title) ?? report.title })));
     })();
     const entry = { revision: localizedRevision, value };
     localizedCache = entry;

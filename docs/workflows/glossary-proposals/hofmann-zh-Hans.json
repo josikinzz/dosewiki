@@ -1,0 +1,13 @@
+{
+  "locale": "zh-Hans",
+  "note": "Hofmann is a reagent name. Prose about the chemist Albert Hofmann was rendered with the reagent wording (霍夫曼试剂) in 34 stored paragraphs. The matcher now applies reagent names only before reagent, test or kit, or as a whole label; this note tells the model and reviewers the same.",
+  "changes": [
+    {
+      "term": "Hofmann",
+      "current": "霍夫曼试剂",
+      "proposed": "霍夫曼试剂",
+      "reason": "Keep the reagent wording; add a note so the chemist Albert Hofmann is not rendered as the reagent.",
+      "usageNote": "Reagent name only (Hofmann reagent, Hofmann test). The chemist Albert Hofmann is a person: write 阿尔伯特·霍夫曼, or 霍夫曼 alone, never 霍夫曼试剂."
+    }
+  ]
+}

@@ -95,7 +95,7 @@ export function chunkFluencyParagraphs(
 }
 
 function termsFor(chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): FluencyGlossaryTerm[] {
-  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => termApplies(paragraph.source, entry.term, entry)));
+  return glossary.filter((entry) => chunk.paragraphs.some((paragraph) => termApplies(paragraph.source, entry.term, entry, entry.kind)));
 }
 
 export function buildFluencyPrompt(locale: TranslationLocale, chunk: FluencyChunk, glossary: readonly FluencyGlossaryTerm[]): string {
@@ -142,8 +142,8 @@ export function parseFluencyReply(content: unknown, chunk: FluencyChunk): { prop
   return { proposals, malformed };
 }
 
-export function fluencyGlossaryConflicts(source: string, suggested: string, glossary: readonly FluencyGlossaryTerm[]): string[] {
-  return findGlossaryConflicts(source, suggested, glossary).map((entry) => entry.term);
+export function fluencyGlossaryConflicts(source: string, suggested: string, glossary: readonly FluencyGlossaryTerm[], locale: string | null = null): string[] {
+  return findGlossaryConflicts(source, suggested, glossary, [], locale).map((entry) => entry.term);
 }
 
 function addsNumber(details: Record<string, unknown>, paragraph: FluencyParagraph, locale: TranslationLocale): boolean {
@@ -166,7 +166,7 @@ export function checkFluencyProposal(
   if (after.trim() === paragraph.target.trim()) return { ok: false, reason: "unchanged" };
   const { defects, details } = validateSegment({ source: paragraph.source, target: after, locale, markup: paragraph.markup });
   if (isBlocking(defects) || addsNumber(details, paragraph, locale)) return { ok: false, reason: "validator" };
-  if (fluencyGlossaryConflicts(paragraph.source, after, glossary).length) return { ok: false, reason: "glossary" };
+  if (fluencyGlossaryConflicts(paragraph.source, after, glossary, locale.code).length) return { ok: false, reason: "glossary" };
   return { ok: true, suggestion: { ...proposal, source: paragraph.source, before: paragraph.target, after } };
 }
 

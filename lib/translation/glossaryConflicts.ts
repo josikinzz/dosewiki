@@ -28,9 +28,9 @@ export function memoizedSubset<T extends object>(rows: readonly T[], key: string
   return subset;
 }
 
-export function findGlossaryConflicts<T extends GlossaryRendering>(source: string, target: string, approved: readonly T[], exceptions: readonly string[] = []): T[] {
+export function findGlossaryConflicts<T extends GlossaryRendering>(source: string, target: string, approved: readonly T[], exceptions: readonly string[] = [], locale: string | null = null): T[] {
   const excused = new Set(exceptions);
-  return mentionedTerms(source, approved).filter((entry) => entry.target.trim() && !carriesRendering(target, entry.target, entry) && !excused.has(entry.term));
+  return mentionedTerms(source, approved).filter((entry) => entry.target.trim() && !carriesRendering(target, entry.target, entry, { locale }) && !excused.has(entry.term));
 }
 
 export function glossaryConflictMessage(conflict: GlossaryRendering): string {

@@ -461,7 +461,7 @@ export function NarrativeReview({
       setReason(EMPTY_CORRECTION);
     },
   });
-  const blocked = Boolean(row) && ((changed && !reason.kind) || openConflicts(row!.source, target, row!.glossary, exceptionsFor(reason, row!.id)).length > 0);
+  const blocked = Boolean(row) && ((changed && !reason.kind) || openConflicts(row!.source, target, row!.glossary, exceptionsFor(reason, row!.id), locale).length > 0);
   const editor = row ? (
     <div className="min-w-0 space-y-4 rounded-card border border-[color:var(--editor-panel-border-strong)] bg-[var(--editor-panel-bg-subtle)] p-4 [&_:is(input,textarea,button)]:scroll-mb-40 [&_:is(input,textarea,button)]:scroll-mt-28">
       <div className="flex flex-wrap items-center justify-between gap-2">

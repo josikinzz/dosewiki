@@ -12,7 +12,7 @@ import { projectGlossary } from "./languageGlossary";
 export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
   if (locale === "en") {
     const entries = projectGlossary(await readGlosses(), []);
-    const usages = await getGlossaryUsages(entries.map((entry) => entry.term));
+    const usages = await getGlossaryUsages(entries.map((entry) => ({ term: entry.term, kind: entry.kind })));
     return (
       <LanguageGlossaryPage
         reference

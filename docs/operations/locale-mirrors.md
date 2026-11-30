@@ -19,6 +19,19 @@ The translator review UI and release checks are documented in the
   looks up the hashes, and splices the stored targets over a clone. A hash the
   store lacks renders in English. Identical English anywhere in the corpus is
   one row.
+- **Machine fields are never text.** `isTranslatableValue` in
+  `scripts/translation/segment-manifest.mjs` skips URLs, bare measurements,
+  values without two letters in a row, and whole values that are an
+  identifier: a hex digest of 32 or more characters or a UUID, optionally
+  after a `prefix:` or `prefix/` (such as `reddit-sha256:<digest>`). A corpus
+  may also name `includedGroups`, the only top-level fields it translates;
+  replications translate `title` and nothing else, so a new column on the
+  replication record never reaches the model. Before this, the single
+  replication read carried `source_catalog_id`, so the worker sent 6,148
+  catalog identifiers per language to the model (some, such as `video-0326`,
+  are not hex) and a replication page counted one more paragraph than its
+  links. Those stored rows are orphans now: no page renders them and nothing
+  links them.
 - **English is the only baseline.** Article prose is translated from English; contextual UI wording and glossary terms can be edited directly in the review workbench. An English
   edit changes the hash of the edited leaf; only that leaf goes back to the
   model. Untouched leaves keep their stored translation.
@@ -71,6 +84,19 @@ The translator review UI and release checks are documented in the
     bracket with a dose unit nearby, or when the text is the term alone.
     "Schedule IV", "List IV", "Group IV-P", "Schedule (IV)" and "DSM-IV" do
     not mention IV.
+  - A `reagent-name` term (Hofmann, Simon, Scott, Ehrlich, Marquis and the
+    other reagent-table names) counts before "reagent", "test", "test kit",
+    "kit" or "solution" (with or without "'s" or a hyphen), when the text is
+    the term alone, anywhere in a paragraph that says "reagent", "reagents",
+    "test kit" or "testing kit", after "tested with" or "test using", as a
+    label at the start of a line, list item or table cell ("Marquis: purple",
+    "| Marquis | purple |"), and next to another reagent name in a list
+    ("Marquis, Mecke and Mandelin"). A surname in prose ("Albert Hofmann",
+    "Simon Haiduk", "Scott County") does not mention the reagent.
+    `REAGENT_NAMES` in the matcher must equal the reagent table labels; a test
+    checks it. `kindMatching` in `scripts/translation/term-match.mjs`
+    names the rule, and a change of kind into or out of `reagent-name` counts
+    as a matching change for approval impact.
   - The longest approved term wins at a position: "Respiratory depression"
     does not also report Depression, and "IV/IM" does not report IV or IM. The
     shorter term is still reported where it also stands alone. A longer term
@@ -237,6 +263,52 @@ it has its own write phrase, `--confirm-write=live-mirror-reapply`;
 finished translation with a job requested later in the same run, so a re-apply
 during a run is not answered from that run's earlier result.
 
+### Retrying failed pages
+
+`live-mirror.ts enqueue --retry-failed --locale=<code>` requeues every page of
+one language whose job exhausted its five attempts, in either lane, or finished
+with rejected segments. `--locale` is required; the command never falls back to
+zh-Hans. Pages whose bulk job failed go into one new bulk run, so the Runs card
+follows it and "Retry failed pages" works on it. A page whose only failure is
+its incremental job is requeued in the incremental lane, and its completed bulk
+job is left alone. On a page that goes into the bulk run, an exhausted
+incremental job is reset but not due for an hour, so it finds the bulk run's
+work done and costs no model call, and a rejected incremental job is handed to
+the bulk run: its rejected status is cleared, so the next `--retry-failed` does
+not pick the page up again once the bulk run completes cleanly. Only missing or
+stale segments go to the model; stored, human-approved and locked text is
+untouched, and locked pages are left out. The dry run, the default, prints the
+failed jobs by lane and state, how each lane is handled, the segment count and
+the cost estimate from `scripts/translation/model-pricing.mjs`. A write takes
+`DATA_BACKEND=postgres --write --confirm-write=live-mirror-retry-failed
+--expected-deployment=<host/database>`; `live-mirror-enqueue` does not
+authorize it. Use it after a change that fixes why pages failed; otherwise the
+same pages fail again.
+
+Within a record, accepted segments are written as soon as their answer is
+validated, not when the whole request batch is done. A segment that fails a
+blocking check is retried on its own, through the same request pool as every
+other request, so the retries of different segments run side by side and never
+hold back the accepted segments of their batch. A worker run passes its run
+deadline to the engine: a retry starts only when the expected length of one
+retry still fits before the deadline. The check runs again when the request
+pool admits the retry, just before the request is sent, so a retry that waited
+in the pool past its budget is never sent. The first estimate is the batch's
+latency divided by its segment count; after that it is the segment's own last
+retry. A segment that runs out of time this way is deferred, not rejected:
+nothing is stored for it and no rejection row is written. The worker then fails
+the job instead of completing it. If the run stored at least one segment of the
+record, whether this job wrote it or a bulk wave shared with another job did,
+the job counts as progressed: its attempt is given back and the next run sends
+only the still missing segments at once. If it stored nothing, the attempt is
+spent and the usual retry delay applies. So a record ends within its number of
+missing segments plus five runs: each progressed run stores at least one more
+segment, and at most five runs in a row can make no progress before the job is
+exhausted. A segment that uses all twelve attempts inside the deadline is still
+rejected, and the record completes with terminal rejection detail. A record
+whose run is cut off anyway keeps every segment already written, gives back its
+attempt, and the next claim sends only what is still missing.
+
 ### Stamp backfill
 
 `bun run translate:segment-stamps` stamps the rows written before migration
@@ -288,7 +360,7 @@ one English date explains each scrambled date, every date in it repairs, and the
 repair adds no other blocking defect. A paragraph that a person approved on any
 page, or that appears on a locked page, is never touched. Everything else is
 counted as left for retranslation; use Retranslate on the "Meaning may have
-changed" date finding in Waiting for those. Only `target` changes: model,
+changed" date finding in Waiting for those, or `--retranslate` below. Only `target` changes: model,
 `prompt_version`, `segment_version` and `glossary_terms` stay, so no paragraph
 turns stale. Each batch of 200 is one transaction that rechecks the old text,
 records before and after in `translationSegmentHistory`, refreshes the
@@ -298,6 +370,40 @@ samples and a `planDigest` over every planned text. A write takes
 `DATA_BACKEND=postgres --write --confirm-write=repair-scrambled-dates
 --expected-deployment=<host/database> --confirm-plan=<planDigest>`, and is
 refused if any planned paragraph changed since the dry run.
+
+`--retranslate` selects exactly the paragraphs the repair leaves for
+retranslation (no single explaining English date, only partly repairable, or a
+repair that would add another defect), never one a person approved or one on a
+locked page. It marks those stored machine paragraphs stale through the same
+function as **Re-apply** and queues the pages that show them in one bulk run
+per language. The worker sends those paragraphs with each recognised date as a
+`{{DWDATE...}}` token, and in the same jobs it also sends every other paragraph
+on those pages that is already missing or out of date (approved paragraphs and
+locked pages excepted). The dry run counts that real demand the way the
+enqueue estimate does (`countSegmentsToSend` over the queued pages, with the
+date paragraphs added as due) and prints, per language, the scrambled-date
+paragraphs, the other paragraphs already due on those pages and the total
+sent, then a cost estimate over the total from the shared price table, the
+provider balance and a `planDigest` over every date paragraph's hash and
+current text, the pages and the exact set of paragraphs that will be sent. The
+write is refused when any of these changed since the dry run, and on a low or
+unreadable balance unless `--allow-low-balance` is given. On 2026-11-29 the
+production dry run found 184 date paragraphs (ru 30 on 29 pages, zh-Hans 154
+on 106 pages) and 491 other paragraphs already due on those pages (ru 478,
+zh-Hans 13), so 675 are sent, about $0.13 at recorded-default token counts. A
+write takes `DATA_BACKEND=postgres --write
+--confirm-write=retranslate-scrambled-dates
+--expected-deployment=<host/database> --confirm-plan=<planDigest>` and
+`OPENROUTER_API_KEY` for the balance.
+
+`bun run translate:date-token-trial --target <url> --allow-remote [--locale
+zh-Hans|ru] [--limit 5]` only reads. For the first paragraphs left for
+retranslation it prints the English, the stored text, the segment as the model
+receives it, and with `OPENROUTER_API_KEY` set the model's raw output, the
+rendered result and the validator verdict (one attempt, no retries, nothing
+stored). Dates written day-month-year with hyphens (`16-Sep-2023`) are a
+recognised source date, so they reach the model as one token and the repair
+can fix them.
 
 ### Rollout order
 
@@ -388,7 +494,14 @@ still raises a hand when its source or its terminology changes.
   public overlay and notice, the API translation status, the open-data exports,
   all use
   `resolvePageNarratives` in `lib/translation/narrativeIdentity.ts`, so they
-  cannot disagree about whether a paragraph or page is reviewed. The public
+  cannot disagree about whether a paragraph or page is reviewed. List and index
+  surfaces that show a title without the rest of its page (the report and
+  replication browse indexes, the gallery effect filter, search labels, effect
+  names in artist views, and the editorial article index) resolve the title
+  through the same function with `approvedTitles` in
+  `lib/translation/approvedTitles.ts`: one read of the language's approved
+  title entries for that kind, held in the public data cache under the kind's
+  public tag, so an approval refreshes the lists with the page. The public
   read stays one query: every approval of the page, matched by identity or by
   the page key at the start of its context, for up to 1000 candidate
   paragraphs, otherwise one read of the language's approvals. Because the
@@ -1199,6 +1312,20 @@ short by a timeout, an abort or a 402 does not count segments that never got an
 answer. Tokens of every request, answered or not, are counted, so tokens per
 segment errs high.
 
+Within a record, accepted segments are written as soon as their answer is
+validated, not when the whole request batch is done. A segment that fails a
+blocking check is retried on its own, through the same request pool as every
+other request, so the retries of different segments run side by side and never
+hold back the accepted segments of their batch. A worker run passes its run
+deadline to the engine: a retry starts only when the previous attempt for that
+segment would still fit before the deadline. Otherwise the segment is deferred:
+nothing is stored for it, no rejection row is written, and the job fails so a
+later run retries it (see [Retrying failed pages](#retrying-failed-pages) for
+how attempts are counted). Only a segment that uses all twelve attempts is
+rejected. A record whose run is cut off anyway keeps every segment already
+written, gives back its attempt, and the next claim sends only what is still
+missing.
+
 Accepted segments complete their record job without waiting for public
 delivery. The completion transaction enqueues the record's public surfaces into
 the publication outbox (`lib/next/publicationOutbox.ts`), the same queue
@@ -1699,3 +1826,64 @@ Observed from the checkout and read-only production queries:
   publication index has 9 clean rows, as for zh-Hans.
 - **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
   review), 7, and 9 above; step 8 waits on roadmap phase 6.
+
+### Russian: failed pages on 2026-11-29
+
+Read-only production data: 114 `ru` jobs had exhausted their attempts (106 from
+the September bulk run, 8 incremental), 364 more had finished with rejected
+segments, and `translationRejections` held 1,705 `ru` rows and none for
+zh-Hans. Almost every rejection was a legality citation (a statute name, its
+section and its `[cite:...]` markers), and 1,686 of the 1,705 carried
+`UNTRANSLATED`.
+
+- **The untranslated check could not be satisfied.** For languages without the
+  Chinese script gate it compared Latin words of the source with the
+  translation, counting the citation markers and statute names that the prompt
+  requires to stay in Latin script. Replaying the 1,705 sources with their
+  stored zh-Hans translations as a stand-in for a faithful translation (Han runs
+  replaced by Cyrillic), the old check rejected all of them and the current
+  check rejects none. The check now follows the locale's `script` in
+  `scripts/translation/locales.mjs`. For Cyrillic, Arabic, Devanagari, Japanese
+  and Korean, a source with translatable English prose must come back with at
+  least one word in that script that the source does not already contain. For
+  Latin-script languages, a copy identical to the source is rejected, and so is a
+  longer source whose prose words are more than 90% carried over. Translatable
+  prose means an English function word plus a lowercase prose word, a short
+  predicate such as "Listed in" or "Similar to", or, outside citation context
+  (a `[cite:...]` marker, a section sign, or a word such as Act, Schedule,
+  Convention or List), any plain word of four or more letters. Copied syntax
+  (citation markers, link targets, placeholders, URLs, markup) never counts. So a
+  source that is only a statute title, a citation, a drug name or a number stays
+  passable in Latin script. Of the 375 stored `ru` sources over 40 characters
+  that the first version of this check let through when copied unchanged, 31
+  still pass: 29 statute, convention or registry titles that the prompt keeps in
+  Latin script, and 2 artwork titles. 32 stored `ru` translations would fail it
+  if they were produced again, all titles of artworks, videos or songs kept in
+  English; zh-Hans translates the same titles.
+- **Why the pages timed out.** Each rejected segment was retried up to eleven
+  times, one segment after another, inside its batch, and nothing in the batch
+  was stored until all retries ended. Legality-heavy pages (on average 154
+  segments, 29 missing) kept exceeding the 200 second run budget with nothing
+  stored, so each run spent an attempt. Chinese passed the same segments on the
+  first try. The engine now stores segments as they pass and stops retrying at
+  the run deadline (see [Durable refresh and rollout](#durable-refresh-and-rollout)).
+- **Glossary misses.** Exact matching ignored Russian case endings: 43,243 of
+  51,426 glossary checks over the stored `ru` rows missed, 21,640 with the
+  inflection rule (20,697 where a check folds case). Most remaining misses are
+  ordinary-word rows (High, Visual, Low, Drug, Other) that the Russian
+  translators can mark label only.
+
+After the fix is deployed, `live-mirror.ts enqueue --retry-failed --locale=ru`
+(see [Retrying failed pages](#retrying-failed-pages)) queues the 360 affected
+pages; on 2026-11-29 its dry run counted 3,941 segments to send, about 0.77 USD
+at list price.
+
+The interface catalog (2,640 entries, the same key set as its source inventory)
+had one mechanical defect: the "Browse all replications" link used ICU plural
+syntax, which `formatMessage` does not support, so every language showed the raw
+pattern. It now uses `{{count}}`, with seeds for zh-Hans and ru. A native
+speaker still needs to read 24 link labels left in English inside Russian
+sentences where zh-Hans translates them (for example "How substance articles
+are made", "ego death", "licensing terms") and sentences that put a count next
+to a noun ("{{reviewed}} из {{total}} абзацев"), because `formatMessage` has no
+plural forms.

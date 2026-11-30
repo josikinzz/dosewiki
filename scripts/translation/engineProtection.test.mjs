@@ -52,6 +52,15 @@ test("a recognised date reaches the model as one unit and comes back in the targ
   assert.equal(verdict.defects.includes("NUMBER_MISMATCH"), false);
 });
 
+test("a day-month-year date written with hyphens reaches the model as one unit and repairs deterministically", () => {
+  const source = "Decreto 867 is dated 16-Sep-2023 and was published 30-Jan-2016.";
+  const protectedValue = protectModelTokens(source, { locale: ZH });
+  const [dated, published] = tokensOf(protectedValue.source, "DWDATE");
+  assert.match(protectedValue.source, /^Decreto \{\{DWPROTECT[A-Z]+\}\} is dated \{\{DWDATE[A-Z]+\}\} and was published \{\{DWDATE[A-Z]+\}\}\.$/);
+  assert.equal(protectedValue.restore(`法令于{{${dated}}}，并于{{${published}}}公布。`), "法令于2023年9月16日，并于2016年1月30日公布。");
+  assert.deepEqual(checkDates({ source, target: "于 16 年 9 月 2023 日", locale: "zh-Hans" }).impossible.length > 0, true);
+});
+
 test("a date follows the paragraph's digit spacing and keeps its source spelling inside a Latin title", () => {
   const source = "Arrêté du 22 février 1990 fixant la liste, consolidated 26 June 2026 at 25 mg.";
   const protectedValue = protectModelTokens(source, { locale: ZH });

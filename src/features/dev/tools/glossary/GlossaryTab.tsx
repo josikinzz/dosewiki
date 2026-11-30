@@ -53,6 +53,7 @@ import {
   GlossaryReviewCollision,
   importGlossaryCsv,
   retranslateTerms,
+  estimateRetranslate,
   retryExhaustedPages,
   saveGloss,
   saveTermDraft,
@@ -659,21 +660,41 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
     });
   };
 
-  const retranslate = () => {
+  const retranslate = async () => {
+    const code = locale;
+    if (!code) return;
     const terms = [...pending];
+    const version = ++actionVersion.current;
+    setBusy("estimate");
+    setNotice(null);
+    let check: MainRunSpendCheck;
+    try {
+      check = await estimateRetranslate(code, terms);
+    } catch (error) {
+      if (version === actionVersion.current) setNotice({ tone: "danger", message: describeWriteRefusal(error, "The cost could not be estimated.").message, where: "runs" });
+      return;
+    } finally {
+      if (version === actionVersion.current) setBusy(null);
+    }
+    if (version !== actionVersion.current) return;
+    const override = { current: false };
     confirm({
       title: `Retranslate everything that mentions ${count(terms.length, "term")}?`,
       description: "Request background updates for translations that mention these terms. Runs and Coverage in Articles track the processing.",
-      confirmLabel: "Retranslate",
+      body: <MainRunSpend check={check} onOverrideChange={(value) => { override.current = value; }} />,
+      confirmLabel: check.allowed ? "Retranslate" : "Retranslate with override",
+      destructive: !check.allowed,
       affected: terms,
       affectedLabel: `Mentions of ${count(terms.length, "term")}`,
-      onConfirm: () =>
+      onConfirm: () => {
+        if (!check.allowed && !override.current) throw new Error("Tick the override to retranslate with this balance, or add credits first.");
         void run("retranslate", async () => {
-          const result = await retranslateTerms(locale!, terms);
+          const result = await retranslateTerms(code, terms, !check.allowed && override.current);
           const pages = Object.values(result.jobs).reduce((sum, n) => sum + n, 0) - (result.lockedPages ?? 0);
           const locked = result.lockedPages ? ` Left out ${count(result.lockedPages, "locked page")}; the Inbox lists ${result.lockedPages === 1 ? "it" : "them"}.` : "";
-          return `Queued ${count(result.segments, "translation")} across ${count(pages, "page")}.${locked}`;
-        }),
+          return `Queued ${count(result.segments, "translation")} across ${count(pages, "page")}.${locked}${result.overridden ? " Queued with the balance override." : ""}`;
+        });
+      },
     });
   };
 
@@ -975,7 +996,7 @@ export function GlossaryTab({ viewerRole }: GlossaryTabProps) {
                   refreshError,
                   onRefresh: () => void load(data.locale, true),
                   onStart: () => void startMain(),
-                  onRetranslate: retranslate,
+                  onRetranslate: () => void retranslate(),
                   onRetryExhausted: retryExhausted,
                   onReapply: reapply,
                   status: runStatus(data, busy === "start"),
