@@ -35,6 +35,7 @@ const R = "(?![\\p{L}\\p{N}])";
 const SOURCE_PATTERNS = [
   { pattern: new RegExp(`${L}${YEAR}-(\\d{1,2})-(\\d{1,2})${R}`, "gu"), parts: ["y", "m", "d"] },
   { pattern: new RegExp(`${L}${DAY}(?:\\s+of)?\\s+(${MONTH}),?\\s+${YEAR}${R}`, "gu"), parts: ["d", "m", "y"] },
+  { pattern: new RegExp(`${L}(\\d{1,2})-(${MONTH})-${YEAR}${R}`, "gu"), parts: ["d", "m", "y"] },
   { pattern: new RegExp(`${L}${DAY}\\s+de\\s+(${MONTH})\\s+(?:de|del)\\s+${YEAR}${R}`, "gu"), parts: ["d", "m", "y"] },
   { pattern: new RegExp(`${L}(${MONTH})\\s+${DAY},?\\s+${YEAR}${R}`, "gu"), parts: ["m", "d", "y"] },
   { pattern: new RegExp(`${L}(\\d{1,2})\\.(\\d{1,2})\\.${YEAR}${R}`, "gu"), parts: ["d", "m", "y"] },

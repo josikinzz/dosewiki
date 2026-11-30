@@ -5,6 +5,7 @@ import { resolveLocale } from "./locales.mjs";
 import { BLOCKING_DEFECTS, DEFECT_CODES, validateSegment } from "./validate.mjs";
 
 export const DATE_REPAIR_OPERATION = "repair-scrambled-dates";
+export const DATE_RETRANSLATE_OPERATION = "retranslate-scrambled-dates";
 
 export const DATE_REPAIR_OUTCOMES = Object.freeze({
   REPAIRED: "repaired",
@@ -64,5 +65,17 @@ export function dateRepairPlanDigest({ deployment, plans }) {
     operation: DATE_REPAIR_OPERATION,
     deployment,
     plans: plans.map((plan) => ({ locale: plan.locale, repairs: plan.repairs.map((repair) => [repair.hash, digest(repair.from), digest(repair.to)]) })),
+  }));
+}
+
+export function retranslationCandidates(plan) {
+  return plan.remaining.filter((entry) => entry.outcome !== DATE_REPAIR_OUTCOMES.HELD_APPROVED && entry.outcome !== DATE_REPAIR_OUTCOMES.HELD_LOCKED);
+}
+
+export function dateRetranslatePlanDigest({ deployment, plans }) {
+  return digest(JSON.stringify({
+    operation: DATE_RETRANSLATE_OPERATION,
+    deployment,
+    plans: plans.map((plan) => ({ locale: plan.locale, paragraphs: plan.paragraphs.map((entry) => [entry.hash, digest(entry.target)]), records: plan.records })),
   }));
 }
