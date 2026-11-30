@@ -307,25 +307,29 @@ function repairedTarget(unit, target, locale) {
 
 export async function translateBatchWithRetries({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, onUsage, signal, schedule, onSettled, deadline }) {
   const request = schedule ?? ((task) => task());
-  const attemptUnits = async (unitsToRun, attempt, retryNote) => {
+  const attemptUnits = async (unitsToRun, attempt, retryNote, admit) => {
     signal?.throwIfAborted();
-    const { usage, results } = await request(() => translateBatch({
-      units: unitsToRun,
-      locale,
-      glossary,
-      glosses,
-      kinds,
-      uses,
-      styleGuide,
-      model,
-      apiKey,
-      retryNote,
-      temperature: attempt === 1 ? 0.2 : 0,
-      signal,
-    }));
+    const answer = await request(() => {
+      if (admit && !admit()) return null;
+      return translateBatch({
+        units: unitsToRun,
+        locale,
+        glossary,
+        glosses,
+        kinds,
+        uses,
+        styleGuide,
+        model,
+        apiKey,
+        retryNote,
+        temperature: attempt === 1 ? 0.2 : 0,
+        signal,
+      });
+    });
     signal?.throwIfAborted();
-    onUsage?.(usage, attempt);
-    return results;
+    if (answer === null) return null;
+    onUsage?.(answer.usage, attempt);
+    return answer.results;
   };
   const evaluate = (unit, target, parseCode) => typeof target === "string"
     ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
@@ -376,21 +380,31 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     let attempts = 1;
     let lastMs;
     let deferred = false;
+    const withinBudget = () => deadline === undefined || Date.now() + (lastMs ?? retryMs) < deadline;
     while (isBlocking(evaluation.defects) && attempts < MAX_ATTEMPTS) {
       signal?.throwIfAborted();
-      if (deadline !== undefined && Date.now() + (lastMs ?? retryMs) >= deadline) {
+      if (!withinBudget()) {
         deferred = true;
         break;
       }
-      attempts += 1;
-      const started = Date.now();
+      let started = Date.now();
       try {
-        const answer = await attemptUnits([unit], attempts, retryNoteFor(evaluation.defects, noteOptions));
+        const answer = await attemptUnits([unit], attempts + 1, retryNoteFor(evaluation.defects, noteOptions), () => {
+          if (!withinBudget()) return false;
+          started = Date.now();
+          return true;
+        });
+        if (answer === null) {
+          deferred = true;
+          break;
+        }
+        attempts += 1;
         target = repairedTarget(unit, answer[0]?.target ?? null, locale);
         evaluation = evaluate(unit, target, answer[0]?.parseCode);
       } catch (error) {
         signal?.throwIfAborted();
         if (error instanceof TranslationTransportError) throw error;
+        attempts += 1;
         evaluation = { defects: [DEFECT_CODES.UNPARSABLE_OUTPUT], details: {} };
       }
       lastMs = Date.now() - started;

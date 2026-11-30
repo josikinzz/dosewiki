@@ -291,11 +291,14 @@ blocking check is retried on its own, through the same request pool as every
 other request, so the retries of different segments run side by side and never
 hold back the accepted segments of their batch. A worker run passes its run
 deadline to the engine: a retry starts only when the expected length of one
-retry still fits before the deadline. The first estimate is the batch's latency
-divided by its segment count; after that it is the segment's own last retry. A
-segment that runs out of time this way is deferred, not rejected: nothing is
-stored for it and no rejection row is written. The worker then fails the job
-instead of completing it. If the run stored at least one segment of the record,
+retry still fits before the deadline. The check runs again when the request
+pool admits the retry, just before the request is sent, so a retry that waited
+in the pool past its budget is never sent. The first estimate is the batch's
+latency divided by its segment count; after that it is the segment's own last
+retry. A segment that runs out of time this way is deferred, not rejected:
+nothing is stored for it and no rejection row is written. The worker then fails
+the job instead of completing it. If the run stored at least one segment of the
+record, whether this job wrote it or a bulk wave shared with another job did,
 the job counts as progressed: its attempt is given back and the next run sends
 only the still missing segments at once. If it stored nothing, the attempt is
 spent and the usual retry delay applies. So a record ends within its number of
@@ -1237,12 +1240,13 @@ blocking check is retried on its own, through the same request pool as every
 other request, so the retries of different segments run side by side and never
 hold back the accepted segments of their batch. A worker run passes its run
 deadline to the engine: a retry starts only when the previous attempt for that
-segment would still fit before the deadline. Otherwise the segment is recorded
-as rejected with its last defects and the record completes with terminal
-rejection detail, instead of being cut off by the run budget with nothing
-stored and the attempt spent. A record whose run is cut off anyway keeps every
-segment already written, gives back its attempt, and the next claim sends only
-what is still missing.
+segment would still fit before the deadline. Otherwise the segment is deferred:
+nothing is stored for it, no rejection row is written, and the job fails so a
+later run retries it (see [Retrying failed pages](#retrying-failed-pages) for
+how attempts are counted). Only a segment that uses all twelve attempts is
+rejected. A record whose run is cut off anyway keeps every segment already
+written, gives back its attempt, and the next claim sends only what is still
+missing.
 
 Accepted segments complete their record job without waiting for public
 delivery. The completion transaction enqueues the record's public surfaces into

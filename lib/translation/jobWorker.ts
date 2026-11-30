@@ -216,10 +216,10 @@ async function processTranslationJobs(
       signal.throwIfAborted();
       if (outcome.deferred > 0) {
         const message = `Run deadline reached with ${outcome.deferred} ${outcome.deferred === 1 ? "segment" : "segments"} left to retry`;
-        console.error("[translation-worker] job:deferred", { locale: job.locale, slug: job.slug, mode: job.mode, attempts: job.attempts, stored, deferred: outcome.deferred });
-        await failTranslationJob(job, message, { progressed: stored > 0 });
+        console.error("[translation-worker] job:deferred", { locale: job.locale, slug: job.slug, mode: job.mode, attempts: job.attempts, stored: outcome.stored, deferred: outcome.deferred });
+        await failTranslationJob(job, message, { progressed: outcome.stored > 0 });
         run.failed += 1;
-        if (stored === 0 && job.attempts >= MAX_TRANSLATION_JOB_ATTEMPTS) run.exhausted += 1;
+        if (outcome.stored === 0 && job.attempts >= MAX_TRANSLATION_JOB_ATTEMPTS) run.exhausted += 1;
         run.firstError ??= message;
         run.outcomes.push(outcome);
         return;
