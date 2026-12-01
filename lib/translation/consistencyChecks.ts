@@ -64,6 +64,7 @@ import type {
 export type { CheckFindingView, CheckGroup, CheckRun, CheckRunKind, CheckScope } from "./consistencyCheckTypes";
 
 import { CHECK_FINDINGS_PAGE_SIZE, CHECK_SELECTION_MAX, CHECK_SPEND_CEILING } from "./consistencyCheckTypes";
+import { markInboxStale } from "./inboxStaleness";
 const MACHINE_BATCH = 1000;
 const APPROVED_BATCH = 25;
 const RECORDS_KEPT = 50;
@@ -333,6 +334,7 @@ async function writeFindings(locale: string, runId: string, rows: readonly Findi
      RETURNING "status"`,
     [locale, runId, now, JSON.stringify(rows)],
   );
+  markInboxStale([locale]);
   return result.filter((row) => row.status === "open").length;
 }
 
@@ -413,6 +415,7 @@ async function finishRun(run: RunRow, finish: Finish): Promise<void> {
       [run.locale, run.id],
     );
   }
+  markInboxStale([run.locale]);
 }
 
 type ModelPage = { record: FindingRecord; paragraphs: number; requests: number; sourceChars: number; targetChars: number };
@@ -629,6 +632,7 @@ export async function runConsistencyChecks(reads: PublicDataReadAdapter, options
         let finished = false;
         while (Date.now() < deadline) {
           const step = await mechanicalBatch(next.locale, next, work);
+          markInboxStale([next.locale]);
           entry.batches += 1;
           if (step.cursor === null) {
             finished = true;
