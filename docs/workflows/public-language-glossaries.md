@@ -19,7 +19,14 @@ the list invites readers to help and explains that the suggest button on any
 term opens its proposal box; the reference page shows the same banner, pointing
 at the language glossaries instead. A progress line
 counts terms checked by a person. Terms that still need a person come first, in
-a "Needs a person" section; checked terms follow in their own section. Both are
+a "Needs a person" section; checked terms follow in their own section. A term
+counts as checked when its live wording was approved through the workbench by
+the person recorded on the row. Review history starts on 2026-09-25, so
+`lib/translation/preHistoryGlossaryReview.ts` also counts the approved rows a
+person set before that date and nobody has changed since, for the languages
+and kinds it lists: the Chinese Subjective Effect Index names, categories,
+subcategories and replication terms. The same rows leave the review inbox's
+"never checked" list. Both are
 ordered by how much a person adds over the drafting model
 (`sortByReviewPriority` in `languageGlossary.ts`): the harm-reduction register
 and article labels and scales, then the Subjective Effect Index, then site

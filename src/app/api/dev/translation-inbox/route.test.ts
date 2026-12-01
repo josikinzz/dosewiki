@@ -58,7 +58,7 @@ const post = (path: string, body: unknown) => new Request(`${origin}${path}`, { 
 const historyCount = async () => Number((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM "translationReviewHistory"')).rows[0].n);
 async function seedLegacy(term: string, target: string) {
   await db.query(
-    `INSERT INTO "translationGlossary" (locale, term, target, kind, status, source, reviewed_at, reviewed_by, retranslation_requested_at, updated_at) VALUES ($1,$2,$3,'effect-name','approved','model',5,'legacy-import',5,10)`,
+    `INSERT INTO "translationGlossary" (locale, term, target, kind, status, source, reviewed_at, reviewed_by, retranslation_requested_at, updated_at) VALUES ($1,$2,$3,'register','approved','model',5,'legacy-import',5,10)`,
     [LOCALE, term, target],
   );
 }

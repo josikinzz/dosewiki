@@ -1,4 +1,5 @@
 import type { Rendering } from "../../src/features/language-glossary/languageGlossary";
+import { reviewedBeforeHistorySql } from "./preHistoryGlossaryReview";
 
 const LIVE = `g."status" = 'approved'`;
 const PROVENANCE = `CASE
@@ -9,6 +10,7 @@ const PROVENANCE = `CASE
       WHERE h."locale" = g."locale" AND h."scope" = 'glossary' AND h."source_id" = g."term" AND h."action" = 'approve'
       ORDER BY h."revision" DESC LIMIT 1
     ) THEN 'human_review'
+    WHEN ${reviewedBeforeHistorySql("g")} THEN 'human_review'
     ELSE 'legacy_unverified'
   END`;
 
