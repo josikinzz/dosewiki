@@ -544,8 +544,12 @@ finished mechanical runs, segments, rejections, record links, and publication
 generations for the record kinds the inbox shows. Approval changes and reader
 suggestions are read on every request and are never cached.
 
-- **Changed fingerprint:** the snapshot is rebuilt before the response, as
-  before.
+- **Changed fingerprint:** the snapshot is rebuilt before the response. Its
+  non-QA part comes from the shared editor cache when an earlier read or the
+  warm cron already built it for this fingerprint, and is built from the
+  database otherwise. A translator who approves, confirms, edits, restores,
+  records an exception or locks a page changes the fingerprint, so their next
+  read always reflects the action.
 - **Unchanged fingerprint:** the snapshot is served whatever its age. Once this
   instance has held its non-QA part for 600 seconds, the next read rebuilds that
   part after the response (Next `after()`), so a translator coming back after
@@ -554,54 +558,96 @@ suggestions are read on every request and are never cached.
 - **New deployment:** interface label items take their English text and
   compiled rendering from the deployed code, not the database. Shared entries
   are keyed by deployment, so a new deployment never reuses an older one's
-  snapshot; its first read per language builds from scratch.
-- **Fresh server instance:** the parts of the snapshot other than the QA
-  findings (glossary rows never checked, UI labels, paragraphs, notes, model
-  suggestions, style checks and QA exceptions) are kept in the shared editor
-  cache under the fingerprint (`dev-translation-inbox-base-v1`), and the QA
-  findings under their key (`dev-translation-inbox-findings-v3`). Both are
-  gzip-packed. A fresh instance reads them instead of rebuilding when an
-  earlier read stored them for the same fingerprint and key.
+  snapshot. The warm cron below fills them.
 
-The shared entries are warm starts, not the freshness mechanism. They keep a
-one-day revalidate (`EDITOR_WARM_START_SECONDS`), and every time-based refresh
-is done in server memory after the response. Next starts an `unstable_cache`
-revalidation inside the request that finds an entry stale, not after the
-response. On the two-connection pool, a short revalidate made the first read on
-a fresh instance after idle time take 15 seconds, because the record re-reads
-and the findings scan started by those revalidations ran ahead of the request's
-own queries. A shared value is exactly as current as a new build when its
-fingerprint, key and segment hash match, so a fresh instance uses it as it is,
-and safety refreshes count from when the instance loaded it.
+#### The warm cron
+
+`/api/cron/translation-inbox-warm` (`lib/translation/reviewInboxWarm.ts`) runs
+every minute on the editor deployment only, authorized by `CRON_SECRET` through
+`cronRoute`. For each mirror locale (`LIVE_LOCALE_CODES`: `zh-Hans` and `ru`),
+one after the other, it runs the fingerprint query and computes the QA findings
+key. When both match what this instance filled on its last tick, it does
+nothing else for that locale. Otherwise it makes sure the shared cache holds the
+snapshot's non-QA part for the fingerprint and a QA findings scan for the
+current segments, builds the instance's own snapshot, and resolves text and
+links for the first page so the shared article segments are warm.
+
+- **Cost of a tick with nothing changed:** one fingerprint query per locale. The
+  findings key also needs the public article slug list, which comes from the
+  shared slug cache and reaches the database only when that entry revalidates
+  (every 300 seconds, shared by both locales). Each tick also writes one small
+  pointer entry per locale to the shared cache (below). On a fresh cron
+  instance, the first tick reads the shared entries instead of rebuilding them
+  and runs up to three more queries per locale for the first page's text and
+  links.
+- **Pool and overlap:** locales run one at a time on the instance's
+  two-connection pool, never in parallel. A tick that is still running in the
+  instance makes the next one return `busy`. A tick starts no new locale after
+  40 seconds; a skipped locale goes first on the next tick, as does a locale
+  whose segments or check findings this process just wrote. The cron does not
+  take a database lease: the worker lease (`acquireTranslationWorkerLease`) is a
+  write that fails closed during a write freeze, and holding an advisory lock
+  for a whole tick would pin one of the two pool connections past the 30-second
+  idle-in-transaction timeout. An overlap across instances can only happen when
+  a tick runs past the next minute; it repeats cache fills that are keyed by
+  content, and writes nothing else.
+- **Write freeze:** the cron reads and fills caches only, so it keeps running
+  while `DATA_WRITES_FROZEN=1`, like the inbox read itself.
+- **Failure:** a failed locale is logged, reported in the response with HTTP
+  500, and retried in full on the next tick. Nothing is cached from a failed
+  build (`unstable_cache` stores a value only when its callback returns), so a
+  translator's read falls back to building the snapshot as before.
+
+#### QA findings
 
 The QA findings (`segment-rejected`, `glossary-disagreement`, `leftover-latin`)
 come from a scan of every linked segment (`getInboxFindings` in
 `lib/translation/reviewInboxFindings.ts`). Their key is the approved glossary,
 rejections, record links, paragraph review entries and the public article slug
 list; the same fingerprint query returns that revision, so the key costs no
-extra query. Stored machine text is not in the key, because translation
-workers write it in bursts and each burst would otherwise force a full scan
-before the next inbox read. Each scan records the segment hash it started from.
+extra query. Stored machine text is not in the key, because translation workers
+write it in bursts.
+
+Each scan is stored in the shared editor cache under its key and the segment
+hash it was made for (`dev-translation-inbox-findings-v4`). These entries never
+expire on a timer, because a key and segment hash always describe the same
+scan. The warm cron also stores, for each locale and minute, a small pointer to
+the latest scan it stored (`dev-translation-inbox-findings-latest-v1`). A read
+looks these up without computing them: a lookup that finds nothing stores
+nothing.
+
+A read whose findings were made for older segments looks for a stored scan,
+at most once every 10 seconds per instance: first one for the current segments,
+then the newest pointer from the last five minutes, if it has the same key. It
+uses whichever it finds when that is the current scan or newer than the one it
+holds. With no scan in memory and nothing stored for its key, it scans before
+answering, as a cold read did before.
+
 The windows this leaves:
 
 - **Machine text a worker writes:** a finding whose stored text changed since
   the scan is dropped when its page is shown, because filling in the item text
   rechecks the stored text revision (for rejected segments: the rejection's
-  last try and that no text is stored). Until the next scan, counts and the
-  total still include such findings, and findings for newly written text are
-  missing. A read that sees a segment hash different from the scan's, with the
-  scan at least 120 seconds old, rescans after the response. With steady use,
-  the findings trail worker writes by at most 120 seconds plus one scan. A fresh
-  instance whose shared scan has a different segment hash serves it on the
-  first read and rescans after that response. With no segment change, the
-  instance rescans once it has held the findings for an hour, as a safety net.
-- **Public article slugs** (the names `leftover-latin` ignores): part of the key,
-  read through the shared slug cache (300-second revalidate, 60-second memo).
-  The key is recomputed at each snapshot rebuild and each background refresh.
-  Publishing or unpublishing an article changes the fingerprint, so the next
-  read rebuilds and picks up the slug list as the slug cache then holds it.
-  The slug cache can lag by up to 360 seconds, so in the worst case the new list
-  waits for the next rebuild or refresh, at most the one-hour safety rescan.
+  last try and that no text is stored). Until a newer scan is used, counts and
+  the total still include such findings, and findings for newly written text
+  are missing. The next cron tick rescans; there is no age gate on the cron
+  side. Worst case, a write that lands just after a tick read the fingerprint
+  shows in the counts after the next tick (up to 60 seconds plus the scan, a
+  few seconds near the database) plus up to 10 seconds of lookup spacing on
+  the reading instance. While a worker keeps writing, the inbox shows the scan
+  from the latest finished tick.
+- **Fallback when the cron is behind:** an instance rescans by itself only when
+  the newest scan it can find is at least 120 seconds old and the segments have
+  changed since. That 120-second gate keeps every translator instance from
+  rescanning on each worker burst. It stores its scan in the shared cache too.
+  With no segment change, an instance rescans once it has held the findings for
+  an hour, as a safety net.
+- **Public article slugs** (the names `leftover-latin` ignores): part of the
+  key, read through the shared slug cache (300-second revalidate, 60-second
+  memo). Publishing or unpublishing an article changes the fingerprint. The
+  slug cache can lag by up to 360 seconds; the cron recomputes the key every
+  tick, so a changed list is scanned on the first tick after the slug cache
+  has it.
 - **Glosses** are not in the key because the findings do not depend on them:
   the scan uses only the glossary's term matching, and glosses feed only the
   segment stamp digests.
@@ -610,6 +656,27 @@ The windows this leaves:
   it in the shared cache, so the next inbox read usually finds it ready and
   otherwise waits for that scan. Re-apply only marks segments, which are not in
   the key, so it starts no scan.
+- **Writes in the same process:** `writeTranslations`,
+  `writeTranslationRejections`, `clearTranslationRejections` and the
+  consistency check runs mark their locales (`lib/translation/inboxStaleness.ts`).
+  A marked locale goes first on the next tick in that process and skips the
+  tick's "unchanged" shortcut. The fingerprint already sees these writes, so
+  across instances the next tick finds them anyway.
+
+#### The first minute after a release
+
+Vercel runs the cron once a minute, so the first tick on a new deployment starts
+within about 60 seconds of promotion. It fills `zh-Hans` and then `ru`; each
+takes about as long as one cold inbox read. A translator who opens the inbox
+for a language before its fill finishes waits for a cold build, as before
+(14 to 21 seconds measured from a workstation on 2026-11-30, less near the
+database), and the cron and that read may build the same entries at the same
+time. After the fill, a first read on any instance is the warm path: the
+fingerprint, the shared snapshot, and text and links for the first page (1.2
+to 1.7 seconds from a workstation, five queries). Later pages that no one has
+opened yet still resolve their text and links on first view.
+
+#### Link resolution and timing
 
 Link resolution reads each article's segments once per content version (an md5
 of its `substanceIndex` row, the only row the public article projection reads),
@@ -623,7 +690,7 @@ read that arrives while one runs can wait for a connection.
 
 The route's `Server-Timing` header reports `suggestions`, `inbox` (from the
 start of the request), `fingerprint`, `snapshot` (with `desc` `memory`,
-`recomposed` after a background findings refresh, or `built`) and `settle`
+`recomposed` after a findings update, or `built`) and `settle`
 (text and link resolution for the page).
 
 ## Consistency checks
