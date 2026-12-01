@@ -36,7 +36,7 @@ export async function generateMetadata() {
           openGraph: {
             type: "website" as const,
             siteName: PUBLIC_SITE.name,
-            locale: LOCALE.htmlLang,
+            locale: "ru_RU",
             title: SITE_FLAVOR_CONFIG.rootMetadata.title,
             description,
             url: canonicalUrl,

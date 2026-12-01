@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
 
   if (result.kind === "not-found") {
     return buildPublicPageMetadata({
-      title: msg("Contributor"),
+      title: t(msg("Contributor")),
       description: t(msg("Browse contributor profile {{key}}."), { key: result.normalizedKey }),
       route: { family: "contributor", params: { profileKey: result.normalizedKey } },
     });

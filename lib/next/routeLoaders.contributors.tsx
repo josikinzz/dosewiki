@@ -89,7 +89,7 @@ export const loadContributorIdentityRoute = cache(
       params: { profileKey: profile.key },
     };
     const metadata: RouteMetadataSource = {
-      title: profile.displayName || msg("Contributor"),
+      title: profile.displayName || translateMessage(locale?.code ?? "en", msg("Contributor")),
       description: buildMetadataDescription(
         profile.bio || translateMessage(locale?.code ?? "en", msg("Browse contributor profile {{key}}."), { key: normalizedKey }),
       ),
