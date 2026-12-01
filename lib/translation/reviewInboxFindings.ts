@@ -292,11 +292,27 @@ const FINDINGS_REFRESH_MS = 120_000;
 const FINDINGS_SAFETY_MS = 60 * 60_000;
 const REFRESH_RETRY_MS = 45_000;
 const REFRESH_ABANDON_MS = 10 * 60_000;
+const LOOKUP_MS = 10_000;
+const POINTER_MINUTES = 5;
 
 type FindingsInputs = { key: string; latinNames: string[]; segments: string };
 export type InboxFindings = { key: string; scannedAt: number; segments: string; findings: QaFinding[] };
-type FindingsEntry = { value?: InboxFindings; loadedAt: number; pending?: { key: string; load: Promise<InboxFindings> }; refreshing?: { at: number }; again?: boolean; retryAt: number };
+type ScanPointer = { key: string; segments: string; scannedAt: number };
+type FindingsEntry = {
+  value?: InboxFindings;
+  loadedAt: number;
+  lookedAt: number;
+  pending?: { id: string; load: Promise<InboxFindings> };
+  refreshing?: { at: number };
+  again?: boolean;
+  retryAt: number;
+};
 const findingsCache = new WeakMap<PublicDataReadAdapter, Map<string, FindingsEntry>>();
+const publishedScans = new Map<string, ScanPointer>();
+
+const scanId = ({ key, segments }: { key: string; segments: string }) => `${key}|${segments}`;
+const isPublicReads = (reads: PublicDataReadAdapter) => reads === getPublicDataReadAdapter();
+const pointerMinute = () => Math.floor(Date.now() / 60_000);
 
 async function readFindingsInputs(reads: PublicDataReadAdapter, locale: string, state: FindingsState): Promise<FindingsInputs> {
   const latinNames = await readPublicArticleSlugs(reads);
@@ -307,42 +323,53 @@ async function scanWithGlossary(reads: PublicDataReadAdapter, locale: string, la
   return scanFindings(reads, locale, approvedTerms(await readGlossaryRows(locale, { status: "approved" })), latinNames);
 }
 
-const sharedFindings = sharedPackedEditorRead(
-  async (locale: string, _key: string, latinNames: string[]) => {
+const sharedScan = sharedPackedEditorRead(
+  async (locale: string, _key: string, segments: string, latinNames: string[]) => {
     const scannedAt = Date.now();
-    const { segments } = await readFindingsState(locale);
     return { scannedAt, segments, findings: await scanWithGlossary(getPublicDataReadAdapter(), locale, latinNames) };
   },
-  ["dev-translation-inbox-findings-v3"],
-  EDITOR_WARM_START_SECONDS,
+  ["dev-translation-inbox-findings-v4"],
+  false,
+);
+
+const sharedLatestScan = sharedPackedEditorRead(
+  async (locale: string, _minute: number): Promise<ScanPointer> => {
+    const pointer = publishedScans.get(locale);
+    if (!pointer) throw new Error(`No published inbox findings scan for ${locale}.`);
+    return pointer;
+  },
+  ["dev-translation-inbox-findings-latest-v1"],
+  false,
 );
 
 function findingsEntry(reads: PublicDataReadAdapter, locale: string): FindingsEntry {
   let byLocale = findingsCache.get(reads);
   if (!byLocale) { byLocale = new Map(); findingsCache.set(reads, byLocale); }
   let entry = byLocale.get(locale);
-  if (!entry) { entry = { loadedAt: 0, retryAt: 0 }; byLocale.set(locale, entry); }
+  if (!entry) { entry = { loadedAt: 0, lookedAt: 0, retryAt: 0 }; byLocale.set(locale, entry); }
   return entry;
 }
 
 function refreshDue(entry: FindingsEntry, segments: string | undefined): boolean {
   const now = Date.now();
-  const value = entry.value!;
+  const value = entry.value;
+  if (!value) return true;
   return now - entry.loadedAt >= FINDINGS_SAFETY_MS || (now - value.scannedAt >= FINDINGS_REFRESH_MS && segments !== undefined && segments !== value.segments);
 }
 
 async function loadFindings(reads: PublicDataReadAdapter, locale: string, { key, latinNames, segments }: FindingsInputs, direct: boolean): Promise<InboxFindings> {
-  if (!direct && reads === getPublicDataReadAdapter()) return { key, ...(await sharedFindings(locale, key, latinNames)) };
+  if (!direct && isPublicReads(reads)) return { key, ...(await sharedScan(locale, key, segments, latinNames)) };
   const scannedAt = Date.now();
   return { key, scannedAt, segments, findings: await scanWithGlossary(reads, locale, latinNames) };
 }
 
 function settleFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, locale: string, inputs: FindingsInputs, direct = false): Promise<InboxFindings> {
-  const { key } = inputs;
-  if (entry.pending?.key !== key) {
+  const id = scanId(inputs);
+  if (entry.pending?.id !== id) {
     const load: Promise<InboxFindings> = loadFindings(reads, locale, inputs, direct)
       .then((value) => {
-        if (entry.pending?.load === load) {
+        const newer = entry.value?.key === value.key && entry.value.scannedAt > value.scannedAt;
+        if (entry.pending?.load === load && !newer) {
           entry.value = value;
           entry.loadedAt = Date.now();
         }
@@ -351,9 +378,33 @@ function settleFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, loca
       .finally(() => {
         if (entry.pending?.load === load) entry.pending = undefined;
       });
-    entry.pending = { key, load };
+    entry.pending = { id, load };
   }
   return entry.pending!.load;
+}
+
+async function findStoredScan(locale: string, inputs: FindingsInputs, known?: InboxFindings): Promise<InboxFindings | undefined> {
+  const exact = await sharedScan.peek(locale, inputs.key, inputs.segments, inputs.latinNames);
+  if (exact) return { key: inputs.key, ...exact };
+  const minute = pointerMinute();
+  const pointers = await Promise.all(Array.from({ length: POINTER_MINUTES }, (_, back) => sharedLatestScan.peek(locale, minute - back)));
+  const latest = pointers.find((pointer) => pointer !== undefined);
+  if (!latest || latest.key !== inputs.key) return undefined;
+  if (known?.key === latest.key && (latest.scannedAt <= known.scannedAt || latest.segments === known.segments)) return undefined;
+  const stored = await sharedScan.peek(locale, latest.key, latest.segments, inputs.latinNames);
+  return stored && { key: inputs.key, ...stored };
+}
+
+async function lookUpStoredScan(entry: FindingsEntry, locale: string, inputs: FindingsInputs): Promise<void> {
+  entry.lookedAt = Date.now();
+  const before = entry.value;
+  const stored = await findStoredScan(locale, inputs, before);
+  const known = entry.value;
+  if (!stored) return;
+  if (known !== before && known?.key !== inputs.key) return;
+  if (known?.key === inputs.key && stored.scannedAt <= known.scannedAt) return;
+  entry.value = stored;
+  entry.loadedAt = stored.scannedAt;
 }
 
 function refreshFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, locale: string): void {
@@ -370,9 +421,11 @@ function refreshFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, loc
         entry.again = false;
         await entry.pending?.load.catch(() => undefined);
         const inputs = await readFindingsInputs(reads, locale, await readFindingsState(locale));
+        if (entry.value?.key === inputs.key && !refreshDue(entry, inputs.segments)) continue;
+        if (isPublicReads(reads)) await lookUpStoredScan(entry, locale, inputs);
         const known = entry.value?.key === inputs.key;
         if (known && !refreshDue(entry, inputs.segments)) continue;
-        await settleFindings(entry, reads, locale, inputs, known);
+        await settleFindings(entry, reads, locale, inputs, known && entry.value!.segments === inputs.segments);
       } while (entry.again);
     } catch (error) {
       entry.retryAt = Date.now() + REFRESH_RETRY_MS;
@@ -389,13 +442,45 @@ export function peekInboxFindings(reads: PublicDataReadAdapter, locale: string, 
   return entry.value;
 }
 
+export async function catchUpInboxFindings(reads: PublicDataReadAdapter, locale: string, state: FindingsState): Promise<InboxFindings | undefined> {
+  const entry = findingsEntry(reads, locale);
+  const known = entry.value;
+  if (known && known.segments !== state.segments && isPublicReads(reads) && Date.now() - entry.lookedAt >= LOOKUP_MS) {
+    entry.lookedAt = Date.now();
+    const inputs = await readFindingsInputs(reads, locale, state);
+    if (inputs.key === known.key) await lookUpStoredScan(entry, locale, inputs);
+  }
+  return peekInboxFindings(reads, locale, state.segments);
+}
+
 export async function getInboxFindings(reads: PublicDataReadAdapter, locale: string, state?: FindingsState): Promise<InboxFindings> {
   const entry = findingsEntry(reads, locale);
   const current = state ?? await readFindingsState(locale);
   const inputs = await readFindingsInputs(reads, locale, current);
+  const known = entry.value;
+  const exact = known !== undefined && scanId(known) === scanId(inputs);
+  const throttled = known?.key === inputs.key && Date.now() - entry.lookedAt < LOOKUP_MS;
+  if (!exact && !throttled && isPublicReads(reads)) await lookUpStoredScan(entry, locale, inputs);
   const value = entry.value?.key === inputs.key ? entry.value : await settleFindings(entry, reads, locale, inputs);
   peekInboxFindings(reads, locale, current.segments);
   return value;
+}
+
+export async function inboxFindingsKey(reads: PublicDataReadAdapter, locale: string, state: FindingsState): Promise<string> {
+  return (await readFindingsInputs(reads, locale, state)).key;
+}
+
+export async function publishInboxFindings(locale: string, state: FindingsState): Promise<{ scanned: boolean }> {
+  const reads = getPublicDataReadAdapter();
+  const started = Date.now();
+  const inputs = await readFindingsInputs(reads, locale, state);
+  const value = await settleFindings(findingsEntry(reads, locale), reads, locale, inputs);
+  publishedScans.set(locale, { key: value.key, segments: value.segments, scannedAt: value.scannedAt });
+  return { scanned: value.scannedAt >= started };
+}
+
+export async function publishLatestInboxFindings(locale: string): Promise<void> {
+  if (publishedScans.has(locale)) await sharedLatestScan(locale, pointerMinute());
 }
 
 export function warmInboxFindings(locale: string): void {

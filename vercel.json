@@ -18,6 +18,7 @@
     { "path": "/api/cron/publication-delivery", "schedule": "* * * * *" },
     { "path": "/api/cron/translation-bulk", "schedule": "* * * * *" },
     { "path": "/api/cron/translation-refresh", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/translation-checks", "schedule": "* * * * *" }
+    { "path": "/api/cron/translation-checks", "schedule": "* * * * *" },
+    { "path": "/api/cron/translation-inbox-warm", "schedule": "* * * * *" }
   ]
 }

@@ -161,7 +161,7 @@ Stage scheduler ownership in each isolated release tree before uploading it.
 `node scripts/deploy/stage-vercel-crons.mjs <public|editor|effectindex>` rewrites
 the tree's `vercel.json` to the jobs below; the remote build workflow runs it
 for every artifact.
-The shared root `vercel.json` contains all eight jobs; it is not a surface-aware
+The shared root `vercel.json` contains every job; it is not a surface-aware
 scheduler configuration. Each release tree keeps only the jobs its project owns:
 
 | Cron path                           | Schedule      | Owning project                            | Job                                            |
@@ -174,13 +174,15 @@ scheduler configuration. Each release tree keeps only the jobs its project owns:
 | `/api/cron/translation-bulk`        | `* * * * *`   | `dosewiki-admin` only                     | Bulk translation lane (writer); no-op when no job is due |
 | `/api/cron/translation-refresh`     | `*/5 * * * *` | `dosewiki-admin` only                     | Incremental translation lane (writer)          |
 | `/api/cron/translation-checks`      | `* * * * *`   | `dosewiki-admin` only                     | Consistency check runs (writer); no-op when no run is queued |
+| `/api/cron/translation-inbox-warm`  | `* * * * *`   | `dosewiki-admin` only                     | Keeps the review inbox snapshot for each mirror locale in the shared editor cache (writes only its worker lease; runs during a write freeze) |
 
-Remove all four writer jobs from the public DoseWiki and Effect Index trees.
+Remove every `/api/cron/` job from the public DoseWiki and Effect Index trees.
 The integrated release retains its exact inputs as
 `runs/postgres-import/2026-09-15T02-25-03Z-integrated-production-release/vercel-public-config.json`
-and `vercel-editor-config.json`. A restaged editor config must carry all four
-writer jobs, including `/api/cron/translation-bulk` and
-`/api/cron/translation-checks`, even if a retained input lacks them.
+and `vercel-editor-config.json`. A restaged editor config must carry every
+`/api/cron/` job, including `/api/cron/translation-bulk`,
+`/api/cron/translation-checks` and `/api/cron/translation-inbox-warm`, even if a
+retained input lacks them.
 Preserve the rest of the routing and build configuration. After promotion,
 verify the provider's cron definitions and their deployment ID, not just the
 local JSON.
