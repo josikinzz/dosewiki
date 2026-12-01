@@ -12,6 +12,7 @@ import { hasTranslationIntent, TRANSLATION_QUEUE_RECEIPT } from "../next/publica
 import type { PublicationTarget } from "../next/publicationWire";
 import type { SegmentGlossaryTerms, SegmentStampRow } from "./segmentStamp";
 import { LOCKED_JOB_FILTER_SQL } from "./pageReviewStore";
+import { markInboxStale } from "./inboxStaleness";
 
 export type TranslationSegmentRow = {
   locale: string;
@@ -192,6 +193,7 @@ export async function writeTranslations(rows: readonly TranslationSegmentRow[]):
       "segment_version"=EXCLUDED."segment_version", "glossary_terms"=EXCLUDED."glossary_terms"`, values);
     await refreshLocalizedPublicationIndexes(client, { segments: unique });
   });
+  markInboxStale(new Set(unique.map((row) => row.locale)));
 }
 
 export type TranslationRejectionRow = {
@@ -223,12 +225,14 @@ export async function writeTranslationRejections(
       rows.map(() => now),
     ],
   );
+  markInboxStale(new Set(rows.map((row) => row.locale)));
 }
 
 export async function clearTranslationRejections(locale: string, hashes: readonly string[]): Promise<void> {
   if (hashes.length === 0) return;
   assertDataWritesNotFrozen("clearTranslationRejections");
   await getPostgresClient().sql('DELETE FROM "translationRejections" WHERE "locale" = $1 AND "hash" = ANY($2::text[])', [locale, [...hashes]]);
+  markInboxStale([locale]);
 }
 
 export async function readTranslationRejections(locale: string, hashes?: readonly string[]): Promise<Map<string, TranslationRejectionRow>> {

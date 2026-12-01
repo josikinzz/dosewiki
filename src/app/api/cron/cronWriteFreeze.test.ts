@@ -36,6 +36,7 @@ import { GET as translationBulk } from "./translation-bulk/route";
 import { GET as translationRefresh } from "./translation-refresh/route";
 import { GET as translationChecks } from "./translation-checks/route";
 import { GET as warm } from "../warm/route";
+import { GET as translationInboxWarm } from "./translation-inbox-warm/route";
 
 const writerCrons = [
   ["publication-delivery", publicationDelivery],
@@ -50,6 +51,10 @@ const cronRequest = (name: string) =>
   });
 
 vi.mock("@server/data/publicData.reads", () => ({ getPublicDataReadAdapter: () => ({}) }));
+const inboxWarm = vi.hoisted(() => ({
+  warmReviewInboxes: vi.fn(async () => ({ busy: false, durationMs: 0, locales: [] as unknown[] })),
+}));
+vi.mock("@server/translation/reviewInboxWarm", () => inboxWarm);
 vi.mock("@server/translation/consistencyChecks", () => ({
   runConsistencyChecks: async () => {
     assertDataWritesNotFrozen("runConsistencyChecks");
@@ -120,5 +125,34 @@ describe("the warm cron", () => {
     );
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe("the review inbox warm cron", () => {
+  beforeEach(() => {
+    vi.stubEnv("CRON_SECRET", "cron-fixture");
+    vi.stubEnv("DATA_WRITES_FROZEN", "1");
+    inboxWarm.warmReviewInboxes.mockClear();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("refuses a wrong secret without warming", async () => {
+    const response = await translationInboxWarm(
+      new Request("https://editor.dose.wiki/api/cron/translation-inbox-warm", {
+        headers: { authorization: "Bearer cron-fixturf" },
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(inboxWarm.warmReviewInboxes).not.toHaveBeenCalled();
+  });
+
+  it("still fills the read-only cache under a write freeze", async () => {
+    const response = await translationInboxWarm(cronRequest("translation-inbox-warm"));
+
+    expect(response.status).toBe(200);
+    expect(inboxWarm.warmReviewInboxes).toHaveBeenCalledOnce();
   });
 });
