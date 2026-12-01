@@ -29,11 +29,14 @@ import type { ReviewEntry, ReviewSnapshot } from "./reviewTypes";
 import { afterEditorResponse, EDITOR_WARM_START_SECONDS, sharedPackedEditorRead } from "./editorReadCache";
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
 import {
+  catchUpInboxFindings,
   FINDINGS_STATE_COLUMNS,
   FINDINGS_STATE_CTES,
   getInboxFindings,
   hydrateFindingTexts,
-  peekInboxFindings,
+  inboxFindingsKey,
+  publishInboxFindings,
+  publishLatestInboxFindings,
   qaFindingItems,
   readerSuggestionItems,
   readQaExceptionKeys,
@@ -390,9 +393,9 @@ const baseIsOld = (snapshot: Snapshot) => Date.now() - snapshot.baseLoadedAt >= 
 async function readSnapshot(reads: PublicDataReadAdapter, locale: string, print: InboxFingerprint, timing?: ReviewInboxTiming): Promise<Snapshot> {
   const { fingerprint } = print;
   const entry = snapshotEntry(reads, locale);
+  const findings = entry.value?.fingerprint === fingerprint ? await catchUpInboxFindings(reads, locale, print) : undefined;
   const known = entry.value;
   if (known?.fingerprint === fingerprint) {
-    const findings = peekInboxFindings(reads, locale, print.segments);
     let snapshot = known;
     if (findings && findings !== known.findings) {
       snapshot = compose(locale, fingerprint, known.base, findings, known);
@@ -441,6 +444,31 @@ async function settlePage(reads: PublicDataReadAdapter, locale: string, snapshot
     Promise.all(page.map((item) => snapshot.linked.get(item))),
   ]);
   return page.filter((_, index) => shown[index]);
+}
+
+export type InboxWarmOutcome = { state: string; rebuilt: boolean; scanned: boolean };
+
+export async function warmReviewInbox(locale: string, warmedState?: string): Promise<InboxWarmOutcome> {
+  const reads = getPublicDataReadAdapter();
+  const print = await readInboxFingerprint(locale);
+  const state = `${print.fingerprint}|${await inboxFindingsKey(reads, locale, print)}`;
+  if (state === warmedState) {
+    await publishLatestInboxFindings(locale);
+    return { state, rebuilt: false, scanned: false };
+  }
+  const { scanned } = await publishInboxFindings(locale, print);
+  const timing: ReviewInboxTiming = {};
+  const snapshot = await readSnapshot(reads, locale, print, timing);
+  if (timing.source !== "memory") {
+    try {
+      await settlePage(reads, locale, snapshot, snapshot.items.slice(0, INBOX_PAGE_SIZE));
+    } catch (error) {
+      forget(reads, locale, snapshot);
+      throw error;
+    }
+  }
+  await publishLatestInboxFindings(locale);
+  return { state, rebuilt: true, scanned };
 }
 
 export async function readReviewInbox(

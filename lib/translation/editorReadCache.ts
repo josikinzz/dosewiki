@@ -1,5 +1,6 @@
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { after } from "next/server";
@@ -22,18 +23,41 @@ export function sharedEditorRead<Args extends unknown[], Result>(
   return (...args) => (insideNextServer() ? cached(...args) : read(...args));
 }
 
+const peeking = new AsyncLocalStorage<true>();
+
+class SharedEntryMissing extends Error {}
+
+export type SharedPackedEditorRead<Args extends unknown[], Result> = {
+  (...args: Args): Promise<Result>;
+  peek(...args: Args): Promise<Result | undefined>;
+};
+
 export function sharedPackedEditorRead<Args extends unknown[], Result>(
   read: (...args: Args) => Promise<Result>,
   keyParts: string[],
-  revalidateSeconds: number,
-): (...args: Args) => Promise<Result> {
+  revalidateSeconds: number | false,
+): SharedPackedEditorRead<Args, Result> {
   const version = createHash("sha256").update(read.toString()).digest("hex").slice(0, 16);
   const cached = publicDataCache(
-    async (...args: Args) => gzipSync(JSON.stringify(await read(...args))).toString("base64"),
+    async (...args: Args) => {
+      if (peeking.getStore()) throw new SharedEntryMissing();
+      return gzipSync(JSON.stringify(await read(...args))).toString("base64");
+    },
     [...keyParts, version, deploymentKey()],
     { revalidate: revalidateSeconds },
   );
-  return async (...args) => (insideNextServer() ? JSON.parse(gunzipSync(Buffer.from(await cached(...args), "base64")).toString("utf8")) as Result : read(...args));
+  const unpack = (packed: string) => JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString("utf8")) as Result;
+  const shared = async (...args: Args) => (insideNextServer() ? unpack(await cached(...args)) : read(...args));
+  shared.peek = async (...args: Args): Promise<Result | undefined> => {
+    if (!insideNextServer()) return undefined;
+    try {
+      return unpack(await peeking.run(true, () => cached(...args)));
+    } catch (error) {
+      if (error instanceof SharedEntryMissing) return undefined;
+      throw error;
+    }
+  };
+  return shared;
 }
 
 export function afterEditorResponse(label: string, task: () => Promise<unknown>): void {
