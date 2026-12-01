@@ -27,6 +27,7 @@ vi.mock("@server/http/nextRateLimit", () => rateLimit);
 vi.mock("@server/data/publicData", () => ({ getPublicSubstanceLookup: async () => ({}) }));
 vi.mock("../warm/warmPolicy", () => ({
   parseWarmSearchParams: () => ({ concurrency: 1, budgetMs: 1000, includeLow: false, rotate: 0, maxUrls: 0 }),
+  planGlossaryWarmTargets: () => [],
   planWarmTargets: () => [],
   warmRotationForTick: () => 0,
 }));
