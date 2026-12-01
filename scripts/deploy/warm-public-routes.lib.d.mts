@@ -1,6 +1,10 @@
 export type WarmCacheStatus = "hit" | "miss" | "unknown";
 
-export type WarmRepresentation = "html" | "navigation";
+export type WarmRepresentation = "html" | "navigation" | "json";
+
+export type WarmTarget =
+  | string
+  | { url: string; representations?: readonly WarmRepresentation[] };
 
 export type WarmRepresentationReceipt = {
   representation: WarmRepresentation;
@@ -19,7 +23,7 @@ export type WarmResult = {
   url: string;
   ok: boolean;
   durationMs: number;
-  representations: Record<WarmRepresentation, WarmRepresentationReceipt>;
+  representations: Partial<Record<WarmRepresentation, WarmRepresentationReceipt>>;
   error: string | null;
 };
 
@@ -84,12 +88,15 @@ export function runWithConcurrency<T, R>(
   limit: number,
   worker: (item: T, index: number) => Promise<R>,
 ): Promise<Array<R | { error: unknown }>>;
+export function glossaryWarmTargets(baseUrl: string): WarmTarget[];
+export function mirrorOriginsFor(siteUrl: string): string[];
+export function warmTargetUrl(target: WarmTarget): string;
 export function warmUrl(
-  url: string,
+  target: WarmTarget,
   options?: WarmOptions,
 ): Promise<WarmResult>;
 export function warmUrls(
-  urls: Iterable<string>,
+  targets: Iterable<WarmTarget>,
   options?: WarmOptions,
 ): Promise<{ results: WarmResult[]; remaining: string[] }>;
 export function summarizeWarmResults(

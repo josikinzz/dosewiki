@@ -205,6 +205,19 @@ Release order:
    host exceeds the failure threshold. A host that lists nothing to warm is
    named in a warning; check it is a public host. Add every new locale mirror
    to the list when it launches.
+
+   Each host's `/glossary` page is warmed first, and on a mirror host also
+   its in-context examples (`/glossary-page.json?locale=<code>&view=examples`,
+   checked as JSON). A deploy empties the ISR pages and the CDN, and the
+   in-process glossary usage index starts empty on every new instance. Data
+   cache entries are keyed by their key parts, the database target and the
+   minified source of their callback (`publicDataCache` and Next's
+   `unstable_cache` both hash `toString()`), not by deployment ID. The
+   minified source names imported functions by mangled export names, so a
+   change to the glossary module or to any module it imports can change the
+   key. Treat every deploy as possibly emptying the glossary entries. Without
+   this step the first reader of a mirror glossary waits for the examples
+   fill.
 6. Check public reading, editor anonymous redirects and private headers, Effect Index route gating, and the exact changed behavior.
 
 Publication signals are wire version 2. A version 2 sender is rejected by a
@@ -228,7 +241,10 @@ mirrors publish no sitemap of their own). HTML success alone does not prove
 in-site navigation is warm.
 
 For scheduled warming, `src/app/api/warm/route.ts` owns bounds, priority selection,
-timeouts and query overrides; `vercel.json` owns scheduling. Keep the canonical
+timeouts and query overrides; `vercel.json` owns scheduling. Each run warms the
+glossary pages and mirror examples (`planGlossaryWarmTargets`) ahead of
+substance pages, on the canonical public host and, when that host is the
+English public host, on every locale mirror. Keep the canonical
 public target, CRON_SECRET authentication and rate-limit gate. Broader deployment
 warming is an explicit branch, not routine whole-corpus work to hide expensive
 queries. A CDN miss is not proof of a database read.
