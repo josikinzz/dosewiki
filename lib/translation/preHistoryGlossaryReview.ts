@@ -20,7 +20,7 @@ export function reviewedBeforeHistory(row: {
   );
 }
 
-const quoted = (value: string) => `'${value.replaceAll("'", "''")}'`;
+const quoted = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 export function reviewedBeforeHistorySql(alias: string): string {
   const scopes = Object.entries(PRE_HISTORY_REVIEWED_KINDS).map(
