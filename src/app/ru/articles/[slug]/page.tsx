@@ -24,6 +24,7 @@ type LocalizedArticlePageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedArticlePageProps) {
+  setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadArticleRoute(slug, LOCALE);
 

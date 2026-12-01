@@ -2,7 +2,7 @@
 import { ContributorRoutePage } from "@/components/pages/ContributorRoutePage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale } from "@/i18n/server";
+import { msg, setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contributors";
@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: ContributorPageProps) {
 
   if (result.kind === "not-found") {
     return buildPublicPageMetadata({
-      title: "Contributor",
-      description: `Browse contributor profile ${result.normalizedKey}.`,
+      title: t(msg("Contributor")),
+      description: t(msg("Browse contributor profile {{key}}."), { key: result.normalizedKey }),
       route: { family: "contributor", params: { profileKey: result.normalizedKey } },
     });
   }
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
     socialImage: entitySocialCardImage(
       "contributors",
       result.socialCardProfileKey,
-      `${result.metadata.title} contributor profile card`,
+      t(msg("{{name}} contributor profile card"), { name: result.metadata.title }),
     ),
   });
 }

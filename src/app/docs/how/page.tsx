@@ -47,7 +47,7 @@ import { buildAboutPreviewSnapshots } from "@/components/pages/aboutArchiveSnaps
 import type { SubstanceArticle } from "@/schema";
 import { Mermaid } from "../_components/Mermaid";
 
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 
 const DOCS_HOW_COPY_KEYS = [
   "seo-docs-how-description",
@@ -61,9 +61,7 @@ export async function generateMetadata() {
 
   return buildPublicPageMetadata({
     title: t("How dose.wiki substance articles are made"),
-    description:
-      copy.text("seo-docs-how-description") ||
-      t("A detailed walkthrough of the dose.wiki content pipeline: scraping, quote extraction, AI synthesis, citations, and editorial review."),
+    description: t(copy.text("seo-docs-how-description") || msg("A detailed walkthrough of the dose.wiki content pipeline: scraping, quote extraction, AI synthesis, citations, and editorial review.")),
     pathname: "/docs/how",
   });
 }

@@ -26,6 +26,7 @@ type LocalizedReportPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedReportPageProps) {
+  setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReportRoute(slug, LOCALE);
 

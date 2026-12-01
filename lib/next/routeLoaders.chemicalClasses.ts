@@ -7,6 +7,7 @@ import {
 import { flavoredCopyKey, flavoredCopyText, getCopyByKeys } from "@server/next/copyBlocks";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { msg, type MessageValues } from "@/i18n/messages";
+import { t } from "@/i18n/requestLocale";
 import type { ChemicalClassDetail } from "@/features/chemical-classes/types";
 
 const CHEMICAL_CLASS_COPY_KEYS = [flavoredCopyKey("seo-chemical-classes-description")];
@@ -91,7 +92,7 @@ export async function loadChemicalClassDetailRoute(
         ),
       values: detail.description
         ? undefined
-        : { className: detail.label, siteName: SITE_FLAVOR_CONFIG.name },
+        : { className: t(detail.label), siteName: SITE_FLAVOR_CONFIG.name },
     },
     canonicalRoute: {
       family: "chemicalClass",

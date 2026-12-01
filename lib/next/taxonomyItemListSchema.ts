@@ -1,4 +1,6 @@
 import { buildItemListSchema } from "@/utils/seo/structuredData";
+import { msg } from "@/i18n/messages";
+import { t } from "@/i18n/requestLocale";
 import type {
   CategoryDetail,
   CategoryDetailGroup,
@@ -70,10 +72,11 @@ export function buildCategoryItemListSchema(
   route: PublicRouteIdentity,
   site: PublicSiteIdentity = PUBLIC_SITE,
 ): ItemListSchema {
+  const name = t(detail.definition.name);
   return buildItemListSchema({
     url: pageUrl(route, site),
-    name: `${site.name} ${detail.definition.name} substances`,
-    description: `Browse ${detail.total} substances grouped under ${detail.definition.name}.`,
+    name: t(msg("{{siteName}} {{name}} substances"), { siteName: site.name, name }),
+    description: t(msg("Browse {{count}} substances grouped under {{name}}."), { count: detail.total, name }),
     items: uniqueDrugItems(detail.groups, site),
   });
 }

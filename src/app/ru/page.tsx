@@ -1,7 +1,7 @@
 import { readPublicLanguageDirectory } from "@server/translation/publicGlossary";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale, t } from "@/i18n/server";
+import { msg, setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { buildHomeQuickLinks } from "../_components/homeQuickLinks";
 import { HomeExperience } from "../_components/HomeExperience";
@@ -22,7 +22,7 @@ export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
   const description = t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description));
-  const socialImage = pageSocialCardImage("home", "dose.wiki home");
+  const socialImage = pageSocialCardImage("home", t(msg("{{siteName}} home"), { siteName: PUBLIC_SITE.name }));
   const indexing = interfacePageIndexing("/", LOCALE.code);
   const canonicalUrl = indexing.canonicalUrl ?? buildSiteUrl("/");
 
@@ -36,6 +36,7 @@ export async function generateMetadata() {
           openGraph: {
             type: "website" as const,
             siteName: PUBLIC_SITE.name,
+            locale: "ru_RU",
             title: SITE_FLAVOR_CONFIG.rootMetadata.title,
             description,
             url: canonicalUrl,

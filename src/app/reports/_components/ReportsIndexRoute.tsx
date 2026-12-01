@@ -60,8 +60,8 @@ export async function ReportsIndexRoute({
   const itemListJsonLd = serializeJsonLd(
     buildItemListSchema({
       url: canonicalUrl,
-      name: `${SITE_FLAVOR_CONFIG.name} Trip Reports`,
-      description: `Browse first-person ${SITE_FLAVOR_CONFIG.name} trip reports by substance, title, and author.`,
+      name: `${SITE_FLAVOR_CONFIG.name} ${t(msg("Trip Reports"))}`,
+      description: t(msg("Browse first-person {{siteName}} trip reports by substance, title, and author."), { siteName: SITE_FLAVOR_CONFIG.name }),
       items: result.pageProps.reports.slice(0, ITEM_LIST_LIMIT).map((report) => ({
         name: report.title,
         url: buildSiteUrl(

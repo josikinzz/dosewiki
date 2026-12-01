@@ -1,9 +1,9 @@
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, PUBLIC_SITE } from "@server/next/publicSite";
 import { loadChemicalClassTreeRoute } from "@server/next/routeLoaders.chemicalClasses";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { ChemicalClassTreePage } from "@/features/chemical-classes/pages/ChemicalClassTreePage";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale, t } from "@/i18n/server";
+import { msg, setRequestLocale, t } from "@/i18n/server";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
 export const revalidate = 3600;
@@ -18,7 +18,7 @@ export async function generateMetadata() {
     title: result.metadata.title,
     description: t(result.metadata.description, result.metadata.values),
     route: result.canonicalRoute,
-    socialImage: pageSocialCardImage("chemical-classes", "dose.wiki Chemical Class Index"),
+    socialImage: pageSocialCardImage("chemical-classes", `${PUBLIC_SITE.name} ${t(msg("Chemical Class Index"))}`),
   });
 }
 

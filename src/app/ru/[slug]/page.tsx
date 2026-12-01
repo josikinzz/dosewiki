@@ -6,7 +6,7 @@ import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/rou
 import { getStaticSubstanceParams } from "@server/next/staticParams";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale } from "@/i18n/server";
+import { setRequestLocale, t } from "@/i18n/server";
 import { MachineTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatorNoteNodes } from "@/features/article/components/TranslatorNote";
 import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
@@ -27,6 +27,7 @@ type LocalizedSubstancePageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedSubstancePageProps) {
+  setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadSubstanceMetadataRoute(slug, LOCALE);
 
@@ -65,6 +66,7 @@ export default async function LocalizedSubstancePage({ params }: LocalizedSubsta
       englishUrl,
       status: result.review ? pageTranslationStatus(result.review) : "untranslated",
     },
+    t,
   ));
 
   return (

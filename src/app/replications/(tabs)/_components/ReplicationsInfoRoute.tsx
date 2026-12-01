@@ -15,7 +15,7 @@ import {
 } from "@/features/replications/replicationsInfoCopy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 import CopyBlock from "@/features/dev/tools/copy-studio/CopyBlock.editor";
 
 const REPLICATIONS_INFO_COPY_KEYS = [
@@ -35,10 +35,11 @@ export async function getReplicationsInfoMetadata() {
   const copy = await getCopyByKeys(REPLICATIONS_INFO_COPY_KEYS);
 
   return buildPublicPageMetadata({
-    title: "About Replications",
-    description:
+    title: msg("About Replications"),
+    description: t(
       copy.text("seo-replications-more-info-description") ||
-      "What replications are, why this art is hosted here, and how artists are credited.",
+        msg("What replications are, why this art is hosted here, and how artists are credited."),
+    ),
     route: { family: "replicationInfo" },
   });
 }

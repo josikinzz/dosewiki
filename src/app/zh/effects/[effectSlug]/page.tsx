@@ -6,7 +6,7 @@ import { pageTranslationStatus } from "@server/translation/pageReview";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
 import { UiLocaleProvider } from "@/i18n/client"
-import { setRequestLocale } from "@/i18n/server";
+import { setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
@@ -27,6 +27,7 @@ type LocalizedEffectPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedEffectPageProps) {
+  setRequestLocale(LOCALE.code);
   const { effectSlug } = await params;
   const result = await loadEffectMetadataRoute(effectSlug, LOCALE);
 
@@ -61,6 +62,7 @@ export default async function LocalizedEffectPage({ params }: LocalizedEffectPag
       englishUrl: buildSiteUrl(pathname),
       status: result.review ? pageTranslationStatus(result.review) : "untranslated",
     },
+    t,
   ));
 
   return (

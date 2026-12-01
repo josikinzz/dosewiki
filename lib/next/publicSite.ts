@@ -11,6 +11,8 @@ import {
   type SiteSocialCard,
 } from "../../src/config/siteFlavor";
 import { getRequestLocale, t } from "../../src/i18n/requestLocale";
+import { formatMessage, msg, type UiLocale } from "../../src/i18n/messages";
+import { translateMessage } from "../../src/i18n/serverMessages";
 import { resolveLocaleIdentity } from "../../src/i18n/localeRegistry.mjs";
 import { interfacePageIndexing } from "./interfacePageIndexing";
 
@@ -76,8 +78,14 @@ export const PUBLIC_SITE: PublicSiteIdentity = getPublicSite();
 const MAX_META_DESCRIPTION_LENGTH = 180;
 const MIN_META_DESCRIPTION_LENGTH = 50;
 
+const SHORT_DESCRIPTION_SUFFIX = msg("Explore related {{siteName}} records, sources, and route context.");
+const WIDE_CHARACTER = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA960-\uA97F\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]/u;
+const SENTENCE_END = /[.!?\u2026\u3002\uFF01\uFF1F]$/u;
+const CJK_SENTENCE_END = /[\u3002\uFF01\uFF1F]/gu;
+const CJK_CLAUSE_BREAK = /[\u3001\uFF0C\uFF1B\uFF1A]/gu;
+
 function buildShortDescriptionSuffix(siteName: string): string {
-  return ` Explore related ${siteName} records, sources, and route context.`;
+  return ` ${formatMessage(SHORT_DESCRIPTION_SUFFIX, { siteName })}`;
 }
 
 type PublicPageSocialImage = {
@@ -107,7 +115,62 @@ export function buildSiteAssetUrl(pathname: string, site: PublicSiteIdentity = P
   return /^https?:\/\//i.test(pathname) ? new URL(pathname).toString() : buildSiteUrl(pathname, site);
 }
 
-function buildMetaDescription(description: string, siteName: string): string {
+function displayWidth(text: string): number {
+  let width = 0;
+  for (const character of text) width += WIDE_CHARACTER.test(character) ? 2 : 1;
+  return width;
+}
+
+function cutToWidth(text: string, maxWidth: number): string {
+  let width = 0;
+  let end = 0;
+  for (const character of text) {
+    width += WIDE_CHARACTER.test(character) ? 2 : 1;
+    if (width > maxWidth) break;
+    end += character.length;
+  }
+  return text.slice(0, end);
+}
+
+function buildLocalizedMetaDescription(description: string, siteName: string, locale: UiLocale): string {
+  let normalized = description.replace(/\s+/g, " ").trim();
+  const han = resolveLocaleIdentity(locale).coveragePolicy.script === "simplified-han";
+
+  if (normalized && displayWidth(normalized) < MIN_META_DESCRIPTION_LENGTH) {
+    const suffix = translateMessage(locale, SHORT_DESCRIPTION_SUFFIX, { siteName });
+    if (suffix !== formatMessage(SHORT_DESCRIPTION_SUFFIX, { siteName })) {
+      const sentence = SENTENCE_END.test(normalized) ? normalized : `${normalized}${han ? "\u3002" : "."}`;
+      normalized = han ? `${sentence}${suffix}` : `${sentence} ${suffix}`;
+    }
+  }
+
+  if (displayWidth(normalized) <= MAX_META_DESCRIPTION_LENGTH) {
+    return normalized;
+  }
+
+  if (!han) {
+    const truncated = normalized.slice(0, MAX_META_DESCRIPTION_LENGTH - 3);
+    const lastSpaceIndex = truncated.lastIndexOf(" ");
+    const snippet = lastSpaceIndex > 100 ? truncated.slice(0, lastSpaceIndex) : truncated;
+    return `${snippet.trimEnd()}...`;
+  }
+
+  const truncated = cutToWidth(normalized, MAX_META_DESCRIPTION_LENGTH - 2);
+  const lastBreak = (pattern: RegExp) =>
+    [...truncated.matchAll(pattern)].map((match) => match.index ?? -1).filter((index) => displayWidth(truncated.slice(0, index)) > 100).pop();
+  const sentenceEnd = lastBreak(CJK_SENTENCE_END);
+  if (sentenceEnd !== undefined) {
+    return truncated.slice(0, sentenceEnd + 1);
+  }
+  const clauseBreak = lastBreak(CJK_CLAUSE_BREAK) ?? lastBreak(/ /g);
+  return `${truncated.slice(0, clauseBreak ?? truncated.length).trimEnd()}\u2026`;
+}
+
+function buildMetaDescription(description: string, siteName: string, locale: UiLocale): string {
+  if (locale !== "en") {
+    return buildLocalizedMetaDescription(description, siteName, locale);
+  }
+
   let normalized = description.replace(/\s+/g, " ").trim();
 
   if (normalized && normalized.length < MIN_META_DESCRIPTION_LENGTH) {
@@ -140,14 +203,15 @@ export function buildPublicPageMetadata(
     : interfacePageIndexing(canonicalPath, getRequestLocale());
   const { title, description, noIndex = false, indexable = false, canonicalUrl, languages, socialImage } = { ...input, ...interfaceIndexing };
   const absoluteUrl = canonicalUrl ?? buildSiteUrl(canonicalPath, site);
+  const requestLocale = getRequestLocale();
   const socialCard = socialImage ?? {
     path: site.socialCard.path,
     width: site.socialCard.width,
     height: site.socialCard.height,
-    alt: `${site.name} logo`,
+    alt: t(msg("{{siteName}} logo"), { siteName: site.name }),
   };
   const socialCardUrl = buildSiteAssetUrl(socialCard.path, site);
-  const metaDescription = buildMetaDescription(description, site.name);
+  const metaDescription = buildMetaDescription(description, site.name, requestLocale);
   const pageTitle = composePageTitle(title, site);
 
   return {
@@ -163,7 +227,7 @@ export function buildPublicPageMetadata(
       url: absoluteUrl,
       siteName: site.name,
       type: "website",
-      locale: resolveLocaleIdentity(getRequestLocale()).htmlLanguage,
+      locale: resolveLocaleIdentity(requestLocale).htmlLanguage,
       images: [
         {
           url: socialCardUrl,

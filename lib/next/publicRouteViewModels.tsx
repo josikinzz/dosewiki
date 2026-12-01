@@ -1,4 +1,5 @@
 import { msg } from "../../src/i18n/messages";
+import { t } from "../../src/i18n/requestLocale";
 import "server-only";
 
 import { Suspense, type ReactNode } from "react";
@@ -63,19 +64,19 @@ export function buildSubstanceMetadataDescription(
     ...(substance.classification?.psychoactive_class ?? []),
     ...(substance.classification?.chemical_class ?? []),
   ]);
-  const classPhrase =
-    classifications.length > 0
-      ? ` in the ${classifications.join(", ")} class`
-      : "";
-
-  return `${name} substance profile${classPhrase} covering dosage, duration, effects, interactions, tolerance, harm potential, legality, and references.`;
+  return classifications.length > 0
+    ? t(msg("{{name}} substance profile in the {{classes}} class covering dosage, duration, effects, interactions, tolerance, harm potential, legality, and references."), {
+        name,
+        classes: classifications.map((classification) => t(classification)).join(", "),
+      })
+    : t(msg("{{name}} substance profile covering dosage, duration, effects, interactions, tolerance, harm potential, legality, and references."), { name });
 }
 
 export function buildSubstanceMetadataTitle(substance: PublicSubstanceRecord): string {
   return (
     substance.identification?.common_name?.trim() ||
     substance.title.trim() ||
-    "Substance"
+    msg("Substance")
   );
 }
 
@@ -95,7 +96,7 @@ export function buildEffectMetadataDescription(
     return prose;
   }
 
-  return `${effect.name} subjective effect profile covering description, analysis, replications, related substances, and citations.`;
+  return t(msg("{{name}} subjective effect profile covering description, analysis, replications, related substances, and citations."), { name: effect.name });
 }
 
 export interface PublicPageMetadataSource {

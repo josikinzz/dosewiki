@@ -5,6 +5,7 @@ import { SITE_FLAVOR_CONFIG, type SiteFlavorConfig } from "../../config/siteFlav
 import { stripCitationTokens } from "../../lib/citations/citationTokens";
 import { hasKnownCreator } from "../../features/effects/components/replicationCredit";
 import { getReferenceDisplayTitle } from "../../lib/citations/referenceModel";
+import { formatMessage, msg, type Translate } from "../../i18n/messages";
 
 interface ArticleSchema {
   "@context": "https://schema.org";
@@ -168,6 +169,15 @@ function translationFields(translation: StructuredDataTranslation | undefined) {
   };
 }
 
+const SUBJECTIVE_EFFECT_INDEX = "Subjective Effect Index";
+
+export function subjectiveEffectIndexName(config: SiteFlavorConfig, translate: Translate): string {
+  const name = config.organization.subjectiveEffectIndexName;
+  return name.endsWith(SUBJECTIVE_EFFECT_INDEX)
+    ? `${name.slice(0, -SUBJECTIVE_EFFECT_INDEX.length)}${translate(msg("Subjective Effect Index"))}`
+    : name;
+}
+
 function cleanText(value: string | null | undefined): string | undefined {
   if (typeof value !== "string") return undefined;
   return stripCitationTokens(value) || undefined;
@@ -185,30 +195,31 @@ function unique(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
 }
 
-function generateDescription(article: SubstanceArticle): string {
-  const parts: string[] = [];
-
-  const name = article.identification?.common_name || article.title;
-  parts.push(name);
-
-  const psychoactive = article.classification?.psychoactive_class;
-  if (psychoactive && psychoactive.length > 0) {
-    parts.push(`is a ${psychoactive.join(", ")}`);
-  }
-
-  const chemical = article.classification?.chemical_class;
-  if (chemical && chemical.length > 0) {
-    parts.push(`(${chemical.join(", ")})`);
-  }
-
+function generateDescription(article: SubstanceArticle, translate: Translate): string {
   const summary = cleanText(article.summary);
   if (summary) {
     return summary;
   }
 
-  return parts.length > 1
-    ? parts.join(" ")
-    : `Dosage, effects, and safety information for ${name}.`;
+  const name = article.identification?.common_name || article.title;
+  const psychoactive = article.classification?.psychoactive_class ?? [];
+  const chemical = article.classification?.chemical_class ?? [];
+  const values = {
+    name,
+    psychoactiveClass: psychoactive.map((value) => translate(value)).join(", "),
+    chemicalClass: chemical.map((value) => translate(value)).join(", "),
+  };
+
+  if (psychoactive.length > 0 && chemical.length > 0) {
+    return translate(msg("{{name}} is a {{psychoactiveClass}} ({{chemicalClass}})"), values);
+  }
+  if (psychoactive.length > 0) {
+    return translate(msg("{{name}} is a {{psychoactiveClass}}"), values);
+  }
+  if (chemical.length > 0) {
+    return translate(msg("{{name}} ({{chemicalClass}})"), values);
+  }
+  return translate(msg("Dosage, effects, and safety information for {{name}}."), values);
 }
 
 function referenceIdentifier(reference: Reference): string[] | undefined {
@@ -314,6 +325,7 @@ export function buildSubstanceSchema(
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
   translationInput?: StructuredDataTranslation,
+  translate: Translate = formatMessage,
 ): ArticleSchema {
   const translation = claimedTranslation(translationInput);
   const pageUrl = url ?? config.launchSiteUrl;
@@ -321,7 +333,7 @@ export function buildSubstanceSchema(
   const alternateNames = unique(article.identification?.alternative_names ?? []);
   const siteUrl = getSchemaSiteUrl(pageUrl, config);
 
-  const description = generateDescription(article);
+  const description = generateDescription(article, translate);
 
   const keywords: string[] = [];
   if (article.classification?.psychoactive_class) {
@@ -353,7 +365,7 @@ export function buildSubstanceSchema(
     "@type": "Article",
     "@id": `${pageUrl}#article`,
     url: pageUrl,
-    headline: translation ? name : `${name} dosage, duration, effects, interactions, and safety information`,
+    headline: translation ? name : translate(msg("{{name}} dosage, duration, effects, interactions, and safety information"), { name }),
     name,
     alternateName: alternateNames.length > 0 ? alternateNames : undefined,
     description,
@@ -384,10 +396,12 @@ export function buildSubjectiveEffectSchema(
   url?: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
   translationInput?: StructuredDataTranslation,
+  translate: Translate = formatMessage,
 ): ArticleSchema {
   const translation = claimedTranslation(translationInput);
   const pageUrl = url ?? new URL("/effects", config.launchSiteUrl).toString();
-  const description = cleanText(effect.summary) ?? `${effect.name} subjective effect entry in ${config.name}.`;
+  const description = cleanText(effect.summary)
+    ?? translate(msg("{{name}} subjective effect entry in {{siteName}}."), { name: effect.name, siteName: config.name });
   const keywords = unique(effect.tags ?? []);
   const siteUrl = getSchemaSiteUrl(pageUrl, config);
   const effectsIndexUrl = new URL("/effects", siteUrl).toString();
@@ -397,7 +411,7 @@ export function buildSubjectiveEffectSchema(
     "@type": "Article",
     "@id": `${pageUrl}#article`,
     url: pageUrl,
-    headline: translation ? effect.name : `${effect.name} subjective effect description, related substances, and references`,
+    headline: translation ? effect.name : translate(msg("{{name}} subjective effect description, related substances, and references"), { name: effect.name }),
     name: effect.name,
     description,
     mainEntityOfPage: {
@@ -410,7 +424,7 @@ export function buildSubjectiveEffectSchema(
       description,
       inDefinedTermSet: {
         "@type": "DefinedTermSet",
-        name: config.organization.subjectiveEffectIndexName,
+        name: subjectiveEffectIndexName(config, translate),
         url: effectsIndexUrl,
       },
     },
@@ -485,6 +499,7 @@ export function buildReplicationSchema(
   input: ReplicationSchemaInput,
   url: string,
   config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
+  translate: Translate = formatMessage,
 ): MediaObjectSchema {
   const siteUrl = getSchemaSiteUrl(url, config);
   const creator = cleanText(input.artist);
@@ -503,7 +518,7 @@ export function buildReplicationSchema(
     name: input.title,
     description: cleanText(
       input.effectName
-        ? `A replication of the subjective effect ${input.effectName}.`
+        ? translate(msg("A replication of the subjective effect {{effect}}."), { effect: input.effectName })
         : undefined,
     ),
     contentUrl: input.contentUrl,

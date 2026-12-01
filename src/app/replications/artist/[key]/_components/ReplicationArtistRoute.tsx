@@ -46,7 +46,7 @@ import {
   getPublicRoutePath,
 } from "@server/next/publicSite";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 import { getGalleryBrowseIndex, hydrateGalleryPage } from "@server/next/galleryBrowseIndex";
 
 interface LoadedArtistFocus {
@@ -134,7 +134,7 @@ export async function getReplicationArtistMetadata(
       ? entitySocialCardImage(
           "contributors",
           profileKey,
-          `${focus.label} contributor profile card`,
+          t(msg("{{name}} contributor profile card"), { name: focus.label }),
         )
       : undefined,
   });

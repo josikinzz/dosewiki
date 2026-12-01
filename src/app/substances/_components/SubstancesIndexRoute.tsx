@@ -51,7 +51,7 @@ export async function getSubstancesIndexMetadata(
     pathname: options.canonicalPathname ?? pathname,
     socialImage: pageSocialCardImage(
       "substances",
-      `${SITE_FLAVOR_CONFIG.name} Substance Index`,
+      `${SITE_FLAVOR_CONFIG.name} ${t(msg("Substance Index"))}`,
     ),
   });
 }
@@ -76,8 +76,8 @@ export async function SubstancesIndexRoute({
   const itemListJsonLd = serializeJsonLd(
     buildItemListSchema({
       url: canonicalUrl,
-      name: `${SITE_FLAVOR_CONFIG.name} Substance Index`,
-      description: `Browse ${SITE_FLAVOR_CONFIG.name} substance records by psychoactive class, chemical class, and safety context.`,
+      name: `${SITE_FLAVOR_CONFIG.name} ${t(msg("Substance Index"))}`,
+      description: t(msg("Browse {{siteName}} substance records by psychoactive class, chemical class, and safety context."), { siteName: SITE_FLAVOR_CONFIG.name }),
       items: outcome.substances
         .filter((substance) => substance.priority !== "low")
         .slice(0, ITEM_LIST_LIMIT)

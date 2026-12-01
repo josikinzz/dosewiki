@@ -20,6 +20,8 @@ import {
   getEffectCategoryRouteAliasParams,
 } from "./publicRouteAliases";
 import type { LiveLocale } from "./localeHostPolicy";
+import { msg } from "../../src/i18n/messages";
+import { t } from "../../src/i18n/requestLocale";
 import { getPublicRoutePath, type PublicRouteIdentity } from "./publicSite";
 import {
   getStaticEffectCategoryParams,
@@ -125,10 +127,10 @@ const categoryRouteDescriptor: TaxonomyRouteDescriptor<"category", CategoryDetai
   },
   getDetail: ({ categoryKey }) => getPublicCategoryDetail(categoryKey),
   getMetadata: ({ detail }) => ({
-    title: detail ? detail.definition.name : "Category",
+    title: detail ? detail.definition.name : msg("Category"),
     description: detail
-      ? `Browse ${detail.total} substances grouped under ${detail.definition.name}.`
-      : "Browse substances by category.",
+      ? t(msg("Browse {{count}} substances grouped under {{name}}."), { count: detail.total, name: t(detail.definition.name) })
+      : t(msg("Browse substances by category.")),
   }),
 };
 
@@ -215,10 +217,16 @@ export const effectCategoryRouteDescriptor: TaxonomyRouteDescriptor<
     return alias ? { categorySlug: alias } : null;
   },
   getDetail: ({ categorySlug }) => getEffectCategoryDetail(categorySlug),
-  getMetadata: ({ params, detail }) => ({
-    title: getEffectCategoryDefinition(params.categorySlug)?.name ?? "Effect category",
-    description: `Browse ${detail ? detail.length : 0} effects in the ${params.categorySlug} category.`,
-  }),
+  getMetadata: ({ params, detail }) => {
+    const name = getEffectCategoryDefinition(params.categorySlug)?.name;
+    return {
+      title: name ?? msg("Effect category"),
+      description: t(msg("Browse {{count}} effects in the {{category}} category."), {
+        count: detail ? detail.length : 0,
+        category: name ? t(name) : params.categorySlug,
+      }),
+    };
+  },
 };
 
 export const loadEffectCategoryRoute = cache((

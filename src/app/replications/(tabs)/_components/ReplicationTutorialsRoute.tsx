@@ -6,7 +6,7 @@ import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { ReplicationsTabNav } from "@/features/replications/components/ReplicationsTabNav";
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 
 const TUTORIALS = [
   {
@@ -45,10 +45,11 @@ export async function getReplicationTutorialsMetadata() {
   const copy = await getCopyByKeys(["seo-replications-tutorials-description"]);
 
   return buildPublicPageMetadata({
-    title: "Replication Tutorials",
-    description:
+    title: msg("Replication Tutorials"),
+    description: t(
       copy.text("seo-replications-tutorials-description") ||
-      "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.",
+        msg("Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive."),
+    ),
     route: { family: "replicationTutorials" },
   });
 }
