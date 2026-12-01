@@ -584,15 +584,20 @@ links for the first page so the shared article segments are warm.
   two-connection pool, never in parallel. A tick that is still running in the
   instance makes the next one return `busy`. A tick starts no new locale after
   40 seconds; a skipped locale goes first on the next tick, as does a locale
-  whose segments or check findings this process just wrote. The cron does not
-  take a database lease: the worker lease (`acquireTranslationWorkerLease`) is a
-  write that fails closed during a write freeze, and holding an advisory lock
-  for a whole tick would pin one of the two pool connections past the 30-second
-  idle-in-transaction timeout. An overlap across instances can only happen when
-  a tick runs past the next minute; it repeats cache fills that are keyed by
-  content, and writes nothing else.
-- **Write freeze:** the cron reads and fills caches only, so it keeps running
-  while `DATA_WRITES_FROZEN=1`, like the inbox read itself.
+  whose segments or check findings this process just wrote. Across instances,
+  a tick holds the `inbox-warm` worker lease (`acquireTranslationWorkerLease`,
+  130 seconds, released when the tick ends), so a duplicate cron delivery or a
+  tick that runs past the next minute makes the other one return `busy`
+  instead of running a second full scan against the pool. The lease row is the
+  only thing the cron writes. During a write freeze the lease cannot be taken,
+  so the tick runs with the in-process guard alone.
+- **Write freeze:** apart from its lease the cron reads and fills caches only,
+  so it keeps running while `DATA_WRITES_FROZEN=1`, like the inbox read itself.
+- **Cache growth:** shared entries are keyed by deployment and never expire by
+  age. Each tick stores a small pointer per locale, and each tick after a
+  segment change stores a scan of 0.2 to 0.4 MB, so a day of continuous bulk
+  work can add several hundred megabytes of entries that only that deployment
+  reads.
 - **Failure:** a failed locale is logged, reported in the response with HTTP
   500, and retried in full on the next tick. Nothing is cached from a failed
   build (`unstable_cache` stores a value only when its callback returns), so a

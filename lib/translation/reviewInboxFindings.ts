@@ -383,25 +383,26 @@ function settleFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, loca
   return entry.pending!.load;
 }
 
-async function findStoredScan(locale: string, inputs: FindingsInputs): Promise<InboxFindings | undefined> {
+async function findStoredScan(locale: string, inputs: FindingsInputs, known?: InboxFindings): Promise<InboxFindings | undefined> {
   const exact = await sharedScan.peek(locale, inputs.key, inputs.segments, inputs.latinNames);
   if (exact) return { key: inputs.key, ...exact };
   const minute = pointerMinute();
   const pointers = await Promise.all(Array.from({ length: POINTER_MINUTES }, (_, back) => sharedLatestScan.peek(locale, minute - back)));
   const latest = pointers.find((pointer) => pointer !== undefined);
   if (!latest || latest.key !== inputs.key) return undefined;
+  if (known?.key === latest.key && (latest.scannedAt <= known.scannedAt || latest.segments === known.segments)) return undefined;
   const stored = await sharedScan.peek(locale, latest.key, latest.segments, inputs.latinNames);
   return stored && { key: inputs.key, ...stored };
 }
 
 async function lookUpStoredScan(entry: FindingsEntry, locale: string, inputs: FindingsInputs): Promise<void> {
   entry.lookedAt = Date.now();
-  const stored = await findStoredScan(locale, inputs);
+  const stored = await findStoredScan(locale, inputs, entry.value);
   const known = entry.value;
   if (!stored) return;
-  if (known?.key === inputs.key && stored.segments !== inputs.segments && stored.scannedAt <= known.scannedAt) return;
+  if (known?.key === inputs.key && stored.scannedAt <= known.scannedAt) return;
   entry.value = stored;
-  entry.loadedAt = Date.now();
+  entry.loadedAt = stored.scannedAt;
 }
 
 function refreshFindings(entry: FindingsEntry, reads: PublicDataReadAdapter, locale: string): void {

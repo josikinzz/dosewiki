@@ -1,9 +1,14 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { LIVE_LOCALE_CODES } from "../next/localeHostPolicy";
 import { clearInboxStaleMark, inboxStaleMark } from "./inboxStaleness";
+import { isDataWriteFreezeActive } from "../runtime/dataWriteFreeze";
 import { warmReviewInbox } from "./reviewInbox";
+import { acquireTranslationWorkerLease, releaseTranslationWorkerLease } from "./segmentStore";
 
 const TICK_BUDGET_MS = 40_000;
+const LEASE = "inbox-warm";
+const LEASE_MS = 130_000;
 
 export type InboxWarmLocale = {
   locale: string;
@@ -53,9 +58,20 @@ async function tick(): Promise<InboxWarmRun> {
   return { busy: false, durationMs: Date.now() - started, locales };
 }
 
+async function leasedTick(): Promise<InboxWarmRun> {
+  if (isDataWriteFreezeActive()) return tick();
+  const owner = randomUUID();
+  if (!(await acquireTranslationWorkerLease(LEASE, owner, LEASE_MS))) return { busy: true, durationMs: 0, locales: [] };
+  try {
+    return await tick();
+  } finally {
+    await releaseTranslationWorkerLease(LEASE, owner).catch((error) => console.error("Review inbox warm lease release failed", error));
+  }
+}
+
 export function warmReviewInboxes(): Promise<InboxWarmRun> {
   if (running) return Promise.resolve({ busy: true, durationMs: 0, locales: [] });
-  const run = tick().finally(() => {
+  const run = leasedTick().finally(() => {
     if (running === run) running = null;
   });
   running = run;

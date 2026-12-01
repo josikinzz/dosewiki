@@ -174,7 +174,7 @@ scheduler configuration. Each release tree keeps only the jobs its project owns:
 | `/api/cron/translation-bulk`        | `* * * * *`   | `dosewiki-admin` only                     | Bulk translation lane (writer); no-op when no job is due |
 | `/api/cron/translation-refresh`     | `*/5 * * * *` | `dosewiki-admin` only                     | Incremental translation lane (writer)          |
 | `/api/cron/translation-checks`      | `* * * * *`   | `dosewiki-admin` only                     | Consistency check runs (writer); no-op when no run is queued |
-| `/api/cron/translation-inbox-warm`  | `* * * * *`   | `dosewiki-admin` only                     | Keeps the review inbox snapshot for each mirror locale in the shared editor cache (read-only; runs during a write freeze) |
+| `/api/cron/translation-inbox-warm`  | `* * * * *`   | `dosewiki-admin` only                     | Keeps the review inbox snapshot for each mirror locale in the shared editor cache (writes only its worker lease; runs during a write freeze) |
 
 Remove every `/api/cron/` job from the public DoseWiki and Effect Index trees.
 The integrated release retains its exact inputs as
