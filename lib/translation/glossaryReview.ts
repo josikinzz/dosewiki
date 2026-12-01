@@ -7,6 +7,7 @@ import {
   type GlossaryDraft,
   type TranslationGlossaryRow,
 } from "./glossary";
+import { reviewedBeforeHistory } from "./preHistoryGlossaryReview";
 import {
   mutateReviewEntryInTransaction,
   readReviewEntries,
@@ -137,10 +138,11 @@ export function projectGlossaryReviewRows(
       approved_target: row.status === "approved" ? row.target : null,
       approved_details: row.status === "approved" ? liveDetails(row) : null,
       review_provenance:
-        humanApprovals.has(row.term) &&
-        review?.approved &&
-        review.approved.target === row.target &&
-        row.status === "approved"
+        (humanApprovals.has(row.term) &&
+          review?.approved &&
+          review.approved.target === row.target &&
+          row.status === "approved") ||
+        (!review?.draft && reviewedBeforeHistory(row))
           ? "human_review"
           : row.status === "approved"
             ? "legacy_unverified"
