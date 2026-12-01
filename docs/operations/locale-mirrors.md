@@ -812,8 +812,9 @@ record lists `available_languages`. The approved glossary is
 `/open-data/{locale}/{Dataset}.json`. See [the API contract](../api.md#languages).
 None of these filter on indexing.
 
-**The glossary for agents.** The `/glossary` HTML page is not for agents: it
-renders only its first terms and loads the rest in the browser. Agents read:
+**The glossary for agents.** The `/glossary` HTML page carries every term,
+but it is several hundred kilobytes of markup and includes drafts and missing
+renderings. Agents read:
 
 - `/glossary.md?locale={code}`: the approved glossary for one language as a
   Markdown table (English term, kind, rendering, also accepted, English

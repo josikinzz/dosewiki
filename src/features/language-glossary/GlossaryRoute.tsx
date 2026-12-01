@@ -9,19 +9,13 @@ import { UiLocaleProvider, UiMessagesProvider } from "@/i18n/client";
 import { parseUiLocale } from "@/i18n/messages";
 import { LanguageGlossaryPage } from "./LanguageGlossaryPage";
 import {
-  initialGlossaryRows,
-  needsHumanReview,
+  packGlossary,
+  sortByReviewPriority,
   type PublicGlossaryEntry,
 } from "./languageGlossary";
 
-function glossarySummary(entries: readonly PublicGlossaryEntry[], reference: boolean) {
-  const initialEntries = initialGlossaryRows(entries, reference);
-  return {
-    initialEntries,
-    complete: reference && initialEntries.length === entries.length,
-    total: entries.length,
-    checked: entries.filter((entry) => !needsHumanReview(entry)).length,
-  };
+function packedInDisplayOrder(entries: readonly PublicGlossaryEntry[]) {
+  return packGlossary(sortByReviewPriority(entries));
 }
 
 export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
@@ -35,7 +29,7 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
           nativeName: "English",
           direction: "ltr",
         }}
-        {...glossarySummary(await readPublicReferenceGlossary(), true)}
+        entries={packedInDisplayOrder(await readPublicReferenceGlossary())}
       />
     );
   }
@@ -51,7 +45,7 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
           <LanguageGlossaryPage
             language={page.language}
             credits={credits}
-            {...glossarySummary(page.entries, false)}
+            entries={packedInDisplayOrder(page.entries)}
           />
         </div>
       </UiLocaleProvider>

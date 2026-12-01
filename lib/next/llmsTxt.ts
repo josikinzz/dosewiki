@@ -192,8 +192,7 @@ section on /about.
 The glossary is the fixed vocabulary every translation of dose.wiki uses: for
 each English term, the approved rendering in each language, the other accepted
 forms, and the kind of term. Only approved rows are public; drafts are not.
-Read these forms instead of the /glossary HTML page, which loads its full list
-in the browser.
+Read these forms instead of the /glossary HTML page, which is much larger.
 - /glossary.md - Markdown index of every glossary language with links
 - /glossary.md?locale={code} - One language as a compact Markdown table: English
   term, kind, rendering, also accepted, English aliases, review state. On a
@@ -291,7 +290,7 @@ reviewed_at 是该记录最近一次人工审核的时间（如有）。两种�
 
 ## 翻译术语表
 术语表是 dose.wiki 所有译文共用的固定词汇：每个英文术语在各语言中的批准译名、其他可接受的写法以及术语类别。
-只公开已批准的条目，草稿不公开。请读取以下格式，而不是 /glossary 网页（该网页在浏览器中加载完整列表）。
+只公开已批准的条目，草稿不公开。请读取以下格式，而不是体积大得多的 /glossary 网页。
 - https://${current.host}/glossary.md - 本镜像语言的术语表，紧凑的 Markdown 表格：英文术语、类别、译名、
   其他可接受写法、英文别名和审核状态
 - https://dose.wiki/glossary.md - 所有术语表语言的索引；https://dose.wiki/glossary.md?locale=en 为英文释义
@@ -395,7 +394,7 @@ SMILES), классификацию, дозировки по способам в
 Глоссарий - это закреплённая лексика, которой пользуются все переводы dose.wiki: для каждого
 английского термина одобренный перевод на каждый язык, другие допустимые варианты и вид термина.
 Публикуются только одобренные строки, черновики не публикуются. Читайте эти форматы вместо
-HTML-страницы /glossary, которая загружает полный список в браузере.
+HTML-страницы /glossary, которая намного больше.
 - https://${current.host}/glossary.md - глоссарий языка этого зеркала компактной таблицей Markdown:
   английский термин, вид, перевод, допустимые варианты, английские синонимы, статус проверки
 - https://dose.wiki/glossary.md - список всех языков глоссария; https://dose.wiki/glossary.md?locale=en -

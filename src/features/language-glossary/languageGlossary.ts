@@ -77,6 +77,99 @@ export function renderingVersion(row: Rendering): string {
     row.review_revision ?? 0,
   ]);
 }
+const ENTRY_STATUSES: readonly PublicGlossaryEntry["status"][] = ["draft", "approved", "missing"];
+
+export type PackedGlossaryEntry = [
+  term: string,
+  kind: number,
+  gloss: string,
+  target: string,
+  state: number,
+  version?: number | string | null,
+  reviewRevision?: number,
+  variants?: string[] | 0,
+  usageNote?: string | 0,
+  reference?: string,
+];
+
+function versionFor(
+  entry: Pick<PublicGlossaryEntry, "target" | "kind" | "status">,
+  updatedAt: number,
+  reviewRevision: number,
+): string {
+  return JSON.stringify([updatedAt, entry.target ?? "", entry.kind, entry.status, reviewRevision]);
+}
+
+function parsedVersion(entry: PublicGlossaryEntry): [number, number] | null {
+  try {
+    const [updatedAt, , , , reviewRevision] = JSON.parse(entry.version ?? "") as unknown[];
+    return typeof updatedAt === "number" &&
+      typeof reviewRevision === "number" &&
+      versionFor(entry, updatedAt, reviewRevision) === entry.version
+      ? [updatedAt, reviewRevision]
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function packedVersion(entry: PublicGlossaryEntry): [number | string | null, number] {
+  if (entry.version === MISSING_RENDERING_VERSION) return [null, 0];
+  return parsedVersion(entry) ?? [entry.version ?? "", 0];
+}
+
+export type PackedGlossary = { kinds: string[]; rows: PackedGlossaryEntry[] };
+
+export function packGlossary(entries: readonly PublicGlossaryEntry[]): PackedGlossary {
+  const kinds = [...new Set(entries.map((entry) => entry.kind))];
+  const index = new Map(kinds.map((kind, position) => [kind, position]));
+  return { kinds, rows: entries.map((entry) => packGlossaryEntry(entry, index.get(entry.kind)!)) };
+}
+
+export function unpackGlossary({ kinds, rows }: PackedGlossary): PublicGlossaryEntry[] {
+  return rows.map((row) => unpackGlossaryEntry(row, kinds));
+}
+
+function packGlossaryEntry(entry: PublicGlossaryEntry, kind: number): PackedGlossaryEntry {
+  const state =
+    ENTRY_STATUSES.indexOf(entry.status) * PUBLIC_GLOSSARY_PROVENANCES.length +
+    PUBLIC_GLOSSARY_PROVENANCES.indexOf(entry.provenance);
+  const packed: PackedGlossaryEntry = [
+    entry.term,
+    kind,
+    entry.gloss ?? "",
+    entry.target ?? "",
+    state,
+    ...packedVersion(entry),
+    entry.variants.length ? entry.variants : 0,
+    entry.usageNote ?? 0,
+    entry.reference ?? "",
+  ];
+  while (packed.length > 6 && [0, ""].includes(packed[packed.length - 1] as never)) packed.pop();
+  if (packed.length === 6 && packed[5] === null) packed.pop();
+  return packed;
+}
+
+function unpackGlossaryEntry(packed: PackedGlossaryEntry, kinds: readonly string[]): PublicGlossaryEntry {
+  const [term, kindIndex, gloss, target, state, version = null, reviewRevision = 0, variants, usageNote, reference] = packed;
+  const entry: PublicGlossaryEntry = {
+    term,
+    kind: kinds[kindIndex],
+    gloss: gloss || null,
+    target: target || null,
+    status: ENTRY_STATUSES[Math.floor(state / PUBLIC_GLOSSARY_PROVENANCES.length)],
+    provenance: PUBLIC_GLOSSARY_PROVENANCES[state % PUBLIC_GLOSSARY_PROVENANCES.length],
+    example: null,
+    version: MISSING_RENDERING_VERSION,
+    variants: variants ? [...variants] : [],
+    usageNote: usageNote || null,
+    reference: reference || null,
+  };
+  if (typeof version === "number") entry.version = versionFor(entry, version, reviewRevision);
+  else if (typeof version === "string") entry.version = version || null;
+  return entry;
+}
+
 export function glossarySearchText(
   entry: Pick<PublicGlossaryEntry, "term" | "target" | "variants">,
 ): string {
@@ -158,16 +251,14 @@ export function sortByReviewPriority<T extends Pick<PublicGlossaryEntry, "proven
     );
   });
 }
-export const GLOSSARY_INITIAL_ROWS = 40;
 export type GlossaryDisplaySection<T> = {
   id: string;
   label: string;
   rows: T[];
 };
-export function glossaryDisplaySections<
-  T extends Pick<PublicGlossaryEntry, "provenance" | "term" | "kind">,
->(entries: readonly T[], reference: boolean): GlossaryDisplaySection<T>[] {
-  const sorted = sortByReviewPriority(entries);
+export function glossarySections<
+  T extends Pick<PublicGlossaryEntry, "provenance" | "kind">,
+>(sorted: readonly T[], reference: boolean): GlossaryDisplaySection<T>[] {
   if (reference)
     return [...GLOSSARY_CATEGORIES, OTHER_CATEGORY].map((item) => ({
       id: item.id,
@@ -187,12 +278,23 @@ export function glossaryDisplaySections<
     },
   ];
 }
-export function initialGlossaryRows<
-  T extends Pick<PublicGlossaryEntry, "provenance" | "term" | "kind">,
->(entries: readonly T[], reference: boolean, count = GLOSSARY_INITIAL_ROWS): T[] {
-  return glossaryDisplaySections(entries, reference)
-    .flatMap((section) => section.rows)
-    .slice(0, count);
+export function glossaryTermAnchors(terms: readonly string[]): Map<string, string> {
+  const anchors = new Map<string, string>();
+  const used = new Set<string>();
+  for (const term of [...new Set(terms)].sort()) {
+    const slug = term
+      .normalize("NFKD")
+      .replace(/\p{M}+/gu, "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "");
+    const base = `term-${slug || "entry"}`;
+    let anchor = base;
+    for (let suffix = 2; used.has(anchor); suffix += 1) anchor = `${base}-${suffix}`;
+    used.add(anchor);
+    anchors.set(term, anchor);
+  }
+  return anchors;
 }
 export type LanguageDestination = {
   code: string;

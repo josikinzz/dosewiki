@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 import {
   readPublicLanguageGlossary,
+  readPublicLanguageGlossaryExamples,
   readPublicReferenceGlossary,
 } from "@server/translation/publicGlossary";
 import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
+import { GLOSSARY_EXAMPLES_VIEW } from "@/lib/glossary/glossaryPageData.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,11 +20,16 @@ const CACHE_HEADERS = {
 export async function GET(request: Request) {
   const limited = await enforceRateLimit(request, "publicContentApiRead");
   if (limited) return limited;
-  const locale = new URL(request.url).searchParams.get("locale")?.trim() || "en";
+  const params = new URL(request.url).searchParams;
+  const locale = params.get("locale")?.trim() || "en";
   if (locale !== "en" && !glossaryLanguage(locale)) {
     return NextResponse.json({ error: "Unknown glossary language." }, { status: 400, headers: { "X-Robots-Tag": "noindex" } });
   }
   try {
+    if (params.get("view") === GLOSSARY_EXAMPLES_VIEW) {
+      const examples = locale === "en" ? {} : await readPublicLanguageGlossaryExamples(locale);
+      return NextResponse.json({ examples }, { headers: CACHE_HEADERS });
+    }
     if (locale === "en") {
       return NextResponse.json({ entries: await readPublicReferenceGlossary() }, { headers: CACHE_HEADERS });
     }

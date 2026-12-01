@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  packGlossary,
   projectGlossary,
+  renderingVersion,
+  unpackGlossary,
 } from "./languageGlossary";
 
 const READER_FIELDS = [
@@ -104,5 +107,26 @@ describe("public language glossary", () => {
     expect(JSON.stringify(entries)).not.toContain("private");
     expect(JSON.stringify(entries)).not.toContain("draft source");
     expect(JSON.stringify(entries)).not.toContain("draft note");
+    const packed = packGlossary(entries);
+    expect(JSON.stringify(packed)).not.toContain("private");
+    expect(unpackGlossary(packed)).toEqual(entries);
+  });
+
+  it("keeps the feedback version when the page ships packed entries", () => {
+    const row = {
+      term: "Tolerance",
+      kind: "register",
+      target: "толерантность",
+      status: "approved" as const,
+      provenance: "human_review" as const,
+      updated_at: 1764000000000,
+      review_revision: 3,
+    };
+    const [entry] = projectGlossary([], [row]);
+    const [missing] = projectGlossary([{ term: "Set", kind: "route", gloss: "" }], []);
+    const custom = { ...entry, term: "Custom", version: "opaque" };
+    const unpacked = unpackGlossary(packGlossary([entry, missing, custom]));
+    expect(unpacked[0].version).toBe(renderingVersion(row));
+    expect(unpacked).toEqual([entry, missing, custom]);
   });
 });
