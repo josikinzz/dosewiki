@@ -397,9 +397,11 @@ async function findStoredScan(locale: string, inputs: FindingsInputs, known?: In
 
 async function lookUpStoredScan(entry: FindingsEntry, locale: string, inputs: FindingsInputs): Promise<void> {
   entry.lookedAt = Date.now();
-  const stored = await findStoredScan(locale, inputs, entry.value);
+  const before = entry.value;
+  const stored = await findStoredScan(locale, inputs, before);
   const known = entry.value;
   if (!stored) return;
+  if (known !== before && known?.key !== inputs.key) return;
   if (known?.key === inputs.key && stored.scannedAt <= known.scannedAt) return;
   entry.value = stored;
   entry.loadedAt = stored.scannedAt;
@@ -444,6 +446,7 @@ export async function catchUpInboxFindings(reads: PublicDataReadAdapter, locale:
   const entry = findingsEntry(reads, locale);
   const known = entry.value;
   if (known && known.segments !== state.segments && isPublicReads(reads) && Date.now() - entry.lookedAt >= LOOKUP_MS) {
+    entry.lookedAt = Date.now();
     const inputs = await readFindingsInputs(reads, locale, state);
     if (inputs.key === known.key) await lookUpStoredScan(entry, locale, inputs);
   }

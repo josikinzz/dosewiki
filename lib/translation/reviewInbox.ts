@@ -457,15 +457,12 @@ export async function warmReviewInbox(locale: string, warmedState?: string): Pro
     return { state, rebuilt: false, scanned: false };
   }
   const { scanned } = await publishInboxFindings(locale, print);
-  const timing: ReviewInboxTiming = {};
-  const snapshot = await readSnapshot(reads, locale, print, timing);
-  if (timing.source !== "memory") {
-    try {
-      await settlePage(reads, locale, snapshot, snapshot.items.slice(0, INBOX_PAGE_SIZE));
-    } catch (error) {
-      forget(reads, locale, snapshot);
-      throw error;
-    }
+  const snapshot = await readSnapshot(reads, locale, print, {});
+  try {
+    await settlePage(reads, locale, snapshot, snapshot.items.slice(0, INBOX_PAGE_SIZE));
+  } catch (error) {
+    forget(reads, locale, snapshot);
+    throw error;
   }
   await publishLatestInboxFindings(locale);
   return { state, rebuilt: true, scanned };
