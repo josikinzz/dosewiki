@@ -150,7 +150,6 @@
 }
 
 .list dd > div:not([id]) > span[data-tone] {
-  box-shadow: var(--theme-status-badge-shadow, var(--theme-frosted-control-on-panel-shadow));
   -webkit-backdrop-filter: blur(var(--frost-blur));
   backdrop-filter: blur(var(--frost-blur));
 }

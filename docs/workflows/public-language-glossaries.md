@@ -99,7 +99,9 @@ read adapter, 32 substance documents per page; the cached adapter pages 4 at a
 time so each page fits a cache entry, which made a cold examples fill about
 145 sequential page reads (15 to 18 seconds on production). The in-process
 usage index behind examples and "Where it is used" is also served stale while
-it rebuilds after its five-minute lifetime.
+it rebuilds after its five-minute lifetime. A failed rebuild is logged and
+retried after 60 seconds while the previous index keeps serving; once that
+index is 30 minutes old, requests fail with an error instead of serving it.
 
 The hourly `/api/warm` cron on the public deployment requests `/glossary` on
 the apex and on every mirror host, and each mirror's examples URL, before it
