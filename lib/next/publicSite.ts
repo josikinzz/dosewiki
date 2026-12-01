@@ -162,7 +162,7 @@ function buildLocalizedMetaDescription(description: string, siteName: string, lo
   if (sentenceEnd !== undefined) {
     return truncated.slice(0, sentenceEnd + 1);
   }
-  const clauseBreak = lastBreak(CJK_CLAUSE_BREAK);
+  const clauseBreak = lastBreak(CJK_CLAUSE_BREAK) ?? lastBreak(/ /g);
   return `${truncated.slice(0, clauseBreak ?? truncated.length).trimEnd()}\u2026`;
 }
 
