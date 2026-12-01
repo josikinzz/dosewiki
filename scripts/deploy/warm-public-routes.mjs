@@ -3,10 +3,12 @@
 import {
   collectSitemapUrls,
   formatWarmSummary,
+  glossaryWarmTargets,
   parseWarmArgs,
   rehostUrls,
   selectWarmUrls,
   summarizeWarmResults,
+  warmTargetUrl,
   warmUrls,
 } from "./warm-public-routes.lib.mjs";
 
@@ -17,15 +19,20 @@ async function warmHost(baseUrl, options) {
   const { sitemapUrl, urls } = await collectSitemapUrls(baseUrl, {
     timeoutMs: options.timeoutMs,
   });
-  const targets = selectWarmUrls(rehostUrls(urls, baseUrl), {
+  const pages = selectWarmUrls(rehostUrls(urls, baseUrl), {
     baseUrl,
     all: options.all,
   });
-  console.log(
-    `[warm] ${baseUrl}: ${sitemapUrl} lists ${urls.length} URL(s); warming ${targets.length} ` +
-      `${options.all ? "URL(s)" : "substance article(s)"} with concurrency ${options.concurrency}`,
+  const glossary = glossaryWarmTargets(baseUrl).filter(
+    (target) => !pages.includes(warmTargetUrl(target)),
   );
-  if (targets.length === 0) return null;
+  console.log(
+    `[warm] ${baseUrl}: ${sitemapUrl} lists ${urls.length} URL(s); warming ${glossary.length} glossary ` +
+      `target(s) first, then ${pages.length} ${options.all ? "URL(s)" : "substance article(s)"} ` +
+      `with concurrency ${options.concurrency}`,
+  );
+  if (pages.length === 0) return null;
+  const targets = [...glossary, ...pages];
 
   const { results } = await warmUrls(targets, {
     concurrency: options.concurrency,

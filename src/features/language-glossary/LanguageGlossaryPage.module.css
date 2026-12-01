@@ -1,0 +1,196 @@
+@reference "../../styles.css";
+
+.list {
+  --glossary-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3Cpath d='m34 9l6 6l6-6'/%3E%3C/svg%3E");
+  --glossary-indicator-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3Cpath d='m34 15l6-6l6 6'/%3E%3C/svg%3E");
+  --glossary-suggest-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2zM12 8v6m-3-3h6'/%3E%3C/svg%3E");
+}
+
+.list > div {
+  @apply grid gap-x-6 gap-y-1.5 py-4 first:pt-0 last:pb-0 sm:grid-cols-[14rem_1fr];
+}
+
+.list > div + div {
+  @apply border-t border-dose-border;
+}
+
+.list dt {
+  @apply text-base leading-6;
+}
+
+.list dt > :is(button, span) {
+  @apply -mx-2 flex w-[calc(100%+1rem)] flex-col items-start gap-0.5 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-dose-surface-muted/60;
+}
+
+.list :is(dt > button, dd > button):focus-visible {
+  outline: 1px solid var(--theme-text-secondary);
+  outline-offset: var(--theme-focus-offset);
+}
+
+.list dt b {
+  @apply scroll-mt-24;
+  color: var(--theme-text-primary);
+  font-weight: 600;
+}
+
+.list dt bdi {
+  color: var(--theme-text-secondary);
+}
+
+.list dt > button {
+  @apply relative;
+}
+
+.list dt > button > span:first-child {
+  padding-inline-end: calc(26px + 0.5rem);
+}
+
+.list dt > button::after {
+  @apply absolute end-2 top-2.5;
+}
+
+.list :is(dt > button, dd > button)::after {
+  @apply shrink-0;
+  content: "";
+  width: 26px;
+  height: 12px;
+  background-color: currentColor;
+  -webkit-mask: var(--glossary-indicator) center / contain no-repeat;
+  mask: var(--glossary-indicator) center / contain no-repeat;
+}
+
+.list :is(dt, dd) > button[aria-expanded="true"]::after {
+  -webkit-mask-image: var(--glossary-indicator-open);
+  mask-image: var(--glossary-indicator-open);
+}
+
+.list dt small {
+  @apply text-sm leading-5;
+  color: var(--theme-text-muted);
+}
+
+.list dt > button > span:last-child {
+  @apply mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full border border-dose-accent/35 bg-dose-accent/10 px-2.5 text-dose-accent-strong transition-colors;
+  font-size: var(--type-size-chip-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.list dt > button > span:last-child::before {
+  content: "";
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  -webkit-mask: var(--glossary-suggest-icon) center / contain no-repeat;
+  mask: var(--glossary-suggest-icon) center / contain no-repeat;
+}
+
+.list dt > button:hover > span:last-child {
+  @apply border-dose-accent-strong bg-dose-accent/20;
+}
+
+.list dd > * + * {
+  @apply mt-2;
+}
+
+.list dd > p {
+  @apply text-sm leading-6;
+  color: var(--theme-text-secondary);
+}
+
+.list dd > p[data-label] {
+  color: var(--theme-text-muted);
+}
+
+.list dd > p[data-label] > span {
+  @apply block break-words;
+}
+
+.list dd > p[data-label] > span:first-child {
+  @apply mb-0.5;
+  color: var(--theme-text-faint);
+  font-size: var(--type-size-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.list figure {
+  @apply space-y-1 border-l-2 border-dose-border pl-3 text-sm leading-6;
+}
+
+.list figure blockquote {
+  color: var(--theme-text-secondary);
+}
+
+.list figcaption a {
+  @apply underline;
+  color: var(--theme-text-muted);
+}
+
+.list dd > div:not([id]) {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.list dd > div:not([id]) > span {
+  @apply inline-flex h-5 items-center gap-1 rounded-full border px-2 transition-colors;
+  border-color: transparent;
+  background: var(--theme-frosted-control-bg);
+  color: var(--theme-text-primary);
+  box-shadow: var(--theme-frosted-control-shadow);
+  font-size: var(--type-size-chip-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.list dd > div:not([id]) > span[data-tone] {
+  -webkit-backdrop-filter: blur(var(--frost-blur));
+  backdrop-filter: blur(var(--frost-blur));
+}
+
+.list dd > div:not([id]) > span[data-tone="r"] {
+  color: var(--theme-semantic-danger-badge-text);
+  background: var(--theme-semantic-danger-badge-bg);
+  --theme-status-badge-ring: var(--theme-semantic-danger-badge-ring);
+  --theme-status-badge-glow: var(--theme-semantic-danger-badge-glow);
+}
+
+.list dd > div:not([id]) > span[data-tone="g"] {
+  color: var(--theme-semantic-success-badge-text);
+  background: var(--theme-semantic-success-badge-bg);
+  --theme-status-badge-ring: var(--theme-semantic-success-badge-ring);
+  --theme-status-badge-glow: var(--theme-semantic-success-badge-glow);
+}
+
+.list dd > button {
+  @apply relative -ml-1 inline-flex min-h-6 items-center gap-0.5 rounded-control px-1 py-0.5 text-xs transition-opacity hover:opacity-90;
+  color: var(--theme-text-secondary);
+}
+
+.list dd > button::before {
+  @apply absolute top-1/2 left-1/2 h-full w-full -translate-x-1/2 -translate-y-1/2;
+  content: "";
+}
+
+@media (pointer: coarse) {
+  .list dd > button::before {
+    @apply min-h-11 min-w-11;
+  }
+}
+
+@media (forced-colors: active) {
+  .list :is(dt > button, dd > button):focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .list :is(dt, dd) > button::after,
+  .list dt > button > span:last-child::before {
+    background-color: CanvasText;
+  }
+}

@@ -55,6 +55,16 @@ function uncachedReads() {
   return createDataPublicDataReadAdapter();
 }
 
+function corpusReads() {
+  const reads = uncachedReads();
+  return {
+    getPublicSubstanceDocuments: () =>
+      reads.getPublicTranslationSubstanceDocuments?.() ?? reads.getPublicSubstanceDocuments(),
+    getPublicEffectArticles: () => reads.getPublicEffectArticles(),
+    getPublishedEffectIndexArticles: () => reads.getPublishedEffectIndexArticles(),
+  };
+}
+
 function collectRequiredTerms(): Promise<GlossaryTerm[]> {
   return collectGlossaryTerms(uncachedReads());
 }
@@ -93,11 +103,10 @@ function projectLanguageGlossary(
 
 const readLanguageGlossaryExamples = publicDataCache(
   async (locale: string): Promise<Record<string, GlossaryExample>> => {
-    const reads = uncachedReads();
     const [rows, glosses, required] = await Promise.all([
       readPublicGlossaryRenderings([locale]).then((byLocale) => byLocale.get(locale) ?? []),
       readGlosses(),
-      collectGlossaryTerms(reads),
+      collectRequiredTerms(),
     ]);
     if (!rows.length) return {};
     const labelOnly = new Set(
@@ -112,11 +121,7 @@ const readLanguageGlossaryExamples = publicDataCache(
         variants: entry.variants,
         labelOnly: labelOnly.has(entry.term),
       })),
-      {
-        getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
-        getPublicEffectArticles: () => reads.getPublicEffectArticles(),
-        getPublishedEffectIndexArticles: () => reads.getPublishedEffectIndexArticles(),
-      },
+      corpusReads(),
     );
     return Object.fromEntries(examples);
   },
@@ -162,6 +167,13 @@ export async function readPublicLanguageGlossary(
     entries,
     readiness: readinessFor(locale, required, rows),
   };
+}
+
+export async function readPublicLanguageGlossaryExamples(
+  locale: string,
+): Promise<Record<string, GlossaryExample> | null> {
+  if (!glossaryLanguage(locale)) return null;
+  return readLanguageGlossaryExamples(locale);
 }
 
 export async function readPublicReferenceGlossary(): Promise<PublicGlossaryEntry[]> {

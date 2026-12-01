@@ -65,16 +65,25 @@ invalidates older feedback forms and readiness evidence even if wording repeats.
 
 ## Page size, loading and machine access
 
-The server renders the first 40 terms in display order (`initialGlossaryRows`
-in `languageGlossary.ts`), without their in-context examples, plus the totals
-for the progress line. After hydration the page fetches the full list with
-examples from `/glossary-page.json?locale=<code>` (CDN-cached for 60 seconds,
-`noindex`) and renders every term, so search, filters, the suggestion box,
-examples and browser find-in-page work as before once the list arrives. The
-HTML therefore never waits on the example read, which is the only glossary
-read that needs the public corpus.
-While it loads, the count line reads "Loading all N terms..."; a failed load
-shows an error with a retry button and keeps the first terms on screen.
+The server renders every term in display order, with its rendering, variants,
+definition, translators' note, source, status and category, so search,
+filters, counts and browser find-in-page cover the whole list as soon as the
+page loads, and readers and crawlers without JavaScript see every term. Each
+row has a stable anchor (`#term-<slug>` from the English term, built by
+`glossaryTermAnchors`), so a link can point at one term.
+The rows reach the browser once as compact arrays (`packGlossaryEntry` in
+`languageGlossary.ts`; the feedback version is rebuilt from its timestamp and
+review revision) and once as HTML. The row markup carries no utility classes
+or inline icons: `LanguageGlossaryPage.module.css` styles it from the list,
+and the icons are CSS masks. Keep it that way, because every byte per row is
+paid about 700 times; the largest language stays under about 700 KB of HTML.
+
+In-context examples are not in the HTML. After hydration a language page
+fetches them from `/glossary-page.json?locale=<code>&view=examples`
+(CDN-cached for 60 seconds, `noindex`) and adds them to the rows; a failed
+load shows an error with a retry button and leaves the rows as they are.
+Without `view`, `/glossary-page.json?locale=<code>` still returns the full
+entry list with examples, as before.
 "Where it is used" loads its links only when a reader opens it, from
 `/api/glossary-usage`, which returns titles and links but never the matching
 paragraph text.
@@ -84,9 +93,21 @@ cached read (Next skips the cache lookup for a cached read inside another):
 the language's renderings and the English definitions (60 seconds, so an
 approval shows within a minute, as before), the required term list (300
 seconds), and the in-context examples (300 seconds, read only by
-`/glossary-page.json`). The examples entry reads the public corpus through the
-uncached read adapter, so a miss costs one corpus read instead of a corpus read
-nested inside another cached entry.
+`/glossary-page.json`). A stale entry is served while it refreshes in the
+background. The examples entry reads the public corpus through the uncached
+read adapter, 32 substance documents per page; the cached adapter pages 4 at a
+time so each page fits a cache entry, which made a cold examples fill about
+145 sequential page reads (15 to 18 seconds on production). The in-process
+usage index behind examples and "Where it is used" is also served stale while
+it rebuilds after its five-minute lifetime. A failed rebuild is logged and
+retried after 60 seconds while the previous index keeps serving; once that
+index is 30 minutes old, requests fail with an error instead of serving it.
+
+The hourly `/api/warm` cron on the public deployment requests `/glossary` on
+the apex and on every mirror host, and each mirror's examples URL, before it
+warms substance pages. The post-promotion warm in the
+[deployment runbook](../operations/deployment.md#build-and-release-sequence)
+requests the same URLs on every host it is given.
 
 Each glossary page links a machine-readable copy for AI agents and scripts and
 declares it with `<link rel="alternate">`: `/glossary.md?locale=<code>`

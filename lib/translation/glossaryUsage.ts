@@ -28,6 +28,7 @@ import { resolveRuntimePostgresTarget } from "../postgres/runtime/target";
 
 const PAGE_SIZE = 40;
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const REFRESH_RETRY_MS = 60 * 1000;
 const sections = getSubstanceSectionManifestEntries();
 const subcategoryLabels = new Set(SUBCATEGORY_LABELS);
 const normalize = (text: string) => text.trim().toLocaleLowerCase("en-US").replace(/\s+/g, " ");
@@ -220,25 +221,67 @@ export function queryGlossaryUsage(index: GlossaryUsageIndex, term: string, offs
   };
 }
 
-let snapshot: { target: string; reads: PublicDataReadAdapter; expiresAt: number; promise: Promise<GlossaryUsageIndex> } | undefined;
+type UsageIndexSnapshot = {
+  target: string;
+  reads: PublicDataReadAdapter;
+  expiresAt: number;
+  promise: Promise<GlossaryUsageIndex>;
+  value?: GlossaryUsageIndex;
+  builtAt: number;
+  refreshing?: Promise<void>;
+};
+
+const MAX_STALE_MS = 30 * 60 * 1000;
+
+let snapshot: UsageIndexSnapshot | undefined;
+
+function buildUsageIndex(reads: PublicDataReadAdapter, sources?: GlossaryUsageReads) {
+  return buildGlossaryUsageIndex(sources ?? {
+    getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
+    getPublicEffectArticles,
+    getPublishedEffectIndexArticles,
+  });
+}
+
+function refreshUsageIndex(current: UsageIndexSnapshot, sources?: GlossaryUsageReads) {
+  current.refreshing = buildUsageIndex(current.reads, sources).then(
+    (value) => {
+      current.value = value;
+      current.builtAt = Date.now();
+      current.promise = Promise.resolve(value);
+      current.expiresAt = Date.now() + CACHE_TTL_MS;
+    },
+    (error) => {
+      current.expiresAt = Date.now() + REFRESH_RETRY_MS;
+      console.error("[glossary-usage] Usage index refresh failed; serving the previous index", error);
+    },
+  ).finally(() => {
+    current.refreshing = undefined;
+  });
+}
+
 async function getGlossaryUsageIndex(sources?: GlossaryUsageReads): Promise<GlossaryUsageIndex> {
   const reads = getPublicDataReadAdapter();
   const target = resolveRuntimePostgresTarget().url;
-  if (!snapshot || snapshot.target !== target || snapshot.reads !== reads || snapshot.expiresAt <= Date.now()) {
-    const next = {
-      target,
-      reads,
-      expiresAt: Infinity,
-      promise: buildGlossaryUsageIndex(sources ?? {
-        getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
-        getPublicEffectArticles,
-        getPublishedEffectIndexArticles,
-      }),
-    };
+  if (!snapshot || snapshot.target !== target || snapshot.reads !== reads) {
+    const next: UsageIndexSnapshot = { target, reads, expiresAt: Infinity, builtAt: 0, promise: buildUsageIndex(reads, sources) };
     snapshot = next;
-    next.promise.then(() => { next.expiresAt = Date.now() + CACHE_TTL_MS; }, () => { if (snapshot === next) snapshot = undefined; });
+    next.promise.then(
+      (value) => { next.value = value; next.builtAt = Date.now(); next.expiresAt = Date.now() + CACHE_TTL_MS; },
+      () => { if (snapshot === next) snapshot = undefined; },
+    );
+    return next.promise;
   }
-  return snapshot.promise;
+  if (snapshot.value && snapshot.expiresAt <= Date.now() && !snapshot.refreshing) {
+    refreshUsageIndex(snapshot, sources);
+  }
+  if (snapshot.value && Date.now() - snapshot.builtAt > MAX_STALE_MS) {
+    const current = snapshot;
+    await current.refreshing;
+    if (Date.now() - current.builtAt > MAX_STALE_MS) throw new Error("The glossary usage index could not be refreshed.");
+    return current.value!;
+  }
+  return snapshot.value ?? snapshot.promise;
 }
 
 export async function getGlossaryUsage(term: string, offset = 0, kind?: string | null): Promise<GlossaryUsageResponse> {

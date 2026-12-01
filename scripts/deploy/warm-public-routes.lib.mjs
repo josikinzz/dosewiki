@@ -1,7 +1,49 @@
 import { prepareFlightRouterStateForRequest } from "next/dist/client/flight-data-helpers.js";
 import { computeCacheBustingSearchParam } from "next/dist/shared/lib/router/utils/cache-busting-search-param.js";
 
+import { LOCALE_REGISTRY, PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
+import {
+  GLOSSARY_PAGE_PATH,
+  glossaryExamplesHref,
+} from "../../src/lib/glossary/glossaryPageData.mjs";
+
 export { parseWarmArgs } from "./warm-public-routes.args.mjs";
+
+const PAGE_REPRESENTATIONS = ["html", "navigation"];
+
+const EXPECTED_CONTENT_TYPES = {
+  html: "text/html",
+  navigation: "text/x-component",
+  json: "application/json",
+};
+
+export function glossaryWarmTargets(baseUrl) {
+  const { origin, hostname } = new URL(baseUrl);
+  const mirror = PUBLIC_LOCALES.find((locale) => locale.publicHost === hostname);
+  const targets = [`${origin}${GLOSSARY_PAGE_PATH}`];
+  if (mirror) {
+    targets.push({
+      url: `${origin}${glossaryExamplesHref(mirror.code)}`,
+      representations: ["json"],
+    });
+  }
+  return targets;
+}
+
+export function mirrorOriginsFor(siteUrl) {
+  if (new URL(siteUrl).hostname !== LOCALE_REGISTRY.en.publicHost) return [];
+  return PUBLIC_LOCALES.map((locale) => `https://${locale.publicHost}`);
+}
+
+function warmTarget(target) {
+  return typeof target === "string"
+    ? { url: target, representations: PAGE_REPRESENTATIONS }
+    : { url: target.url, representations: target.representations ?? PAGE_REPRESENTATIONS };
+}
+
+export function warmTargetUrl(target) {
+  return typeof target === "string" ? target : target.url;
+}
 
 export const NON_SUBSTANCE_ROOT_SEGMENTS = new Set([
   "about",
@@ -172,8 +214,7 @@ async function warmRepresentation(
           ?.split(";", 1)[0]
           .trim()
           .toLowerCase() ?? "";
-      const expectedContentType =
-        representation === "navigation" ? "text/x-component" : "text/html";
+      const expectedContentType = EXPECTED_CONTENT_TYPES[representation];
       const statusOk = response.status >= 200 && response.status < 300;
       const ok = statusOk && contentType === expectedContentType && bytes > 0;
       const retryable = response.status >= 500;
@@ -220,7 +261,7 @@ async function warmRepresentation(
 }
 
 export async function warmUrl(
-  url,
+  target,
   {
     fetchImpl = globalThis.fetch,
     timeoutMs = 20000,
@@ -229,29 +270,26 @@ export async function warmUrl(
     now = () => Date.now(),
   } = {},
 ) {
+  const { url, representations } = warmTarget(target);
   const started = now();
-  const html = await warmRepresentation(url, "html", {
-    fetchImpl,
-    timeoutMs,
-    retries,
-    headers,
-    now,
-  });
-  const navigation = await warmRepresentation(url, "navigation", {
-    fetchImpl,
-    timeoutMs,
-    retries,
-    headers,
-    now,
-  });
+  const receipts = {};
+  for (const representation of representations) {
+    receipts[representation] = await warmRepresentation(url, representation, {
+      fetchImpl,
+      timeoutMs,
+      retries,
+      headers,
+      now,
+    });
+  }
+  const failed = Object.values(receipts).filter((receipt) => !receipt.ok);
   return {
     url,
-    ok: html.ok && navigation.ok,
+    ok: failed.length === 0,
     durationMs: now() - started,
-    representations: { html, navigation },
+    representations: receipts,
     error:
-      [html, navigation]
-        .filter((receipt) => !receipt.ok)
+      failed
         .map((receipt) => `${receipt.representation}: ${receipt.error}`)
         .join("; ") || null,
   };
@@ -265,12 +303,12 @@ export async function warmUrls(urls, options = {}) {
   } = options;
   const list = Array.from(urls);
   const skipped = [];
-  const results = await runWithConcurrency(list, concurrency, async (url) => {
+  const results = await runWithConcurrency(list, concurrency, async (target) => {
     if (deadlineAt !== null && now() >= deadlineAt) {
-      skipped.push(url);
+      skipped.push(warmTargetUrl(target));
       return null;
     }
-    return warmUrl(url, { ...options, now });
+    return warmUrl(target, { ...options, now });
   });
   return {
     results: results.filter(
@@ -296,6 +334,7 @@ export function summarizeWarmResults(
   const byRepresentation = {
     html: { ok: 0, failed: 0, meanMs: 0, maxMs: 0 },
     navigation: { ok: 0, failed: 0, meanMs: 0, maxMs: 0 },
+    json: { ok: 0, failed: 0, meanMs: 0, maxMs: 0 },
   };
   for (const receipt of receipts) {
     counts[receipt.cache in counts ? receipt.cache : "unknown"] += 1;
@@ -369,6 +408,12 @@ export function formatWarmSummary(summary) {
     `Navigation: ${summary.representations.navigation.ok} ok, ${summary.representations.navigation.failed} failed ` +
       `(mean ${summary.representations.navigation.meanMs}ms, max ${summary.representations.navigation.maxMs}ms)`,
   ];
+  const json = summary.representations.json;
+  if (json && json.ok + json.failed > 0) {
+    lines.push(
+      `JSON: ${json.ok} ok, ${json.failed} failed (mean ${json.meanMs}ms, max ${json.maxMs}ms)`,
+    );
+  }
   if (summary.remaining > 0) {
     lines.push(`Not attempted (time budget): ${summary.remaining}`);
   }

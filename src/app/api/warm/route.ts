@@ -8,6 +8,7 @@ import {
 } from "../../../../scripts/deploy/warm-public-routes.lib.mjs";
 import {
   parseWarmSearchParams,
+  planGlossaryWarmTargets,
   planWarmTargets,
   warmRotationForTick,
 } from "./warmPolicy";
@@ -23,12 +24,15 @@ export const GET = cronRoute(async function GET(request: Request) {
   );
   const rotateBy = rotate ?? warmRotationForTick(startedAt);
   const lookup = await getPublicSubstanceLookup();
-  const targets = planWarmTargets(lookup, PUBLIC_SITE.url, {
-    includeLow,
-    rotateBy,
-    highOnly: !includeLow,
-    maxUrls,
-  });
+  const targets = [
+    ...planGlossaryWarmTargets(PUBLIC_SITE.url),
+    ...planWarmTargets(lookup, PUBLIC_SITE.url, {
+      includeLow,
+      rotateBy,
+      highOnly: !includeLow,
+      maxUrls,
+    }),
+  ];
 
   const { results, remaining } = await warmUrls(targets, {
     concurrency,

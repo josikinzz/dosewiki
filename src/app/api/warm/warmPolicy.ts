@@ -3,6 +3,11 @@ import type { PublicSubstanceLookupEntry } from "@server/data/publicData.shared"
 import { getSubstanceRouteAlias } from "@server/next/substanceRouteAliases";
 import { getPublicRoutePath } from "@server/next/publicSite";
 import { isEditorHost } from "@server/next/publicHostPolicy";
+import {
+  glossaryWarmTargets,
+  mirrorOriginsFor,
+  type WarmTarget,
+} from "../../../../scripts/deploy/warm-public-routes.lib.mjs";
 
 export const WARM_TICK_MS = 60 * 60 * 1000;
 export const WARM_ROTATION_STEP = 120;
@@ -42,6 +47,11 @@ export function planWarmTargets(
     .map((entry) =>
       new URL(getPublicRoutePath({ family: "substance", params: { slug: entry.slug } }), siteUrl).toString(),
     );
+}
+
+export function planGlossaryWarmTargets(siteUrl: string): WarmTarget[] {
+  if (isEditorHost(new URL(siteUrl).hostname)) return [];
+  return [siteUrl, ...mirrorOriginsFor(siteUrl)].flatMap((origin) => glossaryWarmTargets(origin));
 }
 
 export function warmRotationForTick(now: number): number {

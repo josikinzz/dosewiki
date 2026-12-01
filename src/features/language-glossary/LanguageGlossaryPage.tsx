@@ -1,14 +1,15 @@
 "use client";
 import { GlossaryFeedback } from "./GlossaryFeedback";
-import { useCallback, useEffect, useState } from "react";
 import {
-  DefinitionList,
-  DefinitionRow,
-} from "@/components/common/DefinitionList";
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Icon } from "@/components/common/Icon";
 import { StateCard } from "@/components/common/StateCard";
-import { ExpandIndicator } from "@/components/common/ExpandButton";
-import { PublicPill } from "@/components/common/PublicTokens";
 import { SmartLink } from "@/components/common/SmartLink";
 import { GlossaryUsageDisclosure } from "@/components/glossary/GlossaryUsageDisclosure";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -28,24 +29,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { focusRingClassName } from "@/components/ui/surface";
 import {
   GLOSSARY_CATEGORIES,
   OTHER_CATEGORY,
   categoryForKind,
 } from "@/lib/glossary/glossaryCategories";
 import { glossaryMarkdownHref, glossaryJsonHref } from "@/lib/glossary/glossaryMachineAccess";
+import { glossaryExamplesHref } from "@/lib/glossary/glossaryPageData.mjs";
 import { useT } from "@/i18n/client";
-import { cn } from "@/lib/utils";
 import {
-  glossaryDisplaySections,
   glossarySearchText,
+  glossarySections,
+  glossaryTermAnchors,
   needsHumanReview,
   PUBLIC_GLOSSARY_PROVENANCES,
+  unpackGlossary,
+  type GlossaryExample,
   type glossaryLanguages,
+  type PackedGlossary,
   type PublicGlossaryEntry,
   type PublicGlossaryProvenance,
 } from "./languageGlossary";
+import styles from "./LanguageGlossaryPage.module.css";
 
 const STATUS_MESSAGE: Record<PublicGlossaryProvenance, string> = {
   human_review: "languageGlossary.status.human_review",
@@ -54,50 +59,48 @@ const STATUS_MESSAGE: Record<PublicGlossaryProvenance, string> = {
   missing: "languageGlossary.status.missing",
 };
 
-type EntriesLoad = "loading" | "ready" | "error";
+const USAGE_LABEL_ID = "glossary-usage-label";
 
-function useGlossaryEntries(
-  locale: string,
-  initialEntries: PublicGlossaryEntry[],
-  complete: boolean,
-) {
-  const [entries, setEntries] = useState(initialEntries);
-  const [load, setLoad] = useState<EntriesLoad>(complete ? "ready" : "loading");
-  const fetchEntries = useCallback(async () => {
+const BADGE_TONE: Record<PublicGlossaryProvenance, string> = {
+  human_review: "g",
+  machine_suggestion: "r",
+  legacy_unverified: "r",
+  missing: "r",
+};
+
+type ExamplesLoad = "idle" | "loading" | "ready" | "error";
+
+function useGlossaryExamples(locale: string, enabled: boolean) {
+  const [examples, setExamples] = useState<Readonly<Record<string, GlossaryExample>>>({});
+  const [load, setLoad] = useState<ExamplesLoad>(enabled ? "loading" : "idle");
+  const fetchExamples = useCallback(async () => {
     setLoad("loading");
     try {
-      const response = await fetch(
-        `/glossary-page.json?${new URLSearchParams({ locale })}`,
-      );
-      if (!response.ok) throw new Error("Glossary request failed");
-      const body: { entries: PublicGlossaryEntry[] } = await response.json();
-      setEntries(body.entries);
+      const response = await fetch(glossaryExamplesHref(locale));
+      if (!response.ok) throw new Error("Glossary examples request failed");
+      const body: { examples?: Record<string, GlossaryExample> | null } = await response.json();
+      if (!body.examples) throw new Error("Glossary examples response was empty");
+      setExamples(body.examples);
       setLoad("ready");
     } catch {
       setLoad("error");
     }
   }, [locale]);
   useEffect(() => {
-    if (!complete) void fetchEntries();
-  }, [complete, fetchEntries]);
-  return { entries, load, retry: fetchEntries };
+    if (enabled) void fetchExamples();
+  }, [enabled, fetchExamples]);
+  return { examples, load, retry: fetchExamples };
 }
 
 export function LanguageGlossaryPage({
   language,
-  initialEntries,
-  complete,
-  total: initialTotal,
-  checked: initialChecked,
+  entries: packedEntries,
   credits = [],
   reference = false,
 }: {
   reference?: boolean;
   language: (typeof glossaryLanguages)[number];
-  initialEntries: PublicGlossaryEntry[];
-  complete: boolean;
-  total: number;
-  checked: number;
+  entries: PackedGlossary;
   credits?: readonly PublicTranslationCredit[];
 }) {
   const [search, setSearch] = useState("");
@@ -105,26 +108,35 @@ export function LanguageGlossaryPage({
   const [status, setStatus] = useState<PublicGlossaryProvenance | "all">("all");
   const [openTerm, setOpenTerm] = useState<string | null>(null);
   const t = useT();
-  const { entries, load, retry } = useGlossaryEntries(
-    language.code,
-    initialEntries,
-    complete,
+  const entries = useMemo(() => unpackGlossary(packedEntries), [packedEntries]);
+  const anchors = useMemo(() => glossaryTermAnchors(entries.map((entry) => entry.term)), [entries]);
+  const searchTexts = useMemo(
+    () => entries.map((entry) => glossarySearchText(entry).toLocaleLowerCase(language.code)),
+    [entries, language.code],
   );
-  const loaded = load === "ready";
-  const total = loaded ? entries.length : initialTotal;
-  const checked = loaded
-    ? entries.filter((entry) => !needsHumanReview(entry)).length
-    : initialChecked;
-  const query = search.trim().toLocaleLowerCase(language.code);
-  const visible = entries.filter(
-    (entry) =>
-      (category === "all" || categoryForKind(entry.kind).id === category) &&
-      (status === "all" || entry.provenance === status) &&
-      glossarySearchText(entry)
-        .toLocaleLowerCase(language.code)
-        .includes(query),
+  const { examples, load, retry } = useGlossaryExamples(language.code, !reference);
+  const total = entries.length;
+  const checked = useMemo(
+    () => entries.filter((entry) => !needsHumanReview(entry)).length,
+    [entries],
   );
-  const sections = glossaryDisplaySections(visible, reference).map(
+  const onToggle = useCallback(
+    (term: string) => setOpenTerm((current) => (current === term ? null : term)),
+    [],
+  );
+  const deferredSearch = useDeferredValue(search);
+  const query = deferredSearch.trim().toLocaleLowerCase(language.code);
+  const visible = useMemo(
+    () =>
+      entries.filter(
+        (entry, index) =>
+          (category === "all" || categoryForKind(entry.kind).id === category) &&
+          (status === "all" || entry.provenance === status) &&
+          searchTexts[index].includes(query),
+      ),
+    [entries, searchTexts, category, status, query],
+  );
+  const sections = glossarySections(visible, reference).map(
     (section) => ({ ...section, title: t(section.label) }),
   );
   return (
@@ -262,16 +274,14 @@ export function LanguageGlossaryPage({
         ) : null}
       </div>
       <p role="status" className="theme-text-muted mb-6 text-sm">
-        {load === "loading"
-          ? t("Loading all {{count}} terms...", { count: total })
-          : visible.length
-            ? t("{{count}} terms", { count: visible.length })
-            : t("No terms match your search.")}
+        {visible.length
+          ? t("{{count}} terms", { count: visible.length })
+          : t("No terms match your search.")}
       </p>
       {load === "error" ? (
         <div role="alert" className="mb-6 space-y-2 text-sm">
           <p className="theme-text-primary">
-            {t("The full term list could not be loaded.")}
+            {t("Example sentences could not be loaded.")}
           </p>
           <Button type="button" variant="outline" size="xs" onClick={() => void retry()}>
             {t("Try again")}
@@ -290,27 +300,28 @@ export function LanguageGlossaryPage({
           )}
         />
       ) : null}
+      <span id={USAGE_LABEL_ID} hidden>
+        {t("Where it is used")}
+      </span>
       <div className="space-y-12">
         {sections.map((section) =>
           section.rows.length ? (
             <section key={section.id} id={section.id} className="space-y-6">
               <PublicSectionHeading title={section.title} />
-              <DefinitionList className="divide-y divide-dose-border">
+              <dl className={styles.list}>
                 {section.rows.map((entry) => (
                   <TermRow
                     key={entry.term}
                     entry={entry}
+                    anchor={anchors.get(entry.term)}
+                    example={examples[entry.term] ?? null}
                     reference={reference}
                     language={language}
                     open={openTerm === entry.term}
-                    onToggle={() =>
-                      setOpenTerm((current) =>
-                        current === entry.term ? null : entry.term,
-                      )
-                    }
+                    onToggle={onToggle}
                   />
                 ))}
-              </DefinitionList>
+              </dl>
             </section>
           ) : null,
         )}
@@ -358,165 +369,111 @@ function ContributeCallout({ reference }: { reference: boolean }) {
   );
 }
 
-function TermRow({
+const TermRow = memo(function TermRow({
   entry,
+  anchor,
+  example,
   reference,
   language,
   open,
   onToggle,
 }: {
   entry: PublicGlossaryEntry;
+  anchor: string | undefined;
+  example: GlossaryExample | null;
   reference: boolean;
   language: (typeof glossaryLanguages)[number];
   open: boolean;
-  onToggle: () => void;
+  onToggle: (term: string) => void;
 }) {
   const t = useT();
-  const TermControl = reference ? "span" : "button";
+  const english = reference ? undefined : "en";
   const panelId = `glossary-suggest-${encodeURIComponent(entry.term)}`;
   return (
-    <DefinitionRow
-      semantic
-      term={
-        <TermControl
-          {...(!reference
-            ? {
-                type: "button" as const,
-                "aria-expanded": open,
-                "aria-controls": open ? panelId : undefined,
-                onClick: onToggle,
-              }
-            : {})}
-          className={cn(
-            "group -mx-2 flex w-[calc(100%+1rem)] flex-col items-start gap-0.5 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-dose-surface-muted/60",
-            focusRingClassName,
-          )}
-        >
-          <span className="flex w-full items-start justify-between gap-2">
+    <div>
+      <dt>
+        {reference ? (
+          <span>
+            <b id={anchor}>{entry.term}</b>
+          </span>
+        ) : (
+          <button
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={() => onToggle(entry.term)}
+          >
             <span>
-              <span lang="en" className="theme-text-primary font-semibold">
+              <b id={anchor} lang={english}>
                 {entry.term}
-              </span>{" "}
+              </b>
               {entry.target ? (
-                <bdi
-                  lang={language.code}
-                  dir={language.direction}
-                  className="theme-text-secondary"
-                >
-                  {entry.target}
-                </bdi>
+                <>
+                  {" "}
+                  <bdi>{entry.target}</bdi>
+                </>
               ) : null}
             </span>
-            {!reference ? (
-              <ExpandIndicator isExpanded={open} className="mt-1 shrink-0" />
+            {entry.target && entry.variants.length ? (
+              <small>
+                {t("Also written")} <bdi>{entry.variants.join(" · ")}</bdi>
+              </small>
             ) : null}
-          </span>
-          {entry.target && entry.variants.length ? (
-            <span className="theme-text-muted text-sm leading-5">
-              {t("Also written")}{" "}
-              <bdi
-                lang={language.code}
-                dir={language.direction}
-                className="theme-text-secondary"
-              >
-                {entry.variants.join(" · ")}
-              </bdi>
-            </span>
-          ) : null}
-          {!reference ? (
-            <span className="type-chip-label mt-0.5 inline-flex h-6 items-center gap-1.5 rounded-full border border-dose-accent/35 bg-dose-accent/10 px-2.5 text-dose-accent-strong transition-colors group-hover:border-dose-accent-strong group-hover:bg-dose-accent/20">
-              <Icon
-                icon="lucide:message-square-plus"
-                size={12}
-                className="shrink-0"
-              />
+            <span>
               {entry.target
                 ? t("languageGlossary.suggest.better")
                 : t("Suggest a translation")}
             </span>
-          ) : null}
-        </TermControl>
-      }
-      termClassName="text-base leading-6"
-      bodyClassName="space-y-2"
-    >
-      {entry.gloss ? (
-        <p lang="en" className="theme-text-secondary text-sm leading-6">
-          {entry.gloss}
-        </p>
-      ) : null}
-      {entry.usageNote ? (
-        <div className="space-y-0.5">
-          <p className="theme-text-faint type-meta-label">
-            {t("Translators' note")}
+          </button>
+        )}
+      </dt>
+      <dd>
+        {entry.gloss ? <p lang={english}>{entry.gloss}</p> : null}
+        {entry.usageNote ? (
+          <p data-label="">
+            <span>{t("Translators' note")}</span>
+            <span>{entry.usageNote}</span>
           </p>
-          <p
-            lang={language.code}
-            dir={language.direction}
-            className="theme-text-muted text-sm leading-6"
-          >
-            {entry.usageNote}
-          </p>
-        </div>
-      ) : null}
-      {entry.reference ? (
-        <div className="space-y-0.5">
-          <p className="theme-text-faint type-meta-label">
-            {t("languageGlossary.reference")}
-          </p>
-          <p
-            dir="auto"
-            className="theme-text-muted text-sm leading-6 break-words"
-          >
-            {entry.reference}
-          </p>
-        </div>
-      ) : null}
-      {entry.example ? (
-        <figure className="border-dose-border space-y-1 border-l-2 pl-3 text-sm leading-6">
-          <blockquote lang="en" className="theme-text-secondary">
-            {entry.example.english}
-          </blockquote>
-          <blockquote
-            lang={language.code}
-            dir={language.direction}
-            className="theme-text-secondary"
-          >
-            {entry.example.target}
-          </blockquote>
-          <figcaption>
-            <SmartLink
-              className="theme-text-muted underline"
-              href={entry.example.href}
-            >
-              {t("languageGlossary.example.source")}
-            </SmartLink>
-          </figcaption>
-        </figure>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        {!reference ? (
-          <PublicPill
-            size="sm"
-            tone={entry.provenance === "human_review" ? "success" : "danger"}
-          >
-            {t(STATUS_MESSAGE[entry.provenance])}
-          </PublicPill>
         ) : null}
-        <PublicPill size="sm">
-          {t(categoryForKind(entry.kind).label)}
-        </PublicPill>
-        <GlossaryUsageDisclosure term={entry.term} kind={entry.kind} />
-      </div>
-      {!reference && open && entry.version ? (
-        <div id={panelId}>
-          <GlossaryFeedback
-            key={entry.version}
-            locale={language.code}
-            entry={entry}
-          />
+        {entry.reference ? (
+          <p data-label="">
+            <span>{t("languageGlossary.reference")}</span>
+            <span dir="auto">{entry.reference}</span>
+          </p>
+        ) : null}
+        {example ? (
+          <figure>
+            <blockquote lang="en">{example.english}</blockquote>
+            <blockquote>{example.target}</blockquote>
+            <figcaption>
+              <SmartLink href={example.href}>
+                {t("languageGlossary.example.source")}
+              </SmartLink>
+            </figcaption>
+          </figure>
+        ) : null}
+        <div>
+          {!reference ? (
+            <span data-tone={BADGE_TONE[entry.provenance]}>
+              {t(STATUS_MESSAGE[entry.provenance])}
+            </span>
+          ) : null}
+          <span>{t(categoryForKind(entry.kind).label)}</span>
         </div>
-      ) : null}
-    </DefinitionRow>
+        <GlossaryUsageDisclosure
+          term={entry.term}
+          kind={entry.kind}
+          compactLabelledBy={anchor ? `${USAGE_LABEL_ID} ${anchor}` : USAGE_LABEL_ID}
+        />
+        {!reference && open && entry.version ? (
+          <div id={panelId}>
+            <GlossaryFeedback
+              key={entry.version}
+              locale={language.code}
+              entry={entry}
+            />
+          </div>
+        ) : null}
+      </dd>
+    </div>
   );
-}
+});
