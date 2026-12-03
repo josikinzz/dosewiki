@@ -23,7 +23,7 @@ export const ABOUT_COLLABORATIONS: readonly Collaboration[] = [
   {
     key: "piru",
     name: "Piru",
-    logo: { src: "/about/piru/icon.avif", fit: "cover" },
+    logo: { src: "/about/piru/icon.svg", fit: "cover" },
     links: [
       { icon: "lucide:globe", label: "kagerou.glass/piru", href: "https://kagerou.glass/piru/" },
       { icon: "lucide:download", label: msg("Get Piru for iOS & Android"), href: "https://kagerou.glass/get/piru?from=dosewiki" },
