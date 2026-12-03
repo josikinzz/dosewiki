@@ -96,6 +96,7 @@ export const monoFont = localFont({
   variable: "--font-jetbrains-mono",
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
