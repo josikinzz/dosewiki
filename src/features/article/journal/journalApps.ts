@@ -37,7 +37,7 @@ const PIRU: JournalApp = {
   id: "piru",
   name: "Piru",
   host: "kagerou.glass",
-  iconSrc: "/about/piru/icon-64.webp",
+  iconSrc: "/about/piru/icon.svg",
   buildLogHref: (slug, routeKey) =>
     buildHref("https://kagerou.glass", "/piru/log", [
       ["substance", slug],
