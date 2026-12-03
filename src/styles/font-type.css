@@ -34,9 +34,28 @@ html[data-font="titillium"][data-font][data-font] {
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+html[data-font="jetbrains-mono"][data-font][data-font] {
+  --font-family-body: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+  --font-family-display: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
+  --type-tracking-display: 0;
+  --type-tracking-heading: 0;
+  --type-tracking-body: 0;
+}
+
 html[data-font="system"][data-font][data-font] {
   --font-family-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-family-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html:lang(pl):not([data-font])[lang],
+html:not([data-font]) [lang]:lang(pl) {
+  --font-family-standard-body: var(--font-display), Blinker, var(--font-body, Inter), Inter,
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-body: var(--font-family-standard-body);
+  --font-family-display: var(--font-family-standard-body);
+  font-family: var(--font-family-body);
 }
 
 html[data-font][data-font][data-font] .font-sans {
@@ -50,6 +69,11 @@ html[data-reader-leading] li {
 
 .theme-font-preview-standard {
   font-family: var(--font-family-standard-body);
+}
+
+html:lang(pl) .theme-font-preview-standard {
+  font-family: var(--font-display), Blinker, var(--font-body, Inter), Inter, system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .theme-font-preview-lexend {
@@ -70,6 +94,11 @@ html[data-reader-leading] li {
 .theme-font-preview-titillium {
   font-family: var(--font-pro, "Titillium Web"), "Titillium Web", Inter, system-ui,
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.theme-font-preview-jetbrains-mono {
+  font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
 }
 
 .theme-font-preview-system {

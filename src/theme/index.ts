@@ -44,6 +44,7 @@ export type FontPreference =
   | "inter"
   | "blinker"
   | "titillium"
+  | "jetbrains-mono"
   | "system";
 
 const PAINTED_FONT_PREFERENCES: readonly Exclude<FontPreference, "standard">[] = [
@@ -51,6 +52,7 @@ const PAINTED_FONT_PREFERENCES: readonly Exclude<FontPreference, "standard">[] =
   "inter",
   "blinker",
   "titillium",
+  "jetbrains-mono",
   "system",
 ];
 

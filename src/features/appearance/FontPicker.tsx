@@ -43,6 +43,11 @@ const FONT_OPTIONS: readonly {
     labelClassName: "theme-font-preview-titillium",
   },
   {
+    value: "jetbrains-mono",
+    label: "JetBrains Mono",
+    labelClassName: "theme-font-preview-jetbrains-mono",
+  },
+  {
     value: "system",
     label: "System UI",
     labelClassName: "theme-font-preview-system",
