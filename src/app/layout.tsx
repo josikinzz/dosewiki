@@ -20,7 +20,7 @@ import {
 } from "@/theme/appearanceSheets";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
 import { LocaleHtml } from "./_components/LocaleHtml";
-import { bodyFont, bodyItalicFace, dyslexicFont, proFont, siteFont } from "./fonts";
+import { bodyFont, dyslexicFont, monoFont, proFont, siteFont, supplementalFontFaces } from "./fonts";
 import "@site-styles";
 import themeLabBootstrap from "@/features/theme-lab/themeLabBootstrap.generated.json";
 
@@ -35,6 +35,7 @@ const rootFontClassName = [
   bodyFont?.variable,
   proFont.variable,
   dyslexicFont?.variable,
+  monoFont?.variable,
 ]
   .filter(Boolean)
   .join(" ");
@@ -87,7 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <meta id={THEME_META_ID} name="theme-color" content={initialThemeMetaColor} />
-        {bodyItalicFace ? <style data-body-italic-face>{bodyItalicFace}</style> : null}
+        <style data-supplemental-font-faces>{supplementalFontFaces}</style>
         {initialAppearance.colorScheme === "light" ? (
           <link
             id={LIGHT_MODE_STYLESHEET_LINK_ID}

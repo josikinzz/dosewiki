@@ -37,7 +37,7 @@ export const ZOD_JITLESS_BOOTSTRAP_CSP_HASH =
   "'sha256-iBFdfuGT0De586Hk5F1vEPXiYlo70p9qtlKCG8zhnV4='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-frc8twF2gFze0mkO3wlfqK5kFaXx0cgbt23utlLECO4='",
+  dosewiki: "'sha256-6ngpBCEmoaQua/GsdlWpXAccjaYFmWfnB3h7kTUvHpI='",
   effectindex: "'sha256-eeEVo6InNy2QhM27eJaw7/nyhFIbb6ATzjYbCwJds0w='",
 };
 

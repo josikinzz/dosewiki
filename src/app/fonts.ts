@@ -1,1 +1,1 @@
-export { bodyFont, bodyItalicFace, dyslexicFont, proFont, siteFont } from "@site-font";
+export { bodyFont, dyslexicFont, monoFont, proFont, siteFont, supplementalFontFaces } from "@site-font";
