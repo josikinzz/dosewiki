@@ -10,6 +10,14 @@ import { normalizeDoi, normalizePmid } from "./referenceIdentity.mjs";
 
 type Recorded = { status: number; body?: unknown; contentType?: string };
 
+type ResolvedRecord = { title: string; titles: string[]; containerTitle: string | null; year: number | null; doi?: string | null; pmcid?: string | null };
+
+type IdentityResult = {
+  status: string;
+  findings: Array<{ code: string; field: string; message: string }>;
+  resolved: { doi: ResolvedRecord | null; pmid: ResolvedRecord | null };
+};
+
 function csl(title: string, containerTitle: string, year: number): Recorded {
   return {
     status: 200,
@@ -43,9 +51,9 @@ function recordedFetch(routes: Record<string, Recorded>) {
   return { fetchImpl, calls };
 }
 
-async function verify(reference: Record<string, unknown>, routes: Record<string, Recorded>) {
+async function verify(reference: Record<string, unknown>, routes: Record<string, Recorded>): Promise<IdentityResult> {
   const { fetchImpl } = recordedFetch(routes);
-  return verifyReferenceIdentity(reference, { fetchImpl, sleepImpl: async () => {} });
+  return await verifyReferenceIdentity(reference, { fetchImpl, sleepImpl: async () => {} }) as IdentityResult;
 }
 
 describe("reference identifier normalizers", () => {
