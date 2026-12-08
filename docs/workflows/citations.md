@@ -361,7 +361,7 @@ Each manifest operation names a `slug`, an `action`, a `referenceId`, an
 
 | Action | `patch` may change |
 | --- | --- |
-| `replace_identifier` | `doi`, `pmid` (`null` removes one); optional `mergeInto` |
+| `replace_identifier` | `doi`, `pmid` (`null` removes one); `url` only as a companion identifier link; optional `mergeInto` |
 | `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type` |
 | `update_url` | `url` (required), `archiveUrl`, `archiveDate` |
 | `remove_reference` | nothing; needs `"approvedBy": "owner"` |
@@ -391,6 +391,16 @@ Rules the plan enforces:
   `identity_url_conflict`, a repaired reference whose doi.org or PubMed URL
   names a different DOI or PMID than its fields. Change such a URL and its
   identifier in the same manifest.
+- A stored DOI cut at a parenthesis often sits in both the `doi` field and a
+  doi.org link, and the identity check refuses a repaired field beside the
+  cut link. Patch both in one `replace_identifier` by adding `url` to its
+  `patch` and `expect`. The new `url` must be a doi.org or dx.doi.org link,
+  or a PubMed link `normalizePmid` reads, and the patch must also change
+  `doi` or `pmid`. The live link it replaces must itself be such a link, or
+  the plan refuses with `url_not_identifier_link`; `update_url` stays the
+  action for every other link change. The identity check and
+  `identity_url_conflict` still refuse a link that names another record
+  than the patched fields.
 - An `update_metadata` that changes only `authors`, `containerTitle`, `year`,
   `date`, `volume`, `issue`, `pages`, or `type` is checked the same way. When
   the current title already fails the check, the edit is refused: the stored
@@ -413,8 +423,10 @@ Rules the plan enforces:
   server only treats references as the same when every identifier and the URL
   agree). Add `"mergeInto": "<that reference id>"` to the `replace_identifier`
   operation to move every marker to the retained reference and drop the old
-  one. The retained reference must already hold every patched value and
-  stays unchanged. Both references are identity-checked: the merged
+  one. The retained reference must already hold every patched `doi` and
+  `pmid` value, and the merge leaves it unchanged. It keeps its own link, so
+  a companion `url` on the merge serves only the identity check of the
+  reference being removed. Both references are identity-checked: the merged
   reference's own title against the patched identifiers, and the retained
   reference against its own, so both titles must match the record those
   identifiers resolve to. The plan prints both results and the merged
@@ -426,6 +438,12 @@ Rules the plan enforces:
   one so the claim cites the retained reference once. The plan prints each
   collapsed marker and counts them in `TOTALS`, and the marker-count invariant
   allows exactly those.
+- An operation after a merge may edit the retained reference by naming its
+  id, for example to fill its authors. Order such an edit after the merge:
+  before it, the edit is refused with `duplicate_identifier` whenever the two
+  references already share an identifier. An operation that names the merged id
+  after the merge is refused with `merged_reference_named` rather than
+  editing the retained reference in its place.
 - Some live articles hold several different references under one id. The
   server's `validateArticleChange` passes such references through unchanged
   when nothing touches them, so the plan compares untargeted references by
@@ -475,6 +493,27 @@ carries the correct paper as an uncited reference, so the repair merges into it:
       "proof": { "independentAnchor": "PMC5084681 maps to PMID 27520396" }
     }
   ]
+}
+```
+
+An identifier repair with a companion link. The 1B-LSD reference holds the
+DOI cut at its parenthesis in both the `doi` field and the doi.org link:
+
+```json
+{
+  "slug": "1b-lsd",
+  "action": "replace_identifier",
+  "referenceId": "doi-10-1016-0014-2999-94",
+  "expect": {
+    "doi": "10.1016/0014-2999(94",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/0014-2999(94"
+  },
+  "patch": {
+    "doi": "10.1016/0014-2999(94)90669-6",
+    "pmid": "7698172",
+    "url": "https://doi.org/10.1016/0014-2999(94)90669-6"
+  }
 }
 ```
 
