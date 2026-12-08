@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assertArticleUnchangedSincePlan,
   assertWorkbenchDraftPromotionAllowed,
   buildVerifiedWorkbenchPromotionPlan,
   buildWorkbenchApplyDraft,
@@ -43,6 +44,16 @@ describe("workbench draft adapter", () => {
       article: null,
       workbenchDraft: { promotion: { allowed: false } },
     })).toThrow(/explicitly forbidden/);
+  });
+
+  it("refuses the write when the article changed after the plan was built", () => {
+    const planned = createArticle();
+    expect(() => assertArticleUnchangedSincePlan(planned, structuredClone(planned))).not.toThrow();
+
+    const editedElsewhere = structuredClone(planned);
+    editedElsewhere.summary = `${editedElsewhere.summary ?? ""} Edited in another session.`;
+    expect(() => assertArticleUnchangedSincePlan(planned, editedElsewhere))
+      .toThrow(/article changed after this plan was built.*Nothing was written/);
   });
 
   describe("reference identity gate", () => {
@@ -207,6 +218,30 @@ describe("workbench draft adapter", () => {
         verifyOptions: { fetchImpl, sleepImpl: async () => {} },
       })).rejects.toThrow(/archer-2009 failed the identity gate \(mismatch\): doi_title_mismatch.*Smith J, Jones K, Lee M/);
       expect(calls).toEqual([`https://doi.org/${archerDoi}`]);
+    });
+
+    it("verifies a link the draft adds beside an identifier it leaves alone", async () => {
+      const { fetchImpl } = recordedFetch();
+      const workbenchDraft = createWorkbenchDraft();
+      workbenchDraft.references.push({
+        id: "archer-2009",
+        type: "journal_article",
+        title: archerTitle,
+        doi: archerDoi,
+        url: "https://doi.org/10.1016/j.tox.2004.07.004",
+      });
+
+      await expect(buildVerifiedWorkbenchPromotionPlan({
+        article: articleWithLiveReferences({
+          id: "archer-2009",
+          type: "journal_article",
+          title: archerTitle,
+          authors: [],
+          doi: archerDoi,
+        }),
+        workbenchDraft,
+        verifyOptions: { fetchImpl, sleepImpl: async () => {} },
+      })).rejects.toThrow(/archer-2009 failed the identity gate \(mismatch\): doi_url_conflict on url/);
     });
 
     it("stamps the stored reference when the live title it keeps matches the new DOI", async () => {

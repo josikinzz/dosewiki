@@ -92,6 +92,27 @@ describe("legality citation source gate", () => {
       .rejects.toThrow(/pmid_title_mismatch.*CYP3A4 is the major CYP isoform/);
   });
 
+  it("verifies a DOI carried in a publisher link", async () => {
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify({
+        title: "How phenobarbital revolutionized epilepsy therapy: the story of phenobarbital therapy in epilepsy in the last 100 years",
+        "container-title": "Epilepsia",
+        issued: { "date-parts": [[2012]] },
+      }), { status: 200, headers: { "content-type": "application/vnd.citationstyles.csl+json" } });
+    };
+    const draft = draftWithSources([{
+      url: "https://onlinelibrary.wiley.com/doi/10.1111/epi.12026",
+      title: "Controlled drug schedules and prescribing rules",
+      supportQuote: "Example quote.",
+    }]);
+
+    await expect(assertLegalitySourceIdentities(draft, { fetchImpl, sleepImpl: async () => {} }))
+      .rejects.toThrow(/doi_title_mismatch.*How phenobarbital revolutionized/);
+    expect(calls).toEqual(["https://doi.org/10.1111/epi.12026"]);
+  });
+
   it("verifies only sources that carry an identifier", async () => {
     const { fetchImpl, calls } = esummaryFetch({
       23205960: {

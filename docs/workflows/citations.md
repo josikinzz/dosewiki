@@ -253,27 +253,49 @@ review diagnostics at `/dev/citation-review/<slug>` on the editor host.
 `lib/citations/referenceIdentityVerification.mjs` checks that a reference's
 DOI and PMID name the paper its stored title names. It resolves the DOI at
 doi.org with CSL content negotiation and the PMID through PubMed esummary.
-The stored title must share at least 80% of its tokens with a resolver title
-(PubMed's book title counts for Bookshelf chapters such as StatPearls), and a
-DOI and PMID on the same reference must name the same paper. A resolver title
-that is the stored title behind a notice prefix such as "Erratum", "Correction
-to", "Author Correction", "Expression of Concern", "Comment on", "Reply to", or
-"Retracted" names a different work unless the stored title carries the same
-prefix.
+The stored title and a resolver title must share at least 80% of the tokens of
+whichever of the two is shorter (PubMed's book title counts for Bookshelf
+chapters such as StatPearls). The shorter title is the denominator, so a
+truncated stored title passes against its full registry title, and a stored
+title of one or two words passes against any record title that contains those
+words. Read both titles before trusting a pass on a very short title. A
+resolver title that is the stored title behind a notice prefix such as
+"Erratum", "Correction to", "Author Correction", "Expression of Concern",
+"Comment on", "Reply to", or "Retracted" names a different work unless the
+stored title carries the same prefix.
+
+A DOI and PMID on the same reference must name the same paper. When PubMed
+lists a DOI for the PMID, that DOI must equal the stored DOI, or the two
+records must carry the same title word for word (one paper registered under
+two DOIs). Similar titles do not count there, because papers in a series
+differ by one word. Only when PubMed lists no DOI does the 80% title rule
+decide.
+
+The gate reads an identifier from the link when the field is empty: a doi.org
+link, a publisher link of the form `/doi/<DOI>` (with an optional view segment
+such as `/doi/full/`), or a PubMed link. A doi.org link that holds no DOI is
+`malformed`. A link that names a different DOI or PMID than the field beside it
+is a `mismatch` (`doi_url_conflict`, `pmid_url_conflict`), because readers
+follow the link.
 
 - `citations:apply-workbench` merges the draft into the live references
   first, then verifies each reference it would store whose DOI or PMID,
-  including one read from a doi.org or PubMed URL, is new or differs from the
+  in the field or in the link, is new or differs from the
   live reference with the same id, or whose title or container title differs
   from that live reference. A stored reference whose id the live
   article lacks counts as new. The check reads the stored title, so a new
   identifier that joins a live title the merge keeps is checked against that
   live title. Any failure aborts the dry run and the write. There is no
   bypass. Verified identifiers gain a `reference-identity-gate` provenance
-  entry naming the resolver.
-- `legality:cite` verifies any source whose URL carries a PMID or DOI, and
-  refuses a source titled as a legal instrument whose URL is on PubChem,
-  PubMed, PMC, or NCBI.
+  entry naming the resolver. Verification takes about two seconds per
+  reference, so a write reads the article again just before it saves and
+  stops if the article changed since the plan was built. Run the apply again
+  in that case. The save itself still carries no revision check.
+- `legality:cite` verifies any source whose link carries a PMID or DOI as
+  described above, and refuses a source titled as a legal instrument whose URL
+  is on PubChem, PubMed, PMC, or NCBI. It checks the draft source, not the
+  merged reference, so a live reference that already shares the link keeps
+  its stored title unchecked.
 - A resolver that does not answer makes the reference `unverifiable`, which
   also aborts. Rerun later; never treat an outage as a pass.
 - Editor quick-add only warns: the detection label names the resolver's title
