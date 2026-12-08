@@ -263,6 +263,7 @@ export async function main(argv = process.argv.slice(2), {
       status: entry.status,
       changes: entry.changes,
       markers: entry.markers,
+      collapsedMarkers: entry.collapsed,
       identity: entry.identity ? { status: entry.identity.status, findings: entry.identity.findings } : null,
     })),
     storedCheck: stored,

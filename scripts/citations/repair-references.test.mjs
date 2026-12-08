@@ -265,6 +265,30 @@ describe("reference repair plan", () => {
     const plain = await plan(article, [move("https://example.org/testdrug/overview")], verifierReturning("no_identifier"));
     expect(plain.totals.apply).toBe(1);
   });
+
+  it("collapses a merged marker into the retained marker so each claim cites the retained source once", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    const merge = {
+      slug: SLUG,
+      action: "replace_identifier",
+      referenceId: OLD_ID,
+      expect: { doi: "10.1000/wrong.1" },
+      patch: { doi: "10.1000/keep" },
+      mergeInto: KEEP_ID,
+    };
+    const result = await plan(article, [merge]);
+    const after = result.articleAfter;
+    expect(after.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
+    expect(after.pharmacology.pharmacodynamics).toBe(`It binds the PCP site.[cite:${KEEP_ID}] `);
+    expect(after.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
+    expect(result.operations[0].collapsed).toEqual([
+      { fieldPath: "summary", count: 1 },
+      { fieldPath: "pharmacology.pharmacodynamics", count: 1 },
+      { fieldPath: "dosage.routes[0].reference_ids", count: 1 },
+    ]);
+    expect(result.totals).toMatchObject({ markersCollapsed: 3, markersRepointed: 0 });
+    expect(() => assertProseInvariant(article, after)).toThrow(/marker_count_changed/);
+  });
 });
 
 const TARGET_ENV = Object.freeze({

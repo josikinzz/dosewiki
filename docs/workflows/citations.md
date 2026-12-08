@@ -377,15 +377,20 @@ Rules the plan enforces:
   missing identifier or removing one is compatible and keeps the id.
 - With every `[cite:...]` and `[citation-needed]` token stripped, every string
   field is byte-identical before and after, and marker counts per field are
-  unchanged except under `remove_reference`. Every untargeted reference stays
-  deep-equal.
+  unchanged except under `remove_reference` and for collapsed merge markers.
+  Every untargeted reference stays deep-equal.
 - A patched DOI or PMID that another reference on the article already carries
   is refused, because saving it would make a second copy of one source (the
   server only treats references as the same when every identifier and the URL
   agree). Add `"mergeInto": "<that reference id>"` to the `replace_identifier`
   operation to move every marker to the retained reference and drop the old
   one. The retained reference must already hold every patched value, is
-  identity-checked, and stays unchanged.
+  identity-checked, and stays unchanged. When a claim already cites the
+  retained reference next to the old one (`[cite:old][cite:kept]`, or both ids
+  in one `reference_ids` list), the moved marker collapses into the existing
+  one so the claim cites the retained reference once. The plan prints each
+  collapsed marker and counts them in `TOTALS`, and the marker-count invariant
+  allows exactly those.
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id.

@@ -256,25 +256,62 @@ function transformCitable(value, path, key, hooks) {
   return value;
 }
 
-function repointMarkers(article, fromId, toId) {
-  const token = `[cite:${fromId}]`;
+function tokenClusters(text, tokens) {
+  const clusters = [];
+  for (const entry of tokens) {
+    const current = clusters.at(-1);
+    if (current && text.slice(current.at(-1).end, entry.start).trim() === "") current.push(entry);
+    else clusters.push([entry]);
+  }
+  return clusters;
+}
+
+function recordMarkers(list, fieldPath, count) {
+  if (count > 0) list.push({ fieldPath, count });
+}
+
+function repointMarkers(article, fromId, toId, { collapse = false } = {}) {
   const replacement = `[cite:${toId}]`;
   const markers = [];
+  const collapsed = [];
   const next = transformCitable(article, "", null, {
     string(text, fieldPath) {
-      const count = citationTokens(text).filter((entry) => entry.id === fromId).length;
-      if (count === 0) return text;
-      markers.push({ fieldPath, count });
-      return text.split(token).join(replacement);
+      const tokens = citationTokens(text);
+      const moved = tokens.filter((entry) => entry.id === fromId).length;
+      if (moved === 0) return text;
+      const dropped = new Set();
+      if (collapse) {
+        for (const cluster of tokenClusters(text, tokens)) {
+          const repointed = cluster.filter((entry) => entry.id === fromId).length;
+          if (repointed === 0 || !cluster.some((entry) => entry.id === toId)) continue;
+          for (const entry of cluster.filter((item) => item.id === fromId || item.id === toId).slice(-repointed)) {
+            dropped.add(entry);
+          }
+        }
+      }
+      let result = "";
+      let cursor = 0;
+      for (const entry of tokens) {
+        if (entry.id !== fromId && !dropped.has(entry)) continue;
+        result += text.slice(cursor, entry.start) + (dropped.has(entry) ? "" : replacement);
+        cursor = entry.end;
+      }
+      recordMarkers(markers, fieldPath, moved - dropped.size);
+      recordMarkers(collapsed, fieldPath, dropped.size);
+      return result + text.slice(cursor);
     },
     referenceIds(ids, fieldPath) {
-      const count = ids.filter((id) => id === fromId).length;
-      if (count === 0) return ids;
-      markers.push({ fieldPath, count });
-      return ids.map((id) => (id === fromId ? toId : id));
+      const moved = ids.filter((id) => id === fromId).length;
+      if (moved === 0) return ids;
+      const mapped = ids.map((id) => (id === fromId ? toId : id));
+      const positions = mapped.flatMap((id, position) => (id === toId ? [position] : []));
+      const dropped = new Set(collapse && ids.includes(toId) ? positions.slice(-moved) : []);
+      recordMarkers(markers, fieldPath, moved - dropped.size);
+      recordMarkers(collapsed, fieldPath, dropped.size);
+      return mapped.filter((_id, position) => !dropped.has(position));
     },
   });
-  return { article: next, markers };
+  return { article: next, markers, collapsed };
 }
 
 function removeMarkers(article, referenceId) {
@@ -285,13 +322,7 @@ function removeMarkers(article, referenceId) {
       const tokens = citationTokens(text);
       const targets = tokens.filter((entry) => entry.id === referenceId);
       if (targets.length === 0) return text;
-      const clusters = [];
-      for (const entry of tokens) {
-        const current = clusters.at(-1);
-        if (current && text.slice(current.at(-1).end, entry.start).trim() === "") current.push(entry);
-        else clusters.push([entry]);
-      }
-      for (const cluster of clusters) {
+      for (const cluster of tokenClusters(text, tokens)) {
         if (cluster.some((entry) => entry.id === referenceId) && !cluster.some((entry) => entry.id !== referenceId)) {
           orphaned.push({ fieldPath, offset: cluster[0].start });
         }
@@ -350,8 +381,12 @@ function collectLeaves(value, path, key, leaves) {
   return leaves;
 }
 
-export function assertProseInvariant(before, after, { removedIds = [] } = {}) {
+export function assertProseInvariant(before, after, { removedIds = [], collapsed = [] } = {}) {
   const removed = new Set(removedIds);
+  const collapsedByField = new Map();
+  for (const { fieldPath, count } of collapsed) {
+    collapsedByField.set(fieldPath, (collapsedByField.get(fieldPath) ?? 0) + count);
+  }
   const beforeLeaves = collectLeaves(before, "", null, new Map());
   const afterLeaves = collectLeaves(after, "", null, new Map());
   const paths = new Set([...beforeLeaves.keys(), ...afterLeaves.keys()]);
@@ -374,7 +409,8 @@ export function assertProseInvariant(before, after, { removedIds = [] } = {}) {
       if (stripCitationTokens(left.value) !== stripCitationTokens(right.value)) {
         throw new RepairRefusal("prose_changed", `${label} text differs once citation markers are stripped.`, { fieldPath: label });
       }
-      const expected = citationTokens(left.value).filter((entry) => !removed.has(entry.id)).length;
+      const expected = citationTokens(left.value).filter((entry) => !removed.has(entry.id)).length
+        - (collapsedByField.get(path) ?? 0);
       const afterTokens = citationTokens(right.value);
       const actual = afterTokens.length;
       if (
@@ -391,7 +427,7 @@ export function assertProseInvariant(before, after, { removedIds = [] } = {}) {
       continue;
     }
     if (left.kind === "reference_ids") {
-      if (left.value.filter((id) => !removed.has(id)).length !== right.value.length) {
+      if (left.value.filter((id) => !removed.has(id)).length - (collapsedByField.get(path) ?? 0) !== right.value.length) {
         throw new RepairRefusal("marker_count_changed", `${label} would change its reference id count.`, { fieldPath: label });
       }
       continue;
@@ -561,6 +597,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const targets = new Map();
   const idRemap = new Map();
   const removedIds = [];
+  const collapsed = [];
   const planned = [];
 
   for (const [position, op] of operations.entries()) {
@@ -576,6 +613,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       changes: [],
       cutover: null,
       markers: [],
+      collapsed: [],
       identity: null,
       proof: op.proof ?? null,
     };
@@ -672,9 +710,11 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.identity = identitySummary(result);
       if (entry.identity.status !== "verified") throw identityRefusal(slug, retained, entry.identity);
       working = { ...working, references: references.filter((reference) => reference.id !== currentId) };
-      const repointed = repointMarkers(working, currentId, retained.id);
+      const repointed = repointMarkers(working, currentId, retained.id, { collapse: true });
       working = repointed.article;
       entry.markers = repointed.markers;
+      entry.collapsed = repointed.collapsed;
+      collapsed.push(...repointed.collapsed);
       entry.cutover = { from: currentId, to: retained.id, merged: true };
       entry.changes.push({ field: "id", before: currentId, after: retained.id });
       entry.resolvedReferenceId = retained.id;
@@ -749,7 +789,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   }
 
   const changed = planned.some((entry) => entry.status === "apply");
-  const prose = assertProseInvariant(before, working, { removedIds });
+  const prose = assertProseInvariant(before, working, { removedIds, collapsed });
   assertNoDanglingMarkers(working, originalReferences);
   let serverReferences = [];
   if (changed) {
@@ -803,6 +843,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       markersRepointed: planned
         .filter((entry) => entry.cutover)
         .reduce((sum, entry) => sum + entry.markers.reduce((count, marker) => count + marker.count, 0), 0),
+      markersCollapsed: collapsed.reduce((count, marker) => count + marker.count, 0),
       markersRemoved: planned
         .filter((entry) => entry.action === "remove_reference")
         .reduce((sum, entry) => sum + entry.markers.reduce((count, marker) => count + marker.count, 0), 0),
@@ -835,7 +876,14 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
     if (entry.markers.length > 0) {
       const verb = entry.action === "remove_reference" ? "markers removed" : "markers re-pointed";
       log(`  ${verb}: ${entry.markers.map((marker) => `${marker.fieldPath} x${marker.count}`).join(", ")}`);
-    } else if (entry.cutover) {
+    }
+    if (entry.collapsed.length > 0) {
+      log(
+        `  markers collapsed (the claim already cites ${entry.cutover.to}): `
+          + entry.collapsed.map((marker) => `${marker.fieldPath} x${marker.count}`).join(", "),
+      );
+    }
+    if (entry.cutover && entry.markers.length === 0 && entry.collapsed.length === 0) {
       log("  markers re-pointed: none (the reference is not cited in any article field)");
     }
     if (entry.identity) {
@@ -851,7 +899,7 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
   log(
     `TOTALS: ${plan.totals.apply} apply, ${plan.totals.alreadyApplied} already applied, `
       + `${plan.totals.cutovers} id cutover(s), ${plan.totals.markersRepointed} marker(s) re-pointed, `
-      + `${plan.totals.markersRemoved} marker(s) removed`,
+      + `${plan.totals.markersCollapsed} marker(s) collapsed, ${plan.totals.markersRemoved} marker(s) removed`,
   );
   log(
     `INVARIANTS: prose unchanged in ${plan.invariants.stringFieldsChecked} string field(s) with markers stripped; `
