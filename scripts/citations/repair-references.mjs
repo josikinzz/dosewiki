@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 
 import { createDataClient } from "../lib/data-client.ts";
+import { verifyReferenceIdentity } from "../../lib/citations/referenceIdentityVerification.mjs";
 import { api } from "../../lib/postgres/runtime/api.ts";
 import {
   assertDataOpsWriteAllowed,
@@ -42,18 +43,6 @@ function flagValue(argv, name) {
 function stripDataMetadata(article) {
   const { _id: _ignoredId, _creationTime: _ignoredTime, ...clean } = article;
   return clean;
-}
-
-async function loadDefaultIdentityVerifier() {
-  const modulePath = "../../lib/citations/referenceIdentityVerification.mjs";
-  try {
-    const module = await import(modulePath);
-    return module.verifyReferenceIdentity;
-  } catch (error) {
-    return async () => {
-      throw new Error(`identity_verifier_unavailable: ${modulePath} could not be loaded (${error?.message ?? error}).`);
-    };
-  }
 }
 
 export function repairChangeId({ plan, baseHash }) {
@@ -147,7 +136,7 @@ export async function main(argv = process.argv.slice(2), {
   if (errors.length > 0) {
     throw new Error(`Repair manifest failed validation (${errors.length} error(s)):\n  ${errors.join("\n  ")}`);
   }
-  const identity = verifyIdentity ?? await loadDefaultIdentityVerifier();
+  const identity = verifyIdentity ?? verifyReferenceIdentity;
 
   let client = null;
   let article;
