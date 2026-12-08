@@ -133,6 +133,11 @@ function CitationUseBacklinks({
   );
 }
 
+const REFERENCE_LINK_CLASS_NAME = cn(
+  "theme-reference-link hyphenate underline underline-offset-[0.18em]",
+  "transition-colors focus-visible:outline-none",
+);
+
 export function ReferenceListItem({
   citation,
   backlinks,
@@ -172,16 +177,28 @@ export function ReferenceListItem({
             href={citation.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(
-              "theme-reference-link hyphenate underline underline-offset-[0.18em]",
-              "transition-colors focus-visible:outline-none",
-            )}
+            className={REFERENCE_LINK_CLASS_NAME}
           >
             {content}
           </a>
         ) : (
           content
         )}
+        {citation.archive ? (
+          <>
+            {" "}
+            <a
+              href={citation.archive.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={REFERENCE_LINK_CLASS_NAME}
+            >
+              <span className="theme-reference-label hyphenate transition-colors">
+                {citation.archive.label}
+              </span>
+            </a>
+          </>
+        ) : null}
         <CitationUseBacklinks citation={citation} links={backlinks} />
       </span>
     </li>
