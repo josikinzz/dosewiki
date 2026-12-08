@@ -361,8 +361,9 @@ describe("reference repair plan", () => {
     const rerun = await plan(result.articleAfter, [together]);
     expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
 
-    const conflict = await refusal(plan(article, [withLink("https://doi.org/10.1000/other.3")]));
-    expect(conflict.code).toBe("identity_url_conflict");
+    for (const url of ["https://doi.org/10.1000/other.3", `${FULL_LINK}).`, `${FULL_LINK}%3Cx`, "https://pubmed.ncbi.nlm.nih.gov/87654321/"]) {
+      expect((await refusal(plan(article, [withLink(url)]))).code).toBe("invalid_manifest");
+    }
   });
 
   it("lets replace_identifier carry a url only as an identifier link beside an identifier, replacing an identifier link", async () => {

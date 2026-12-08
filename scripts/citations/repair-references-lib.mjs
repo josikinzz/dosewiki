@@ -126,6 +126,15 @@ function identifierLinkKind(value) {
   return PUBMED_HOSTS.has(new URL(value).hostname.toLowerCase()) && normalizePmid(value) ? "pmid" : null;
 }
 
+function isCompanionLinkFor(patch) {
+  const doi = typeof patch.doi === "string" ? patch.doi : "";
+  const pmid = typeof patch.pmid === "string" ? patch.pmid : "";
+  if (doi && DOI_URL_PATTERN.test(patch.url)) {
+    return patch.url.replace(DOI_URL_PATTERN, "").toLowerCase() === doi.toLowerCase();
+  }
+  return Boolean(pmid) && patch.url.replace(/\/$/, "") === `https://pubmed.ncbi.nlm.nih.gov/${pmid}`;
+}
+
 function identifierPatch(patch) {
   return Object.fromEntries(Object.entries(patch).filter(([field]) => Object.hasOwn(IDENTIFIER_NORMALIZERS, field)));
 }
@@ -228,6 +237,11 @@ export function validateRepairManifest(manifest) {
       && Object.keys(identifierPatch(op.patch)).length === 0
     ) {
       fail(`${path}.patch.url`, "replace_identifier may change url only together with doi or pmid; use update_url for a link alone");
+    } else if (op.action === "replace_identifier" && typeof op.patch.url === "string" && !isCompanionLinkFor(op.patch)) {
+      fail(
+        `${path}.patch.url`,
+        "must be exactly https://doi.org/<the patched doi> or https://pubmed.ncbi.nlm.nih.gov/<the patched pmid>/",
+      );
     }
   });
   return errors;

@@ -394,13 +394,12 @@ Rules the plan enforces:
 - A stored DOI cut at a parenthesis often sits in both the `doi` field and a
   doi.org link, and the identity check refuses a repaired field beside the
   cut link. Patch both in one `replace_identifier` by adding `url` to its
-  `patch` and `expect`. The new `url` must be a doi.org or dx.doi.org link,
-  or a PubMed link `normalizePmid` reads, and the patch must also change
-  `doi` or `pmid`. The live link it replaces must itself be such a link, or
-  the plan refuses with `url_not_identifier_link`; `update_url` stays the
-  action for every other link change. The identity check and
-  `identity_url_conflict` still refuse a link that names another record
-  than the patched fields.
+  `patch` and `expect`. The new `url` must be exactly
+  `https://doi.org/<the patched doi>` (dx.doi.org also passes) or
+  `https://pubmed.ncbi.nlm.nih.gov/<the patched pmid>/`, so the patch must
+  also name `doi` or `pmid`. The live link it replaces must itself be a
+  doi.org or PubMed link, or the plan refuses with `url_not_identifier_link`;
+  `update_url` stays the action for every other link change.
 - An `update_metadata` that changes only `authors`, `containerTitle`, `year`,
   `date`, `volume`, `issue`, `pages`, or `type` is checked the same way. When
   the current title already fails the check, the edit is refused: the stored
