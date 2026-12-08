@@ -218,6 +218,29 @@ describe("verifyReferenceIdentity", () => {
 
     const citedAsErratum = await verify({ id: "erratum", title: `Erratum: ${title}`, doi: "10.3389/fpsyt.2024.1371092" }, erratumDoi);
     expect(citedAsErratum.status).toBe("verified");
+
+    for (const prefix of ["Author Correction:", "Publisher Correction:", "Expression of Concern:", "Notice of Retraction:", "Addendum:"]) {
+      const notice = await verify(
+        { id: "notice-doi", title, doi: "10.3389/fpsyt.2024.1371092" },
+        { "doi:10.3389/fpsyt.2024.1371092": csl(`${prefix} ${title}`, "Frontiers in Psychiatry", 2024) },
+      );
+      expect(notice.findings.map((entry) => entry.code)).toEqual(["doi_title_mismatch"]);
+    }
+  });
+
+  it("reads a double hyphen in a PubMed title as a word break", async () => {
+    const result = await verify(
+      { id: "pmid-12931077", title: "Suspected Moonflower Intoxication \u2013 Ohio, 2002", pmid: "12931077" },
+      {
+        "pmid:12931077": esummary("12931077", {
+          title: "Suspected moonflower intoxication--Ohio, 2002.",
+          fulljournalname: "MMWR. Morbidity and mortality weekly report",
+          pubdate: "2003 Aug 22",
+          articleids: articleIds({ pubmed: "12931077" }),
+        }),
+      },
+    );
+    expect(result.status).toBe("verified");
   });
 
   it("rejects a PMC number stored as the PMID", async () => {
