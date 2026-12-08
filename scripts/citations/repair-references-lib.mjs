@@ -10,7 +10,7 @@ import { validateArticleChange } from "../../server/lib/articleLifecycleValidati
 import { normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
 
 export const REPAIR_ACTION_FIELDS = Object.freeze({
-  replace_identifier: Object.freeze(["doi", "pmid"]),
+  replace_identifier: Object.freeze(["doi", "pmid", "url"]),
   update_metadata: Object.freeze([
     "title",
     "authors",
@@ -53,6 +53,7 @@ const DOI_URL_PATTERN = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const LEGALITY_CITATION_FIELD = /^legality\.countries\..+\.(status|notes|instrument)$/;
 const LEGAL_SOURCE_TYPE = "government_or_regulatory";
 const IDENTIFIER_NORMALIZERS = Object.freeze({ doi: normalizeDoi, pmid: normalizePmid });
+const PUBMED_HOSTS = new Set(["pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov"]);
 const PUBLIC_API_ONLY_FIELDS = Object.freeze([
   "reagent_testing_normalized",
   "molecule",
@@ -119,8 +120,23 @@ function isHttpUrl(value) {
   }
 }
 
+function identifierLinkKind(value) {
+  if (typeof value !== "string" || !isHttpUrl(value)) return null;
+  if (DOI_URL_PATTERN.test(value)) return normalizeDoi(value) ? "doi" : null;
+  return PUBMED_HOSTS.has(new URL(value).hostname.toLowerCase()) && normalizePmid(value) ? "pmid" : null;
+}
+
+function identifierPatch(patch) {
+  return Object.fromEntries(Object.entries(patch).filter(([field]) => Object.hasOwn(IDENTIFIER_NORMALIZERS, field)));
+}
+
 function validatePatchValue(action, field, value) {
   if (action === "replace_identifier") {
+    if (field === "url") {
+      return identifierLinkKind(value)
+        ? null
+        : "must be a doi.org or PubMed link to the patched identifier; change any other link with update_url";
+    }
     if (value === null) return null;
     if (field === "doi") {
       return typeof value === "string" && value.trim() === value && normalizeDoi(value) === value.toLowerCase()
@@ -206,6 +222,13 @@ export function validateRepairManifest(manifest) {
       }
     }
     if (op.action === "update_url" && !Object.hasOwn(op.patch, "url")) fail(`${path}.patch.url`, "is required for update_url");
+    if (
+      op.action === "replace_identifier"
+      && Object.hasOwn(op.patch, "url")
+      && Object.keys(identifierPatch(op.patch)).length === 0
+    ) {
+      fail(`${path}.patch.url`, "replace_identifier may change url only together with doi or pmid; use update_url for a link alone");
+    }
   });
   return errors;
 }
@@ -722,7 +745,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       const completed = op.action === "remove_reference"
         ? null
         : op.mergeInto
-          ? (retained && patchApplied(retained, op.patch) ? retained : null)
+          ? (retained && patchApplied(retained, identifierPatch(op.patch)) ? retained : null)
           : findCompletedCutover(references, op);
       if (completed && countMarkers(working, op.referenceId) === 0) {
         entry.status = "already_applied";
@@ -748,6 +771,15 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
           .map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}, manifest expects ${render(mismatch.expected)}`)
           .join("; ")}.`,
         { mismatches },
+      );
+    }
+
+    if (op.action === "replace_identifier" && Object.hasOwn(op.patch, "url") && !identifierLinkKind(live.url)) {
+      throw new RepairRefusal(
+        "url_not_identifier_link",
+        `${slug}/${currentId} links to ${render(live.url)}, which is not a doi.org or PubMed link. replace_identifier `
+          + "may replace only an identifier link; change any other link with update_url.",
+        { referenceId: currentId, url: live.url ?? null },
       );
     }
 
@@ -794,10 +826,10 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       if (!retained || retained.id === currentId) {
         throw new RepairRefusal("merge_target_missing", `${slug} has no other reference ${op.mergeInto} to merge ${currentId} into.`);
       }
-      if (sharedIdentifiers(retained, patched).length === 0 || !patchApplied(retained, op.patch)) {
+      if (sharedIdentifiers(retained, patched).length === 0 || !patchApplied(retained, identifierPatch(op.patch))) {
         throw new RepairRefusal(
           "merge_target_mismatch",
-          `${op.mergeInto} does not already carry every patched value, so ${currentId} cannot merge into it.`,
+          `${op.mergeInto} does not already carry every patched identifier, so ${currentId} cannot merge into it.`,
         );
       }
       assertLegalityCitationsMovable(slug, working, currentId, retained);
@@ -978,8 +1010,8 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
     }
     if (entry.cutover?.merged) {
       log(
-        `  merge: ${entry.cutover.from} -> existing ${entry.cutover.to}, which already carries these values; `
-          + `${entry.cutover.from} is removed`,
+        `  merge: ${entry.cutover.from} -> existing ${entry.cutover.to}, which already carries the patched identifiers `
+          + `and keeps its own link; ${entry.cutover.from} is removed`,
       );
     } else if (entry.cutover) {
       log(`  id cutover: ${entry.cutover.from} -> ${entry.cutover.to} (the new identifiers conflict with the stored id)`);
@@ -1046,6 +1078,7 @@ export function verifyRepairedReferences({ plan, article }) {
     const repaired = byId.get(entry.resolvedReferenceId);
     const mismatched = entry.changes
       .filter((change) => change.field !== "id")
+      .filter((change) => !entry.cutover?.merged || Object.hasOwn(IDENTIFIER_NORMALIZERS, change.field))
       .filter((change) => !sameValue(repaired?.[change.field], change.after))
       .map((change) => change.field);
     const staleId = entry.cutover ? byId.has(entry.cutover.from) : false;

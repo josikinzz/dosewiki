@@ -7,6 +7,7 @@ import {
   RepairRefusal,
   assertProseInvariant,
   buildRepairPlan,
+  verifyRepairedReferences,
 } from "./repair-references-lib.mjs";
 import { main } from "./repair-references.mjs";
 import { referenceSchema } from "../../src/schema/substance/shared.ts";
@@ -94,6 +95,33 @@ const RETITLE = Object.freeze({
   expect: { title: "Kept sourse" },
   patch: { title: "Kept source" },
 });
+
+const CUT_LINK = "https://doi.org/10.1000/wrong.1";
+const FULL_LINK = "https://doi.org/10.1000/right.2";
+
+function withCutLink(article) {
+  article.references[0].url = CUT_LINK;
+  return article;
+}
+
+function withLink(url, op = REPLACE) {
+  return { ...op, expect: { ...op.expect, url: CUT_LINK }, patch: { ...op.patch, url } };
+}
+
+function retainedCopy(overrides = {}) {
+  return {
+    id: NEW_ID,
+    type: "journal_article",
+    title: "Testdrug: a new NMDA antagonist",
+    authors: [],
+    doi: "10.1000/right.2",
+    pmid: "12345678",
+    url: "https://pubmed.ncbi.nlm.nih.gov/12345678/",
+    sourceType: "primary_literature",
+    quality: "high",
+    ...overrides,
+  };
+}
 
 function verifierReturning(status) {
   return vi.fn(async () => ({ status, findings: status === "verified" ? [] : [{ code: status, field: "doi", message: `doi is ${status}` }], resolved: { doi: null, pmid: null } }));
@@ -313,6 +341,52 @@ describe("reference repair plan", () => {
     }
     const together = await plan(makeArticle(), [REPLACE, relink("https://doi.org/10.1000/right.2")]);
     expect(together.totals.apply).toBe(2);
+  });
+
+  it("replaces a cut doi.org link together with its identifier and still refuses a link naming another DOI", async () => {
+    const article = withCutLink(makeArticle());
+    const together = withLink(FULL_LINK);
+    const result = await plan(article, [together]);
+    expect(result.articleAfter.references[0]).toMatchObject({ id: NEW_ID, doi: "10.1000/right.2", url: FULL_LINK });
+
+    const rerun = await plan(result.articleAfter, [together]);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
+
+    const conflict = await refusal(plan(article, [withLink("https://doi.org/10.1000/other.3")]));
+    expect(conflict.code).toBe("identity_url_conflict");
+  });
+
+  it("lets replace_identifier carry a url only as an identifier link beside an identifier, replacing an identifier link", async () => {
+    const article = withCutLink(makeArticle());
+    for (const op of [
+      { ...withLink(FULL_LINK), patch: { url: FULL_LINK } },
+      withLink("https://example.org/right.2"),
+      { ...REPLACE, patch: { ...REPLACE.patch, url: FULL_LINK } },
+    ]) {
+      expect((await refusal(plan(article, [op]))).code).toBe("invalid_manifest");
+    }
+
+    const publisher = { ...withLink(FULL_LINK), expect: { ...REPLACE.expect, url: "https://example.org/pmc/0000001/" } };
+    expect((await refusal(plan(makeArticle(), [publisher]))).code).toBe("url_not_identifier_link");
+
+    const pubmed = await plan(article, [withLink("https://pubmed.ncbi.nlm.nih.gov/12345678/")]);
+    expect(pubmed.articleAfter.references[0].url).toBe("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+  });
+
+  it("merges a reference with a cut link into one that keeps its own link, and a rerun reports already applied", async () => {
+    const article = withCutLink(makeArticle());
+    const retained = retainedCopy();
+    article.references.push(retained);
+    const merge = { ...withLink(FULL_LINK), mergeInto: NEW_ID };
+    const verifyIdentity = verifierReturning("verified");
+
+    const merged = await plan(article, [merge], verifyIdentity);
+    expect(merged.articleAfter.references).toEqual([article.references[1], retained]);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: OLD_ID, doi: "10.1000/right.2", url: FULL_LINK });
+    expect(verifyRepairedReferences({ plan: merged, article: merged.articleAfter }).ok).toBe(true);
+
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
   });
 
   it("collapses a merged marker into the retained marker so each claim cites the retained source once", async () => {
