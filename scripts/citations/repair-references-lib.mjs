@@ -6,8 +6,11 @@ import {
   referenceIdentitiesOverlap,
 } from "../../lib/citations/referenceIdentity.mjs";
 import { referenceCarriesIdentifier } from "../../lib/citations/referenceIdentityVerification.mjs";
+import { createHash } from "node:crypto";
+
 import { validateArticleChange } from "../../server/lib/articleLifecycleValidation.ts";
-import { normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
+import { REFERENCE_ID_PATTERN, normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
+import { officialLegalLinkHost } from "./official-legal-hosts.mjs";
 
 export const REPAIR_ACTION_FIELDS = Object.freeze({
   replace_identifier: Object.freeze(["doi", "pmid", "url"]),
@@ -21,8 +24,9 @@ export const REPAIR_ACTION_FIELDS = Object.freeze({
     "issue",
     "pages",
     "type",
+    "sourceType",
   ]),
-  update_url: Object.freeze(["url", "archiveUrl", "archiveDate"]),
+  update_url: Object.freeze(["url", "archiveUrl", "archiveDate", "sourceType"]),
   remove_reference: Object.freeze([]),
 });
 
@@ -52,6 +56,10 @@ const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section
 const DOI_URL_PATTERN = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const LEGALITY_CITATION_FIELD = /^legality\.countries\..+\.(status|notes|instrument)$/;
 const LEGAL_SOURCE_TYPE = "government_or_regulatory";
+const LEGALITY_TEXT_FIELDS = Object.freeze(["status", "notes", "instrument"]);
+const REFERENCE_ID_MAX_LENGTH = 128;
+const REFERENCE_ID_HASH_LENGTH = 10;
+const REFERENCE_ID_SUFFIX_ROOM = 6;
 const IDENTIFIER_NORMALIZERS = Object.freeze({ doi: normalizeDoi, pmid: normalizePmid });
 const PUBMED_HOSTS = new Set(["pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov"]);
 const PUBLIC_API_ONLY_FIELDS = Object.freeze([
@@ -140,6 +148,11 @@ function identifierPatch(patch) {
 }
 
 function validatePatchValue(action, field, value) {
+  if (field === "sourceType") {
+    return value === LEGAL_SOURCE_TYPE
+      ? null
+      : `may only be set to ${LEGAL_SOURCE_TYPE}, and only for a link on an official legal host`;
+  }
   if (action === "replace_identifier") {
     if (field === "url") {
       return identifierLinkKind(value)
@@ -577,9 +590,16 @@ function sharedIdentifiers(left, right) {
   return shared;
 }
 
+export function fitReferenceId(id) {
+  const limit = REFERENCE_ID_MAX_LENGTH - REFERENCE_ID_SUFFIX_ROOM;
+  if (id.length <= limit) return id;
+  const hash = createHash("sha256").update(id).digest("hex").slice(0, REFERENCE_ID_HASH_LENGTH);
+  return `${id.slice(0, limit - hash.length - 1).replace(/[-._:]+$/, "")}-${hash}`;
+}
+
 function nextReferenceId(patched, references) {
   const taken = new Set(references.map((reference) => reference.id));
-  const baseId = deterministicReferenceId(patched);
+  const baseId = fitReferenceId(deterministicReferenceId(patched));
   let candidate = baseId;
   let suffix = 2;
   while (taken.has(candidate)) candidate = `${baseId}-${suffix++}`;
@@ -685,8 +705,63 @@ function assertLegalityCitationsMovable(slug, article, currentId, finalReference
     "legality_cites_non_government_source",
     `${slug}/${currentId} is cited in ${fields.join(", ")}. The repair moves those markers to ${finalReference.id}, `
       + `whose sourceType is ${finalReference.sourceType ?? "unset"}, and a rewritten legality field may cite only `
-      + `${LEGAL_SOURCE_TYPE} sources. Replace that legality citation in the legality workflow before repairing this reference.`,
+      + `${LEGAL_SOURCE_TYPE} sources. When its link is on an official legal host, add "sourceType": "${LEGAL_SOURCE_TYPE}" `
+      + "to the patch and the live sourceType to expect; otherwise replace that legality citation in the legality workflow first.",
     { referenceId: currentId, fields },
+  );
+}
+
+function assertOfficialLegalLink(slug, reference, currentId, reason) {
+  const link = officialLegalLinkHost(reference);
+  if (link.official) return;
+  throw new RepairRefusal(
+    "not_official_legal_host",
+    `${slug}/${currentId} ${reason}, but its link is on ${link.host ?? "no http(s) host"}, which is not an official `
+      + `government or regulatory host. A legality citation must point at the law or the regulator itself; `
+      + "a literature database, chemical database, or commercial copy does not qualify.",
+    { referenceId: currentId, host: link.host },
+  );
+}
+
+function legalityFieldChanges(before, after) {
+  const changes = [];
+  const beforeCountries = isRecord(before?.legality?.countries) ? before.legality.countries : {};
+  const afterCountries = isRecord(after?.legality?.countries) ? after.legality.countries : {};
+  for (const [country, entry] of Object.entries(afterCountries)) {
+    if (!isRecord(entry)) continue;
+    for (const field of LEGALITY_TEXT_FIELDS) {
+      const text = typeof entry[field] === "string" ? entry[field] : "";
+      if (text === (beforeCountries[country]?.[field] ?? "")) continue;
+      changes.push({ fieldPath: `legality.countries.${country}.${field}`, ids: citationTokens(text).map((token) => token.id) });
+    }
+  }
+  return changes;
+}
+
+function assertRewrittenLegalityCitesGovernment(slug, before, after) {
+  const byId = new Map((Array.isArray(after.references) ? after.references : []).map((reference) => [reference.id, reference]));
+  const blocking = new Map();
+  for (const { fieldPath, ids } of legalityFieldChanges(before, after)) {
+    for (const id of ids) {
+      const reference = byId.get(id);
+      if (!reference || reference.sourceType === LEGAL_SOURCE_TYPE) continue;
+      const entry = blocking.get(id) ?? { id, fields: [], ...officialLegalLinkHost(reference), sourceType: reference.sourceType ?? null };
+      entry.fields.push(fieldPath);
+      blocking.set(id, entry);
+    }
+  }
+  if (blocking.size === 0) return;
+  const lines = [...blocking.values()].map((entry) => (
+    `${entry.id} (sourceType ${entry.sourceType ?? "unset"}, host ${entry.host ?? "none"}, cited in ${entry.fields.join(", ")}): `
+      + (entry.official
+        ? `add an update_metadata operation with patch {"sourceType": "${LEGAL_SOURCE_TYPE}"}`
+        : "its link is not an official legal host, so replace that citation in the legality workflow")
+  ));
+  throw new RepairRefusal(
+    "legality_cocited_non_government_source",
+    `${slug}: the repair rewrites legality fields whose other citations are not ${LEGAL_SOURCE_TYPE} sources, `
+      + `and a rewritten legality field may cite only those. ${lines.join("; ")}.`,
+    { references: [...blocking.values()] },
   );
 }
 
@@ -903,11 +978,19 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       );
     }
 
-    const cutover = requiresIdCutover(live, patched);
+    if (Object.hasOwn(op.patch, "sourceType") && !sameValue(live.sourceType, op.patch.sourceType)) {
+      assertOfficialLegalLink(slug, patched, currentId, `would be marked ${LEGAL_SOURCE_TYPE}`);
+    }
+    if (op.action === "update_url" && citingFields(working, currentId).some((fieldPath) => LEGALITY_CITATION_FIELD.test(fieldPath))) {
+      assertOfficialLegalLink(slug, patched, currentId, "is cited in a legality field");
+    }
+
+    const identityCutover = requiresIdCutover(live, patched);
+    const cutover = identityCutover || !REFERENCE_ID_PATTERN.test(live.id);
     if (cutover) {
       const nextId = nextReferenceId(patched, references);
       patched.id = nextId;
-      entry.cutover = { from: currentId, to: nextId };
+      entry.cutover = { from: currentId, to: nextId, reason: identityCutover ? "identity" : "invalid_id" };
       entry.changes.push({ field: "id", before: currentId, after: nextId });
     }
 
@@ -963,6 +1046,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const changed = planned.some((entry) => entry.status === "apply");
   const prose = assertProseInvariant(before, working, { removedIds, collapsed });
   assertNoDanglingMarkers(working, originalReferences);
+  assertRewrittenLegalityCitesGovernment(slug, before, working);
   let serverReferences = [];
   if (changed) {
     let validated;
@@ -1043,7 +1127,10 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
           + `and keeps its own link; ${entry.cutover.from} is removed`,
       );
     } else if (entry.cutover) {
-      log(`  id cutover: ${entry.cutover.from} -> ${entry.cutover.to} (the new identifiers conflict with the stored id)`);
+      const why = entry.cutover.reason === "invalid_id"
+        ? `the stored id does not fit the ${REFERENCE_ID_MAX_LENGTH}-character reference id pattern`
+        : "the new identifiers conflict with the stored id";
+      log(`  id cutover: ${entry.cutover.from} -> ${entry.cutover.to} (${why})`);
     }
     if (entry.markers.length > 0) {
       const verb = entry.action === "remove_reference" ? "markers removed" : "markers re-pointed";
