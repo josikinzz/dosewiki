@@ -1,6 +1,7 @@
 {
   "tests": {
     "write-guards": [
+      "lib/citations/referenceIdentityVerification.test.ts",
       "lib/data/runtimeTargets.test.ts",
       "lib/data/serverWriteCapability.test.ts",
       "lib/dataArticleFieldWrites.test.ts",
@@ -36,6 +37,7 @@
       "scripts/data-ops/production-sync.test.mjs",
       "scripts/deploy/stage-vercel-crons.test.mjs",
       "scripts/deploy/vercel-build.test.mjs",
+      "scripts/legality/apply-citations.test.mjs",
       "scripts/lib/data-client.test.ts",
       "scripts/lib/data-ops-batch-mutations.test.mjs",
       "scripts/lib/data-ops-run-context.test.mjs",

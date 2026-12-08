@@ -248,6 +248,69 @@ Before a rollout batch, `bun run citations:archive-production-dataset` writes
 After a write, verify the public article at `https://dose.wiki/<slug>` and the
 review diagnostics at `/dev/citation-review/<slug>` on the editor host.
 
+## Reference identity gate
+
+`lib/citations/referenceIdentityVerification.mjs` checks that a reference's
+DOI and PMID name the paper its stored title names. It resolves the DOI at
+doi.org with CSL content negotiation and the PMID through PubMed esummary.
+The stored title and a resolver title must share at least 80% of the tokens of
+whichever of the two is shorter (PubMed's book title counts for Bookshelf
+chapters such as StatPearls). The shorter title is the denominator, so a
+truncated stored title passes against its full registry title, and a stored
+title of one or two words passes against any record title that contains those
+words. Read both titles before trusting a pass on a very short title. A
+resolver title that is the stored title behind a notice prefix such as
+"Erratum", "Correction to", "Author Correction", "Expression of Concern",
+"Comment on", "Reply to", or "Retracted" names a different work unless the
+stored title carries the same prefix.
+
+A DOI and PMID on the same reference must name the same paper. When PubMed
+lists a DOI for the PMID, that DOI must equal the stored DOI, or the two
+records must carry titles made of the same words (one paper registered under
+two DOIs). Case, punctuation, markup, word order, and the short words the
+tokenizer drops do not count. Similar titles do not count there either,
+because papers in a series differ by one word. Two versions of one review
+that share a title, such as a Cochrane update, still pass. Only when PubMed
+lists no DOI does the 80% title rule decide.
+
+The gate reads an identifier from the link when the field is empty: a doi.org
+link, a publisher link whose path is `/doi/<DOI>` (with an optional view
+segment such as `/doi/full/`), or a PubMed link. Other shapes are not read,
+among them Springer `/article/<DOI>`, Frontiers `/articles/<DOI>`, a DOI in a
+query string, and PMC links. A doi.org link that holds no DOI is `malformed`.
+A link that names a different DOI or PMID than the field beside it is a
+`mismatch` (`doi_url_conflict`, `pmid_url_conflict`), because readers follow
+the link. A publisher link that carries extra path after the DOI, such as
+`/abstract`, reads as a different DOI and is refused the same way; store the
+plain link.
+
+- `citations:apply-workbench` merges the draft into the live references
+  first, then verifies each reference it would store whose DOI or PMID,
+  in the field or in the link, is new or differs from the
+  live reference with the same id, or whose title or container title differs
+  from that live reference. A stored reference whose id the live
+  article lacks counts as new. The check reads the stored title, so a new
+  identifier that joins a live title the merge keeps is checked against that
+  live title. Any failure aborts the dry run and the write. There is no
+  bypass. Verified identifiers gain a `reference-identity-gate` provenance
+  entry naming the resolver. Verification takes about two seconds per
+  reference, so a write reads the article again just before it saves and
+  stops if the article changed since the plan was built. Run the apply again
+  in that case. The save itself still carries no revision check.
+- `legality:cite` verifies any source whose link carries a PMID or DOI as
+  described above, and refuses a source titled as a legal instrument whose URL
+  is on PubChem, PubMed, PMC, or NCBI. It checks the draft source, not the
+  merged reference, so a live reference that already shares the link keeps
+  its stored title unchecked.
+- A resolver that does not answer makes the reference `unverifiable`, which
+  also aborts. Rerun later; never treat an outage as a pass.
+- Editor quick-add only warns: the detection label names the resolver's title
+  when the typed title disagrees.
+
+Fix a refusal by correcting the identifier or the title the error names.
+Unchanged legacy identifiers are not rechecked on apply unless the apply changes
+the title or container title stored with them.
+
 ## Reference corrections
 
 For a separately approved reference correction, validate changed sources
