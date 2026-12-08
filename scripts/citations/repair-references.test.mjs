@@ -267,6 +267,22 @@ describe("reference repair plan", () => {
     expect(plain.totals.apply).toBe(1);
   });
 
+  it("refuses a doi.org or PubMed URL that names another record than the identifier fields, even when verified", async () => {
+    const relink = (url) => ({
+      slug: SLUG,
+      action: "update_url",
+      referenceId: OLD_ID,
+      expect: { url: "https://example.org/pmc/0000001/" },
+      patch: { url },
+    });
+    for (const url of ["https://pubmed.ncbi.nlm.nih.gov/87654321/", "https://doi.org/10.1000/other.3"]) {
+      const error = await refusal(plan(makeArticle(), [REPLACE, relink(url)]));
+      expect(error.code).toBe("identity_url_conflict");
+    }
+    const together = await plan(makeArticle(), [REPLACE, relink("https://doi.org/10.1000/right.2")]);
+    expect(together.totals.apply).toBe(2);
+  });
+
   it("collapses a merged marker into the retained marker so each claim cites the retained source once", async () => {
     const article = makeArticle({ clusteredOnly: true });
     const merge = {

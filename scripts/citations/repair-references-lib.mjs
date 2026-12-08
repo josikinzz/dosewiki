@@ -49,6 +49,7 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const CITE_TOKEN_PATTERN = /\[cite:([A-Za-z0-9][A-Za-z0-9._:-]*)\]/g;
 const CITATION_NEEDED_TOKEN = "[citation-needed]";
 const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section_gaps"]);
+const DOI_URL_PATTERN = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const LEGALITY_CITATION_FIELD = /^legality\.countries\..+\.(status|notes|instrument)$/;
 const LEGAL_SOURCE_TYPE = "government_or_regulatory";
 const IDENTIFIER_NORMALIZERS = Object.freeze({ doi: normalizeDoi, pmid: normalizePmid });
@@ -606,6 +607,29 @@ function assertIdentityAccepted(slug, reference, identity) {
   throw identityRefusal(slug, reference, identity, detail);
 }
 
+function urlIdentifierConflicts(reference) {
+  const url = typeof reference?.url === "string" ? reference.url.trim() : "";
+  const conflicts = [];
+  const fieldDoi = normalizeDoi(reference?.doi);
+  const urlDoi = DOI_URL_PATTERN.test(url) ? normalizeDoi(url) : "";
+  if (fieldDoi && urlDoi && fieldDoi !== urlDoi) conflicts.push(`DOI ${urlDoi} while its doi field holds ${fieldDoi}`);
+  const fieldPmid = normalizePmid(reference?.pmid);
+  const urlPmid = normalizePmid(url);
+  if (fieldPmid && urlPmid && fieldPmid !== urlPmid) conflicts.push(`PMID ${urlPmid} while its pmid field holds ${fieldPmid}`);
+  return conflicts;
+}
+
+function assertUrlNamesSameRecord(slug, reference) {
+  const conflicts = urlIdentifierConflicts(reference);
+  if (conflicts.length === 0) return;
+  throw new RepairRefusal(
+    "identity_url_conflict",
+    `${slug}/${reference.id} would link to ${conflicts.join(" and ")}. The identity check resolves the fields, not `
+      + "a URL beside them, so the link would name a different record. Patch the URL and the identifier together.",
+    { referenceId: reference.id, conflicts },
+  );
+}
+
 function findCompletedCutover(references, op) {
   const context = Object.fromEntries(Object.entries(op.expect).filter(([field]) => !Object.hasOwn(op.patch, field)));
   const matches = references.filter((reference) => (
@@ -858,6 +882,10 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     planned.push(entry);
   }
 
+  for (const target of targets.values()) {
+    if (target.finalId === null || target.merged) continue;
+    assertUrlNamesSameRecord(slug, working.references.find((reference) => reference.id === target.finalId));
+  }
   const changed = planned.some((entry) => entry.status === "apply");
   const prose = assertProseInvariant(before, working, { removedIds, collapsed });
   assertNoDanglingMarkers(working, originalReferences);

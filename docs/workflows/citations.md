@@ -364,7 +364,11 @@ Rules the plan enforces:
   patched reference holds no DOI or PMID in `doi`, `pmid`, or its URL as
   `normalizeDoi` and `normalizePmid` read it, which also catches a publisher
   URL that embeds a DOI the verifier does not resolve. Any other status fails
-  the slug.
+  the slug. The verifier reads a URL identifier only when the field is empty,
+  so after the last operation the plan also refuses, as
+  `identity_url_conflict`, a repaired reference whose doi.org or PubMed URL
+  names a different DOI or PMID than its fields. Change such a URL and its
+  identifier in the same manifest.
 - An `update_metadata` that changes only `authors`, `containerTitle`, `year`,
   `date`, `volume`, `issue`, `pages`, or `type` is checked the same way. When
   the current title already fails the check, the edit is refused: the stored
