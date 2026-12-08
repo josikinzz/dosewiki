@@ -255,11 +255,18 @@ DOI and PMID name the paper its stored title names. It resolves the DOI at
 doi.org with CSL content negotiation and the PMID through PubMed esummary.
 The stored title must share at least 80% of its tokens with a resolver title
 (PubMed's book title counts for Bookshelf chapters such as StatPearls), and a
-DOI and PMID on the same reference must name the same paper.
+DOI and PMID on the same reference must name the same paper. A resolver title
+that is the stored title behind a notice prefix such as "Erratum", "Correction
+to", "Comment on", "Reply to", or "Retracted" names a different work unless the
+stored title carries the same prefix.
 
-- `citations:apply-workbench` verifies every draft reference whose DOI or PMID
-  is new or differs from the live reference with the same id, before
-  references merge. Any failure aborts the dry run and the write. There is no
+- `citations:apply-workbench` merges the draft into the live references
+  first, then verifies each reference it would store whose DOI or PMID,
+  including one read from a doi.org or PubMed URL, is new or differs from the
+  live reference with the same id. A stored reference whose id the live
+  article lacks counts as new. The check reads the stored title, so a new
+  identifier that joins a live title the merge keeps is checked against that
+  live title. Any failure aborts the dry run and the write. There is no
   bypass. Verified identifiers gain a `reference-identity-gate` provenance
   entry naming the resolver.
 - `legality:cite` verifies any source whose URL carries a PMID or DOI, and
