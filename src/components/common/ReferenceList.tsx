@@ -147,6 +147,7 @@ export function ReferenceListItem({
   backlinks?: CitationBacklink[];
   reveal?: boolean;
 }) {
+  const t = useT();
   const content = (
     <span className="theme-reference-label hyphenate transition-colors">
       <ReferenceLabel label={citation.label} />
@@ -184,17 +185,17 @@ export function ReferenceListItem({
         ) : (
           content
         )}
-        {citation.archive ? (
+        {citation.archiveUrl ? (
           <>
             {" "}
             <a
-              href={citation.archive.url}
+              href={citation.archiveUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={REFERENCE_LINK_CLASS_NAME}
             >
               <span className="theme-reference-label hyphenate transition-colors">
-                {citation.archive.label}
+                {t("Archived copy")}
               </span>
             </a>
           </>

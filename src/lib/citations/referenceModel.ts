@@ -202,11 +202,6 @@ function appendSentence(parts: string[], value: string | null | undefined) {
   if (text) parts.push(text.endsWith(".") ? text : `${text}.`);
 }
 
-export function formatReferenceArchiveNote(reference: Pick<Reference, "archiveDate">): string {
-  const note = `Archived from the original on ${reference.archiveDate?.trim() || "unknown date"}`;
-  return note.endsWith(".") ? note : `${note}.`;
-}
-
 export function formatWikipediaStyleReference(reference: Reference): string {
   const parts: string[] = [];
   const authors = joinWikipediaAuthors(reference.authors ?? []);
@@ -255,7 +250,7 @@ export function formatWikipediaStyleReference(reference: Reference): string {
   }
 
   if (reference.archiveUrl?.trim()) {
-    appendSentence(parts, formatReferenceArchiveNote(reference));
+    appendSentence(parts, `Archived from the original on ${reference.archiveDate?.trim() || "unknown date"}`);
   }
   if (reference.accessedAt?.trim()) {
     appendSentence(parts, `Retrieved ${reference.accessedAt.trim()}`);

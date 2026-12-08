@@ -1,10 +1,6 @@
 import { getFaviconForUrl } from "@/data/config/sourceFavicons";
 import type { Reference } from "@/schema/substance/shared";
-import {
-  buildCitationNumbering,
-  formatReferenceArchiveNote,
-  type ArticleCitationModel,
-} from "./citations/referenceModel";
+import { buildCitationNumbering, type ArticleCitationModel } from "./citations/referenceModel";
 import { projectSubstanceCitationCompatibility } from "./citations/substanceCitationCompatibility";
 import { normalizeDoi } from "../../lib/citations/referenceIdentity.mjs";
 import { slugify } from "@/utils/slug";
@@ -49,7 +45,7 @@ export type ProjectedCitation = {
   anchorId: string;
   from?: string;
   referenceId?: string;
-  archive?: { url: string; label: string };
+  archiveUrl?: string;
 };
 
 export type CitationProjectionGroup = {
@@ -255,7 +251,7 @@ export function projectSubstanceCitations({
     citations,
   });
   const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => {
-    const archiveUrl = normalizeExternalCitationUrl(reference.archiveUrl);
+    const archiveUrl = normalizeExternalCitationUrl(reference.archiveUrl) ? reference.archiveUrl?.trim() : "";
     return {
       role: "reference",
       label: reference.apaTextResolved,
@@ -264,7 +260,7 @@ export function projectSubstanceCitations({
       number: reference.number,
       anchorId: reference.anchorId,
       referenceId: reference.id,
-      ...(archiveUrl ? { archive: { url: archiveUrl, label: formatReferenceArchiveNote(reference) } } : {}),
+      ...(archiveUrl ? { archiveUrl } : {}),
     };
   });
 

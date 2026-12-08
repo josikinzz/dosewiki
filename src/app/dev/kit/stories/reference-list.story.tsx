@@ -52,10 +52,7 @@ const ARCHIVED_CITATIONS: ProjectedCitation[] = [
     number: 1,
     anchorId: "ref-archived-1",
     referenceId: "archived-1",
-    archive: {
-      url: "https://archive.example.org/web/20200115000000/https://www.example.com/notices/2019-17",
-      label: "Archived from the original on 15 January 2020.",
-    },
+    archiveUrl: "https://archive.example.org/web/20200115000000/https://www.example.com/notices/2019-17",
   },
   {
     role: "reference",
@@ -65,10 +62,7 @@ const ARCHIVED_CITATIONS: ProjectedCitation[] = [
     number: 2,
     anchorId: "ref-archived-2",
     referenceId: "archived-2",
-    archive: {
-      url: "https://archive.example.org/web/20190301000000/https://www.example.com/orders/2018-04",
-      label: "Archived from the original on 1 March 2019.",
-    },
+    archiveUrl: "https://archive.example.org/web/20190301000000/https://www.example.com/orders/2018-04",
   },
 ];
 
@@ -142,7 +136,7 @@ export const referenceListStory: StoryDef = {
     },
     {
       label: "With an archived copy",
-      note: "A citation with an archive renders the archive note as its own link after the original link. Without an original link, the archive note is the only link.",
+      note: "A citation with an archive renders an archived copy link after the original link. Without an original link, the archive link is the only link.",
       background: "card",
       full: true,
       render: () => (
@@ -176,7 +170,7 @@ export const referenceListStory: StoryDef = {
     {
       name: "ReferenceCitationList: citations",
       type: "readonly ProjectedCitation[]",
-      description: "Projected citations (role, label, url, number, anchorId, referenceId, optional archive).",
+      description: "Projected citations (role, label, url, number, anchorId, referenceId, optional archiveUrl).",
     },
     {
       name: "ReferenceCitationList: referenceBacklinks",
