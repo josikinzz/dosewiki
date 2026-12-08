@@ -189,7 +189,7 @@ export function validateArticleChange(before: ArticleDocument, input: unknown, p
     }
     if (section === "dosage") validateChangedRanges(article.dosage.plateau_dosing, before.dosage?.plateau_dosing, "dosage.plateau_dosing", false);
   }
-  if (!same(before.identification, article.identification)) {
+  if (before.identification?.smiles !== article.identification?.smiles || before.identification?.molecular_formula !== article.identification?.molecular_formula) {
     const issue = formulaIssue(article as SubstanceArticle);
     if (issue) invalid(issue.path, issue.message);
   }

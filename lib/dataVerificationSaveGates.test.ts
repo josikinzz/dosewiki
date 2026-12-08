@@ -155,6 +155,16 @@ describe("formula matches structure gate", () => {
       identification: { ...before.identification, smiles: "CCO", molecular_formula: "C2H6" },
     })).toThrow(/does not match the structure/);
   });
+
+  it("still saves an identification edit that leaves a mismatched formula and its SMILES alone", () => {
+    const base = fixture();
+    const before = { ...base, identification: { ...base.identification, smiles: "CCO", molecular_formula: "C2H6" } };
+    const after = validateArticleChange(before, {
+      ...before,
+      identification: { ...before.identification, alternative_names: ["Ethanol"] },
+    });
+    expect(after.identification.alternative_names).toEqual(["Ethanol"]);
+  });
 });
 
 describe("untouched routes", () => {
