@@ -251,7 +251,9 @@ export function projectSubstanceCitations({
     citations,
   });
   const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => {
-    const archiveUrl = normalizeExternalCitationUrl(reference.archiveUrl) ? reference.archiveUrl?.trim() : "";
+    const storedArchiveUrl = reference.archiveUrl?.trim() ?? "";
+    const archiveUrl =
+      /^https?:\/\//i.test(storedArchiveUrl) && normalizeExternalCitationUrl(storedArchiveUrl) ? storedArchiveUrl : "";
     return {
       role: "reference",
       label: reference.apaTextResolved,
