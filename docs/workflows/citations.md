@@ -405,10 +405,14 @@ Rules the plan enforces:
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id.
 - The plan runs the server's `validateArticleChange` on the repaired article,
-  so a dry run fails wherever the publish would. That includes the legality
-  rule: every marker in a changed country field must cite a
-  `government_or_regulatory` reference, so re-pointing a literature marker
-  inside legality text is refused.
+  so a dry run fails wherever the publish would. A rewritten legality country
+  field may cite only `government_or_regulatory` references, so before that
+  check the plan refuses, with `legality_cites_non_government_source`, a
+  cutover or merge that would move the repaired reference's markers inside a
+  country's `status`, `notes`, or `instrument` to a reference of any other
+  source type. The refusal names the reference and the legality fields that
+  cite it; the server's own refusal names whichever marker in the field it
+  checks first, which may be an untouched one.
 
 The publish transaction keeps every evidence row. Rows that cite a changed or
 removed reference id are set to `needs_review` for re-review; their

@@ -49,6 +49,8 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const CITE_TOKEN_PATTERN = /\[cite:([A-Za-z0-9][A-Za-z0-9._:-]*)\]/g;
 const CITATION_NEEDED_TOKEN = "[citation-needed]";
 const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section_gaps"]);
+const LEGALITY_CITATION_FIELD = /^legality\.countries\..+\.(status|notes|instrument)$/;
+const LEGAL_SOURCE_TYPE = "government_or_regulatory";
 const IDENTIFIER_NORMALIZERS = Object.freeze({ doi: normalizeDoi, pmid: normalizePmid });
 const PUBLIC_API_ONLY_FIELDS = Object.freeze([
   "reagent_testing_normalized",
@@ -322,6 +324,21 @@ function repointMarkers(article, fromId, toId, { collapse = false } = {}) {
     },
   });
   return { article: next, markers, collapsed };
+}
+
+function citingFields(article, referenceId) {
+  const fields = [];
+  transformCitable(article, "", null, {
+    string(text, fieldPath) {
+      if (citationTokens(text).some((entry) => entry.id === referenceId)) fields.push(fieldPath);
+      return text;
+    },
+    referenceIds(ids, fieldPath) {
+      if (ids.includes(referenceId)) fields.push(fieldPath);
+      return ids;
+    },
+  });
+  return fields;
 }
 
 function removeMarkers(article, referenceId) {
@@ -599,6 +616,19 @@ function findCompletedCutover(references, op) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+function assertLegalityCitationsMovable(slug, article, currentId, finalReference) {
+  if (finalReference.sourceType === LEGAL_SOURCE_TYPE) return;
+  const fields = citingFields(article, currentId).filter((fieldPath) => LEGALITY_CITATION_FIELD.test(fieldPath));
+  if (fields.length === 0) return;
+  throw new RepairRefusal(
+    "legality_cites_non_government_source",
+    `${slug}/${currentId} is cited in ${fields.join(", ")}. The repair moves those markers to ${finalReference.id}, `
+      + `whose sourceType is ${finalReference.sourceType ?? "unset"}, and a rewritten legality field may cite only `
+      + `${LEGAL_SOURCE_TYPE} sources. Replace that legality citation in the legality workflow before repairing this reference.`,
+    { referenceId: currentId, fields },
+  );
+}
+
 function identitySummary(result) {
   return {
     status: result?.status ?? "missing",
@@ -744,6 +774,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
           `${op.mergeInto} does not already carry every patched value, so ${currentId} cannot merge into it.`,
         );
       }
+      assertLegalityCitationsMovable(slug, working, currentId, retained);
       const result = await verifyIdentity(retained, fetchImpl ? { fetchImpl } : {});
       entry.identity = identitySummary(result);
       if (entry.identity.status !== "verified") throw identityRefusal(slug, retained, entry.identity);
@@ -800,6 +831,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       );
     }
 
+    if (cutover) assertLegalityCitationsMovable(slug, working, currentId, patched);
     const result = await verifyIdentity(patched, fetchImpl ? { fetchImpl } : {});
     entry.identity = identitySummary(result);
     assertIdentityAccepted(slug, patched, entry.identity);

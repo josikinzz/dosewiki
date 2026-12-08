@@ -330,6 +330,17 @@ describe("reference repair plan", () => {
     const rerun = await plan(merged.articleAfter, [merge]);
     expect(rerun.changed).toBe(false);
   });
+
+  it("refuses to move a non-government marker inside legality text before any lookup", async () => {
+    const article = makeArticle();
+    article.legality.countries.GB.notes = `Class B.[cite:${OLD_ID}][cite:${KEEP_ID}]`;
+    const verifyIdentity = verifierReturning("verified");
+    const error = await refusal(plan(article, [REPLACE], verifyIdentity));
+    expect(error.code).toBe("legality_cites_non_government_source");
+    expect(error.message).toContain(OLD_ID);
+    expect(error.details.fields).toEqual(["legality.countries.GB.notes"]);
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
 });
 
 const TARGET_ENV = Object.freeze({
