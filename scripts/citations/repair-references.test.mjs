@@ -313,6 +313,23 @@ describe("reference repair plan", () => {
     expect((await refusal(plan(article, [targeted]))).code).toBe("duplicate_reference_id");
     expect((await refusal(plan(article, [{ ...REPLACE, mergeInto: SHARED_ID }]))).code).toBe("duplicate_reference_id");
   });
+
+  it("treats DOIs that differ only in case as one identifier", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    article.references[1].doi = "10.1000/KEEP";
+    const merge = {
+      slug: SLUG,
+      action: "replace_identifier",
+      referenceId: OLD_ID,
+      expect: { doi: "10.1000/WRONG.1" },
+      patch: { doi: "10.1000/keep" },
+      mergeInto: KEEP_ID,
+    };
+    const merged = await plan(article, [merge]);
+    expect(merged.operations[0].cutover).toEqual({ from: OLD_ID, to: KEEP_ID, merged: true });
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.changed).toBe(false);
+  });
 });
 
 const TARGET_ENV = Object.freeze({

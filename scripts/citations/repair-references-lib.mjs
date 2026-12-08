@@ -49,6 +49,7 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const CITE_TOKEN_PATTERN = /\[cite:([A-Za-z0-9][A-Za-z0-9._:-]*)\]/g;
 const CITATION_NEEDED_TOKEN = "[citation-needed]";
 const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section_gaps"]);
+const IDENTIFIER_NORMALIZERS = Object.freeze({ doi: normalizeDoi, pmid: normalizePmid });
 const PUBLIC_API_ONLY_FIELDS = Object.freeze([
   "reagent_testing_normalized",
   "molecule",
@@ -91,6 +92,15 @@ function canonicalize(value) {
 
 export function sameValue(left, right) {
   return JSON.stringify(canonicalize(left)) === JSON.stringify(canonicalize(right));
+}
+
+export function sameFieldValue(field, left, right) {
+  const normalize = IDENTIFIER_NORMALIZERS[field];
+  if (normalize) {
+    const leftIdentifier = normalize(left);
+    if (leftIdentifier && leftIdentifier === normalize(right)) return true;
+  }
+  return sameValue(left, right);
 }
 
 function render(value) {
@@ -545,12 +555,12 @@ function assertNoDanglingMarkers(article, originalReferences) {
 
 function expectMismatches(reference, expect) {
   return Object.entries(expect)
-    .filter(([field, value]) => !sameValue(reference[field], value))
+    .filter(([field, value]) => !sameFieldValue(field, reference[field], value))
     .map(([field, value]) => ({ field, expected: value, live: reference[field] ?? null }));
 }
 
 function patchApplied(reference, patch) {
-  return Object.entries(patch).every(([field, value]) => sameValue(reference[field], value));
+  return Object.entries(patch).every(([field, value]) => sameFieldValue(field, reference[field], value));
 }
 
 function carriesAnyIdentifier(reference) {
@@ -713,7 +723,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
 
     const patched = { ...live };
     for (const [field, value] of Object.entries(op.patch)) {
-      if (!sameValue(live[field], value)) entry.changes.push({ field, before: live[field] ?? null, after: value });
+      if (sameFieldValue(field, live[field], value)) continue;
+      entry.changes.push({ field, before: live[field] ?? null, after: value });
       patched[field] = value;
     }
 

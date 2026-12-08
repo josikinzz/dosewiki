@@ -348,7 +348,10 @@ Rules the plan enforces:
 
 - `expect` must state the live value of every patched field. Any `expect`
   field that differs from the live reference fails the slug, which catches a
-  stale manifest. `null` and an absent field count as equal.
+  stale manifest. `null` and an absent field count as equal. `doi` and `pmid`
+  compare through `normalizeDoi` and `normalizePmid`, so DOI case does not
+  matter, here and wherever the plan asks whether a reference already holds a
+  patched value (already applied, completed cutover, merge target).
 - An operation whose patch already matches the live reference is reported as
   already applied and skipped, so a rerun converges. A completed id cutover is
   found by its patched values when the old id is gone and no marker names it.
