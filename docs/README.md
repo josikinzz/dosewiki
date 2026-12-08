@@ -74,6 +74,7 @@ task reaches them.
 | Document | Purpose |
 | --- | --- |
 | [workflows/citations.md](workflows/citations.md) | Marker-only citation runs: invariants, run directory, gate sequence, and the guarded apply path |
+| [workflows/dose-save-gates.md](workflows/dose-save-gates.md) | Deterministic save checks on dosage ladders, class ceilings, absorption onsets, and formula against structure |
 | [workflows/legality.md](workflows/legality.md) | Legality drafts, the reader-register rule, validator gates, and live-row sweeps |
 | [workflows/replication-intake.md](workflows/replication-intake.md) | Runbook for reviewing and importing Reddit replication discoveries |
 | [workflows/replication-classification-guide.html](workflows/replication-classification-guide.html) | Field guide for replication admission, viewing mode, and taxonomy |

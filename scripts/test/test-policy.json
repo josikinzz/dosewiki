@@ -219,6 +219,7 @@
       "lib/citations/citationPlacement.dosageOrder.test.ts",
       "lib/data/publicData.substanceContract.test.ts",
       "lib/dataArticleLifecycleValidation.test.ts",
+      "lib/dataVerificationSaveGates.test.ts",
       "lib/parserContracts.test.ts",
       "lib/translation/suggestionRules.test.ts",
       "lib/translation/safetyLocalization.test.ts",

@@ -1,0 +1,39 @@
+{
+  "_comment": "Dose-class ceilings the save path enforces over dosage ladders. For a class whose members are active in micrograms, a tier above max_tier_mg is a milligram written for a microgram or a copied error, not a dose, so a save that changes such a route is refused. A member is placed in a class by its structure: scaffold_smiles is matched against the article's identification.smiles as a substructure, and class_aliases match the free-text chemical_class only when the article has no SMILES. A ceiling is a statement about a class, so exempt_substances names the members the premise does not hold for, each with its own citation, and a tier above the ceiling still saves when the route cites a source whose type is in bypass_source_types. Ported from Piru data/curated/dose-class-gates.json with its citations and reasons. Keyed by class_context.",
+  "bypass_source_types": [
+    "primary_literature",
+    "review_literature",
+    "book",
+    "government_or_regulatory",
+    "medical_database",
+    "drug_database",
+    "harm_reduction_org"
+  ],
+  "gates": [
+    {
+      "class_context": "fentanyl-anilidopiperidines",
+      "max_tier_mg": 2.0,
+      "scaffold_smiles": "O=CN(c1ccccc1)C1CCNCC1",
+      "class_aliases": ["anilidopiperidine", "anilinopiperidine"],
+      "citation": "pmid:40721041",
+      "reason": "fentanyl is dosed in tens of micrograms and no anilidopiperidine in human use is more than about 100 times weaker (PMID 40721041 ranks six analogs within a decade of fentanyl in vivo), so a tier above 2 mg is a milligram written for a microgram",
+      "exempt_substances": []
+    },
+    {
+      "class_context": "benzimidazole-nitazenes",
+      "max_tier_mg": 2.0,
+      "scaffold_smiles": "c1ccc2c(c1)nc(Cc1ccccc1)n2CCN",
+      "class_aliases": ["nitazene"],
+      "citation": "doi:10.2810/107576",
+      "reason": "the nitro- and alkoxy-substituted nitazenes in circulation are orders of magnitude above morphine per milligram (etonitazene about 1,000 times, metonitazene about 100 times, isotonitazene about 500 times morphine in the EMCDDA risk assessment report on isotonitazene, doi:10.2810/107576, Table 3), so a tier above 2 mg is not a dose",
+      "exempt_substances": [
+        {
+          "substance": "Clonitazene",
+          "slug": "clonitazene",
+          "citation": "doi:10.2810/107576",
+          "reason": "clonitazene is the member the class premise does not hold for: the same EMCDDA report records single oral doses of 100 mg as about one-third to one-fifth as potent as morphine sulfate and a 35-day trial using repeated 50 mg oral doses, so a milligram-scale oral ladder for it is in range"
+        }
+      ]
+    }
+  ]
+}

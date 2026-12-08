@@ -11,6 +11,7 @@ import { extractCitationTokens } from "../../lib/citations/citationTokens.mjs";
 import { haveCompatibleReferenceIdentity, referenceIdentitiesOverlap } from "../../lib/citations/referenceIdentity.mjs";
 import { MAX_ARTICLE_REFERENCES, normalizeIncomingReference } from "./articleReferenceWrites";
 import { isProjectionRecord as isRecord } from "../../src/data/projections/substanceProjectionCore";
+import { absorptionFloorIssue, dosageRouteGateIssue, formulaIssue, newMembershipCeilingIssue } from "./verification/saveGates";
 
 export type ArticleDocument = Omit<Doc<"substanceIndex">, "_id" | "_creationTime">;
 export function articleDocument(row: Doc<"substanceIndex">): ArticleDocument {
@@ -179,9 +180,25 @@ export function validateArticleChange(before: ArticleDocument, input: unknown, p
           const units = new Set(Object.values(tiers).filter((range) => range.min !== null || range.max !== null).map((range) => range.unit.trim().replace(/μ/g, "µ").toLowerCase()));
           if (units.size > 1) invalid(`dosage.routes[${index}].dose_ranges`, "All populated tiers in one route must use the same unit. No automatic conversion is performed.");
         }
+        const issue = dosageRouteGateIssue(article, route as SubstanceArticle["dosage"]["routes"][number], `dosage.routes[${index}]`);
+        if (issue) invalid(issue.path, issue.message);
+      } else {
+        const issue = absorptionFloorIssue(route as SubstanceArticle["duration"]["routes"][number], `duration.routes[${index}]`);
+        if (issue) invalid(issue.path, issue.message);
       }
     }
     if (section === "dosage") validateChangedRanges(article.dosage.plateau_dosing, before.dosage?.plateau_dosing, "dosage.plateau_dosing", false);
+  }
+  if (!same(before.identification, article.identification)) {
+    const issue = formulaIssue(article as SubstanceArticle);
+    if (issue) invalid(issue.path, issue.message);
+  }
+  if (!same(before.identification, article.identification) || !same(before.classification, article.classification)) {
+    const routes = (Array.isArray(article.dosage?.routes) ? article.dosage.routes : []) as SubstanceArticle["dosage"]["routes"];
+    for (const [index, route] of routes.entries()) {
+      const issue = newMembershipCeilingIssue(before as SubstanceArticle, article as SubstanceArticle, route, `dosage.routes[${index}]`);
+      if (issue) invalid(issue.path, issue.message);
+    }
   }
   if (publication && !same(article.legality?.countries, before.legality?.countries)) {
     const countries = article.legality.countries as Record<string, CountryLegality>;
