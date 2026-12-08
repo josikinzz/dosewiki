@@ -1,6 +1,10 @@
 import { getFaviconForUrl } from "@/data/config/sourceFavicons";
 import type { Reference } from "@/schema/substance/shared";
-import { buildCitationNumbering, type ArticleCitationModel } from "./citations/referenceModel";
+import {
+  buildCitationNumbering,
+  formatReferenceArchiveNote,
+  type ArticleCitationModel,
+} from "./citations/referenceModel";
 import { projectSubstanceCitationCompatibility } from "./citations/substanceCitationCompatibility";
 import { normalizeDoi } from "../../lib/citations/referenceIdentity.mjs";
 import { slugify } from "@/utils/slug";
@@ -45,6 +49,7 @@ export type ProjectedCitation = {
   anchorId: string;
   from?: string;
   referenceId?: string;
+  archive?: { url: string; label: string };
 };
 
 export type CitationProjectionGroup = {
@@ -249,15 +254,19 @@ export function projectSubstanceCitations({
     sourceCitations,
     citations,
   });
-  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => ({
-    role: "reference",
-    label: reference.apaTextResolved,
-    url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
-    favicon: reference.url ? getFaviconForUrl(reference.url) : null,
-    number: reference.number,
-    anchorId: reference.anchorId,
-    referenceId: reference.id,
-  }));
+  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => {
+    const archiveUrl = normalizeExternalCitationUrl(reference.archiveUrl);
+    return {
+      role: "reference",
+      label: reference.apaTextResolved,
+      url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
+      favicon: reference.url ? getFaviconForUrl(reference.url) : null,
+      number: reference.number,
+      anchorId: reference.anchorId,
+      referenceId: reference.id,
+      ...(archiveUrl ? { archive: { url: archiveUrl, label: formatReferenceArchiveNote(reference) } } : {}),
+    };
+  });
 
   const primarySources = dedupeByUrl(
     compatibility.sourceCitations
