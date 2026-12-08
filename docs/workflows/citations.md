@@ -298,3 +298,109 @@ evidence. Retain revision evidence; re-review only evidence tied to changed
 fields or reference IDs. Unused-reference metadata correction must not decertify
 unrelated claims. Publication binds exact approved values, the current revision
 hash, and a recovery snapshot under the guarded ceremony.
+
+### Repairing references from a manifest
+
+`bun run citations:repair-references` changes reference identifiers, URLs, and
+metadata on one article per invocation without changing a character of prose.
+It reads a batch manifest, plans every operation for the named slug, and prints
+the plan. The default is a dry run:
+
+```bash
+bun run citations:repair-references -- --manifest-file <batch.json> --slug <slug>
+bun run citations:repair-references -- --manifest-file <batch.json> --slug <slug> \
+  --article-file <article.json>
+```
+
+`--article-file` previews against a saved article with no database. It accepts
+an article export (one article, an `{ "article": ... }` wrapper, or an array
+holding the slug) or a public API record from `/api/v1/substances/<slug>`. A
+public record drops the fields the API derives (`receptor_profile`,
+`reagent_testing_normalized`, `molecule`, `url`, `available_languages`,
+`publicRevision`, `expert_reviewed`). It has no editor-only fields, and its
+references lack stored metadata provenance, so a write always replans against
+the live editor record. `--article-file` with `--write` is an error.
+
+A write takes the full ceremony from
+[data credentials](../operations/data-credentials.md): `DATA_BACKEND=postgres`,
+an explicit target, `--write --confirm-reference-repair
+--confirm-write=repair-article-references --expected-deployment=<host>/<database>`,
+`DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` for the write, and
+`DATA_ADMIN_TOKEN_CITATION_EVIDENCE_WRITE` for revalidation. The command
+loads the article and its revision hash through `articleLifecycle.get`,
+replans, writes a backup and an audit log, and publishes through
+`articleLifecycle.write`. A concurrent edit changes the revision hash and fails
+the save. `--verify-public-url=<base>` reads `<base>/api/v1/substances/<slug>`
+after the write and checks each changed reference. A receipt lands next to the
+manifest as `<manifest>.<slug>.receipt.json`.
+
+Each manifest operation names a `slug`, an `action`, a `referenceId`, an
+`expect` object, and (except for removal) a `patch`:
+
+| Action | `patch` may change |
+| --- | --- |
+| `replace_identifier` | `doi`, `pmid` (`null` removes one) |
+| `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type` |
+| `update_url` | `url` (required), `archiveUrl`, `archiveDate` |
+| `remove_reference` | nothing; needs `"approvedBy": "owner"` |
+
+Rules the plan enforces:
+
+- `expect` must state the live value of every patched field. Any `expect`
+  field that differs from the live reference fails the slug, which catches a
+  stale manifest. `null` and an absent field count as equal.
+- An operation whose patch already matches the live reference is reported as
+  already applied and skipped, so a rerun converges. A completed id cutover is
+  found by its patched values when the old id is gone and no marker names it.
+- Every operation that sets a `doi` or `pmid` is checked with
+  `verifyReferenceIdentity` on the patched reference, in dry runs and writes.
+  Any status other than `verified` fails the slug.
+- An identifier or URL change that conflicts with the stored value
+  (`haveCompatibleReferenceIdentity` is false) cannot keep its id: the save
+  path rejects it under the same id, whatever the id looks like. The plan
+  moves the reference to `deterministicReferenceId` of the patched reference
+  (with a `-2` style suffix if taken), keeps its position, re-points every
+  `[cite:old]` marker and `reference_ids` entry outside `references`,
+  `editorial_review`, and `section_gaps`, and drops the old id. Adding a
+  missing identifier or removing one is compatible and keeps the id.
+- With every `[cite:...]` and `[citation-needed]` token stripped, every string
+  field is byte-identical before and after, and marker counts per field are
+  unchanged except under `remove_reference`. Every untargeted reference stays
+  deep-equal. A patched reference that would share an identifier with another
+  reference is refused; merge those by hand.
+- `remove_reference` deletes the reference and its markers only when every
+  marker it loses sits next to another citation of the same claim, and every
+  `reference_ids` list keeps at least one id.
+
+The publish transaction keeps every evidence row. Rows that cite a changed or
+removed reference id are set to `needs_review` for re-review; their
+`referenceIds` still name the old id after a cutover. The server also stamps
+each changed reference `supportStatus: needs_review`, and keeps metadata
+provenance only when the old reference has a compatible identity.
+
+Example manifest with one identifier repair:
+
+```json
+{
+  "batchId": "batch-1-public-lit-verified-2026-12-08",
+  "scope": "public",
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "operations": [
+    {
+      "slug": "ephenidine",
+      "action": "replace_identifier",
+      "referenceId": "ephenidine-nmda-pmc5084681",
+      "expect": {
+        "doi": "10.1016/j.neuropharm.2016.06.017",
+        "pmid": null,
+        "title": "Ephenidine: A new psychoactive agent with ketamine-like NMDA receptor antagonist properties"
+      },
+      "patch": { "doi": "10.1016/j.neuropharm.2016.08.004", "pmid": "27520396" },
+      "proof": { "independentAnchor": "PMC5084681 maps to PMID 27520396" }
+    }
+  ]
+}
+```
+
+The manifest also needs `batchId`, `scope`, and an ISO `generatedAt`. `proof`
+is free-form and is printed with the plan and kept in the receipt.
