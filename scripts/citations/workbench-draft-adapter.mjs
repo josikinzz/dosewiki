@@ -11,6 +11,12 @@ import {
   normalizeReferenceMetadataProvenance,
 } from "../../lib/citations/referenceIdentity.mjs";
 import {
+  assertReferenceIdentityVerified,
+  referenceIdentifiers,
+  referenceIdentityProvenance,
+  verifyReferenceIdentities,
+} from "../../lib/citations/referenceIdentityVerification.mjs";
+import {
   CITABLE_ARTICLE_SECTIONS,
   CITE_MARKER_PATTERN,
   validateSectionMarkerCandidate,
@@ -249,12 +255,65 @@ export function normalizeWorkbenchReference(reference) {
   };
 }
 
-export function mergeReferences(existingReferences = [], draftReferences = []) {
+function withIdentityProvenance(reference, identityProvenanceById) {
+  const entries = identityProvenanceById?.get(reference.id);
+  if (!entries?.length) return reference;
+  return {
+    ...reference,
+    metadataProvenance: normalizeReferenceMetadataProvenance([...reference.metadataProvenance, ...entries]),
+  };
+}
+
+export function mergeReferences(existingReferences = [], draftReferences = [], identityProvenanceById = null) {
   return mergeReferenceCollections(
     existingReferences,
-    draftReferences.map(normalizeWorkbenchReference),
+    draftReferences.map((reference) => withIdentityProvenance(
+      normalizeWorkbenchReference(reference),
+      identityProvenanceById,
+    )),
     { allowTrustedScalarOverride: true },
   );
+}
+
+function identifierSignature(reference) {
+  const { rawDoi, rawPmid, doi, pmid } = referenceIdentifiers(reference);
+  return JSON.stringify([doi || rawDoi.toLowerCase(), pmid || rawPmid]);
+}
+
+const NO_IDENTIFIER_SIGNATURE = JSON.stringify(["", ""]);
+
+export function referencesNeedingIdentityCheck(article, workbenchDraft) {
+  const liveById = new Map(
+    (article?.references ?? [])
+      .filter((reference) => normalizeString(reference?.id))
+      .map((reference) => [normalizeString(reference.id), reference]),
+  );
+  return (workbenchDraft?.references ?? []).map(normalizeWorkbenchReference).filter((reference) => {
+    const signature = identifierSignature(reference);
+    if (signature === NO_IDENTIFIER_SIGNATURE) return false;
+    const live = liveById.get(reference.id);
+    return !live || identifierSignature(live) !== signature;
+  });
+}
+
+export async function verifyWorkbenchReferenceIdentities({ article, workbenchDraft, verifyOptions = {} }) {
+  const references = referencesNeedingIdentityCheck(article, workbenchDraft);
+  const identityProvenanceById = new Map();
+  const failures = [];
+  for (const { reference, result } of await verifyReferenceIdentities(references, verifyOptions)) {
+    try {
+      assertReferenceIdentityVerified(reference, result);
+    } catch (error) {
+      failures.push(error.message);
+      continue;
+    }
+    const entries = referenceIdentityProvenance(result);
+    if (entries.length > 0) identityProvenanceById.set(reference.id, entries);
+  }
+  if (failures.length > 0) {
+    throw new Error(`Reference identity gate refused ${failures.length} reference(s). ${failures.join(" ")}`);
+  }
+  return { identityProvenanceById, checkedReferenceIds: references.map((reference) => reference.id) };
 }
 
 function resolveReferenceId(aliasById, referenceId) {
@@ -497,10 +556,14 @@ function assertMarkerEvidenceCoverage(workbenchDraft, markers) {
   }
 }
 
-function buildArticleFromMarkerOnlyWorkbenchDraft({ article, workbenchDraft }) {
+function buildArticleFromMarkerOnlyWorkbenchDraft({ article, workbenchDraft, identityProvenanceById }) {
   const nextArticle = stripDataStorageFields(clone(article));
   const changes = [];
-  const mergedReferences = mergeReferences(nextArticle.references ?? [], workbenchDraft.references ?? []);
+  const mergedReferences = mergeReferences(
+    nextArticle.references ?? [],
+    workbenchDraft.references ?? [],
+    identityProvenanceById,
+  );
   nextArticle.references = mergedReferences.references.sort((left, right) => String(left.id).localeCompare(String(right.id)));
   const normalizedWorkbenchDraft = rewriteWorkbenchDraftReferenceIds(workbenchDraft, mergedReferences.remap);
 
@@ -533,13 +596,17 @@ function buildArticleFromMarkerOnlyWorkbenchDraft({ article, workbenchDraft }) {
   return { article: nextArticle, changes };
 }
 
-function buildArticleFromWorkbenchDraft({ article, workbenchDraft }) { if (isMarkerOnlyWorkbenchDraft(workbenchDraft)) {
-  return buildArticleFromMarkerOnlyWorkbenchDraft({ article, workbenchDraft });
+function buildArticleFromWorkbenchDraft({ article, workbenchDraft, identityProvenanceById }) { if (isMarkerOnlyWorkbenchDraft(workbenchDraft)) {
+  return buildArticleFromMarkerOnlyWorkbenchDraft({ article, workbenchDraft, identityProvenanceById });
 }
 
 const nextArticle = stripDataStorageFields(clone(article));
 const changes = [];
-const mergedReferences = mergeReferences(nextArticle.references ?? [], workbenchDraft.references ?? []);
+const mergedReferences = mergeReferences(
+  nextArticle.references ?? [],
+  workbenchDraft.references ?? [],
+  identityProvenanceById,
+);
 nextArticle.references = mergedReferences.references.sort((left, right) => String(left.id).localeCompare(String(right.id)));
 const normalizedWorkbenchDraft = rewriteWorkbenchDraftReferenceIds(workbenchDraft, mergedReferences.remap);
 
@@ -582,14 +649,37 @@ export function buildWorkbenchApplyDraft({ article, workbenchDraft }) {
   return buildWorkbenchPromotionPlan({ article, workbenchDraft });
 }
 
+export async function buildVerifiedWorkbenchPromotionPlan({
+  article,
+  workbenchDraft,
+  approvedWriteMode = "preserve",
+  verifyOptions = {},
+}) {
+  assertWorkbenchDraftPromotionAllowed(workbenchDraft);
+  assertPromotableWorkbenchDraft(workbenchDraft);
+  const { identityProvenanceById, checkedReferenceIds } = await verifyWorkbenchReferenceIdentities({
+    article,
+    workbenchDraft,
+    verifyOptions,
+  });
+  const promotionPlan = buildWorkbenchPromotionPlan({
+    article,
+    workbenchDraft,
+    approvedWriteMode,
+    identityProvenanceById,
+  });
+  return { promotionPlan, checkedReferenceIds };
+}
+
 export function buildWorkbenchPromotionPlan({
   article,
   workbenchDraft,
   approvedWriteMode = "preserve",
+  identityProvenanceById = null,
 }) {
   assertWorkbenchDraftPromotionAllowed(workbenchDraft);
   assertPromotableWorkbenchDraft(workbenchDraft);
-  const articleDraft = buildArticleFromWorkbenchDraft({ article, workbenchDraft });
+  const articleDraft = buildArticleFromWorkbenchDraft({ article, workbenchDraft, identityProvenanceById });
   const evidence = buildEvidenceFromWorkbenchDraft(workbenchDraft);
   const staleClaimKeys = [];
   const summary = {

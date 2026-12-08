@@ -13,7 +13,7 @@ requireAdminIntentToken,
 requireTargetUrl,  } from "../lib/data-ops-run-context.mjs"; import { updateAuditLog, writeAuditLog } from "../lib/data-ops-audit.mjs"
 import {
   assertWorkbenchDraftPromotionAllowed,
-  buildWorkbenchPromotionPlan,
+  buildVerifiedWorkbenchPromotionPlan,
   loadWorkbenchDraft,
   workbenchDraftPath,
 } from "./workbench-draft-adapter.mjs";
@@ -113,7 +113,9 @@ async function main() {
     throw new Error(`No article found for slug: ${options.slug}`);
   }
 
-  const promotionPlan = buildWorkbenchPromotionPlan({ article, workbenchDraft });
+  const { promotionPlan, checkedReferenceIds } = await buildVerifiedWorkbenchPromotionPlan({ article, workbenchDraft });
+  console.log(`Reference identity gate: ${checkedReferenceIds.length} new or changed DOI/PMID reference(s) verified.`);
+  console.log("");
 
   if (Array.isArray(workbenchDraft.selectedSections) && workbenchDraft.selectedSections.length > 0) {
     const changedSections = new Set(
