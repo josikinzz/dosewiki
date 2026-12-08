@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type DragEvent,
+  type KeyboardEvent,
   type MouseEvent,
 } from "react";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -132,6 +133,11 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const canReorder = Boolean(onMoveItem && movableIds?.length);
+  const movableItemIds = canReorder
+    ? items
+        .filter((item) => movableIds?.includes(item.id) ?? false)
+        .map((item) => item.id)
+    : [];
 
   const endDrag = useCallback(() => {
     draggingIdRef.current = null;
@@ -139,7 +145,7 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
     setDropTarget(null);
   }, []);
 
-  const handleDragStart = (id: string, event: DragEvent<HTMLSpanElement>) => {
+  const handleDragStart = (id: string, event: DragEvent<HTMLElement>) => {
     draggingIdRef.current = id;
     setDraggingId(id);
     event.dataTransfer.effectAllowed = "move";
@@ -147,6 +153,24 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
     const row = event.currentTarget.closest("li");
     if (row) {
       event.dataTransfer.setDragImage(row, 12, row.offsetHeight / 2);
+    }
+  };
+
+  const handleReorderKeyDown = (
+    id: string,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    const index = movableItemIds.indexOf(id);
+    if (index === -1) return;
+    if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      onMoveItem?.(id, movableItemIds[index - 1], "before");
+    } else if (
+      event.key === "ArrowDown" &&
+      index < movableItemIds.length - 1
+    ) {
+      event.preventDefault();
+      onMoveItem?.(id, movableItemIds[index + 1], "after");
     }
   };
 
@@ -221,16 +245,18 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
                   }
                 >
                   {isMovable ? (
-                    <span
-                      className="theme-toc-drag-handle"
+                    <button
+                      type="button"
+                      className="theme-toc-drag-handle theme-focus-ring"
                       draggable
-                      aria-hidden="true"
+                      aria-label={t("Reorder {{label}}", { label: item.label })}
                       title={t("Drag to reorder")}
                       onDragStart={(event) => handleDragStart(item.id, event)}
                       onDragEnd={endDrag}
+                      onKeyDown={(event) => handleReorderKeyDown(item.id, event)}
                     >
                       <Icon icon="lucide:grip-vertical" size={14} />
-                    </span>
+                    </button>
                   ) : null}
                   <a
                     href={`#${item.id}`}

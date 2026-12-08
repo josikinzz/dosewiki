@@ -13,12 +13,18 @@ export function EffectNoteClamp({ children }: { children: ReactNode }) {
   useEffect(() => {
     const body = bodyRef.current;
     if (!body || isExpanded) return;
-    const measure = () => setOverflows(body.scrollHeight > body.clientHeight + 2);
+    const measure = () => {
+      if (body.querySelector("textarea")) {
+        setOverflows(false);
+        return;
+      }
+      setOverflows(body.scrollHeight > body.clientHeight + 2);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(body);
     return () => observer.disconnect();
-  }, [isExpanded]);
+  }, [isExpanded, children]);
 
   return (
     <div className="theme-effect-note">

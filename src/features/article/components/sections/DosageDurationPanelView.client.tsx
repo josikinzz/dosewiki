@@ -112,11 +112,12 @@ function PlateauTiersTable({
                       isExpanded={isExpanded}
                       onToggle={() => togglePlateau(key)}
                       variant="inline"
-                      className={
+                      className={cn(
+                        "theme-dose-notes-toggle",
                         isSigma
                           ? "text-[var(--theme-semantic-danger-badge-text)]"
-                          : "theme-text-muted"
-                      }
+                          : "theme-text-muted",
+                      )}
                       ariaLabel={
                         isExpanded
                           ? t("Collapse {{label}} effects", { label: t(label) })

@@ -11,7 +11,7 @@ html[data-visual-style="wiki"] {
   --w-seed-link-visited: #0645ad;
   --w-seed-link-hover: #0b0080;
   --w-seed-fill: #3366cc;
-  --w-seed-fill-hover: #447ff5;
+  --w-seed-fill-hover: #2a4b8d;
   --w-seed-hover: #eaf3ff;
   --w-seed-selection: #cfe0fc;
   --w-seed-frame: #a7d7f9;
@@ -659,7 +659,7 @@ html[data-visual-style="wiki"] header.app-header .theme-header-icon-button {
 }
 
 html[data-visual-style="wiki"] .theme-dosewiki-logo {
-  background: var(--w-text) !important;
+  background: var(--theme-logo-fill) !important;
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] .theme-text-primary {
@@ -877,6 +877,8 @@ html[data-visual-style="wiki"] .theme-article-toc-item {
 html[data-visual-style="wiki"] .theme-article-toc-item[data-active="true"],
 html[data-visual-style="wiki"] .theme-article-toc-item[aria-current="true"] {
   background: none !important;
+  color: var(--w-text) !important;
+  font-weight: 700 !important;
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip-bar {
@@ -1029,11 +1031,11 @@ html[data-visual-style="wiki"] aside nav ol > li + li > a::before {
   min-width: 1.2em;
 }
 
-html[data-visual-style="wiki"] aside nav ol > li:first-child > a > span.flex-1 {
+html[data-visual-style="wiki"] aside nav ol > li:first-child > a[href="#introduction"] > span.flex-1 {
   font-size: 0;
 }
 
-html[data-visual-style="wiki"] aside nav ol > li:first-child > a > span.flex-1::before {
+html[data-visual-style="wiki"] aside nav ol > li:first-child > a[href="#introduction"] > span.flex-1::before {
   content: "(Top) ";
   font-size: 13.5px;
 }
@@ -1754,15 +1756,15 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative > span {
   font-size: 13.5px !important;
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button svg,
-html[data-visual-style="wiki"] .theme-dose-detail-row button span,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button svg,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button span {
+html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle svg,
+html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle span,
+html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle svg,
+html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle span {
   display: none !important;
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button {
+html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle,
+html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle {
   flex: none;
   width: auto !important;
   height: auto !important;
@@ -1773,13 +1775,13 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row button {
   color: var(--w-link) !important;
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button::after,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button::after {
+html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle::after,
+html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle::after {
   content: "[show]";
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button[aria-expanded="true"]::after,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button[aria-expanded="true"]::after {
+html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle[aria-expanded="true"]::after,
+html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle[aria-expanded="true"]::after {
   content: "[hide]";
 }
 
@@ -1911,36 +1913,46 @@ html[data-visual-style="wiki"][data-theme="dark"]
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
-  .theme-dose-tier-row:nth-child(1)
-  > div.relative
+  .theme-dose-tier-row
+  > div[data-dose-tier="threshold"]
+  + div.relative
   > span:first-child {
   color: #8fd19e !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
-  .theme-dose-tier-row:nth-child(2)
-  > div.relative
+  .theme-dose-tier-row
+  > div[data-dose-tier="light"]
+  + div.relative
   > span:first-child {
   color: #7fb2f0 !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
-  .theme-dose-tier-row:nth-child(3)
-  > div.relative
+  .theme-dose-tier-row
+  > div[data-dose-tier="common"]
+  + div.relative
+  > span:first-child,
+html[data-visual-style="wiki"][data-theme="dark"]
+  .theme-dose-tier-row
+  > div[data-dose-tier="moderate"]
+  + div.relative
   > span:first-child {
   color: #e8c95c !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
-  .theme-dose-tier-row:nth-child(4)
-  > div.relative
+  .theme-dose-tier-row
+  > div[data-dose-tier="strong"]
+  + div.relative
   > span:first-child {
   color: #f0a060 !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"]
-  .theme-dose-tier-row:nth-child(5)
-  > div.relative
+  .theme-dose-tier-row
+  > div[data-dose-tier="heavy"]
+  + div.relative
   > span:first-child {
   color: #f08080 !important;
 }
@@ -2458,7 +2470,6 @@ html[data-visual-style="wiki"]
     .theme-aside-panel,
     .theme-evidence-surface,
     .theme-code-surface,
-    .theme-search-suggestion,
     .theme-community-tile,
     .theme-media-tile
   ) {
@@ -2484,8 +2495,7 @@ html[data-visual-style="wiki"]
       .theme-public-card,
       .theme-public-card-subtle,
       .theme-public-card-hover-quiet,
-      .theme-public-card-interactive,
-      .theme-search-suggestion
+      .theme-public-card-interactive
     ):hover,
   html[data-visual-style="wiki"]
     body
@@ -3064,6 +3074,13 @@ html[data-visual-style="wiki"] .ring-\[rgb\(var\(--c-brand\)\/0\.22\)\] {
     .group-hover\:ring-\[rgb\(var\(--c-brand\)\/0\.50\)\] {
     --tw-ring-color: var(--w-rule);
   }
+}
+
+html[data-visual-style="wiki"] .theme-search-suggestion {
+  background: var(--w-cell);
+  background-image: none;
+  border-color: var(--w-rule);
+  color: var(--w-text);
 }
 
 html[data-visual-style="wiki"] .theme-search-suggestion[data-highlighted="true"] {

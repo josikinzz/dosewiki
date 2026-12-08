@@ -35,7 +35,7 @@
 .theme-article-density #introduction > div.flex.justify-center.md\:hidden { margin: 4px 0 !important; }
 .theme-article-density #introduction > div.flex.justify-center.md\:hidden img { width: 150px !important; }
 @media (max-width: 640px) {
-  .theme-article-density #dosage-duration [role="tablist"] { flex-wrap: nowrap !important; gap: 2px !important; }
+  .theme-article-density #dosage-duration [role="tablist"] { gap: 2px !important; }
   .theme-article-density #dosage-duration [role="tablist"] button { padding: 4px 8px !important; font-size: 13px !important; min-height: 32px !important; gap: 4px !important; }
   .theme-article-density #dosage-duration [role="tablist"] button svg { width: 14px !important; height: 14px !important; }
   .theme-article-density #dosage-duration .mb-3.flex.flex-wrap { margin-bottom: 6px !important; }
@@ -51,7 +51,8 @@
   .theme-effects-masonry > section .pl-5:first-child { padding-top: 0 !important; }
   .theme-effects-masonry > section .pl-5 + .pl-5::before { content: ""; display: block; height: 1px; background-image: var(--theme-horizontal-divider-image); margin-bottom: 12px; }
   .theme-effects-masonry > section .theme-name-chip { white-space: normal; text-align: left; }
-  .theme-effects-masonry .theme-effect-note-body:not([data-expanded]) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .theme-effects-masonry .theme-effect-note-body:not([data-expanded]):not(:has(textarea)) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .theme-effects-masonry .theme-effect-note:has(textarea) .theme-effect-note-toggle { display: none; }
   .theme-effects-masonry .theme-effect-note-body p { margin-bottom: 0 !important; }
   .theme-effects-masonry .theme-effect-note { margin-bottom: 8px; }
   .theme-effects-masonry .theme-effect-note-toggle { display: inline-flex; margin-top: 4px; cursor: pointer; }
@@ -74,10 +75,10 @@ html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmaco
 @media (min-width: 1200px) { .theme-reading-layout-article { display: none; } }
 html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style="wiki"] .theme-reading-layout-seg button { border-radius: 2px; }
 .theme-toc-drag-handle { display: none; }
-@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1200px) {
   .theme-toc-reorder-row { position: relative; }
-  .theme-toc-drag-handle { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; left: -12px; width: 20px; z-index: 1; color: var(--theme-text-muted); opacity: 0; cursor: grab; transition: opacity 120ms; }
-  .theme-toc-drag-handle:hover { opacity: 0.85; }
+  .theme-toc-drag-handle { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; left: -12px; width: 20px; z-index: 1; padding: 0; border: 0; background: none; color: var(--theme-text-muted); opacity: 0; cursor: grab; transition: opacity 120ms; }
+  .theme-toc-drag-handle:hover, .theme-toc-drag-handle:focus-visible { opacity: 0.9; }
   .theme-toc-drag-handle:active { cursor: grabbing; }
   .theme-toc-reorder-row[data-dragging="true"] { opacity: 0.4; }
   .theme-toc-reorder-row[data-drop="before"] { box-shadow: 0 -2px 0 0 var(--theme-accent); }
@@ -93,7 +94,6 @@ html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > * { grid-column: 1; }
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout] { grid-column: 2; grid-row: 1 / span 40; position: relative; float: none !important; width: auto !important; min-height: 160px; margin: 0 !important; }
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout] img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; }
-  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > .theme-article-hero-summary { grid-column: 1 / -1; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > :is(.theme-article-hero-summary, [data-editable-path="summary"]) { grid-column: 1 / -1; }
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction .theme-article-hero-summary--has-molecule::before { right: 0; }
 }
-nextjs-portal { display: none !important; }
