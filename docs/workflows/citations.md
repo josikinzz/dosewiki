@@ -278,7 +278,8 @@ stored title carries the same prefix.
   when the typed title disagrees.
 
 Fix a refusal by correcting the identifier or the title the error names.
-Unchanged legacy identifiers are not rechecked on apply.
+Unchanged legacy identifiers are not rechecked on apply unless the apply changes
+the title or container title stored with them.
 
 ## Reference corrections
 

@@ -270,6 +270,10 @@ function identifierSignature(reference) {
 
 const NO_IDENTIFIER_SIGNATURE = JSON.stringify(["", ""]);
 
+function titleSignature(reference) {
+  return JSON.stringify([normalizeString(reference?.title), normalizeString(reference?.containerTitle)]);
+}
+
 function referencesNeedingIdentityCheck(liveReferences = [], storedReferences = []) {
   const liveById = new Map(
     liveReferences
@@ -280,7 +284,9 @@ function referencesNeedingIdentityCheck(liveReferences = [], storedReferences = 
     const signature = identifierSignature(reference);
     if (signature === NO_IDENTIFIER_SIGNATURE) return false;
     const live = liveById.get(normalizeString(reference?.id));
-    return !live || identifierSignature(live) !== signature;
+    return !live
+      || identifierSignature(live) !== signature
+      || titleSignature(live) !== titleSignature(reference);
   });
 }
 

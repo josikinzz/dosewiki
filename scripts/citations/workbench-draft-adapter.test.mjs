@@ -185,6 +185,30 @@ describe("workbench draft adapter", () => {
       })).rejects.toThrow(/forensic-page failed the identity gate \(mismatch\): doi_title_mismatch.*Placeholder body text from the page/);
     });
 
+    it("verifies a title the draft changes under an identifier it leaves alone", async () => {
+      const { fetchImpl, calls } = recordedFetch();
+      const workbenchDraft = createWorkbenchDraft();
+      workbenchDraft.references.push({
+        id: "archer-2009",
+        type: "journal_article",
+        title: "Smith J, Jones K, Lee M, et al.",
+        doi: archerDoi,
+      });
+
+      await expect(buildVerifiedWorkbenchPromotionPlan({
+        article: articleWithLiveReferences({
+          id: "archer-2009",
+          type: "journal_article",
+          title: archerTitle,
+          authors: [],
+          doi: archerDoi,
+        }),
+        workbenchDraft,
+        verifyOptions: { fetchImpl, sleepImpl: async () => {} },
+      })).rejects.toThrow(/archer-2009 failed the identity gate \(mismatch\): doi_title_mismatch.*Smith J, Jones K, Lee M/);
+      expect(calls).toEqual([`https://doi.org/${archerDoi}`]);
+    });
+
     it("stamps the stored reference when the live title it keeps matches the new DOI", async () => {
       const { fetchImpl } = recordedFetch();
       const workbenchDraft = createWorkbenchDraft();
