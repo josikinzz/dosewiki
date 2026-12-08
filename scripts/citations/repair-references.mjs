@@ -265,6 +265,9 @@ export async function main(argv = process.argv.slice(2), {
       markers: entry.markers,
       collapsedMarkers: entry.collapsed,
       identity: entry.identity ? { status: entry.identity.status, findings: entry.identity.findings } : null,
+      mergedIdentity: entry.mergedIdentity
+        ? { status: entry.mergedIdentity.status, findings: entry.mergedIdentity.findings }
+        : null,
     })),
     storedCheck: stored,
     revalidation,

@@ -179,6 +179,38 @@ describe("reference repair plan", () => {
     expect(rerun.changed).toBe(false);
   });
 
+  it("refuses a merge when the merged reference's own title does not match the patched identifiers", async () => {
+    const article = makeArticle();
+    article.references.push({
+      id: NEW_ID,
+      type: "journal_article",
+      title: "Hepatocyte metabolism of an unrelated compound",
+      authors: [],
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+      url: "https://doi.org/10.1000/right.2",
+      sourceType: "primary_literature",
+      quality: "high",
+    });
+    const verifyIdentity = vi.fn(async (reference) => (reference.id === NEW_ID
+      ? { status: "verified", findings: [], resolved: { doi: null, pmid: null } }
+      : {
+        status: "mismatch",
+        findings: [{ code: "doi_title_mismatch", field: "doi", message: "the stored title names another paper" }],
+        resolved: { doi: null, pmid: null },
+      }));
+
+    const error = await refusal(plan(article, [{ ...REPLACE, mergeInto: NEW_ID }], verifyIdentity));
+    expect(error.code).toBe("identity_not_verified");
+    expect(error.message).toContain(`${SLUG}/${OLD_ID} resolved as mismatch`);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({
+      id: OLD_ID,
+      title: "Testdrug: a new NMDA antagonist",
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+    });
+  });
+
   it("refuses when a live value differs from the manifest expectation", async () => {
     const verifyIdentity = verifierReturning("verified");
     const stale = { ...REPLACE, expect: { ...REPLACE.expect, doi: "10.1000/other.9" } };

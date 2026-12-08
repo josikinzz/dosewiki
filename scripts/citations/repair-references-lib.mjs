@@ -696,6 +696,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       markers: [],
       collapsed: [],
       identity: null,
+      mergedIdentity: null,
       proof: op.proof ?? null,
     };
 
@@ -799,6 +800,16 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         );
       }
       assertLegalityCitationsMovable(slug, working, currentId, retained);
+      const mergedResult = await verifyIdentity(patched, fetchImpl ? { fetchImpl } : {});
+      entry.mergedIdentity = identitySummary(mergedResult);
+      if (entry.mergedIdentity.status !== "verified") {
+        throw identityRefusal(
+          slug,
+          patched,
+          entry.mergedIdentity,
+          `, so its markers cannot move to ${retained.id}; the patched identifiers must name the paper its own title names`,
+        );
+      }
       const result = await verifyIdentity(retained, fetchImpl ? { fetchImpl } : {});
       entry.identity = identitySummary(result);
       if (entry.identity.status !== "verified") throw identityRefusal(slug, retained, entry.identity);
@@ -983,6 +994,9 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
     }
     if (entry.cutover && entry.markers.length === 0 && entry.collapsed.length === 0) {
       log("  markers re-pointed: none (the reference is not cited in any article field)");
+    }
+    if (entry.mergedIdentity) {
+      log(`  merged reference identity: ${entry.mergedIdentity.status} (${entry.cutover.from} checked against the patched identifiers)`);
     }
     if (entry.identity) {
       const findings = entry.identity.findings.map((finding) => `${finding.code} ${finding.field}`).join(", ");

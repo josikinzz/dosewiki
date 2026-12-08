@@ -391,8 +391,11 @@ Rules the plan enforces:
   server only treats references as the same when every identifier and the URL
   agree). Add `"mergeInto": "<that reference id>"` to the `replace_identifier`
   operation to move every marker to the retained reference and drop the old
-  one. The retained reference must already hold every patched value, is
-  identity-checked, and stays unchanged. When a claim already cites the
+  one. The retained reference must already hold every patched value and
+  stays unchanged. Both references are identity-checked: the merged
+  reference's own title against the patched identifiers, and the retained
+  reference against its own, so markers never move to a different paper. The
+  plan prints both results. When a claim already cites the
   retained reference next to the old one (`[cite:old][cite:kept]`, or both ids
   in one `reference_ids` list), the moved marker collapses into the existing
   one so the claim cites the retained reference once. The plan prints each
