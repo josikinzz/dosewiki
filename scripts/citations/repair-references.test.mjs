@@ -150,6 +150,34 @@ describe("reference repair plan", () => {
     expect(verifyIdentity).not.toHaveBeenCalled();
   });
 
+  it("refuses to copy an identifier another reference carries unless mergeInto moves the markers to it", async () => {
+    const article = makeArticle();
+    const retained = {
+      id: NEW_ID,
+      type: "journal_article",
+      title: "Testdrug: a new NMDA antagonist",
+      authors: [],
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+      url: "https://doi.org/10.1000/right.2",
+      sourceType: "primary_literature",
+      quality: "high",
+    };
+    article.references.push(retained);
+
+    const duplicate = await refusal(plan(article, [REPLACE]));
+    expect(duplicate.code).toBe("duplicate_identifier");
+
+    const merge = { ...REPLACE, mergeInto: NEW_ID };
+    const merged = await plan(article, [merge]);
+    expect(merged.articleAfter.references).toEqual([article.references[1], retained]);
+    expect(merged.articleAfter.summary).toBe(article.summary.replace(`[cite:${OLD_ID}]`, `[cite:${NEW_ID}]`));
+    expect(merged.articleAfter.dosage.routes[0].reference_ids).toEqual([NEW_ID]);
+
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.changed).toBe(false);
+  });
+
   it("refuses when a live value differs from the manifest expectation", async () => {
     const verifyIdentity = verifierReturning("verified");
     const stale = { ...REPLACE, expect: { ...REPLACE.expect, doi: "10.1000/other.9" } };

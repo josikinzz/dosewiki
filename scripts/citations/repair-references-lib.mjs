@@ -168,6 +168,9 @@ export function validateRepairManifest(manifest) {
       }
     }
     if (op.proof !== undefined && !isRecord(op.proof)) fail(`${path}.proof`, "must be an object when present");
+    if (op.mergeInto !== undefined && (op.action !== "replace_identifier" || !nonEmptyString(op.mergeInto))) {
+      fail(`${path}.mergeInto`, "is allowed only on replace_identifier and must name an existing reference id");
+    }
     if (op.action === "remove_reference") {
       if (op.patch !== undefined) fail(`${path}.patch`, "is not allowed for remove_reference");
       return;
@@ -423,6 +426,7 @@ export function assertOnlyTargetedReferencesChanged(beforeReferences, afterRefer
     if (target.finalId !== reference.id && afterById.has(reference.id)) {
       throw new RepairRefusal("reference_not_removed", `${reference.id} remains after its id cutover.`);
     }
+    if (target.merged) continue;
     for (const field of new Set([...Object.keys(reference), ...Object.keys(repaired)])) {
       if (field === "id" || sameValue(reference[field], repaired[field])) continue;
       if (!target.fields.has(field)) {
@@ -444,6 +448,15 @@ export function assertOnlyTargetedReferencesChanged(beforeReferences, afterRefer
 
 export function requiresIdCutover(live, patched) {
   return !haveCompatibleReferenceIdentity(live, patched);
+}
+
+function sharedIdentifiers(left, right) {
+  const shared = [];
+  const leftDoi = normalizeDoi(left?.doi) || normalizeDoi(left?.url);
+  const leftPmid = normalizePmid(left?.pmid) || normalizePmid(left?.url);
+  if (leftDoi && leftDoi === (normalizeDoi(right?.doi) || normalizeDoi(right?.url))) shared.push(`doi ${leftDoi}`);
+  if (leftPmid && leftPmid === (normalizePmid(right?.pmid) || normalizePmid(right?.url))) shared.push(`pmid ${leftPmid}`);
+  return shared;
 }
 
 function nextReferenceId(patched, references) {
@@ -547,7 +560,12 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         planned.push(entry);
         continue;
       }
-      const completed = op.action === "remove_reference" ? null : findCompletedCutover(references, op);
+      const retained = op.mergeInto ? references.find((reference) => reference.id === op.mergeInto) : null;
+      const completed = op.action === "remove_reference"
+        ? null
+        : op.mergeInto
+          ? (retained && patchApplied(retained, op.patch) ? retained : null)
+          : findCompletedCutover(references, op);
       if (completed && countMarkers(working, op.referenceId) === 0) {
         entry.status = "already_applied";
         entry.resolvedReferenceId = completed.id;
@@ -605,6 +623,59 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     for (const [field, value] of Object.entries(op.patch)) {
       if (!sameValue(live[field], value)) entry.changes.push({ field, before: live[field] ?? null, after: value });
       patched[field] = value;
+    }
+
+    const duplicates = references
+      .filter((reference, other) => other !== index)
+      .map((reference) => ({ reference, shared: sharedIdentifiers(reference, patched) }))
+      .filter((match) => match.shared.length > 0);
+
+    if (op.mergeInto !== undefined) {
+      const retained = references.find((reference) => reference.id === op.mergeInto);
+      if (!retained || retained.id === currentId) {
+        throw new RepairRefusal("merge_target_missing", `${slug} has no other reference ${op.mergeInto} to merge ${currentId} into.`);
+      }
+      if (sharedIdentifiers(retained, patched).length === 0 || !patchApplied(retained, op.patch)) {
+        throw new RepairRefusal(
+          "merge_target_mismatch",
+          `${op.mergeInto} does not already carry every patched value, so ${currentId} cannot merge into it.`,
+        );
+      }
+      const result = await verifyIdentity(retained, fetchImpl ? { fetchImpl } : {});
+      entry.identity = identitySummary(result);
+      if (entry.identity.status !== "verified") {
+        throw new RepairRefusal(
+          "identity_not_verified",
+          `${slug}/${retained.id} resolved as ${entry.identity.status}${entry.identity.findings.length > 0
+            ? ` (${entry.identity.findings.map((finding) => `${finding.code}: ${finding.message}`).join("; ")})`
+            : ""}.`,
+          { identity: entry.identity },
+        );
+      }
+      working = { ...working, references: references.filter((reference) => reference.id !== currentId) };
+      const repointed = repointMarkers(working, currentId, retained.id);
+      working = repointed.article;
+      entry.markers = repointed.markers;
+      entry.cutover = { from: currentId, to: retained.id, merged: true };
+      entry.changes.push({ field: "id", before: currentId, after: retained.id });
+      entry.resolvedReferenceId = retained.id;
+      const originalId = [...idRemap.entries()].find(([, value]) => value === currentId)?.[0] ?? currentId;
+      idRemap.set(op.referenceId, retained.id);
+      for (const [original, mapped] of idRemap) {
+        if (mapped === currentId) idRemap.set(original, retained.id);
+      }
+      targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+      planned.push(entry);
+      continue;
+    }
+    if (duplicates.length > 0) {
+      const [first] = duplicates;
+      throw new RepairRefusal(
+        "duplicate_identifier",
+        `${first.reference.id} already carries ${first.shared.join(" and ")}. Add "mergeInto": "${first.reference.id}" `
+          + `to move ${currentId}'s markers to it instead of creating a second copy.`,
+        { duplicateIds: duplicates.map((match) => match.reference.id) },
+      );
     }
 
     const cutover = requiresIdCutover(live, patched);
@@ -747,7 +818,12 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
       if (change.field === "id") continue;
       log(`  ${change.field}: ${render(change.before)} -> ${render(change.after)}`);
     }
-    if (entry.cutover) {
+    if (entry.cutover?.merged) {
+      log(
+        `  merge: ${entry.cutover.from} -> existing ${entry.cutover.to}, which already carries these values; `
+          + `${entry.cutover.from} is removed`,
+      );
+    } else if (entry.cutover) {
       log(`  id cutover: ${entry.cutover.from} -> ${entry.cutover.to} (the new identifiers conflict with the stored id)`);
     }
     if (entry.markers.length > 0) {
@@ -782,8 +858,8 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
       log(`  ${reference.id} stored with supportStatus=${reference.supportStatus}, metadataProvenance=${provenance}`);
     }
     log(
-      `EVIDENCE: the publish transaction keeps every evidence row and marks rows citing `
-        + `${plan.reviewReferenceIds.join(", ")} needs_review for re-review.`,
+      `EVIDENCE: the publish transaction keeps every evidence row and marks needs_review each row that cites `
+        + `${plan.reviewReferenceIds.join(", ")} or sits on a field whose markers changed.`,
     );
   }
 }

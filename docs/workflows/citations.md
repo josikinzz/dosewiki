@@ -339,7 +339,7 @@ Each manifest operation names a `slug`, an `action`, a `referenceId`, an
 
 | Action | `patch` may change |
 | --- | --- |
-| `replace_identifier` | `doi`, `pmid` (`null` removes one) |
+| `replace_identifier` | `doi`, `pmid` (`null` removes one); optional `mergeInto` |
 | `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type` |
 | `update_url` | `url` (required), `archiveUrl`, `archiveDate` |
 | `remove_reference` | nothing; needs `"approvedBy": "owner"` |
@@ -366,8 +366,14 @@ Rules the plan enforces:
 - With every `[cite:...]` and `[citation-needed]` token stripped, every string
   field is byte-identical before and after, and marker counts per field are
   unchanged except under `remove_reference`. Every untargeted reference stays
-  deep-equal. A patched reference that would share an identifier with another
-  reference is refused; merge those by hand.
+  deep-equal.
+- A patched DOI or PMID that another reference on the article already carries
+  is refused, because saving it would make a second copy of one source (the
+  server only treats references as the same when every identifier and the URL
+  agree). Add `"mergeInto": "<that reference id>"` to the `replace_identifier`
+  operation to move every marker to the retained reference and drop the old
+  one. The retained reference must already hold every patched value, is
+  identity-checked, and stays unchanged.
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id.
@@ -383,7 +389,8 @@ removed reference id are set to `needs_review` for re-review; their
 each changed reference `supportStatus: needs_review`, and keeps metadata
 provenance only when the old reference has a compatible identity.
 
-Example manifest with one identifier repair:
+Example manifest with one identifier repair. The ephenidine article already
+carries the correct paper as an uncited reference, so the repair merges into it:
 
 ```json
 {
@@ -401,6 +408,7 @@ Example manifest with one identifier repair:
         "title": "Ephenidine: A new psychoactive agent with ketamine-like NMDA receptor antagonist properties"
       },
       "patch": { "doi": "10.1016/j.neuropharm.2016.08.004", "pmid": "27520396" },
+      "mergeInto": "doi-10-1016-j-neuropharm-2016-08-004",
       "proof": { "independentAnchor": "PMC5084681 maps to PMID 27520396" }
     }
   ]
