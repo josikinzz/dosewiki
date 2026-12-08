@@ -699,6 +699,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const originalReferences = Array.isArray(before.references) ? before.references : [];
   const targets = new Map();
   const idRemap = new Map();
+  const originOf = new Map(originalReferences.map((reference) => [reference.id, reference.id]));
+  const mergedIds = new Set();
   const removedIds = [];
   const collapsed = [];
   const planned = [];
@@ -707,6 +709,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   for (const [position, op] of operations.entries()) {
     const references = Array.isArray(working.references) ? working.references : [];
     const currentId = idRemap.get(op.referenceId) ?? op.referenceId;
+    const originalId = originOf.get(currentId) ?? currentId;
     const index = references.findIndex((reference) => reference.id === currentId);
     const entry = {
       position: position + 1,
@@ -763,6 +766,15 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       continue;
     }
 
+    if (mergedIds.has(op.referenceId)) {
+      throw new RepairRefusal(
+        "merged_reference_named",
+        `${slug}/${op.referenceId} was merged into ${currentId} earlier in this manifest, so this operation would change `
+          + `${currentId}. Name ${currentId} in the operation to change the retained reference.`,
+        { referenceId: op.referenceId, retainedId: currentId },
+      );
+    }
+
     const mismatches = expectMismatches(live, op.expect);
     if (mismatches.length > 0) {
       throw new RepairRefusal(
@@ -803,7 +815,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.resolvedReferenceId = null;
       entry.changes.push({ field: "reference", before: currentId, after: null });
       removedIds.push(currentId);
-      const originalId = [...idRemap.entries()].find(([, value]) => value === currentId)?.[0] ?? currentId;
+      originOf.delete(currentId);
       targets.set(originalId, { finalId: null, fields: new Set() });
       planned.push(entry);
       continue;
@@ -856,11 +868,13 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.cutover = { from: currentId, to: retained.id, merged: true };
       entry.changes.push({ field: "id", before: currentId, after: retained.id });
       entry.resolvedReferenceId = retained.id;
-      const originalId = [...idRemap.entries()].find(([, value]) => value === currentId)?.[0] ?? currentId;
+      for (const [original, mapped] of idRemap) if (mapped === currentId) mergedIds.add(original);
+      mergedIds.add(op.referenceId).add(currentId).add(originalId);
       idRemap.set(op.referenceId, retained.id);
       for (const [original, mapped] of idRemap) {
         if (mapped === currentId) idRemap.set(original, retained.id);
       }
+      originOf.delete(currentId);
       targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
       planned.push(entry);
       continue;
@@ -916,10 +930,11 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       for (const [original, mapped] of idRemap) {
         if (mapped === currentId) idRemap.set(original, patched.id);
       }
+      originOf.delete(currentId);
+      originOf.set(patched.id, originalId);
     }
     entry.resolvedReferenceId = patched.id;
 
-    const originalId = [...idRemap.entries()].find(([, value]) => value === patched.id)?.[0] ?? currentId;
     const target = targets.get(originalId) ?? { finalId: patched.id, fields: new Set() };
     target.finalId = patched.id;
     for (const field of Object.keys(op.patch)) target.fields.add(field);

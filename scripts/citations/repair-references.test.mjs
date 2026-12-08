@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   RepairRefusal,
+  assertOnlyTargetedReferencesChanged,
   assertProseInvariant,
   buildRepairPlan,
   verifyRepairedReferences,
@@ -122,6 +123,14 @@ function retainedCopy(overrides = {}) {
     ...overrides,
   };
 }
+
+const FILL_RETAINED_AUTHORS = Object.freeze({
+  slug: SLUG,
+  action: "update_metadata",
+  referenceId: NEW_ID,
+  expect: { title: "Testdrug: a new NMDA antagonist", authors: [] },
+  patch: { authors: ["A. Author"] },
+});
 
 function verifierReturning(status) {
   return vi.fn(async () => ({ status, findings: status === "verified" ? [] : [{ code: status, field: "doi", message: `doi is ${status}` }], resolved: { doi: null, pmid: null } }));
@@ -387,6 +396,38 @@ describe("reference repair plan", () => {
 
     const rerun = await plan(merged.articleAfter, [merge]);
     expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
+  });
+
+  it("edits the retained reference in the same run as the merge that keeps it, in either order", async () => {
+    const article = makeArticle();
+    article.references.push(retainedCopy());
+    const merge = { ...REPLACE, mergeInto: NEW_ID };
+
+    const mergeFirst = await plan(article, [merge, FILL_RETAINED_AUTHORS]);
+    expect(mergeFirst.articleAfter.references).toEqual([article.references[1], retainedCopy({ authors: ["A. Author"] })]);
+    expect(mergeFirst.operations[1]).toMatchObject({ status: "apply", resolvedReferenceId: NEW_ID });
+
+    const editFirst = await plan(article, [FILL_RETAINED_AUTHORS, merge]);
+    expect(editFirst.articleAfter).toEqual(mergeFirst.articleAfter);
+  });
+
+  it("still refuses a change no operation names after a merge, including an edit made through the merged id", async () => {
+    const article = makeArticle();
+    article.references.push(retainedCopy());
+    const targets = new Map([
+      [OLD_ID, { finalId: NEW_ID, fields: new Set(), merged: true }],
+      [NEW_ID, { finalId: NEW_ID, fields: new Set(["authors"]) }],
+    ]);
+    const after = [article.references[1], retainedCopy({ authors: ["A. Author"] })];
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, after, targets)).not.toThrow();
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, [after[0], { ...after[1], year: 1999 }], targets))
+      .toThrow(/untargeted_field_changed/);
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, [{ ...after[0], title: "Kept source" }, after[1]], targets))
+      .toThrow(/untargeted_reference_changed/);
+
+    const throughMerged = { ...FILL_RETAINED_AUTHORS, referenceId: OLD_ID };
+    const error = await refusal(plan(article, [{ ...REPLACE, mergeInto: NEW_ID }, throughMerged]));
+    expect(error.code).toBe("merged_reference_named");
   });
 
   it("collapses a merged marker into the retained marker so each claim cites the retained source once", async () => {
