@@ -193,6 +193,33 @@ describe("verifyReferenceIdentity", () => {
       .toThrow(/doi-10-1016-j-jpba-2024-115987.*doi_title_mismatch.*pmid_title_mismatch.*Biotransformation of 5-methoxy/);
   });
 
+  it("does not take an erratum notice for the paper it corrects", async () => {
+    const title = "Hippocampal subfield volumes in treatment resistant depression and serial ketamine treatment";
+    const erratumDoi = {
+      "doi:10.3389/fpsyt.2024.1371092": csl(`Erratum: ${title}`, "Frontiers in Psychiatry", 2024),
+    };
+    const originalPmid = {
+      "pmid:37876623": esummary("37876623", {
+        title: `${title}.`,
+        fulljournalname: "Frontiers in psychiatry",
+        pubdate: "2023",
+        articleids: articleIds({ pubmed: "37876623", pmc: "PMC10590913", doi: "10.3389/fpsyt.2023.1227879" }),
+      }),
+    };
+
+    const doiOnly = await verify({ id: "erratum-doi", title, doi: "10.3389/fpsyt.2024.1371092" }, erratumDoi);
+    expect(doiOnly.findings.map((entry) => entry.code)).toEqual(["doi_title_mismatch"]);
+
+    const withOriginalPmid = await verify(
+      { id: "erratum-doi", title, doi: "10.3389/fpsyt.2024.1371092", pmid: "37876623" },
+      { ...erratumDoi, ...originalPmid },
+    );
+    expect(withOriginalPmid.findings.map((entry) => entry.code)).toEqual(["doi_title_mismatch", "doi_pmid_disagree"]);
+
+    const citedAsErratum = await verify({ id: "erratum", title: `Erratum: ${title}`, doi: "10.3389/fpsyt.2024.1371092" }, erratumDoi);
+    expect(citedAsErratum.status).toBe("verified");
+  });
+
   it("rejects a PMC number stored as the PMID", async () => {
     const result = await verify(
       { id: "bharati-bansal-2014", title: "Phytochemical investigation of natural and in vitro raised Vṛddhadāruka plants", pmid: "4389397", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4389397/" },
