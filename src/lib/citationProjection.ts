@@ -45,6 +45,7 @@ export type ProjectedCitation = {
   anchorId: string;
   from?: string;
   referenceId?: string;
+  archiveUrl?: string;
 };
 
 export type CitationProjectionGroup = {
@@ -249,15 +250,21 @@ export function projectSubstanceCitations({
     sourceCitations,
     citations,
   });
-  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => ({
-    role: "reference",
-    label: reference.apaTextResolved,
-    url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
-    favicon: reference.url ? getFaviconForUrl(reference.url) : null,
-    number: reference.number,
-    anchorId: reference.anchorId,
-    referenceId: reference.id,
-  }));
+  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => {
+    const storedArchiveUrl = reference.archiveUrl?.trim() ?? "";
+    const archiveUrl =
+      /^https?:\/\//i.test(storedArchiveUrl) && normalizeExternalCitationUrl(storedArchiveUrl) ? storedArchiveUrl : "";
+    return {
+      role: "reference",
+      label: reference.apaTextResolved,
+      url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
+      favicon: reference.url ? getFaviconForUrl(reference.url) : null,
+      number: reference.number,
+      anchorId: reference.anchorId,
+      referenceId: reference.id,
+      ...(archiveUrl ? { archiveUrl } : {}),
+    };
+  });
 
   const primarySources = dedupeByUrl(
     compatibility.sourceCitations
