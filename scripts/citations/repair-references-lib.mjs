@@ -697,6 +697,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       collapsed: [],
       identity: null,
       mergedIdentity: null,
+      mergedTitle: null,
       proof: op.proof ?? null,
     };
 
@@ -802,6 +803,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       assertLegalityCitationsMovable(slug, working, currentId, retained);
       const mergedResult = await verifyIdentity(patched, fetchImpl ? { fetchImpl } : {});
       entry.mergedIdentity = identitySummary(mergedResult);
+      entry.mergedTitle = typeof patched.title === "string" ? patched.title.trim() : "";
       if (entry.mergedIdentity.status !== "verified") {
         throw identityRefusal(
           slug,
@@ -997,6 +999,7 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
     }
     if (entry.mergedIdentity) {
       log(`  merged reference identity: ${entry.mergedIdentity.status} (${entry.cutover.from} checked against the patched identifiers)`);
+      log(`  merged reference title: ${entry.mergedTitle || "(none stored)"}`);
     }
     if (entry.identity) {
       const findings = entry.identity.findings.map((finding) => `${finding.code} ${finding.field}`).join(", ");

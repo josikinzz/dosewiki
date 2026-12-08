@@ -394,8 +394,11 @@ Rules the plan enforces:
   one. The retained reference must already hold every patched value and
   stays unchanged. Both references are identity-checked: the merged
   reference's own title against the patched identifiers, and the retained
-  reference against its own, so markers never move to a different paper. The
-  plan prints both results. When a claim already cites the
+  reference against its own, so both titles must match the record those
+  identifiers resolve to. The plan prints both results and the merged
+  reference's stored title. Read that title next to the resolved title before
+  approving a merge: the title rule accepts a stored title of one or two words
+  against any record title that contains them. When a claim already cites the
   retained reference next to the old one (`[cite:old][cite:kept]`, or both ids
   in one `reference_ids` list), the moved marker collapses into the existing
   one so the claim cites the retained reference once. The plan prints each
