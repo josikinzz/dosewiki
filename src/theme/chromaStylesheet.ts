@@ -5,6 +5,7 @@ import {
   ACCENT_LEVEL_PROPERTY,
   CHROMA_ATTRIBUTE,
   CHROMA_SUPPORT_PROBE,
+  DEFAULT_APPEARANCE_COLORS,
   SURFACE_HUE_PROPERTY,
   SURFACE_LEVEL_PROPERTY,
 } from "./appearanceChroma";
@@ -15,15 +16,24 @@ import {
   isChromaticLiteral,
   proAccentRepresentativeSeed,
 } from "./chromaMath";
+import {
+  WIKI_ACCENT_SEEDS,
+  WIKI_SURFACE_SEEDS,
+  WIKI_SURFACE_TINT_CHROMA,
+  wikiSeedProperty,
+  wikiTokenProperty,
+} from "./wikiPalette";
 import accentFunTokens from "./accentFunTokens.generated.json";
 import surfaceFunTokens from "./surfaceFunTokens.generated.json";
 
 const SURFACE_GAIN_PROPERTY = "--dw-surface-gain";
 const ACCENT_GAIN_PROPERTY = "--dw-accent-gain";
+const ACCENT_COSINE_PROPERTY = "--dw-accent-cos";
+const ACCENT_SINE_PROPERTY = "--dw-accent-sin";
 
 export const CHROMA_STYLESHEET_PATH = "public/appearance-chroma.css";
 
-const NOT_PRO = ':where(:not([data-visual-style="pro"]))';
+const NOT_PRO = ':where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"]))';
 
 type SchemeTokens = Record<string, string>;
 type ColourwayTokens = { dark: SchemeTokens; light: SchemeTokens };
@@ -200,6 +210,14 @@ function proSurfaceBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"][data-visual-style="pro"]`;
 }
 
+function wikiAccentBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"][data-visual-style="wiki"]`;
+}
+
+function wikiSurfaceBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"][data-visual-style="wiki"]`;
+}
+
 type AxisProperties = {
   readonly gain: string;
   readonly level: string;
@@ -252,6 +270,34 @@ function additiveChromaBlock(
     return `  ${token}: ${text};`;
   });
   return `${selectors.join(",\n")} {\n${declarations.join("\n")}\n}\n`;
+}
+
+function wikiAccentBlock(theme: "dark" | "light"): string {
+  const denominator = DEFAULT_APPEARANCE_COLORS.wiki[theme].accentLevel.toFixed(4);
+  const angle = `calc(var(${ACCENT_AXIS.hue}, 0) * 1deg)`;
+  const gain = `var(${ACCENT_AXIS.gain})`;
+  const cosine = `var(${ACCENT_COSINE_PROPERTY})`;
+  const sine = `var(${ACCENT_SINE_PROPERTY})`;
+  const declarations = [
+    `  ${ACCENT_AXIS.gain}: calc(var(${ACCENT_AXIS.level}, ${denominator}) / ${denominator});`,
+    `  ${ACCENT_COSINE_PROPERTY}: cos(${angle});`,
+    `  ${ACCENT_SINE_PROPERTY}: sin(${angle});`,
+    ...WIKI_ACCENT_SEEDS[theme].map(
+      (name) =>
+        `  ${wikiTokenProperty(name)}: oklab(from var(${wikiSeedProperty(name)}) l calc(${gain} * (a * ${cosine} - b * ${sine})) calc(${gain} * (a * ${sine} + b * ${cosine})));`,
+    ),
+  ];
+  return `${wikiAccentBlockSelector(theme)} {\n${declarations.join("\n")}\n}\n`;
+}
+
+function wikiSurfaceBlock(theme: "dark" | "light"): string {
+  const chroma = WIKI_SURFACE_TINT_CHROMA[theme].toFixed(4);
+  const share = `calc(var(${SURFACE_AXIS.level}, 0) * 100%)`;
+  const declarations = WIKI_SURFACE_SEEDS[theme].map((name) => {
+    const seed = `var(${wikiSeedProperty(name)})`;
+    return `  ${wikiTokenProperty(name)}: color-mix(in oklab, ${seed}, oklch(from ${seed} l ${chroma} var(${SURFACE_AXIS.hue}, 0)) ${share});`;
+  });
+  return `${wikiSurfaceBlockSelector(theme)} {\n${declarations.join("\n")}\n}\n`;
 }
 
 export function buildChromaLevels(): {
@@ -307,7 +353,19 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    divide by, so its blocks ADD chroma, calc(c + K * var(--dw-surface-level, 0)),
    and an unset level or Pro's own default level 0 resolves the authored
    charcoal exactly. Only the base colourways exist now; every other look is
-   a (hue, level) point. */
+   a (hue, level) point.
+
+   The Wiki blocks are keyed [data-visual-style="wiki"] and read their seeds
+   by name, var(--w-seed-*), from src/styles/wiki-theme.css, so that sheet
+   stays the only place a Wiki colour is authored. The accent block rotates
+   each accent seed's oklab a and b by the hue and scales them by
+   level / default-level. It works in oklab because relative oklch() reads a
+   pale seed such as the hover wash as hueless and would rotate it from 0.
+   Wiki's default (hue 0 at its default level) is a rotation of 0 at a gain
+   of exactly 1 and resolves the authored MediaWiki blue. The surface block
+   mixes each paper seed toward a tint of the same lightness at the chosen
+   hue, an absolute hue because the neutral greys carry none of their own; at
+   level 0 the mix share is 0% and the authored paper is returned unchanged. */
 `;
 
 const SUPPORTS_OPEN = `@supports (color: ${CHROMA_SUPPORT_PROBE}) {\n`;
@@ -362,6 +420,13 @@ export function buildChromaStylesheetCss(): string {
         authoredLevel(seed),
       ),
     );
+  }
+
+  for (const theme of ["dark", "light"] as const) {
+    blocks.push(wikiSurfaceBlock(theme));
+  }
+  for (const theme of ["dark", "light"] as const) {
+    blocks.push(wikiAccentBlock(theme));
   }
 
   return `${HEADER}\n${SUPPORTS_OPEN}${blocks.filter(Boolean).join("\n")}}\n`;

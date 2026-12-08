@@ -1,0 +1,99 @@
+@media (min-width: 1200px) {
+  html:not([data-visual-style="wiki"]) .theme-article-density { padding-top: 12px !important; padding-left: 20px !important; padding-right: 32px !important; gap: 36px !important; }
+  html:not([data-visual-style="wiki"]) .theme-article-density > div.max-w-4xl { max-width: 1400px !important; flex: 1 1 auto; }
+  html:not([data-visual-style="wiki"]) .theme-article-density > aside { width: 224px !important; }
+}
+.theme-article-density { padding-bottom: 32px !important; }
+.theme-article-density #introduction { padding: 18px 22px !important; }
+.theme-article-density #introduction > div.mb-3 { width: 170px !important; margin-bottom: 0 !important; }
+.theme-article-density #introduction > div.mb-3 img { width: 170px !important; height: 170px !important; }
+.theme-article-density #introduction h1 { font-size: 2.6rem !important; line-height: 1.05 !important; }
+.theme-article-density #introduction .type-supporting-copy { margin-top: 4px !important; line-height: 1.5 !important; }
+.theme-article-density #introduction > div.mt-6 { margin-top: 10px !important; }
+.theme-article-density #introduction .type-meta-label { margin-bottom: 4px !important; }
+.theme-article-density .theme-article-hero-summary { margin-top: 12px !important; padding-top: 10px !important; line-height: 1.55 !important; }
+.theme-article-density .theme-article-section-bleed > :not(:last-child) { margin-block-end: 4px !important; }
+.theme-article-density #introduction > div.mt-6 > :not(:last-child) { margin-block-end: 6px !important; }
+.theme-article-density section.theme-article-flow > * + * { margin-top: 10px !important; }
+.theme-article-density section.theme-article-flow .type-section-title { font-size: 19px !important; line-height: 24px !important; gap: 10px !important; }
+.theme-article-density section.theme-article-flow .type-section-title svg { width: 22px !important; height: 22px !important; }
+.theme-article-density section.theme-article-flow p.leading-relaxed, .theme-article-density section.theme-article-flow .leading-relaxed { line-height: 1.5 !important; }
+.theme-article-density section.theme-article-flow .space-y-6 > :not(:last-child) { margin-block-end: 8px !important; }
+.theme-article-density section.theme-article-flow .space-y-4 > :not(:last-child) { margin-block-end: 6px !important; }
+.theme-article-density section.theme-article-flow .pl-5.pt-5 { padding-top: 8px !important; }
+.theme-article-density section.theme-article-flow .mb-6 { margin-bottom: 10px !important; }
+.theme-article-density section.theme-article-flow .mb-3 { margin-bottom: 6px !important; }
+.theme-article-density section.theme-article-flow .mt-4 { margin-top: 8px !important; }
+.theme-article-density section.theme-article-flow .p-4 { padding: 10px 12px !important; }
+.theme-article-density section.theme-article-flow .p-6 { padding: 12px 14px !important; }
+.theme-article-density section.theme-article-flow .flex-wrap.gap-2 { gap: 5px !important; }
+.theme-article-density section.theme-article-flow .theme-name-chip { min-height: 24px !important; padding: 1px 10px !important; }
+.theme-article-density section.theme-article-flow .theme-article-subsection-heading { font-size: 15px !important; line-height: 20px !important; }
+.theme-article-density section.theme-article-flow h4 { margin-bottom: 4px !important; }
+.theme-article-density #legality figure .relative.w-full { height: 260px !important; max-height: 260px; }
+.theme-article-density #legality .space-y-6 > section .min-w-0 > .min-w-0 { padding-top: 2px !important; padding-bottom: 2px !important; }
+.theme-article-density #introduction > div.flex.justify-center.md\:hidden { margin: 4px 0 !important; }
+.theme-article-density #introduction > div.flex.justify-center.md\:hidden img { width: 150px !important; }
+@media (max-width: 640px) {
+  .theme-article-density #dosage-duration [role="tablist"] { gap: 2px !important; }
+  .theme-article-density #dosage-duration [role="tablist"] button { padding: 4px 8px !important; font-size: 13px !important; min-height: 32px !important; gap: 4px !important; }
+  .theme-article-density #dosage-duration [role="tablist"] button svg { width: 14px !important; height: 14px !important; }
+  .theme-article-density #dosage-duration .mb-3.flex.flex-wrap { margin-bottom: 6px !important; }
+  .theme-article-density #introduction { padding: 16px !important; }
+}
+.theme-effect-note-toggle { display: none; }
+@media (min-width: 1024px) {
+  .theme-effects-masonry { columns: 3; column-gap: 14px; }
+  .theme-effects-masonry > section { break-inside: avoid; margin: 0 0 14px !important; padding: 14px 16px 16px !important; border: 1px solid var(--theme-card-border, var(--theme-field-border)) !important; border-radius: 14px; background: var(--theme-panel-base, transparent); min-width: 0; }
+  .theme-effects-masonry > section::before, .theme-effects-masonry > section::after { display: none !important; }
+  .theme-effects-masonry > section p { font-size: 12.5px !important; line-height: 1.5 !important; }
+  .theme-effects-masonry > section .pl-5 { padding-left: 0 !important; padding-top: 12px !important; }
+  .theme-effects-masonry > section .pl-5:first-child { padding-top: 0 !important; }
+  .theme-effects-masonry > section .pl-5 + .pl-5::before { content: ""; display: block; height: 1px; background-image: var(--theme-horizontal-divider-image); margin-bottom: 12px; }
+  .theme-effects-masonry > section .theme-name-chip { white-space: normal; text-align: left; }
+  .theme-effects-masonry .theme-effect-note-body:not([data-expanded]):not(:has(textarea)) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .theme-effects-masonry .theme-effect-note:has(textarea) .theme-effect-note-toggle { display: none; }
+  .theme-effects-masonry .theme-effect-note-body p { margin-bottom: 0 !important; }
+  .theme-effects-masonry .theme-effect-note { margin-bottom: 8px; }
+  .theme-effects-masonry .theme-effect-note-toggle { display: inline-flex; margin-top: 4px; cursor: pointer; }
+  .theme-effects-masonry .theme-effect-note-toggle [data-expand-indicator] { padding: 2px 10px; }
+}
+html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmacology"], html:not([data-reading-layout]) .theme-article-reorder > [data-section="harm-potential"] { margin-top: 3.5rem; }
+@media (min-width: 640px) {
+  html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmacology"], html:not([data-reading-layout]) .theme-article-reorder > [data-section="harm-potential"] { margin-top: 4rem; }
+}
+.theme-reading-layout { display: flex; align-items: center; gap: 8px; }
+.theme-reading-layout-sidebar { margin: 14px 4px 0; padding: 12px 4px 0; border-top: 1px solid var(--theme-divider, var(--theme-field-border)); }
+.theme-reading-layout-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; border: 1px solid var(--theme-field-border); background: color-mix(in srgb, var(--theme-text-primary) 4%, transparent); }
+.theme-reading-layout-seg button { display: grid; place-items: center; width: 30px; height: 24px; border: 0; border-radius: 999px; background: none; color: var(--theme-text-muted); cursor: pointer; }
+.theme-reading-layout-seg button:hover { color: var(--theme-text-primary); }
+.theme-reading-layout-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--theme-accent) 18%, transparent); color: var(--theme-text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent) 45%, transparent); }
+.theme-reading-layout-note { font-size: 11px; line-height: 1; }
+.theme-reading-layout-article { justify-content: center; }
+.theme-reading-layout-article .theme-reading-layout-seg button { width: 44px; height: 36px; }
+.theme-reading-layout-article .theme-reading-layout-note { font-size: 12px; }
+@media (min-width: 1200px) { .theme-reading-layout-article { display: none; } }
+html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style="wiki"] .theme-reading-layout-seg button { border-radius: 2px; }
+.theme-toc-drag-handle { display: none; }
+@media (min-width: 1200px) {
+  .theme-toc-reorder-row { position: relative; }
+  .theme-toc-drag-handle { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; left: -12px; width: 20px; z-index: 1; padding: 0; border: 0; background: none; color: var(--theme-text-muted); opacity: 0; cursor: grab; transition: opacity 120ms; }
+  .theme-toc-drag-handle:hover, .theme-toc-drag-handle:focus-visible { opacity: 0.9; }
+  .theme-toc-drag-handle:active { cursor: grabbing; }
+  .theme-toc-reorder-row[data-dragging="true"] { opacity: 0.4; }
+  .theme-toc-reorder-row[data-drop="before"] { box-shadow: 0 -2px 0 0 var(--theme-accent); }
+  .theme-toc-reorder-row[data-drop="after"] { box-shadow: 0 2px 0 0 var(--theme-accent); }
+}
+@media (min-width: 1200px) {
+  .theme-article-density #sources ol.list-none.space-y-3 { columns: 2; column-gap: 40px; }
+  .theme-article-density #sources ol.list-none.space-y-3 > li { break-inside: avoid; margin-top: 0 !important; margin-bottom: 12px; }
+  .theme-article-density #sources ol.list-none.space-y-3 > li span.hyphenate { max-width: none !important; }
+}
+@media (min-width: 768px) {
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) { display: grid; grid-template-columns: minmax(0, 1fr) min(30%, 360px); column-gap: 22px; align-content: start; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > * { grid-column: 1; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout] { grid-column: 2; grid-row: 1 / span 40; position: relative; float: none !important; width: auto !important; min-height: 160px; margin: 0 !important; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout] img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > :is(.theme-article-hero-summary, [data-editable-path="summary"]) { grid-column: 1 / -1; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction .theme-article-hero-summary--has-molecule::before { right: 0; }
+}

@@ -6,11 +6,13 @@ import { argv, cwd, exit, stderr, stdout } from "node:process";
 
 const APPEARANCE_SHEET_SOURCES = {
   proTheme: "src/styles/pro-theme.css",
+  wikiTheme: "src/styles/wiki-theme.css",
   lightMode: "src/styles/theme-light-mode.css",
 } as const;
 
 const APPEARANCE_SHEET_COPIES = {
   proTheme: "public/pro-theme.css",
+  wikiTheme: "public/wiki-theme.css",
   lightMode: "public/theme-light-mode.css",
 } as const;
 

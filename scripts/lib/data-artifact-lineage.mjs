@@ -39,6 +39,7 @@ const GENERATED_OUTPUT_GLOBS = [
   "public/mantras/*",
   "public/pro-theme.css",
   "public/theme-light-mode.css",
+  "public/wiki-theme.css",
   "src/data/config/sourceFavicons.ts",
   "src/i18n/catalogPublication.json",
   "vendor/openchemlib/artifact-manifest.json",

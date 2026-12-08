@@ -6,7 +6,9 @@ This page lists the visual tokens dose.wiki uses and where each one lives. The [
 
 `src/styles/site-colors.css` holds every shared color. Each `--theme-*` variable has a dark value on `:root` and a light value on `html[data-theme="light"]`, side by side. `src/styles/*-tokens.generated.css` holds the compiled surface and accent layers, and `bun run generate:appearance-css` rebuilds them after a palette source changes. `src/theme/theme-token-interface.json` lists the `dose-*` Tailwind aliases.
 
-Surface and Accent are independent appearance axes, and both work in Vivid and Clinical. Surface owns the canvas, panels, fields, borders, and material depth. Unsaved, every combination rests on neutral surfaces, and Clinical uses restrained material tints. Accent owns brand and interactive emphasis. Each visual style and color scheme pair has its own resting accent in `DEFAULT_APPEARANCE_COLORS` (`src/theme/appearanceChroma.ts`): Vivid dark rests on orchid, and Vivid light and Clinical rest on teal. Accented elements read `--theme-accent*`, so they follow whichever accent is live. Success, information, caution, unsafe, danger, evidence, and interaction colors do not follow the Accent control.
+Surface and Accent are independent appearance axes, and both work in Vivid, Clinical, and Wiki. Surface owns the canvas, panels, fields, borders, and material depth. Unsaved, every combination rests on neutral surfaces, and Clinical uses restrained material tints. Accent owns brand and interactive emphasis. Each visual style and color scheme pair has its own resting accent in `DEFAULT_APPEARANCE_COLORS` (`src/theme/appearanceChroma.ts`): Vivid dark rests on orchid, Vivid light and Clinical rest on teal, and Wiki rests on its link blue. Accented elements read `--theme-accent*`, so they follow whichever accent is live. Success, information, caution, unsafe, danger, evidence, and interaction colors do not follow the Accent control.
+
+Wiki keeps its own palette in `src/styles/wiki-theme.css`. The `--w-seed-*` values are the authored colors, and the Surface and Accent controls derive the live `--w-*` values from them: Accent rotates and scales the link and fill family, and Surface mixes the paper, cell, and rule family toward the chosen hue. `src/theme/wikiPalette.ts` names the seeds each control owns, and `bun run generate:appearance-css` fails when the stylesheet lacks one.
 
 | Role | Tokens | Typical use |
 | --- | --- | --- |
@@ -33,7 +35,7 @@ Raw `black/*` utilities appear only in media scrims over imagery. The dose and p
 
 ## Geometry
 
-Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values.
+Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values. Wiki squares every corner in `src/styles/wiki-theme.css`, except 2px fields and round indicators.
 
 | Role | Used by | Vivid | Clinical |
 | --- | --- | --- | --- |

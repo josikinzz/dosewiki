@@ -133,7 +133,7 @@ function ExpandableNoteRow({
                 isExpanded={expanded}
                 onToggle={() => setExpanded(!expanded)}
                 variant="inline"
-                className="theme-text-muted"
+                className="theme-dose-notes-toggle theme-text-muted"
                 ariaLabel={
                   expanded
                     ? t("Collapse {{label}} notes", { label: ariaLabelBase })

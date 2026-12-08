@@ -33,8 +33,8 @@ export function ThemeLabWorkbench() {
           <EditorBackLink className="self-start" />
           <h1 className="text-2xl font-semibold text-dose-text">Theme Lab</h1>
           <p className="text-sm text-dose-text-secondary">
-            Recolor the site live (the Vivid palette or Clinical’s accent seeds) and save it to this
-            browser.
+            Recolor the site live (the Vivid palette, Clinical’s accent seeds or Wiki’s palette
+            seeds) and save it to this browser.
           </p>
         </header>
 
@@ -44,21 +44,24 @@ export function ThemeLabWorkbench() {
           </h2>
           <p className="text-sm text-dose-text-secondary">
             The lab edits custom properties, in whichever style you are wearing.{" "}
-            <strong className="font-semibold text-dose-text">Vivid</strong>’s palette and{" "}
+            <strong className="font-semibold text-dose-text">Vivid</strong>’s palette,{" "}
             <strong className="font-semibold text-dose-text">Clinical</strong>’s{" "}
-            <code className="text-dose-accent-strong">--ei-*</code> accent seeds are both editable:
-            what the lab injects out-specifies every stylesheet, the generated accent blocks
-            included, so an edit lands on the page in front of you either way.
+            <code className="text-dose-accent-strong">--ei-*</code> accent seeds and{" "}
+            <strong className="font-semibold text-dose-text">Wiki</strong>’s{" "}
+            <code className="text-dose-accent-strong">--w-seed-*</code> palette seeds are all
+            editable: what the lab injects out-specifies every stylesheet, the generated accent
+            blocks included, so an edit lands on the page in front of you in any style.
           </p>
           <p className="text-sm text-dose-text-secondary">
             Clinical’s structure (its typography, geometry and selectors) stays authored in{" "}
             <code className="text-dose-accent-strong">src/styles/pro-theme.css</code>, and an
             accent’s shipped seeds in{" "}
             <code className="text-dose-accent-strong">src/theme/accents.ts</code>. The lab writes
-            neither file; use Share → accent entry to copy a tuned accent back out.
+            neither file; use Share → accent entry to copy a tuned accent back out. Wiki is authored
+            whole in <code className="text-dose-accent-strong">src/styles/wiki-theme.css</code>.
           </p>
           <p className="text-sm text-dose-text-secondary">
-            Day, night, Vivid, Clinical and the accent all stay switchable while you work. The lab edits
+            Day, night, Vivid, Clinical, Wiki and the accent all stay switchable while you work. The lab edits
             whichever combination you are looking at, and leaves your choice alone when you go.
           </p>
           <p className="text-sm text-dose-text-secondary">

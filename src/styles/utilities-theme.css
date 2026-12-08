@@ -3788,8 +3788,8 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   ) !important;
 }
 
-html:not([data-visual-style="pro"]) .theme-header-surface,
-html:not([data-visual-style="pro"])
+html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) .theme-header-surface,
+html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"]))
   .theme-overlay-surface.theme-mobile-nav-panel {
   border-color: var(--theme-frosted-panel-border) !important;
   background: var(--theme-chrome-rail-bg) !important;
@@ -3821,7 +3821,7 @@ html:not([data-visual-style="pro"])
 }
 
 html:not([data-theme="light"]) .theme-footer-surface,
-html[data-theme="light"]:not([data-visual-style="pro"])
+html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"]))
   .theme-chrome-dark.theme-footer-surface {
   border-color: var(--theme-frosted-panel-border) !important;
   background: var(--theme-chrome-rail-bg) !important;

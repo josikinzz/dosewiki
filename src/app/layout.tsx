@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readingLayoutBootstrapScript } from "@/features/reading-layout/readingLayoutBootstrap";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
 import { SITE_FLAVOR, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { buildZodJitlessBootstrapScript } from "@server/next/zodBrowserPolicy";
@@ -15,8 +16,7 @@ import {
 import {
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
-  PRO_THEME_STYLESHEET_HREF,
-  PRO_THEME_STYLESHEET_LINK_ID,
+  VISUAL_STYLE_STYLESHEETS,
 } from "@/theme/appearanceSheets";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
 import { LocaleHtml } from "./_components/LocaleHtml";
@@ -26,6 +26,7 @@ import themeLabBootstrap from "@/features/theme-lab/themeLabBootstrap.generated.
 
 const initialAppearance = getInitialAppearance();
 const initialThemeMetaColor = getAppearanceMetaColor(initialAppearance);
+const initialStyleSheet = VISUAL_STYLE_STYLESHEETS[initialAppearance.visualStyle];
 const themeBootstrap = buildThemeBootstrapScript();
 const rendersChromaStylesheet =
   SITE_FLAVOR_CONFIG.showSurfacePicker || SITE_FLAVOR_CONFIG.showAccentPicker;
@@ -95,13 +96,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             href={LIGHT_MODE_STYLESHEET_HREF}
           />
         ) : null}
-        {initialAppearance.visualStyle === "pro" ? (
-          <link id={PRO_THEME_STYLESHEET_LINK_ID} rel="stylesheet" href={PRO_THEME_STYLESHEET_HREF} />
+        {initialStyleSheet ? (
+          <link id={initialStyleSheet.id} rel="stylesheet" href={initialStyleSheet.href} />
         ) : null}
         {rendersChromaStylesheet ? (
           <link id={CHROMA_STYLESHEET_LINK_ID} rel="stylesheet" href={CHROMA_STYLESHEET_HREF} />
         ) : null}
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+        <script id="reading-layout-bootstrap" dangerouslySetInnerHTML={{ __html: readingLayoutBootstrapScript }} />
         <script id="zod-jitless-bootstrap" dangerouslySetInnerHTML={{ __html: zodJitlessBootstrap }} />
         {SITE_FLAVOR === "dosewiki" ? (
           <script id="theme-lab-bootstrap" dangerouslySetInnerHTML={{ __html: themeLabBootstrap.script }} />

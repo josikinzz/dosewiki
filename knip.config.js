@@ -41,6 +41,7 @@ const appEntries = [
   "src/app/_fonts/*.ts",
   "src/app/_styles/*.ts",
   "src/styles/pro-theme.css",
+  "src/styles/wiki-theme.css",
   "src/styles/theme-light-mode.css",
   "src/features/theme-lab/themeLabBootstrap.ts",
   "src/components/{common,layout}/index.ts",

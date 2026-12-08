@@ -186,7 +186,7 @@ export function KitCatalog() {
                 </p>
                 <p className="max-w-[70ch] text-sm text-[var(--theme-text-muted)]">
                   The appearance controls dress the whole document, so every story below is the parity harness for
-                  all four Vivid/Clinical × day/night combinations. There is one kit: a story that only passes in one
+                  all six Vivid/Clinical/Wiki × day/night combinations. There is one kit: a story that only passes in one
                   combination is a token or call-site defect, never a reason to fork the component.
                 </p>
               </div>

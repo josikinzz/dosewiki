@@ -1,6 +1,15 @@
 "use client";
 
-import { memo, useCallback, useEffect, useState, type MouseEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { msg, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
@@ -78,6 +87,17 @@ interface PublicTableOfContentsProps {
   title?: string;
   className?: string;
   variant?: "panel" | "bare";
+  movableIds?: readonly string[];
+  onMoveItem?: (
+    id: string,
+    targetId: string,
+    position: "before" | "after",
+  ) => void;
+}
+
+interface DropTarget {
+  id: string;
+  position: "before" | "after";
 }
 
 export const PublicTableOfContents = memo(function PublicTableOfContents({
@@ -85,6 +105,8 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
   title = msg("Contents"),
   className,
   variant = "panel",
+  movableIds,
+  onMoveItem,
 }: PublicTableOfContentsProps) {
   const t = useT();
   const isBare = variant === "bare";
@@ -107,6 +129,81 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
     }
   }, []);
 
+  const draggingIdRef = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const canReorder = Boolean(onMoveItem && movableIds?.length);
+  const movableItemIds = canReorder
+    ? items
+        .filter((item) => movableIds?.includes(item.id) ?? false)
+        .map((item) => item.id)
+    : [];
+
+  const endDrag = useCallback(() => {
+    draggingIdRef.current = null;
+    setDraggingId(null);
+    setDropTarget(null);
+  }, []);
+
+  const handleDragStart = (id: string, event: DragEvent<HTMLElement>) => {
+    draggingIdRef.current = id;
+    setDraggingId(id);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", id);
+    const row = event.currentTarget.closest("li");
+    if (row) {
+      event.dataTransfer.setDragImage(row, 12, row.offsetHeight / 2);
+    }
+  };
+
+  const handleReorderKeyDown = (
+    id: string,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    const index = movableItemIds.indexOf(id);
+    if (index === -1) return;
+    if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      onMoveItem?.(id, movableItemIds[index - 1], "before");
+    } else if (
+      event.key === "ArrowDown" &&
+      index < movableItemIds.length - 1
+    ) {
+      event.preventDefault();
+      onMoveItem?.(id, movableItemIds[index + 1], "after");
+    }
+  };
+
+  const handleDragOver = (id: string, event: DragEvent<HTMLLIElement>) => {
+    const dragging = draggingIdRef.current;
+    if (!dragging || !movableIds?.includes(id)) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position =
+      event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    setDropTarget((previous) =>
+      previous?.id === id && previous.position === position
+        ? previous
+        : { id, position },
+    );
+  };
+
+  const handleDrop = (id: string, event: DragEvent<HTMLLIElement>) => {
+    const dragging = draggingIdRef.current;
+    if (!dragging || !movableIds?.includes(id)) {
+      return;
+    }
+    event.preventDefault();
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position =
+      event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    onMoveItem?.(dragging, id, position);
+    endDrag();
+  };
+
   if (items.length === 0) {
     return null;
   }
@@ -125,9 +222,42 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
               const isAccent = item.tone === "accent";
               const isWarning = item.tone === "warning";
               const isActive = item.id === activeId;
+              const isMovable =
+                canReorder && (movableIds?.includes(item.id) ?? false);
+              const isDropTarget =
+                dropTarget?.id === item.id && draggingId !== item.id;
 
               return (
-                <li key={item.id}>
+                <li
+                  key={item.id}
+                  className={isMovable ? "theme-toc-reorder-row" : undefined}
+                  data-dragging={draggingId === item.id ? "true" : undefined}
+                  data-drop={isDropTarget ? dropTarget?.position : undefined}
+                  onDragOver={
+                    isMovable
+                      ? (event) => handleDragOver(item.id, event)
+                      : undefined
+                  }
+                  onDrop={
+                    isMovable
+                      ? (event) => handleDrop(item.id, event)
+                      : undefined
+                  }
+                >
+                  {isMovable ? (
+                    <button
+                      type="button"
+                      className="theme-toc-drag-handle theme-focus-ring"
+                      draggable
+                      aria-label={t("Reorder {{label}}", { label: item.label })}
+                      title={t("Drag to reorder")}
+                      onDragStart={(event) => handleDragStart(item.id, event)}
+                      onDragEnd={endDrag}
+                      onKeyDown={(event) => handleReorderKeyDown(item.id, event)}
+                    >
+                      <Icon icon="lucide:grip-vertical" size={14} />
+                    </button>
+                  ) : null}
                   <a
                     href={`#${item.id}`}
                     onClick={(event) => handleClick(item.id, event)}

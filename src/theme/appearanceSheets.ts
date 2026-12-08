@@ -4,18 +4,46 @@ import type { ColorScheme, VisualStyle } from "@/theme";
 
 const LIGHT_MODE_STYLESHEET_ROUTE = "/theme-light-mode.css"
 const PRO_THEME_STYLESHEET_ROUTE = "/pro-theme.css"
+const WIKI_THEME_STYLESHEET_ROUTE = "/wiki-theme.css"
 
 export const LIGHT_MODE_STYLESHEET_HREF = `${LIGHT_MODE_STYLESHEET_ROUTE}?v=${sheetsManifest.versions.lightMode}`;
 export const PRO_THEME_STYLESHEET_HREF = `${PRO_THEME_STYLESHEET_ROUTE}?v=${sheetsManifest.versions.proTheme}`;
+export const WIKI_THEME_STYLESHEET_HREF = `${WIKI_THEME_STYLESHEET_ROUTE}?v=${sheetsManifest.versions.wikiTheme}`;
 
 export const LIGHT_MODE_STYLESHEET_LINK_ID = "theme-light-mode";
 export const PRO_THEME_STYLESHEET_LINK_ID = "pro-theme";
+export const WIKI_THEME_STYLESHEET_LINK_ID = "wiki-theme";
 
 export const LIGHT_MODE_STYLESHEET_ANCHOR_IDS: readonly string[] = [
   PRO_THEME_STYLESHEET_LINK_ID,
+  WIKI_THEME_STYLESHEET_LINK_ID,
   CHROMA_STYLESHEET_LINK_ID,
 ];
 export const PRO_THEME_STYLESHEET_ANCHOR_IDS: readonly string[] = [CHROMA_STYLESHEET_LINK_ID];
+export const WIKI_THEME_STYLESHEET_ANCHOR_IDS: readonly string[] = [CHROMA_STYLESHEET_LINK_ID];
+
+export type AppearanceStylesheet = {
+  readonly id: string;
+  readonly href: string;
+  readonly anchorIds: readonly string[];
+  readonly blocksFirstPaint: boolean;
+};
+
+export const VISUAL_STYLE_STYLESHEETS: Readonly<Record<VisualStyle, AppearanceStylesheet | null>> = {
+  fun: null,
+  pro: {
+    id: PRO_THEME_STYLESHEET_LINK_ID,
+    href: PRO_THEME_STYLESHEET_HREF,
+    anchorIds: PRO_THEME_STYLESHEET_ANCHOR_IDS,
+    blocksFirstPaint: false,
+  },
+  wiki: {
+    id: WIKI_THEME_STYLESHEET_LINK_ID,
+    href: WIKI_THEME_STYLESHEET_HREF,
+    anchorIds: WIKI_THEME_STYLESHEET_ANCHOR_IDS,
+    blocksFirstPaint: true,
+  },
+};
 
 function ensureAppearanceStylesheet(
   id: string,
@@ -51,14 +79,11 @@ export function ensureColorSchemeStylesheet(colorScheme: ColorScheme): HTMLLinkE
 }
 
 export function ensureVisualStyleStylesheet(visualStyle: VisualStyle): HTMLLinkElement | null {
-  if (visualStyle !== "pro") {
+  const sheet = VISUAL_STYLE_STYLESHEETS[visualStyle];
+  if (!sheet) {
     return null;
   }
-  return ensureAppearanceStylesheet(
-    PRO_THEME_STYLESHEET_LINK_ID,
-    PRO_THEME_STYLESHEET_HREF,
-    PRO_THEME_STYLESHEET_ANCHOR_IDS,
-  );
+  return ensureAppearanceStylesheet(sheet.id, sheet.href, sheet.anchorIds);
 }
 
 export function whenStylesheetLoaded(link: HTMLLinkElement): Promise<void> {

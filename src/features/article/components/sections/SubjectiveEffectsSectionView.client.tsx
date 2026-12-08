@@ -32,6 +32,7 @@ import {
   SENSORY_CATEGORIES,
 } from "./subjectiveEffectsShared";
 import { msg, useT } from "@/i18n/client";
+import { EffectNoteClamp } from "./EffectNoteClamp.client";
 
 interface SubjectiveEffectsSectionViewProps {
   projection: Pick<
@@ -92,14 +93,6 @@ export const SubjectiveEffectsSectionView = memo(
     const hasComparisons = Boolean(comparisonsContent);
     const isFlaggedStub = subjective_effects.is_stub === true;
 
-    const hasAnySensory = SENSORY_CATEGORIES.some(({ key }) =>
-      hasSenseEffects(
-        subjective_effects.sensory[
-          key as keyof typeof subjective_effects.sensory
-        ],
-      ),
-    );
-
     const hasStubNotice =
       isFlaggedStub ||
       countVisibleEffects(subjective_effects) <=
@@ -141,7 +134,7 @@ export const SubjectiveEffectsSectionView = memo(
 
         {overviewContent}
 
-        <div className="space-y-8">
+        <div className="theme-effects-masonry space-y-8">
           {hasPhysical && (
             <ArticleSectionGroup
               heading={t("Physical")}
@@ -151,7 +144,7 @@ export const SubjectiveEffectsSectionView = memo(
               headingClassName={effectFamilyHeadingClassName}
               iconClassName={effectFamilyIconClassName}
             >
-              {physicalNoteContent}
+              {physicalNoteContent ? <EffectNoteClamp>{physicalNoteContent}</EffectNoteClamp> : null}
               <CategoryEffects
                 location="physical"
                 category={subjective_effects.physical}
@@ -172,7 +165,7 @@ export const SubjectiveEffectsSectionView = memo(
               headingClassName={effectFamilyHeadingClassName}
               iconClassName={effectFamilyIconClassName}
             >
-              {cognitiveNoteContent}
+              {cognitiveNoteContent ? <EffectNoteClamp>{cognitiveNoteContent}</EffectNoteClamp> : null}
               <CategoryEffects
                 location="cognitive"
                 category={subjective_effects.cognitive}
@@ -240,7 +233,7 @@ export const SubjectiveEffectsSectionView = memo(
                   headingClassName={effectFamilyHeadingClassName}
                   iconClassName={effectFamilyIconClassName}
                 >
-                  {sensoryNoteContent[key]}
+                  {sensoryNoteContent[key] ? <EffectNoteClamp>{sensoryNoteContent[key]}</EffectNoteClamp> : null}
                   <CategoryEffects
                     location={`sensory.${key}`}
                     category={senseCategory.subcategories}

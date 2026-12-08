@@ -12,6 +12,7 @@ import {
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { getDefaultAppearanceColors } from "@/theme/appearanceChroma";
 import {
+  SUPPORTED_VISUAL_STYLES,
   type ColorSchemePreference,
   type ColorScheme,
   type FontPreference,
@@ -165,17 +166,20 @@ export function ThemeProvider({
       setLineHeightState(stored.lineHeight);
     }
     if (!isSurfaceLocked || !isAccentLocked) {
-      const migrated = stored.savedChroma.fun ?? EMPTY_CHROMA_SLOTS;
-      setSavedChromaState((current) => ({
-        ...current,
-        fun: {
-          surfaceChroma: isSurfaceLocked ? current.fun?.surfaceChroma ?? null : migrated.surfaceChroma,
-          accentChroma: isAccentLocked ? current.fun?.accentChroma ?? null : migrated.accentChroma,
-          surfaceHue: isSurfaceLocked ? current.fun?.surfaceHue ?? null : migrated.surfaceHue,
-          accentHue: isAccentLocked ? current.fun?.accentHue ?? null : migrated.accentHue,
-        },
-        pro: current.pro ?? { ...EMPTY_CHROMA_SLOTS },
-      }));
+      setSavedChromaState((current) => {
+        const next = { ...current };
+        for (const look of SUPPORTED_VISUAL_STYLES) {
+          const saved = stored.savedChroma[look] ?? EMPTY_CHROMA_SLOTS;
+          const held = current[look] ?? EMPTY_CHROMA_SLOTS;
+          next[look] = {
+            surfaceChroma: isSurfaceLocked ? held.surfaceChroma : saved.surfaceChroma,
+            accentChroma: isAccentLocked ? held.accentChroma : saved.accentChroma,
+            surfaceHue: isSurfaceLocked ? held.surfaceHue : saved.surfaceHue,
+            accentHue: isAccentLocked ? held.accentHue : saved.accentHue,
+          };
+        }
+        return next;
+      });
     }
     setHydrated(true);
   }, [isVisualStyleLocked, isSurfaceLocked, isAccentLocked, isFontLocked, isColorSchemePersistent]);
@@ -351,7 +355,12 @@ export function ThemeProvider({
       return;
     }
 
-    setVisualStyleState((current) => (current === "pro" ? "fun" : "pro"));
+    setVisualStyleState(
+      (current) =>
+        SUPPORTED_VISUAL_STYLES[
+          (SUPPORTED_VISUAL_STYLES.indexOf(current) + 1) % SUPPORTED_VISUAL_STYLES.length
+        ] ?? current,
+    );
   }, [isVisualStyleLocked]);
 
   const value = useMemo(

@@ -71,7 +71,7 @@ export const appearanceCogStory: StoryDef = {
       name: "showVisualStyle",
       type: "boolean",
       description:
-        "Renders the labeled Style picker with stable Vivid and Clinical options on the colour tab's first row.",
+        "Renders the labeled Style picker with stable Vivid, Clinical and Wiki options on the colour tab's first row.",
     },
     {
       name: "showColorScheme",
@@ -83,7 +83,7 @@ export const appearanceCogStory: StoryDef = {
       name: "showSurface",
       type: "boolean",
       description:
-        "Renders the Surface hue and saturation sliders, always open on the colour tab. Live on both visual styles: Pro's additive surface blocks tint the authored charcoal, whose own position is level 0.",
+        "Renders the Surface hue and saturation sliders, always open on the colour tab. Live on every visual style: Pro's additive surface blocks tint the authored charcoal, whose own position is level 0, and Wiki's blocks mix its paper toward the chosen hue from the same level 0.",
     },
     {
       name: "showAccent",

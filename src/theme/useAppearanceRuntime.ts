@@ -10,6 +10,7 @@ import {
   LINE_HEIGHT_STORAGE_KEY,
   SURFACE_CHROMA_STORAGE_KEY,
   SURFACE_HUE_STORAGE_KEY,
+  SUPPORTED_VISUAL_STYLES,
   TEXT_SIZE_STORAGE_KEY,
   THEME_META_ID,
   VISUAL_STYLE_STORAGE_KEY,
@@ -219,14 +220,14 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
     const persist = () => {
       if (pendingPersistRef.current === persist) pendingPersistRef.current = null;
       if (!options.isSurfaceLocked) {
-        for (const look of ["fun", "pro"] as const) {
+        for (const look of SUPPORTED_VISUAL_STYLES) {
           const slots = options.savedChroma[look] ?? EMPTY_CHROMA_SLOTS;
           persistAxisNumber(`${SURFACE_CHROMA_STORAGE_KEY}-${look}`, slots.surfaceChroma);
           persistAxisNumber(`${SURFACE_HUE_STORAGE_KEY}-${look}`, slots.surfaceHue);
         }
       }
       if (!options.isAccentLocked) {
-        for (const look of ["fun", "pro"] as const) {
+        for (const look of SUPPORTED_VISUAL_STYLES) {
           const slots = options.savedChroma[look] ?? EMPTY_CHROMA_SLOTS;
           persistAxisNumber(`${ACCENT_CHROMA_STORAGE_KEY}-${look}`, slots.accentChroma);
           persistAxisNumber(`${ACCENT_HUE_STORAGE_KEY}-${look}`, slots.accentHue);

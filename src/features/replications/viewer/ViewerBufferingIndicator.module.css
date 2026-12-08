@@ -108,6 +108,15 @@
   );
 }
 
+:global(html[data-visual-style="wiki"]) .indicator {
+  --theme-accent-strong: var(--w-link);
+  --theme-logo-fill: linear-gradient(
+    118deg,
+    var(--w-link),
+    color-mix(in srgb, var(--w-link) 72%, black)
+  );
+}
+
 .indicator[data-reduced-motion="true"],
 .indicator[data-reduced-motion="true"] .label {
   transition: none;

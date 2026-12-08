@@ -1080,6 +1080,8 @@
         "src/theme/chromeDark.ts",
         "src/theme/accents.ts",
         "src/theme/surfaces.ts",
+        "src/theme/wikiPalette.ts",
+        "src/styles/wiki-theme.css",
         "src/theme/accentFunTokens.generated.json",
         "src/theme/surfaceFunTokens.generated.json"
       ],
@@ -1105,6 +1107,8 @@
         "src/theme/chromeDark.ts",
         "src/theme/accents.ts",
         "src/theme/surfaces.ts",
+        "src/theme/wikiPalette.ts",
+        "src/styles/wiki-theme.css",
         "src/theme/accentFunTokens.generated.json",
         "src/theme/surfaceFunTokens.generated.json"
       ],
@@ -1125,9 +1129,30 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
+        "src/styles/wiki-theme.css",
         "src/styles/theme-light-mode.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three byte-for-byte public stylesheet copies and their content-hash manifest together after any authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:appearance-sheets" } }
+    },
+    {
+      "id": "appearance-wiki-stylesheet",
+      "path": "public/wiki-theme.css",
+      "role": "derived",
+      "producer": "scripts/build/generateAppearanceSheets.ts",
+      "consumers": [
+        "src/theme/appearanceSheets.ts"
+      ],
+      "inputs": [
+        "src/styles/pro-theme.css",
+        "src/styles/wiki-theme.css",
+        "src/styles/theme-light-mode.css"
+      ],
+      "freshnessRule": "Regenerate all three byte-for-byte public stylesheet copies and their content-hash manifest together after any authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
@@ -1144,9 +1169,10 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
+        "src/styles/wiki-theme.css",
         "src/styles/theme-light-mode.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three byte-for-byte public stylesheet copies and their content-hash manifest together after any authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
@@ -1164,9 +1190,10 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
+        "src/styles/wiki-theme.css",
         "src/styles/theme-light-mode.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three byte-for-byte public stylesheet copies and their content-hash manifest together after any authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",

@@ -32,10 +32,22 @@
    divide by, so its blocks ADD chroma, calc(c + K * var(--dw-surface-level, 0)),
    and an unset level or Pro's own default level 0 resolves the authored
    charcoal exactly. Only the base colourways exist now; every other look is
-   a (hue, level) point. */
+   a (hue, level) point.
+
+   The Wiki blocks are keyed [data-visual-style="wiki"] and read their seeds
+   by name, var(--w-seed-*), from src/styles/wiki-theme.css, so that sheet
+   stays the only place a Wiki colour is authored. The accent block rotates
+   each accent seed's oklab a and b by the hue and scales them by
+   level / default-level. It works in oklab because relative oklch() reads a
+   pale seed such as the hover wash as hueless and would rotate it from 0.
+   Wiki's default (hue 0 at its default level) is a rotation of 0 at a gain
+   of exactly 1 and resolves the authored MediaWiki blue. The surface block
+   mixes each paper seed toward a tint of the same lightness at the chosen
+   hue, an absolute hue because the neutral greys carry none of their own; at
+   level 0 the mix share is 0% and the authored paper is returned unchanged. */
 
 @supports (color: oklch(from red l c calc(h + 1))) {
-html[data-chroma]:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])) {
+html[data-chroma]:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
   --dw-surface-gain: calc(var(--dw-surface-level, 0.7763) / 0.7763);
   --theme-body-bg: oklch(from #110617 l calc(c * var(--dw-surface-gain)) calc(h + var(--dw-surface-hue, 0)));
   --theme-page-start: oklch(from #7800b5 l calc(c * var(--dw-surface-gain)) calc(h + var(--dw-surface-hue, 0)));
@@ -229,7 +241,7 @@ html[data-chroma]:not([data-surface])[data-theme="dark"]:where(:not([data-visual
   --theme-cutout-glow-filter: drop-shadow(0 0 6px color-mix(in srgb, oklch(from rgb(240 171 252) calc(l - 0.041) calc((c * 1.35) * var(--dw-surface-gain)) calc(h + var(--dw-surface-hue, 0))) 22%, transparent)) drop-shadow(0 0 1.5px color-mix(in srgb, #ffffff 18%, transparent));
 }
 
-html[data-chroma]:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])) {
+html[data-chroma]:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
   --dw-surface-gain: calc(var(--dw-surface-level, 0.5268) / 0.5268);
   --theme-page-halo-top: oklch(74% calc(0.09 * var(--dw-surface-gain)) calc(326 + var(--dw-surface-hue, 0)) / 0.014);
   --theme-page-halo-left: oklch(69% calc(0.08 * var(--dw-surface-gain)) calc(326 + var(--dw-surface-hue, 0)) / 0.01);
@@ -530,8 +542,8 @@ html[data-chroma]:not([data-surface])[data-theme="light"][data-visual-style="pro
   --ei-fade: oklch(from rgb(246 245 241 / 0.88) l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
 }
 
-html[data-chroma]:not([data-accent])[data-theme="dark"]:where(:not([data-visual-style="pro"])),
-html[data-chroma]:not([data-accent])[data-theme="light"]:where(:not([data-visual-style="pro"])) .theme-chrome-dark {
+html[data-chroma]:not([data-accent])[data-theme="dark"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])),
+html[data-chroma]:not([data-accent])[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) .theme-chrome-dark {
   --dw-accent-gain: calc(var(--dw-accent-level, 0.9429) / 0.9429);
   --theme-accent-strong: oklch(from rgb(240 171 252) calc(l - 0.041) calc((c * 1.35) * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
   --theme-accent: oklch(from #f0abfc l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
@@ -585,7 +597,7 @@ html[data-chroma]:not([data-accent])[data-theme="light"]:where(:not([data-visual
   --theme-search-suggestion-highlighted-true-box-shadow: inset 0 1px 0 color-mix(in srgb, oklch(from #070015 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0))) 60%, transparent);
 }
 
-html[data-chroma]:not([data-accent])[data-theme="light"]:where(:not([data-visual-style="pro"])) {
+html[data-chroma]:not([data-accent])[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
   --dw-accent-gain: calc(var(--dw-accent-level, 0.9429) / 0.9429);
   --theme-accent-strong: oklch(45% calc(0.2 * var(--dw-accent-gain)) calc(326 + var(--dw-accent-hue, 0)));
   --theme-accent: oklch(49% calc(0.19 * var(--dw-accent-gain)) calc(326 + var(--dw-accent-hue, 0)));
@@ -722,5 +734,55 @@ html[data-chroma]:not([data-accent])[data-theme="light"][data-visual-style="pro"
   --ei-selection: oklch(from #e9d9e8 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
   --ei-ring-soft: oklch(from #d4b7d4 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
   --ei-highlight: oklch(from #e9dfe9 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+}
+
+html[data-chroma]:not([data-surface])[data-theme="dark"][data-visual-style="wiki"] {
+  --w-page: color-mix(in oklab, var(--w-seed-page), oklch(from var(--w-seed-page) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-paper: color-mix(in oklab, var(--w-seed-paper), oklch(from var(--w-seed-paper) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-cell: color-mix(in oklab, var(--w-seed-cell), oklch(from var(--w-seed-cell) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-th: color-mix(in oklab, var(--w-seed-th), oklch(from var(--w-seed-th) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-rule: color-mix(in oklab, var(--w-seed-rule), oklch(from var(--w-seed-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-soft-rule: color-mix(in oklab, var(--w-seed-soft-rule), oklch(from var(--w-seed-soft-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-header-rule: color-mix(in oklab, var(--w-seed-header-rule), oklch(from var(--w-seed-header-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-figure: color-mix(in oklab, var(--w-seed-figure), oklch(from var(--w-seed-figure) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-frame: color-mix(in oklab, var(--w-seed-frame), oklch(from var(--w-seed-frame) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+}
+
+html[data-chroma]:not([data-surface])[data-theme="light"][data-visual-style="wiki"] {
+  --w-page: color-mix(in oklab, var(--w-seed-page), oklch(from var(--w-seed-page) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-paper: color-mix(in oklab, var(--w-seed-paper), oklch(from var(--w-seed-paper) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-cell: color-mix(in oklab, var(--w-seed-cell), oklch(from var(--w-seed-cell) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-th: color-mix(in oklab, var(--w-seed-th), oklch(from var(--w-seed-th) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-rule: color-mix(in oklab, var(--w-seed-rule), oklch(from var(--w-seed-rule) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-soft-rule: color-mix(in oklab, var(--w-seed-soft-rule), oklch(from var(--w-seed-soft-rule) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-header-rule: color-mix(in oklab, var(--w-seed-header-rule), oklch(from var(--w-seed-header-rule) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-figure: color-mix(in oklab, var(--w-seed-figure), oklch(from var(--w-seed-figure) l 0.0500 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+}
+
+html[data-chroma]:not([data-accent])[data-theme="dark"][data-visual-style="wiki"] {
+  --dw-accent-gain: calc(var(--dw-accent-level, 0.8100) / 0.8100);
+  --dw-accent-cos: cos(calc(var(--dw-accent-hue, 0) * 1deg));
+  --dw-accent-sin: sin(calc(var(--dw-accent-hue, 0) * 1deg));
+  --w-link: oklab(from var(--w-seed-link) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-visited: oklab(from var(--w-seed-link-visited) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-hover: oklab(from var(--w-seed-link-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill: oklab(from var(--w-seed-fill) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill-hover: oklab(from var(--w-seed-fill-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-hover: oklab(from var(--w-seed-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-selection: oklab(from var(--w-seed-selection) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+}
+
+html[data-chroma]:not([data-accent])[data-theme="light"][data-visual-style="wiki"] {
+  --dw-accent-gain: calc(var(--dw-accent-level, 0.9600) / 0.9600);
+  --dw-accent-cos: cos(calc(var(--dw-accent-hue, 0) * 1deg));
+  --dw-accent-sin: sin(calc(var(--dw-accent-hue, 0) * 1deg));
+  --w-link: oklab(from var(--w-seed-link) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-visited: oklab(from var(--w-seed-link-visited) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-hover: oklab(from var(--w-seed-link-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill: oklab(from var(--w-seed-fill) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill-hover: oklab(from var(--w-seed-fill-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-hover: oklab(from var(--w-seed-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-selection: oklab(from var(--w-seed-selection) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-frame: oklab(from var(--w-seed-frame) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
 }
 }

@@ -1,7 +1,7 @@
 /* GENERATED FILE. Source: src/theme/surfaces.ts. Regenerate: npm run generate:surface-css */
 
 /* Orchid */
-html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])) {
+html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
   --theme-body-bg: #110617;
   --theme-page-start: #7800b5;
   --theme-page-mid: oklch(13.2% 0.045 318);
@@ -311,7 +311,7 @@ html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"]
 }
 
 @supports (color: oklch(from red l c calc(h + 1))) {
-  html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])) {
+  html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
     --theme-text-muted: color-mix(in srgb, rgb(255 255 255) 72%, #110617);
     --theme-chrome-rail-highlight: oklch(from oklch(15.5% 0.037 318) calc(l + 0.05) calc(c + 0.008) h);
     --theme-chrome-rail-secondary: oklch(from oklch(15.5% 0.037 318) calc(l + 0.04) calc(c + 0.006) h);
@@ -348,7 +348,7 @@ html:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"]
   }
 }
 
-html:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])) {
+html:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
   --theme-body-bg: oklch(99.4% 0.002 326);
   --theme-page-start: oklch(99.6% 0.002 326);
   --theme-page-mid: oklch(99.3% 0.003 326);
@@ -659,7 +659,7 @@ html:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"
 }
 
 @supports (color: oklch(from red l c calc(h + 1))) {
-  html:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])) {
+  html:not([data-surface])[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
     --theme-chrome-rail-highlight: oklch(from oklch(88% 0.054 326) calc(l + 0.1) calc(c - 0.032) h);
     --theme-chrome-rail-primary: oklch(from oklch(88% 0.054 326) calc(l + 0.06) calc(c - 0.024) h);
     --theme-chrome-rail-bg: radial-gradient(circle at 12% 0%, oklch(from oklch(88% 0.054 326) calc(l + 0.1) calc(c - 0.032) h), transparent 38%),
