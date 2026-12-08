@@ -13,6 +13,7 @@ requireAdminIntentToken,
 requireTargetUrl,  } from "../lib/data-ops-run-context.mjs"; import { updateAuditLog, writeAuditLog } from "../lib/data-ops-audit.mjs"
 import {
   assertWorkbenchDraftPromotionAllowed,
+  assertArticleUnchangedSincePlan,
   buildVerifiedWorkbenchPromotionPlan,
   loadWorkbenchDraft,
   workbenchDraftPath,
@@ -178,6 +179,7 @@ async function main() {
   console.log("");
 
   const citationWriteToken = requireAdminIntentToken("citationEvidenceWrite");
+  assertArticleUnchangedSincePlan(article, await client.query(api.substanceIndex.getBySlug, { slug: options.slug }));
   const writeResult = await applyCitationPromotionPlan({
     client,
     apiKey: citationWriteToken.token,

@@ -265,6 +265,91 @@ describe("verifyReferenceIdentity", () => {
     expect(calls.every((url) => !url.startsWith("https://doi.org/"))).toBe(true);
   });
 
+  it("rejects a doi.org link that holds no DOI before any lookup", async () => {
+    const { fetchImpl, calls } = recordedFetch({});
+    const result = await verifyReferenceIdentity(
+      { id: "bad-link", title: "Lysergamides revisited", url: "https://doi.org/not-a-doi" },
+      { fetchImpl },
+    );
+    expect(result.status).toBe("malformed");
+    expect(result.findings.map((entry) => [entry.code, entry.field])).toEqual([["doi_malformed", "url"]]);
+    expect(calls).toEqual([]);
+  });
+
+  it("resolves a DOI carried in a publisher link", async () => {
+    const routes = {
+      "doi:10.1111/epi.12026": csl("How phenobarbital revolutionized epilepsy therapy: the story of phenobarbital therapy in epilepsy in the last 100 years", "Epilepsia", 2012),
+    };
+    const wrong = await verify(
+      { id: "wrong-title", title: "Narcotic Drugs and Psychotropic Substances Act", url: "https://onlinelibrary.wiley.com/doi/10.1111/epi.12026" },
+      routes,
+    );
+    expect(wrong.status).toBe("mismatch");
+    expect(wrong.findings.map((entry) => entry.code)).toEqual(["doi_title_mismatch"]);
+
+    const right = await verify(
+      { id: "right-title", title: "How phenobarbital revolutionized epilepsy therapy", url: "https://onlinelibrary.wiley.com/doi/full/10.1111/epi.12026" },
+      routes,
+    );
+    expect(right.status).toBe("verified");
+  });
+
+  it("rejects a link that names another record than the identifier beside it", async () => {
+    const title = "Fluoromethcathinone, a new substance of abuse";
+    const doiRoutes = { "doi:10.1016/j.forsciint.2008.11.013": csl(title, "Forensic Science International", 2009) };
+    const doiConflict = await verify(
+      { id: "archer-2009", title, doi: "10.1016/j.forsciint.2008.11.013", url: "https://doi.org/10.1016/j.tox.2004.07.004" },
+      doiRoutes,
+    );
+    expect(doiConflict.status).toBe("mismatch");
+    expect(doiConflict.findings.map((entry) => [entry.code, entry.field])).toEqual([["doi_url_conflict", "url"]]);
+
+    const sameRecord = await verify(
+      { id: "archer-2009", title, doi: "10.1016/J.FORSCIINT.2008.11.013", url: "https://doi.org/10.1016/j.forsciint.2008.11.013" },
+      doiRoutes,
+    );
+    expect(sameRecord.status).toBe("verified");
+
+    const pmidConflict = await verify(
+      { id: "lysergamides", title: "Lysergamides revisited", pmid: "8742794", url: "https://pubmed.ncbi.nlm.nih.gov/15590110/" },
+      { "pmid:8742794": esummary("8742794", { title: "Lysergamides revisited.", pubdate: "1994" }) },
+    );
+    expect(pmidConflict.status).toBe("mismatch");
+    expect(pmidConflict.findings.map((entry) => [entry.code, entry.field])).toEqual([["pmid_url_conflict", "url"]]);
+  });
+
+  it("does not let near-identical titles override the DOI PubMed lists", async () => {
+    const stored = "Return of the lysergamides. Part V: Analytical and behavioural characterization of 1B-LSD";
+    const nearTwin = await verify(
+      { id: "part-v", title: stored, doi: "10.1002/dta.2613", pmid: "31709734" },
+      {
+        "doi:10.1002/dta.2613": csl(stored, "Drug Testing and Analysis", 2019),
+        "pmid:31709734": esummary("31709734", {
+          title: "Return of the lysergamides. Part VI: Analytical and behavioural characterization of 1B-LSD.",
+          fulljournalname: "Drug testing and analysis",
+          pubdate: "2020",
+          articleids: articleIds({ doi: "10.1002/dta.2789" }),
+        }),
+      },
+    );
+    expect(nearTwin.status).toBe("mismatch");
+    expect(nearTwin.findings.map((entry) => entry.code)).toEqual(["doi_pmid_disagree"]);
+
+    const reRegistered = await verify(
+      { id: "akhondzadeh-2001", title: "Baclofen versus clonidine in the treatment of opiates withdrawal", doi: "10.1111/j.1365-2710.2001.00325.x", pmid: "11350528" },
+      {
+        "doi:10.1111/j.1365-2710.2001.00325.x": csl("Baclofen versus clonidine in the treatment of opiates withdrawal, side-effects aspect: a double-blind randomized controlled trial", "Journal of Clinical Pharmacy and Therapeutics", 2001),
+        "pmid:11350528": esummary("11350528", {
+          title: "Baclofen versus clonidine in the treatment of opiates withdrawal, side-effects aspect: a double-blind randomized controlled trial.",
+          fulljournalname: "Journal of clinical pharmacy and therapeutics",
+          pubdate: "2001",
+          articleids: articleIds({ doi: "10.1046/j.1365-2710.2001.00325.x" }),
+        }),
+      },
+    );
+    expect(reRegistered.status).toBe("verified");
+  });
+
   it("reports dead identifiers from doi.org and PubMed", async () => {
     const result = await verify(
       { id: "dead", title: "The history of barbiturates a century after their clinical introduction", doi: "10.3390/ijms21134480", pmid: "18696988" },

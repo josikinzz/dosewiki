@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   applyWorkbenchCitationPlacement,
   getWorkbenchCitationSection,
@@ -264,11 +265,11 @@ export function mergeReferences(existingReferences = [], draftReferences = []) {
 }
 
 function identifierSignature(reference) {
-  const { rawDoi, rawPmid, doi, pmid } = referenceIdentifiers(reference);
-  return JSON.stringify([doi || rawDoi.toLowerCase(), pmid || rawPmid]);
+  const { rawDoi, rawPmid, doi, pmid, urlDoi, urlPmid } = referenceIdentifiers(reference);
+  return JSON.stringify([doi || rawDoi.toLowerCase(), pmid || rawPmid, urlDoi, urlPmid]);
 }
 
-const NO_IDENTIFIER_SIGNATURE = JSON.stringify(["", ""]);
+const NO_IDENTIFIER_SIGNATURE = JSON.stringify(["", "", "", ""]);
 
 function titleSignature(reference) {
   return JSON.stringify([normalizeString(reference?.title), normalizeString(reference?.containerTitle)]);
@@ -639,6 +640,14 @@ return (normalizedWorkbenchDraft.evidence ?? []).map((evidence) => {
 
 export function buildWorkbenchApplyDraft({ article, workbenchDraft }) {
   return buildWorkbenchPromotionPlan({ article, workbenchDraft });
+}
+
+export function assertArticleUnchangedSincePlan(plannedArticle, currentArticle) {
+  if (isDeepStrictEqual(plannedArticle, currentArticle)) return;
+  throw new Error(
+    "The article changed after this plan was built, while its references were being verified. "
+      + "Nothing was written. Run the apply again so the plan and the identity checks use the current article.",
+  );
 }
 
 export async function buildVerifiedWorkbenchPromotionPlan({
