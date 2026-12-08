@@ -1,6 +1,7 @@
 {
   "tests": {
     "write-guards": [
+      "lib/citations/referenceIdentityVerification.test.ts",
       "lib/data/runtimeTargets.test.ts",
       "lib/data/serverWriteCapability.test.ts",
       "lib/dataArticleFieldWrites.test.ts",
