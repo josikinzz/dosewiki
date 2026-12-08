@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -5,6 +8,7 @@ import {
   assertProseInvariant,
   buildRepairPlan,
 } from "./repair-references-lib.mjs";
+import { main } from "./repair-references.mjs";
 
 const SLUG = "testdrug";
 const OLD_ID = "testdrug-nmda-pmc0000001";
@@ -182,5 +186,117 @@ describe("reference repair plan", () => {
     expect(result.articleAfter.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
     expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
     expect(result.totals.markersRemoved).toBe(3);
+  });
+});
+
+const TARGET_ENV = Object.freeze({
+  DATA_BACKEND: "postgres",
+  TARGET_POSTGRES_URL: "postgresql://localhost/test-deployment",
+  DATA_ADMIN_KEY: "test-token",
+});
+
+const WRITE_ARGS = Object.freeze([
+  "--slug",
+  SLUG,
+  "--manifest-file",
+  "manifest.json",
+  "--write",
+  "--confirm-reference-repair",
+  "--confirm-write=repair-article-references",
+  "--expected-deployment=localhost/test-deployment",
+  "--revalidate-url=https://editor.example.com",
+]);
+
+function commandFixture() {
+  const dir = mkdtempSync(join(tmpdir(), "repair-references-"));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifestWith([REPLACE])));
+  writeFileSync(join(dir, "article.json"), JSON.stringify(makeArticle()));
+  return dir;
+}
+
+function fakeClient({ mutation } = {}) {
+  return {
+    query: vi.fn(async () => ({ article: makeArticle(), baseHash: "base-hash-1" })),
+    mutation: vi.fn(mutation ?? (async (_reference, args) => ({
+      revisionId: "revision-1",
+      article: args.article,
+      baseHash: "base-hash-2",
+      changeId: args.changeId,
+    }))),
+  };
+}
+
+function okFetch() {
+  return vi.fn(async () => new Response(JSON.stringify({ ok: true, revalidated: [`/${SLUG}`] }), { status: 200 }));
+}
+
+describe("reference repair command", () => {
+  it("refuses --write while the data write freeze is on, before any read or lookup", async () => {
+    const dir = commandFixture();
+    const client = fakeClient();
+    const verifyIdentity = verifierReturning("verified");
+    const fetchImpl = okFetch();
+    await expect(main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV, DATA_WRITES_FROZEN: "1" },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity,
+      fetchImpl,
+      log: () => {},
+    })).rejects.toThrow(/Data writes are frozen/);
+    expect(client.query).not.toHaveBeenCalled();
+    expect(client.mutation).not.toHaveBeenCalled();
+    expect(verifyIdentity).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("refuses --write against a saved article file", async () => {
+    const dir = commandFixture();
+    await expect(main([...WRITE_ARGS, "--article-file", "article.json"], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      verifyIdentity: verifierReturning("verified"),
+      log: () => {},
+    })).rejects.toThrow(/never valid with --write/);
+  });
+
+  it("publishes against the loaded revision and writes a receipt next to the manifest", async () => {
+    const dir = commandFixture();
+    const client = fakeClient();
+    await main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(client.query).toHaveBeenCalledWith(expect.anything(), { apiKey: "test-token", slug: SLUG });
+    expect(client.mutation).toHaveBeenCalledTimes(1);
+    const args = client.mutation.mock.calls[0][1];
+    expect(args).toMatchObject({ apiKey: "test-token", action: "publish", slug: SLUG, baseHash: "base-hash-1" });
+    expect(args.changeId).toMatch(/^reference-repair:[0-9a-f]{48}$/);
+    expect(args.article.summary).toContain(`[cite:${NEW_ID}]`);
+    const receipt = JSON.parse(readFileSync(join(dir, `manifest.${SLUG}.receipt.json`), "utf8"));
+    expect(receipt).toMatchObject({ slug: SLUG, baseHash: "base-hash-1", revisionId: "revision-1", referenceIdRemap: { [OLD_ID]: NEW_ID } });
+  });
+
+  it("surfaces a concurrent edit as a failed write with no receipt", async () => {
+    const dir = commandFixture();
+    const client = fakeClient({
+      mutation: async () => {
+        throw new Error("Published content changed. Your draft is preserved; reload and reconcile before trying again.");
+      },
+    });
+    await expect(main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+    })).rejects.toThrow(/Published content changed/);
+    expect(existsSync(join(dir, `manifest.${SLUG}.receipt.json`))).toBe(false);
   });
 });
