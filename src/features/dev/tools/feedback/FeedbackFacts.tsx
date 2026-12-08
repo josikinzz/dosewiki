@@ -57,6 +57,22 @@ export function formatReceived(value?: string): string | null {
   return date.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+function publicPageHref(value: string): string | undefined {
+  try {
+    const url = new URL(value, "https://dose.wiki");
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function pageFact(page: string): FeedbackFact {
+  const href = publicPageHref(page);
+  return href
+    ? { label: "Page", value: readableAddress(page), href, hint: ", opens in a new tab" }
+    : { label: "Page", value: page };
+}
+
 export function readableAddress(value: string): string {
   try {
     const url = new URL(value, "https://dose.wiki");

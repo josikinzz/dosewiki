@@ -61,7 +61,7 @@ export const articleFeedbackAdapter: FeedbackSourceAdapter<ArticleFeedbackQueueI
         {
           label: "Article",
           value: `/${row.substance_slug}`,
-          href: `/${row.substance_slug}`,
+          href: `/${encodeURIComponent(row.substance_slug)}`,
           hint: `, ${row.substance_title}, opens in a new tab`,
         },
         { label: "Reader rated it", value: readerScale(ARTICLE_FEEDBACK_IMPORTANCE_LABELS[row.importance]) },
