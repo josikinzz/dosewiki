@@ -266,17 +266,23 @@ stored title carries the same prefix.
 
 A DOI and PMID on the same reference must name the same paper. When PubMed
 lists a DOI for the PMID, that DOI must equal the stored DOI, or the two
-records must carry the same title word for word (one paper registered under
-two DOIs). Similar titles do not count there, because papers in a series
-differ by one word. Only when PubMed lists no DOI does the 80% title rule
-decide.
+records must carry titles made of the same words (one paper registered under
+two DOIs). Case, punctuation, markup, word order, and the short words the
+tokenizer drops do not count. Similar titles do not count there either,
+because papers in a series differ by one word. Two versions of one review
+that share a title, such as a Cochrane update, still pass. Only when PubMed
+lists no DOI does the 80% title rule decide.
 
 The gate reads an identifier from the link when the field is empty: a doi.org
-link, a publisher link of the form `/doi/<DOI>` (with an optional view segment
-such as `/doi/full/`), or a PubMed link. A doi.org link that holds no DOI is
-`malformed`. A link that names a different DOI or PMID than the field beside it
-is a `mismatch` (`doi_url_conflict`, `pmid_url_conflict`), because readers
-follow the link.
+link, a publisher link whose path is `/doi/<DOI>` (with an optional view
+segment such as `/doi/full/`), or a PubMed link. Other shapes are not read,
+among them Springer `/article/<DOI>`, Frontiers `/articles/<DOI>`, a DOI in a
+query string, and PMC links. A doi.org link that holds no DOI is `malformed`.
+A link that names a different DOI or PMID than the field beside it is a
+`mismatch` (`doi_url_conflict`, `pmid_url_conflict`), because readers follow
+the link. A publisher link that carries extra path after the DOI, such as
+`/abstract`, reads as a different DOI and is refused the same way; store the
+plain link.
 
 - `citations:apply-workbench` merges the draft into the live references
   first, then verifies each reference it would store whose DOI or PMID,
