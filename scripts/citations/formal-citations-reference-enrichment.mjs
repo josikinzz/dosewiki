@@ -157,6 +157,7 @@ const {
   enrichViaPubMed,
   mergeMetadataFallback,
   providerProvenance,
+  storedTitleMismatch,
   titleDisagreement,
 } = createMetadataProviderAdapter({
   buildNormalizedReference,
@@ -205,6 +206,7 @@ export async function enrichKnownReferenceCandidatesWithDiagnostics(
             message: metadataProviderError(error),
           });
         }
+        const titleProvider = reference ? primaryProvider : "openalex";
 
         if (!reference?.authors?.length) {
           if (reference) {
@@ -236,6 +238,17 @@ export async function enrichKnownReferenceCandidatesWithDiagnostics(
               provider: "openalex",
               message: metadataProviderError(error),
             });
+          }
+        }
+
+        const mismatch = storedTitleMismatch(candidate, reference, titleProvider);
+        if (mismatch) {
+          metadataDiagnostics.push(mismatch);
+          if (mismatch.keptStoredTitle) {
+            reference = buildNormalizedReference(reference, { title: candidate.title });
+            for (const entry of metadataProvenance) {
+              entry.fields = entry.fields.filter((field) => field !== "title");
+            }
           }
         }
       } else if (candidate.isbn) {
