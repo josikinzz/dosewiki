@@ -45,6 +45,7 @@ export const productionWriterClassifications = Object.freeze({
   ]),
   dataOpsBoundary: Object.freeze([
     "scripts/batch/save-quote-doc.mjs",
+    "scripts/citations/repair-references.mjs",
     "scripts/citations/verdict-apply.mjs",
     "scripts/chemistry/rerender-data-molecules.ts",
     "scripts/chemistry/seed-class-molecules.ts",
