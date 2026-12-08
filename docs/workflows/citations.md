@@ -352,9 +352,21 @@ Rules the plan enforces:
 - An operation whose patch already matches the live reference is reported as
   already applied and skipped, so a rerun converges. A completed id cutover is
   found by its patched values when the old id is gone and no marker names it.
-- Every operation that sets a `doi` or `pmid` is checked with
-  `verifyReferenceIdentity` on the patched reference, in dry runs and writes.
-  Any status other than `verified` fails the slug.
+- Every operation except `remove_reference` checks the patched reference with
+  `verifyReferenceIdentity`, in dry runs and writes. The verifier compares the
+  stored title with the record the DOI or PMID resolves to, and it reads a DOI
+  or PMID from the URL when the field is empty, so a title change, a URL
+  change, and removing one of two identifiers can each change what a
+  reference names. `verified` passes. `no_identifier` passes only when the
+  patched reference holds no DOI or PMID in `doi`, `pmid`, or its URL as
+  `normalizeDoi` and `normalizePmid` read it, which also catches a publisher
+  URL that embeds a DOI the verifier does not resolve. Any other status fails
+  the slug.
+- An `update_metadata` that changes only `authors`, `containerTitle`, `year`,
+  `date`, `volume`, `issue`, `pages`, or `type` is checked the same way. When
+  the current title already fails the check, the edit is refused: the stored
+  reference is already wrong, and a metadata edit would stamp it as repaired.
+  Fix the title or the identifier first.
 - An identifier or URL change that conflicts with the stored value
   (`haveCompatibleReferenceIdentity` is false) cannot keep its id: the save
   path rejects it under the same id, whatever the id looks like. The plan

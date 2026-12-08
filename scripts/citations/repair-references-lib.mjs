@@ -5,6 +5,7 @@ import {
   normalizePmid,
   referenceIdentitiesOverlap,
 } from "../../lib/citations/referenceIdentity.mjs";
+import { referenceCarriesIdentifier } from "../../lib/citations/referenceIdentityVerification.mjs";
 import { validateArticleChange } from "../../server/lib/articleLifecycleValidation.ts";
 import { normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
 
@@ -500,6 +501,32 @@ function patchApplied(reference, patch) {
   return Object.entries(patch).every(([field, value]) => sameValue(reference[field], value));
 }
 
+function carriesAnyIdentifier(reference) {
+  return referenceCarriesIdentifier(reference)
+    || Boolean(normalizeDoi(reference?.url) || normalizePmid(reference?.url));
+}
+
+function identityRefusal(slug, reference, identity, detail = "") {
+  const findings = identity.findings.length > 0
+    ? ` (${identity.findings.map((finding) => `${finding.code}: ${finding.message}`).join("; ")})`
+    : "";
+  return new RepairRefusal(
+    "identity_not_verified",
+    `${slug}/${reference.id} resolved as ${identity.status}${findings}${detail}.`,
+    { identity },
+  );
+}
+
+function assertIdentityAccepted(slug, reference, identity) {
+  if (identity.status === "verified") return;
+  if (identity.status === "no_identifier" && !carriesAnyIdentifier(reference)) return;
+  const detail = identity.status === "no_identifier"
+    ? `, but ${reference?.doi || reference?.pmid ? "its doi or pmid field" : "its URL"} carries an identifier `
+      + "the identity check did not resolve; set the doi or pmid field so it can be checked"
+    : "";
+  throw identityRefusal(slug, reference, identity, detail);
+}
+
 function findCompletedCutover(references, op) {
   const context = Object.fromEntries(Object.entries(op.expect).filter(([field]) => !Object.hasOwn(op.patch, field)));
   const matches = references.filter((reference) => (
@@ -643,15 +670,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       }
       const result = await verifyIdentity(retained, fetchImpl ? { fetchImpl } : {});
       entry.identity = identitySummary(result);
-      if (entry.identity.status !== "verified") {
-        throw new RepairRefusal(
-          "identity_not_verified",
-          `${slug}/${retained.id} resolved as ${entry.identity.status}${entry.identity.findings.length > 0
-            ? ` (${entry.identity.findings.map((finding) => `${finding.code}: ${finding.message}`).join("; ")})`
-            : ""}.`,
-          { identity: entry.identity },
-        );
-      }
+      if (entry.identity.status !== "verified") throw identityRefusal(slug, retained, entry.identity);
       working = { ...working, references: references.filter((reference) => reference.id !== currentId) };
       const repointed = repointMarkers(working, currentId, retained.id);
       working = repointed.article;
@@ -703,22 +722,9 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       );
     }
 
-    const setsIdentifier = ["doi", "pmid"].some((field) => (
-      Object.hasOwn(op.patch, field) && op.patch[field] !== null
-    ));
-    if (setsIdentifier) {
-      const result = await verifyIdentity(patched, fetchImpl ? { fetchImpl } : {});
-      entry.identity = identitySummary(result);
-      if (entry.identity.status !== "verified") {
-        throw new RepairRefusal(
-          "identity_not_verified",
-          `${slug}/${patched.id} resolved as ${entry.identity.status}${entry.identity.findings.length > 0
-            ? ` (${entry.identity.findings.map((finding) => `${finding.code}: ${finding.message}`).join("; ")})`
-            : ""}.`,
-          { identity: entry.identity },
-        );
-      }
-    }
+    const result = await verifyIdentity(patched, fetchImpl ? { fetchImpl } : {});
+    entry.identity = identitySummary(result);
+    assertIdentityAccepted(slug, patched, entry.identity);
 
     const nextReferences = references.slice();
     nextReferences[index] = patched;

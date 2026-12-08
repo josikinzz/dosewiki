@@ -228,6 +228,43 @@ describe("reference repair plan", () => {
     expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
     expect(result.totals.markersRemoved).toBe(3);
   });
+
+  it.each([
+    ["a title change", { title: "Feline circadian rhythms in suburban households" }],
+    ["a metadata-only edit", { authors: ["B. Author"] }],
+  ])("refuses %s on a DOI-bearing reference whose patched identity does not verify", async (_label, patch) => {
+    const verifyIdentity = verifierReturning("mismatch");
+    const edit = { ...RETITLE, expect: { title: "Kept sourse", authors: ["A. Author"] }, patch };
+    const error = await refusal(plan(makeArticle(), [edit], verifyIdentity));
+    expect(error.code).toBe("identity_not_verified");
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: KEEP_ID, doi: "10.1000/keep", ...patch });
+  });
+
+  it("refuses a URL that brings in a PMID unless the identity check verifies it", async () => {
+    const article = makeArticle();
+    const page = {
+      id: "example-org-testdrug",
+      type: "webpage",
+      title: "Testdrug overview",
+      authors: [],
+      url: "https://example.org/testdrug",
+      sourceType: "unknown",
+      quality: "fallback",
+    };
+    article.references.push(page);
+    const move = (url) => ({ slug: SLUG, action: "update_url", referenceId: page.id, expect: { url: page.url }, patch: { url } });
+    const pubmed = move("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+
+    for (const status of ["no_identifier", "mismatch", "unverifiable"]) {
+      const error = await refusal(plan(article, [pubmed], verifierReturning(status)));
+      expect(error.code).toBe("identity_not_verified");
+    }
+    const verified = await plan(article, [pubmed], verifierReturning("verified"));
+    expect(verified.articleAfter.references.at(-1).url).toBe("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+
+    const plain = await plan(article, [move("https://example.org/testdrug/overview")], verifierReturning("no_identifier"));
+    expect(plain.totals.apply).toBe(1);
+  });
 });
 
 const TARGET_ENV = Object.freeze({
