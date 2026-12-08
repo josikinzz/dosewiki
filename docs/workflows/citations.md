@@ -248,6 +248,31 @@ Before a rollout batch, `bun run citations:archive-production-dataset` writes
 After a write, verify the public article at `https://dose.wiki/<slug>` and the
 review diagnostics at `/dev/citation-review/<slug>` on the editor host.
 
+## Reference identity gate
+
+`lib/citations/referenceIdentityVerification.mjs` checks that a reference's
+DOI and PMID name the paper its stored title names. It resolves the DOI at
+doi.org with CSL content negotiation and the PMID through PubMed esummary.
+The stored title must share at least 80% of its tokens with a resolver title
+(PubMed's book title counts for Bookshelf chapters such as StatPearls), and a
+DOI and PMID on the same reference must name the same paper.
+
+- `citations:apply-workbench` verifies every draft reference whose DOI or PMID
+  is new or differs from the live reference with the same id, before
+  references merge. Any failure aborts the dry run and the write. There is no
+  bypass. Verified identifiers gain a `reference-identity-gate` provenance
+  entry naming the resolver.
+- `legality:cite` verifies any source whose URL carries a PMID or DOI, and
+  refuses a source titled as a legal instrument whose URL is on PubChem,
+  PubMed, PMC, or NCBI.
+- A resolver that does not answer makes the reference `unverifiable`, which
+  also aborts. Rerun later; never treat an outage as a pass.
+- Editor quick-add only warns: the detection label names the resolver's title
+  when the typed title disagrees.
+
+Fix a refusal by correcting the identifier or the title the error names.
+Unchanged legacy identifiers are not rechecked on apply.
+
 ## Reference corrections
 
 For a separately approved reference correction, validate changed sources
