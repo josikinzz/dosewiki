@@ -477,16 +477,22 @@ Rules the plan enforces:
 - `sourceType` in a patch may only be `government_or_regulatory`, and only
   when the patched reference's link is on an official legal host:
   `scripts/citations/official-legal-hosts.mjs` accepts `.gov` and `.mil`,
-  the `gov`, `gob`, `gouv`, `go`, `gv`, `govt`, `gc`, and `mil` second-level
-  domains under a country code, and a named list of national gazettes,
-  legislation portals, and medicines regulators. It rejects NIH hosts
-  (PubMed, PMC, PubChem, DailyMed) and every other host. A
+  an explicit list of reserved country-code government suffixes (such as
+  `gov.uk`, `gc.ca`, `go.jp`, `gv.at`, `gob.mx`, `gouv.fr`), and a named list
+  of national gazettes, legislation portals, and medicines regulators. It
+  rejects open-registration pseudo-government domains (such as `gov.io` or
+  `go.to`), non-legal `.gov` research or chemical databases (`nih.gov`,
+  `clinicaltrials.gov`, `webbook.nist.gov`, `osti.gov`, `medlineplus.gov`,
+  `drugabuse.gov`, `cdc.gov`), `emcdda.europa.eu`, and every other host. A
   `web.archive.org` capture counts as the host it captured, and a reference
   with no `url` is judged by its `archiveUrl`. Otherwise the plan refuses with
   `not_official_legal_host`. An `update_url` on a reference that a legality
   country field cites is held to the same host rule even when its
   `sourceType` is already `government_or_regulatory`. Add a host to the list
-  only after confirming the government or regulator publishes it.
+  only after confirming the government or regulator publishes it (official
+  gazettes operated under contract, such as `bgbl.de`, `bundesanzeiger.de`,
+  and `nn.hr`, are included only where they are the official publication
+  channel).
 - After the last operation the plan checks every legality country field
   whose text the repair changed. Every reference cited there must be
   `government_or_regulatory`, as the server requires, or the plan refuses with

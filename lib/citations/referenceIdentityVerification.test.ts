@@ -425,6 +425,12 @@ describe("verifyReferenceIdentity", () => {
       { kind: "fetched", source: "reference-identity-gate", provider: "doi.org", fields: ["doi"] },
     ]);
   });
+
+  it("trims long runs of unbalanced closing parentheses in normalizeDoi in linear time", () => {
+    const start = performance.now();
+    expect(normalizeDoi(`10.1044/1059-0889(2011/10-0041)${")".repeat(50000)}`)).toBe("10.1044/1059-0889(2011/10-0041)");
+    expect(performance.now() - start).toBeLessThan(250);
+  });
 });
 
 describe("titleTokenOverlap", () => {

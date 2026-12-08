@@ -13,6 +13,7 @@ import {
   verifyRepairedReferences,
 } from "./repair-references-lib.mjs";
 import { main } from "./repair-references.mjs";
+import { isOfficialLegalHost } from "./official-legal-hosts.mjs";
 import { referenceSchema } from "../../src/schema/substance/shared.ts";
 
 const SLUG = "testdrug";
@@ -614,6 +615,37 @@ describe("legality reference repair", () => {
     expect(fitReferenceId(long)).toMatch(/^doi-10-1000-segment-.*-[0-9a-f]{10}$/);
     expect(fitReferenceId(`${long}-x`)).not.toBe(fitReferenceId(long));
     expect(fitReferenceId("url-example-0a1b2c3d")).toBe("url-example-0a1b2c3d");
+  });
+
+  it("rejects open-registration pseudo-government domains and non-legal research hosts", () => {
+    for (const host of [
+      "anything.gov.io",
+      "example.go.to",
+      "example.gov.de",
+      "example.go.eu",
+      "example.gc.ai",
+      "example.mil.co",
+      "example.govt.me",
+      "webbook.nist.gov",
+      "osti.gov",
+      "medlineplus.gov",
+      "drugabuse.gov",
+      "cdc.gov",
+      "emcdda.europa.eu",
+      "pubmed.ncbi.nlm.nih.gov",
+    ]) {
+      expect(isOfficialLegalHost(host), host).toBe(false);
+    }
+    for (const host of [
+      "www.legislation.gov.uk",
+      "laws-lois.justice.gc.ca",
+      "www.govinfo.gov",
+      "cdc.gov.kh",
+      "aplikace.mvcr.cz",
+      "vsrf.ru",
+    ]) {
+      expect(isOfficialLegalHost(host), host).toBe(true);
+    }
   });
 });
 
