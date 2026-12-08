@@ -439,19 +439,44 @@ export function assertProseInvariant(before, after, { removedIds = [], collapsed
   return { stringFields };
 }
 
+function countIds(references) {
+  const counts = new Map();
+  for (const reference of references) counts.set(reference.id, (counts.get(reference.id) ?? 0) + 1);
+  return counts;
+}
+
 export function assertOnlyTargetedReferencesChanged(beforeReferences, afterReferences, targets) {
   const afterById = new Map(afterReferences.map((reference) => [reference.id, reference]));
   const beforeIds = new Set(beforeReferences.map((reference) => reference.id));
-  let untouched = 0;
+  const repairedIds = new Set(
+    [...targets.values()].filter((target) => target.finalId !== null && !target.merged).map((target) => target.finalId),
+  );
+  const untargetedBefore = beforeReferences.filter((reference) => !targets.has(reference.id));
+  const untargetedAfter = afterReferences.filter((reference) => !repairedIds.has(reference.id));
+  for (const [position, reference] of untargetedBefore.entries()) {
+    const counterpart = untargetedAfter[position];
+    if (counterpart && !beforeIds.has(counterpart.id)) {
+      throw new RepairRefusal("unexpected_reference", `${counterpart.id} would appear without a manifest operation.`);
+    }
+    if (!sameValue(counterpart, reference)) {
+      throw new RepairRefusal("untargeted_reference_changed", `${reference.id} is not in the manifest but would change.`);
+    }
+  }
+  if (untargetedAfter.length > untargetedBefore.length) {
+    throw new RepairRefusal(
+      "unexpected_reference",
+      `${untargetedAfter[untargetedBefore.length].id} would appear without a manifest operation.`,
+    );
+  }
+  const afterCounts = countIds(afterReferences);
+  for (const id of repairedIds) {
+    if (afterCounts.get(id) !== 1) {
+      throw new RepairRefusal("duplicate_reference_id", `The repaired article would hold ${afterCounts.get(id) ?? 0} references under ${id}.`);
+    }
+  }
   for (const reference of beforeReferences) {
     const target = targets.get(reference.id);
-    if (!target) {
-      if (!sameValue(afterById.get(reference.id), reference)) {
-        throw new RepairRefusal("untargeted_reference_changed", `${reference.id} is not in the manifest but would change.`);
-      }
-      untouched += 1;
-      continue;
-    }
+    if (!target) continue;
     if (target.finalId === null) {
       if (afterById.has(reference.id)) {
         throw new RepairRefusal("reference_not_removed", `${reference.id} should be removed but remains.`);
@@ -471,16 +496,7 @@ export function assertOnlyTargetedReferencesChanged(beforeReferences, afterRefer
       }
     }
   }
-  const created = new Set([...targets.values()].map((target) => target.finalId).filter(Boolean));
-  for (const reference of afterReferences) {
-    if (!beforeIds.has(reference.id) && !created.has(reference.id)) {
-      throw new RepairRefusal("unexpected_reference", `${reference.id} would appear without a manifest operation.`);
-    }
-  }
-  if (afterReferences.length !== afterById.size) {
-    throw new RepairRefusal("duplicate_reference_id", "The repaired article would hold duplicate reference ids.");
-  }
-  return { untouched };
+  return { untouched: untargetedBefore.length };
 }
 
 export function requiresIdCutover(live, patched) {
@@ -599,6 +615,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const removedIds = [];
   const collapsed = [];
   const planned = [];
+  const duplicateIds = new Map([...countIds(originalReferences)].filter(([, count]) => count > 1));
 
   for (const [position, op] of operations.entries()) {
     const references = Array.isArray(working.references) ? working.references : [];
@@ -617,6 +634,16 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       identity: null,
       proof: op.proof ?? null,
     };
+
+    for (const id of new Set([op.referenceId, currentId, op.mergeInto].filter(Boolean))) {
+      if (!duplicateIds.has(id)) continue;
+      throw new RepairRefusal(
+        "duplicate_reference_id",
+        `${slug} holds ${duplicateIds.get(id)} references under ${id}, so the repair cannot tell which one the operation `
+          + "means or which markers belong to it. Give each its own id by hand first.",
+        { referenceId: id, duplicateIds: [...duplicateIds.keys()] },
+      );
+    }
 
     if (index === -1) {
       if (op.action === "remove_reference" && countMarkers(working, currentId) === 0) {
@@ -903,7 +930,7 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
   );
   log(
     `INVARIANTS: prose unchanged in ${plan.invariants.stringFieldsChecked} string field(s) with markers stripped; `
-      + `${plan.invariants.referencesUntouched} untargeted reference(s) deep-equal`,
+      + `${plan.invariants.referencesUntouched} untargeted reference(s) deep-equal in place`,
   );
   if (plan.changed) {
     log("SERVER: validateArticleChange accepts the repaired article");

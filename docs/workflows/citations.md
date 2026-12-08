@@ -378,7 +378,7 @@ Rules the plan enforces:
 - With every `[cite:...]` and `[citation-needed]` token stripped, every string
   field is byte-identical before and after, and marker counts per field are
   unchanged except under `remove_reference` and for collapsed merge markers.
-  Every untargeted reference stays deep-equal.
+  Every untargeted reference stays deep-equal in its position.
 - A patched DOI or PMID that another reference on the article already carries
   is refused, because saving it would make a second copy of one source (the
   server only treats references as the same when every identifier and the URL
@@ -391,6 +391,13 @@ Rules the plan enforces:
   one so the claim cites the retained reference once. The plan prints each
   collapsed marker and counts them in `TOTALS`, and the marker-count invariant
   allows exactly those.
+- Some live articles hold several different references under one id. The
+  server's `validateArticleChange` passes such references through unchanged
+  when nothing touches them, so the plan compares untargeted references by
+  position and a repair of another reference on the article proceeds. An
+  operation that targets or merges into a shared id is refused with
+  `duplicate_reference_id`, because the plan cannot tell which reference or
+  which markers it means. Give each its own id by hand first.
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id.

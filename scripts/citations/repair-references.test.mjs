@@ -9,6 +9,7 @@ import {
   buildRepairPlan,
 } from "./repair-references-lib.mjs";
 import { main } from "./repair-references.mjs";
+import { referenceSchema } from "../../src/schema/substance/shared.ts";
 
 const SLUG = "testdrug";
 const OLD_ID = "testdrug-nmda-pmc0000001";
@@ -288,6 +289,29 @@ describe("reference repair plan", () => {
     ]);
     expect(result.totals).toMatchObject({ markersCollapsed: 3, markersRepointed: 0 });
     expect(() => assertProseInvariant(article, after)).toThrow(/marker_count_changed/);
+  });
+
+  it("repairs beside references that share one id but refuses to target or merge into a shared id", async () => {
+    const article = makeArticle();
+    const SHARED_ID = "example-org-statute";
+    const first = referenceSchema.parse({
+      id: SHARED_ID,
+      type: "webpage",
+      title: "Example statute, section 1",
+      authors: [],
+      url: "https://example.org/statute/1",
+      sourceType: "government_or_regulatory",
+      quality: "high",
+    });
+    const second = { ...first, title: "Example statute, section 2", url: "https://example.org/statute/2" };
+    article.references.push(first, second);
+
+    const result = await plan(article, [REPLACE]);
+    expect(result.articleAfter.references.slice(2)).toEqual([first, second]);
+
+    const targeted = { slug: SLUG, action: "update_url", referenceId: SHARED_ID, expect: { url: first.url }, patch: { url: "https://example.org/statute/1a" } };
+    expect((await refusal(plan(article, [targeted]))).code).toBe("duplicate_reference_id");
+    expect((await refusal(plan(article, [{ ...REPLACE, mergeInto: SHARED_ID }]))).code).toBe("duplicate_reference_id");
   });
 });
 
