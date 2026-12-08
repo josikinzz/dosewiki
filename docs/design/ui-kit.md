@@ -6,7 +6,7 @@ The UI kit is the set of shared components in `src/components/` and the editor k
 
 Run `bun run dev` and open `/dev/kit`. The route is auth-gated like the rest of `/dev`.
 
-The appearance cog has four independent controls: color scheme, visual style, surfaces, and accent. The catalog covers color scheme and visual style. Readers see the styles as **Vivid** and **Clinical**. Code and stylesheets call them `fun` and `pro`, carried as `data-visual-style`. The color scheme axis is `ColorScheme` in code and `data-theme` in the DOM.
+The appearance cog has four independent controls: color scheme, visual style, surfaces, and accent. The catalog covers color scheme and visual style. Readers see the styles as **Vivid**, **Clinical**, and **Wiki**. Code and stylesheets call them `fun`, `pro`, and `wiki`, carried as `data-visual-style`. The color scheme axis is `ColorScheme` in code and `data-theme` in the DOM.
 
 ## Tiers
 

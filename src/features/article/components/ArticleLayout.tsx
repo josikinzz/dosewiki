@@ -1,4 +1,6 @@
 import { type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { ReadingLayoutToggle } from "@/features/reading-layout/ReadingLayoutToggle";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
 import { buildArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { SubstanceArticle } from "@/schema";
@@ -82,11 +84,17 @@ export interface ArticleLayoutProps {
 
 interface DeferredSectionProps {
   children: ReactNode;
+  section?: string;
 }
 
-function DeferredSection({ children }: DeferredSectionProps) {
+function DeferredSection({ children, section }: DeferredSectionProps) {
   return (
-    <div className="theme-article-section-bleed space-y-2">{children}</div>
+    <div
+      className="theme-article-section-bleed space-y-2"
+      data-section={section}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -158,18 +166,21 @@ export function ArticleLayout({
     <IconSpriteScope>
       <StickyTocLayout
         toc={
-          secondarySections?.toc ?? (
-            <ArticleTableOfContents
-              article={article}
-              variant="bare"
-              substanceSlug={fromSubstanceSlug}
-              hasTripReports={tocHasTripReports}
-              externalReagentData={externalReagentData}
-            />
-          )
+          <>
+            {secondarySections?.toc ?? (
+              <ArticleTableOfContents
+                article={article}
+                variant="bare"
+                substanceSlug={fromSubstanceSlug}
+                hasTripReports={tocHasTripReports}
+                externalReagentData={externalReagentData}
+              />
+            )}
+            <ReadingLayoutToggle placement="sidebar" />
+          </>
         }
         contentClassName="gap-8"
-        className="theme-toc-strip-scope"
+        className="theme-toc-strip-scope theme-article-density"
       >
         {secondarySections?.tocStrip ?? (
           <ArticleTableOfContents
@@ -233,8 +244,8 @@ export function ArticleLayout({
         />
 
         <div className={articleMovementsClassName}>
-          <div className={articleMovementClassName}>
-            <DeferredSection>
+          <div className={cn(articleMovementClassName, "theme-article-reorder")}>
+            <DeferredSection section="dosage-duration">
               <ArticleSectionEditor
                 section="dosage"
                 missing={
@@ -250,7 +261,7 @@ export function ArticleLayout({
               />
               {translatorNotes?.["dosage-duration"]}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="subjective-effects">
               <div className="flex flex-wrap items-center gap-2 empty:hidden">
                 <ArticleSectionEditor
                   section="subjective_effects"
@@ -272,7 +283,7 @@ export function ArticleLayout({
               />
               {translatorNotes?.["subjective-effects"]}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="reagent-testing">
               <ArticleSectionEditor
                 section="reagent_testing"
                 missing={!Object.keys(article.reagent_testing ?? {}).length}
@@ -285,15 +296,12 @@ export function ArticleLayout({
               />
               {translatorNotes?.["reagent-testing"]}
             </DeferredSection>
-          </div>
-
-          <div className={articleMovementClassName}>
-            <DeferredSection>
+            <DeferredSection section="pharmacology">
               <ArticleSectionEditor section="pharmacology" />
               <PharmacologySection article={article} />
               {translatorNotes?.pharmacology}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="interactions">
               <ArticleSectionEditor section="interactions" />
               <InteractionsSection
                 article={article}
@@ -301,7 +309,7 @@ export function ArticleLayout({
               />
               {translatorNotes?.interactions}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="tolerance">
               <ArticleSectionEditor section="tolerance" />
               <ToleranceSection
                 article={article}
@@ -309,15 +317,12 @@ export function ArticleLayout({
               />
               {translatorNotes?.tolerance}
             </DeferredSection>
-          </div>
-
-          <div className={articleMovementClassName}>
-            <DeferredSection>
+            <DeferredSection section="harm-potential">
               <ArticleSectionEditor section="harm_potential" />
               <HarmPotentialSection article={article} />
               {translatorNotes?.["harm-potential"]}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="history-culture">
               <ArticleSectionEditor
                 section="history_culture"
                 missing={!article.history_culture}
@@ -325,7 +330,7 @@ export function ArticleLayout({
               <HistoryCultureSection article={article} />
               {translatorNotes?.["history-culture"]}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="trip-reports">
               {tripReportsSection ?? (
                 <TripReportsSection
                   reports={relatedTripReports}
@@ -333,7 +338,7 @@ export function ArticleLayout({
                 />
               )}
             </DeferredSection>
-            <DeferredSection>
+            <DeferredSection section="legality">
               <ArticleSectionEditor
                 section="legality"
                 missing={!Object.keys(article.legality.countries ?? {}).length}
@@ -352,6 +357,8 @@ export function ArticleLayout({
               <CitationsSection article={article} />
             </DeferredSection>
           </div>
+
+          <ReadingLayoutToggle placement="article" />
 
           <div className={articleMovementClassName}>
             <DeferredSection>

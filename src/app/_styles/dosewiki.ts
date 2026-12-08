@@ -3,3 +3,4 @@ import "../../styles/surface-tokens.generated.css";
 import "../../styles/accent-tokens.generated.css";
 import "../../styles/fun-flat-glow.css";
 import "../../styles/font-type.css";
+import "../../styles/article-density.css";

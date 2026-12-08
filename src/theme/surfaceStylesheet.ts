@@ -7,7 +7,7 @@ export const SURFACE_ATTRIBUTE = "data-surface";
 export const SURFACE_STYLESHEET_PATH = "src/styles/surface-tokens.generated.css";
 
 export function surfaceBaseBlockSelector(theme: string): string {
-  return `html:not([${SURFACE_ATTRIBUTE}])[data-theme="${theme}"]:where(:not([data-visual-style="pro"]))`;
+  return `html:not([${SURFACE_ATTRIBUTE}])[data-theme="${theme}"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"]))`;
 }
 
 type SchemeTokens = Readonly<Record<string, string>>;

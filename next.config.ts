@@ -251,6 +251,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/wiki-theme.css",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/theme-light-mode.css",
         headers: [
           {

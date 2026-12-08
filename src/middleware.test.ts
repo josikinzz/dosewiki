@@ -168,6 +168,9 @@ describe("middleware role policy adapter", () => {
     const csp = response.headers.get("content-security-policy") ?? "";
 
     const { buildThemeBootstrapScript } = await import("@/theme");
+    const { readingLayoutBootstrapScript } = await import(
+      "@/features/reading-layout/readingLayoutBootstrap"
+    );
     const { SITE_FLAVOR_CONFIGS } = await import("@/config/siteFlavor");
     const scriptHash = (script: string) =>
       `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
@@ -178,6 +181,7 @@ describe("middleware role policy adapter", () => {
       "'self'",
       expect.stringMatching(/^'nonce-[A-Za-z0-9+/_-]+'$/),
       scriptHash(buildZodJitlessBootstrapScript()),
+      scriptHash(readingLayoutBootstrapScript),
       scriptHash(buildThemeBootstrapScript(SITE_FLAVOR_CONFIGS.dosewiki)),
       scriptHash(themeLabBootstrap.script),
       "'wasm-unsafe-eval'",

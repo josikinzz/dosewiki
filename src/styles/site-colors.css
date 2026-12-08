@@ -58,7 +58,7 @@
 }
 
 :root,
-html[data-theme="light"]:where(:not([data-visual-style="pro"])) .theme-chrome-dark {
+html[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) .theme-chrome-dark {
   --c-brand: 240 171 252;
 
   --theme-body-bg: #110617;
@@ -1213,7 +1213,7 @@ html[data-theme="light"] {
 
 @supports (color: oklch(from red l c calc(h + 1))) {
   :root,
-  html[data-theme="light"]:where(:not([data-visual-style="pro"])) .theme-chrome-dark {
+  html[data-theme="light"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) .theme-chrome-dark {
     --theme-text-muted: color-mix(in srgb, rgb(var(--c-white)) 72%, var(--theme-body-bg));
     --theme-accent-strong: oklch(from rgb(var(--c-accent)) calc(l - 0.041) calc(c * 1.35) h);
     --site-logo-stop-2: oklch(from rgb(var(--c-accent)) calc(l - 0.08) calc(c * 1.15) h);

@@ -1,4 +1,5 @@
 import { SmartLink } from "@/components/common/SmartLink";
+import { EffectNoteClamp } from "./EffectNoteClamp.client";
 import type { ReactNode } from "react";
 import {
   ExpandButton,
@@ -370,6 +371,7 @@ function SubcategorySection({
         </h4>
       )}
       {hasSubcategoryNote && (
+        <EffectNoteClamp>
         <MaybeEditable
           label="{{label}} note"
           labelValues={{ label: subcategoryLabel }}
@@ -380,6 +382,7 @@ function SubcategorySection({
             {subcategoryData.note}
           </p>
         </MaybeEditable>
+        </EffectNoteClamp>
       )}
       {!hasSubcategoryNote && notePath ? (
         <EditableSlot

@@ -3,6 +3,7 @@ import { FONT_ESSENTIALS, FONT_GROUP } from "./paletteTokensFonts";
 import { HUE_ESSENTIALS, HUE_GROUP } from "./paletteTokensHues";
 import { PRO_ACCENT_GROUP } from "./paletteTokensProAccent";
 import { RADIUS_ESSENTIALS, RADIUS_GROUP } from "./paletteTokensRadius";
+import { WIKI_PALETTE_GROUP } from "./paletteTokensWiki";
 
 type TokenKind = "color" | "channels" | "raw" | "length" | "font" | "angle"
 
@@ -444,6 +445,7 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
     ],
   },
   PRO_ACCENT_GROUP,
+  WIKI_PALETTE_GROUP,
 ];
 
 export const ALL_TOKEN_IDS: string[] = PALETTE_GROUPS.flatMap((group) =>

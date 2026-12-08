@@ -9,7 +9,32 @@ import {
   buildChromaStylesheetCss,
 } from "../../src/theme/chromaStylesheet";
 
+import {
+  WIKI_ACCENT_SEEDS,
+  WIKI_STYLESHEET_SOURCE_PATH,
+  WIKI_SURFACE_SEEDS,
+  wikiSeedProperty,
+  wikiTokenProperty,
+} from "../../src/theme/wikiPalette";
+
 export const CHROMA_MANIFEST_PATH = "src/theme/appearanceChroma.generated.json";
+
+const wikiSheet = readFileSync(resolve(cwd(), WIKI_STYLESHEET_SOURCE_PATH), "utf8");
+const wikiSeedNames = new Set<string>([
+  ...WIKI_ACCENT_SEEDS.light,
+  ...WIKI_ACCENT_SEEDS.dark,
+  ...WIKI_SURFACE_SEEDS.light,
+  ...WIKI_SURFACE_SEEDS.dark,
+]);
+const undeclaredWikiProperties = [...wikiSeedNames]
+  .flatMap((name) => [wikiSeedProperty(name), wikiTokenProperty(name)])
+  .filter((property) => !wikiSheet.includes(`${property}:`));
+if (undeclaredWikiProperties.length > 0) {
+  stderr.write(
+    `${WIKI_STYLESHEET_SOURCE_PATH} does not declare ${undeclaredWikiProperties.join(", ")}. Every seed named in src/theme/wikiPalette.ts needs its --w-seed-* value and its --w-* alias there.\n`,
+  );
+  exit(1);
+}
 
 const css = buildChromaStylesheetCss();
 const manifest = `${JSON.stringify(

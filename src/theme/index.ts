@@ -15,9 +15,7 @@ import {
   LIGHT_MODE_STYLESHEET_ANCHOR_IDS,
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
-  PRO_THEME_STYLESHEET_ANCHOR_IDS,
-  PRO_THEME_STYLESHEET_HREF,
-  PRO_THEME_STYLESHEET_LINK_ID,
+  VISUAL_STYLE_STYLESHEETS,
 } from "./appearanceSheets";
 import {
   READER_LEADING_ATTRIBUTE,
@@ -36,7 +34,7 @@ export type ColorScheme = "light" | "dark";
 
 export type ColorSchemePreference = ColorScheme | "system";
 
-export type VisualStyle = "fun" | "pro";
+export type VisualStyle = "fun" | "pro" | "wiki";
 
 export type FontPreference =
   | "standard"
@@ -76,6 +74,7 @@ export const DEFAULT_VISUAL_STYLE = THEME_TOKEN_INTERFACE.defaultVisualStyle as 
 
 export const COLOR_SCHEME_STORAGE_KEY = THEME_TOKEN_INTERFACE.colorSchemeStorageKey;
 export const VISUAL_STYLE_STORAGE_KEY = THEME_TOKEN_INTERFACE.visualStyleStorageKey;
+export const LEGACY_WIKI_SKIN_STORAGE_KEY = THEME_TOKEN_INTERFACE.legacyWikiSkinStorageKey;
 export const FONT_STORAGE_KEY = THEME_TOKEN_INTERFACE.fontStorageKey;
 export const TEXT_SIZE_STORAGE_KEY = THEME_TOKEN_INTERFACE.textSizeStorageKey;
 export const LETTER_SPACING_STORAGE_KEY = THEME_TOKEN_INTERFACE.letterSpacingStorageKey;
@@ -171,6 +170,15 @@ function buildAxisResolution({
 }
 
 export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR_CONFIG): string {
+  const wikiSkinMigration = policy.showVisualStyleToggle
+    ? `  try {
+    if (window.localStorage.getItem(${JSON.stringify(LEGACY_WIKI_SKIN_STORAGE_KEY)}) === "wiki") {
+      window.localStorage.setItem(${JSON.stringify(VISUAL_STYLE_STORAGE_KEY)}, "wiki");
+    }
+    window.localStorage.removeItem(${JSON.stringify(LEGACY_WIKI_SKIN_STORAGE_KEY)});
+  } catch {}
+`
+    : "";
   const visualStyle = buildAxisResolution({
     variable: "style",
     fallback: policy.defaultVisualStyle,
@@ -286,16 +294,21 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
         })}`,
   ].join("");
   const lightSheetNeeded = policy.showColorSchemeToggle && policy.defaultColorScheme !== "light";
-  const proSheetNeeded = policy.showVisualStyleToggle && policy.defaultVisualStyle !== "pro";
+  const styleSheetsNeeded = policy.showVisualStyleToggle
+    ? SUPPORTED_VISUAL_STYLES.filter(
+        (style) => style !== policy.defaultVisualStyle && VISUAL_STYLE_STYLESHEETS[style] !== null,
+      )
+    : [];
   const sheetWrite =
-    !lightSheetNeeded && !proSheetNeeded
+    !lightSheetNeeded && styleSheetsNeeded.length === 0
       ? ""
-      : `\n\n  const addSheet = (id, href, anchorIds) => {
+      : `\n\n  const addSheet = (id, href, anchorIds, blocksFirstPaint) => {
     try {
       if (document.getElementById(id)) return;
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
+      if (blocksFirstPaint) link.setAttribute("blocking", "render");
       link.href = href;
       let anchor = null;
       for (const anchorId of anchorIds) {
@@ -309,12 +322,15 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
             ? `
   if (scheme === "light") addSheet(${JSON.stringify(LIGHT_MODE_STYLESHEET_LINK_ID)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_HREF)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_ANCHOR_IDS)});`
             : ""
-        }${
-          proSheetNeeded
-            ? `
-  if (style === "pro") addSheet(${JSON.stringify(PRO_THEME_STYLESHEET_LINK_ID)}, ${JSON.stringify(PRO_THEME_STYLESHEET_HREF)}, ${JSON.stringify(PRO_THEME_STYLESHEET_ANCHOR_IDS)});`
-            : ""
-        }`;
+        }${styleSheetsNeeded
+          .map((style) => {
+            const sheet = VISUAL_STYLE_STYLESHEETS[style];
+            return sheet
+              ? `
+  if (style === ${JSON.stringify(style)}) addSheet(${JSON.stringify(sheet.id)}, ${JSON.stringify(sheet.href)}, ${JSON.stringify(sheet.anchorIds)}${sheet.blocksFirstPaint ? ", true" : ""});`
+              : "";
+          })
+          .join("")}`;
   const chromaWrite =
     surfaceLocked && accentLocked
       ? ""
@@ -396,7 +412,7 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
 
   return `(() => {
   const COLORS = ${JSON.stringify(APPEARANCE_META_COLORS)};
-${visualStyle}
+${wikiSkinMigration}${visualStyle}
 ${colorScheme}${colorDefaults}${surface}${chromaResolution}
 
   const root = document.documentElement;

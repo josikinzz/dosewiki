@@ -36,9 +36,12 @@ const TURNSTILE_SOURCE = "https://challenges.cloudflare.com";
 export const ZOD_JITLESS_BOOTSTRAP_CSP_HASH =
   "'sha256-iBFdfuGT0De586Hk5F1vEPXiYlo70p9qtlKCG8zhnV4='";
 
+const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
+  "'sha256-mMfinTVaGC2kB1aZrd/AuMrc/tX83NK4q+ezpcvkzUs='";
+
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-frc8twF2gFze0mkO3wlfqK5kFaXx0cgbt23utlLECO4='",
-  effectindex: "'sha256-eeEVo6InNy2QhM27eJaw7/nyhFIbb6ATzjYbCwJds0w='",
+  dosewiki: "'sha256-PPOD3v8uEvzGcL0B2UOKRHS++w4sy8S83ZIM/oAr2aE='",
+  effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
 };
 
 export const THEME_BOOTSTRAP_CSP_HASH = THEME_BOOTSTRAP_CSP_HASHES[SITE_FLAVOR];
@@ -116,6 +119,7 @@ export function getBrowserSecurityHeaders({
       "'self'",
       `'nonce-${nonce}'`,
       ZOD_JITLESS_BOOTSTRAP_CSP_HASH,
+      READING_LAYOUT_BOOTSTRAP_CSP_HASH,
       THEME_BOOTSTRAP_CSP_HASH,
       ...(SITE_FLAVOR === "dosewiki" ? [themeLabBootstrapHash.hash] : []),
       "'wasm-unsafe-eval'",

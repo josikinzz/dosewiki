@@ -4,8 +4,9 @@
   "supportedColorSchemes": ["light", "dark"],
   "colorSchemeStorageKey": "dosewiki-theme",
   "defaultVisualStyle": "fun",
-  "supportedVisualStyles": ["fun", "pro"],
+  "supportedVisualStyles": ["fun", "pro", "wiki"],
   "visualStyleStorageKey": "dosewiki-visual-style",
+  "legacyWikiSkinStorageKey": "dosewiki-skin",
   "baseSurface": "orchid",
   "supportedSurfaces": ["orchid", "abyss", "canopy", "garnet", "sunset", "graphite", "lagoon"],
   "surfaceStorageKey": "dosewiki-surface",
@@ -30,6 +31,10 @@
     "pro": {
       "light": "#f8f4ea",
       "dark": "#131313"
+    },
+    "wiki": {
+      "light": "#f6f6f6",
+      "dark": "#161616"
     }
   },
   "cssVariables": {

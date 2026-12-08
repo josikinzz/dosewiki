@@ -1,4 +1,5 @@
 import chromaManifest from "./appearanceChroma.generated.json";
+import type { ColorScheme, VisualStyle } from "@/theme";
 
 export const CHROMA_SUPPORT_PROBE = "oklch(from red l c calc(h + 1))";
 
@@ -32,14 +33,15 @@ export const DEFAULT_APPEARANCE_COLORS = {
     light: { surfaceHue: 222, surfaceLevel: 0, accentHue: 217, accentLevel: 0.65 },
     dark: { surfaceHue: 0, surfaceLevel: 0, accentHue: 217, accentLevel: 0.5 },
   },
-} as const satisfies Record<
-  "fun" | "pro",
-  Record<"light" | "dark", AppearanceColorCoordinates>
->;
+  wiki: {
+    light: { surfaceHue: 85, surfaceLevel: 0, accentHue: 0, accentLevel: 0.96 },
+    dark: { surfaceHue: 260, surfaceLevel: 0, accentHue: 0, accentLevel: 0.81 },
+  },
+} as const satisfies Record<VisualStyle, Record<ColorScheme, AppearanceColorCoordinates>>;
 
 export function getDefaultAppearanceColors(
-  visualStyle: "fun" | "pro",
-  colorScheme: "light" | "dark",
+  visualStyle: VisualStyle,
+  colorScheme: ColorScheme,
 ): AppearanceColorCoordinates {
   return DEFAULT_APPEARANCE_COLORS[visualStyle][colorScheme];
 }

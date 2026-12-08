@@ -13,10 +13,8 @@ import { Icon } from "@/components/common/Icon";
 import { useTheme } from "@/context/ThemeContext";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { BASE_ACCENT_PRO_SEEDS, BASE_ACCENT_SWATCH } from "@/theme/accents";
 import { getDefaultAppearanceColors } from "@/theme/appearanceChroma";
-import { proAccentRepresentativeSeed } from "@/theme/chromaMath";
-import { BASE_SURFACE_PRO_SEEDS, BASE_SURFACE_TINT } from "@/theme/surfaces";
+import { appearanceAxisSwatches } from "@/theme/appearanceSwatches";
 import { FontPicker } from "./FontPicker";
 import { StylePicker } from "./StylePicker";
 import { ThemeToggle } from "./ThemeToggle";
@@ -352,15 +350,10 @@ export function AppearanceAxes({
   const effectiveSurfaceHue = surfaceHue ?? defaultColors.surfaceHue;
   const effectiveAccentHue = accentHue ?? defaultColors.accentHue;
 
-  const surfaceSwatch =
-    visualStyle === "pro"
-      ? BASE_SURFACE_PRO_SEEDS[colorScheme]["--ei-paper"]!
-      : BASE_SURFACE_TINT[colorScheme];
-  const proAccentSeed =
-    visualStyle === "pro"
-      ? proAccentRepresentativeSeed(BASE_ACCENT_PRO_SEEDS, colorScheme)
-      : null;
-  const accentSwatch = proAccentSeed ?? BASE_ACCENT_SWATCH;
+  const { surface: surfaceSwatch, accent: accentSwatch } = appearanceAxisSwatches(
+    visualStyle,
+    colorScheme,
+  );
 
   const showColorAxes = showSurface || showAccent;
   const showReset = showColorAxes && hasCustomColors;
