@@ -5,6 +5,7 @@ import {
   normalizePmid,
   referenceIdentitiesOverlap,
 } from "../../lib/citations/referenceIdentity.mjs";
+import { validateArticleChange } from "../../server/lib/articleLifecycleValidation.ts";
 import { normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
 
 export const REPAIR_ACTION_FIELDS = Object.freeze({
@@ -673,6 +674,23 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const changed = planned.some((entry) => entry.status === "apply");
   const prose = assertProseInvariant(before, working, { removedIds });
   assertNoDanglingMarkers(working, originalReferences);
+  let serverReferences = [];
+  if (changed) {
+    let validated;
+    try {
+      validated = validateArticleChange(before, working, true);
+    } catch (error) {
+      throw new RepairRefusal("server_validation", error?.message ?? String(error));
+    }
+    const finalIds = new Set(planned.map((entry) => entry.resolvedReferenceId).filter(Boolean));
+    serverReferences = (Array.isArray(validated.references) ? validated.references : [])
+      .filter((reference) => finalIds.has(reference.id))
+      .map((reference) => ({
+        id: reference.id,
+        supportStatus: reference.supportStatus ?? null,
+        metadataProvenance: reference.metadataProvenance ?? [],
+      }));
+  }
   const references = assertOnlyTargetedReferencesChanged(
     originalReferences,
     Array.isArray(working.references) ? working.references : [],
@@ -691,6 +709,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     articleAfter: working,
     referenceIdRemap,
     removedReferenceIds: removedIds,
+    serverReferences,
     reviewReferenceIds: [...new Set(
       planned
         .filter((entry) => entry.status === "apply")
@@ -757,6 +776,11 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
       + `${plan.invariants.referencesUntouched} untargeted reference(s) deep-equal`,
   );
   if (plan.changed) {
+    log("SERVER: validateArticleChange accepts the repaired article");
+    for (const reference of plan.serverReferences) {
+      const provenance = reference.metadataProvenance.map((entry) => `${entry.kind}:${entry.source}`).join(", ") || "none";
+      log(`  ${reference.id} stored with supportStatus=${reference.supportStatus}, metadataProvenance=${provenance}`);
+    }
     log(
       `EVIDENCE: the publish transaction keeps every evidence row and marks rows citing `
         + `${plan.reviewReferenceIds.join(", ")} needs_review for re-review.`,

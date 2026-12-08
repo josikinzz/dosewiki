@@ -14,6 +14,7 @@ const SLUG = "testdrug";
 const OLD_ID = "testdrug-nmda-pmc0000001";
 const NEW_ID = "doi-10-1000-right-2";
 const KEEP_ID = "doi-10-1000-keep";
+const EMPTY_RANGE = Object.freeze({ min: null, max: null, unit: "" });
 
 function makeArticle({ clusteredOnly = false } = {}) {
   return {
@@ -24,10 +25,22 @@ function makeArticle({ clusteredOnly = false } = {}) {
       ? `Testdrug blocks NMDA receptors.[cite:${OLD_ID}][cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`
       : `Testdrug blocks NMDA receptors.[cite:${OLD_ID}] It is sold online.[cite:${KEEP_ID}][citation-needed]`,
     pharmacology: {
-      mechanism: `It binds the PCP site.[cite:${OLD_ID}] [cite:${KEEP_ID}]`,
+      pharmacodynamics: `It binds the PCP site.[cite:${OLD_ID}] [cite:${KEEP_ID}]`,
       pharmacokinetics: "Unknown.",
+      binding_sites: [],
+      metabolites: [],
     },
-    dosage: { routes: [{ route: "oral", reference_ids: clusteredOnly ? [OLD_ID, KEEP_ID] : [OLD_ID] }] },
+    dosage: {
+      routes: [{
+        route: "oral",
+        bioavailability: "",
+        bioavailability_notes: "",
+        notes: "",
+        dose_ranges: { threshold: EMPTY_RANGE, light: EMPTY_RANGE, moderate: EMPTY_RANGE, strong: EMPTY_RANGE, heavy: EMPTY_RANGE },
+        reference_ids: clusteredOnly ? [OLD_ID, KEEP_ID] : [OLD_ID],
+      }],
+      plateau_dosing: null,
+    },
     legality: { countries: { GB: { status: "Controlled", notes: `Class B.[cite:${KEEP_ID}]` } } },
     editorial_review: { status: "needed", note: `[cite:${OLD_ID}]` },
     references: [
@@ -109,11 +122,11 @@ describe("reference repair plan", () => {
     expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: NEW_ID });
     expect(result.operations[0].markers).toEqual([
       { fieldPath: "summary", count: 1 },
-      { fieldPath: "pharmacology.mechanism", count: 1 },
+      { fieldPath: "pharmacology.pharmacodynamics", count: 1 },
       { fieldPath: "dosage.routes[0].reference_ids", count: 1 },
     ]);
     expect(after.summary).toBe(article.summary.replace(`[cite:${OLD_ID}]`, `[cite:${NEW_ID}]`));
-    expect(after.pharmacology.mechanism).toBe(`It binds the PCP site.[cite:${NEW_ID}] [cite:${KEEP_ID}]`);
+    expect(after.pharmacology.pharmacodynamics).toBe(`It binds the PCP site.[cite:${NEW_ID}] [cite:${KEEP_ID}]`);
     expect(after.dosage.routes[0].reference_ids).toEqual([NEW_ID]);
     expect(after.editorial_review).toEqual(article.editorial_review);
     expect(after.references.map((reference) => reference.id)).toEqual([NEW_ID, KEEP_ID]);
@@ -158,10 +171,10 @@ describe("reference repair plan", () => {
     const reworded = { ...before, summary: before.summary.replace("blocks", "antagonises") };
     expect(() => assertProseInvariant(before, reworded)).toThrow(/prose_changed: summary/);
 
-    const dropped = { ...before, pharmacology: { ...before.pharmacology, mechanism: "It binds the PCP site. " } };
-    expect(() => assertProseInvariant(before, dropped)).toThrow(/marker_count_changed: pharmacology\.mechanism/);
+    const dropped = { ...before, pharmacology: { ...before.pharmacology, pharmacodynamics: "It binds the PCP site. " } };
+    expect(() => assertProseInvariant(before, dropped)).toThrow(/marker_count_changed: pharmacology\.pharmacodynamics/);
 
-    const retyped = { ...before, dosage: { routes: [{ route: "oral", reference_ids: [] }] } };
+    const retyped = { ...before, dosage: { ...before.dosage, routes: [{ ...before.dosage.routes[0], reference_ids: [] }] } };
     expect(() => assertProseInvariant(before, retyped)).toThrow(/marker_count_changed/);
   });
 

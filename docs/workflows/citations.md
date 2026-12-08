@@ -371,6 +371,11 @@ Rules the plan enforces:
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id.
+- The plan runs the server's `validateArticleChange` on the repaired article,
+  so a dry run fails wherever the publish would. That includes the legality
+  rule: every marker in a changed country field must cite a
+  `government_or_regulatory` reference, so re-pointing a literature marker
+  inside legality text is refused.
 
 The publish transaction keeps every evidence row. Rows that cite a changed or
 removed reference id are set to `needs_review` for re-review; their
