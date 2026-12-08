@@ -326,3 +326,201 @@ evidence. Retain revision evidence; re-review only evidence tied to changed
 fields or reference IDs. Unused-reference metadata correction must not decertify
 unrelated claims. Publication binds exact approved values, the current revision
 hash, and a recovery snapshot under the guarded ceremony.
+
+### Repairing references from a manifest
+
+`bun run citations:repair-references` changes reference identifiers, URLs, and
+metadata on one article per invocation without changing a character of prose.
+It reads a batch manifest, plans every operation for the named slug, and prints
+the plan. The default is a dry run:
+
+```bash
+bun run citations:repair-references -- --manifest-file <batch.json> --slug <slug>
+bun run citations:repair-references -- --manifest-file <batch.json> --slug <slug> \
+  --article-file <article.json>
+```
+
+`--article-file` previews against a saved article with no database. It accepts
+an article export (one article, an `{ "article": ... }` wrapper, or an array
+holding the slug) or a public API record from `/api/v1/substances/<slug>`. A
+public record drops the fields the API derives (`receptor_profile`,
+`reagent_testing_normalized`, `molecule`, `url`, `available_languages`,
+`publicRevision`, `expert_reviewed`). It has no editor-only fields, and its
+references lack stored metadata provenance, so a write always replans against
+the live editor record. `--article-file` with `--write` is an error.
+
+A write takes the full ceremony from
+[data credentials](../operations/data-credentials.md): `DATA_BACKEND=postgres`,
+an explicit target, `--write --confirm-reference-repair
+--confirm-write=repair-article-references --expected-deployment=<host>/<database>`,
+`DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` for the write, and
+`DATA_ADMIN_TOKEN_CITATION_EVIDENCE_WRITE` for revalidation. The command
+loads the article and its revision hash through `articleLifecycle.get`,
+replans, writes a backup and an audit log, and publishes through
+`articleLifecycle.write`. A concurrent edit changes the revision hash and fails
+the save. `--verify-public-url=<base>` reads `<base>/api/v1/substances/<slug>`
+after the write and checks each changed reference. A receipt lands next to the
+manifest as `<manifest>.<slug>.receipt.json`.
+
+Each manifest operation names a `slug`, an `action`, a `referenceId`, an
+`expect` object, and (except for removal) a `patch`:
+
+| Action | `patch` may change |
+| --- | --- |
+| `replace_identifier` | `doi`, `pmid` (`null` removes one); `url` only as a companion identifier link; optional `mergeInto` |
+| `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type` |
+| `update_url` | `url` (required), `archiveUrl`, `archiveDate` |
+| `remove_reference` | nothing; needs `"approvedBy": "owner"` |
+
+Rules the plan enforces:
+
+- `expect` must state the live value of every patched field. Any `expect`
+  field that differs from the live reference fails the slug, which catches a
+  stale manifest. `null` and an absent field count as equal. `doi` and `pmid`
+  compare through `normalizeDoi` and `normalizePmid`, so DOI case does not
+  matter, here and wherever the plan asks whether a reference already holds a
+  patched value (already applied, completed cutover, merge target).
+- An operation whose patch already matches the live reference is reported as
+  already applied and skipped, so a rerun converges. A completed id cutover is
+  found by its patched values when the old id is gone and no marker names it.
+- Every operation except `remove_reference` checks the patched reference with
+  `verifyReferenceIdentity`, in dry runs and writes. The verifier compares the
+  stored title with the record the DOI or PMID resolves to, and it reads a DOI
+  or PMID from the URL when the field is empty, so a title change, a URL
+  change, and removing one of two identifiers can each change what a
+  reference names. `verified` passes. `no_identifier` passes only when the
+  patched reference holds no DOI or PMID in `doi`, `pmid`, or its URL as
+  `normalizeDoi` and `normalizePmid` read it, which also catches a publisher
+  URL that embeds a DOI the verifier does not resolve. Any other status fails
+  the slug. The verifier reads a URL identifier only when the field is empty,
+  so after the last operation the plan also refuses, as
+  `identity_url_conflict`, a repaired reference whose doi.org or PubMed URL
+  names a different DOI or PMID than its fields. Change such a URL and its
+  identifier in the same manifest.
+- A stored DOI cut at a parenthesis often sits in both the `doi` field and a
+  doi.org link, and the identity check refuses a repaired field beside the
+  cut link. Patch both in one `replace_identifier` by adding `url` to its
+  `patch` and `expect`. The new `url` must be exactly
+  `https://doi.org/<the patched doi>` (dx.doi.org also passes) or
+  `https://pubmed.ncbi.nlm.nih.gov/<the patched pmid>/`, so the patch must
+  also name `doi` or `pmid`. The live link it replaces must itself be a
+  doi.org or PubMed link, or the plan refuses with `url_not_identifier_link`;
+  `update_url` stays the action for every other link change.
+- An `update_metadata` that changes only `authors`, `containerTitle`, `year`,
+  `date`, `volume`, `issue`, `pages`, or `type` is checked the same way. When
+  the current title already fails the check, the edit is refused: the stored
+  reference is already wrong, and a metadata edit would stamp it as repaired.
+  Fix the title or the identifier first.
+- An identifier or URL change that conflicts with the stored value
+  (`haveCompatibleReferenceIdentity` is false) cannot keep its id: the save
+  path rejects it under the same id, whatever the id looks like. The plan
+  moves the reference to `deterministicReferenceId` of the patched reference
+  (with a `-2` style suffix if taken), keeps its position, re-points every
+  `[cite:old]` marker and `reference_ids` entry outside `references`,
+  `editorial_review`, and `section_gaps`, and drops the old id. Adding a
+  missing identifier or removing one is compatible and keeps the id.
+- With every `[cite:...]` and `[citation-needed]` token stripped, every string
+  field is byte-identical before and after, and marker counts per field are
+  unchanged except under `remove_reference` and for collapsed merge markers.
+  Every untargeted reference stays deep-equal in its position.
+- A patched DOI or PMID that another reference on the article already carries
+  is refused, because saving it would make a second copy of one source (the
+  server only treats references as the same when every identifier and the URL
+  agree). Add `"mergeInto": "<that reference id>"` to the `replace_identifier`
+  operation to move every marker to the retained reference and drop the old
+  one. The retained reference must already hold every patched `doi` and
+  `pmid` value, and the merge leaves it unchanged. It keeps its own link, so
+  a companion `url` on the merge serves only the identity check of the
+  reference being removed. Both references are identity-checked: the merged
+  reference's own title against the patched identifiers, and the retained
+  reference against its own, so both titles must match the record those
+  identifiers resolve to. The plan prints both results and the merged
+  reference's stored title. Read that title next to the resolved title before
+  approving a merge: the title rule accepts a stored title of one or two words
+  against any record title that contains them. When a claim already cites the
+  retained reference next to the old one (`[cite:old][cite:kept]`, or both ids
+  in one `reference_ids` list), the moved marker collapses into the existing
+  one so the claim cites the retained reference once. The plan prints each
+  collapsed marker and counts them in `TOTALS`, and the marker-count invariant
+  allows exactly those.
+- An operation after a merge may edit the retained reference by naming its
+  id, for example to fill its authors. Order such an edit after the merge:
+  before it, the edit is refused with `duplicate_identifier` whenever the two
+  references already share an identifier. An operation that names the merged id
+  after the merge is refused with `merged_reference_named` rather than
+  editing the retained reference in its place.
+- Some live articles hold several different references under one id. The
+  server's `validateArticleChange` passes such references through unchanged
+  when nothing touches them, so the plan compares untargeted references by
+  position and a repair of another reference on the article proceeds. An
+  operation that targets or merges into a shared id is refused with
+  `duplicate_reference_id`, because the plan cannot tell which reference or
+  which markers it means. Give each its own id by hand first.
+- `remove_reference` deletes the reference and its markers only when every
+  marker it loses sits next to another citation of the same claim, and every
+  `reference_ids` list keeps at least one id.
+- The plan runs the server's `validateArticleChange` on the repaired article,
+  so a dry run fails wherever the publish would. A rewritten legality country
+  field may cite only `government_or_regulatory` references, so before that
+  check the plan refuses, with `legality_cites_non_government_source`, a
+  cutover or merge that would move the repaired reference's markers inside a
+  country's `status`, `notes`, or `instrument` to a reference of any other
+  source type. The refusal names the reference and the legality fields that
+  cite it; the server's own refusal names whichever marker in the field it
+  checks first, which may be an untouched one.
+
+The publish transaction keeps every evidence row. Rows that cite a changed or
+removed reference id are set to `needs_review` for re-review; their
+`referenceIds` still name the old id after a cutover. The server also stamps
+each changed reference `supportStatus: needs_review`, and keeps metadata
+provenance only when the old reference has a compatible identity.
+
+Example manifest with one identifier repair. The ephenidine article already
+carries the correct paper as an uncited reference, so the repair merges into it:
+
+```json
+{
+  "batchId": "batch-1-public-lit-verified-2026-12-08",
+  "scope": "public",
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "operations": [
+    {
+      "slug": "ephenidine",
+      "action": "replace_identifier",
+      "referenceId": "ephenidine-nmda-pmc5084681",
+      "expect": {
+        "doi": "10.1016/j.neuropharm.2016.06.017",
+        "pmid": null,
+        "title": "Ephenidine: A new psychoactive agent with ketamine-like NMDA receptor antagonist properties"
+      },
+      "patch": { "doi": "10.1016/j.neuropharm.2016.08.004", "pmid": "27520396" },
+      "mergeInto": "doi-10-1016-j-neuropharm-2016-08-004",
+      "proof": { "independentAnchor": "PMC5084681 maps to PMID 27520396" }
+    }
+  ]
+}
+```
+
+An identifier repair with a companion link. The 1B-LSD reference holds the
+DOI cut at its parenthesis in both the `doi` field and the doi.org link:
+
+```json
+{
+  "slug": "1b-lsd",
+  "action": "replace_identifier",
+  "referenceId": "doi-10-1016-0014-2999-94",
+  "expect": {
+    "doi": "10.1016/0014-2999(94",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/0014-2999(94"
+  },
+  "patch": {
+    "doi": "10.1016/0014-2999(94)90669-6",
+    "pmid": "7698172",
+    "url": "https://doi.org/10.1016/0014-2999(94)90669-6"
+  }
+}
+```
+
+The manifest also needs `batchId`, `scope`, and an ISO `generatedAt`. `proof`
+is free-form and is printed with the plan and kept in the receipt.

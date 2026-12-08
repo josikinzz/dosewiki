@@ -1,0 +1,620 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  RepairRefusal,
+  assertOnlyTargetedReferencesChanged,
+  assertProseInvariant,
+  buildRepairPlan,
+  verifyRepairedReferences,
+} from "./repair-references-lib.mjs";
+import { main } from "./repair-references.mjs";
+import { referenceSchema } from "../../src/schema/substance/shared.ts";
+
+const SLUG = "testdrug";
+const OLD_ID = "testdrug-nmda-pmc0000001";
+const NEW_ID = "doi-10-1000-right-2";
+const KEEP_ID = "doi-10-1000-keep";
+const EMPTY_RANGE = Object.freeze({ min: null, max: null, unit: "" });
+
+function makeArticle({ clusteredOnly = false } = {}) {
+  return {
+    id: 1,
+    slug: SLUG,
+    title: "Testdrug",
+    summary: clusteredOnly
+      ? `Testdrug blocks NMDA receptors.[cite:${OLD_ID}][cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`
+      : `Testdrug blocks NMDA receptors.[cite:${OLD_ID}] It is sold online.[cite:${KEEP_ID}][citation-needed]`,
+    pharmacology: {
+      pharmacodynamics: `It binds the PCP site.[cite:${OLD_ID}] [cite:${KEEP_ID}]`,
+      pharmacokinetics: "Unknown.",
+      binding_sites: [],
+      metabolites: [],
+    },
+    dosage: {
+      routes: [{
+        route: "oral",
+        bioavailability: "",
+        bioavailability_notes: "",
+        notes: "",
+        dose_ranges: { threshold: EMPTY_RANGE, light: EMPTY_RANGE, moderate: EMPTY_RANGE, strong: EMPTY_RANGE, heavy: EMPTY_RANGE },
+        reference_ids: clusteredOnly ? [OLD_ID, KEEP_ID] : [OLD_ID],
+      }],
+      plateau_dosing: null,
+    },
+    legality: { countries: { GB: { status: "Controlled", notes: `Class B.[cite:${KEEP_ID}]` } } },
+    editorial_review: { status: "needed", note: `[cite:${OLD_ID}]` },
+    references: [
+      {
+        id: OLD_ID,
+        type: "journal_article",
+        title: "Testdrug: a new NMDA antagonist",
+        authors: [],
+        doi: "10.1000/wrong.1",
+        pmid: null,
+        url: "https://example.org/pmc/0000001/",
+        sourceType: "primary_literature",
+        quality: "high",
+      },
+      {
+        id: KEEP_ID,
+        type: "journal_article",
+        title: "Kept sourse",
+        authors: ["A. Author"],
+        doi: "10.1000/keep",
+        url: "https://example.org/keep",
+        sourceType: "primary_literature",
+        quality: "high",
+      },
+    ],
+  };
+}
+
+function manifestWith(operations) {
+  return {
+    batchId: "batch-test-2026-12-08",
+    scope: "public",
+    generatedAt: "2026-12-08T00:00:00Z",
+    operations,
+  };
+}
+
+const REPLACE = Object.freeze({
+  slug: SLUG,
+  action: "replace_identifier",
+  referenceId: OLD_ID,
+  expect: { doi: "10.1000/wrong.1", pmid: null, title: "Testdrug: a new NMDA antagonist" },
+  patch: { doi: "10.1000/right.2", pmid: "12345678" },
+});
+
+const RETITLE = Object.freeze({
+  slug: SLUG,
+  action: "update_metadata",
+  referenceId: KEEP_ID,
+  expect: { title: "Kept sourse" },
+  patch: { title: "Kept source" },
+});
+
+const CUT_LINK = "https://doi.org/10.1000/wrong.1";
+const FULL_LINK = "https://doi.org/10.1000/right.2";
+
+function withCutLink(article) {
+  article.references[0].url = CUT_LINK;
+  return article;
+}
+
+function withLink(url, op = REPLACE) {
+  return { ...op, expect: { ...op.expect, url: CUT_LINK }, patch: { ...op.patch, url } };
+}
+
+function retainedCopy(overrides = {}) {
+  return {
+    id: NEW_ID,
+    type: "journal_article",
+    title: "Testdrug: a new NMDA antagonist",
+    authors: [],
+    doi: "10.1000/right.2",
+    pmid: "12345678",
+    url: "https://pubmed.ncbi.nlm.nih.gov/12345678/",
+    sourceType: "primary_literature",
+    quality: "high",
+    ...overrides,
+  };
+}
+
+const FILL_RETAINED_AUTHORS = Object.freeze({
+  slug: SLUG,
+  action: "update_metadata",
+  referenceId: NEW_ID,
+  expect: { title: "Testdrug: a new NMDA antagonist", authors: [] },
+  patch: { authors: ["A. Author"] },
+});
+
+function verifierReturning(status) {
+  return vi.fn(async () => ({ status, findings: status === "verified" ? [] : [{ code: status, field: "doi", message: `doi is ${status}` }], resolved: { doi: null, pmid: null } }));
+}
+
+async function plan(article, operations, verifyIdentity = verifierReturning("verified")) {
+  return buildRepairPlan({ article, manifest: manifestWith(operations), slug: SLUG, verifyIdentity });
+}
+
+async function refusal(promise) {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(RepairRefusal);
+    return error;
+  }
+  throw new Error("expected a RepairRefusal");
+}
+
+describe("reference repair plan", () => {
+  it("cuts an identifier change over to a new deterministic id and re-points every marker", async () => {
+    const article = makeArticle();
+    const verifyIdentity = verifierReturning("verified");
+    const result = await plan(article, [REPLACE], verifyIdentity);
+    const after = result.articleAfter;
+
+    expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: NEW_ID });
+    expect(result.operations[0].markers).toEqual([
+      { fieldPath: "summary", count: 1 },
+      { fieldPath: "pharmacology.pharmacodynamics", count: 1 },
+      { fieldPath: "dosage.routes[0].reference_ids", count: 1 },
+    ]);
+    expect(after.summary).toBe(article.summary.replace(`[cite:${OLD_ID}]`, `[cite:${NEW_ID}]`));
+    expect(after.pharmacology.pharmacodynamics).toBe(`It binds the PCP site.[cite:${NEW_ID}] [cite:${KEEP_ID}]`);
+    expect(after.dosage.routes[0].reference_ids).toEqual([NEW_ID]);
+    expect(after.editorial_review).toEqual(article.editorial_review);
+    expect(after.references.map((reference) => reference.id)).toEqual([NEW_ID, KEEP_ID]);
+    expect(after.references[0]).toMatchObject({ doi: "10.1000/right.2", pmid: "12345678", url: article.references[0].url });
+    expect(after.references[1]).toEqual(article.references[1]);
+    expect(result.referenceIdRemap).toEqual({ [OLD_ID]: NEW_ID });
+    expect(verifyIdentity).toHaveBeenCalledTimes(1);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: NEW_ID, doi: "10.1000/right.2", pmid: "12345678" });
+  });
+
+  it("converges: a rerun against the repaired article skips every operation", async () => {
+    const first = await plan(makeArticle(), [REPLACE, RETITLE]);
+    expect(first.totals).toMatchObject({ apply: 2, cutovers: 1 });
+
+    const verifyIdentity = verifierReturning("verified");
+    const rerun = await plan(first.articleAfter, [REPLACE, RETITLE], verifyIdentity);
+    expect(rerun.changed).toBe(false);
+    expect(rerun.operations.map((entry) => entry.status)).toEqual(["already_applied", "already_applied"]);
+    expect(rerun.operations[0].resolvedReferenceId).toBe(NEW_ID);
+    expect(rerun.articleAfter).toEqual(first.articleAfter);
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+
+  it("refuses to copy an identifier another reference carries unless mergeInto moves the markers to it", async () => {
+    const article = makeArticle();
+    const retained = {
+      id: NEW_ID,
+      type: "journal_article",
+      title: "Testdrug: a new NMDA antagonist",
+      authors: [],
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+      url: "https://doi.org/10.1000/right.2",
+      sourceType: "primary_literature",
+      quality: "high",
+    };
+    article.references.push(retained);
+
+    const duplicate = await refusal(plan(article, [REPLACE]));
+    expect(duplicate.code).toBe("duplicate_identifier");
+
+    const merge = { ...REPLACE, mergeInto: NEW_ID };
+    const merged = await plan(article, [merge]);
+    expect(merged.articleAfter.references).toEqual([article.references[1], retained]);
+    expect(merged.articleAfter.summary).toBe(article.summary.replace(`[cite:${OLD_ID}]`, `[cite:${NEW_ID}]`));
+    expect(merged.articleAfter.dosage.routes[0].reference_ids).toEqual([NEW_ID]);
+
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.changed).toBe(false);
+  });
+
+  it("refuses a merge when the merged reference's own title does not match the patched identifiers", async () => {
+    const article = makeArticle();
+    article.references.push({
+      id: NEW_ID,
+      type: "journal_article",
+      title: "Hepatocyte metabolism of an unrelated compound",
+      authors: [],
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+      url: "https://doi.org/10.1000/right.2",
+      sourceType: "primary_literature",
+      quality: "high",
+    });
+    const verifyIdentity = vi.fn(async (reference) => (reference.id === NEW_ID
+      ? { status: "verified", findings: [], resolved: { doi: null, pmid: null } }
+      : {
+        status: "mismatch",
+        findings: [{ code: "doi_title_mismatch", field: "doi", message: "the stored title names another paper" }],
+        resolved: { doi: null, pmid: null },
+      }));
+
+    const error = await refusal(plan(article, [{ ...REPLACE, mergeInto: NEW_ID }], verifyIdentity));
+    expect(error.code).toBe("identity_not_verified");
+    expect(error.message).toContain(`${SLUG}/${OLD_ID} resolved as mismatch`);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({
+      id: OLD_ID,
+      title: "Testdrug: a new NMDA antagonist",
+      doi: "10.1000/right.2",
+      pmid: "12345678",
+    });
+  });
+
+  it("refuses when a live value differs from the manifest expectation", async () => {
+    const verifyIdentity = verifierReturning("verified");
+    const stale = { ...REPLACE, expect: { ...REPLACE.expect, doi: "10.1000/other.9" } };
+    const error = await refusal(plan(makeArticle(), [stale], verifyIdentity));
+    expect(error.code).toBe("expect_mismatch");
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+
+  it.each(["mismatch", "dead", "malformed", "unverifiable", "no_identifier"])(
+    "refuses an identifier the verifier reports as %s",
+    async (status) => {
+      const error = await refusal(plan(makeArticle(), [REPLACE], verifierReturning(status)));
+      expect(error.code).toBe("identity_not_verified");
+    },
+  );
+
+  it("refuses any change to prose or to the marker count", () => {
+    const before = makeArticle();
+    const reworded = { ...before, summary: before.summary.replace("blocks", "antagonises") };
+    expect(() => assertProseInvariant(before, reworded)).toThrow(/prose_changed: summary/);
+
+    const dropped = { ...before, pharmacology: { ...before.pharmacology, pharmacodynamics: "It binds the PCP site. " } };
+    expect(() => assertProseInvariant(before, dropped)).toThrow(/marker_count_changed: pharmacology\.pharmacodynamics/);
+
+    const retyped = { ...before, dosage: { ...before.dosage, routes: [{ ...before.dosage.routes[0], reference_ids: [] }] } };
+    expect(() => assertProseInvariant(before, retyped)).toThrow(/marker_count_changed/);
+  });
+
+  it("refuses remove_reference without owner approval", async () => {
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" } };
+    const error = await refusal(plan(makeArticle({ clusteredOnly: true }), [remove]));
+    expect(error.code).toBe("remove_requires_owner_approval");
+  });
+
+  it("refuses remove_reference when a claim would lose its last citation", async () => {
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" }, approvedBy: "owner" };
+    const error = await refusal(plan(makeArticle(), [remove]));
+    expect(error.code).toBe("claim_would_lose_last_citation");
+    expect(error.details.orphaned.map((spot) => spot.fieldPath)).toEqual(["summary", "dosage.routes[0].reference_ids"]);
+  });
+
+  it("removes an owner-approved reference whose claims keep another citation", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" }, approvedBy: "owner" };
+    const result = await plan(article, [remove]);
+    expect(result.articleAfter.references).toEqual([article.references[1]]);
+    expect(result.articleAfter.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
+    expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
+    expect(result.totals.markersRemoved).toBe(3);
+  });
+
+  it.each([
+    ["a title change", { title: "Feline circadian rhythms in suburban households" }],
+    ["a metadata-only edit", { authors: ["B. Author"] }],
+  ])("refuses %s on a DOI-bearing reference whose patched identity does not verify", async (_label, patch) => {
+    const verifyIdentity = verifierReturning("mismatch");
+    const edit = { ...RETITLE, expect: { title: "Kept sourse", authors: ["A. Author"] }, patch };
+    const error = await refusal(plan(makeArticle(), [edit], verifyIdentity));
+    expect(error.code).toBe("identity_not_verified");
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: KEEP_ID, doi: "10.1000/keep", ...patch });
+  });
+
+  it("refuses a URL that brings in a PMID unless the identity check verifies it", async () => {
+    const article = makeArticle();
+    const page = {
+      id: "example-org-testdrug",
+      type: "webpage",
+      title: "Testdrug overview",
+      authors: [],
+      url: "https://example.org/testdrug",
+      sourceType: "unknown",
+      quality: "fallback",
+    };
+    article.references.push(page);
+    const move = (url) => ({ slug: SLUG, action: "update_url", referenceId: page.id, expect: { url: page.url }, patch: { url } });
+    const pubmed = move("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+
+    for (const status of ["no_identifier", "mismatch", "unverifiable"]) {
+      const error = await refusal(plan(article, [pubmed], verifierReturning(status)));
+      expect(error.code).toBe("identity_not_verified");
+    }
+    const verified = await plan(article, [pubmed], verifierReturning("verified"));
+    expect(verified.articleAfter.references.at(-1).url).toBe("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+
+    const plain = await plan(article, [move("https://example.org/testdrug/overview")], verifierReturning("no_identifier"));
+    expect(plain.totals.apply).toBe(1);
+  });
+
+  it("refuses a doi.org or PubMed URL that names another record than the identifier fields, even when verified", async () => {
+    const relink = (url) => ({
+      slug: SLUG,
+      action: "update_url",
+      referenceId: OLD_ID,
+      expect: { url: "https://example.org/pmc/0000001/" },
+      patch: { url },
+    });
+    for (const url of ["https://pubmed.ncbi.nlm.nih.gov/87654321/", "https://doi.org/10.1000/other.3"]) {
+      const error = await refusal(plan(makeArticle(), [REPLACE, relink(url)]));
+      expect(error.code).toBe("identity_url_conflict");
+    }
+    const together = await plan(makeArticle(), [REPLACE, relink("https://doi.org/10.1000/right.2")]);
+    expect(together.totals.apply).toBe(2);
+  });
+
+  it("replaces a cut doi.org link together with its identifier and still refuses a link naming another DOI", async () => {
+    const article = withCutLink(makeArticle());
+    const together = withLink(FULL_LINK);
+    const result = await plan(article, [together]);
+    expect(result.articleAfter.references[0]).toMatchObject({ id: NEW_ID, doi: "10.1000/right.2", url: FULL_LINK });
+
+    const rerun = await plan(result.articleAfter, [together]);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
+
+    for (const url of ["https://doi.org/10.1000/other.3", `${FULL_LINK}).`, `${FULL_LINK}%3Cx`, "https://pubmed.ncbi.nlm.nih.gov/87654321/"]) {
+      expect((await refusal(plan(article, [withLink(url)]))).code).toBe("invalid_manifest");
+    }
+  });
+
+  it("lets replace_identifier carry a url only as an identifier link beside an identifier, replacing an identifier link", async () => {
+    const article = withCutLink(makeArticle());
+    for (const op of [
+      { ...withLink(FULL_LINK), patch: { url: FULL_LINK } },
+      withLink("https://example.org/right.2"),
+      { ...REPLACE, patch: { ...REPLACE.patch, url: FULL_LINK } },
+    ]) {
+      expect((await refusal(plan(article, [op]))).code).toBe("invalid_manifest");
+    }
+
+    const publisher = { ...withLink(FULL_LINK), expect: { ...REPLACE.expect, url: "https://example.org/pmc/0000001/" } };
+    expect((await refusal(plan(makeArticle(), [publisher]))).code).toBe("url_not_identifier_link");
+
+    const pubmed = await plan(article, [withLink("https://pubmed.ncbi.nlm.nih.gov/12345678/")]);
+    expect(pubmed.articleAfter.references[0].url).toBe("https://pubmed.ncbi.nlm.nih.gov/12345678/");
+  });
+
+  it("merges a reference with a cut link into one that keeps its own link, and a rerun reports already applied", async () => {
+    const article = withCutLink(makeArticle());
+    const retained = retainedCopy();
+    article.references.push(retained);
+    const merge = { ...withLink(FULL_LINK), mergeInto: NEW_ID };
+    const verifyIdentity = verifierReturning("verified");
+
+    const merged = await plan(article, [merge], verifyIdentity);
+    expect(merged.articleAfter.references).toEqual([article.references[1], retained]);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: OLD_ID, doi: "10.1000/right.2", url: FULL_LINK });
+    expect(verifyRepairedReferences({ plan: merged, article: merged.articleAfter }).ok).toBe(true);
+
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: NEW_ID });
+  });
+
+  it("edits the retained reference in the same run as the merge that keeps it, in either order", async () => {
+    const article = makeArticle();
+    article.references.push(retainedCopy());
+    const merge = { ...REPLACE, mergeInto: NEW_ID };
+
+    const mergeFirst = await plan(article, [merge, FILL_RETAINED_AUTHORS]);
+    expect(mergeFirst.articleAfter.references).toEqual([article.references[1], retainedCopy({ authors: ["A. Author"] })]);
+    expect(mergeFirst.operations[1]).toMatchObject({ status: "apply", resolvedReferenceId: NEW_ID });
+
+    const editFirst = await plan(article, [FILL_RETAINED_AUTHORS, merge]);
+    expect(editFirst.articleAfter).toEqual(mergeFirst.articleAfter);
+  });
+
+  it("still refuses a change no operation names after a merge, including an edit made through the merged id", async () => {
+    const article = makeArticle();
+    article.references.push(retainedCopy());
+    const targets = new Map([
+      [OLD_ID, { finalId: NEW_ID, fields: new Set(), merged: true }],
+      [NEW_ID, { finalId: NEW_ID, fields: new Set(["authors"]) }],
+    ]);
+    const after = [article.references[1], retainedCopy({ authors: ["A. Author"] })];
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, after, targets)).not.toThrow();
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, [after[0], { ...after[1], year: 1999 }], targets))
+      .toThrow(/untargeted_field_changed/);
+    expect(() => assertOnlyTargetedReferencesChanged(article.references, [{ ...after[0], title: "Kept source" }, after[1]], targets))
+      .toThrow(/untargeted_reference_changed/);
+
+    const throughMerged = { ...FILL_RETAINED_AUTHORS, referenceId: OLD_ID };
+    const error = await refusal(plan(article, [{ ...REPLACE, mergeInto: NEW_ID }, throughMerged]));
+    expect(error.code).toBe("merged_reference_named");
+  });
+
+  it("collapses a merged marker into the retained marker so each claim cites the retained source once", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    const merge = {
+      slug: SLUG,
+      action: "replace_identifier",
+      referenceId: OLD_ID,
+      expect: { doi: "10.1000/wrong.1" },
+      patch: { doi: "10.1000/keep" },
+      mergeInto: KEEP_ID,
+    };
+    const result = await plan(article, [merge]);
+    const after = result.articleAfter;
+    expect(after.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
+    expect(after.pharmacology.pharmacodynamics).toBe(`It binds the PCP site.[cite:${KEEP_ID}] `);
+    expect(after.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
+    expect(result.operations[0].collapsed).toEqual([
+      { fieldPath: "summary", count: 1 },
+      { fieldPath: "pharmacology.pharmacodynamics", count: 1 },
+      { fieldPath: "dosage.routes[0].reference_ids", count: 1 },
+    ]);
+    expect(result.totals).toMatchObject({ markersCollapsed: 3, markersRepointed: 0 });
+    expect(() => assertProseInvariant(article, after)).toThrow(/marker_count_changed/);
+  });
+
+  it("repairs beside references that share one id but refuses to target or merge into a shared id", async () => {
+    const article = makeArticle();
+    const SHARED_ID = "example-org-statute";
+    const first = referenceSchema.parse({
+      id: SHARED_ID,
+      type: "webpage",
+      title: "Example statute, section 1",
+      authors: [],
+      url: "https://example.org/statute/1",
+      sourceType: "government_or_regulatory",
+      quality: "high",
+    });
+    const second = { ...first, title: "Example statute, section 2", url: "https://example.org/statute/2" };
+    article.references.push(first, second);
+
+    const result = await plan(article, [REPLACE]);
+    expect(result.articleAfter.references.slice(2)).toEqual([first, second]);
+
+    const targeted = { slug: SLUG, action: "update_url", referenceId: SHARED_ID, expect: { url: first.url }, patch: { url: "https://example.org/statute/1a" } };
+    expect((await refusal(plan(article, [targeted]))).code).toBe("duplicate_reference_id");
+    expect((await refusal(plan(article, [{ ...REPLACE, mergeInto: SHARED_ID }]))).code).toBe("duplicate_reference_id");
+  });
+
+  it("treats DOIs that differ only in case as one identifier", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    article.references[1].doi = "10.1000/KEEP";
+    const merge = {
+      slug: SLUG,
+      action: "replace_identifier",
+      referenceId: OLD_ID,
+      expect: { doi: "10.1000/WRONG.1" },
+      patch: { doi: "10.1000/keep" },
+      mergeInto: KEEP_ID,
+    };
+    const merged = await plan(article, [merge]);
+    expect(merged.operations[0].cutover).toEqual({ from: OLD_ID, to: KEEP_ID, merged: true });
+    const rerun = await plan(merged.articleAfter, [merge]);
+    expect(rerun.changed).toBe(false);
+  });
+
+  it("refuses to move a non-government marker inside legality text before any lookup", async () => {
+    const article = makeArticle();
+    article.legality.countries.GB.notes = `Class B.[cite:${OLD_ID}][cite:${KEEP_ID}]`;
+    const verifyIdentity = verifierReturning("verified");
+    const error = await refusal(plan(article, [REPLACE], verifyIdentity));
+    expect(error.code).toBe("legality_cites_non_government_source");
+    expect(error.message).toContain(OLD_ID);
+    expect(error.details.fields).toEqual(["legality.countries.GB.notes"]);
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+});
+
+const TARGET_ENV = Object.freeze({
+  DATA_BACKEND: "postgres",
+  TARGET_POSTGRES_URL: "postgresql://localhost/test-deployment",
+  DATA_ADMIN_KEY: "test-token",
+});
+
+const WRITE_ARGS = Object.freeze([
+  "--slug",
+  SLUG,
+  "--manifest-file",
+  "manifest.json",
+  "--write",
+  "--confirm-reference-repair",
+  "--confirm-write=repair-article-references",
+  "--expected-deployment=localhost/test-deployment",
+  "--revalidate-url=https://editor.example.com",
+]);
+
+function commandFixture() {
+  const dir = mkdtempSync(join(tmpdir(), "repair-references-"));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifestWith([REPLACE])));
+  writeFileSync(join(dir, "article.json"), JSON.stringify(makeArticle()));
+  return dir;
+}
+
+function fakeClient({ mutation } = {}) {
+  return {
+    query: vi.fn(async () => ({ article: makeArticle(), baseHash: "base-hash-1" })),
+    mutation: vi.fn(mutation ?? (async (_reference, args) => ({
+      revisionId: "revision-1",
+      article: args.article,
+      baseHash: "base-hash-2",
+      changeId: args.changeId,
+    }))),
+  };
+}
+
+function okFetch() {
+  return vi.fn(async () => new Response(JSON.stringify({ ok: true, revalidated: [`/${SLUG}`] }), { status: 200 }));
+}
+
+describe("reference repair command", () => {
+  it("refuses --write while the data write freeze is on, before any read or lookup", async () => {
+    const dir = commandFixture();
+    const client = fakeClient();
+    const verifyIdentity = verifierReturning("verified");
+    const fetchImpl = okFetch();
+    await expect(main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV, DATA_WRITES_FROZEN: "1" },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity,
+      fetchImpl,
+      log: () => {},
+    })).rejects.toThrow(/Data writes are frozen/);
+    expect(client.query).not.toHaveBeenCalled();
+    expect(client.mutation).not.toHaveBeenCalled();
+    expect(verifyIdentity).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("refuses --write against a saved article file", async () => {
+    const dir = commandFixture();
+    await expect(main([...WRITE_ARGS, "--article-file", "article.json"], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      verifyIdentity: verifierReturning("verified"),
+      log: () => {},
+    })).rejects.toThrow(/never valid with --write/);
+  });
+
+  it("publishes against the loaded revision and writes a receipt next to the manifest", async () => {
+    const dir = commandFixture();
+    const client = fakeClient();
+    await main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(client.query).toHaveBeenCalledWith(expect.anything(), { apiKey: "test-token", slug: SLUG });
+    expect(client.mutation).toHaveBeenCalledTimes(1);
+    const args = client.mutation.mock.calls[0][1];
+    expect(args).toMatchObject({ apiKey: "test-token", action: "publish", slug: SLUG, baseHash: "base-hash-1" });
+    expect(args.changeId).toMatch(/^reference-repair:[0-9a-f]{48}$/);
+    expect(args.article.summary).toContain(`[cite:${NEW_ID}]`);
+    const receipt = JSON.parse(readFileSync(join(dir, `manifest.${SLUG}.receipt.json`), "utf8"));
+    expect(receipt).toMatchObject({ slug: SLUG, baseHash: "base-hash-1", revisionId: "revision-1", referenceIdRemap: { [OLD_ID]: NEW_ID } });
+  });
+
+  it("surfaces a concurrent edit as a failed write with no receipt", async () => {
+    const dir = commandFixture();
+    const client = fakeClient({
+      mutation: async () => {
+        throw new Error("Published content changed. Your draft is preserved; reload and reconcile before trying again.");
+      },
+    });
+    await expect(main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+    })).rejects.toThrow(/Published content changed/);
+    expect(existsSync(join(dir, `manifest.${SLUG}.receipt.json`))).toBe(false);
+  });
+});
