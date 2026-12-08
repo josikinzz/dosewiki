@@ -706,7 +706,7 @@ function assertLegalityCitationsMovable(slug, article, currentId, finalReference
     `${slug}/${currentId} is cited in ${fields.join(", ")}. The repair moves those markers to ${finalReference.id}, `
       + `whose sourceType is ${finalReference.sourceType ?? "unset"}, and a rewritten legality field may cite only `
       + `${LEGAL_SOURCE_TYPE} sources. When its link is on an official legal host, add "sourceType": "${LEGAL_SOURCE_TYPE}" `
-      + "to the patch and expect; otherwise replace that legality citation in the legality workflow first.",
+      + "to the patch and the live sourceType to expect; otherwise replace that legality citation in the legality workflow first.",
     { referenceId: currentId, fields },
   );
 }

@@ -271,7 +271,7 @@ describe("verifyReferenceIdentity", () => {
       },
     );
     expect(result.status).toBe("verified");
-    expect(titleTokenOverlap("Deaths\u2012multiple states\u2015April", "Deaths--multiple states--April")).toBe(1);
+    expect(titleTokenOverlap("Deaths\u2014multiple states\u2015April", "Deaths--multiple states--April")).toBe(1);
   });
 
   it("looks up an old SICI-style DOI whole rather than cut at its first bracket", async () => {
@@ -430,6 +430,19 @@ describe("verifyReferenceIdentity", () => {
     const start = performance.now();
     expect(normalizeDoi(`10.1044/1059-0889(2011/10-0041)${")".repeat(50000)}`)).toBe("10.1044/1059-0889(2011/10-0041)");
     expect(performance.now() - start).toBeLessThan(250);
+  });
+
+  it("decodes percent-encoded brackets in doi.org URLs and preserves en-dash vs hyphen title matches", () => {
+    expect(normalizeDoi("https://doi.org/10.3417/1055-3177(2006)16%5B3:VOPMVW%5D2.0.CO;2")).toBe(
+      "10.3417/1055-3177(2006)16[3:vopmvw]2.0.co;2",
+    );
+    expect(titleTokenOverlap("Drug\u2013drug interactions", "Drug-drug interactions")).toBe(1);
+    expect(
+      titleTokenOverlap(
+        "Nonpharmaceutical fentanyl-related deaths\u2014multiple states, April 2005 \u2013 March 2007",
+        "Nonpharmaceutical fentanyl-related deaths--multiple states, April 2005-March 2007",
+      ),
+    ).toBeGreaterThanOrEqual(0.8);
   });
 });
 
