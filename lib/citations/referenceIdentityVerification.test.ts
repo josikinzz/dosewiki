@@ -64,6 +64,21 @@ describe("reference identifier normalizers", () => {
     expect(normalizeDoi("https://doi.org/10.1002/dta.1946")).toBe("10.1002/dta.1946");
   });
 
+  it("keeps the angle and square brackets of old SICI-style DOIs", () => {
+    expect(normalizeDoi("10.1002/1098-2396(20010101)39:1<32::AID-SYN5>3.0.CO;2-3")).toBe("10.1002/1098-2396(20010101)39:1<32::aid-syn5>3.0.co;2-3");
+    expect(normalizeDoi("https://doi.org/10.1002/(SICI)1099-1166(199901)14:1<3::AID-GPS897>3.0.CO;2-7")).toBe("10.1002/(sici)1099-1166(199901)14:1<3::aid-gps897>3.0.co;2-7");
+    expect(normalizeDoi("10.3417/1055-3177(2006)16[3:VOPMVW]2.0.CO;2")).toBe("10.3417/1055-3177(2006)16[3:vopmvw]2.0.co;2");
+    expect(normalizeDoi("10.1044/1059-0889(2011/10-0041)")).toBe("10.1044/1059-0889(2011/10-0041)");
+  });
+
+  it("still drops markup and punctuation around a DOI", () => {
+    expect(normalizeDoi("(doi:10.1000/abc)")).toBe("10.1000/abc");
+    expect(normalizeDoi("[10.1000/abc](https://example.com)")).toBe("10.1000/abc");
+    expect(normalizeDoi("<a href=x>10.1000/abc</a>")).toBe("10.1000/abc");
+    expect(normalizeDoi("10.1000/abc<br>")).toBe("10.1000/abc");
+    expect(normalizeDoi("10.1016/0006-2952(84)90067-4;")).toBe("10.1016/0006-2952(84)90067-4");
+  });
+
   it("keeps accepting bare PMID digits", () => {
     expect(normalizePmid("4389397")).toBe("4389397");
     expect(normalizePmid("PMC4389397")).toBe("");
@@ -241,6 +256,33 @@ describe("verifyReferenceIdentity", () => {
       },
     );
     expect(result.status).toBe("verified");
+  });
+
+  it("reads Unicode dashes in a stored title as word breaks", async () => {
+    const result = await verify(
+      { id: "pmid-18650786", title: "Nonpharmaceutical fentanyl-related deaths\u2014multiple states, April 2005 \u2013 March 2007", pmid: "18650786" },
+      {
+        "pmid:18650786": esummary("18650786", {
+          title: "Nonpharmaceutical fentanyl-related deaths--multiple states, April 2005-March 2007.",
+          fulljournalname: "MMWR. Morbidity and mortality weekly report",
+          pubdate: "2008",
+          articleids: articleIds({ pubmed: "18650786" }),
+        }),
+      },
+    );
+    expect(result.status).toBe("verified");
+    expect(titleTokenOverlap("Deaths\u2012multiple states\u2015April", "Deaths--multiple states--April")).toBe(1);
+  });
+
+  it("looks up an old SICI-style DOI whole rather than cut at its first bracket", async () => {
+    const doi = "10.1002/1098-2396(20010101)39:1<32::aid-syn5>3.0.co;2-3";
+    const { fetchImpl, calls } = recordedFetch({ [`doi:${doi}`]: csl("Amphetamine-type central nervous system stimulants release norepinephrine more potently than they release dopamine and serotonin", "Synapse", 2000) });
+    const result = await verifyReferenceIdentity(
+      { id: "doi-sici", title: "Amphetamine-type central nervous system stimulants release norepinephrine more potently than they release dopamine and serotonin", doi: "10.1002/1098-2396(20010101)39:1<32::AID-SYN5>3.0.CO;2-3" },
+      { fetchImpl, sleepImpl: async () => {} },
+    );
+    expect(result.status).toBe("verified");
+    expect(calls).toHaveLength(1);
   });
 
   it("rejects a PMC number stored as the PMID", async () => {

@@ -8,6 +8,8 @@ import {
   assertOnlyTargetedReferencesChanged,
   assertProseInvariant,
   buildRepairPlan,
+  fitReferenceId,
+  validateRepairManifest,
   verifyRepairedReferences,
 } from "./repair-references-lib.mjs";
 import { main } from "./repair-references.mjs";
@@ -157,7 +159,7 @@ describe("reference repair plan", () => {
     const result = await plan(article, [REPLACE], verifyIdentity);
     const after = result.articleAfter;
 
-    expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: NEW_ID });
+    expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: NEW_ID, reason: "identity" });
     expect(result.operations[0].markers).toEqual([
       { fieldPath: "summary", count: 1 },
       { fieldPath: "pharmacology.pharmacodynamics", count: 1 },
@@ -504,6 +506,114 @@ describe("reference repair plan", () => {
     expect(error.message).toContain(OLD_ID);
     expect(error.details.fields).toEqual(["legality.countries.GB.notes"]);
     expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+});
+
+const LAW_ID = `example-gov-${"controlled-substances-act-schedule-".repeat(5)}item-7`;
+const GAZETTE_ID = `example-gov-${"official-gazette-notice-amending-the-schedule-".repeat(3)}2026`;
+const DEAD_LAW_URL = "https://laws.example.gov/old/csa.html";
+const LIVE_LAW_URL = "https://www.legislation.example.gov/csa/schedule";
+
+function legalityArticle() {
+  const article = makeArticle();
+  article.legality.countries.GB = {
+    status: "Controlled",
+    canonicalStatus: "prohibited",
+    notes: `Class B.[cite:${KEEP_ID}]`,
+    instrument: `Controlled Substances Act[cite:${LAW_ID}][cite:${GAZETTE_ID}]`,
+  };
+  article.references.push(
+    { id: LAW_ID, type: "webpage", title: "Controlled Substances Act, Schedule I", authors: [], url: DEAD_LAW_URL, sourceType: "unknown", quality: "fallback" },
+    { id: GAZETTE_ID, type: "webpage", title: "Official Gazette notice", authors: [], url: "https://gazette.example.gov/2026/7", sourceType: "unknown", quality: "fallback" },
+  );
+  return article;
+}
+
+function relink(patch = {}, expect = {}) {
+  return {
+    slug: SLUG,
+    action: "update_url",
+    referenceId: LAW_ID,
+    expect: { url: DEAD_LAW_URL, sourceType: "unknown", ...expect },
+    patch: { url: LIVE_LAW_URL, sourceType: "government_or_regulatory", ...patch },
+  };
+}
+
+const PROMOTE_GAZETTE = Object.freeze({
+  slug: SLUG,
+  action: "update_metadata",
+  referenceId: GAZETTE_ID,
+  expect: { url: "https://gazette.example.gov/2026/7", sourceType: "unknown" },
+  patch: { sourceType: "government_or_regulatory" },
+});
+
+describe("legality reference repair", () => {
+  it("relinks a legality source on an official host, marks it a government source, and fits over-long ids", async () => {
+    expect(LAW_ID.length).toBeGreaterThan(128);
+    const article = legalityArticle();
+    const result = await plan(article, [relink(), PROMOTE_GAZETTE], verifierReturning("no_identifier"));
+    const [law, gazette] = result.operations;
+    expect(law.cutover).toMatchObject({ from: LAW_ID, reason: "identity" });
+    expect(gazette.cutover).toMatchObject({ from: GAZETTE_ID, reason: "invalid_id" });
+    const instrument = result.articleAfter.legality.countries.GB.instrument;
+    expect(instrument).toBe(`Controlled Substances Act[cite:${law.cutover.to}][cite:${gazette.cutover.to}]`);
+    for (const id of [law.cutover.to, gazette.cutover.to]) {
+      expect(id).toMatch(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
+      expect(result.articleAfter.references.find((reference) => reference.id === id).sourceType).toBe("government_or_regulatory");
+    }
+    expect(result.articleAfter.references.some((reference) => [LAW_ID, GAZETTE_ID].includes(reference.id))).toBe(false);
+    expect(result.changed).toBe(true);
+    expect(result.serverReferences.map((reference) => reference.id)).toEqual([law.cutover.to, gazette.cutover.to]);
+  });
+
+  it("refuses a rewritten legality field while a co-cited source is not marked a government source", async () => {
+    const error = await refusal(plan(legalityArticle(), [relink()], verifierReturning("no_identifier")));
+    expect(error.code).toBe("legality_cocited_non_government_source");
+    expect(error.details.references.map((reference) => [reference.id, reference.official])).toEqual([[GAZETTE_ID, true]]);
+    expect(error.message).toContain("add an update_metadata operation");
+  });
+
+  it.each([
+    ["https://pubchem.ncbi.nlm.nih.gov/compound/1234", "pubchem.ncbi.nlm.nih.gov"],
+    ["https://pubmed.ncbi.nlm.nih.gov/12345678/", "pubmed.ncbi.nlm.nih.gov"],
+    ["https://shop.example.com/csa.html", "shop.example.com"],
+  ])("refuses to mark a legality source on %s as a government source", async (url, host) => {
+    const verifyIdentity = verifierReturning("no_identifier");
+    const error = await refusal(plan(legalityArticle(), [relink({ url }), PROMOTE_GAZETTE], verifyIdentity));
+    expect(error.code).toBe("not_official_legal_host");
+    expect(error.details).toEqual({ referenceId: LAW_ID, host });
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+
+  it("refuses to relink a legality source already marked a government source to a non-official host", async () => {
+    const article = legalityArticle();
+    article.references.find((reference) => reference.id === LAW_ID).sourceType = "government_or_regulatory";
+    const op = { ...relink({ url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234567/" }, { sourceType: "government_or_regulatory" }) };
+    delete op.patch.sourceType;
+    delete op.expect.sourceType;
+    const error = await refusal(plan(article, [op, PROMOTE_GAZETTE], verifierReturning("no_identifier")));
+    expect(error.code).toBe("not_official_legal_host");
+  });
+
+  it("accepts a government source whose only link is an archived capture of an official page", async () => {
+    const article = legalityArticle();
+    const archived = `https://web.archive.org/web/20260101000000/${DEAD_LAW_URL}`;
+    const result = await plan(article, [relink({ url: archived }), PROMOTE_GAZETTE], verifierReturning("no_identifier"));
+    expect(result.changed).toBe(true);
+  });
+
+  it("lets a manifest set sourceType only to government_or_regulatory", () => {
+    const errors = validateRepairManifest(manifestWith([relink({ sourceType: "primary_literature" })]));
+    expect(errors).toEqual([expect.stringContaining("operations[0].patch.sourceType: may only be set to government_or_regulatory")]);
+  });
+
+  it("fits a generated id under 128 characters with a stable hash suffix", () => {
+    const long = `doi-10-1000-${"segment-".repeat(30)}end`;
+    expect(fitReferenceId(long)).toBe(fitReferenceId(long));
+    expect(fitReferenceId(long).length).toBeLessThanOrEqual(122);
+    expect(fitReferenceId(long)).toMatch(/^doi-10-1000-segment-.*-[0-9a-f]{10}$/);
+    expect(fitReferenceId(`${long}-x`)).not.toBe(fitReferenceId(long));
+    expect(fitReferenceId("url-example-0a1b2c3d")).toBe("url-example-0a1b2c3d");
   });
 });
 

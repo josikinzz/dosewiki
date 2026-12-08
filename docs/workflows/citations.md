@@ -368,8 +368,8 @@ Each manifest operation names a `slug`, an `action`, a `referenceId`, an
 | Action | `patch` may change |
 | --- | --- |
 | `replace_identifier` | `doi`, `pmid` (`null` removes one); `url` only as a companion identifier link; optional `mergeInto` |
-| `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type` |
-| `update_url` | `url` (required), `archiveUrl`, `archiveDate` |
+| `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type`, `sourceType` |
+| `update_url` | `url` (required), `archiveUrl`, `archiveDate`, `sourceType` |
 | `remove_reference` | nothing; needs `"approvedBy": "owner"` |
 
 Rules the plan enforces:
@@ -419,6 +419,12 @@ Rules the plan enforces:
   `[cite:old]` marker and `reference_ids` entry outside `references`,
   `editorial_review`, and `section_gaps`, and drops the old id. Adding a
   missing identifier or removing one is compatible and keeps the id.
+- The save path also rejects a changed reference whose id does not match
+  `REFERENCE_ID_PATTERN` (at most 128 characters of letters, digits, `.`,
+  `_`, `:`, and `-`), and many imported legality ids are longer. Any
+  operation on such a reference cuts it over the same way, and the plan prints
+  the reason. A generated id longer than 122 characters is shortened with a
+  stable SHA-256 suffix so the `-2` style suffix still fits.
 - With every `[cite:...]` and `[citation-needed]` token stripped, every string
   field is byte-identical before and after, and marker counts per field are
   unchanged except under `remove_reference` and for collapsed merge markers.
@@ -468,6 +474,28 @@ Rules the plan enforces:
   source type. The refusal names the reference and the legality fields that
   cite it; the server's own refusal names whichever marker in the field it
   checks first, which may be an untouched one.
+- `sourceType` in a patch may only be `government_or_regulatory`, and only
+  when the patched reference's link is on an official legal host:
+  `scripts/citations/official-legal-hosts.mjs` accepts `.gov` and `.mil`,
+  the `gov`, `gob`, `gouv`, `go`, `gv`, `govt`, `gc`, and `mil` second-level
+  domains under a country code, and a named list of national gazettes,
+  legislation portals, and medicines regulators. It rejects NIH hosts
+  (PubMed, PMC, PubChem, DailyMed) and every other host. A
+  `web.archive.org` capture counts as the host it captured, and a reference
+  with no `url` is judged by its `archiveUrl`. Otherwise the plan refuses with
+  `not_official_legal_host`. An `update_url` on a reference that a legality
+  country field cites is held to the same host rule even when its
+  `sourceType` is already `government_or_regulatory`. Add a host to the list
+  only after confirming the government or regulator publishes it.
+- After the last operation the plan checks every legality country field
+  whose text the repair changed. Every reference cited there must be
+  `government_or_regulatory`, as the server requires, or the plan refuses with
+  `legality_cocited_non_government_source`. The refusal lists each such
+  reference and says whether its link is on an official legal host. For one
+  that is, add an `update_metadata` operation with patch
+  `{"sourceType": "government_or_regulatory"}` and its live `sourceType` in
+  `expect`. For one that is not, replace the citation in the legality
+  workflow.
 
 The publish transaction keeps every evidence row. Rows that cite a changed or
 removed reference id are set to `needs_review` for re-review; their
