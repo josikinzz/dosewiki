@@ -42,6 +42,36 @@ const CITATIONS: ProjectedCitation[] = [
   },
 ];
 
+const ARCHIVED_CITATIONS: ProjectedCitation[] = [
+  {
+    role: "reference",
+    label:
+      "Example Controlled Substances Notice. Example Ministry of Health (2019). https://www.example.com/notices/2019-17",
+    url: "https://www.example.com/notices/2019-17",
+    favicon: null,
+    number: 1,
+    anchorId: "ref-archived-1",
+    referenceId: "archived-1",
+    archive: {
+      url: "https://archive.example.org/web/20200115000000/https://www.example.com/notices/2019-17",
+      label: "Archived from the original on 15 January 2020.",
+    },
+  },
+  {
+    role: "reference",
+    label: "Example Scheduling Order. Example Ministry of Health (2018).",
+    url: "",
+    favicon: null,
+    number: 2,
+    anchorId: "ref-archived-2",
+    referenceId: "archived-2",
+    archive: {
+      url: "https://archive.example.org/web/20190301000000/https://www.example.com/orders/2018-04",
+      label: "Archived from the original on 1 March 2019.",
+    },
+  },
+];
+
 const LONG_CITATIONS: ProjectedCitation[] = Array.from(
   { length: REFERENCE_LIST_VISIBLE_LIMIT + 2 },
   (_, index) => ({
@@ -111,6 +141,17 @@ export const referenceListStory: StoryDef = {
       ),
     },
     {
+      label: "With an archived copy",
+      note: "A citation with an archive renders the archive note as its own link after the original link. Without an original link, the archive note is the only link.",
+      background: "card",
+      full: true,
+      render: () => (
+        <div className="w-full max-w-2xl">
+          <ReferenceCitationList citations={ARCHIVED_CITATIONS} />
+        </div>
+      ),
+    },
+    {
       label: "Collapsed past the limit",
       note: `Lists longer than visibleLimit (default REFERENCE_LIST_VISIBLE_LIMIT = ${REFERENCE_LIST_VISIBLE_LIMIT}) collapse behind a "+N" chip. A marker click or hash that targets a hidden entry expands the list and scrolls to it.`,
       background: "card",
@@ -135,7 +176,7 @@ export const referenceListStory: StoryDef = {
     {
       name: "ReferenceCitationList: citations",
       type: "readonly ProjectedCitation[]",
-      description: "Projected citations (role, label, url, number, anchorId, referenceId).",
+      description: "Projected citations (role, label, url, number, anchorId, referenceId, optional archive).",
     },
     {
       name: "ReferenceCitationList: referenceBacklinks",
