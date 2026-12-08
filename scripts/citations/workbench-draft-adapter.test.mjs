@@ -135,5 +135,82 @@ describe("workbench draft adapter", () => {
         fields: ["doi"],
       });
     });
+
+    const archerTitle = "Fluoromethcathinone, a new substance of abuse";
+    const archerDoi = "10.1016/j.forsciint.2008.11.013";
+    const placeholderTitle = "Placeholder body text from the page";
+    const inspectedTitle = [{ kind: "inspected", source: "citation-workbench", fields: ["title"] }];
+
+    function articleWithLiveReferences(...references) {
+      const article = createArticle();
+      article.references = references;
+      return article;
+    }
+
+    it("verifies the stored title when a new DOI joins a live title that the merge keeps", async () => {
+      const { fetchImpl } = recordedFetch();
+      const workbenchDraft = createWorkbenchDraft();
+      workbenchDraft.references.push({ id: "archer-2009", type: "journal_article", title: archerTitle, doi: archerDoi });
+
+      await expect(buildVerifiedWorkbenchPromotionPlan({
+        article: articleWithLiveReferences({
+          id: "archer-2009",
+          type: "journal_article",
+          title: placeholderTitle,
+          authors: [],
+          metadataProvenance: inspectedTitle,
+        }),
+        workbenchDraft,
+        verifyOptions: { fetchImpl, sleepImpl: async () => {} },
+      })).rejects.toThrow(/archer-2009 failed the identity gate \(mismatch\): doi_title_mismatch.*Placeholder body text from the page/);
+    });
+
+    it("verifies the stored title when a draft reference joins a live one through a shared URL", async () => {
+      const { fetchImpl } = recordedFetch();
+      const url = "https://example.com/fluoromethcathinone";
+      const workbenchDraft = createWorkbenchDraft();
+      workbenchDraft.references.push({ id: "archer-2009", type: "journal_article", title: archerTitle, doi: archerDoi, url });
+
+      await expect(buildVerifiedWorkbenchPromotionPlan({
+        article: articleWithLiveReferences({
+          id: "forensic-page",
+          type: "webpage",
+          title: placeholderTitle,
+          authors: [],
+          url,
+          metadataProvenance: inspectedTitle,
+        }),
+        workbenchDraft,
+        verifyOptions: { fetchImpl, sleepImpl: async () => {} },
+      })).rejects.toThrow(/forensic-page failed the identity gate \(mismatch\): doi_title_mismatch.*Placeholder body text from the page/);
+    });
+
+    it("stamps the stored reference when the live title it keeps matches the new DOI", async () => {
+      const { fetchImpl } = recordedFetch();
+      const workbenchDraft = createWorkbenchDraft();
+      workbenchDraft.references.push({ id: "archer-2009", type: "journal_article", title: archerTitle, doi: archerDoi });
+
+      const { promotionPlan, checkedReferenceIds } = await buildVerifiedWorkbenchPromotionPlan({
+        article: articleWithLiveReferences({
+          id: "archer-2009",
+          type: "journal_article",
+          title: archerTitle,
+          authors: [],
+          metadataProvenance: inspectedTitle,
+        }),
+        workbenchDraft,
+        verifyOptions: { fetchImpl, sleepImpl: async () => {} },
+      });
+
+      expect(checkedReferenceIds).toEqual(["archer-2009"]);
+      const stored = promotionPlan.writePayload.article.references.find((reference) => reference.id === "archer-2009");
+      expect(stored).toMatchObject({ title: archerTitle, doi: archerDoi });
+      expect(stored.metadataProvenance).toContainEqual({
+        kind: "fetched",
+        source: "reference-identity-gate",
+        provider: "doi.org",
+        fields: ["doi"],
+      });
+    });
   });
 });
