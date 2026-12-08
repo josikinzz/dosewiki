@@ -1,11 +1,13 @@
 import { chromium } from "playwright-core";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const FPS = 30;
 const VW = 540;
 const VH = 500;
 const DPR = 2;
-const out = new URL("../stage/site/", import.meta.url).pathname;
+const site = fileURLToPath(new URL("../stage/site/", import.meta.url));
+const out = fileURLToPath(new URL("../stage/site.capturing/", import.meta.url));
 const viewerSource = fs.readFileSync(new URL("./json-viewer.js", import.meta.url), "utf8");
 const traySource = fs.readFileSync(new URL("./download-tray.js", import.meta.url), "utf8");
 const fxSource = `(() => {
@@ -204,8 +206,10 @@ for (const [i, pill] of pills.slice(0, 5).entries()) {
     return b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`;
   }, name));
   console.log("size", name, JSON.stringify(size));
-  mark("download", { label: name });
+  const started = page.waitForEvent("download", { timeout: 20000 });
   await page.mouse.click(cursor.x, cursor.y);
+  await started;
+  mark("download", { label: name });
   await page.evaluate(([n, sz, f, l]) => { window.__tray.add(n, sz, f); window.__fx.pill(l); }, [name, size, frame, pill.label]);
   await hold(i === 0 ? 0.45 : 0.22);
 }
@@ -318,7 +322,7 @@ for (let i = 1; i < files.length; i++) {
     await hold(0.75);
   } else {
     await hold(0.25);
-    const end = Math.min(2400, (await page.evaluate(() => window.__viewer.gridHeight())) - (VH - 98));
+    const end = Math.max(0, Math.min(2400, (await page.evaluate(() => window.__viewer.gridHeight())) - (VH - 98)));
     const cFrom = { ...cursor };
     mark("scroll", { label: "grid", dur: 2.0 });
     for (let k = 1, n = Math.round(2.0 * FPS); k <= n; k++) {
@@ -332,5 +336,7 @@ for (let i = 1; i < files.length; i++) {
 }
 
 fs.writeFileSync(out + "timeline.json", JSON.stringify({ fps: FPS, width: VW, height: VH, dpr: DPR, frames, events }));
+fs.rmSync(site, { recursive: true, force: true });
+fs.renameSync(out, site);
 console.log("frames", frame, "events", events.map((e) => `${e.type}:${e.label}@${e.frame}`).join(" "));
 await browser.close();

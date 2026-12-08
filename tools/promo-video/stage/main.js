@@ -63,7 +63,7 @@ const GradeShader = {
       float r2 = dot(d, d);
       vec2 off = d * uCA * (0.6 + r2 * 3.0);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
-      float vig = smoothstep(0.95, 0.2, length(d) * 1.18);
+      float vig = 1.0 - smoothstep(0.2, 0.95, length(d) * 1.18);
       col *= mix(1.0, vig, uVig);
       col += (h(vUv * 1080.0) - 0.5) * uGrain;
       col = mix(col, uFlashColor, uFlash);
@@ -1037,11 +1037,17 @@ confetti.frustumCulled = false;
 scene.add(confetti);
 const confettiSeeds = Array.from({ length: CONFETTI }, () => ({ a: rand() * Math.PI * 2, e: rand(), sp: 3 + rand() * 4, spin: v3(rand() * 8, rand() * 8, rand() * 8), x: (rand() - 0.5) * 9, d: rand() * 0.6, w: rand() * 6.28 }));
 
+if (timeline.fps !== FPS) throw new Error(`site/timeline.json was captured at ${timeline.fps} fps; the stage renders at ${FPS} fps`);
 const siteFrames = timeline.frames;
 const events = timeline.events;
 const evFrame = (type, label) => (events.find((e) => e.type === type && (!label || e.label === label)) || { frame: 1e9 }).frame;
 const downloadEvents = events.filter((e) => e.type === "download");
 const downloadFrames = downloadEvents.map((e) => e.frame);
+const downloadCards = downloadEvents.map((e) => {
+  const i = fileSpecs.findIndex((f) => f.name === e.label);
+  if (i < 0) throw new Error(`No file card matches the download "${e.label}"`);
+  return i;
+});
 const clickFrames = events.filter((e) => e.type === "click" || e.type === "download").map((e) => e.frame);
 const F = {
   about: evFrame("click", "about"),
@@ -1414,8 +1420,8 @@ async function renderAt(t) {
 
   robot.updateMatrixWorld(true);
   downloadFrames.forEach((frame, i) => {
-    const card = cards[i];
-    const trail = cardTrails[i];
+    const card = cards[downloadCards[i]];
+    const trail = cardTrails[downloadCards[i]];
     if (t >= T_STATS_END - 0.3) { trail.forEach((s) => (s.visible = false)); return; }
     const k = (t - siteTime(frame) - 0.04) / 0.86;
     if (k < 0 || k > 1) { card.visible = false; trail.forEach((s) => (s.visible = false)); return; }

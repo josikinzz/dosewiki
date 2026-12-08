@@ -6,14 +6,14 @@ Use it as the starting point for future promotional videos. The robot, the cave 
 
 ## Quick start
 
-Requirements: Node 20 or newer, `ffmpeg` and `ffprobe` on the PATH, and a Chromium build for Playwright (`npx playwright install chromium`).
+Requirements: Node 20 or newer, `ffmpeg` and `ffprobe` on the PATH, and a Chromium build for Playwright. Run `npx playwright-core install chromium` after `npm install` so the browser matches the installed `playwright-core`.
 
 ```sh
 cd tools/promo-video
 npm install
 npm run capture          # record the live site into stage/site/ (about 3 minutes)
 npm run stills -- 15.9,38.6   # preview single frames into out/stills/
-npm run check            # confirm the robot's arms and the cards never clip
+npm run check            # sampled clipping report; read the numbers, see The robot
 npm run build            # render the silent video, then mix the audio
 ```
 
@@ -26,13 +26,13 @@ Generated material stays out of Git: `out/`, `stage/site/` (the recorded site fr
 | Step | Script | Reads | Writes |
 | --- | --- | --- | --- |
 | Record the site | `scripts/capture-site.mjs` | https://dose.wiki | `stage/site/0000.jpg`... and `stage/site/timeline.json` |
-| Render | `scripts/render.mjs video` | `stage/` | `out/*.silent.mp4`, `out/cues.json` |
+| Render | `scripts/render.mjs video` | `stage/` | `out/*.silent.mp4`, `out/cues.json` (written only after ffmpeg succeeds) |
 | Mix | `scripts/mix-audio.mjs` | `out/cues.json`, the audio files | `out/dosewiki-open-data-ad.mp4` |
 | Check | `scripts/check-clearance.mjs` | `stage/` | a JSON report on stdout |
 
-- **The stage** (`stage/index.html` and `stage/main.js`) is a three.js scene plus HTML text layers. It exposes `renderAt(t)`, which draws the exact frame for time `t` with no real-time clock. That makes every render deterministic, so a still at 15.9 s always matches the same frame in the video. Open `stage/index.html` through any static server to watch it play live, or add `?t=12` to freeze one moment.
-- **The site recording** is a scripted Playwright session at 540x500 and 2x pixel density. It lifts the homepage, opens About, clicks each download pill, then opens the JSON files in a custom viewer (`scripts/json-viewer.js`). `scripts/download-tray.js` draws the downloads tray. Every click, scroll, and tab change is logged in `timeline.json`, and the stage times its captions, cursor bursts, and sounds from those events, so a re-recording stays in sync automatically.
-- **The renderer** loads the stage in Chromium, steps `renderAt` through every frame, and pipes screenshots into ffmpeg. It also writes the sound cue list the stage produced.
+- **The stage** (`stage/index.html` and `stage/main.js`) is a three.js scene plus HTML text layers. It exposes `renderAt(t)`, which draws the exact frame for time `t` with no real-time clock. That makes every render deterministic, so a still at 15.9 s always matches the same frame in the video. To watch it play live, serve this folder with any static server and open `stage/index.html?preview`. Use `stage/index.html?t=12` to freeze one moment.
+- **The site recording** is a scripted Playwright session at 540x500 and 2x pixel density. It records into `stage/site.capturing/` and replaces `stage/site/` only when the whole run succeeds, so a failed capture keeps the last good one. It lifts the homepage, opens About, clicks each download pill, then opens the JSON files in a custom viewer (`scripts/json-viewer.js`). `scripts/download-tray.js` draws the downloads tray. Every click, scroll, and tab change is logged in `timeline.json`; a download is logged only once the browser has actually started it, and the stage times its captions, cursor bursts, and sounds from those events, so a re-recording stays in sync automatically.
+- **The renderer** loads the stage in Chromium, steps `renderAt` through every frame, and pipes screenshots into ffmpeg. After a successful encode it writes the sound cue list for that video to `out/cues.json`. Stills and `cues` mode write `out/cues.preview.json` instead, so a preview never changes the input of the next mix.
 - **The mixer** places each sound cue, lays the music under it, adds a cave ambience bed and a synthesized hum, then crossfades the last 0.4 s into the first 0.4 s so the video loops without a seam.
 
 ## Timeline
@@ -46,7 +46,7 @@ Times are in the rendered timeline. The mixed file is 0.4 s shorter because of t
 | 36.2 to 46.3 s | Cards fly out and orbit the robot; end card with `dose.wiki/about` and `dose.wiki/api/v1` holds for about 7 s | `T_STATS_END`, `T_TOTAL` |
 | last 1 s | Cards return, robot dives out of frame, the cave is empty for the loop join | `T_DIVE`, `LOOP_PAD`, `HIDE_Y` |
 
-To lengthen or shorten the end card, change `T_TOTAL = T_STATS_END + 11.0`. Each second added holds the end card one second longer; nothing else needs to move.
+To lengthen or shorten the end card, change `T_TOTAL = T_STATS_END + 11.0`. Each second added holds the end card one second longer; nothing else needs to move. Keep it at `+ 6.0` or more: the API pill finishes appearing 2.75 s after `T_STATS_END` and the end card starts fading 1.5 s before `T_TOTAL`, so `+ 6.0` leaves the URLs readable for under 2 s.
 
 ## Changing the content
 
@@ -82,7 +82,7 @@ On 2026-12-07 it returned 309, against 267 public articles.
 
 `buildBody` in `stage/main.js` builds the mascot from the extruded dose.wiki logo (`stage/assets/logo.svg`). The head is the logo ring; the body is a second copy of the same mesh at 62% scale, turned upside down, with jointed arms (shoulder ball, upper arm, elbow, forearm, hand with thumb) and a force field instead of legs. `makeFace` draws the screen face (expressions: open, happy, wow, love, blush, sparkle). `robotPose(t)` moves it between key poses (`ROBOT_INTRO`, `ROBOT_SITE`, `ROBOT_OUTRO`).
 
-After moving the robot or its arms, run `npm run check`. Every value in the report must stay positive; a negative number means a hand passes through the head or body, or a card passes through the robot, at the time listed beside it.
+After moving the robot or its arms, run `npm run check` and read the report. It prints the smallest gap found for each pair and the time it happened; a negative number means a hand passes through the head or body, or a card passes through the robot. The command exits normally either way. It samples every second frame and every seventh vertex, so it can miss a brief touch between samples: scrub the frames around any small value with `npm run stills`.
 
 ## Audio
 
@@ -105,6 +105,7 @@ Mixer settings, all optional environment variables: `MUSIC` (track name, default
 ## Gotchas
 
 - **The recording uses the live site.** Re-running `npm run capture` picks up whatever dose.wiki shows that day, including entry counts and file sizes. Check the captions still match afterwards.
+- **Each recording must be 30 fps**, the stage's `FPS`. The stage refuses a `timeline.json` with another rate.
 - **Homepage start.** The recorder applies a zero transform to `.app-content` before the first frame. Without it the page jumps about 30 px when the scripted lift begins.
 - **Long JSON lines wrap** in the Effect Index, Trip Reports, and Glossary tabs only, so the readable text fits on screen. `*_raw` fields stay on one truncated line because they hold page markup and image URLs. SubstanceIndex does not wrap, so its LSD section scrolls exactly as designed.
 - **Give each new render its own filename** before sending it to anyone. Video players and previews cache by path and will keep showing the old cut.

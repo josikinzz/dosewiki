@@ -7,7 +7,9 @@
     { name: "dosewiki-molecules.zip", tab: "molecules.zip", path: "/dosewiki-molecules.zip" },
   ];
 
-  const findIn = (lines, re, from = 0) => { for (let i = from; i < lines.length; i++) if (re.test(lines[i])) return i; return -1; };
+  const findIn = (lines, re, from = 0, to = lines.length) => { for (let i = Math.max(0, from); i < to; i++) if (re.test(lines[i])) return i; return -1; };
+  const recordEnd = (lines, start) => { for (let i = start + 1; i < lines.length; i++) if (lines[i] === "    }," || lines[i] === "    }") return i; return lines.length; };
+  const anchor = (file, label, i) => { if (i < 0) throw new Error(`${file.name}: could not find ${label}`); return i; };
   const recordStart = (lines, i) => { while (i > 0 && lines[i] !== "    {") i--; return i; };
   const WRAP = 52;
   const softWrap = (file) => {
@@ -33,20 +35,24 @@
     const text = await (await fetch(file.path)).text();
     const data = JSON.parse(text);
     file.data = data;
-    file.lines = JSON.stringify(data, null, 2).split("\n");
+    file.lines = JSON.stringify(data, null, 2).replace(/[\u2028\u2029]/g, " ").split("\n");
     file.bytes = new TextEncoder().encode(text).length;
     file.count = data.count;
     if (file.tab !== "SubstanceIndex") softWrap(file);
     const L = file.lines;
     if (file.tab === "SubstanceIndex") {
-      const lsd = recordStart(L, findIn(L, /^ {6}"slug": "lsd",$/));
-      file.marks = { lsd, dosage: findIn(L, /^ {6}"dosage": \{/, lsd), interactions: findIn(L, /^ {6}"interactions": \{/, lsd), legality: findIn(L, /^ {6}"legality": \{/, lsd) };
+      const lsd = recordStart(L, anchor(file, "the lsd record", findIn(L, /^ {6}"slug": "lsd",$/)));
+      const end = recordEnd(L, lsd);
+      const section = (key) => anchor(file, `lsd ${key}`, findIn(L, new RegExp(`^ {6}"${key}": \\{`), lsd, end));
+      file.marks = { lsd, dosage: section("dosage"), interactions: section("interactions"), legality: section("legality") };
     } else if (file.tab === "EffectIndex") {
-      file.marks = { focus: findIn(L, /^ {6}"summary": /, findIn(L, /^ {6}"slug": "geometry",$/)) };
+      const rec = recordStart(L, anchor(file, "the geometry record", findIn(L, /^ {6}"slug": "geometry",$/)));
+      file.marks = { focus: anchor(file, "geometry summary", findIn(L, /^ {6}"summary": /, rec, recordEnd(L, rec))) };
     } else if (file.tab === "TripReports") {
-      file.marks = { focus: findIn(L, /^ {10}"description": "I begin feeling/, findIn(L, /^ {6}"slug": "i-am-a-mannequin",$/)) };
+      const rec = recordStart(L, anchor(file, "the i-am-a-mannequin record", findIn(L, /^ {6}"slug": "i-am-a-mannequin",$/)));
+      file.marks = { focus: anchor(file, "the T2:00 peak description", findIn(L, /^ {10}"description": "I begin feeling/, rec, recordEnd(L, rec))) };
     } else if (file.tab === "Glossary") {
-      file.marks = { focus: recordStart(L, findIn(L, /^ {6}"rendering": "危険",$/)) };
+      file.marks = { focus: recordStart(L, anchor(file, "the ja Dangerous entry", findIn(L, /^ {6}"rendering": "危険",$/))) };
     }
   }
 

@@ -1,8 +1,9 @@
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const SRC = process.env.PROMO_AUDIO_DIR ?? path.join(root, "audio-source");
 const LOCAL = path.join(root, "stage/assets/audio");
 const SR = 48000;
