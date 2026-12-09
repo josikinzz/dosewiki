@@ -1400,8 +1400,8 @@ function assertDropJustified(slug, op, copies, keptByCopy, copy) {
   const dropped = copies[copy];
   const target = copies[resolution.duplicateOf];
   const kept = keptByCopy.get(resolution.duplicateOf);
-  if (sharesIdentityKey(dropped, target) || sharesIdentityKey(dropped, kept)) return;
-  if (nonEmptyString(resolution.justification) && sameApartFromId(dropped, target)) return;
+  if (sharesIdentityKey(dropped, target)) return;
+  if (nonEmptyString(resolution.justification) && (sharesIdentityKey(dropped, kept) || sameApartFromId(dropped, target))) return;
   throw new RepairRefusal(
     "drop_not_duplicate",
     `${slug}/${op.referenceId} copy ${copy} (${render(dropped.url ?? dropped.title)}) shares no normalized url, doi, pmid, or `
@@ -1764,7 +1764,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         entry.changes.push({ field: "id", before: currentId, after: retained.id });
         entry.resolvedReferenceId = retained.id;
         moveReference(op, currentId, originalId, retained.id, { merged: true });
-        targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+        const splitFrom = targets.get(originalId)?.splitFrom;
+        targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true, ...(splitFrom ? { splitFrom } : {}) });
         planned.push(entry);
         continue;
       }
@@ -1883,7 +1884,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       }
       removedIds.push(currentId);
       originOf.delete(currentId);
-      targets.set(originalId, { finalId: null, fields: new Set() });
+      const splitFrom = targets.get(originalId)?.splitFrom;
+      targets.set(originalId, { finalId: null, fields: new Set(), ...(splitFrom ? { splitFrom } : {}) });
       planned.push(entry);
       continue;
     }
@@ -1936,7 +1938,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.changes.push({ field: "id", before: currentId, after: retained.id });
       entry.resolvedReferenceId = retained.id;
       moveReference(op, currentId, originalId, retained.id, { merged: true });
-      targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+      const splitFrom = targets.get(originalId)?.splitFrom;
+      targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true, ...(splitFrom ? { splitFrom } : {}) });
       planned.push(entry);
       continue;
     }
