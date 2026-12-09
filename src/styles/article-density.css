@@ -43,7 +43,9 @@
 }
 .theme-effect-note-toggle { display: none; }
 @media (min-width: 1024px) {
-  .theme-effects-masonry { columns: 3; column-gap: 14px; }
+  .theme-effects-masonry { --masonry-max-columns: 3; column-gap: 14px; }
+  .theme-effects-masonry:not([data-masonry-columns]) { columns: 3; }
+  .theme-effects-masonry[data-masonry-columns] { display: grid; grid-template-columns: repeat(var(--masonry-columns), minmax(0, 1fr)); grid-auto-rows: 1px; align-items: start; }
   .theme-effects-masonry > section { break-inside: avoid; margin: 0 0 14px !important; padding: 14px 16px 16px !important; border: 1px solid var(--theme-card-border, var(--theme-field-border)) !important; border-radius: var(--radius-card); background: var(--theme-panel-base, transparent); min-width: 0; }
   .theme-effects-masonry > section::before, .theme-effects-masonry > section::after { display: none !important; }
   .theme-effects-masonry > section p { font-size: 12.5px !important; line-height: 1.5 !important; }

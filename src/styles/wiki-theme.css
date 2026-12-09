@@ -1406,6 +1406,24 @@ html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle .th
     column-rule: 1px solid var(--w-soft-rule);
   }
 
+  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns] {
+    --wiki-masonry-rule: linear-gradient(var(--w-soft-rule), var(--w-soft-rule));
+    background-repeat: no-repeat;
+    background-size: 1px 100%;
+  }
+
+  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns="2"] {
+    background-image: var(--wiki-masonry-rule);
+    background-position: calc((100% - 2rem) / 2 + 1rem) 0;
+  }
+
+  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns="3"] {
+    background-image: var(--wiki-masonry-rule), var(--wiki-masonry-rule);
+    background-position:
+      calc((100% - 4rem) / 3 + 1rem) 0,
+      calc((100% - 4rem) / 3 * 2 + 3rem) 0;
+  }
+
   html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section {
     padding: 0 !important;
     margin: 0 0 1.4rem !important;
