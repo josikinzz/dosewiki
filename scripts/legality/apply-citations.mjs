@@ -237,14 +237,19 @@ export function legalitySourceType(source) {
   return officialLegalLinkHost(source).official ? LEGAL_SOURCE_TYPE : null;
 }
 
+function reconcileLegalSourceType(reference) {
+  if (reference.sourceType === LEGAL_SOURCE_TYPE || !legalitySourceType(reference)) return reference;
+  return { ...reference, sourceType: LEGAL_SOURCE_TYPE };
+}
+
 function assertMarkersCiteGovernmentSources(countries, referencesById) {
   const blocking = [];
   for (const country of countries) {
     if (country.alreadyMarked) continue;
     for (const referenceId of country.referenceIds) {
       const reference = referencesById.get(referenceId);
-      if (reference?.sourceType === LEGAL_SOURCE_TYPE) continue;
-      const { host } = officialLegalLinkHost(reference);
+      const { host, official } = officialLegalLinkHost(reference);
+      if (official) continue;
       blocking.push(`${country.country}: ${referenceId} links ${host ?? "no http(s) host"}, which is not an official government or regulatory host`);
     }
   }
@@ -361,9 +366,9 @@ export function buildLegalityCitationPlan({ article, draft }) {
       let reference = equivalentReference(candidate, referencesByKey);
       let kind = "reused";
       if (reference) {
-        const merged = mergeReferenceMetadata(reference, candidate, {
+        const merged = reconcileLegalSourceType(mergeReferenceMetadata(reference, candidate, {
           allowTrustedScalarOverride: true,
-        });
+        }));
         const referenceIndex = references.findIndex((entry) => entry === reference || entry?.id === reference.id);
         if (referenceIndex >= 0) references[referenceIndex] = merged;
         referencesById.set(merged.id, merged);

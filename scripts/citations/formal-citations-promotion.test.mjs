@@ -125,6 +125,18 @@ describe("formal citation promotion identity gate", () => {
     expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: "example-2012", doi: "10.1000/other.1" });
   });
 
+  it("verifies an existing reference whose URL moved to a PMC page while its DOI, PMID, and title stayed the same", async () => {
+    const verifyIdentity = verifierReturning("mismatch");
+    const movedToPmc = { ...paper, url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3512345/" };
+
+    await expect(buildVerifiedFormalCitationPromotionPlan({
+      liveArticle: liveArticle([paper]),
+      draft: draftWith([movedToPmc]),
+      verifyIdentity,
+    })).rejects.toThrow(/Reference identity gate refused 1 reference\(s\)\. Reference example-2012 failed the identity gate \(mismatch\)/);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: "example-2012", url: movedToPmc.url });
+  });
+
   it("does not re-verify unchanged references or references without a DOI or PMID", async () => {
     const verifyIdentity = verifierReturning("verified");
     const webpage = { id: "example-page", title: "Example page", url: "https://example.com/page" };

@@ -201,6 +201,42 @@ describe("legality citation source type", () => {
   });
 });
 
+describe("legality citation stored source type", () => {
+  const offHostUrl = "https://example.com/legislation/misuse-of-drugs-act-1975";
+
+  it("refuses a reused reference off an official host even when it already carries government_or_regulatory", () => {
+    const live = article();
+    live.references = [{
+      id: "example-com-misuse-of-drugs-act-1975",
+      title: "Misuse of Drugs Act 1975",
+      url: offHostUrl,
+      sourceType: "government_or_regulatory",
+    }];
+    const draft = draftWithSources([{ url: offHostUrl, title: "Misuse of Drugs Act 1975", supportQuote: "Example quote." }]);
+
+    expect(() => buildLegalityCitationPlan({ article: live, draft }))
+      .toThrow(/may cite only government_or_regulatory sources\. Nothing was written\..*example-com-misuse-of-drugs-act-1975 links example\.com/);
+  });
+
+  it("reconciles a reused reference on an official host to government_or_regulatory despite inspected prior metadata", () => {
+    const live = article();
+    live.references = [{
+      id: "legislation-govt-nz-misuse-of-drugs-act-1975",
+      title: "Misuse of Drugs Act 1975",
+      url: officialLawUrl,
+      sourceType: "secondary",
+      metadataProvenance: [{ kind: "inspected", source: "example-review", fields: ["sourceType"] }],
+    }];
+    const draft = draftWithSources([{ url: officialLawUrl, title: "Misuse of Drugs Act 1975", supportQuote: "Example quote." }]);
+
+    const plan = buildLegalityCitationPlan({ article: live, draft });
+
+    expect(plan.promotionPlan.article.references).toHaveLength(1);
+    expect(plan.promotionPlan.article.references[0].sourceType).toBe("government_or_regulatory");
+    expect(plan.promotionPlan.evidence[0].sourceType).toBe("government_or_regulatory");
+  });
+});
+
 describe("legality plan reference identity gate", () => {
   function planWithReferences(liveReferences, plannedReferences) {
     return {

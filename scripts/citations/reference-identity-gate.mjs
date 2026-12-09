@@ -15,8 +15,12 @@ function identifierSignature(reference) {
   return JSON.stringify([doi || rawDoi.toLowerCase(), pmid || rawPmid, urlDoi, urlPmid]);
 }
 
-function titleSignature(reference) {
-  return JSON.stringify([normalizeString(reference?.title), normalizeString(reference?.containerTitle)]);
+function descriptiveSignature(reference) {
+  return JSON.stringify([
+    normalizeString(reference?.title),
+    normalizeString(reference?.containerTitle),
+    normalizeString(reference?.url),
+  ]);
 }
 
 export function referencesNeedingIdentityCheck(liveReferences = [], storedReferences = []) {
@@ -31,7 +35,7 @@ export function referencesNeedingIdentityCheck(liveReferences = [], storedRefere
     const live = liveById.get(normalizeString(reference?.id));
     return !live
       || identifierSignature(live) !== signature
-      || titleSignature(live) !== titleSignature(reference);
+      || descriptiveSignature(live) !== descriptiveSignature(reference);
   });
 }
 
