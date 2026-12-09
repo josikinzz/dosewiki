@@ -721,6 +721,42 @@ describe("legality reference repair", () => {
       archiveUrl: "https://web.archive.org/web/20250101000000/https://njt.hu/jogszabaly/2012-100-00-00",
     })).toEqual({ host: "njt.hu", official: true });
   });
+
+  it("accepts the official hosts surfaced by the OCR legality wave and keeps their parents and lookalikes rejected", () => {
+    for (const url of [
+      "https://laws.gov.vg/Laws/drugs-prevention-of-misuse-act",
+      "https://www.medicinpriser.dk/default.aspx",
+      "https://medicinpriser.dk/Default.aspx?id=15",
+      "https://www.ddfcambodia.com/national-medicines-formulary",
+      "https://ddfcambodia.com/",
+      "https://www.kada-ad.or.kr/kada?where=anti/anti_list",
+      "https://www.potravinynapranyri.cz/",
+    ]) {
+      expect(officialLegalLinkHost({ url }).official, url).toBe(true);
+    }
+    for (const host of [
+      "shop.gov.vg",
+      "gov.vg",
+      "notlaws.gov.vg",
+      "laws.gov.vg.example.com",
+      "fakemedicinpriser.dk",
+      "medicinpriser.dk.example.com",
+      "cambodia.com",
+      "ddf-cambodia.com",
+      "ddfcambodia.com.example.net",
+      "or.kr",
+      "kada.or.kr.example.com",
+      "kada-ad.example.or.kr",
+      "potraviny.cz",
+      "potravinynapranyri.cz.example.com",
+    ]) {
+      expect(isOfficialLegalHost(host), host).toBe(false);
+    }
+    expect(officialLegalLinkHost({
+      url: null,
+      archiveUrl: "https://web.archive.org/web/20250101000000/https://laws.gov.vg/Laws/drugs-prevention-of-misuse-act",
+    })).toEqual({ host: "laws.gov.vg", official: true });
+  });
 });
 
 const ADDED_ID = "doi-10-1000-new-3";
