@@ -364,7 +364,7 @@
       "role": "authored-taxonomy-config",
       "producer": "chemical taxonomy maintainers",
       "consumers": [
-        "src/data/indexes/chemicalClassLookup.ts",
+        "scripts/build/generateChemicalClassAliases.ts",
         "lib/data/publicChemicalClassIndex.ts",
         "scripts/chemistry/seed-class-molecules.ts",
         "chemical-class molecule editor tooling"
@@ -426,7 +426,7 @@
       "path": "src/components/common/iconData.generated.json",
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
-      "consumers": ["src/components/common/Icon.tsx"],
+      "consumers": ["src/components/common/iconRegistry.ts", "scripts/translation/build-offline.mjs"],
       "inputs": [
         "Public src/**/*.{ts,tsx} and lib/**/*.{ts,tsx} icon-name string literals, excluding editor-only modules and src/dev kit literals",
         "data/substances/chemicalIndexManual.json",
@@ -476,6 +476,24 @@
       "schemaVersion": "{ script: string }",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": { "kind": "command", "command": { "script": "generate:theme-lab-bootstrap" } }
+    },
+    {
+      "id": "chemical-class-alias-map",
+      "path": "src/data/indexes/chemicalClassAliases.generated.json",
+      "role": "derived-code",
+      "producer": "scripts/build/generateChemicalClassAliases.ts",
+      "consumers": ["src/data/indexes/chemicalClassLookup.ts"],
+      "inputs": [
+        "data/substances/chemicalIndexManual.json class keys, labels, and aliases",
+        "src/utils/slug.ts",
+        "scripts/build/generateChemicalClassAliases.ts"
+      ],
+      "freshnessRule": "Refresh whenever chemical class keys, labels, aliases, or slug rules change. predev and prebuild regenerate it, so builds never ship a stale map; commit the refreshed file with the taxonomy change.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "{ keys: string[], aliases: Record<slug, classKey> } with first-wins alias order",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:chemical-class-aliases" } }
     },
     {
       "id": "theme-lab-prepaint-csp-hash",
@@ -1888,7 +1906,7 @@
       "freshnessRule": "Regenerate after changing the projection, simplification or world-atlas version. Keyed by lowercase ISO alpha-2, matching src/utils/data/countryCodes.ts.",
       "sourceDeployment": "local devDependencies",
       "targetDeployment": null,
-      "schemaVersion": "{ width, height, countries: { [alpha2]: { d?, dot? } }, usStates: { [name]: { d?, dot? } }, usCities: { [state/city]: [x, y] } }",
+      "schemaVersion": "{ width, height, shapesVersion, countries: { [alpha2]: { id?, dot? } }, usStates: { [name]: { id?, dot? } }, usCities: { [state/city]: [x, y] } }, where id names a path in public/maps/world-shapes.svg and shapesVersion is that sprite's content hash",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": {
         "kind": "command",
@@ -1913,6 +1931,31 @@
       "sourceDeployment": "local devDependencies",
       "targetDeployment": null,
       "schemaVersion": "SVG border mesh used as a CSS mask",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": {
+        "kind": "command",
+        "command": {
+          "script": "generate:world-map"
+        }
+      }
+    },
+    {
+      "id": "legality-world-map-shapes",
+      "path": "public/maps/world-shapes.svg",
+      "role": "derived-asset",
+      "producer": "scripts/build/generateWorldMap.ts",
+      "consumers": [
+        "src/features/article/components/sections/LegalitySectionView.tsx"
+      ],
+      "inputs": [
+        "world-atlas countries-110m.json (Natural Earth, public domain)",
+        "us-atlas states-10m.json (US Census Bureau cartographic boundaries, public domain)",
+        "i18n-iso-countries numeric to alpha-2 codes"
+      ],
+      "freshnessRule": "Regenerated together with src/data/geo/worldMap.generated.json, whose id fields name the paths in this sprite.",
+      "sourceDeployment": "local devDependencies",
+      "targetDeployment": null,
+      "schemaVersion": "SVG defs sprite of unfilled country and US state paths, referenced by <use href> so each legality map link sets fill and stroke",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": {
         "kind": "command",

@@ -35,15 +35,31 @@ function useFitTitleToWidth(enabled: boolean) {
     };
 
     let cancelled = false;
+    let frameId: number | null = null;
+    let lastViewportWidth = window.innerWidth;
+    const scheduleFit = () => {
+      if (frameId !== null) return;
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null;
+        fit();
+      });
+    };
+    const handleResize = () => {
+      const viewportWidth = window.innerWidth;
+      if (viewportWidth === lastViewportWidth) return;
+      lastViewportWidth = viewportWidth;
+      scheduleFit();
+    };
     fit();
     document.fonts?.ready.then(() => {
       if (!cancelled) fit();
     });
-    window.addEventListener("resize", fit);
+    window.addEventListener("resize", handleResize);
     media.addEventListener("change", fit);
     return () => {
       cancelled = true;
-      window.removeEventListener("resize", fit);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", handleResize);
       media.removeEventListener("change", fit);
     };
   }, [enabled]);

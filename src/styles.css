@@ -2,10 +2,18 @@
 @config "../tailwind.config.mjs";
 
 @source not "./data";
+@source not "../public";
+@source not "../data";
+@source not "../content";
+@source not "../outputs";
+@source not "../vendor";
 
 @source not "../.impeccable";
 
 @source not "./**/*.test.*";
+@source not "./test";
+@source not "../lib/**/*.test.*";
+@source not "../server/**/*.test.*";
 @source not "../scripts";
 @source not "../docs";
 @source not "../runs";

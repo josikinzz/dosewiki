@@ -2651,6 +2651,22 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   transition: filter var(--motion-fast) var(--ease-out);
 }
 
+[data-hero-title-clear] {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .theme-article-hero[data-molecule-placement="top"] > [data-hero-title] {
+    float: left;
+    max-width: 100%;
+  }
+
+  .theme-article-hero[data-molecule-placement="top"] > [data-hero-title-clear] {
+    display: flow-root;
+    clear: left;
+  }
+}
+
 .theme-hero-molecule-arrive {
   animation: hero-molecule-arrive var(--motion-base) var(--ease-out) both;
 }

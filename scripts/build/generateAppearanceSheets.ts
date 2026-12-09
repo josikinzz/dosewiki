@@ -20,17 +20,19 @@ const APPEARANCE_SHEETS_MANIFEST_PATH = "src/theme/appearanceSheets.generated.js
 
 function buildAppearanceSheetArtifacts(): { path: string; content: string }[] {
   const versions: Record<string, string> = {};
+  const empty: Record<string, boolean> = {};
   const artifacts: { path: string; content: string }[] = [];
 
   for (const key of Object.keys(APPEARANCE_SHEET_SOURCES) as (keyof typeof APPEARANCE_SHEET_SOURCES)[]) {
     const css = readFileSync(resolve(cwd(), APPEARANCE_SHEET_SOURCES[key]), "utf8");
     versions[key] = createHash("sha256").update(css).digest("hex").slice(0, 8);
+    empty[key] = css.trim() === "";
     artifacts.push({ path: APPEARANCE_SHEET_COPIES[key], content: css });
   }
 
   artifacts.push({
     path: APPEARANCE_SHEETS_MANIFEST_PATH,
-    content: `${JSON.stringify({ versions }, null, 2)}\n`,
+    content: `${JSON.stringify({ versions, empty }, null, 2)}\n`,
   });
 
   return artifacts;

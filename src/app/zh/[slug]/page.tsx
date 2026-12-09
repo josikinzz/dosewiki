@@ -29,16 +29,20 @@ type LocalizedSubstancePageProps = {
 export async function generateMetadata({ params }: LocalizedSubstancePageProps) {
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
+  const speculativeIndexing = translatedPageIndexing("article", slug, LOCALE, speculativePath);
   const result = await loadSubstanceMetadataRoute(slug, LOCALE);
 
   if (result.kind === "not-found") {
     notFound();
   }
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    ...(await translatedPageIndexing("article", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
+    ...(await (canonicalPath === speculativePath ? speculativeIndexing : translatedPageIndexing("article", slug, LOCALE, canonicalPath))),
   });
 }
 

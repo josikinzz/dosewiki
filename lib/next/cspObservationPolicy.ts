@@ -40,7 +40,7 @@ const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
   "'sha256-cAUAGCNiOCyffzW6srnr2irM9neVAd/+b9yDbx3vKbc='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-/OjUp5PuCQo7BCj1gUXRznxqXp0d/J4Nz9BsUpGKoAs='",
+  dosewiki: "'sha256-cm1w6cVIW2cEluzwZVhxa0Bu8tB47B6Euu6fjE7ILAA='",
   effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
 };
 

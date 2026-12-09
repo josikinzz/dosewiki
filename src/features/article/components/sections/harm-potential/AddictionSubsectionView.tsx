@@ -1,25 +1,25 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { Icon } from "@/components/common/Icon";
 import { ArticleSectionGroup } from "@/components/common/ArticleSection";
-import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 import type { NormalizedHarmPotential } from "./HarmPotentialUtils";
 import { RiskLevelBadge } from "./HarmPotentialBadges";
 
-type Item = {
+export type AddictionSubsectionItem = {
   level: NormalizedHarmPotential["addiction"]["psychological"]["level"];
   content: ReactNode;
 };
 
-export function AddictionSubsectionView({
+export interface AddictionSubsectionViewProps {
+  psychological?: AddictionSubsectionItem;
+  physical?: AddictionSubsectionItem;
+}
+
+export function AddictionSubsectionViewMarkup({
   psychological,
   physical,
-}: {
-  psychological?: Item;
-  physical?: Item;
-}) {
-  const t = useT();
+  t,
+}: AddictionSubsectionViewProps & { t: Translate }) {
   if (!psychological && !physical) return null;
   return (
     <ArticleSectionGroup
@@ -42,7 +42,7 @@ export function AddictionSubsectionView({
                 />
                 {t("Psychological")}
               </h4>
-              <RiskLevelBadge level={psychological.level} />
+              <RiskLevelBadge level={psychological.level} t={t} />
             </div>
             {psychological.content}
           </section>
@@ -58,7 +58,7 @@ export function AddictionSubsectionView({
                 />
                 {t("Physical")}
               </h4>
-              <RiskLevelBadge level={physical.level} />
+              <RiskLevelBadge level={physical.level} t={t} />
             </div>
             {physical.content}
           </section>

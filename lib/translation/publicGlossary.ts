@@ -192,13 +192,12 @@ export async function readPublicLanguageReadiness(locale: string) {
 
 export const readPublicLanguageDirectory = publicDataCache(
   async () => {
-    const [summaries, required] = await Promise.all([
-      glossaryLocales(glossaryLanguages.map((language) => language.code)),
+    const codes = glossaryLanguages.map((language) => language.code);
+    const [summaries, required, renderings] = await Promise.all([
+      glossaryLocales(codes),
       collectRequiredTerms(),
+      readPublicGlossaryRenderings(codes),
     ]);
-    const renderings = await readPublicGlossaryRenderings(
-      summaries.map((row) => row.locale),
-    );
     return summaries.flatMap(({ locale }) => {
       const language = glossaryLanguage(locale);
       const rows = renderings.get(locale) ?? [];

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { REVIEW_STATUS_BANNER_FALLBACK } from "./articleReviewCopy";
-import { ReviewStatusBannerView } from "./ReviewStatusBannerView.client";
+import { ReviewStatusBannerView } from "./articleSectionViews.editor";
 
 export interface ReviewStatusBannerProps {
   article: SubstanceArticle;

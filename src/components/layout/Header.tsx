@@ -145,6 +145,7 @@ function DesktopNavItem({
       <SmartLink
         href={item.href}
         scroll={false}
+        eager
         data-active={item.active}
         className={className}
         aria-current={item.active ? "page" : undefined}
@@ -255,6 +256,7 @@ function DesktopNavItem({
       <SmartLink
         href={item.href}
         scroll={false}
+        eager
         data-active={item.active}
         className={className}
         aria-current={item.active ? "page" : undefined}

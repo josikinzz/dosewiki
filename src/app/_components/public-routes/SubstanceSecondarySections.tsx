@@ -62,9 +62,7 @@ export function loadSubstanceSecondaryData(
       minHiddenForCollapse: 3,
     });
   });
-  const history = directory.then((entries) =>
-    getPublicArticleHistory(slug, entries),
-  );
+  const history = getPublicArticleHistory(slug, directory);
   for (const pending of [directory, profiles, reports, history]) {
     void pending.catch(() => undefined);
   }

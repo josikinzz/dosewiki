@@ -1,5 +1,4 @@
-import Image from "next/image";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactEventHandler, SyntheticEvent } from "react";
 
 import type { AppImage } from "@/components/common/AppImage";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
@@ -8,23 +7,52 @@ import type { ColorScheme } from "@/theme";
 
 type MoleculeImageProps = Omit<ComponentProps<typeof AppImage>, "src" | "unoptimized"> & {
   src: string;
-  onLoad?: ComponentProps<typeof Image>["onLoad"];
+  onLoad?: ReactEventHandler<HTMLImageElement>;
 };
 
 const COLOR_SCHEMES: readonly ColorScheme[] = ["dark", "light"];
 
-export function MoleculeImage({ src, priority = false, loading, ...props }: MoleculeImageProps) {
+function replayCompletedLoad(onLoad: ReactEventHandler<HTMLImageElement>) {
+  return (image: HTMLImageElement | null) => {
+    if (image?.complete && image.naturalWidth > 0) {
+      onLoad({ currentTarget: image, target: image } as unknown as SyntheticEvent<HTMLImageElement>);
+    }
+  };
+}
+
+export function MoleculeImage({
+  src,
+  alt,
+  width,
+  height,
+  className,
+  draggable,
+  style,
+  title,
+  priority = false,
+  loading,
+  onLoad,
+}: MoleculeImageProps) {
+  const replayRef = onLoad ? replayCompletedLoad(onLoad) : undefined;
   return COLOR_SCHEMES.map((scheme) => {
     const isDefaultScheme = scheme === SITE_FLAVOR_CONFIG.defaultColorScheme;
     return (
-      <Image
+      <img
         key={scheme}
-        {...props}
+        ref={replayRef}
         src={moleculeImageUrlForAppearance(src, scheme)}
+        alt={alt}
+        width={width}
+        height={height}
+        className={className}
+        draggable={draggable}
+        title={title}
         data-molecule-colorway={`pro-${scheme}`}
-        priority={isDefaultScheme && priority}
-        loading={isDefaultScheme ? (priority ? undefined : loading) : "lazy"}
-        unoptimized
+        loading={isDefaultScheme ? (priority ? "eager" : loading ?? "lazy") : "lazy"}
+        fetchPriority={priority && isDefaultScheme ? "high" : undefined}
+        decoding="async"
+        onLoad={onLoad}
+        style={{ color: "transparent", ...style }}
       />
     );
   });

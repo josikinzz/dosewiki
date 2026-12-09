@@ -3,6 +3,12 @@ import { ArticleContributorAttribution } from "@/components/layout/ArticleContri
 import { msg } from "@/i18n/messages";
 import type { SubstanceArticle } from "@/schema";
 import { SENSORY_CATEGORIES } from "@/data/subjectiveEffectSubcategories";
+import {
+  ARTICLE_GUIDES_BY_CLASS,
+  resolveGuideClass,
+  resolveSubstanceGuide,
+} from "@/features/articles/domain/articleGuides";
+import { slugify } from "@/utils/slug";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
@@ -10,6 +16,7 @@ import { hasEffects, hasSenseEffects } from "./subjectiveEffectsModel";
 import {
   SubjectiveEffectsOverviewFallback,
   SubjectiveEffectsSectionView,
+  type SubjectiveEffectsGuideLinks,
 } from "./SubjectiveEffectsSectionView.client";
 
 interface SubjectiveEffectsSectionProps {
@@ -67,6 +74,17 @@ export function SubjectiveEffectsAttribution({
       url={url}
     />
   );
+}
+
+function resolveGuideLinks(
+  article: SubstanceArticle,
+): SubjectiveEffectsGuideLinks | undefined {
+  const guideClass = resolveGuideClass(
+    article.classification?.psychoactive_class ?? [],
+  );
+  if (!guideClass) return undefined;
+  const guides = ARTICLE_GUIDES_BY_CLASS[guideClass];
+  return { guides, guide: resolveSubstanceGuide(guides, slugify(article.title)) };
 }
 
 function effectNoteContent({
@@ -201,11 +219,8 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
 
   return (
     <SubjectiveEffectsSectionView
-      projection={{
-        subjective_effects: projectedEffects,
-        classification: article.classification,
-        title: article.title,
-      }}
+      projection={{ subjective_effects: projectedEffects }}
+      guideLinks={resolveGuideLinks(article)}
       onSelectEffect={onSelectEffect}
       attributionSection={resolvedAttribution}
       replicationShowcaseSection={replicationShowcaseSection}

@@ -78,7 +78,6 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
   }
   const membership = selectMembership(index, browse, focus, key);
   const selectedGroups = railPage ? membership.groups.slice(offset, offset + ARTIST_RAIL_PAGE) : [];
-  const selectedIds = new Map(selectedGroups.map((group) => [group.key, group.items.slice(0, RAIL_PREVIEW_LIMIT).map((item) => item._id)]));
   const members = railPage ? selectedGroups.flatMap((group) => group.items.slice(0, RAIL_PREVIEW_LIMIT))
     : membership.ordered.slice(offset, offset + WORK_PAGE_SIZE);
   const page = [...new Map(members.map((item) => [item._id, item])).values()];
@@ -95,10 +94,15 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
     data, queryIdentity, total: membership.ordered.length,
     nextCursor: nextOffset < length
       ? Buffer.from(JSON.stringify({ version: CURSOR_VERSION, revision: index.revision, key, offset: nextOffset })).toString("base64url") : null,
-    groups: membership.groups.map(({ key: groupKey, label, count, imageCount, videoCount }) => ({
-      key: groupKey, label, count, imageCount, videoCount,
-      ...(railPage ? { itemIds: selectedIds.get(groupKey) ?? [] } : {}),
-    })),
+    groups: railPage
+      ? selectedGroups.map(({ key: groupKey, label, count, imageCount, videoCount, items }) => ({
+        key: groupKey, label, count, imageCount, videoCount,
+        itemIds: items.slice(0, RAIL_PREVIEW_LIMIT).map((item) => item._id),
+      }))
+      : membership.groups.map(({ key: groupKey, label, count, imageCount, videoCount }) => ({
+        key: groupKey, label, count, imageCount, videoCount,
+      })),
+    ...(railPage ? { groupTotal: membership.groups.length } : {}),
     facets: membership.facets,
     contributorDirectory: selectContributorDirectoryForWorks(data, index.directory),
   };

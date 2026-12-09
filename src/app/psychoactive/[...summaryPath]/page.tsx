@@ -6,12 +6,13 @@ import {
   loadPsychoactiveSummaryRoute,
 } from "@server/next/routeLoaders.substances";
 import { PsychoactiveSummaryPage } from "@/features/psychoactive-summaries/PsychoactiveSummaryPage";
+import { getStaticPsychoactiveSummaryParams } from "@server/next/staticParams";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticPsychoactiveSummaryParams();
 }
 
 type PsychoactiveSummaryRoutePageProps = {

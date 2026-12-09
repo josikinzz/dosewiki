@@ -41,6 +41,7 @@ interface MediaRailProps {
   ) => void;
   viewerHrefFor: (replication: PublicGalleryReplicationPreview) => string;
   avatarUrl?: string | null;
+  priorityTiles?: number;
 }
 
 export function MediaRail({
@@ -53,6 +54,7 @@ export function MediaRail({
   onTileOpen,
   avatarUrl,
   viewerHrefFor,
+  priorityTiles = 0,
 }: MediaRailProps) {
   const t = useT();
   const preview = group.items.slice(0, RAIL_PREVIEW_LIMIT);
@@ -186,10 +188,11 @@ export function MediaRail({
 
       {masonry ? (
         <div className={GROUP_MASONRY_CLASS}>
-          {preview.map((replication) => (
+          {preview.map((replication, index) => (
             <GalleryMediaTile
               key={replication._id}
               replication={replication}
+              priority={index < priorityTiles}
               className={GROUP_MASONRY_TILE_CLASS}
               frameClassName="w-full"
               sizes="(max-width: 639px) 50vw, 33vw"
@@ -210,10 +213,11 @@ export function MediaRail({
             "[scrollbar-width:thin] [-webkit-overflow-scrolling:touch]",
           )}
         >
-          {preview.map((replication) => (
+          {preview.map((replication, index) => (
             <GalleryMediaTile
               key={replication._id}
               replication={replication}
+              priority={index < priorityTiles}
               className="shrink-0 snap-start"
               frameClassName="h-44 sm:h-52"
               showByline={tileBylines}

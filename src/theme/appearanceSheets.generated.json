@@ -3,5 +3,10 @@
     "proTheme": "98984ede",
     "wikiTheme": "93fc3318",
     "lightMode": "01ba4719"
+  },
+  "empty": {
+    "proTheme": false,
+    "wikiTheme": false,
+    "lightMode": true
   }
 }

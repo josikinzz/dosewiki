@@ -131,6 +131,8 @@ const buildLimitResponse = (retryAfterSeconds: number) =>
       status: 429,
       headers: {
         "Retry-After": String(Math.max(retryAfterSeconds, 1)),
+        "Cache-Control": "no-store",
+        "CDN-Cache-Control": "no-store",
       },
     },
   );

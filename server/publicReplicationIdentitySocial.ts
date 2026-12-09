@@ -74,12 +74,16 @@ export const getAttributionByReplicationId = query({
       .unique();
     if (!attribution) return null;
 
-    const posterProfile = attribution.poster_profile_id
-      ? await ctx.db.get(attribution.poster_profile_id)
-      : null;
     const provenDifferentCreator = hasPublicDifferentCreatorProof(attribution);
-    const creatorProfile = provenDifferentCreator && attribution.creator_profile_id
-      ? await ctx.db.get(attribution.creator_profile_id)
+    const creatorProfileId = provenDifferentCreator ? attribution.creator_profile_id : undefined;
+    const profileIds = [attribution.poster_profile_id, creatorProfileId].flatMap((id) => id ? [id] : []);
+    const profiles = profileIds.length ? await ctx.db.getMany("contributorProfiles", profileIds) : [];
+    const profileById = new Map(profiles.flatMap((profile) => profile ? [[profile._id, profile] as const] : []));
+    const posterProfile = attribution.poster_profile_id
+      ? profileById.get(attribution.poster_profile_id) ?? null
+      : null;
+    const creatorProfile = creatorProfileId
+      ? profileById.get(creatorProfileId) ?? null
       : posterProfile;
 
     return {

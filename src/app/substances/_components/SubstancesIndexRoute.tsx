@@ -1,7 +1,11 @@
+import type { ReactNode } from "react";
 import { PrePaintRouteStateCover } from "@/components/common/PrePaintRouteStateCover";
+import { CategoryIntro } from "@/components/pages/CategoryIntro";
 import { DosagesPage } from "@/components/pages/DosagesPage";
+import { SUBSTANCE_INDEX_SUPER_TABS } from "@/components/pages/substanceIndexTabs";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { applyPlaceholders } from "@/data/content/about";
+import { hasCategoryTabContent, type CategoryTabContent } from "@/data/categoryTabContent";
 import { t } from "@/i18n/server";
 import { msg } from "@/i18n/messages";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
@@ -32,6 +36,32 @@ const LEGACY_HASHES = [
   SUBSTANCE_INDEX_DEFAULT_VIEW,
   ...SUBSTANCE_INDEX_VIEW_PARAMS.map(({ view }) => view),
 ];
+
+function translateTabContent(content: CategoryTabContent): CategoryTabContent {
+  return {
+    ...content,
+    definition: content.definition ? t(content.definition) : content.definition,
+    warning: content.warning ? t(content.warning) : content.warning,
+  };
+}
+
+function buildSubstanceIndexIntros(
+  definitions: Record<string, CategoryTabContent>,
+): Record<string, ReactNode> {
+  const contentByTab = new Map<string, CategoryTabContent>(Object.entries(definitions));
+  for (const superTab of SUBSTANCE_INDEX_SUPER_TABS) {
+    contentByTab.set(superTab.id, definitions[superTab.id] ?? superTab.content);
+  }
+
+  const intros: Record<string, ReactNode> = {};
+  for (const [tab, content] of contentByTab) {
+    const translated = translateTabContent(content);
+    if (tab !== "all" && hasCategoryTabContent(translated) && translated.definition) {
+      intros[tab] = <CategoryIntro content={translated} activeTab={tab} />;
+    }
+  }
+  return intros;
+}
 export async function getSubstancesIndexMetadata(
   pathname: string,
   options: { canonicalPathname?: string } = {},
@@ -108,7 +138,7 @@ export async function SubstancesIndexRoute({
         initialView={initialView}
         layout={outcome.layout}
         substances={outcome.substances}
-        definitions={getCategoryDefinitions(copy)}
+        intros={buildSubstanceIndexIntros(getCategoryDefinitions(copy))}
       />
     </>
   );

@@ -14,7 +14,7 @@ import {
   ArticleGapNoticeView,
   ArticleStubBannerView,
   ArticleSubsectionGapNoticeView,
-} from "./ArticleGapNoticeView.client";
+} from "./articleSectionViews.editor";
 
 export interface ArticleGapNoticeProps {
   article: SubstanceArticle;

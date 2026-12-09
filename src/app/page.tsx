@@ -108,12 +108,15 @@ export default async function HomePage() {
     );
   }
 
-  const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
+  const [copy, languages] = await Promise.all([
+    getCopyByKeys([flavoredCopyKey("home-hero-tagline")]),
+    readPublicLanguageDirectory(),
+  ]);
 
   return (
     <HomeExperience
       quickLinks={quickLinks}
-      languages={await readPublicLanguageDirectory()}
+      languages={languages}
       copy={{
         tagline: flavoredCopyText(
           copy,

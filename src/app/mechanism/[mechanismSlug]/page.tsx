@@ -6,12 +6,13 @@ import {
 } from "@server/next/routeLoaders.taxonomy";
 import { MechanismDetailPage } from "@/components/pages/MechanismDetailPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
+import { getStaticMechanismParams } from "@server/next/staticParams";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticMechanismParams();
 }
 
 type MechanismPageProps = {

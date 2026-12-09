@@ -1,12 +1,10 @@
-"use client";
-
 import { SmartLink } from "@/components/common/SmartLink";
-import { memo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 import type { SectionGapNeighbour, SectionGapReason } from "@/schema";
 import type { ArticleStubVerdict } from "@/schema/substance/articleStubPolicy";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
@@ -48,16 +46,18 @@ function NeighbourChips({ neighbours }: { neighbours: SectionGapNeighbour[] }) {
   );
 }
 
-export const ArticleGapNoticeView = memo(function ArticleGapNoticeView({
-  section,
-  gap,
-  footer,
-}: {
+export interface ArticleGapNoticeViewProps {
   section: ArticleGapPolicyKey;
   gap: ResolvedGap;
   footer?: ReactNode;
-}) {
-  const t = useT();
+}
+
+export function ArticleGapNoticeViewMarkup({
+  section,
+  gap,
+  footer,
+  t,
+}: ArticleGapNoticeViewProps & { t: Translate }) {
   const policy = ARTICLE_GAP_POLICIES[section];
   const copy = buildArticleGapCopy(t, policy, gap);
   const closingNote = [copy.caution, copy.lookElsewhere]
@@ -100,18 +100,20 @@ export const ArticleGapNoticeView = memo(function ArticleGapNoticeView({
       {footer}
     </ArticleSection>
   );
-});
+}
 
-export function ArticleSubsectionGapNoticeView({
-  slots,
-  reasons,
-  className,
-}: {
+export interface ArticleSubsectionGapNoticeViewProps {
   slots: SubsectionGapPolicyKey[];
   reasons: SectionGapReason[];
   className?: string;
-}) {
-  const t = useT();
+}
+
+export function ArticleSubsectionGapNoticeViewMarkup({
+  slots,
+  reasons,
+  className,
+  t,
+}: ArticleSubsectionGapNoticeViewProps & { t: Translate }) {
   if (slots.length === 0) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
@@ -147,16 +149,18 @@ export function ArticleSubsectionGapNoticeView({
   );
 }
 
-export function ArticleStubBannerView({
-  verdict,
-  missing,
-  className,
-}: {
+export interface ArticleStubBannerViewProps {
   verdict: ArticleStubVerdict;
   missing: ArticleGapPolicyKey[];
   className?: string;
-}) {
-  const t = useT();
+}
+
+export function ArticleStubBannerViewMarkup({
+  verdict,
+  missing,
+  className,
+  t,
+}: ArticleStubBannerViewProps & { t: Translate }) {
   return (
     <div
       role="status"

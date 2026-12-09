@@ -9,6 +9,7 @@ type AppImageProps = {
   height: number;
   className?: string;
   sizes?: string;
+  maxWidth?: number;
   priority?: boolean;
   unoptimized?: boolean;
   loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
@@ -28,6 +29,7 @@ export function AppImage({
   height,
   className,
   sizes,
+  maxWidth,
   priority = false,
   unoptimized = false,
   loading,
@@ -55,7 +57,7 @@ export function AppImage({
   }
 
   const imgSrc = typeof src === "string" ? src : src.src;
-  const candidates = unoptimized ? null : getManagedImageCandidates(imgSrc, width, sizes);
+  const candidates = unoptimized ? null : getManagedImageCandidates(imgSrc, width, sizes, maxWidth);
 
   return (
     <img

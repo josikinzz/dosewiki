@@ -15,6 +15,7 @@ import {
   LIGHT_MODE_STYLESHEET_ANCHOR_IDS,
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
+  LIGHT_MODE_STYLESHEET_REQUIRED,
   VISUAL_STYLE_STYLESHEETS,
 } from "./appearanceSheets";
 import {
@@ -293,7 +294,8 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
           legacyHues: LEGACY_ACCENT_TO_HUE,
         })}`,
   ].join("");
-  const lightSheetNeeded = policy.showColorSchemeToggle && policy.defaultColorScheme !== "light";
+  const lightSheetNeeded =
+    LIGHT_MODE_STYLESHEET_REQUIRED && policy.showColorSchemeToggle && policy.defaultColorScheme !== "light";
   const styleSheetsNeeded = policy.showVisualStyleToggle
     ? SUPPORTED_VISUAL_STYLES.filter(
         (style) => style !== policy.defaultVisualStyle && VISUAL_STYLE_STYLESHEETS[style] !== null,

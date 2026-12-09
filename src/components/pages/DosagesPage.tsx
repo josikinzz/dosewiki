@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
@@ -12,10 +12,8 @@ import {
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
 import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.editor";
-import { CategoryIntro } from "@/components/pages/CategoryIntro";
 import type { DosageCategoryGroup, DrugListEntry } from "../../data/builders/library";
 import type { SubstanceLookupEntry } from "../../data/LightweightDataProvider";
-import type { CategoryTabContent } from "../../data/categoryTabContent";
 import { getCategoryIcon } from "../../data/config/categoryIcons";
 import type { CategoryLayout } from "../../hooks/useCategoryLayout";
 import { orderIndexSections, sectionConventionRank } from "../../data/builders/indexSectionOrder";
@@ -33,7 +31,6 @@ import {
 import { SUBSTANCE_INDEX_ALL_COLUMN_LAYOUT } from "./substanceIndexAllLayout";
 import {
   SUBSTANCE_INDEX_ICON,
-  SUBSTANCE_INDEX_SUPER_TABS,
   buildSubstanceIndexTabItems,
   orderCategoriesForAllTab,
   resolveSubstanceIndexSuperTabs,
@@ -42,7 +39,7 @@ import {
 interface DosagesPageProps {
   layout: CategoryLayout;
   substances: SubstanceLookupEntry[];
-  definitions?: Record<string, CategoryTabContent>;
+  intros?: Readonly<Record<string, ReactNode>>;
   initialView?: SubstanceIndexView;
 }
 
@@ -137,7 +134,7 @@ function splitGroupBySections(group: DosageCategoryGroup): DosageCategoryGroup[]
 export function DosagesPage({
   layout,
   substances,
-  definitions,
+  intros,
   initialView = SUBSTANCE_INDEX_DEFAULT_VIEW,
 }: DosagesPageProps) {
   const [activeTab, setActiveTab] = useState<SubstanceIndexView>(initialView);
@@ -225,21 +222,6 @@ export function DosagesPage({
   const isFiltered = activeTab !== "all";
   const isSingleCategoryView = isFiltered && groupsByKey.has(activeTab);
 
-  const activeContent = useMemo<CategoryTabContent | undefined>(() => {
-    if (activeTab === "all") return undefined;
-    const superTab = SUBSTANCE_INDEX_SUPER_TABS.find((tab) => tab.id === activeTab);
-    if (superTab) {
-      const content = definitions?.[superTab.id] ?? superTab.content;
-      return content
-        ? { ...content, definition: content.definition ? t(content.definition) : content.definition, warning: content.warning ? t(content.warning) : content.warning }
-        : undefined;
-    }
-    const content = definitions?.[activeTab];
-    return content
-      ? { ...content, definition: content.definition ? t(content.definition) : content.definition, warning: content.warning ? t(content.warning) : content.warning }
-      : undefined;
-  }, [activeTab, definitions, t]);
-
   return (
     <PublicContentShell width="wide" focusTarget className="max-w-none 2xl:px-8">
       <IndexItem />
@@ -269,7 +251,7 @@ export function DosagesPage({
         />
       </div>
 
-      <CategoryIntro content={activeContent} activeTab={activeTab} />
+      {activeTab === "all" ? null : intros?.[activeTab] ?? null}
 
       <div key={activeTab} ref={panelsStartRef} className="theme-tab-panel-enter mt-6 scroll-mt-24 sm:mt-10">
         <CategoryGrid
@@ -278,6 +260,7 @@ export function DosagesPage({
           drugHrefPrefix="/"
           categoryHrefPrefix={isSingleCategoryView ? undefined : "/category/"}
           hideCardIcons={isSingleCategoryView}
+          deferCardsAfter={2}
         />
       </div>
     </PublicContentShell>

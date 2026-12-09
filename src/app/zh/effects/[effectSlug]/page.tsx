@@ -29,16 +29,20 @@ type LocalizedEffectPageProps = {
 export async function generateMetadata({ params }: LocalizedEffectPageProps) {
   setRequestLocale(LOCALE.code);
   const { effectSlug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "effect", params: { effectSlug } });
+  const speculativeIndexing = translatedPageIndexing("effect", effectSlug, LOCALE, speculativePath);
   const result = await loadEffectMetadataRoute(effectSlug, LOCALE);
 
   if (result.kind === "not-found") {
     notFound();
   }
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    ...(await translatedPageIndexing("effect", effectSlug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
+    ...(await (canonicalPath === speculativePath ? speculativeIndexing : translatedPageIndexing("effect", effectSlug, LOCALE, canonicalPath))),
   });
 }
 

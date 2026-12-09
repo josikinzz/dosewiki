@@ -103,6 +103,7 @@ for (const [prefix, names] of editorNames) {
 }
 
 let stale = false;
+const transformed: string[] = [];
 for (const [outputPath, namesByPrefix] of [
   [ICON_DATA_PATH, publicNames],
   ["src/components/common/iconData.editor.generated.json", editorNames],
@@ -136,6 +137,14 @@ for (const [outputPath, namesByPrefix] of [
       delete subset.not_found;
     }
     delete subset.lastModified;
+    for (const [name, entry] of [
+      ...Object.entries(subset.icons),
+      ...Object.entries(subset.aliases ?? {}),
+    ]) {
+      if (entry.rotate || entry.hFlip || entry.vFlip) {
+        transformed.push(`${prefix}:${name}`);
+      }
+    }
     iconCount +=
       Object.keys(subset.icons).length +
       Object.keys(subset.aliases ?? {}).length;
@@ -178,4 +187,9 @@ for (const [outputPath, namesByPrefix] of [
   writeFileSync(resolve(cwd(), outputPath), bundle, "utf8");
   stdout.write(`Wrote ${outputPath}.\n`);
 }
-exit(stale ? 1 : 0);
+for (const name of transformed) {
+  stderr.write(
+    `Icon uses rotate or flip, which src/components/common/iconRegistry.ts does not apply: ${name}. Pick an untransformed icon name.\n`,
+  );
+}
+exit(stale || transformed.length > 0 ? 1 : 0);

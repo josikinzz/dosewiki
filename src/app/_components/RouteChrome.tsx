@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -40,13 +50,29 @@ function useRouteChromeModel() {
     };
   }, [pathname]);
 
-  return {
-    model: useMemo(
-      () => getRouteChromeModel(pathname, searchQuery, SITE_FLAVOR_CONFIG, t),
-      [pathname, searchQuery, t],
-    ),
-    setSearchQuery,
-  };
+  const model = useMemo(
+    () => getRouteChromeModel(pathname, searchQuery, SITE_FLAVOR_CONFIG, t),
+    [pathname, searchQuery, t],
+  );
+
+  return useMemo(() => ({ model, setSearchQuery }), [model]);
+}
+
+type RouteChromeModelState = ReturnType<typeof useRouteChromeModel>;
+
+const RouteChromeModelContext = createContext<RouteChromeModelState | null>(null);
+
+export function RouteChromeModelProvider({ children }: { children: ReactNode }) {
+  const value = useRouteChromeModel();
+  return <RouteChromeModelContext.Provider value={value}>{children}</RouteChromeModelContext.Provider>;
+}
+
+function useSharedRouteChromeModel(): RouteChromeModelState {
+  const value = useContext(RouteChromeModelContext);
+  if (!value) {
+    throw new Error("RouteChrome and RouteFooter must render inside RouteChromeModelProvider.");
+  }
+  return value;
 }
 
 const useIsomorphicLayoutEffect =
@@ -139,7 +165,7 @@ export function isChromelessAddress(pathname: string): boolean {
 export function RouteChrome() {
   const router = useRouter();
   const pathname = usePathname();
-  const { model, setSearchQuery } = useRouteChromeModel();
+  const { model, setSearchQuery } = useSharedRouteChromeModel();
   const liveSearchOriginViewRef = useRef<Parameters<typeof viewToPath>[0] | null>(null);
   const [isProgrammaticNavigationPending, startProgrammaticNavigation] = useTransition();
   const programmaticTransitionRef = useRef<NavigationTransitionId | null>(null);
@@ -233,7 +259,7 @@ export function RouteChrome() {
 
 export function RouteFooter() {
   const pathname = usePathname();
-  const { model } = useRouteChromeModel();
+  const { model } = useSharedRouteChromeModel();
 
   const suppressHomeFooter = isHomePathname(pathname) && !isEffectIndex();
 

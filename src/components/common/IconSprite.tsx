@@ -1,16 +1,36 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import iconData from "./iconData.generated.json";
+import { getIconEntry } from "./iconRegistry";
 
-const SPRITE_ICON_IDS: Readonly<Record<string, string>> = {
-  "lucide:ellipsis": "dw-icon-ellipsis",
-  "lucide:chevron-down": "dw-icon-chevron-down",
-  "lucide:arrow-up": "dw-icon-arrow-up",
-  "lucide:key": "dw-icon-key",
-  "lucide:tag": "dw-icon-tag",
-  "material-symbols:track-changes-rounded": "dw-icon-track-changes-rounded",
-};
+const SPRITE_ICON_NAMES: readonly string[] = [
+  "lucide:ellipsis",
+  "lucide:chevron-down",
+  "lucide:arrow-up",
+  "lucide:key",
+  "lucide:tag",
+  "material-symbols:track-changes-rounded",
+  "lucide:grip-vertical",
+  "material-symbols:person-play-outline-rounded",
+  "lucide:ambulance",
+  "lucide:shield-check",
+  "lucide:pipette",
+  "lucide:book-open",
+  "bi:check2-square",
+  "lucide:message-square-plus",
+  "mingcute:settings-6-line",
+  "lucide:scale",
+  "lucide:chart-no-axes-combined",
+  "cuida:warning-outline",
+  "lucide:file-text",
+  "lucide:list-ordered",
+  "lucide:blend",
+  "lucide:trending-up",
+  "lucide:external-link",
+  "lucide:shield-alert",
+  "lucide:book-open-text",
+  "lucide:flask-conical",
+];
 
 type SpriteSymbol = {
   id: string;
@@ -18,53 +38,24 @@ type SpriteSymbol = {
   viewBox: string;
 };
 
-function buildSpriteSymbols(): SpriteSymbol[] {
-  const symbols: SpriteSymbol[] = [];
-  for (const [name, id] of Object.entries(SPRITE_ICON_IDS)) {
-    const separator = name.indexOf(":");
-    const prefix = name.slice(0, separator);
-    const iconName = name.slice(separator + 1);
-    const collection = iconData.collections.find(
-      (entry) => entry.prefix === prefix,
-    );
-    const icon = collection?.icons?.[
-      iconName as keyof typeof collection.icons
-    ] as
-      | {
-          body: string;
-          width?: number;
-          height?: number;
-          left?: number;
-          top?: number;
-        }
-      | undefined;
-    if (!collection || !icon) continue;
-    const left = icon.left ?? 0;
-    const top = icon.top ?? 0;
-    const width = icon.width ?? collection.width ?? 16;
-    const height = icon.height ?? collection.height ?? 16;
-    symbols.push({
-      id,
-      body: icon.body,
-      viewBox: `${left} ${top} ${width} ${height}`,
+const SPRITE_SYMBOLS_BY_NAME = new Map<string, SpriteSymbol>();
+for (const name of SPRITE_ICON_NAMES) {
+  const entry = getIconEntry(name);
+  if (entry) {
+    SPRITE_SYMBOLS_BY_NAME.set(name, {
+      id: `dw-icon-${name.replace(":", "--")}`,
+      body: entry.body,
+      viewBox: entry.viewBox,
     });
   }
-  return symbols;
 }
 
-const SPRITE_SYMBOLS = buildSpriteSymbols();
-
-const SPRITE_VIEWBOX_BY_ID = new Map(
-  SPRITE_SYMBOLS.map((symbol) => [symbol.id, symbol.viewBox]),
-);
+const SPRITE_SYMBOLS = [...SPRITE_SYMBOLS_BY_NAME.values()];
 
 export function getSpriteReference(
   icon: string,
 ): { id: string; viewBox: string } | null {
-  const id = SPRITE_ICON_IDS[icon];
-  if (!id) return null;
-  const viewBox = SPRITE_VIEWBOX_BY_ID.get(id);
-  return viewBox ? { id, viewBox } : null;
+  return SPRITE_SYMBOLS_BY_NAME.get(icon) ?? null;
 }
 
 const IconSpriteContext = createContext(false);

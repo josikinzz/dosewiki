@@ -6,12 +6,13 @@ import { EffectIndexArticlePage } from "@/features/articles/pages/EffectIndexArt
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
 import { t } from "@/i18n/server";
+import { getStaticArticleParams } from "@server/next/staticParams";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticArticleParams();
 }
 
 type ArticlePageProps = {

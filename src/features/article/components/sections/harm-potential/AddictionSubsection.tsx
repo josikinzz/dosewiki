@@ -2,7 +2,7 @@ import { getArticleValueByPath } from "@/data/schema/fieldPath";
 import type { SubstanceArticle } from "@/schema";
 import { ArticleText } from "../../CitedText";
 import { msg } from "@/i18n/messages";
-import { AddictionSubsectionView } from "./AddictionSubsectionView.client";
+import { AddictionSubsectionView } from "../articleSectionViews.editor";
 import type { NormalizedHarmPotential } from "./HarmPotentialUtils";
 
 import { EditableHarmText } from "./EditableHarmText";

@@ -33,6 +33,7 @@ export function useGalleryPagination({ replications, galleryPageUrl, initialCont
   const [nextCursor, setNextCursor] = useState<string | null>(initialPage ? initialPage.nextCursor : galleryPageUrl ? "" : null);
   const [total, setTotal] = useState<number | null>(initialPage?.total ?? null);
   const [groups, setGroups] = useState<GalleryGroupSummary[]>(initialPage?.groups ?? []);
+  const [groupTotal, setGroupTotal] = useState<number | null>(initialPage?.groupTotal ?? null);
   const [facets, setFacets] = useState<GalleryFacets>(initialPage?.facets ?? { drugs: [], effects: [] });
   const [pageLoadState, setPageLoadState] = useState<GalleryPageLoadState>("idle");
   const [viewerResolutionState, setViewerResolutionState] = useState<GalleryPageLoadState>("idle");
@@ -85,10 +86,16 @@ export function useGalleryPagination({ replications, galleryPageUrl, initialCont
         setGroups((current) => {
           if (replace) return payload.groups;
           const previous = new Map(current.map((group) => [group.key, group]));
-          return payload.groups.map((group) => group.itemIds
+          const merged = payload.groups.map((group) => group.itemIds
             ? { ...group, itemIds: [...new Set([...(previous.get(group.key)?.itemIds ?? []), ...group.itemIds])] }
             : group);
+          if (typeof payload.groupTotal !== "number") return merged;
+          const arrived = new Map(merged.map((group) => [group.key, group]));
+          const kept = current.map((group) => arrived.get(group.key) ?? group);
+          const known = new Set(current.map((group) => group.key));
+          return [...kept, ...merged.filter((group) => !known.has(group.key))];
         });
+        setGroupTotal(typeof payload.groupTotal === "number" ? payload.groupTotal : null);
         setFacets(payload.facets);
         setNextCursor(payload.nextCursor); setPageLoadState("idle");
         return true;
@@ -208,5 +215,5 @@ export function useGalleryPagination({ replications, galleryPageUrl, initialCont
   const visibleViewerResolutionState = unresolvedViewer && viewerResolutionState === "idle"
     ? "loading" : viewerResolutionState;
   return { galleryReplications, hasMore: nextCursor !== null, pageLoadState, contributorDirectory,
-    total, groups, facets, loadNextPage, retry, viewerResolutionState: visibleViewerResolutionState, retryViewerResolution };
+    total, groups, groupTotal, facets, loadNextPage, retry, viewerResolutionState: visibleViewerResolutionState, retryViewerResolution };
 }

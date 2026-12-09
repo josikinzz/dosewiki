@@ -107,14 +107,15 @@ export const getPublicReportDetails = cache(async (): Promise<TripReportDetailRe
 });
 
 export const getPublicReportBySlug = cache(async (slug: string): Promise<TripReportDetailRecord | null> => {
+  const profiles = getPublicContributorIdentities();
+  void profiles.catch(() => undefined);
   const report = await getPublicTripReportRecordBySlug(slug);
 
   if (!report) {
     return null;
   }
-  const profiles = await getPublicContributorIdentities();
 
-  return projectPublicReportDetail(report, profiles);
+  return projectPublicReportDetail(report, await profiles);
 });
 
 const getPublicContributorReportRecords = cache(publicDataCache(

@@ -10,6 +10,10 @@ export const LIGHT_MODE_STYLESHEET_HREF = `${LIGHT_MODE_STYLESHEET_ROUTE}?v=${sh
 export const PRO_THEME_STYLESHEET_HREF = `${PRO_THEME_STYLESHEET_ROUTE}?v=${sheetsManifest.versions.proTheme}`;
 export const WIKI_THEME_STYLESHEET_HREF = `${WIKI_THEME_STYLESHEET_ROUTE}?v=${sheetsManifest.versions.wikiTheme}`;
 
+export const LIGHT_MODE_STYLESHEET_REQUIRED = !sheetsManifest.empty.lightMode;
+export const PRO_THEME_STYLESHEET_REQUIRED = !sheetsManifest.empty.proTheme;
+export const WIKI_THEME_STYLESHEET_REQUIRED = !sheetsManifest.empty.wikiTheme;
+
 export const LIGHT_MODE_STYLESHEET_LINK_ID = "theme-light-mode";
 export const PRO_THEME_STYLESHEET_LINK_ID = "pro-theme";
 export const WIKI_THEME_STYLESHEET_LINK_ID = "wiki-theme";
@@ -31,18 +35,22 @@ export type AppearanceStylesheet = {
 
 export const VISUAL_STYLE_STYLESHEETS: Readonly<Record<VisualStyle, AppearanceStylesheet | null>> = {
   fun: null,
-  pro: {
-    id: PRO_THEME_STYLESHEET_LINK_ID,
-    href: PRO_THEME_STYLESHEET_HREF,
-    anchorIds: PRO_THEME_STYLESHEET_ANCHOR_IDS,
-    blocksFirstPaint: false,
-  },
-  wiki: {
-    id: WIKI_THEME_STYLESHEET_LINK_ID,
-    href: WIKI_THEME_STYLESHEET_HREF,
-    anchorIds: WIKI_THEME_STYLESHEET_ANCHOR_IDS,
-    blocksFirstPaint: true,
-  },
+  pro: PRO_THEME_STYLESHEET_REQUIRED
+    ? {
+        id: PRO_THEME_STYLESHEET_LINK_ID,
+        href: PRO_THEME_STYLESHEET_HREF,
+        anchorIds: PRO_THEME_STYLESHEET_ANCHOR_IDS,
+        blocksFirstPaint: false,
+      }
+    : null,
+  wiki: WIKI_THEME_STYLESHEET_REQUIRED
+    ? {
+        id: WIKI_THEME_STYLESHEET_LINK_ID,
+        href: WIKI_THEME_STYLESHEET_HREF,
+        anchorIds: WIKI_THEME_STYLESHEET_ANCHOR_IDS,
+        blocksFirstPaint: true,
+      }
+    : null,
 };
 
 function ensureAppearanceStylesheet(
@@ -68,7 +76,7 @@ function ensureAppearanceStylesheet(
 }
 
 export function ensureColorSchemeStylesheet(colorScheme: ColorScheme): HTMLLinkElement | null {
-  if (colorScheme !== "light") {
+  if (colorScheme !== "light" || !LIGHT_MODE_STYLESHEET_REQUIRED) {
     return null;
   }
   return ensureAppearanceStylesheet(

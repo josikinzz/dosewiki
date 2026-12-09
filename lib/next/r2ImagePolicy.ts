@@ -20,11 +20,17 @@ export function isManagedResponsiveImage(src: string): boolean {
     && isValidR2Key(url.pathname.slice(1));
 }
 
-export function getManagedImageCandidates(src: string, width: number, sizes?: string) {
+function responsiveWidthsUpTo(maxWidth: number | undefined): readonly number[] {
+  if (maxWidth === undefined) return RESPONSIVE_WIDTHS;
+  const capped = RESPONSIVE_WIDTHS.filter((candidate) => candidate <= maxWidth);
+  return capped.length > 0 ? capped : [RESPONSIVE_WIDTHS[0]];
+}
+
+export function getManagedImageCandidates(src: string, width: number, sizes?: string, maxWidth?: number) {
   if (!isManagedResponsiveImage(src)) return null;
 
   const widths = sizes
-    ? RESPONSIVE_WIDTHS
+    ? responsiveWidthsUpTo(maxWidth)
     : [...new Set([width, width * 2].map((target) =>
       RESPONSIVE_WIDTHS.find((candidate) => candidate >= target) ?? RESPONSIVE_WIDTHS[RESPONSIVE_WIDTHS.length - 1],
     ))];

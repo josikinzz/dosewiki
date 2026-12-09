@@ -1,18 +1,18 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
-import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 
-export function HarmPotentialSectionView({
-  summary,
-  children,
-}: {
+export interface HarmPotentialSectionViewProps {
   summary?: ReactNode;
   children: ReactNode;
-}) {
-  const t = useT();
+}
+
+export function HarmPotentialSectionViewMarkup({
+  summary,
+  children,
+  t,
+}: HarmPotentialSectionViewProps & { t: Translate }) {
   return (
     <ArticleSection
       id="harm-potential"

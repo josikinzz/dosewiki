@@ -4,7 +4,7 @@ import { cache } from "react";
 import {
   getPublicContributorByKey,
   getPublicContributorProfiles,
-  getPublicEffectBySlug,
+  getPublicEffectIndex,
   getPublicReplicationIdentityAttribution,
   getPublicReplicationBySlug,
   type PublicReplicationIdentityAttribution,
@@ -85,6 +85,8 @@ export const loadReplicationRoute = cache(
       };
     }
 
+    const effectIndexRead = locale ? null : getPublicEffectIndex();
+    void effectIndexRead?.catch(() => undefined);
     const localized = locale ? await getLocalizedPublicReplicationPage(slug, locale.code) : null;
     const replication = locale
       ? localized?.record ?? null
@@ -106,7 +108,9 @@ export const loadReplicationRoute = cache(
     const directArtistHref = artistPageHrefForWork(replication);
     const [effect, identityAttribution] = await Promise.all([
       effectSlug
-        ? locale ? getLocalizedPublicEffectBySlug(effectSlug, locale.code) : getPublicEffectBySlug(effectSlug)
+        ? locale
+          ? getLocalizedPublicEffectBySlug(effectSlug, locale.code)
+          : (effectIndexRead ?? getPublicEffectIndex()).then((entries) => entries.find((entry) => entry.slug === effectSlug) ?? null)
         : Promise.resolve(null),
       getPublicReplicationIdentityAttribution(replication._id),
     ]);
@@ -114,12 +118,14 @@ export const loadReplicationRoute = cache(
     const needsContributorFallback =
       Boolean(creator) &&
       (identityAttribution?.proven_different_creator === true || directArtistHref === null);
+    const profilesRead = needsContributorFallback && creator ? getPublicContributorProfiles() : null;
+    void profilesRead?.catch(() => undefined);
     const identityProfile = needsContributorFallback && identityAttribution?.creator.profile_key
       ? await getPublicContributorByKey(identityAttribution.creator.profile_key)
       : null;
     const artistProfile = identityProfile ?? (
-      needsContributorFallback && creator
-        ? findContributorProfileByAuthorName(await getPublicContributorProfiles(), creator)
+      profilesRead && creator
+        ? findContributorProfileByAuthorName(await profilesRead, creator)
         : null
     );
     const subject = effect?.name ?? null;
