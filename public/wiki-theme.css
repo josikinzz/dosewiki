@@ -1264,10 +1264,6 @@ html[data-visual-style="wiki"] .theme-article-flow p {
 html[data-visual-style="wiki"] .theme-article-flow > p.theme-text-faint {
   font-style: italic;
   color: var(--w-muted) !important;
-  display: flex !important;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   font-size: 13px !important;
 }
 
