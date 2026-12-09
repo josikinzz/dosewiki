@@ -228,23 +228,24 @@ export function ArticleLayout({
           <ArticleSectionEditor section="classification" labeled />
         </div>
 
-        <HeroSection
-          article={article}
-          chemistryPresentation={chemistryPresentation}
-          moleculeAsset={moleculeAssets[0]}
-          moleculeAssets={moleculeAssets}
-          summaryContent={
-            <HeroSummaryContent
-              article={article}
-              hasMolecule={Boolean(moleculeAssets[0]?.url)}
-            />
-          }
-          linkableCategoryKeys={linkableCategoryKeys}
-          showPreviewBadge={false}
-        />
-
         <div className={articleMovementsClassName}>
           <div className={cn(articleMovementClassName, "theme-article-reorder")}>
+            <div data-section="introduction">
+              <HeroSection
+                article={article}
+                chemistryPresentation={chemistryPresentation}
+                moleculeAsset={moleculeAssets[0]}
+                moleculeAssets={moleculeAssets}
+                summaryContent={
+                  <HeroSummaryContent
+                    article={article}
+                    hasMolecule={Boolean(moleculeAssets[0]?.url)}
+                  />
+                }
+                linkableCategoryKeys={linkableCategoryKeys}
+                showPreviewBadge={false}
+              />
+            </div>
             <DeferredSection section="dosage-duration">
               <ArticleSectionEditor
                 section="dosage"

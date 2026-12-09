@@ -60,6 +60,11 @@
   .theme-effects-masonry .theme-effect-note-toggle { display: inline-flex; margin-top: 4px; cursor: pointer; }
   .theme-effects-masonry .theme-effect-note-toggle [data-expand-indicator] { padding: 2px 10px; }
 }
+.theme-article-reorder { --article-intro-lead-adjust: -1.5rem; }
+@media (min-width: 640px) { .theme-article-reorder { --article-intro-lead-adjust: -2rem; } }
+@media (min-width: 1024px) { .theme-article-reorder { --article-intro-lead-adjust: -3rem; } }
+html[data-visual-style="wiki"] .theme-article-reorder { --article-intro-lead-adjust: -1.2rem; }
+html:not([data-reading-layout]) .theme-article-reorder > [data-section="introduction"] { margin-bottom: var(--article-intro-lead-adjust); }
 html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmacology"], html:not([data-reading-layout]) .theme-article-reorder > [data-section="harm-potential"] { margin-top: 3.5rem; }
 @media (min-width: 640px) {
   html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmacology"], html:not([data-reading-layout]) .theme-article-reorder > [data-section="harm-potential"] { margin-top: 4rem; }

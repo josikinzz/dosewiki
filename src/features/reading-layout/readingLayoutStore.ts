@@ -5,6 +5,7 @@ import {
   READING_LAYOUT_STYLE_ID,
   REFERENCE_SECTION_ORDER,
   buildSectionOrderCss,
+  normalizeSectionOrder,
 } from "./readingLayoutBootstrap";
 
 export type ReadingLayout = "guide" | "reference" | "custom";
@@ -50,16 +51,6 @@ function persist(key: string, value: string | null) {
   }
 }
 
-function normalizeOrder(candidate: readonly unknown[]): string[] {
-  const known = candidate.filter(
-    (id): id is string =>
-      typeof id === "string" && MOVABLE_SECTION_IDS.includes(id),
-  );
-  const unique = [...new Set(known)];
-  const missing = MOVABLE_SECTION_IDS.filter((id) => !unique.includes(id));
-  return [...unique, ...missing];
-}
-
 function readStoredState(): ReadingLayoutState {
   let stored: string | null = null;
   try {
@@ -74,7 +65,7 @@ function readStoredState(): ReadingLayoutState {
     try {
       const parsed: unknown = JSON.parse(stored);
       if (Array.isArray(parsed)) {
-        return { layout: "custom", order: normalizeOrder(parsed) };
+        return { layout: "custom", order: normalizeSectionOrder(parsed) };
       }
     } catch {
       return GUIDE_STATE;
