@@ -11,12 +11,8 @@ import {
   mergeReferenceCollections,
   normalizeReferenceMetadataProvenance,
 } from "../../lib/citations/referenceIdentity.mjs";
-import {
-  assertReferenceIdentityVerified,
-  referenceIdentifiers,
-  referenceIdentityProvenance,
-  verifyReferenceIdentities,
-} from "../../lib/citations/referenceIdentityVerification.mjs";
+import { referenceIdentityProvenance } from "../../lib/citations/referenceIdentityVerification.mjs";
+import { assertChangedReferenceIdentities } from "./reference-identity-gate.mjs";
 import {
   CITABLE_ARTICLE_SECTIONS,
   CITE_MARKER_PATTERN,
@@ -264,57 +260,17 @@ export function mergeReferences(existingReferences = [], draftReferences = []) {
   );
 }
 
-function identifierSignature(reference) {
-  const { rawDoi, rawPmid, doi, pmid, urlDoi, urlPmid } = referenceIdentifiers(reference);
-  return JSON.stringify([doi || rawDoi.toLowerCase(), pmid || rawPmid, urlDoi, urlPmid]);
-}
-
-const NO_IDENTIFIER_SIGNATURE = JSON.stringify(["", "", "", ""]);
-
-function titleSignature(reference) {
-  return JSON.stringify([normalizeString(reference?.title), normalizeString(reference?.containerTitle)]);
-}
-
-function referencesNeedingIdentityCheck(liveReferences = [], storedReferences = []) {
-  const liveById = new Map(
-    liveReferences
-      .filter((reference) => normalizeString(reference?.id))
-      .map((reference) => [normalizeString(reference.id), reference]),
-  );
-  return storedReferences.filter((reference) => {
-    const signature = identifierSignature(reference);
-    if (signature === NO_IDENTIFIER_SIGNATURE) return false;
-    const live = liveById.get(normalizeString(reference?.id));
-    return !live
-      || identifierSignature(live) !== signature
-      || titleSignature(live) !== titleSignature(reference);
-  });
-}
-
 async function stampVerifiedStoredReferences({ liveReferences = [], storedReferences = [], verifyOptions = {} }) {
-  const references = referencesNeedingIdentityCheck(liveReferences, storedReferences);
-  const verified = [];
-  const failures = [];
-  for (const { reference, result } of await verifyReferenceIdentities(references, verifyOptions)) {
-    try {
-      assertReferenceIdentityVerified(reference, result);
-    } catch (error) {
-      failures.push(error.message);
-      continue;
-    }
-    verified.push({ reference, entries: referenceIdentityProvenance(result) });
-  }
-  if (failures.length > 0) {
-    throw new Error(`Reference identity gate refused ${failures.length} reference(s). ${failures.join(" ")}`);
-  }
-  for (const { reference, entries } of verified) {
+  const verified = await assertChangedReferenceIdentities({ liveReferences, storedReferences, verifyOptions });
+  for (const { reference, result } of verified) {
+    const entries = referenceIdentityProvenance(result);
     if (entries.length === 0) continue;
     reference.metadataProvenance = normalizeReferenceMetadataProvenance([
       ...(reference.metadataProvenance ?? []),
       ...entries,
     ]);
   }
-  return references.map((reference) => reference.id);
+  return verified.map(({ reference }) => reference.id);
 }
 
 function resolveReferenceId(aliasById, referenceId) {
