@@ -1504,8 +1504,7 @@ html[data-visual-style="wiki"] #trip-reports .theme-article-section-adornment {
 html[data-visual-style="wiki"] .theme-route-tabs-list {
   padding: 0 !important;
   gap: 0 !important;
-  border-bottom: 1px solid var(--w-rule) !important;
-  width: 100%;
+  width: auto !important;
 }
 
 html[data-visual-style="wiki"]
@@ -1541,12 +1540,14 @@ html[data-visual-style="wiki"]
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3.flex.flex-wrap {
   align-items: flex-end !important;
+  border-bottom: 1px solid var(--w-rule);
 }
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3 > button {
   font-size: 13px !important;
   color: var(--w-link) !important;
   background: none !important;
+  align-self: center;
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel {
