@@ -256,6 +256,7 @@ export async function main(argv = process.argv.slice(2), {
     revisionId: writeResult.revisionId,
     resultBaseHash: writeResult.baseHash ?? null,
     referenceIdRemap: plan.referenceIdRemap,
+    deduplicatedReferenceIds: plan.deduplicatedReferenceIds,
     removedReferenceIds: plan.removedReferenceIds,
     proseFieldsEdited: plan.proseFieldsEdited,
     legacyCitationsPruned: plan.legacyCitationsPruned,
@@ -268,11 +269,21 @@ export async function main(argv = process.argv.slice(2), {
       ...(entry.fieldPath ? { fieldPath: entry.fieldPath } : {}),
       ...(entry.legacyField ? { legacyField: entry.legacyField, legacyUrl: entry.legacyUrl } : {}),
       ...(entry.droppedFields?.length ? { droppedFields: entry.droppedFields } : {}),
+      ...(entry.split ? { split: entry.split } : {}),
       status: entry.status,
       changes: entry.changes,
       markers: entry.markers,
       collapsedMarkers: entry.collapsed,
       identity: entry.identity ? { status: entry.identity.status, findings: entry.identity.findings } : null,
+      ...(entry.identities
+        ? {
+          identities: entry.identities.map(({ referenceId, identity }) => ({
+            referenceId,
+            status: identity?.status ?? "not_checked",
+            findings: identity?.findings ?? [],
+          })),
+        }
+        : {}),
       mergedIdentity: entry.mergedIdentity
         ? { status: entry.mergedIdentity.status, findings: entry.mergedIdentity.findings, title: entry.mergedTitle }
         : null,

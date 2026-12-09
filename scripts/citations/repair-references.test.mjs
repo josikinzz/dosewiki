@@ -973,6 +973,219 @@ describe("legacy citation pruning", () => {
   });
 });
 
+const SHARED_ID = "example-gov-statute";
+const STATUTE_ONE = "https://www.legislation.example.gov/statute/1";
+const STATUTE_TWO = "https://www.legislation.example.gov/statute/2";
+const SPLIT_ONE = "example-gov-statute-1";
+const SPLIT_TWO = "example-gov-statute-2";
+const SECTION_ONE = "Example statute, section 1";
+const SECTION_TWO = "Example statute, section 2";
+
+function statuteCopy(overrides = {}) {
+  return referenceSchema.parse({
+    id: SHARED_ID,
+    type: "webpage",
+    title: SECTION_ONE,
+    authors: [],
+    url: STATUTE_ONE,
+    sourceType: "government_or_regulatory",
+    quality: "high",
+    ...overrides,
+  });
+}
+
+function articleWithSharedId({ second = { title: SECTION_TWO, url: STATUTE_TWO }, legality = false } = {}) {
+  const article = makeArticle();
+  article.references.push(statuteCopy(), statuteCopy(second));
+  article.pharmacology.pharmacokinetics = `Unknown.[cite:${SHARED_ID}][cite:${SHARED_ID}] Excreted unchanged.[cite:${SHARED_ID}] [cite:${KEEP_ID}]`;
+  article.dosage.routes[0].reference_ids = [OLD_ID, SHARED_ID];
+  if (legality) {
+    article.legality.countries.GB = {
+      status: "Controlled",
+      canonicalStatus: "prohibited",
+      notes: `Class B.[cite:${SHARED_ID}]`,
+      instrument: "Example statute",
+    };
+  }
+  return article;
+}
+
+function splitOp(resolutions, entries = [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_TWO, title: SECTION_TWO }]) {
+  return { slug: SLUG, action: "deduplicate_reference_id", referenceId: SHARED_ID, expect: { entries }, resolutions };
+}
+
+const SPLIT_BOTH = Object.freeze([{ action: "keep", newId: SPLIT_ONE }, { action: "keep", newId: SPLIT_TWO }]);
+
+describe("duplicate reference id split", () => {
+  it("gives each copy its own id, expands every marker in order, and converges on a rerun", async () => {
+    const article = articleWithSharedId();
+    const op = splitOp(SPLIT_BOTH);
+    const result = await plan(article, [op]);
+    const after = result.articleAfter;
+    expect(after.pharmacology.pharmacokinetics).toBe(
+      `Unknown.[cite:${SPLIT_ONE}][cite:${SPLIT_TWO}] Excreted unchanged.[cite:${SPLIT_ONE}][cite:${SPLIT_TWO}] [cite:${KEEP_ID}]`,
+    );
+    expect(after.dosage.routes[0].reference_ids).toEqual([OLD_ID, SPLIT_ONE, SPLIT_TWO]);
+    expect(after.references).toEqual([
+      article.references[0],
+      article.references[1],
+      { ...article.references[2], id: SPLIT_ONE },
+      { ...article.references[3], id: SPLIT_TWO },
+    ]);
+    expect(after.summary).toBe(article.summary);
+    expect(result.operations[0].markers).toEqual([
+      { fieldPath: "pharmacology.pharmacokinetics", count: 3 },
+      { fieldPath: "dosage.routes[0].reference_ids", count: 1 },
+    ]);
+    expect(result.deduplicatedReferenceIds).toEqual({ [SHARED_ID]: [SPLIT_ONE, SPLIT_TWO] });
+    expect(result.referenceIdRemap).toEqual({});
+    expect(result.totals).toMatchObject({ idsDeduplicated: 1, copiesDropped: 0, markersRepointed: 4 });
+    expect(verifyRepairedReferences({ plan: result, article: after }).ok).toBe(true);
+
+    const rerun = await plan(after, [op]);
+    expect(rerun.changed).toBe(false);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: SPLIT_ONE });
+  });
+
+  it("lets later operations in the manifest edit a kept copy by its new id and refuses the retired id", async () => {
+    const retitle = {
+      slug: SLUG,
+      action: "update_metadata",
+      referenceId: SPLIT_TWO,
+      expect: { title: SECTION_TWO },
+      patch: { title: "Example statute, section 2, as amended" },
+    };
+    const result = await plan(articleWithSharedId(), [splitOp(SPLIT_BOTH), retitle]);
+    expect(result.articleAfter.references.find((reference) => reference.id === SPLIT_TWO).title).toBe(retitle.patch.title);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: SPLIT_TWO, expect: { url: STATUTE_TWO } };
+    const removed = await plan(articleWithSharedId(), [splitOp(SPLIT_BOTH), remove]);
+    expect(removed.articleAfter.pharmacology.pharmacokinetics).toBe(
+      `Unknown.[cite:${SPLIT_ONE}] Excreted unchanged.[cite:${SPLIT_ONE}] [cite:${KEEP_ID}]`,
+    );
+    expect(removed.deduplicatedReferenceIds).toEqual({ [SHARED_ID]: [SPLIT_ONE] });
+
+    const throughOld = { ...retitle, referenceId: SHARED_ID };
+    expect((await refusal(plan(articleWithSharedId(), [splitOp(SPLIT_BOTH), throughOld]))).code).toBe("deduplicated_reference_named");
+    expect((await refusal(plan(articleWithSharedId(), [throughOld, splitOp(SPLIT_BOTH)]))).code).toBe("duplicate_reference_id");
+  });
+
+  it("drops an exact duplicate and collapses the adjacent markers it leaves behind", async () => {
+    const article = articleWithSharedId({ second: { title: `${SECTION_ONE} (copy)` } });
+    const entries = [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_ONE, title: `${SECTION_ONE} (copy)` }];
+    const drop = { action: "drop_duplicate", duplicateOf: 0 };
+    const result = await plan(article, [splitOp([{ action: "keep", newId: SPLIT_ONE }, drop], entries)]);
+    expect(result.articleAfter.pharmacology.pharmacokinetics).toBe(
+      `Unknown.[cite:${SPLIT_ONE}] Excreted unchanged.[cite:${SPLIT_ONE}] [cite:${KEEP_ID}]`,
+    );
+    expect(result.articleAfter.references.slice(2)).toEqual([{ ...article.references[2], id: SPLIT_ONE }]);
+    expect(result.totals).toMatchObject({ copiesDropped: 1, markersCollapsed: 1 });
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+
+    const retained = await plan(article, [splitOp([{ action: "keep" }, drop], entries)]);
+    expect(retained.articleAfter.references.slice(2)).toEqual([article.references[2]]);
+    expect(retained.articleAfter.pharmacology.pharmacokinetics).toBe(
+      `Unknown.[cite:${SHARED_ID}] Excreted unchanged.[cite:${SHARED_ID}] [cite:${KEEP_ID}]`,
+    );
+    expect((await plan(retained.articleAfter, [splitOp([{ action: "keep" }, drop], entries)])).changed).toBe(false);
+  });
+
+  it("refuses a drop that names a different source, a stale plan, or a taken id", async () => {
+    const drop = splitOp([{ action: "keep", newId: SPLIT_ONE }, { action: "drop_duplicate", duplicateOf: 0, justification: "same law" }]);
+    expect((await refusal(plan(articleWithSharedId(), [drop]))).code).toBe("drop_not_duplicate");
+
+    const staleCount = splitOp(
+      [...SPLIT_BOTH, { action: "keep", newId: "example-gov-statute-3" }],
+      [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_TWO, title: SECTION_TWO }, { url: STATUTE_TWO, title: SECTION_TWO }],
+    );
+    expect((await refusal(plan(articleWithSharedId(), [staleCount]))).code).toBe("expect_mismatch");
+    const staleUrl = splitOp(SPLIT_BOTH, [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_ONE, title: SECTION_TWO }]);
+    expect((await refusal(plan(articleWithSharedId(), [staleUrl]))).code).toBe("expect_mismatch");
+
+    const taken = splitOp([{ action: "keep", newId: KEEP_ID }, SPLIT_BOTH[1]]);
+    expect((await refusal(plan(articleWithSharedId(), [taken]))).code).toBe("reference_id_taken");
+    const dangling = articleWithSharedId();
+    dangling.dosage.routes[0].reference_ids.push(SPLIT_ONE);
+    expect((await refusal(plan(dangling, [splitOp(SPLIT_BOTH)]))).code).toBe("reference_id_taken");
+
+    const sameSource = articleWithSharedId({ second: { title: SECTION_TWO } });
+    const entries = [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_ONE, title: SECTION_TWO }];
+    expect((await refusal(plan(sameSource, [splitOp(SPLIT_BOTH, entries)]))).code).toBe("duplicate_identifier");
+  });
+
+  it.each([
+    ["two copies keeping the shared id", [{ action: "keep" }, { action: "keep" }]],
+    ["a resolution count that differs from the entries", [{ action: "keep", newId: SPLIT_ONE }]],
+    ["no kept copy", [{ action: "drop_duplicate", duplicateOf: 1 }, { action: "drop_duplicate", duplicateOf: 0 }]],
+    ["a drop pointing at another drop", [{ action: "keep", newId: SPLIT_ONE }, { action: "drop_duplicate", duplicateOf: 1 }]],
+    ["an invalid new id", [{ action: "keep", newId: "bad id" }, SPLIT_BOTH[1]]],
+    ["a non-government sourceType", [{ action: "keep", newId: SPLIT_ONE, patch: { sourceType: "primary_literature" } }, SPLIT_BOTH[1]]],
+    ["a patch field the entry does not expect", [{ action: "keep", newId: SPLIT_ONE, patch: { sourceType: "government_or_regulatory" } }, SPLIT_BOTH[1]]],
+    ["a patch field outside url, title, and sourceType", [{ action: "keep", newId: SPLIT_ONE, patch: { doi: "10.1000/x" } }, SPLIT_BOTH[1]]],
+  ])("rejects a manifest with %s", (_label, resolutions) => {
+    expect(validateRepairManifest(manifestWith([splitOp(resolutions)])).length).toBeGreaterThan(0);
+  });
+
+  it("rejects keeping an over-long shared id without a new id", () => {
+    const op = { ...splitOp([{ action: "keep" }, { action: "drop_duplicate", duplicateOf: 0 }]), referenceId: LAW_ID };
+    expect(validateRepairManifest(manifestWith([op]))).toEqual([expect.stringContaining("resolutions[0].newId")]);
+  });
+
+  it("holds every kept copy cited in legality text to an official host and a government source type", async () => {
+    const result = await plan(articleWithSharedId({ legality: true }), [splitOp(SPLIT_BOTH)]);
+    expect(result.articleAfter.legality.countries.GB.notes).toBe(`Class B.[cite:${SPLIT_ONE}][cite:${SPLIT_TWO}]`);
+
+    const shop = articleWithSharedId({ legality: true, second: { title: SECTION_TWO, url: "https://shop.example.com/statute" } });
+    const shopEntries = [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: "https://shop.example.com/statute", title: SECTION_TWO }];
+    expect((await refusal(plan(shop, [splitOp(SPLIT_BOTH, shopEntries)]))).code).toBe("not_official_legal_host");
+
+    const untyped = articleWithSharedId({ legality: true, second: { title: SECTION_TWO, url: STATUTE_TWO, sourceType: "unknown" } });
+    expect((await refusal(plan(untyped, [splitOp(SPLIT_BOTH)]))).code).toBe("legality_cites_non_government_source");
+    const promoted = splitOp(
+      [SPLIT_BOTH[0], { ...SPLIT_BOTH[1], patch: { sourceType: "government_or_regulatory" } }],
+      [{ url: STATUTE_ONE, title: SECTION_ONE }, { url: STATUTE_TWO, title: SECTION_TWO, sourceType: "unknown" }],
+    );
+    const fixed = await plan(untyped, [promoted]);
+    expect(fixed.articleAfter.references.find((reference) => reference.id === SPLIT_TWO).sourceType).toBe("government_or_regulatory");
+    expect(verifyRepairedReferences({ plan: fixed, article: fixed.articleAfter }).ok).toBe(true);
+  });
+
+  it("flags a stored article whose markers or kept copies differ from the plan", async () => {
+    const result = await plan(articleWithSharedId(), [splitOp(SPLIT_BOTH)]);
+    const stored = structuredClone(result.articleAfter);
+    stored.pharmacology.pharmacokinetics = stored.pharmacology.pharmacokinetics.replace(`[cite:${SPLIT_TWO}]`, "");
+    stored.references.push({ ...stored.references.at(-1), id: SHARED_ID });
+    const check = verifyRepairedReferences({ plan: result, article: stored });
+    expect(check.ok).toBe(false);
+    expect(check.checks[0].detail).toContain(`1 references under ${SHARED_ID}`);
+    expect(check.checks[0].detail).toContain(`${SPLIT_TWO} cited`);
+  });
+});
+
+describe("dangling and empty legacy entries", () => {
+  it("prunes an empty legacy citation only when its empty name is stated", async () => {
+    const article = articleWithLegacy();
+    article.citations.unshift({ name: "", url: "" });
+    const op = pruneLegacy("citations", { url: "", name: "" });
+    const result = await plan(article, [op]);
+    expect(result.articleAfter.citations).toEqual(article.citations.slice(1));
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+    expect((await plan(result.articleAfter, [op])).changed).toBe(false);
+    expect(validateRepairManifest(manifestWith([pruneLegacy("citations", { url: "" })])))
+      .toEqual([expect.stringContaining("operations[0].expect.name")]);
+  });
+
+  it("resolves a dangling reference_ids entry by adding the missing source under that id", async () => {
+    const article = makeArticle();
+    article.dosage.routes[0].reference_ids = [OLD_ID, "pihkal-shulgin-1991"];
+    const book = { type: "book", title: "PiHKAL: A Chemical Love Story", authors: ["Alexander Shulgin", "Ann Shulgin"], year: 1991, isbn: "0963009605" };
+    const result = await plan(article, [addReference(book, { referenceId: "pihkal-shulgin-1991", expect: { absent: true } })]);
+    expect(result.articleAfter.references.at(-1)).toMatchObject({ id: "pihkal-shulgin-1991", isbn: "0963009605" });
+    expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual(article.dosage.routes[0].reference_ids);
+  });
+});
+
 const TARGET_ENV = Object.freeze({
   DATA_BACKEND: "postgres",
   TARGET_POSTGRES_URL: "postgresql://localhost/test-deployment",
@@ -1088,6 +1301,26 @@ describe("reference repair command", () => {
     expect(receipt.storedCheck.ok).toBe(true);
     expect(receipt.operations.map((entry) => entry.fieldPath ?? entry.legacyField)).toEqual(["summary", "citations"]);
     expect(receipt.proseFieldsEdited).toEqual(["summary"]);
+  });
+
+  it("publishes a duplicate id split with a receipt that maps the old id to every kept id", async () => {
+    const dir = commandFixture([splitOp(SPLIT_BOTH)]);
+    const client = fakeClient({ article: articleWithSharedId({ legality: true }) });
+    await main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+      warn: () => {},
+    });
+    const args = client.mutation.mock.calls[0][1];
+    expect(args.summary).toBe(`Reference repair (deduplicate reference id): ${SHARED_ID} to ${SPLIT_ONE}, ${SPLIT_TWO}`);
+    const receipt = JSON.parse(readFileSync(join(dir, `manifest.${SLUG}.receipt.json`), "utf8"));
+    expect(receipt.deduplicatedReferenceIds).toEqual({ [SHARED_ID]: [SPLIT_ONE, SPLIT_TWO] });
+    expect(receipt.storedCheck).toMatchObject({ ok: true, checks: [{ referenceId: SHARED_ID, ok: true }] });
+    expect(receipt.operations[0].split).toEqual({ from: SHARED_ID, to: [SPLIT_ONE, SPLIT_TWO], dropped: 0 });
   });
 
   it("surfaces a concurrent edit as a failed write with no receipt", async () => {
