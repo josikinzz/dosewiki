@@ -1,5 +1,6 @@
 import {
   deterministicReferenceId,
+  getReferenceIdentityKeys,
   haveCompatibleReferenceIdentity,
   normalizeDoi,
   normalizePmid,
@@ -66,7 +67,10 @@ export const REPAIR_ACTION_FIELDS = Object.freeze({
   replace_reference: REFERENCE_PATCH_FIELDS,
   patch_prose_claim: Object.freeze(["text"]),
   prune_legacy_citation: Object.freeze([]),
+  deduplicate_reference_id: Object.freeze(["url", "title", "sourceType"]),
 });
+
+export const DEDUPLICATE_RESOLUTIONS = Object.freeze(["keep", "drop_duplicate"]);
 
 export const REPAIR_EXPECT_FIELDS = Object.freeze([
   ...new Set([
@@ -349,8 +353,120 @@ function validateLegacyPruneOperation(op, path, fail) {
     return;
   }
   for (const key of Object.keys(op.expect)) if (key !== "url" && key !== "name") fail(`${path}.expect.${key}`, "is not allowed; only url and name");
-  if (!nonEmptyString(op.expect.url)) fail(`${path}.expect.url`, "must be the exact url of the legacy entry");
+  if (typeof op.expect.url !== "string") fail(`${path}.expect.url`, "must be the exact url of the legacy entry");
   if (op.expect.name !== undefined && typeof op.expect.name !== "string") fail(`${path}.expect.name`, "must be a string when present");
+  if (op.expect.url === "" && typeof op.expect.name !== "string") {
+    fail(`${path}.expect.name`, "is required when expect.url is empty, so an empty legacy entry is named exactly");
+  }
+}
+
+function validateDeduplicateEntries(op, path, fail) {
+  if (!isRecord(op.expect) || Object.keys(op.expect).some((key) => key !== "entries")) {
+    fail(`${path}.expect`, "must be exactly {\"entries\": [...]} naming every live copy in order");
+    return null;
+  }
+  const { entries } = op.expect;
+  if (!Array.isArray(entries) || entries.length < 2) {
+    fail(`${path}.expect.entries`, "must list every live copy of the duplicated id, at least two");
+    return null;
+  }
+  entries.forEach((entry, index) => {
+    const entryPath = `${path}.expect.entries[${index}]`;
+    if (!isRecord(entry)) {
+      fail(entryPath, "must be an object");
+      return;
+    }
+    for (const field of Object.keys(entry)) {
+      if (!REPAIR_EXPECT_FIELDS.includes(field)) fail(`${entryPath}.${field}`, "is not a checkable reference field");
+    }
+    if (!Object.hasOwn(entry, "url") || (entry.url !== null && typeof entry.url !== "string")) {
+      fail(`${entryPath}.url`, "must state the copy's live url, or null when it has none");
+    }
+    if (typeof entry.title !== "string") fail(`${entryPath}.title`, "must state the copy's live title");
+  });
+  return entries;
+}
+
+function validateKeepResolution(resolution, entry, op, resolutionPath, entryPath, fail) {
+  for (const key of Object.keys(resolution)) {
+    if (!["action", "newId", "patch"].includes(key)) fail(`${resolutionPath}.${key}`, "is not allowed on keep; only newId and patch");
+  }
+  if (resolution.newId !== undefined) {
+    if (!nonEmptyString(resolution.newId) || !REFERENCE_ID_PATTERN.test(resolution.newId)) {
+      fail(`${resolutionPath}.newId`, "must fit the reference id pattern (at most 128 letters, digits, ., _, :, -)");
+    }
+  } else if (nonEmptyString(op.referenceId) && !REFERENCE_ID_PATTERN.test(op.referenceId)) {
+    fail(`${resolutionPath}.newId`, "is required because the duplicated id does not fit the reference id pattern");
+  }
+  if (resolution.patch === undefined) return;
+  if (!isRecord(resolution.patch) || Object.keys(resolution.patch).length === 0) {
+    fail(`${resolutionPath}.patch`, "must change at least one field when present");
+    return;
+  }
+  const allowed = REPAIR_ACTION_FIELDS.deduplicate_reference_id;
+  for (const [field, value] of Object.entries(resolution.patch)) {
+    if (!allowed.includes(field)) {
+      fail(`${resolutionPath}.patch.${field}`, `a kept copy may change only ${allowed.join(", ")}`);
+      continue;
+    }
+    if (isRecord(entry) && !Object.hasOwn(entry, field)) fail(`${entryPath}.${field}`, "must state the live value the patch replaces");
+    if (field === "sourceType") {
+      const problem = validatePatchValue("update_url", field, value);
+      if (problem) fail(`${resolutionPath}.patch.${field}`, problem);
+    } else if (field === "url") {
+      if (typeof value !== "string" || !isHttpUrl(value)) fail(`${resolutionPath}.patch.url`, "must be an http(s) URL");
+    } else if (!nonEmptyString(value) || value !== value.trim()) {
+      fail(`${resolutionPath}.patch.title`, "must be a non-empty string without surrounding whitespace");
+    } else if (value.includes(EM_DASH)) {
+      fail(`${resolutionPath}.patch.title`, "must not contain an em dash (U+2014)");
+    }
+  }
+}
+
+function validateDropResolution(resolution, resolutions, resolutionPath, fail) {
+  for (const key of Object.keys(resolution)) {
+    if (!["action", "duplicateOf", "justification"].includes(key)) {
+      fail(`${resolutionPath}.${key}`, "is not allowed on drop_duplicate; only duplicateOf and justification");
+    }
+  }
+  const target = resolutions[resolution.duplicateOf];
+  if (!Number.isInteger(resolution.duplicateOf) || !isRecord(target) || target.action !== "keep") {
+    fail(`${resolutionPath}.duplicateOf`, "must be the index of a kept copy in this operation");
+  }
+  if (resolution.justification !== undefined && !nonEmptyString(resolution.justification)) {
+    fail(`${resolutionPath}.justification`, "must be a non-empty string when present");
+  }
+}
+
+function validateDeduplicateOperation(op, path, fail) {
+  if (!nonEmptyString(op.referenceId)) fail(`${path}.referenceId`, "must name the duplicated reference id");
+  if (op.patch !== undefined) fail(`${path}.patch`, "is not allowed; give each copy's patch in resolutions");
+  const entries = validateDeduplicateEntries(op, path, fail);
+  if (!Array.isArray(op.resolutions)) {
+    fail(`${path}.resolutions`, "must give one keep or drop_duplicate resolution per expected entry");
+    return;
+  }
+  if (entries && op.resolutions.length !== entries.length) {
+    fail(`${path}.resolutions`, `must hold ${entries.length} resolutions, one per expected entry`);
+  }
+  const finalIds = [];
+  op.resolutions.forEach((resolution, index) => {
+    const resolutionPath = `${path}.resolutions[${index}]`;
+    if (!isRecord(resolution) || !DEDUPLICATE_RESOLUTIONS.includes(resolution.action)) {
+      fail(`${resolutionPath}.action`, `must be one of ${DEDUPLICATE_RESOLUTIONS.join(", ")}`);
+      return;
+    }
+    if (resolution.action === "keep") {
+      validateKeepResolution(resolution, entries?.[index], op, resolutionPath, `${path}.expect.entries[${index}]`, fail);
+      finalIds.push(resolution.newId ?? op.referenceId);
+      return;
+    }
+    validateDropResolution(resolution, op.resolutions, resolutionPath, fail);
+  });
+  if (op.resolutions.length > 0 && finalIds.length === 0) fail(`${path}.resolutions`, "must keep at least one copy");
+  if (new Set(finalIds).size !== finalIds.length) {
+    fail(`${path}.resolutions`, "must give every kept copy its own id; at most one may keep the duplicated id");
+  }
 }
 
 function validateAddReferenceOperation(op, path, fail) {
@@ -443,6 +559,9 @@ export function validateRepairManifest(manifest) {
       return;
     }
     if (op.proof !== undefined && !isRecord(op.proof)) fail(`${path}.proof`, "must be an object when present");
+    if (op.action !== "deduplicate_reference_id" && op.resolutions !== undefined) {
+      fail(`${path}.resolutions`, "is allowed only on deduplicate_reference_id");
+    }
     if (op.mergeInto !== undefined && (!MERGEABLE_ACTIONS.has(op.action) || !nonEmptyString(op.mergeInto))) {
       fail(`${path}.mergeInto`, `is allowed only on ${[...MERGEABLE_ACTIONS].join(" and ")} and must name an existing reference id`);
     }
@@ -456,6 +575,10 @@ export function validateRepairManifest(manifest) {
     }
     if (op.action === "add_reference") {
       validateAddReferenceOperation(op, path, fail);
+      return;
+    }
+    if (op.action === "deduplicate_reference_id") {
+      validateDeduplicateOperation(op, path, fail);
       return;
     }
     if (!nonEmptyString(op.referenceId)) fail(`${path}.referenceId`, "is required");
@@ -618,6 +741,54 @@ function repointMarkers(article, fromId, toId, { collapse = false } = {}) {
   return { article: next, markers, collapsed };
 }
 
+function splitMarkers(article, fromId, toIds) {
+  const markers = [];
+  const collapsed = [];
+  const adjustments = [];
+  const record = (fieldPath, moved, written) => {
+    recordMarkers(markers, fieldPath, moved);
+    recordMarkers(collapsed, fieldPath, moved * toIds.length - written);
+    if (written !== moved) adjustments.push({ fieldPath, count: written - moved });
+  };
+  const next = transformCitable(article, "", null, {
+    string(text, fieldPath) {
+      const tokens = citationTokens(text);
+      const moved = tokens.filter((entry) => entry.id === fromId).length;
+      if (moved === 0) return text;
+      let result = "";
+      let cursor = 0;
+      let written = 0;
+      for (const cluster of tokenClusters(text, tokens)) {
+        const emitted = new Set();
+        for (const entry of cluster) {
+          if (entry.id !== fromId) continue;
+          const fresh = toIds.filter((id) => !emitted.has(id));
+          for (const id of fresh) emitted.add(id);
+          result += text.slice(cursor, entry.start) + fresh.map((id) => `[cite:${id}]`).join("");
+          cursor = entry.end;
+          written += fresh.length;
+        }
+      }
+      record(fieldPath, moved, written);
+      return result + text.slice(cursor);
+    },
+    referenceIds(ids, fieldPath) {
+      const moved = ids.filter((id) => id === fromId).length;
+      if (moved === 0) return ids;
+      const emitted = new Set();
+      const mapped = ids.flatMap((id) => {
+        if (id !== fromId) return [id];
+        const fresh = toIds.filter((toId) => !emitted.has(toId));
+        for (const toId of fresh) emitted.add(toId);
+        return fresh;
+      });
+      record(fieldPath, moved, mapped.length - (ids.length - moved));
+      return mapped;
+    },
+  });
+  return { article: next, markers, collapsed, adjustments };
+}
+
 function citingFields(article, referenceId) {
   const fields = [];
   transformCitable(article, "", null, {
@@ -726,7 +897,7 @@ function assertLegacyPrunes(before, after, legacyRemovals) {
 export function assertProseInvariant(
   before,
   after,
-  { removedIds = [], collapsed = [], proseFields = [], legacyRemovals = {} } = {},
+  { removedIds = [], collapsed = [], expanded = [], proseFields = [], legacyRemovals = {} } = {},
 ) {
   const removed = new Set(removedIds);
   const editedProse = new Set(proseFields);
@@ -735,6 +906,9 @@ export function assertProseInvariant(
   const collapsedByField = new Map();
   for (const { fieldPath, count } of collapsed) {
     collapsedByField.set(fieldPath, (collapsedByField.get(fieldPath) ?? 0) + count);
+  }
+  for (const { fieldPath, count } of expanded) {
+    collapsedByField.set(fieldPath, (collapsedByField.get(fieldPath) ?? 0) - count);
   }
   const beforeLeaves = collectLeaves(before, "", null, new Map());
   const afterLeaves = collectLeaves(after, "", null, new Map());
@@ -800,13 +974,47 @@ function countIds(references) {
   return counts;
 }
 
+export function splitTargetKey(referenceId, copy) {
+  return `split:${referenceId}#${copy}`;
+}
+
+function targetKeys(references) {
+  const counts = countIds(references);
+  const seen = new Map();
+  return references.map((reference) => {
+    if (counts.get(reference.id) < 2) return reference.id;
+    const copy = seen.get(reference.id) ?? 0;
+    seen.set(reference.id, copy + 1);
+    return splitTargetKey(reference.id, copy);
+  });
+}
+
+function assertSplitIdsSettled(afterReferences, targets) {
+  const afterCounts = countIds(afterReferences);
+  const retained = new Map();
+  for (const target of targets.values()) {
+    if (!target.splitFrom) continue;
+    retained.set(target.splitFrom, (retained.get(target.splitFrom) ?? false) || target.finalId === target.splitFrom);
+  }
+  for (const [referenceId, keepsId] of retained) {
+    const count = afterCounts.get(referenceId) ?? 0;
+    if (count !== (keepsId ? 1 : 0)) {
+      throw new RepairRefusal(
+        keepsId ? "duplicate_reference_id" : "reference_not_removed",
+        `The repaired article would hold ${count} references under the deduplicated id ${referenceId}; expected ${keepsId ? 1 : 0}.`,
+      );
+    }
+  }
+}
+
 export function assertOnlyTargetedReferencesChanged(beforeReferences, afterReferences, targets) {
   const afterById = new Map(afterReferences.map((reference) => [reference.id, reference]));
   const beforeIds = new Set(beforeReferences.map((reference) => reference.id));
   const repairedIds = new Set(
     [...targets.values()].filter((target) => target.finalId !== null && !target.merged).map((target) => target.finalId),
   );
-  const untargetedBefore = beforeReferences.filter((reference) => !targets.has(reference.id));
+  const beforeKeys = targetKeys(beforeReferences);
+  const untargetedBefore = beforeReferences.filter((_reference, position) => !targets.has(beforeKeys[position]));
   const untargetedAfter = afterReferences.filter((reference) => !repairedIds.has(reference.id));
   for (const [position, reference] of untargetedBefore.entries()) {
     const counterpart = untargetedAfter[position];
@@ -829,18 +1037,19 @@ export function assertOnlyTargetedReferencesChanged(beforeReferences, afterRefer
       throw new RepairRefusal("duplicate_reference_id", `The repaired article would hold ${afterCounts.get(id) ?? 0} references under ${id}.`);
     }
   }
-  for (const reference of beforeReferences) {
-    const target = targets.get(reference.id);
+  assertSplitIdsSettled(afterReferences, targets);
+  for (const [position, reference] of beforeReferences.entries()) {
+    const target = targets.get(beforeKeys[position]);
     if (!target) continue;
     if (target.finalId === null) {
-      if (afterById.has(reference.id)) {
+      if (!target.splitFrom && afterById.has(reference.id)) {
         throw new RepairRefusal("reference_not_removed", `${reference.id} should be removed but remains.`);
       }
       continue;
     }
     const repaired = afterById.get(target.finalId);
     if (!repaired) throw new RepairRefusal("reference_missing", `${target.finalId} is missing after the repair.`);
-    if (target.finalId !== reference.id && afterById.has(reference.id)) {
+    if (!target.splitFrom && target.finalId !== reference.id && afterById.has(reference.id)) {
       throw new RepairRefusal("reference_not_removed", `${reference.id} remains after its id cutover.`);
     }
     if (target.merged) continue;
@@ -1143,6 +1352,192 @@ function planLegacyPrune(slug, article, op) {
   };
 }
 
+function keptCopies(op) {
+  return op.resolutions.flatMap((resolution, copy) => (
+    resolution.action === "keep"
+      ? [{ copy, finalId: resolution.newId ?? op.referenceId, patch: resolution.patch ?? {} }]
+      : []
+  ));
+}
+
+function sharesIdentityKey(left, right) {
+  const leftKeys = new Set(getReferenceIdentityKeys(left));
+  return getReferenceIdentityKeys(right).some((key) => leftKeys.has(key)) && haveCompatibleReferenceIdentity(left, right);
+}
+
+function sameApartFromId(left, right) {
+  const strip = ({ id: _id, supportStatus: _status, metadataProvenance: _provenance, ...rest }) => rest;
+  return sameValue(strip(left), strip(right));
+}
+
+function completedSplit(slug, article, op, laterOps = []) {
+  const references = Array.isArray(article.references) ? article.references : [];
+  const counts = countIds(references);
+  const kept = keptCopies(op);
+  const problems = [];
+  for (const { copy, finalId, patch } of kept) {
+    const baseExpected = { ...op.expect.entries[copy], ...patch };
+    const finalExpected = { ...baseExpected };
+    let removedLater = false;
+    let cutoverLater = false;
+    for (const later of laterOps) {
+      if (later.referenceId !== finalId) continue;
+      if (later.action === "remove_reference" || later.mergeInto) {
+        removedLater = true;
+      } else if (isRecord(later.patch)) {
+        Object.assign(finalExpected, later.patch);
+        if (later.action === "replace_reference" || later.action === "update_url" || later.action === "replace_identifier") {
+          cutoverLater = true;
+        }
+      }
+    }
+    const reference = references.find((candidate) => candidate.id === finalId);
+    if (removedLater && !reference && countMarkers(article, finalId) === 0) {
+      continue;
+    }
+    if (!reference && cutoverLater) {
+      const moved = references.filter((candidate) => expectMismatches(candidate, finalExpected).length === 0);
+      if (moved.length === 1 && counts.get(moved[0].id) === 1) continue;
+    }
+    if (!reference || counts.get(finalId) !== 1) {
+      problems.push(`${finalId} is ${reference ? "duplicated" : "missing"}`);
+      continue;
+    }
+    const baseMismatches = expectMismatches(reference, baseExpected);
+    const finalMismatches = expectMismatches(reference, finalExpected);
+    if (baseMismatches.length > 0 && finalMismatches.length > 0) {
+      problems.push(`${finalId} ${finalMismatches.map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}`).join(", ")}`);
+    }
+  }
+  const keepsId = kept.some((entry) => entry.finalId === op.referenceId);
+  if (!keepsId && (counts.has(op.referenceId) || countMarkers(article, op.referenceId) > 0)) {
+    problems.push(`${op.referenceId} is still ${counts.has(op.referenceId) ? "held" : "cited"}`);
+  }
+  if (problems.length === 0) return kept.map((entry) => entry.finalId);
+  throw new RepairRefusal(
+    "duplicate_not_found",
+    `${slug} holds ${counts.get(op.referenceId) ?? 0} reference(s) under ${op.referenceId}, but the manifest expects `
+      + `${op.expect.entries.length} copies, and the split it describes is not in place: ${problems.join("; ")}.`,
+    { referenceId: op.referenceId, problems },
+  );
+}
+
+function assertDropJustified(slug, op, copies, keptByCopy, copy) {
+  const resolution = op.resolutions[copy];
+  const dropped = copies[copy];
+  const target = copies[resolution.duplicateOf];
+  const kept = keptByCopy.get(resolution.duplicateOf);
+  if (sharesIdentityKey(dropped, target)) return;
+  if (nonEmptyString(resolution.justification) && (sharesIdentityKey(dropped, kept) || sameApartFromId(dropped, target))) return;
+  throw new RepairRefusal(
+    "drop_not_duplicate",
+    `${slug}/${op.referenceId} copy ${copy} (${render(dropped.url ?? dropped.title)}) shares no normalized url, doi, pmid, or `
+      + `isbn with kept copy ${resolution.duplicateOf}, and is not an exact copy of it with a justification. Keep it `
+      + "under its own newId instead.",
+    { referenceId: op.referenceId, copy, duplicateOf: resolution.duplicateOf },
+  );
+}
+
+function assertSplitIdFree(slug, op, originalReferences, references, article, finalId) {
+  if (finalId === op.referenceId) return;
+  const holder = references.some((reference) => reference.id === finalId)
+    || originalReferences.some((reference) => reference.id === finalId);
+  const cited = countMarkers(article, finalId) > 0;
+  if (!holder && !cited) return;
+  throw new RepairRefusal(
+    "reference_id_taken",
+    `${slug} already ${holder ? "holds a reference under" : "cites"} ${finalId}, so a kept copy of ${op.referenceId} `
+      + "cannot take it. Name a free newId.",
+    { referenceId: finalId },
+  );
+}
+
+function assertSplitLegality(slug, article, op, keptReferences) {
+  if (!citedInLegality(article, op.referenceId)) return;
+  for (const kept of keptReferences) {
+    assertLegalityCitationsMovable(slug, article, op.referenceId, kept);
+    assertOfficialLegalLink(slug, kept, op.referenceId, `is cited in a legality field and would move to ${kept.id}`);
+  }
+}
+
+async function planSplit({ slug, working, op, originalReferences, verifyIdentity, fetchImpl, laterOps = [] }) {
+  const references = Array.isArray(working.references) ? working.references : [];
+  const positions = references.flatMap((reference, position) => (reference.id === op.referenceId ? [position] : []));
+  if (positions.length < 2) return { finalIds: completedSplit(slug, working, op, laterOps) };
+  const copies = positions.map((position) => references[position]);
+  if (copies.length !== op.expect.entries.length) {
+    throw new RepairRefusal(
+      "expect_mismatch",
+      `${slug} holds ${copies.length} references under ${op.referenceId}; the manifest expects ${op.expect.entries.length}.`,
+      { referenceId: op.referenceId, live: copies.length },
+    );
+  }
+  copies.forEach((copy, index) => {
+    const mismatches = expectMismatches(copy, op.expect.entries[index]);
+    if (mismatches.length === 0) return;
+    throw new RepairRefusal(
+      "expect_mismatch",
+      `${slug}/${op.referenceId} copy ${index} differs from the manifest: ${mismatches
+        .map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}, manifest expects ${render(mismatch.expected)}`)
+        .join("; ")}.`,
+      { referenceId: op.referenceId, copy: index, mismatches },
+    );
+  });
+
+  const kept = keptCopies(op);
+  const keptByCopy = new Map();
+  for (const { copy, finalId, patch } of kept) {
+    assertSplitIdFree(slug, op, originalReferences, references, working, finalId);
+    const live = copies[copy];
+    const reference = { ...live, ...patch, id: finalId };
+    assertValidReference(reference);
+    if (Object.hasOwn(patch, "sourceType") && !sameValue(live.sourceType, patch.sourceType)) {
+      assertOfficialLegalLink(slug, reference, op.referenceId, `copy ${copy} would be marked ${LEGAL_SOURCE_TYPE}`);
+    }
+    keptByCopy.set(copy, reference);
+  }
+  const keptReferences = [...keptByCopy.values()];
+  for (const [index, reference] of keptReferences.entries()) {
+    const others = [
+      ...references.filter((candidate) => candidate.id !== op.referenceId),
+      ...keptReferences.filter((_candidate, other) => other !== index),
+    ];
+    const collision = others.find((candidate) => identitiesMatch(candidate, reference));
+    if (!collision) continue;
+    throw new RepairRefusal(
+      "duplicate_identifier",
+      `${slug}/${reference.id} would name the same source as ${collision.id}. Resolve one copy as drop_duplicate of `
+        + "the other, or repair the other reference first.",
+      { referenceId: reference.id, duplicateIds: [collision.id] },
+    );
+  }
+  op.resolutions.forEach((resolution, copy) => {
+    if (resolution.action === "drop_duplicate") assertDropJustified(slug, op, copies, keptByCopy, copy);
+  });
+  assertSplitLegality(slug, working, op, keptReferences);
+  const identities = [];
+  for (const reference of keptReferences) {
+    identities.push({ referenceId: reference.id, identity: await verifyWhenIdentified(slug, reference, verifyIdentity, fetchImpl) });
+  }
+
+  const dropped = new Set(positions.filter((_position, copy) => op.resolutions[copy].action !== "keep"));
+  const nextReferences = references.flatMap((reference, position) => {
+    if (dropped.has(position)) return [];
+    const copy = positions.indexOf(position);
+    return [copy === -1 ? reference : keptByCopy.get(copy)];
+  });
+  const finalIds = kept.map((entry) => entry.finalId);
+  const split = splitMarkers({ ...working, references: nextReferences }, op.referenceId, finalIds);
+  const changes = copies.map((copy, index) => ({
+    field: `copy[${index}]`,
+    before: { id: copy.id, url: copy.url ?? null, title: copy.title ?? null },
+    after: keptByCopy.has(index)
+      ? { id: keptByCopy.get(index).id, ...(op.resolutions[index].patch ?? {}) }
+      : null,
+  }));
+  return { article: split.article, finalIds, split, changes, identities, kept };
+}
+
 export async function buildRepairPlan({ article, manifest, slug, verifyIdentity, fetchImpl }) {
   if (!isRecord(article)) throw new Error(`No article to repair for ${slug}.`);
   if (typeof verifyIdentity !== "function") throw new Error("buildRepairPlan requires a verifyIdentity function.");
@@ -1163,6 +1558,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const planned = [];
   const proseFields = new Set();
   const legacyRemovals = {};
+  const expanded = [];
+  const retiredIds = new Set();
   const duplicateIds = new Map([...countIds(originalReferences)].filter(([, count]) => count > 1));
 
   const moveReference = (op, currentId, originalId, toId, { merged = false } = {}) => {
@@ -1231,13 +1628,64 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     }
 
     for (const id of new Set([op.referenceId, currentId, op.mergeInto].filter(Boolean))) {
-      if (!duplicateIds.has(id)) continue;
+      if (retiredIds.has(id)) {
+        throw new RepairRefusal(
+          "deduplicated_reference_named",
+          `${slug}/${id} was split into new ids earlier in this manifest; name the kept copy's new id instead.`,
+          { referenceId: id },
+        );
+      }
+      if (op.action === "deduplicate_reference_id" || !duplicateIds.has(id)) continue;
       throw new RepairRefusal(
         "duplicate_reference_id",
         `${slug} holds ${duplicateIds.get(id)} references under ${id}, so the repair cannot tell which one the operation `
-          + "means or which markers belong to it. Give each its own id by hand first.",
+          + "means or which markers belong to it. Split it with deduplicate_reference_id earlier in the manifest.",
         { referenceId: id, duplicateIds: [...duplicateIds.keys()] },
       );
+    }
+
+    if (op.action === "deduplicate_reference_id") {
+      const result = await planSplit({
+        slug,
+        working,
+        op,
+        originalReferences,
+        verifyIdentity,
+        fetchImpl,
+        laterOps: operations.slice(position + 1),
+      });
+      duplicateIds.delete(op.referenceId);
+      if (!result.finalIds.includes(op.referenceId)) retiredIds.add(op.referenceId);
+      entry.resolvedReferenceId = result.finalIds[0];
+      entry.split = {
+        from: op.referenceId,
+        to: result.finalIds,
+        dropped: op.resolutions.filter((resolution) => resolution.action === "drop_duplicate").length,
+      };
+      if (!result.article) {
+        entry.status = "already_applied";
+        planned.push(entry);
+        continue;
+      }
+      working = result.article;
+      entry.changes = result.changes;
+      entry.markers = result.split.markers;
+      entry.collapsed = result.split.collapsed;
+      entry.identities = result.identities;
+      expanded.push(...result.split.adjustments);
+      originOf.delete(op.referenceId);
+      op.resolutions.forEach((resolution, copy) => {
+        const key = splitTargetKey(op.referenceId, copy);
+        const keep = result.kept.find((candidate) => candidate.copy === copy);
+        if (keep) originOf.set(keep.finalId, key);
+        targets.set(key, {
+          finalId: keep ? keep.finalId : null,
+          fields: new Set(Object.keys(keep?.patch ?? {})),
+          splitFrom: op.referenceId,
+        });
+      });
+      planned.push(entry);
+      continue;
     }
 
     if (op.action === "add_reference") {
@@ -1351,7 +1799,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         entry.changes.push({ field: "id", before: currentId, after: retained.id });
         entry.resolvedReferenceId = retained.id;
         moveReference(op, currentId, originalId, retained.id, { merged: true });
-        targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+        const splitFrom = targets.get(originalId)?.splitFrom;
+        targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true, ...(splitFrom ? { splitFrom } : {}) });
         planned.push(entry);
         continue;
       }
@@ -1465,9 +1914,13 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.markers = removal.markers;
       entry.resolvedReferenceId = null;
       entry.changes.push({ field: "reference", before: currentId, after: null });
+      if (!originalReferences.some((reference) => reference.id === currentId)) {
+        expanded.push(...removal.markers.map((marker) => ({ fieldPath: marker.fieldPath, count: -marker.count })));
+      }
       removedIds.push(currentId);
       originOf.delete(currentId);
-      targets.set(originalId, { finalId: null, fields: new Set() });
+      const splitFrom = targets.get(originalId)?.splitFrom;
+      targets.set(originalId, { finalId: null, fields: new Set(), ...(splitFrom ? { splitFrom } : {}) });
       planned.push(entry);
       continue;
     }
@@ -1520,7 +1973,8 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.changes.push({ field: "id", before: currentId, after: retained.id });
       entry.resolvedReferenceId = retained.id;
       moveReference(op, currentId, originalId, retained.id, { merged: true });
-      targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+      const splitFrom = targets.get(originalId)?.splitFrom;
+      targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true, ...(splitFrom ? { splitFrom } : {}) });
       planned.push(entry);
       continue;
     }
@@ -1607,9 +2061,24 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     );
   }
   const changed = planned.some((entry) => entry.status === "apply");
-  const prose = assertProseInvariant(before, working, { removedIds, collapsed, proseFields: [...proseFields], legacyRemovals });
+  const prose = assertProseInvariant(before, working, {
+    removedIds,
+    collapsed,
+    expanded,
+    proseFields: [...proseFields],
+    legacyRemovals,
+  });
   assertNoDanglingMarkers(working, originalReferences, proseFields);
   assertRewrittenLegalityCitesGovernment(slug, before, working);
+  const deduplicatedReferenceIds = Object.create(null);
+  for (const target of targets.values()) {
+    if (!target.splitFrom || target.finalId === null) continue;
+    const finalIds = Object.hasOwn(deduplicatedReferenceIds, target.splitFrom)
+      ? deduplicatedReferenceIds[target.splitFrom]
+      : [];
+    if (!finalIds.includes(target.finalId)) finalIds.push(target.finalId);
+    deduplicatedReferenceIds[target.splitFrom] = finalIds;
+  }
   let serverReferences = [];
   if (changed) {
     let validated;
@@ -1618,7 +2087,10 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     } catch (error) {
       throw new RepairRefusal("server_validation", error?.message ?? String(error));
     }
-    const finalIds = new Set(planned.map((entry) => entry.resolvedReferenceId).filter(Boolean));
+    const finalIds = new Set([
+      ...planned.map((entry) => entry.resolvedReferenceId).filter(Boolean),
+      ...Object.values(deduplicatedReferenceIds).flat(),
+    ]);
     serverReferences = (Array.isArray(validated.references) ? validated.references : [])
       .filter((reference) => finalIds.has(reference.id))
       .map((reference) => ({
@@ -1644,12 +2116,13 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     operations: planned,
     articleAfter: working,
     referenceIdRemap,
+    deduplicatedReferenceIds,
     removedReferenceIds: removedIds,
     serverReferences,
     reviewReferenceIds: [...new Set(
       planned
         .filter((entry) => entry.status === "apply")
-        .flatMap((entry) => [entry.referenceId, entry.cutover?.to].filter(Boolean)),
+        .flatMap((entry) => [entry.referenceId, entry.cutover?.to, ...(entry.split?.to ?? [])].filter(Boolean)),
     )],
     proseFieldsEdited: [...proseFields],
     legacyCitationsPruned: legacyRemovals,
@@ -1664,12 +2137,17 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       referencesReplaced: appliedCount(planned, "replace_reference"),
       prosePatched: appliedCount(planned, "patch_prose_claim"),
       legacyPruned: Object.values(legacyRemovals).reduce((count, removed) => count + removed.length, 0),
+      idsDeduplicated: appliedCount(planned, "deduplicate_reference_id"),
+      copiesDropped: planned
+        .filter((entry) => entry.status === "apply" && entry.split)
+        .reduce((count, entry) => count + entry.split.dropped, 0),
       alreadyApplied: planned.filter((entry) => entry.status === "already_applied").length,
       cutovers: planned.filter((entry) => entry.cutover).length,
       markersRepointed: planned
-        .filter((entry) => entry.cutover)
+        .filter((entry) => entry.status === "apply" && (entry.cutover || entry.split))
         .reduce((sum, entry) => sum + entry.markers.reduce((count, marker) => count + marker.count, 0), 0),
-      markersCollapsed: collapsed.reduce((count, marker) => count + marker.count, 0),
+      markersCollapsed: [...collapsed, ...planned.filter((entry) => entry.split).flatMap((entry) => entry.collapsed)]
+        .reduce((count, marker) => count + marker.count, 0),
       markersRemoved: planned
         .filter((entry) => entry.action === "remove_reference")
         .reduce((sum, entry) => sum + entry.markers.reduce((count, marker) => count + marker.count, 0), 0),
@@ -1683,9 +2161,41 @@ function appliedCount(planned, action) {
 
 export function repairEntryLabel(entry) {
   if (entry.action === "patch_prose_claim") return entry.fieldPath;
-  if (entry.action === "prune_legacy_citation") return `${entry.legacyField} ${entry.legacyUrl}`;
+  if (entry.action === "prune_legacy_citation") return `${entry.legacyField} ${entry.legacyUrl || "(empty url)"}`;
+  if (entry.split) return `${entry.split.from} to ${entry.split.to.join(", ")}`;
   if (entry.cutover) return `${entry.cutover.from} to ${entry.cutover.to}`;
   return entry.referenceId ?? entry.resolvedReferenceId ?? "(new reference)";
+}
+
+function printSplit(entry, log) {
+  log(`  split: ${entry.split.from} -> ${entry.split.to.join(", ")} (${entry.split.dropped} exact duplicate(s) dropped)`);
+  for (const change of entry.changes) {
+    const before = `${render(change.before.url)} ${render(change.before.title)}`;
+    if (change.after === null) {
+      log(`  ${change.field} ${before}: dropped as a duplicate`);
+      continue;
+    }
+    const { id, ...patch } = change.after;
+    const edits = Object.entries(patch).map(([field, value]) => `${field} -> ${render(value)}`).join(", ");
+    log(`  ${change.field} ${before}: kept as ${id}${edits ? ` (${edits})` : ""}`);
+  }
+  if (entry.markers.length > 0) {
+    log(
+      `  markers re-pointed to [cite:${entry.split.to.join("][cite:")}]: `
+        + entry.markers.map((marker) => `${marker.fieldPath} x${marker.count}`).join(", "),
+    );
+  } else {
+    log("  markers re-pointed: none (the id is not cited in any article field)");
+  }
+  if (entry.collapsed.length > 0) {
+    log(`  markers collapsed (adjacent copies of one kept id): ${entry.collapsed.map((marker) => `${marker.fieldPath} x${marker.count}`).join(", ")}`);
+  }
+  for (const { referenceId, identity } of entry.identities ?? []) {
+    if (!identity) continue;
+    const findings = identity.findings.map((finding) => `${finding.code} ${finding.field}`).join(", ");
+    log(`  identity ${referenceId}: ${identity.status}${findings ? ` (${findings})` : ""}`);
+  }
+  if (entry.proof) log(`  proof: ${Object.entries(entry.proof).map(([key, value]) => `${key}=${render(value)}`).join("; ")}`);
 }
 
 export function printRepairPlan(plan, { log = console.log, source = null } = {}) {
@@ -1702,6 +2212,10 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
       continue;
     }
     if (entry.action === "add_reference") log(`  added as: ${entry.resolvedReferenceId}`);
+    if (entry.split) {
+      printSplit(entry, log);
+      continue;
+    }
     for (const change of entry.changes) {
       if (change.field === "id" || change.field === "reference") continue;
       log(`  ${change.field}: ${render(change.before)} -> ${render(change.after)}`);
@@ -1752,7 +2266,8 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
       + `${plan.totals.cutovers} id cutover(s), ${plan.totals.markersRepointed} marker(s) re-pointed, `
       + `${plan.totals.markersCollapsed} marker(s) collapsed, ${plan.totals.markersRemoved} marker(s) removed, `
       + `${plan.totals.referencesAdded} reference(s) added, ${plan.totals.referencesReplaced} replaced, `
-      + `${plan.totals.prosePatched} prose patch(es), ${plan.totals.legacyPruned} legacy citation(s) pruned`,
+      + `${plan.totals.prosePatched} prose patch(es), ${plan.totals.legacyPruned} legacy citation(s) pruned, `
+      + `${plan.totals.idsDeduplicated} duplicated id(s) split, ${plan.totals.copiesDropped} duplicate copy(ies) dropped`,
   );
   const edited = plan.invariants.proseFieldsEdited;
   log(
@@ -1773,6 +2288,36 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
   }
 }
 
+function splitCheck(plan, entry, article, references) {
+  const oldId = entry.split.from;
+  const finalIds = plan.deduplicatedReferenceIds?.[oldId] ?? [];
+  const planned = Array.isArray(plan.articleAfter?.references) ? plan.articleAfter.references : [];
+  const counts = countIds(references);
+  const problems = [];
+  const expectedOld = finalIds.includes(oldId) ? 1 : 0;
+  if ((counts.get(oldId) ?? 0) !== expectedOld) problems.push(`${counts.get(oldId) ?? 0} references under ${oldId}, expected ${expectedOld}`);
+  for (const id of finalIds) {
+    const stored = references.find((reference) => reference.id === id);
+    const expected = planned.find((reference) => reference.id === id);
+    if (!stored || counts.get(id) !== 1) {
+      problems.push(`${id} ${stored ? "duplicated" : "missing"}`);
+      continue;
+    }
+    const differing = ["url", "title", "sourceType"].filter((field) => !sameFieldValue(field, stored[field], expected?.[field]));
+    if (differing.length > 0) problems.push(`${id} fields differ: ${differing.join(", ")}`);
+  }
+  for (const id of [oldId, ...finalIds]) {
+    const storedMarkers = countMarkers(article, id);
+    const plannedMarkers = countMarkers(plan.articleAfter, id);
+    if (storedMarkers !== plannedMarkers) problems.push(`${id} cited ${storedMarkers} time(s), planned ${plannedMarkers}`);
+  }
+  return {
+    referenceId: oldId,
+    ok: problems.length === 0,
+    detail: problems.length === 0 ? `split into ${finalIds.join(", ")}` : problems.join("; "),
+  };
+}
+
 export function verifyRepairedReferences({ plan, article }) {
   const references = Array.isArray(article?.references) ? article.references : [];
   const byId = new Map(references.map((reference) => [reference.id, reference]));
@@ -1787,6 +2332,10 @@ export function verifyRepairedReferences({ plan, article }) {
       const [change] = entry.changes;
       const stored = readFieldPath(article, parseFieldPath(entry.fieldPath) ?? []);
       checks.push({ fieldPath: entry.fieldPath, ...proseClaimCheck(stored, change.before, change.after) });
+      continue;
+    }
+    if (entry.action === "deduplicate_reference_id") {
+      checks.push(splitCheck(plan, entry, article, references));
       continue;
     }
     if (entry.action === "prune_legacy_citation") {

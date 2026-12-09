@@ -364,7 +364,8 @@ manifest as `<manifest>.<slug>.receipt.json`.
 
 Each reference operation names a `slug`, an `action`, a `referenceId`, an
 `expect` object, and (except for removal) a `patch`. `patch_prose_claim` and
-`prune_legacy_citation` name no `referenceId`; `add_reference` may omit it:
+`prune_legacy_citation` name no `referenceId`; `add_reference` may omit it;
+`deduplicate_reference_id` takes `resolutions` instead of a `patch`:
 
 | Action | `patch` may change |
 | --- | --- |
@@ -375,7 +376,8 @@ Each reference operation names a `slug`, an `action`, a `referenceId`, an
 | `add_reference` | a complete new reference: `title` plus a `url`, `doi`, `pmid`, or `isbn`; optional desired `referenceId`; `expect` omitted or `{"absent": true}` |
 | `replace_reference` | a complete new reference that takes the old one's place; optional `mergeInto` |
 | `patch_prose_claim` | `text`, replacing `expect.text` once inside the string at `fieldPath` |
-| `prune_legacy_citation` | nothing; `legacyField` is `citations` or `source_citations`, and `expect` names the entry `url` and optionally its `name` |
+| `prune_legacy_citation` | nothing; `legacyField` is `citations` or `source_citations`, and `expect` names the entry `url` and optionally its `name` (required when `url` is `""`) |
+| `deduplicate_reference_id` | per copy, through `resolutions`: `keep` with an optional `newId` and a `patch` of `url`, `title`, or `sourceType`, or `drop_duplicate` |
 
 Rules the plan enforces:
 
@@ -466,7 +468,60 @@ Rules the plan enforces:
   position and a repair of another reference on the article proceeds. An
   operation that targets or merges into a shared id is refused with
   `duplicate_reference_id`, because the plan cannot tell which reference or
-  which markers it means. Give each its own id by hand first.
+  which markers it means. Split the id with `deduplicate_reference_id` earlier
+  in the same manifest first.
+- `deduplicate_reference_id` splits a `referenceId` that two or more
+  `references[]` entries share. `expect.entries` lists every live copy in
+  stored order, each with its live `url` (or `null`) and `title`, so a plan
+  written against a different number of copies or different values fails with
+  `expect_mismatch`. `resolutions` holds one entry per copy, in the same order:
+  - `{"action": "keep", "newId": "<id>"}` keeps the copy under `newId`, which
+    must fit `REFERENCE_ID_PATTERN`, differ from every other kept id, and be
+    neither held by another reference, held by any reference in the article
+    as loaded, nor already named by a marker (`reference_id_taken`). At most
+    one kept copy may omit `newId` and keep the shared id, and only when that
+    id fits the pattern. A `patch` may change the copy's `url`, `title`, or
+    `sourceType` (only to `government_or_regulatory` on an official legal
+    host); its entry in `expect.entries` must state the live value of each
+    patched field.
+  - `{"action": "drop_duplicate", "duplicateOf": <index>}` removes the copy.
+    `duplicateOf` names a kept copy in the same operation, and the dropped
+    copy must share a normalized URL, DOI, PMID, or ISBN with the kept copy
+    before its patch without a conflicting identifier. If the match holds only
+    after the kept copy's patch, or when dropping an identical copy with no
+    shared identifier, a non-empty `justification` is required; anything else
+    is refused as `drop_not_duplicate`.
+
+  At least one copy is kept. Kept copies stay at their stored positions. Two
+  kept copies, or a kept copy and another reference, that name the same
+  source are refused as `duplicate_identifier`; drop one instead. Every
+  `[cite:<shared id>]` marker and every `reference_ids` entry equal to it is
+  rewritten, in place, into the kept ids in resolution order
+  (`[cite:<new-1>][cite:<new-2>]`), so the prose around it does not change.
+  When one claim cites the shared id more than once in a run of adjacent
+  markers, or one `reference_ids` list names it more than once, each kept id
+  appears once in the result and the extra copies collapse. The marker-count
+  invariant allows exactly those expansions and collapses. When a legality
+  country field cites the shared id, every kept copy must be
+  `government_or_regulatory` (already, or through its `patch`) on an official
+  legal host, or the plan refuses with `legality_cites_non_government_source`
+  or `not_official_legal_host`. A kept copy that carries a DOI or PMID must
+  pass the identity check.
+
+  Later operations in the same manifest name a kept copy by its new id, for
+  example an `update_metadata` or a `replace_reference`. An operation that
+  names the shared id after it was split away is refused with
+  `deduplicated_reference_named`; one that names it before the split is still
+  refused with `duplicate_reference_id`. A rerun against an article where the
+  id is no longer shared reports the operation already applied when every
+  kept id is held once with the expected values (patched values included)
+  and, unless one copy kept it, the shared id is neither held nor cited.
+  Anything else is refused as `duplicate_not_found`. The receipt maps each
+  split id to its final kept ids under `deduplicatedReferenceIds`, and the
+  stored-article check confirms the shared id appears the expected number of
+  times (0, or 1 when kept), each kept id once with the planned `url`,
+  `title`, and `sourceType`, and the marker count for every one of those ids
+  matches the plan.
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
   `reference_ids` list keeps at least one id. To drop a reference that is a
@@ -517,7 +572,14 @@ Rules the plan enforces:
 - `prune_legacy_citation` removes the `citations` or `source_citations` entry
   whose `url` (and `name`, when given) matches exactly. No match is already
   applied; several different matches are refused as `ambiguous_legacy_citation`.
-  Every other legacy entry must stay deep-equal.
+  Every other legacy entry must stay deep-equal. An empty entry such as
+  `{"name": "", "url": ""}` is pruned with `"expect": {"url": "", "name": ""}`;
+  an empty `url` without a `name` fails the manifest.
+- A `reference_ids` entry that names no reference (a dangling id) can be
+  resolved with `add_reference`, giving the missing source that id as its
+  `referenceId`, when the source is real and the article does not already
+  hold it under another id. No operation removes a dangling id from a
+  `reference_ids` list.
 - The plan runs the server's `validateArticleChange` on the repaired article,
   so a dry run fails wherever the publish would. A rewritten legality country
   field may cite only `government_or_regulatory` references, so before that
@@ -609,6 +671,30 @@ DOI cut at its parenthesis in both the `doi` field and the doi.org link:
     "pmid": "7698172",
     "url": "https://doi.org/10.1016/0014-2999(94)90669-6"
   }
+}
+```
+
+A split of one shared legality id into its two statute pages:
+
+```json
+{
+  "slug": "example",
+  "action": "deduplicate_reference_id",
+  "referenceId": "legislation-example-gov-statute",
+  "expect": {
+    "entries": [
+      { "url": "https://www.legislation.example.gov/statute/1", "title": "Example statute, section 1" },
+      { "url": "https://www.legislation.example.gov/statute/2", "title": "Example statute, section 2", "sourceType": "unknown" }
+    ]
+  },
+  "resolutions": [
+    { "action": "keep", "newId": "legislation-example-gov-statute-1" },
+    {
+      "action": "keep",
+      "newId": "legislation-example-gov-statute-2",
+      "patch": { "sourceType": "government_or_regulatory" }
+    }
+  ]
 }
 ```
 
