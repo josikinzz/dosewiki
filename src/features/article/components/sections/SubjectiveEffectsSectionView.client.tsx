@@ -33,6 +33,7 @@ import {
 } from "./subjectiveEffectsShared";
 import { msg, useT } from "@/i18n/client";
 import { EffectNoteClamp } from "./EffectNoteClamp.client";
+import { useBalancedMasonryColumns } from "@/hooks/useBalancedMasonryColumns";
 
 interface SubjectiveEffectsSectionViewProps {
   projection: Pick<
@@ -80,6 +81,7 @@ export const SubjectiveEffectsSectionView = memo(
     const t = useT();
     const { subjective_effects } = projection;
     const [expandedEffect, setExpandedEffect] = useState<string | null>(null);
+    const masonryRef = useBalancedMasonryColumns<HTMLDivElement>();
 
     const toggleEffect = (effectName: string) => {
       setExpandedEffect((prev) => (prev === effectName ? null : effectName));
@@ -134,7 +136,7 @@ export const SubjectiveEffectsSectionView = memo(
 
         {overviewContent}
 
-        <div className="theme-effects-masonry space-y-8">
+        <div ref={masonryRef} className="theme-effects-masonry space-y-8">
           {hasPhysical && (
             <ArticleSectionGroup
               heading={t("Physical")}
