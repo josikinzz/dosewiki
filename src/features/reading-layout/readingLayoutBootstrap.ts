@@ -19,13 +19,13 @@ export const REFERENCE_SECTION_ORDER = [
   "introduction",
   "dosage-duration",
   "pharmacology",
-  "subjective-effects",
-  "tolerance",
-  "interactions",
   "harm-potential",
-  "reagent-testing",
   "history-culture",
   "legality",
+  "subjective-effects",
+  "interactions",
+  "reagent-testing",
+  "tolerance",
   "trip-reports",
 ] as const;
 
