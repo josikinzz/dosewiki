@@ -239,6 +239,11 @@ const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   "impo.com.uy",
   "csjn.gov.ar",
   "scc-csc.ca",
+  "laws.gov.vg",
+  "medicinpriser.dk",
+  "ddfcambodia.com",
+  "kada-ad.or.kr",
+  "potravinynapranyri.cz",
 ]);
 const US_STATE_GOVERNMENT_PATTERN = /(?:^|\.)state\.[a-z]{2}\.us$/;
 const NON_LEGAL_GOVERNMENT_HOSTS = Object.freeze([
