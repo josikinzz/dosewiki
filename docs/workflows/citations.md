@@ -473,8 +473,9 @@ Rules the plan enforces:
   claim's only citation, first re-point the marker with `replace_reference` or
   rewrite the claim with `patch_prose_claim`.
 - `add_reference` appends a reference under its desired `referenceId`, or
-  under `deterministicReferenceId` of the patch when the id is omitted or
-  taken (`{"absent": true}` in `expect` refuses a taken id instead). A
+  under `deterministicReferenceId` of the patch when the id is omitted. A
+  desired id that another reference already holds is refused as
+  `reference_id_taken`; the plan never substitutes a different id. A
   reference that already matches every patched field is reported as already
   applied. One that shares an identifier or canonical URL with another
   reference is refused as `duplicate_identifier`; cite that reference instead.
@@ -486,7 +487,8 @@ Rules the plan enforces:
   valid; otherwise the replacement takes its `deterministicReferenceId` and
   every marker is re-pointed. When another reference already names the same
   source, or `mergeInto` names one, the markers move to it and collapse as in
-  a merge. The replacement, and a retained reference, must pass the identity
+  a merge; the retained reference is left as it is, so the plan records only
+  the id change. The replacement, and a retained reference, must pass the identity
   check when they carry a DOI or PMID. A replacement cited in a legality
   country field must be `government_or_regulatory` on an official legal host.
 - `patch_prose_claim` edits one string field, named by a dotted or bracketed
@@ -495,7 +497,18 @@ Rules the plan enforces:
   in the live field (`claim_not_found` for none, `ambiguous_claim` for more),
   `patch.text` must not contain an em dash, and the field may not sit under
   `references`, `editorial_review`, `section_gaps`, `citations`,
-  `source_citations`, or a `reference_ids` list. A rerun is already applied
+  `source_citations`, or a `reference_ids` list. Structured fields are not
+  prose: the top-level `title`, `priority`, and `index_categories`, and any
+  path through `route`, `unit`, `units`, `min`, `max`, `value`, `dose_ranges`,
+  `canonicalStatus`, `smiles`, `inchi_key`, `cas_number`,
+  `molecular_formula`, or `molecular_weight` fail the manifest. Narrative
+  fields such as `dosage.routes[0].notes` and the legality `status`, `notes`,
+  and `instrument` text stay patchable. The patched field must read back as
+  one patch: `patch.text` once and `expect.text` only inside it
+  (`ambiguous_patch_result` otherwise), and that must still hold after every
+  later operation in the manifest (`prose_patch_overwritten` when a later
+  prose patch or marker re-point rewrites it), so a plan that passes also
+  passes the stored-article check. A rerun is already applied
   when `patch.text` occurs once and `expect.text` occurs only inside it. The
   prose and marker-count invariant is lifted for the patched fields alone;
   every marker in them must name a reference the repaired article holds

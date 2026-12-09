@@ -94,6 +94,22 @@ const CITE_TOKEN_PATTERN = /\[cite:([A-Za-z0-9][A-Za-z0-9._:-]*)\]/g;
 const CITATION_NEEDED_TOKEN = "[citation-needed]";
 const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section_gaps"]);
 const PROSE_PATCH_BLOCKED_ROOTS = new Set([...MARKER_SKIPPED_ROOTS, "id", "slug", ...LEGACY_CITATION_FIELDS]);
+const PROSE_PATCH_BLOCKED_TOP_LEVEL = new Set(["title", "priority", "index_categories"]);
+const PROSE_PATCH_STRUCTURED_SEGMENTS = new Set([
+  "route",
+  "unit",
+  "units",
+  "min",
+  "max",
+  "value",
+  "dose_ranges",
+  "canonicalStatus",
+  "smiles",
+  "inchi_key",
+  "cas_number",
+  "molecular_formula",
+  "molecular_weight",
+]);
 const FIELD_PATH_PATTERN = /^[^.[\]]+(?:\.[^.[\]]+|\[\d+\])*$/;
 const FIELD_PATH_SEGMENT = /\[(\d+)\]|\.?([^.[\]]+)/g;
 const EM_DASH = "—";
@@ -271,6 +287,17 @@ function occurrences(text, needle) {
   return hits;
 }
 
+function proseClaimCheck(stored, before, after) {
+  if (typeof stored !== "string") return { ok: false, detail: "field missing" };
+  const hits = occurrences(stored, after);
+  const leftovers = occurrences(stored, before).filter((start) => (
+    hits.length !== 1 || start < hits[0] || start + before.length > hits[0] + after.length
+  ));
+  if (hits.length !== 1) return { ok: false, detail: `patched text appears ${hits.length} time(s)` };
+  if (leftovers.length > 0) return { ok: false, detail: "expected text still present" };
+  return { ok: true, detail: "matches plan" };
+}
+
 function exactTextObject(value, path, fail, { allowEmDash = true } = {}) {
   if (!isRecord(value)) {
     fail(path, "must be an object holding text");
@@ -294,6 +321,15 @@ function validateProseClaimOperation(op, path, fail) {
     fail(`${path}.fieldPath`, `may not target ${[...PROSE_PATCH_BLOCKED_ROOTS].join(", ")}`);
   } else if (segments.includes("reference_ids")) {
     fail(`${path}.fieldPath`, "may not target a reference_ids list; use replace_reference or remove_reference");
+  } else if (
+    (segments.length === 1 && PROSE_PATCH_BLOCKED_TOP_LEVEL.has(segments[0]))
+    || segments.some((segment) => PROSE_PATCH_STRUCTURED_SEGMENTS.has(segment))
+  ) {
+    fail(
+      `${path}.fieldPath`,
+      `names a structured field, not prose; patch_prose_claim may not edit ${[...PROSE_PATCH_BLOCKED_TOP_LEVEL].join(", ")} `
+        + `or any path through ${[...PROSE_PATCH_STRUCTURED_SEGMENTS].join(", ")}`,
+    );
   }
   const expected = exactTextObject(op.expect, `${path}.expect`, fail);
   const replacement = exactTextObject(op.patch, `${path}.patch`, fail, { allowEmDash: false });
@@ -1074,6 +1110,15 @@ function planProseClaim(slug, article, op) {
   }
   const [start] = expectHits;
   const next = current.slice(0, start) + replacement + current.slice(start + expected.length);
+  const check = proseClaimCheck(next, expected, replacement);
+  if (!check.ok) {
+    throw new RepairRefusal(
+      "ambiguous_patch_result",
+      `${slug}.${fieldPath} would not read back as one patch: ${check.detail}. Widen expect.text and patch.text `
+        + "until patch.text occurs once in the result and expect.text only inside it.",
+      { fieldPath, detail: check.detail },
+    );
+  }
   return { fieldPath, article: writeFieldPath(article, segments, next) };
 }
 
@@ -1213,15 +1258,15 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
           { duplicateIds: [collision.id] },
         );
       }
-      const desiredTaken = op.referenceId !== undefined && references.some((reference) => reference.id === op.referenceId);
-      if (desiredTaken && op.expect?.absent === true) {
+      if (op.referenceId !== undefined && references.some((reference) => reference.id === op.referenceId)) {
         throw new RepairRefusal(
-          "expect_mismatch",
-          `${slug} already holds a different reference under ${op.referenceId}, and the manifest expects it absent.`,
+          "reference_id_taken",
+          `${slug} already holds a different reference under ${op.referenceId}. Name a free referenceId, or omit it `
+            + "so the plan assigns the deterministic id.",
           { referenceId: op.referenceId },
         );
       }
-      candidate.id = op.referenceId !== undefined && !desiredTaken ? op.referenceId : nextReferenceId(candidate, references);
+      candidate.id = op.referenceId ?? nextReferenceId(candidate, references);
       assertValidReference(candidate);
       if (candidate.sourceType === LEGAL_SOURCE_TYPE) {
         assertOfficialLegalLink(slug, candidate, candidate.id, `would be added as ${LEGAL_SOURCE_TYPE}`);
@@ -1274,9 +1319,6 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         );
       }
       const replacement = { id: currentId, ...op.patch };
-      for (const [field, value] of Object.entries(op.patch)) {
-        if (!sameFieldValue(field, live[field], value)) entry.changes.push({ field, before: live[field] ?? null, after: value });
-      }
       entry.droppedFields = Object.keys(live)
         .filter((field) => !["id", "supportStatus", "metadataProvenance"].includes(field) && !Object.hasOwn(op.patch, field));
       const legality = citedInLegality(working, currentId);
@@ -1314,6 +1356,9 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         continue;
       }
 
+      for (const [field, value] of Object.entries(op.patch)) {
+        if (!sameFieldValue(field, live[field], value)) entry.changes.push({ field, before: live[field] ?? null, after: value });
+      }
       const keepId = REFERENCE_ID_PATTERN.test(live.id) && !requiresIdCutover(live, replacement);
       if (!keepId) {
         replacement.id = nextReferenceId(replacement, references);
@@ -1549,6 +1594,18 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     if (target.finalId === null || target.merged) continue;
     assertUrlNamesSameRecord(slug, working.references.find((reference) => reference.id === target.finalId));
   }
+  for (const entry of planned) {
+    if (entry.action !== "patch_prose_claim" || entry.status !== "apply") continue;
+    const [change] = entry.changes;
+    const check = proseClaimCheck(readFieldPath(working, parseFieldPath(entry.fieldPath)), change.before, change.after);
+    if (check.ok) continue;
+    throw new RepairRefusal(
+      "prose_patch_overwritten",
+      `${slug}.${entry.fieldPath}: operation ${entry.position} would not survive the rest of the manifest (${check.detail}). `
+        + "A later operation rewrote or re-pointed its text; patch each claim once, after the reference operations it cites.",
+      { fieldPath: entry.fieldPath, position: entry.position, detail: check.detail },
+    );
+  }
   const changed = planned.some((entry) => entry.status === "apply");
   const prose = assertProseInvariant(before, working, { removedIds, collapsed, proseFields: [...proseFields], legacyRemovals });
   assertNoDanglingMarkers(working, originalReferences, proseFields);
@@ -1729,23 +1786,7 @@ export function verifyRepairedReferences({ plan, article }) {
     if (entry.action === "patch_prose_claim") {
       const [change] = entry.changes;
       const stored = readFieldPath(article, parseFieldPath(entry.fieldPath) ?? []);
-      const hits = typeof stored === "string" ? occurrences(stored, change.after) : [];
-      const leftovers = typeof stored === "string"
-        ? occurrences(stored, change.before).filter((start) => (
-          hits.length !== 1 || start < hits[0] || start + change.before.length > hits[0] + change.after.length
-        ))
-        : [];
-      checks.push({
-        fieldPath: entry.fieldPath,
-        ok: hits.length === 1 && leftovers.length === 0,
-        detail: typeof stored !== "string"
-          ? "field missing"
-          : hits.length !== 1
-            ? `patched text appears ${hits.length} time(s)`
-            : leftovers.length > 0
-              ? "expected text still present"
-              : "matches plan",
-      });
+      checks.push({ fieldPath: entry.fieldPath, ...proseClaimCheck(stored, change.before, change.after) });
       continue;
     }
     if (entry.action === "prune_legacy_citation") {

@@ -646,6 +646,8 @@ describe("legality reference repair", () => {
       "datalegis.net",
       "example.state.us",
       "state.ny.us.example.com",
+      "shop.gov.vg",
+      "shop.gov.se",
     ]) {
       expect(isOfficialLegalHost(host), host).toBe(false);
     }
@@ -731,17 +733,19 @@ describe("autonomous reference operations", () => {
     expect(rerun.operations.map((entry) => entry.status)).toEqual(["already_applied", "already_applied"]);
   });
 
-  it("adds a plain web page without an identity lookup and honors a free desired id", async () => {
+  it("adds a plain web page without an identity lookup under a free desired id and refuses a taken one", async () => {
     const verifyIdentity = verifierReturning("verified");
     const page = { type: "webpage", title: "Testdrug fact sheet", url: "https://example.org/testdrug-facts" };
     const result = await plan(makeArticle(), [addReference(page, { referenceId: "example-org-facts", expect: { absent: true } })], verifyIdentity);
     expect(result.operations[0].resolvedReferenceId).toBe("example-org-facts");
     expect(verifyIdentity).not.toHaveBeenCalled();
 
-    const fallback = await plan(makeArticle(), [addReference(page, { referenceId: KEEP_ID })], verifyIdentity);
-    expect(fallback.operations[0].resolvedReferenceId).toMatch(/^url-/);
-    const absent = await refusal(plan(makeArticle(), [addReference(page, { referenceId: KEEP_ID, expect: { absent: true } })]));
-    expect(absent.code).toBe("expect_mismatch");
+    const generated = await plan(makeArticle(), [addReference(page)], verifyIdentity);
+    expect(generated.operations[0].resolvedReferenceId).toMatch(/^url-/);
+    for (const options of [{ referenceId: KEEP_ID }, { referenceId: KEEP_ID, expect: { absent: true } }]) {
+      const taken = await refusal(plan(makeArticle(), [addReference(page, options)]));
+      expect(taken.code).toBe("reference_id_taken");
+    }
   });
 
   it("refuses an added reference that fails identity, duplicates a source, or claims an unofficial legal host", async () => {
@@ -780,6 +784,7 @@ describe("autonomous reference operations", () => {
     expect(result.articleAfter.references).toEqual([article.references[1]]);
     expect(result.articleAfter.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
     expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
+    expect(result.operations[0].changes).toEqual([{ field: "id", before: OLD_ID, after: KEEP_ID }]);
     expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
     expect((await plan(result.articleAfter, [replaceReference(keep)])).changed).toBe(false);
   });
@@ -833,8 +838,39 @@ describe("prose claim patches", () => {
     ["invalid_manifest", proseClaim("editorial_review.note", "cite", "Cite")],
     ["invalid_manifest", proseClaim("dosage.routes[0].reference_ids[0]", OLD_ID, KEEP_ID)],
     ["invalid_manifest", proseClaim("summary", "Testdrug", "Testdrug", {})],
+    ["invalid_manifest", proseClaim("title", "Testdrug", "Otherdrug")],
+    ["invalid_manifest", proseClaim("dosage.routes[0].route", "oral", "insufflated")],
+    ["invalid_manifest", proseClaim("dosage.routes[0].dose_ranges.light.unit", "mg", "g")],
+    ["invalid_manifest", proseClaim("legality.countries.GB.canonicalStatus", "prohibited", "legal")],
+    ["invalid_manifest", proseClaim("chemistry.smiles", "C", "N")],
+    ["ambiguous_patch_result", proseClaim("summary", "It is sold online.", "Testdrug blocks NMDA receptors.")],
   ])("refuses with %s", async (code, op) => {
     expect((await refusal(plan(makeArticle(), [op]))).code).toBe(code);
+  });
+
+  it("accepts prose patches on narrative dosage and legality fields", () => {
+    for (const fieldPath of [
+      "dosage.routes[0].notes",
+      "dosage.plateau_dosing.notes",
+      "legality.countries.GB.notes",
+      "legality.countries.GB.instrument",
+      "harm_potential.notes",
+      "history_and_culture",
+    ]) {
+      expect(validateRepairManifest(manifestWith([proseClaim(fieldPath, "a", "b")])), fieldPath).toEqual([]);
+    }
+  });
+
+  it("refuses a later patch that rewrites an earlier patch's text, so every passing plan reads back", async () => {
+    const first = proseClaim("summary", "Testdrug blocks NMDA receptors.", "Testdrug weakly blocks NMDA receptors.");
+    const second = proseClaim("summary", "weakly blocks", "partly blocks");
+    const error = await refusal(plan(makeArticle(), [first, second]));
+    expect(error.code).toBe("prose_patch_overwritten");
+    expect(error.details).toMatchObject({ fieldPath: "summary", position: 1 });
+
+    const disjoint = proseClaim("summary", "It is sold online.", "It is sold on websites.");
+    const result = await plan(makeArticle(), [first, disjoint]);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
   });
 
   it("refuses a prose patch that cites a reference removed in the same manifest", async () => {

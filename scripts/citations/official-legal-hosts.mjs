@@ -94,13 +94,11 @@ const RESERVED_GOVERNMENT_SUFFIXES = Object.freeze([
   "gov.pr",
   "gov.vi",
   "gov.gu",
-  "gov.se",
   "gov.et",
   "gov.la",
   "gov.bs",
   "gov.rw",
   "gov.rs",
-  "gov.vg",
 ]);
 const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   ...RESERVED_GOVERNMENT_SUFFIXES,
@@ -168,6 +166,8 @@ const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   "dmp.no",
   "riksdagen.se",
   "regeringen.se",
+  "government.se",
+  "rkrattsbaser.gov.se",
   "svenskforfattningssamling.se",
   "lakemedelsverket.se",
   "folkhalsomyndigheten.se",
