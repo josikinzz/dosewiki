@@ -94,6 +94,13 @@ const RESERVED_GOVERNMENT_SUFFIXES = Object.freeze([
   "gov.pr",
   "gov.vi",
   "gov.gu",
+  "gov.se",
+  "gov.et",
+  "gov.la",
+  "gov.bs",
+  "gov.rw",
+  "gov.rs",
+  "gov.vg",
 ]);
 const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   ...RESERVED_GOVERNMENT_SUFFIXES,
@@ -176,7 +183,47 @@ const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   "minsal.cl",
   "ispch.cl",
   "sahpra.org.za",
+  "lovdata.no",
+  "helsedirektoratet.no",
+  "legemiddelsok.no",
+  "anvisalegis.datalegis.net",
+  "bundestag.de",
+  "bundesgesundheitsministerium.de",
+  "hres.ca",
+  "aemps.es",
+  "lawreform.ie",
+  "geneesmiddeleninformatiebank.nl",
+  "officiele-overheidspublicaties.nl",
+  "rechtspraak.nl",
+  "eaeunion.org",
+  "incb.org",
+  "treaties.un.org",
+  "rosminzdrav.ru",
+  "gosuslugi.ru",
+  "senat.ro",
+  "cdep.ro",
+  "nncc626.com",
+  "pravno-informacioni-sistem.rs",
+  "vrh.sud.rs",
+  "elaw.klri.re.kr",
+  "guernseylegalresources.gg",
+  "jerseylaw.je",
+  "magyarkozlony.hu",
+  "vestnesis.lv",
+  "bda.bg",
+  "cortecostituzionale.it",
+  "aklagare.se",
+  "elperuano.pe",
+  "sst.dk",
+  "service-public.fr",
+  "island.is",
+  "althingi.is",
+  "aruc.mt",
+  "oscn.net",
+  "guamcourts.org",
+  "flrules.org",
 ]);
+const US_STATE_GOVERNMENT_PATTERN = /(?:^|\.)state\.[a-z]{2}\.us$/;
 const NON_LEGAL_GOVERNMENT_HOSTS = Object.freeze([
   "nih.gov",
   "clinicaltrials.gov",
@@ -214,6 +261,7 @@ export function isOfficialLegalHost(host) {
   if (!host || NON_LEGAL_GOVERNMENT_HOSTS.some((suffix) => onSuffix(host, suffix))) return false;
   const labels = host.split(".");
   if (labels.length >= 2 && GOVERNMENT_TOP_LEVEL.has(labels.at(-1))) return true;
+  if (US_STATE_GOVERNMENT_PATTERN.test(host)) return true;
   return OFFICIAL_HOST_SUFFIXES.some((suffix) => onSuffix(host, suffix));
 }
 
