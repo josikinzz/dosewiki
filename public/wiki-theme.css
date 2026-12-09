@@ -1255,6 +1255,23 @@ html[data-visual-style="wiki"] #subjective-effects .space-y-4 > * + * {
   margin-top: 0.4rem !important;
 }
 
+html[data-visual-style="wiki"] #harm-potential > * + * + .space-y-8,
+html[data-visual-style="wiki"] #harm-potential .space-y-8 > * + * {
+  margin-top: 1.25rem !important;
+}
+
+html[data-visual-style="wiki"] #harm-potential .space-y-6 > * + * {
+  margin-top: 0.6rem !important;
+}
+
+html[data-visual-style="wiki"] #harm-potential .space-y-4 > * + * {
+  margin-top: 0.5rem !important;
+}
+
+html[data-visual-style="wiki"] #harm-potential .space-y-3 > * + * {
+  margin-top: 0.4rem !important;
+}
+
 html[data-visual-style="wiki"] .theme-article-flow p {
   font-size: 14px !important;
   line-height: 1.6 !important;
