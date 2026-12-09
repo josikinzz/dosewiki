@@ -16,6 +16,7 @@ import {
 import {
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
+  LIGHT_MODE_STYLESHEET_REQUIRED,
   VISUAL_STYLE_STYLESHEETS,
 } from "@/theme/appearanceSheets";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
@@ -89,7 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta id={THEME_META_ID} name="theme-color" content={initialThemeMetaColor} />
         {bodyItalicFace ? <style data-body-italic-face>{bodyItalicFace}</style> : null}
-        {initialAppearance.colorScheme === "light" ? (
+        {initialAppearance.colorScheme === "light" && LIGHT_MODE_STYLESHEET_REQUIRED ? (
           <link
             id={LIGHT_MODE_STYLESHEET_LINK_ID}
             rel="stylesheet"

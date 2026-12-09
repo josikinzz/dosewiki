@@ -6,9 +6,9 @@ import {
   RISK_LEVEL_CONFIG,
 } from "./harmPotentialLabels";
 import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 
-export function RiskLevelBadge({ level }: { level: RiskLevel | null | undefined }) {
-  const t = useT();
+export function RiskLevelBadge({ level, t }: { level: RiskLevel | null | undefined; t: Translate }) {
   if (!level) return null;
   const config = RISK_LEVEL_CONFIG[level];
   if (!config) return null;

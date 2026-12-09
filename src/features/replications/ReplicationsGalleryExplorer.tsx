@@ -355,6 +355,7 @@ function GalleryExplorer({
     contributorDirectory,
     total: pagedTotal,
     groups: groupSummaries,
+    groupTotal: summaryGroupTotal,
     facets,
     loadNextPage,
     retry,
@@ -633,6 +634,7 @@ function GalleryExplorer({
     );
   }, [pool]);
   const activeGroupSummaries = groupSummaries;
+  const activeGroupCount = summaryGroupTotal ?? activeGroupSummaries.length;
   const digestActive = activeGroupSummaries.length > 0;
   const displayRails = useMemo(() => {
     if (!digestActive) return rails;
@@ -666,7 +668,7 @@ function GalleryExplorer({
   const visibleRails =
     mode === "artist" ? displayRails.slice(0, visibleRailCount) : displayRails;
   const hiddenRailCount =
-    Math.max(activeGroupSummaries.length, displayRails.length) -
+    Math.max(activeGroupCount, displayRails.length) -
     visibleRails.length;
 
   const focusedGroup = useMemo(
@@ -1325,6 +1327,7 @@ function GalleryExplorer({
                 {focusedItems.length > 0 ? (
                   <IncrementalMasonry
                     items={focusedItems}
+                    priorityTiles={4}
                     showByline={focus.kind !== "artist"}
                     onOpen={openViewerAt}
                     viewerSourcePath={viewerSourcePath}
@@ -1380,6 +1383,7 @@ function GalleryExplorer({
               <div className="mt-4 space-y-3">
                 <IncrementalMasonry
                   items={yearItems}
+                  priorityTiles={4}
                   onOpen={openViewerAt}
                   viewerSourcePath={viewerSourcePath}
                 />
@@ -1402,10 +1406,11 @@ function GalleryExplorer({
               </div>
             ) : (
               <div className="mt-2 space-y-5">
-                {visibleRails.map((group) => (
+                {visibleRails.map((group, railIndex) => (
                   <MediaRail
                     key={group.key}
                     group={group}
+                    priorityTiles={railIndex === 0 ? 4 : 0}
                     countIsComplete={digestActive || !hasMore}
                     viewAllHref={
                       mode === "year"
@@ -1460,7 +1465,7 @@ function GalleryExplorer({
                       <span className="theme-text-faint text-xs tabular-nums">
                         {t("Showing {{visible}} of {{total}} artists", {
                           visible: visibleRails.length,
-                          total: activeGroupSummaries.length || displayRails.length,
+                          total: activeGroupCount || displayRails.length,
                         })}
                       </span>
                     ) : null}

@@ -38,16 +38,20 @@ type EffectPageProps = {
 
 export async function generateMetadata({ params }: EffectPageProps) {
   const { effectSlug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "effect", params: { effectSlug } });
+  const speculativeLanguages = englishPageAlternates("effect", effectSlug, speculativePath);
   const result = await loadEffectMetadataRoute(effectSlug);
 
   if (result.kind === "not-found") {
     notFound();
   }
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    languages: await englishPageAlternates("effect", effectSlug, getPublicRoutePath(result.canonicalRoute)),
+    languages: await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("effect", effectSlug, canonicalPath)),
     socialImage: entitySocialCardImage(
       "effects",
       effectSlug,

@@ -1,6 +1,6 @@
 "use client";
 
-import { CitationSup } from "@/features/article/components/CitedText";
+import { CitationSup } from "@/features/article/components/CitationMarks.client";
 import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
 import { getEffectReferenceTarget } from "@/lib/citationProjection";
 

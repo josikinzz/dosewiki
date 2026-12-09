@@ -14,14 +14,12 @@ function recordingClient() {
 }
 
 describe("beginWithTimeouts", () => {
-  it("sends BEGIN and every SET LOCAL as separate protocol messages", async () => {
+  it("sends BEGIN and one transaction-local timeout statement as separate protocol messages", async () => {
     const { client, statements } = recordingClient();
     await beginWithTimeouts(client, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     expect(statements).toEqual([
       "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
-      "SET LOCAL statement_timeout = '30s'",
-      "SET LOCAL lock_timeout = '5s'",
-      "SET LOCAL idle_in_transaction_session_timeout = '30s'",
+      "SELECT set_config('statement_timeout', '30s', true), set_config('lock_timeout', '5s', true), set_config('idle_in_transaction_session_timeout', '30s', true)",
     ]);
     for (const statement of statements) {
       expect(statement).not.toContain(";");
@@ -31,7 +29,7 @@ describe("beginWithTimeouts", () => {
   it("applies all three timeouts without a BEGIN wrapper", async () => {
     const { client, statements } = recordingClient();
     await setTransactionTimeouts(client);
-    expect(statements).toHaveLength(3);
-    expect(statements.every((s) => s.startsWith("SET LOCAL"))).toBe(true);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatch(/^SELECT set_config\('statement_timeout', '30s', true\)/);
   });
 });

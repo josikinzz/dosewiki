@@ -1,8 +1,6 @@
-import { addCollection, type IconifyJSON } from "@iconify/react";
+import { registerIconCollections, type IconCollection } from "./iconRegistry";
 import iconData from "./iconData.editor.generated.json";
 
 export default function registerEditorIcons(): void {
-  for (const collection of iconData.collections as unknown as IconifyJSON[]) {
-    addCollection(collection);
-  }
+  registerIconCollections(iconData.collections as unknown as IconCollection[]);
 }

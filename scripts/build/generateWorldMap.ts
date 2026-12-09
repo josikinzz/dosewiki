@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ import countries110m from "world-atlas/countries-110m.json";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const jsonOut = join(root, "src", "data", "geo", "worldMap.generated.json");
 const svgOut = join(root, "public", "maps", "world-borders.svg");
+const shapesOut = join(root, "public", "maps", "world-shapes.svg");
 
 const WIDTH = 960;
 const COUNTRY_KEEP = 0.5;
@@ -44,6 +46,7 @@ const US_CITIES: Record<string, [number, number]> = {
 
 type ShapeTopology<K extends string> = Topology<Record<K, GeometryCollection>>;
 type Shape = { d?: string; dot?: [number, number] };
+type ShapeEntry = { id?: string; dot?: [number, number] };
 
 function load<K extends string>(raw: unknown, key: K, keep: number) {
   const pre = presimplify(raw as ShapeTopology<K>);
@@ -97,15 +100,44 @@ for (const item of states.collection.features) {
   if (name && value) stateShapes[STATE_NAME_ALIASES[name] ?? name] = value;
 }
 
+const slug = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const symbols: string[] = [];
+const usedIds = new Set<string>();
+const entries = (shapes: Record<string, Shape>, prefix: string) =>
+  Object.fromEntries(
+    Object.entries(shapes).map(([key, { d, dot }]) => {
+      const entry: ShapeEntry = {};
+      if (d) {
+        const id = `${prefix}-${slug(key)}`;
+        if (usedIds.has(id)) throw new Error(`Duplicate world map shape id ${id}`);
+        usedIds.add(id);
+        symbols.push(`<path id="${id}" d="${d}"/>`);
+        entry.id = id;
+      }
+      if (dot) entry.dot = dot;
+      return [key, entry];
+    }),
+  );
+const countryEntries = entries(countryShapes, "c");
+const stateEntries = entries(stateShapes, "s");
+
 const cityPoints = Object.fromEntries(
   Object.entries(US_CITIES).map(([key, coordinates]) => [key, point(coordinates)]),
 );
 
+const shapesSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}"><defs>${symbols.join("")}</defs></svg>\n`;
+const shapesVersion = createHash("sha256").update(shapesSvg).digest("hex").slice(0, 12);
+
 const json = JSON.stringify({
   width: WIDTH,
   height,
-  countries: countryShapes,
-  usStates: stateShapes,
+  shapesVersion,
+  countries: countryEntries,
+  usStates: stateEntries,
   usCities: cityPoints,
 });
 writeFileSync(jsonOut, `${json}\n`, "utf8");
@@ -114,7 +146,8 @@ const countryBorders = path(mesh(coarse.topology, coarse.topology.objects.countr
 const stateBorders = path(mesh(states.topology, states.topology.objects.states, (a, b) => a !== b));
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}"><g fill="none" stroke="#000" stroke-linejoin="round"><path d="${countryBorders}" stroke-width="0.6"/><path d="${stateBorders}" stroke-width="0.35"/></g></svg>\n`;
 writeFileSync(svgOut, svg, "utf8");
+writeFileSync(shapesOut, shapesSvg, "utf8");
 
 console.log(
-  `Wrote ${jsonOut} (${(json.length / 1024).toFixed(1)} KB, ${Object.keys(countryShapes).length} countries, ${Object.keys(stateShapes).length} US states and territories, ${Object.keys(cityPoints).length} cities) and ${svgOut} (${(svg.length / 1024).toFixed(1)} KB)`,
+  `Wrote ${jsonOut} (${(json.length / 1024).toFixed(1)} KB, ${Object.keys(countryShapes).length} countries, ${Object.keys(stateShapes).length} US states and territories, ${Object.keys(cityPoints).length} cities), ${svgOut} (${(svg.length / 1024).toFixed(1)} KB) and ${shapesOut} (${(shapesSvg.length / 1024).toFixed(1)} KB, ${symbols.length} shapes)`,
 );

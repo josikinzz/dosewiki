@@ -6,6 +6,7 @@ import {
   IndexCardList,
   IndexCardListItem,
 } from "@/components/common/IndexCard";
+import { cn } from "@/lib/utils";
 
 interface EffectLink {
   name: string;
@@ -35,6 +36,7 @@ interface ParentCategoryCardProps {
   iconActiveState?: boolean;
   iconActionLabel?: string;
   toggleLabel?: string;
+  deferOffscreen?: boolean;
 }
 
 export const ParentCategoryCard = memo(function ParentCategoryCard({
@@ -52,6 +54,7 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
   iconActiveState,
   iconActionLabel,
   toggleLabel,
+  deferOffscreen = false,
 }: ParentCategoryCardProps) {
   if (subcategories.length === 0) {
     return null;
@@ -73,7 +76,7 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
       iconActionLabel={iconActionLabel}
       toggleLabel={toggleLabel}
     >
-      <div className={hasMultipleTitledSections ? "space-y-6" : ""}>
+      <div className={cn(hasMultipleTitledSections && "space-y-6", deferOffscreen && "theme-offscreen-defer -mt-1 pt-1")}>
         {subcategories.map((sub, idx) => (
           <IndexCardSection
             key={sub.key || sub.title || idx}

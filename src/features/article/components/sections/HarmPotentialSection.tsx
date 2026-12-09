@@ -3,7 +3,7 @@ import type { SubstanceArticle } from "@/schema";
 import { hasHarmPotentialContent } from "@server/article/normalization.mjs";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
-import { HarmPotentialSectionView } from "./HarmPotentialSectionView.client";
+import { HarmPotentialSectionView } from "./articleSectionViews.editor";
 import { AddictionSubsection } from "./harm-potential/AddictionSubsection";
 import { normalizeHarmPotential } from "./harm-potential/HarmPotentialUtils";
 import {

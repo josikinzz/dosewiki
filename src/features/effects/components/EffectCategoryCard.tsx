@@ -20,6 +20,7 @@ interface EffectCategoryCardProps {
   iconActiveState?: boolean;
   iconActionLabel?: string;
   toggleLabel?: string;
+  deferOffscreen?: boolean;
 }
 
 export function EffectCategoryCard({
@@ -36,10 +37,25 @@ export function EffectCategoryCard({
   iconActiveState,
   iconActionLabel,
   toggleLabel,
+  deferOffscreen = false,
 }: EffectCategoryCardProps) {
   if (effects.length === 0) {
     return null;
   }
+
+  const list = (
+    <IndexCardList>
+      {effects.map((effect) => (
+        <IndexCardListItem
+          key={effect.slug}
+          label={effect.name}
+          href={effectHrefPrefix ? `${effectHrefPrefix}${effect.slug}` : undefined}
+          slug={effect.slug}
+          onSelect={onSelectEffect}
+        />
+      ))}
+    </IndexCardList>
+  );
 
   return (
     <IndexCard
@@ -55,17 +71,7 @@ export function EffectCategoryCard({
       iconActionLabel={iconActionLabel}
       toggleLabel={toggleLabel}
     >
-      <IndexCardList>
-        {effects.map((effect) => (
-          <IndexCardListItem
-            key={effect.slug}
-            label={effect.name}
-            href={effectHrefPrefix ? `${effectHrefPrefix}${effect.slug}` : undefined}
-            slug={effect.slug}
-            onSelect={onSelectEffect}
-          />
-        ))}
-      </IndexCardList>
+      {deferOffscreen ? <div className="theme-offscreen-defer -mt-1 pt-1">{list}</div> : list}
     </IndexCard>
   );
 }

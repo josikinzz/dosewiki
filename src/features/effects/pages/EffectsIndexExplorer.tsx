@@ -303,9 +303,10 @@ export function EffectsIndexExplorer({
             <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
               {nonEmptyColumns.map((column) => (
                 <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                  {column.categories.map((category) => (
+                  {column.categories.map((category, categoryIndex) => (
                     <ParentCategoryCard
                       key={category.key}
+                      deferOffscreen={categoryIndex > 0}
                       title={t(category.displayTitle ?? category.title)}
                       icon={category.icon}
                       subcategories={category.subcategories}
@@ -351,9 +352,10 @@ export function EffectsIndexExplorer({
           <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
             {nonEmptyColumns.map((column) => (
               <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                {column.categories.map((category) => (
+                {column.categories.map((category, categoryIndex) => (
                   <EffectCategoryCard
                     key={category.key}
+                    deferOffscreen={categoryIndex > 0}
                     title={t(category.title)}
                     icon={category.icon}
                     effects={category.effects}

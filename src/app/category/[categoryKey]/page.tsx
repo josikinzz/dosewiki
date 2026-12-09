@@ -7,12 +7,13 @@ import {
 } from "@server/next/routeLoaders.taxonomy";
 import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
+import { getStaticCategoryParams } from "@server/next/staticParams";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticCategoryParams();
 }
 
 type CategoryPageProps = {

@@ -170,6 +170,7 @@ interface CategoryGridProps {
   columnLayout?: ColumnLayoutTable;
   getCardTone?: (group: DosageCategoryGroup) => "default" | "dim";
   hideCardIcons?: boolean;
+  deferCardsAfter?: number;
 }
 
 export function CategoryGrid({
@@ -186,6 +187,7 @@ export function CategoryGrid({
   columnLayout,
   getCardTone,
   hideCardIcons = false,
+  deferCardsAfter,
 }: CategoryGridProps) {
   const { count: columnCount, gate: columnGate, ref: panelRef } = useResponsiveColumnCount({ limitColumns, maxColumns });
 
@@ -385,24 +387,31 @@ export function CategoryGrid({
     <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
       {nonEmptyColumns.map((column) => (
         <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-          {column.groups.map((group) => (
-            <CategoryGroupCard
-              key={group.key}
-              group={group}
-              isExpanded={expanded[group.key] ?? defaultExpanded}
-              isCopied={copiedKey === group.key}
-              isCategorySelectable={isCategorySelectable}
-              categoryHref={getCategoryHref(group.key)}
-              onToggle={handleToggle}
-              onCopy={handleCopyGroup}
-              onSelectCategory={handleSelectCategory}
-              onSelectDrug={onSelectDrug}
-              getDrugHref={getDrugHref}
-              formatLabel={memoizedFormatDrugLabel}
-              tone={getCardTone?.(group)}
-              hideIcon={hideCardIcons}
-            />
-          ))}
+          {column.groups.map((group, cardIndex) => {
+            const card = (
+              <CategoryGroupCard
+                key={group.key}
+                group={group}
+                isExpanded={expanded[group.key] ?? defaultExpanded}
+                isCopied={copiedKey === group.key}
+                isCategorySelectable={isCategorySelectable}
+                categoryHref={getCategoryHref(group.key)}
+                onToggle={handleToggle}
+                onCopy={handleCopyGroup}
+                onSelectCategory={handleSelectCategory}
+                onSelectDrug={onSelectDrug}
+                getDrugHref={getDrugHref}
+                formatLabel={memoizedFormatDrugLabel}
+                tone={getCardTone?.(group)}
+                hideIcon={hideCardIcons}
+              />
+            );
+            return deferCardsAfter !== undefined && cardIndex >= deferCardsAfter ? (
+              <div key={group.key} className="theme-offscreen-defer -mx-2 px-2">
+                {card}
+              </div>
+            ) : card;
+          })}
         </div>
       ))}
     </IndexPanelGrid>

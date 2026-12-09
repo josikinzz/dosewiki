@@ -5,7 +5,7 @@ import { SITE_FLAVOR } from "@/config/siteFlavor";
 import { EditorLauncherProvider } from "@/features/editor-launcher/EditorLauncherProvider.editor";
 import { ThemeLabLazy } from "@/features/theme-lab/ThemeLabLazy";
 import { ApprovedPublicAnalytics } from "./ApprovedPublicAnalytics";
-import { RouteChrome, RouteFooter } from "./RouteChrome";
+import { RouteChrome, RouteChromeModelProvider, RouteFooter } from "./RouteChrome";
 import { useT } from "@/i18n/client";
 
 export default function PublicDocumentRuntime({ children }: { children: ReactNode }) {
@@ -20,11 +20,13 @@ export default function PublicDocumentRuntime({ children }: { children: ReactNod
         </a>
       </span>
       <EditorLauncherProvider>
-        <RouteChrome />
-        <div className="app-content relative">
-          <div className="flex-1">{children}</div>
-          <RouteFooter />
-        </div>
+        <RouteChromeModelProvider>
+          <RouteChrome />
+          <div className="app-content relative">
+            <div className="flex-1">{children}</div>
+            <RouteFooter />
+          </div>
+        </RouteChromeModelProvider>
         {SITE_FLAVOR === "dosewiki" ? <ThemeLabLazy /> : null}
       </EditorLauncherProvider>
     </>

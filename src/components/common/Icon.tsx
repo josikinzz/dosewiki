@@ -1,15 +1,11 @@
 "use client";
 
-import { Icon as IconifyIcon, addCollection } from "@iconify/react";
-import type { IconifyJSON } from "@iconify/react";
+import { useEffect, useState } from "react";
 import { customIcons } from "./customIcons";
-import iconData from "./iconData.generated.json";
+import { getIconEntry, loadRemoteIcon, type IconEntry } from "./iconRegistry";
 import { getSpriteReference, useIconSpriteAvailable } from "./IconSprite";
 import registerEditorIcons from "./iconData.editor";
 
-for (const collection of iconData.collections as unknown as IconifyJSON[]) {
-  addCollection(collection);
-}
 registerEditorIcons();
 
 export type IconName = string;
@@ -20,12 +16,37 @@ interface IconProps {
   size?: number | string;
 }
 
+const CUSTOM_PREFIX = "custom:";
+
+function useIconEntry(icon: string): IconEntry | null | undefined {
+  const bundled = getIconEntry(icon);
+  const [remote, setRemote] = useState<{ icon: string; entry: IconEntry | null } | null>(null);
+
+  useEffect(() => {
+    if (bundled !== undefined || icon.startsWith(CUSTOM_PREFIX)) return;
+    let active = true;
+    void loadRemoteIcon(icon).then((entry) => {
+      if (active) setRemote({ icon, entry });
+    });
+    return () => {
+      active = false;
+    };
+  }, [icon, bundled]);
+
+  return bundled !== undefined ? bundled : remote?.icon === icon ? remote.entry : undefined;
+}
+
+function iconClassName(icon: string, className: string | undefined): string {
+  const base = `iconify iconify--${icon.slice(0, icon.indexOf(":"))}`;
+  return className ? `${base} ${className}` : base;
+}
+
 export function Icon({ icon, className, size = 24 }: IconProps) {
   const spriteAvailable = useIconSpriteAvailable();
+  const entry = useIconEntry(icon);
 
-  if (icon.startsWith("custom:")) {
-    const customKey = icon.slice(7);
-    const CustomIcon = customIcons[customKey];
+  if (icon.startsWith(CUSTOM_PREFIX)) {
+    const CustomIcon = customIcons[icon.slice(CUSTOM_PREFIX.length)];
     if (CustomIcon) {
       return (
         <CustomIcon
@@ -40,14 +61,13 @@ export function Icon({ icon, className, size = 24 }: IconProps) {
 
   const sprite = spriteAvailable ? getSpriteReference(icon) : null;
   if (sprite) {
-    const prefix = icon.slice(0, icon.indexOf(":"));
     return (
       <svg
         xmlns="http://www.w3.org/2000/svg"
         xmlnsXlink="http://www.w3.org/1999/xlink"
         aria-hidden="true"
         role="img"
-        className={className ? `iconify iconify--${prefix} ${className}` : `iconify iconify--${prefix}`}
+        className={iconClassName(icon, className)}
         width={size}
         height={size}
         viewBox={sprite.viewBox}
@@ -57,14 +77,19 @@ export function Icon({ icon, className, size = 24 }: IconProps) {
     );
   }
 
+  if (!entry) return <span />;
+
   return (
-    <IconifyIcon
-      ssr
-      icon={icon}
-      className={className}
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      xmlnsXlink="http://www.w3.org/1999/xlink"
+      aria-hidden="true"
+      role="img"
+      className={iconClassName(icon, className)}
       width={size}
       height={size}
-      aria-hidden="true"
+      viewBox={entry.viewBox}
+      dangerouslySetInnerHTML={{ __html: entry.body }}
     />
   );
 }

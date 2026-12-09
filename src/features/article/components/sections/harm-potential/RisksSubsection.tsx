@@ -6,7 +6,7 @@ import type { NormalizedHarmPotential } from "./HarmPotentialUtils";
 import {
   PsychosisRiskSubsectionView,
   SeizureRiskSubsectionView,
-} from "./RisksSubsectionView.client";
+} from "../articleSectionViews.editor";
 import { EditableHarmText } from "./EditableHarmText";
 
 interface RisksSubsectionProps {

@@ -7,8 +7,8 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { getInitialAppearance } from "@/theme";
 import { isReplicationEmbedPath } from "@server/next/replicationEmbedPolicy";
 import { useUiLocale } from "@/i18n/client";
+import PublicDocumentRuntime from "./PublicDocumentRuntime";
 
-const PublicDocumentRuntime = dynamic(() => import("./PublicDocumentRuntime"));
 const ChineseMessagesProvider = dynamic(() => import("@/i18n/ChineseMessagesProvider"));
 const RussianMessagesProvider = dynamic(() => import("@/i18n/RussianMessagesProvider"));
 const initialAppearance = getInitialAppearance();

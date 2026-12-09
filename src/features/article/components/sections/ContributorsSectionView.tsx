@@ -1,5 +1,3 @@
-"use client";
-
 import { type ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { SmartLink } from "@/components/common/SmartLink";
@@ -9,7 +7,7 @@ import { RecentChangesList } from "@/components/changelog/RecentChangesList";
 import type { CitationContext } from "@/components/changelog/ProseDiff";
 import type { ArticleRecentChange } from "@/data/changelog/articleRecentChanges";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 import { splitReviewerCopy } from "./articleReviewCopy";
 
 const creditLinkClassName = cn(
@@ -57,6 +55,7 @@ function CreditLink({
 }
 
 interface StatusStepProps {
+  t: Translate;
   step: number;
   name?: string;
   profileHref?: string | null;
@@ -68,6 +67,7 @@ interface StatusStepProps {
 }
 
 function StatusStep({
+  t,
   step,
   name,
   profileHref,
@@ -77,7 +77,6 @@ function StatusStep({
   pending,
   children,
 }: StatusStepProps) {
-  const t = useT();
   return (
     <li className="flex items-start gap-3 sm:items-center">
       {name ? (
@@ -143,10 +142,11 @@ export interface RecentChangesProjection {
 
 function RecentChangesDisclosure({
   projection,
+  t,
 }: {
   projection: RecentChangesProjection;
+  t: Translate;
 }) {
-  const t = useT();
   const {
     changes,
     citations,
@@ -229,7 +229,7 @@ export interface ContributorsSectionViewProps {
   recentChanges?: RecentChangesProjection;
 }
 
-export function ContributorsSectionView({
+export function ContributorsSectionViewMarkup({
   expertReviewed,
   josieAvatarSrc,
   lyreaAvatarSrc,
@@ -239,8 +239,8 @@ export function ContributorsSectionView({
   reviewStatusCopy,
   docsHowHref,
   recentChanges,
-}: ContributorsSectionViewProps) {
-  const t = useT();
+  t,
+}: ContributorsSectionViewProps & { t: Translate }) {
   const reviewSegments = splitReviewerCopy(t(expertReviewCredit));
   const pendingSegments = splitReviewerCopy(t(reviewStatusCopy));
   return (
@@ -251,6 +251,7 @@ export function ContributorsSectionView({
     >
       <ul className="flex flex-col gap-4">
         <StatusStep
+          t={t}
           step={1}
           name="Josie Kins"
           profileHref={josieProfileHref}
@@ -268,6 +269,7 @@ export function ContributorsSectionView({
         </StatusStep>
         {expertReviewed ? (
           <StatusStep
+            t={t}
             step={2}
             name="Lyrea"
             profileHref={lyreaProfileHref}
@@ -283,6 +285,7 @@ export function ContributorsSectionView({
           </StatusStep>
         ) : (
           <StatusStep
+            t={t}
             step={2}
             roleIcon="lucide:shield-check"
             roleLabel={t("First-pass review")}
@@ -296,6 +299,7 @@ export function ContributorsSectionView({
           </StatusStep>
         )}
         <StatusStep
+          t={t}
           step={3}
           roleIcon="lucide:quote"
           roleLabel={t("Citation review")}
@@ -307,7 +311,7 @@ export function ContributorsSectionView({
         </StatusStep>
       </ul>
       {recentChanges ? (
-        <RecentChangesDisclosure projection={recentChanges} />
+        <RecentChangesDisclosure projection={recentChanges} t={t} />
       ) : null}
     </ArticleSection>
   );

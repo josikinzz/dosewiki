@@ -11,12 +11,10 @@ import {
 } from "@/components/common/ArticleSection";
 import { GuideLinkLine } from "@/features/articles/components/GuideLinkLine";
 import {
-  ARTICLE_GUIDES_BY_CLASS,
   buildSummaryCaption,
-  resolveGuideClass,
-  resolveSubstanceGuide,
-} from "@/features/articles/domain/articleGuides";
-import { slugify } from "@/utils/slug";
+  type ArticleGuideLink,
+  type ClassGuides,
+} from "@/features/articles/domain/articleGuideLinks";
 import { buildFieldPath } from "../../editing";
 import {
   SUBJECTIVE_EFFECTS_STUB_MAX_EFFECTS,
@@ -35,11 +33,14 @@ import { msg, useT } from "@/i18n/client";
 import { EffectNoteClamp } from "./EffectNoteClamp.client";
 import { useBalancedMasonryColumns } from "@/hooks/useBalancedMasonryColumns";
 
+export interface SubjectiveEffectsGuideLinks {
+  guides: ClassGuides;
+  guide?: ArticleGuideLink;
+}
+
 interface SubjectiveEffectsSectionViewProps {
-  projection: Pick<
-    SubstanceArticle,
-    "subjective_effects" | "classification" | "title"
-  >;
+  projection: Pick<SubstanceArticle, "subjective_effects">;
+  guideLinks?: SubjectiveEffectsGuideLinks;
   onSelectEffect?: (effect: string) => void;
   attributionSection?: ReactNode;
   overviewContent: ReactNode;
@@ -69,6 +70,7 @@ export function SubjectiveEffectsOverviewFallback() {
 export const SubjectiveEffectsSectionView = memo(
   function SubjectiveEffectsSectionView({
     projection,
+    guideLinks,
     onSelectEffect,
     attributionSection,
     replicationShowcaseSection,
@@ -100,15 +102,11 @@ export const SubjectiveEffectsSectionView = memo(
       countVisibleEffects(subjective_effects) <=
         SUBJECTIVE_EFFECTS_STUB_MAX_EFFECTS;
 
-    const guideClass = resolveGuideClass(
-      projection.classification?.psychoactive_class ?? [],
-    );
-    const guides = guideClass ? ARTICLE_GUIDES_BY_CLASS[guideClass] : undefined;
-    const guideLine = guides ? (
+    const guideLine = guideLinks ? (
       <GuideLinkLine
-        scale={guides.scale}
-        guide={resolveSubstanceGuide(guides, slugify(projection.title))}
-        summaryCaption={buildSummaryCaption(t, guides)}
+        scale={guideLinks.guides.scale}
+        guide={guideLinks.guide}
+        summaryCaption={buildSummaryCaption(t, guideLinks.guides)}
       />
     ) : null;
 

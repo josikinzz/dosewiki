@@ -1,10 +1,8 @@
-"use client";
-
 import { SmartLink } from "@/components/common/SmartLink";
 import { Icon } from "@/components/common/Icon";
 import { ContributorAvatar } from "@/components/layout/PublicPagePrimitives";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 import { splitReviewerCopy } from "./articleReviewCopy";
 
 const REVIEW_ICON = "lucide:shield-check";
@@ -15,20 +13,20 @@ const reviewerLinkClassName = cn(
   "theme-focus-ring",
 );
 
-interface ReviewStatusBannerViewProps {
+export interface ReviewStatusBannerViewProps {
   avatarSrc?: string | null;
   profileHref?: string | null;
   copy: string;
   className?: string;
 }
 
-export function ReviewStatusBannerView({
+export function ReviewStatusBannerViewMarkup({
   avatarSrc,
   profileHref,
   copy,
   className,
-}: ReviewStatusBannerViewProps) {
-  const t = useT();
+  t,
+}: ReviewStatusBannerViewProps & { t: Translate }) {
   const segments = splitReviewerCopy(t(copy));
   return (
     <div

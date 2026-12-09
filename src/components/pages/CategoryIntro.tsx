@@ -5,6 +5,7 @@ import {
   type CategoryTabContent,
   hasCategoryTabContent,
 } from "../../data/categoryTabContent";
+import { CategoryIntroFrame } from "./CategoryIntroFrame";
 
 const introComponents = {
   p: ({ node: _node, ...props }: { node?: unknown }) => (
@@ -44,18 +45,10 @@ export function CategoryIntro({ content, activeTab, showDivider = true }: Catego
   if (!hasCategoryTabContent(content) || !content.definition) return null;
 
   return (
-    <section
-      key={activeTab}
-      aria-label="Substance index tab introduction"
-      className="theme-section-card-enter mx-auto mt-6 flex max-w-[70ch] flex-col px-4 text-left sm:mt-7"
-    >
-      {showDivider ? <span aria-hidden className="theme-horizontal-divider" /> : null}
-
-      <div className={showDivider ? "mt-4" : undefined}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={introComponents}>
-          {content.definition}
-        </ReactMarkdown>
-      </div>
-    </section>
+    <CategoryIntroFrame activeTab={activeTab} showDivider={showDivider}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={introComponents}>
+        {content.definition}
+      </ReactMarkdown>
+    </CategoryIntroFrame>
   );
 }

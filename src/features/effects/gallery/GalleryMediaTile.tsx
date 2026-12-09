@@ -45,7 +45,10 @@ interface GalleryMediaTileProps {
   mobileCompact?: boolean;
   viewerHref: string;
   sizes?: string;
+  priority?: boolean;
 }
+
+const GALLERY_TILE_MAX_RENDITION_WIDTH = 1200;
 
 export function GalleryMediaTile({
   replication,
@@ -57,6 +60,7 @@ export function GalleryMediaTile({
   mobileCompact = false,
   viewerHref,
   sizes = "(max-width: 640px) 60vw, 400px",
+  priority = false,
 }: GalleryMediaTileProps) {
   const t = useT();
   const { hoverPreview: hoverPreviewAllowed } = useMotionAllowed();
@@ -190,6 +194,8 @@ export function GalleryMediaTile({
               width={replication.width ?? 800}
               height={replication.height ?? 800}
               sizes={sizes}
+              maxWidth={GALLERY_TILE_MAX_RENDITION_WIDTH}
+              priority={priority}
               className={cn(
                 "absolute inset-0 h-full w-full object-cover text-transparent transition duration-[180ms]",
                 "group-hover/frame:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/frame:scale-100",

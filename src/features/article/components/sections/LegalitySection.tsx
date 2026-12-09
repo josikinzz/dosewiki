@@ -22,12 +22,11 @@ import { ArticleText, CitedText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import {
   LegalityMapView,
-  LegalityRowView,
   LegalitySectionView,
   ToneGroupHeading,
-  type LegalityMapShape,
-  type LegalityTone,
-} from "./LegalitySectionView.client";
+} from "./articleSectionViews.editor";
+import { LegalityRowView } from "./LegalitySectionView.client";
+import type { LegalityMapShape, LegalityTone } from "./LegalitySectionView";
 
 type LegalityEntry = CountryLegality | USStateLegality;
 const STATUS_COLORS: Record<CanonicalLegalStatus, LegalityTone> = {
@@ -129,10 +128,11 @@ export function orderCountryLegalityEntries(
   );
 }
 
-type MapGeometry = { d?: string; dot?: number[] };
+type MapGeometry = { id?: string; dot?: number[] };
 const COUNTRY_SHAPES: Record<string, MapGeometry> = worldMap.countries;
 const US_STATE_SHAPES: Record<string, MapGeometry> = worldMap.usStates;
 const US_CITY_POINTS: Record<string, number[]> = worldMap.usCities;
+const WORLD_SHAPES_HREF = `/maps/world-shapes.svg?v=${worldMap.shapesVersion}`;
 
 function slug(value: string) {
   return value
@@ -186,7 +186,7 @@ function buildMapShapes(
       kind: "country",
       tone: resolved.tone,
       status: resolved.label,
-      d: geometry.d,
+      shapeId: geometry.id,
       dot: point(geometry.dot),
     });
   }
@@ -209,7 +209,7 @@ function buildMapShapes(
       status: resolved.label,
       federalStatus: info ? differsFromFederal(resolved.label) : undefined,
       inherited: !info,
-      d: geometry.d,
+      shapeId: geometry.id,
       dot: point(geometry.dot),
     });
   }
@@ -540,6 +540,7 @@ export const LegalitySection = memo(function LegalitySection({
     <LegalityMapView
       width={worldMap.width}
       height={worldMap.height}
+      shapesHref={WORLD_SHAPES_HREF}
       shapes={mapShapes}
       legend={GROUPS.filter((group) =>
         mapShapes.some((shape) => shape.tone === group.tone),

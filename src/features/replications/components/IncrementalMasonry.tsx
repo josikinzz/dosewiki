@@ -23,6 +23,7 @@ interface IncrementalMasonryProps {
     replication: PublicGalleryReplicationPreview,
   ) => void;
   viewerSourcePath: string;
+  priorityTiles?: number;
 }
 
 export function IncrementalMasonry({
@@ -30,6 +31,7 @@ export function IncrementalMasonry({
   showByline = true,
   onOpen,
   viewerSourcePath,
+  priorityTiles = 0,
 }: IncrementalMasonryProps) {
   const t = useT();
   const [visibleCount, setVisibleCount] = useState(MASONRY_PAGE);
@@ -91,10 +93,11 @@ export function IncrementalMasonry({
   return (
     <>
       <div ref={gridRef} className={MASONRY_CLASS}>
-        {visible.map((replication) => (
+        {visible.map((replication, index) => (
           <GalleryMediaTile
             key={replication._id}
             replication={replication}
+            priority={index < priorityTiles}
             className={MASONRY_TILE_CLASS}
             frameClassName="w-full"
             sizes="(max-width: 639px) 50vw, (max-width: 1024px) 33vw, 320px"

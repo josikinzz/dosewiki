@@ -115,6 +115,12 @@ type EffectMembership = {
 let effectMembershipCache: { identity: string; expiresAt: number; value: EffectMembership } | null = null;
 const effectMembershipInFlight = new Map<string, Promise<EffectMembership>>();
 
+type TaxonomySource = Awaited<ReturnType<typeof buildPublicTaxonomySource>>;
+type MechanismMembership = ReturnType<typeof buildMechanismData>;
+let taxonomySourceCache: { identity: string; expiresAt: number; value: TaxonomySource } | null = null;
+const taxonomySourceInFlight = new Map<string, Promise<TaxonomySource>>();
+const mechanismMembershipBySource = new WeakMap<TaxonomySource, MechanismMembership>();
+
 export function invalidatePublicDerivedDataCache(
   invalidation: PublicDerivedDataCacheInvalidation = { source: "manual" },
 ) {
@@ -138,6 +144,7 @@ export function invalidatePublicDerivedDataCache(
     libraryGeneration += 1;
     publicLibraryCache = null;
     effectMembershipCache = null;
+    taxonomySourceCache = null;
   }
   if (invalidatesSearch) {
     searchGeneration += 1;
@@ -373,12 +380,35 @@ export const getPublicSearchSuggestions = cache(
   },
 );
 
-const getPublicTaxonomySource = cache(async () => {
+async function buildPublicTaxonomySource() {
   const [articles, psychoactive] = await Promise.all([
     getRawSubstances(),
     getNormalizedLayout("psychoactive"),
   ]);
   return { ...projectArticleNormalization(articles), psychoactive };
+}
+
+const getPublicTaxonomySource = cache(async (): Promise<TaxonomySource> => {
+  const readTarget = getPublicServerReadTarget().selectedUrl;
+  const revision = await getPublicDerivedCacheIdentity("library");
+  const generation = libraryGeneration;
+  const identity = `${readTarget ?? ""}\u0000${revision}\u0000${generation}`;
+  if (taxonomySourceCache?.identity === identity && taxonomySourceCache.expiresAt > Date.now()) {
+    return taxonomySourceCache.value;
+  }
+  const existing = taxonomySourceInFlight.get(identity);
+  if (existing) return existing;
+  const pending = buildPublicTaxonomySource().then((value) => {
+    if (libraryGeneration === generation) {
+      taxonomySourceCache = { identity, value, expiresAt: Date.now() + LIBRARY_CACHE_TTL_MS };
+    }
+    return value;
+  });
+  taxonomySourceInFlight.set(identity, pending);
+  void pending.finally(() => {
+    if (taxonomySourceInFlight.get(identity) === pending) taxonomySourceInFlight.delete(identity);
+  }).catch(() => undefined);
+  return pending;
 });
 
 function buildDetailContext(
@@ -452,8 +482,14 @@ export const getPublicEffectDetail = cache(async (effectSlug: string): Promise<E
   ).getEffectDetail(effectSlug);
 });
 
-const getPublicMechanismMembership = cache(async () =>
-  buildMechanismData((await getPublicTaxonomySource()).substanceRecords));
+const getPublicMechanismMembership = cache(async (): Promise<MechanismMembership> => {
+  const source = await getPublicTaxonomySource();
+  const cached = mechanismMembershipBySource.get(source);
+  if (cached) return cached;
+  const value = buildMechanismData(source.substanceRecords);
+  mechanismMembershipBySource.set(source, value);
+  return value;
+});
 
 export const getPublicMechanismDetail = cache(async (
   mechanismSlug: string,

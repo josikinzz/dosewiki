@@ -29,6 +29,8 @@ import {
   getReplicationRouteAlias,
 } from "@server/next/publicRouteAliases";
 import { getSubstanceRouteAlias } from "@server/next/substanceRouteAliases";
+import { glossaryHref } from "@/features/language-glossary/glossaryRoutes";
+import { glossaryLanguage } from "@/features/language-glossary/languageGlossary";
 import {
   getEditorDeliveryDecision,
   isEditorAuthBootstrapPath,
@@ -129,16 +131,20 @@ function getBrowserPolicyContext(request: NextRequest, appPath: string, privateR
     );
   }
 
-  const requestHeaders = new Headers(request.headers);
   const appliesDocumentCsp = shouldApplyDocumentCsp(pathname);
+  const overridesRequestHeaders = nonce !== undefined
+    || request.headers.has(CSP_NONCE_REQUEST_HEADER)
+    || (appliesDocumentCsp && request.headers.has(CSP_ENFORCEMENT_HEADER));
+  const requestHeaders = overridesRequestHeaders ? new Headers(request.headers) : undefined;
 
-  requestHeaders.delete(CSP_NONCE_REQUEST_HEADER);
-
-  if (appliesDocumentCsp) {
-    if (nonce) {
-      requestHeaders.set(CSP_NONCE_REQUEST_HEADER, nonce);
+  if (requestHeaders) {
+    requestHeaders.delete(CSP_NONCE_REQUEST_HEADER);
+    if (appliesDocumentCsp) {
+      if (nonce) {
+        requestHeaders.set(CSP_NONCE_REQUEST_HEADER, nonce);
+      }
+      requestHeaders.set(CSP_ENFORCEMENT_HEADER, headerSet.csp);
     }
-    requestHeaders.set(CSP_ENFORCEMENT_HEADER, headerSet.csp);
   }
 
   return {
@@ -161,6 +167,42 @@ function getBrowserPolicyContext(request: NextRequest, appPath: string, privateR
       return response;
     },
   };
+}
+
+const GLOSSARY_PATH = "/glossary";
+const GLOSSARY_LOCALE_PATH = /^\/glossary\/([^/]+)\/?$/;
+
+type GlossaryLocaleRoute = { type: "redirect" | "rewrite"; url: URL };
+
+function getGlossaryLocaleRoute(
+  request: NextRequest,
+  appPath: string,
+  onMirrorHost: boolean,
+): GlossaryLocaleRoute | null {
+  if (appPath === GLOSSARY_PATH) {
+    const locale = request.nextUrl.searchParams.get("locale");
+    if (onMirrorHost || !locale || locale === "en") return null;
+    const destination = glossaryHref(locale);
+    if (destination.startsWith("https://")) {
+      return { type: "redirect", url: new URL(destination) };
+    }
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = glossaryLanguage(locale)
+      ? `${GLOSSARY_PATH}/${encodeURIComponent(locale)}`
+      : FLAVOR_GATED_NOT_FOUND_PATH;
+    return { type: "rewrite", url: targetUrl };
+  }
+
+  const match = appPath.match(GLOSSARY_LOCALE_PATH);
+  if (!match) return null;
+  let locale: string;
+  try {
+    locale = decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+  if (locale !== "en" && !glossaryLanguage(locale)) return null;
+  return { type: "redirect", url: new URL(glossaryHref(locale), request.url) };
 }
 
 function getSubstanceAliasRedirectUrl(
@@ -480,6 +522,18 @@ export async function middleware(request: NextRequest) {
   if (!localeHost && localeForPathPrefix(appPath)) {
     return browserPolicy.secure(
       NextResponse.rewrite(new URL(FLAVOR_GATED_NOT_FOUND_PATH, request.url), {
+        request: { headers: browserPolicy.requestHeaders },
+      }),
+    );
+  }
+
+  const glossaryLocaleRoute = getGlossaryLocaleRoute(request, appPath, Boolean(localeHost));
+  if (glossaryLocaleRoute?.type === "redirect") {
+    return browserPolicy.secure(NextResponse.redirect(glossaryLocaleRoute.url, 308));
+  }
+  if (glossaryLocaleRoute?.type === "rewrite") {
+    return browserPolicy.secure(
+      NextResponse.rewrite(glossaryLocaleRoute.url, {
         request: { headers: browserPolicy.requestHeaders },
       }),
     );

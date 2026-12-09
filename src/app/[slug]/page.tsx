@@ -27,6 +27,8 @@ type SubstancePageProps = {
 
 export async function generateMetadata({ params }: SubstancePageProps) {
   const { slug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
+  const speculativeLanguages = englishPageAlternates("article", slug, speculativePath);
   const result = await loadSubstanceMetadataRoute(slug);
 
   if (result.kind === "not-found") {
@@ -36,8 +38,9 @@ export async function generateMetadata({ params }: SubstancePageProps) {
   const socialCardPath =
     result.kind === "ok" && !isEffectIndex() ? substanceSocialCardUrl(slug) : null;
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
   const languages = result.kind === "ok"
-    ? await englishPageAlternates("article", slug, getPublicRoutePath(result.canonicalRoute))
+    ? await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("article", slug, canonicalPath))
     : undefined;
 
   return buildPublicPageMetadata({

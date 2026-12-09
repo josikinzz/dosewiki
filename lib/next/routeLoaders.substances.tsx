@@ -342,6 +342,8 @@ export const loadPsychoactiveSummaryRoute = cache(
       return { kind: "not-found" };
     }
 
+    const artistCreditsRead = getPublicArtistCreditRows();
+    void artistCreditsRead.catch(() => undefined);
     const effects = await getPublicEffects();
     const selectedSections = definition.sections.map((section) => ({
       ...section,
@@ -350,7 +352,7 @@ export const loadPsychoactiveSummaryRoute = cache(
     const selectedSlugs = [...new Set(selectedSections.flatMap((section) => section.effects.map((effect) => effect.slug)))];
     const [summaries, artistCredits] = await Promise.all([
       getPublicEffectSummariesBySlugs(selectedSlugs),
-      getPublicArtistCreditRows(),
+      artistCreditsRead,
     ]);
     const localizedSummaries = locale
       ? (await localizeRecords(summaries, locale.code, "effect")).records

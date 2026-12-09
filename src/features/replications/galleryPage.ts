@@ -20,6 +20,7 @@ export interface GalleryPageState {
   total: number;
   nextCursor: string | null;
   groups: GalleryGroupSummary[];
+  groupTotal?: number;
   facets: GalleryFacets;
 }
 export interface GalleryPagePayload extends GalleryPageState {

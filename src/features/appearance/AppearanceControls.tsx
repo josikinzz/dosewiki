@@ -1,14 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
-
-import { SessionContext } from "next-auth/react";
+import { useEffect, useState } from "react";
 
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { useTheme } from "@/context/ThemeContext";
 import { readEditorHint } from "@/lib/auth/editorHint";
-import { canAccessDev } from "@/lib/auth/roles";
 import { AppearanceCog } from "./AppearanceCog";
+import { useDevSessionHint } from "./useDevSessionHint.editor";
 
 export function AppearanceControls({
   className,
@@ -24,9 +22,7 @@ export function AppearanceControls({
   allowThemeLab?: boolean;
 }) {
   const { isVisualStyleLocked, isSurfaceLocked, isAccentLocked, isFontLocked } = useTheme();
-  const session = useContext(SessionContext);
-  const sessionSaysDev =
-    session?.status === "authenticated" && canAccessDev(session.data?.user?.role);
+  const sessionSaysDev = useDevSessionHint();
   const [editorHere, setEditorHere] = useState(false);
 
   useEffect(() => {

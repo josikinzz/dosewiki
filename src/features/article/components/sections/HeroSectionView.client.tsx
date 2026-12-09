@@ -91,6 +91,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   const moleculeUrl = resolvedMoleculeAsset?.url ?? null;
   const { moleculeBelowTitle, titleFitPx } =
     useHeroTitleFit({ heroRef, titleRef, moleculeUrl, title });
+  const moleculePlacement = moleculeBelowTitle ? "below-title" : "top";
 
   const hasTitle = title.trim().length > 0;
   const hasIdentification =
@@ -112,6 +113,7 @@ export const HeroSectionView = memo(function HeroSectionView({
     <div
       id="introduction"
       ref={heroRef}
+      data-molecule-placement={moleculeUrl ? moleculePlacement : undefined}
       className="theme-article-hero relative scroll-mt-6 overflow-hidden rounded-2xl p-6 shadow-[var(--theme-elevation-2xl)] sm:p-8"
     >
       {showPreviewBadge && (
@@ -120,18 +122,10 @@ export const HeroSectionView = memo(function HeroSectionView({
           {t("Preview")}
         </div>
       )}
-      {moleculeUrl && !moleculeBelowTitle && (
-        <DesktopMoleculeImage
-          key={`desktop:${moleculeUrl}`}
-          src={moleculeUrl}
-          alt={moleculeAlt}
-          placement="top"
-        />
-      )}
-
       {hasTitle && (
         <h1
           ref={titleRef}
+          data-hero-title
           data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
           className="type-page-title theme-accent-heading text-4xl sm:text-5xl md:text-6xl"
           style={
@@ -143,14 +137,15 @@ export const HeroSectionView = memo(function HeroSectionView({
           </EditableValue>
         </h1>
       )}
-      {moleculeUrl && moleculeBelowTitle && (
+      {moleculeUrl && (
         <DesktopMoleculeImage
           key={`desktop:${moleculeUrl}`}
           src={moleculeUrl}
           alt={moleculeAlt}
-          placement="below-title"
+          placement={moleculePlacement}
         />
       )}
+      {moleculeUrl && <div aria-hidden data-hero-title-clear />}
       {!hasTitle && (
         <EditableSlot
           emptyLabel="Add a title"

@@ -24,6 +24,25 @@ export const getStaticEffectCategoryParams =
   getStaticParamsFor("effectCategories");
 export const getStaticReportParams = getStaticParamsFor("reports");
 
+function currentPrerenderBuild(): PrerenderBuild {
+  return { surface: resolveBuildSurface(), flavor: resolveSiteFlavor() };
+}
+
+const getPublicPrerenderParamsFor = <Family extends PublicRouteFamily>(family: Family) =>
+  cache(async () => {
+    if (resolvePrerenderPolicy("en", currentPrerenderBuild()).length === 0) return [];
+    return getPublicRouteParams(await getPublicRoutePlan(), family);
+  });
+
+export const getStaticCategoryParams = getPublicPrerenderParamsFor("categories");
+export const getStaticMechanismParams = getPublicPrerenderParamsFor("mechanisms");
+export const getStaticPsychoactiveSummaryParams = getPublicPrerenderParamsFor("psychoactiveSummaries");
+export const getStaticArticleParams = getPublicPrerenderParamsFor("articles");
+const getPublicContributorParams = getPublicPrerenderParamsFor("contributors");
+export const getStaticContributorParams = cache(async () =>
+  (await getPublicContributorParams()).filter(({ profileKey }) => !profileKey.includes("%")),
+);
+
 export type { SubstancePrerenderPriority } from "./prerenderPolicy";
 
 export const PRERENDERED_SUBSTANCE_PRIORITIES: readonly SubstancePrerenderPriority[] =
@@ -49,10 +68,6 @@ export function selectPrerenderedSubstanceSlugs(
   }
 
   return [...selected];
-}
-
-function currentPrerenderBuild(): PrerenderBuild {
-  return { surface: resolveBuildSurface(), flavor: resolveSiteFlavor() };
 }
 
 export const getStaticSubstanceParams = cache(async (locale: LocaleCode = "en") => {

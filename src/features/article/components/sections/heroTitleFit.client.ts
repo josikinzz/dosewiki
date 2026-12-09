@@ -13,6 +13,7 @@ import {
 } from "@/theme/appearanceTypography";
 
 const TITLE_MOLECULE_GAP_PX = 16;
+const BELOW_TITLE_MIN_CHARACTERS = 31;
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -23,13 +24,19 @@ interface HeroTitleFitOptions {
   title: string;
 }
 
+export function initialMoleculeBelowTitle(title: string) {
+  return Array.from(title.trim()).length >= BELOW_TITLE_MIN_CHARACTERS;
+}
+
 export function useHeroTitleFit({
   heroRef,
   titleRef,
   moleculeUrl,
   title,
 }: HeroTitleFitOptions) {
-  const [moleculeBelowTitle, setMoleculeBelowTitle] = useState(false);
+  const [moleculeBelowTitle, setMoleculeBelowTitle] = useState(() =>
+    initialMoleculeBelowTitle(title),
+  );
   const [titleFitPx, setTitleFitPx] = useState<number | null>(null);
 
   useIsomorphicLayoutEffect(() => {
@@ -157,7 +164,14 @@ export function useHeroTitleFit({
       ],
     });
 
-    window.addEventListener("resize", scheduleMeasurement);
+    let lastViewportWidth = window.innerWidth;
+    const handleResize = () => {
+      const viewportWidth = window.innerWidth;
+      if (viewportWidth === lastViewportWidth) return;
+      lastViewportWidth = viewportWidth;
+      scheduleMeasurement();
+    };
+    window.addEventListener("resize", handleResize);
     document.fonts?.addEventListener("loadingdone", scheduleMeasurement);
 
     let active = true;
@@ -169,7 +183,7 @@ export function useHeroTitleFit({
       active = false;
       resizeObserver?.disconnect();
       appearanceObserver?.disconnect();
-      window.removeEventListener("resize", scheduleMeasurement);
+      window.removeEventListener("resize", handleResize);
       document.fonts?.removeEventListener("loadingdone", scheduleMeasurement);
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };

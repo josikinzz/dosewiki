@@ -341,3 +341,68 @@ describe("local dev screenshot viewer", () => {
     }
   });
 });
+
+describe("public request headers and glossary locale routing", () => {
+  it("forwards public requests untouched while still securing the response", async () => {
+    const { middleware } = await import("./middleware");
+    const response = await middleware(makePublicRequest("/lsd"));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("x-middleware-override-headers")).toBeNull();
+    expect(response.headers.get("content-security-policy")).toContain("script-src");
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("overrides client-supplied nonce and CSP request headers on public documents", async () => {
+    const { middleware } = await import("./middleware");
+    const response = await middleware(makePublicRequest("/lsd", {
+      "x-nonce": "attacker",
+      "content-security-policy": "script-src 'nonce-attacker'",
+    }));
+    const forwarded = (response.headers.get("x-middleware-override-headers") ?? "").split(",");
+    expect(forwarded).not.toContain("x-nonce");
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();
+    expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(
+      response.headers.get("content-security-policy"),
+    );
+  });
+
+  it("rewrites a non-mirror glossary locale to its static route", async () => {
+    const { middleware } = await import("./middleware");
+    const response = await middleware(makePublicRequest("/glossary?locale=de"));
+    expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname).toBe("/glossary/de");
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("sends a mirror glossary locale to its mirror host", async () => {
+    const { middleware } = await import("./middleware");
+    const response = await middleware(makePublicRequest("/glossary?locale=zh-Hans"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://zh.dose.wiki/glossary");
+  });
+
+  it("answers unknown glossary locales with not found instead of a static sibling", async () => {
+    const { middleware } = await import("./middleware");
+    for (const locale of ["languages", "xx"]) {
+      const response = await middleware(makePublicRequest(`/glossary?locale=${locale}`));
+      expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname).toBe("/_flavor-gated/not-found");
+    }
+  });
+
+  it("keeps the English glossary and its language directory on their own routes", async () => {
+    const { middleware } = await import("./middleware");
+    for (const path of ["/glossary", "/glossary?locale=en", "/glossary/languages"]) {
+      const response = await middleware(makePublicRequest(path));
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    }
+  });
+
+  it("redirects direct glossary locale paths to their canonical URL", async () => {
+    const { middleware } = await import("./middleware");
+    const direct = await middleware(makePublicRequest("/glossary/de"));
+    expect(direct.status).toBe(308);
+    expect(direct.headers.get("location")).toBe("https://dose.wiki/glossary?locale=de");
+    const english = await middleware(makePublicRequest("/glossary/en"));
+    expect(english.headers.get("location")).toBe("https://dose.wiki/glossary");
+  });
+});
