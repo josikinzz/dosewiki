@@ -31,6 +31,7 @@
       "scripts/build/socialCardR2Pipeline.test.mjs",
       "scripts/citations/citation-only-validator.test.mjs",
       "scripts/citations/citation-target-policy.test.mjs",
+      "scripts/citations/formal-citations-promotion.test.mjs",
       "scripts/citations/repair-references.test.mjs",
       "scripts/citations/workbench-draft-adapter-evidence.test.mjs",
       "scripts/citations/workbench-draft-adapter.test.mjs",
