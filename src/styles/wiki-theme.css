@@ -121,9 +121,6 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --w-level-3-mark: #adadad;
   --w-level-4-mark: #c7c7c7;
   --w-level-5-mark: #e1e1e1;
-  --w-head-font: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
-  --w-h1: 400 2rem/1.25 var(--w-head-font);
-  --w-h2: 400 1.45rem/1.3 var(--w-head-font);
 }
 
 @supports (color: rgb(from red r g b)) {
@@ -167,11 +164,17 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-selection: var(--w-selection);
   --theme-section-heading: var(--w-heading);
   --theme-ring-soft: var(--w-focus);
-  --site-logo-stop-1: var(--w-text);
-  --site-logo-stop-2: var(--w-text);
-  --site-logo-stop-3: var(--w-text);
-  --site-logo-stop-4: var(--w-text);
-  --theme-logo-fill: var(--w-text);
+  --site-logo-stop-1: var(--w-fill);
+  --site-logo-stop-2: var(--w-fill);
+  --site-logo-stop-3: color-mix(in srgb, var(--w-fill) 78%, #000000);
+  --site-logo-stop-4: color-mix(in srgb, var(--w-fill) 58%, #000000);
+  --theme-logo-fill: linear-gradient(
+    118deg,
+    var(--site-logo-stop-1) 0%,
+    var(--site-logo-stop-2) 26%,
+    var(--site-logo-stop-3) 62%,
+    var(--site-logo-stop-4) 90%
+  );
   --theme-logo-shadow: transparent;
   --theme-logo-shadow-hover: transparent;
   --theme-border-subtle: var(--w-soft-rule);
@@ -385,8 +388,8 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-home-ambient-background: none;
   --theme-home-intro-color: var(--w-muted);
   --theme-home-nav-icon-background: var(--w-cell);
-  --theme-home-nav-icon-color: var(--w-muted);
-  --theme-home-nav-svg-color: var(--w-muted);
+  --theme-home-nav-icon-color: var(--w-fill);
+  --theme-home-nav-svg-color: var(--w-fill);
   --theme-home-nav-icon-search-background: var(--w-cell);
   --theme-home-nav-icon-search-border-color: var(--w-rule);
   --theme-home-nav-link-hover-home-nav-icon-background: var(--w-paper);
@@ -399,7 +402,7 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-index-card-count-bg: transparent;
   --theme-index-card-icon-background: var(--w-paper);
   --theme-index-card-icon-border-color: var(--w-rule);
-  --theme-index-card-icon-color: var(--w-muted);
+  --theme-index-card-icon-color: var(--w-fill);
   --theme-index-card-title-accent-color: var(--w-link);
   --theme-index-card-toggle-color: var(--w-muted);
   --theme-index-card-link-hover-tw-ring-color: var(--w-fill);
@@ -449,8 +452,8 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-search-suggestion-hover-background: var(--w-hover);
   --theme-search-suggestion-hover-bg: var(--w-hover);
   --theme-search-suggestion-hover-border-color: var(--w-fill);
-  --theme-search-suggestion-icon-color: var(--w-muted);
-  --theme-search-suggestion-icon-text: var(--w-muted);
+  --theme-search-suggestion-icon-color: var(--w-fill);
+  --theme-search-suggestion-icon-text: var(--w-fill);
   --theme-search-suggestion-aliases-color: var(--w-muted);
   --theme-search-suggestion-secondary-color: var(--w-muted);
   --theme-search-suggestion-secondary-text: var(--w-muted);
@@ -461,7 +464,7 @@ html[data-visual-style="wiki"][data-theme="dark"] {
 
 html[data-visual-style="wiki"]:not([data-font]) {
   --font-family-body: var(--w-body-font);
-  --font-family-display: var(--w-body-font);
+  --font-family-display: var(--w-head-font);
 }
 
 html[data-visual-style="wiki"] .app-header {
@@ -479,12 +482,11 @@ html[data-visual-style="wiki"] .app-header {
   --theme-text-muted: var(--w-muted);
   --theme-text-faint: var(--w-muted);
   --theme-text-ghost: var(--w-subtle);
-  --theme-accent: var(--w-link);
+  --theme-accent: var(--w-fill);
   --theme-accent-strong: var(--w-link);
-  --theme-accent-soft: var(--w-link);
+  --theme-accent-soft: var(--w-fill-hover);
   --theme-accent-muted: var(--w-link);
   --theme-section-heading: var(--w-link);
-  --theme-logo-fill: var(--w-text);
   --theme-field-surface: var(--w-field);
   --theme-field-surface-alt: var(--w-field);
   --theme-field-border: var(--w-field-border);
@@ -525,12 +527,11 @@ html[data-visual-style="wiki"] .app-footer {
   --theme-text-muted: var(--w-muted);
   --theme-text-faint: var(--w-muted);
   --theme-text-ghost: var(--w-subtle);
-  --theme-accent: var(--w-link);
+  --theme-accent: var(--w-fill);
   --theme-accent-strong: var(--w-link);
-  --theme-accent-soft: var(--w-link);
+  --theme-accent-soft: var(--w-fill-hover);
   --theme-accent-muted: var(--w-link);
   --theme-section-heading: var(--w-link);
-  --theme-logo-fill: var(--w-text);
   --theme-frosted-control-bg: var(--w-cell);
   --theme-frosted-control-border: var(--w-rule);
   --theme-frosted-control-shadow: 0 0 0 1px var(--w-rule);
@@ -561,9 +562,9 @@ html[data-visual-style="wiki"] .theme-appearance-popover {
   --theme-text-secondary: var(--w-text) !important;
   --theme-text-muted: var(--w-muted) !important;
   --theme-text-faint: var(--w-muted) !important;
-  --theme-accent: var(--w-link) !important;
+  --theme-accent: var(--w-fill) !important;
   --theme-accent-strong: var(--w-link) !important;
-  --theme-accent-soft: var(--w-link) !important;
+  --theme-accent-soft: var(--w-fill-hover) !important;
   --theme-frosted-control-bg: var(--w-cell) !important;
   --theme-frosted-control-border: var(--w-rule) !important;
   --theme-frosted-control-shadow: 0 0 0 1px var(--w-rule) !important;
@@ -595,10 +596,6 @@ html[data-visual-style="wiki"] .theme-page-shell {
   background-image: none !important;
 }
 
-html[data-visual-style="wiki"] main#main-content > svg {
-  display: none !important;
-}
-
 html[data-visual-style="wiki"] * {
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -608,10 +605,6 @@ html[data-visual-style="wiki"] * {
 html[data-visual-style="wiki"] header.app-header {
   background: var(--w-header-bg) !important;
   border-bottom: 1px solid var(--w-rule) !important;
-}
-
-html[data-visual-style="wiki"] header.app-header .theme-header-nav-link svg {
-  display: none !important;
 }
 
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link {
@@ -624,6 +617,7 @@ html[data-visual-style="wiki"] header.app-header .theme-header-nav-link {
   padding-left: 0.55rem !important;
   padding-right: 0.55rem !important;
   font-size: 14px !important;
+  gap: 0.35rem !important;
 }
 
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link span {
@@ -634,6 +628,11 @@ html[data-visual-style="wiki"] header.app-header .theme-header-nav-link span {
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link[data-active="true"] {
   color: var(--w-text) !important;
   font-weight: 600 !important;
+  border-bottom: 2px solid var(--w-fill) !important;
+}
+
+html[data-visual-style="wiki"] header.app-header .theme-header-nav-link[data-active="true"] svg {
+  color: var(--w-fill) !important;
 }
 
 html[data-visual-style="wiki"] header.app-header .theme-header-nav-link::before,
@@ -670,10 +669,10 @@ html[data-visual-style="wiki"] header.app-header a[href="/"] .theme-text-primary
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] .theme-accent-heading {
-  color: var(--w-text) !important;
+  color: var(--theme-accent) !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
-  font-family: var(--w-ui-font) !important;
+  font-family: inherit !important;
 }
 
 html[data-visual-style="wiki"] header.app-header a[href="/"] span.text-\[9px\] {
@@ -701,14 +700,6 @@ html[data-visual-style="wiki"] .type-meta-label {
   letter-spacing: 0 !important;
 }
 
-html[data-visual-style="wiki"] .theme-beta-disclaimer-shell > svg {
-  display: none !important;
-}
-
-html[data-visual-style="wiki"] .theme-beta-disclaimer-shell {
-  padding: 0 !important;
-}
-
 html[data-visual-style="wiki"] .theme-beta-shimmer {
   background: none !important;
   -webkit-text-fill-color: currentColor !important;
@@ -730,22 +721,6 @@ html[data-visual-style="wiki"] .theme-beta-disclaimer {
   color: var(--w-link) !important;
   text-decoration: underline !important;
   text-decoration-style: solid !important;
-}
-
-html[data-visual-style="wiki"] h2.type-section-title > svg,
-html[data-visual-style="wiki"] .theme-article-subsection-heading ~ svg,
-html[data-visual-style="wiki"] div.flex.min-w-0.items-center.gap-2 > svg,
-html[data-visual-style="wiki"] h3 > svg,
-html[data-visual-style="wiki"] h4 > svg,
-html[data-visual-style="wiki"] #introduction > div.type-supporting-copy > svg,
-html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div > svg,
-html[data-visual-style="wiki"] .theme-name-chip svg,
-html[data-visual-style="wiki"] .theme-article-toc-item-icon,
-html[data-visual-style="wiki"] .theme-selected-control-icon,
-html[data-visual-style="wiki"] .theme-dose-duration-panel p.theme-text-muted > svg,
-html[data-visual-style="wiki"] .theme-article-flow > p.theme-text-faint > svg,
-html[data-visual-style="wiki"] .theme-mindstate-favicon {
-  display: none !important;
 }
 
 html[data-visual-style="wiki"] .theme-molecule-image {
@@ -776,10 +751,19 @@ html[data-visual-style="wiki"] .theme-article-flow > div.flex.items-center.gap-4
 html[data-visual-style="wiki"] h2.type-section-title {
   color: var(--w-heading) !important;
   font-family: var(--w-head-font) !important;
-  display: inline !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.45rem;
   white-space: normal !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+html[data-visual-style="wiki"] :is(h2, h3).type-section-title > svg {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  flex-shrink: 0;
+  color: var(--theme-accent);
 }
 
 html[data-visual-style="wiki"] .theme-article-subsection-heading {
@@ -810,10 +794,6 @@ html[data-visual-style="wiki"] .theme-name-chip {
 
 html[data-visual-style="wiki"] .theme-name-chip:hover {
   text-decoration: underline;
-}
-
-html[data-visual-style="wiki"] .theme-name-chip > span.inline-flex {
-  display: none !important;
 }
 
 html[data-visual-style="wiki"] .theme-citation-marker {
@@ -915,7 +895,7 @@ html[data-visual-style="wiki"] main#main-content .theme-name-chip::before {
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-name-chip {
-  gap: 0 !important;
+  gap: 0.3rem !important;
 }
 
 html[data-visual-style="wiki"]
@@ -990,7 +970,6 @@ html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
 
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
   font-size: 13px !important;
-  padding-left: 1.6em;
   order: 0;
 }
 
@@ -1010,34 +989,28 @@ html[data-visual-style="wiki"] aside h2.type-meta-label {
   text-align: center;
 }
 
-html[data-visual-style="wiki"] aside nav ol {
-  counter-reset: toc;
-}
-
 html[data-visual-style="wiki"] aside nav ol > li > a {
-  padding: 1px 0 !important;
+  padding: 0.2rem 0.25rem 0.2rem 0.45rem !important;
   min-height: 0 !important;
   font-size: 13.5px !important;
-  gap: 0.4em !important;
+  gap: 0.45rem !important;
+  border-left: 2px solid transparent !important;
 }
 
-html[data-visual-style="wiki"] aside nav ol > li + li {
-  counter-increment: toc;
+html[data-visual-style="wiki"] aside nav ol > li > a:is([data-active="true"], [aria-current="true"]) {
+  border-left-color: var(--w-fill) !important;
+  color: var(--w-text) !important;
+  font-weight: 700 !important;
 }
 
-html[data-visual-style="wiki"] aside nav ol > li + li > a::before {
-  content: counter(toc);
-  color: var(--w-text);
-  min-width: 1.2em;
-}
-
-html[data-visual-style="wiki"] aside nav ol > li:first-child > a[href="#introduction"] > span.flex-1 {
-  font-size: 0;
-}
-
-html[data-visual-style="wiki"] aside nav ol > li:first-child > a[href="#introduction"] > span.flex-1::before {
-  content: "(Top) ";
-  font-size: 13.5px;
+html[data-visual-style="wiki"]
+  aside
+  nav
+  ol
+  > li
+  > a:is([data-active="true"], [aria-current="true"])
+  .theme-article-toc-item-icon {
+  color: var(--w-fill) !important;
 }
 
 html[data-visual-style="wiki"] aside nav ol.space-y-1 > * + * {
@@ -1066,6 +1039,14 @@ html[data-visual-style="wiki"] .theme-toc-strip li + li {
 html[data-visual-style="wiki"] .theme-toc-strip .theme-article-toc-item[data-active="true"] {
   color: var(--w-text) !important;
   font-weight: 700 !important;
+  border-bottom: 2px solid var(--w-fill) !important;
+}
+
+html[data-visual-style="wiki"]
+  .theme-toc-strip
+  .theme-article-toc-item[data-active="true"]
+  .theme-article-toc-item-icon {
+  color: var(--w-fill) !important;
 }
 
 html[data-visual-style="wiki"] #introduction {
@@ -1079,15 +1060,6 @@ html[data-visual-style="wiki"] #introduction h1 {
   border-bottom: 1px solid var(--w-rule);
   padding-bottom: 0.1em;
   margin-bottom: 0.6rem;
-}
-
-html[data-visual-style="wiki"] #introduction h1::after {
-  content: "From dose.wiki, the open encyclopedia of psychoactive substances";
-  display: block;
-  font: 12.5px var(--w-body-font);
-  color: var(--w-muted);
-  margin-top: 0.5rem;
-  padding-bottom: 0.15rem;
 }
 
 html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout] {
@@ -1106,16 +1078,6 @@ html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout] img {
   border: 1px solid var(--w-soft-rule);
 }
 
-html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout]::after,
-html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden::after {
-  content: "Skeletal formula";
-  display: block;
-  font: 12.5px/1.4 var(--w-body-font);
-  color: var(--w-text);
-  padding: 4px 3px 2px;
-  text-align: left;
-}
-
 html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden {
   flex-direction: column;
   align-items: center;
@@ -1132,119 +1094,100 @@ html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden 
   max-width: 100% !important;
 }
 
-html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden::after {
-  align-self: stretch;
-}
-
 html[data-visual-style="wiki"] #introduction div.type-supporting-copy {
-  display: block !important;
-  margin-top: 0.2rem !important;
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.35rem !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
   color: var(--w-text) !important;
   max-width: none !important;
 }
 
-html[data-visual-style="wiki"]
-  #introduction
-  :is(div.type-supporting-copy, .mt-6.space-y-4 > div)
-  > span {
-  display: inline !important;
+html[data-visual-style="wiki"] #introduction > div.type-supporting-copy > svg {
+  width: 1rem !important;
+  height: 1rem !important;
+  margin-top: 0.25rem;
+  flex-shrink: 0;
 }
 
 html[data-visual-style="wiki"] #introduction div.type-supporting-copy #hero-alternative-names {
-  display: inline !important;
-}
-
-html[data-visual-style="wiki"]
-  #introduction
-  div.type-supporting-copy
-  #hero-alternative-names
-  > span {
-  display: inline !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.25rem;
+  min-width: 0;
 }
 
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 {
-  margin-top: 0.2rem !important;
+  margin-top: 0.75rem !important;
 }
 
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > * + * {
-  margin-top: 0.2rem !important;
+  margin-top: 0.5rem !important;
 }
 
-html[data-visual-style="wiki"] .mt-6.space-y-4 > div {
-  display: block !important;
+html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.5rem;
   font-size: 14px;
 }
 
-html[data-visual-style="wiki"] .mt-6.space-y-4 > div > div {
-  display: block !important;
+html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div > svg {
+  width: 1rem !important;
+  height: 1rem !important;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
 }
 
-html[data-visual-style="wiki"] .mt-6.space-y-4 > div .type-meta-label {
-  display: inline !important;
-  color: var(--w-text) !important;
-  font: 700 14px var(--w-body-font) !important;
-  margin: 0 0.35em 0 0 !important;
+html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div > div {
+  display: block !important;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div .type-meta-label {
+  display: block !important;
+  color: var(--w-muted) !important;
+  font: 700 12.5px/1.4 var(--w-body-font) !important;
+  margin: 0 0 0.25rem 0 !important;
   white-space: nowrap;
 }
 
-html[data-visual-style="wiki"] .mt-6.space-y-4 > div .type-meta-label::after {
-  content: ":";
-}
-
-html[data-visual-style="wiki"] .mt-6.space-y-4 > div .flex-wrap {
-  display: inline !important;
+html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div .flex-wrap {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
 }
 
 html[data-visual-style="wiki"] .flex-wrap > .theme-name-chip {
-  display: inline !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.3rem;
   font-size: inherit !important;
 }
 
-html[data-visual-style="wiki"]
-  #introduction
-  .flex-wrap
-  > .theme-name-chip
-  + .theme-name-chip::before {
-  content: ", " !important;
-  color: var(--w-text);
-}
-
 html[data-visual-style="wiki"] #introduction button {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.25rem !important;
+  padding: 0.125rem 0.45rem !important;
   color: var(--w-link) !important;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  background: none !important;
-  border: 0 !important;
+  background: var(--w-cell) !important;
+  border: 1px solid var(--w-rule) !important;
 }
 
-html[data-visual-style="wiki"] #introduction button svg {
-  display: none !important;
-}
-
-html[data-visual-style="wiki"] #introduction button::after {
-  content: "]";
-  color: var(--w-link);
-  position: static !important;
-}
-
-html[data-visual-style="wiki"] #introduction button > span:first-child::before {
-  content: "[";
-}
-
-html[data-visual-style="wiki"]
-  #introduction
-  .mt-6.space-y-4
-  > div
-  button
-  > span:first-child::before {
-  content: "[";
-}
-
-html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div button > span.inline-flex {
-  display: none !important;
+@media (hover: hover) {
+  html[data-visual-style="wiki"] #introduction button:hover {
+    background: var(--w-paper) !important;
+    border-color: var(--w-fill) !important;
+  }
 }
 
 html[data-visual-style="wiki"] .theme-article-hero-summary {
@@ -1320,9 +1263,11 @@ html[data-visual-style="wiki"] .theme-article-flow p {
 
 html[data-visual-style="wiki"] .theme-article-flow > p.theme-text-faint {
   font-style: italic;
-  padding-left: 1.6em;
   color: var(--w-muted) !important;
-  display: block !important;
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   font-size: 13px !important;
 }
 
@@ -1350,6 +1295,24 @@ html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 > .them
   line-height: 1.5;
   white-space: normal !important;
   overflow-wrap: break-word;
+}
+
+html[data-visual-style="wiki"]
+  #subjective-effects
+  .flex.flex-wrap.gap-2
+  > .theme-name-chip
+  [data-expand-indicator] {
+  color: var(--w-muted);
+  margin-left: 0.3rem;
+  vertical-align: middle;
+}
+
+html[data-visual-style="wiki"]
+  #subjective-effects
+  .flex.flex-wrap.gap-2
+  > .theme-name-chip:hover
+  [data-expand-indicator] {
+  color: var(--w-link);
 }
 
 html[data-visual-style="wiki"]
@@ -1425,21 +1388,20 @@ html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-body p {
 }
 
 html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle {
-  margin-top: 0.1rem;
+  margin-top: 0.25rem;
 }
 
 html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle .theme-control-pill {
-  padding: 0 0.15rem !important;
+  padding: 0.125rem 0.45rem !important;
   min-height: 0 !important;
-  background: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
   color: var(--w-link) !important;
 }
 
-html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle:hover .theme-control-pill {
-  background: none !important;
-  text-decoration: underline;
+@media (hover: hover) {
+  html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle:hover .theme-control-pill {
+    background: var(--w-paper) !important;
+    border-color: var(--w-fill) !important;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1511,10 +1473,6 @@ html[data-visual-style="wiki"] #trip-reports .theme-report-index-link .theme-acc
   line-height: 1.45 !important;
 }
 
-html[data-visual-style="wiki"] #trip-reports .theme-report-index-link .theme-icon-accent {
-  color: var(--w-muted) !important;
-}
-
 html[data-visual-style="wiki"] #trip-reports .theme-report-metadata-text {
   margin-top: 0 !important;
   font-size: 12.5px !important;
@@ -1561,7 +1519,7 @@ html[data-visual-style="wiki"]
   background: var(--w-cell) !important;
   border: 1px solid var(--w-rule) !important;
   margin: 0 -1px -1px 0 !important;
-  gap: 0 !important;
+  gap: 0.4rem !important;
 }
 
 html[data-visual-style="wiki"]
@@ -1570,7 +1528,15 @@ html[data-visual-style="wiki"]
   background: var(--w-paper) !important;
   color: var(--w-text) !important;
   font-weight: 700 !important;
+  border-top: 2px solid var(--w-fill) !important;
   border-bottom-color: var(--w-paper) !important;
+}
+
+html[data-visual-style="wiki"]
+  .theme-route-tabs-list
+  :is(button, a.theme-selected-control)[data-state="active"]
+  .theme-selected-control-icon {
+  color: var(--w-fill) !important;
 }
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3.flex.flex-wrap {
@@ -1581,10 +1547,6 @@ html[data-visual-style="wiki"] #dosage-duration .mb-3 > button {
   font-size: 13px !important;
   color: var(--w-link) !important;
   background: none !important;
-}
-
-html[data-visual-style="wiki"] #dosage-duration .mb-3 > button svg {
-  display: none !important;
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel {
@@ -1756,33 +1718,26 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative > span {
   font-size: 13.5px !important;
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle svg,
-html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle span,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle svg,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle span {
-  display: none !important;
-}
-
 html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle,
 html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle {
   flex: none;
-  width: auto !important;
-  height: auto !important;
-  margin-block: -0.2rem;
-  padding: 0 !important;
-  font-family: var(--w-body-font) !important;
-  font-size: 12.5px;
-  color: var(--w-link) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.35rem !important;
+  padding: 0.1rem 0.3rem !important;
+  color: var(--w-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
 }
 
-html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle::after,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle::after {
-  content: "[show]";
-}
-
-html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle[aria-expanded="true"]::after,
-html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle[aria-expanded="true"]::after {
-  content: "[hide]";
+@media (hover: hover) {
+  html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle:hover,
+  html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle:hover {
+    color: var(--w-link) !important;
+    background: var(--w-cell) !important;
+    border-color: var(--w-rule) !important;
+  }
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel :is(.theme-dose-detail-expanded, .theme-plateau-tier-expanded) {
@@ -1845,17 +1800,6 @@ html[data-visual-style="wiki"] .theme-dose-detail-shell {
   }
 }
 
-html[data-visual-style="wiki"] #introduction button {
-  display: inline !important;
-  gap: 0 !important;
-  padding: 0 !important;
-  margin-left: 0.4em;
-}
-
-html[data-visual-style="wiki"] #introduction button > span {
-  display: inline !important;
-}
-
 html[data-visual-style="wiki"] .theme-dose-duration-panel .space-y-1\.5 > * {
   margin: 0 !important;
 }
@@ -1878,18 +1822,6 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
   html[data-visual-style="wiki"] main#main-content > div {
     padding-top: 0 !important;
   }
-}
-
-html[data-visual-style="wiki"][data-theme="dark"] #introduction h1 {
-  font: 400 2rem/1.25 var(--w-head-font) !important;
-}
-
-html[data-visual-style="wiki"][data-theme="dark"] #introduction h1::after {
-  content: "From dose.wiki" !important;
-}
-
-html[data-visual-style="wiki"][data-theme="dark"] h2.type-section-title {
-  font: 400 1.45rem/1.3 var(--w-head-font) !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"] #introduction [data-hero-molecule-layout] img,
@@ -1989,25 +1921,9 @@ html[data-visual-style="wiki"][data-theme="dark"] .theme-dose-detail-row > span:
   padding-left: 0.6rem !important;
 }
 
-html[data-visual-style="wiki"] #introduction > div.type-supporting-copy::before {
-  content: "Chemical name:";
-  font-weight: 700;
-  margin-right: 0.35em;
-}
-
-html[data-visual-style="wiki"]
-  #introduction
-  > div.type-supporting-copy:has(#hero-alternative-names)::before {
-  content: "Other names:";
-}
-
-html[data-visual-style="wiki"] #introduction > div.type-supporting-copy:has(> .italic)::before {
-  content: "Botanical name:";
-}
-
 @media (min-width: 768px) {
   html[data-visual-style="wiki"] #introduction > [data-hero-molecule-layout] {
-    margin-top: 4.4rem !important;
+    margin-top: 3.1rem !important;
   }
 }
 
@@ -2210,10 +2126,35 @@ html[data-visual-style="wiki"]
   .app-content
   main
   h1:not(.sr-only):not(.theme-home-wordmark):not(#introduction h1)
-  * {
+  *:not(.theme-accent-heading):not(svg):not(svg *) {
   font-family: inherit !important;
   font-weight: inherit !important;
   color: inherit !important;
+}
+
+html[data-visual-style="wiki"]
+  .app-content
+  main
+  h1:not(.sr-only):not(.theme-home-wordmark):not(#introduction h1)
+  .theme-accent-heading {
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  color: var(--theme-accent) !important;
+}
+
+html[data-visual-style="wiki"]
+  .app-content
+  main
+  h1.type-page-title:not(#introduction h1)
+  > span
+  > svg {
+  position: static !important;
+  transform: none !important;
+  translate: none !important;
+  display: inline-block !important;
+  vertical-align: -0.14em;
+  margin-right: 0.35em !important;
+  color: var(--theme-accent) !important;
 }
 
 html[data-visual-style="wiki"] .app-content main h1.type-page-title:not(#introduction h1),
@@ -2241,15 +2182,6 @@ html[data-visual-style="wiki"]
   ):not(#introduction) {
   border-bottom: 1px solid var(--w-rule);
   padding-bottom: 0.1em;
-}
-
-html[data-visual-style="wiki"] .app-content main h1 svg,
-html[data-visual-style="wiki"]
-  .app-content
-  main
-  *:has(> h1:not(.theme-home-wordmark))
-  > :is(svg, .theme-icon-badge, span:has(> svg):not(:has(> :not(svg)))) {
-  display: none !important;
 }
 
 html[data-visual-style="wiki"] .app-content main header:has(> h1.type-page-title) {
@@ -2329,13 +2261,14 @@ html[data-visual-style="wiki"]
   .app-content
   main
   div.flex.items-center:has(> div > :is(h2, h3).type-section-title)
-  > .h-px,
-html[data-visual-style="wiki"] .app-content main :is(h2, h3).type-section-title > svg {
+  > .h-px {
   display: none !important;
 }
 
 html[data-visual-style="wiki"] .app-content main :is(h2, h3).type-section-title {
-  display: inline !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 html[data-visual-style="wiki"]
@@ -2391,6 +2324,10 @@ html[data-visual-style="wiki"]
   color: var(--w-heading) !important;
 }
 
+html[data-visual-style="wiki"] .app-content main .theme-index-card-title-accent {
+  color: var(--w-link) !important;
+}
+
 html[data-visual-style="wiki"]
   body
   :is(.theme-accent-emphasis, .theme-accent-emphasis-scope strong, .prose strong):not(a):not(a *) {
@@ -2405,7 +2342,7 @@ html[data-visual-style="wiki"]
     .theme-index-card-icon,
     .theme-search-suggestion-icon
   ) {
-  color: var(--w-muted) !important;
+  color: var(--theme-accent) !important;
 }
 
 html[data-visual-style="wiki"]
@@ -2580,28 +2517,6 @@ html[data-visual-style="wiki"] body .theme-status-badge {
   box-shadow: none !important;
 }
 
-html[data-visual-style="wiki"] body :is(.theme-index-card-count, .theme-index-card-count-sm) {
-  background: transparent !important;
-  border: 0 !important;
-  color: var(--w-muted) !important;
-  padding: 0 !important;
-  min-width: 0 !important;
-  height: auto !important;
-  font-weight: 400 !important;
-}
-
-html[data-visual-style="wiki"]
-  body
-  :is(.theme-index-card-count, .theme-index-card-count-sm)::before {
-  content: "(";
-}
-
-html[data-visual-style="wiki"]
-  body
-  :is(.theme-index-card-count, .theme-index-card-count-sm)::after {
-  content: ")";
-}
-
 html[data-visual-style="wiki"]
   body
   :is(button, a, [role="button"]):is(
@@ -2724,6 +2639,7 @@ html[data-visual-style="wiki"]
   [role="tablist"]:not(.theme-route-tabs-list):not(:has(img))
   > a[aria-current="page"] {
   background: var(--w-paper) !important;
+  border-top: 2px solid var(--w-fill) !important;
   border-bottom-color: var(--w-paper) !important;
   color: var(--w-text) !important;
   font-weight: 700 !important;
@@ -2823,6 +2739,14 @@ html[data-visual-style="wiki"]
 
 html[data-visual-style="wiki"]
   header.app-header
+  .theme-mobile-nav-panel
+  .theme-header-nav-link[data-active="true"] {
+  border-bottom: 0 !important;
+  border-left: 2px solid var(--w-fill) !important;
+}
+
+html[data-visual-style="wiki"]
+  header.app-header
   :is(.theme-header-icon-button, .theme-home-search-button):hover {
   color: var(--w-text) !important;
 }
@@ -2874,8 +2798,13 @@ html[data-visual-style="wiki"] .theme-home-wordmark {
   color: var(--w-heading) !important;
 }
 
-html[data-visual-style="wiki"] .theme-home-wordmark * {
+html[data-visual-style="wiki"] .theme-home-wordmark :not(.theme-accent-heading) {
   color: inherit !important;
+  font-family: inherit !important;
+}
+
+html[data-visual-style="wiki"] .theme-home-wordmark .theme-accent-heading {
+  color: var(--theme-accent) !important;
   font-family: inherit !important;
 }
 
@@ -2898,11 +2827,11 @@ html[data-visual-style="wiki"] .theme-home-nav-link .theme-home-nav-label {
 html[data-visual-style="wiki"] .theme-home-nav-icon {
   background: var(--w-cell) !important;
   border: 1px solid var(--w-rule) !important;
-  color: var(--w-muted) !important;
+  color: var(--w-fill) !important;
 }
 
 html[data-visual-style="wiki"] .theme-home-nav-icon svg {
-  color: var(--w-muted) !important;
+  color: var(--w-fill) !important;
 }
 
 @media (hover: hover) {
@@ -3167,7 +3096,7 @@ html[data-visual-style="wiki"] .theme-index-card-icon {
   background: var(--w-paper) !important;
   border-color: var(--w-soft-rule) !important;
   box-shadow: none !important;
-  color: var(--w-link) !important;
+  color: var(--theme-accent) !important;
   --tw-ring-color: var(--w-soft-rule) !important;
 }
 
@@ -3254,13 +3183,6 @@ html[data-visual-style="wiki"] .app-header .theme-text-primary {
   color: var(--w-text);
 }
 
-html[data-visual-style="wiki"] .app-header .theme-header-nav-link {
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 @media (hover: hover) {
   html[data-visual-style="wiki"] .app-header .theme-header-nav-link:hover {
     color: var(--w-text) !important;
@@ -3290,13 +3212,6 @@ html[data-visual-style="wiki"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, 
   text-transform: none;
 }
 
-html[data-visual-style="wiki"] .prose:is(.prose-fuchsia, .prose-accent) :is(h3, h4) {
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 html[data-visual-style="wiki"] h1.theme-accent-heading {
   letter-spacing: -0.005em;
 }
@@ -3312,13 +3227,6 @@ html[data-visual-style="wiki"] h2.text-\[var\(--theme-section-heading\)\] {
 html[data-visual-style="wiki"] h2.text-\[var\(--theme-section-heading\)\] svg {
   height: 1.2rem;
   width: 1.2rem;
-}
-
-html[data-visual-style="wiki"] h3.theme-accent-heading {
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 html[data-visual-style="wiki"] .theme-article-subsection-heading {
@@ -3400,31 +3308,6 @@ html[data-visual-style="wiki"] a.theme-accent-emphasis:hover {
   text-decoration-thickness: 1px;
 }
 
-html[data-visual-style="wiki"] h2.theme-accent-heading {
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  line-height: 1.3;
-  text-transform: none;
-}
-
-html[data-visual-style="wiki"] h3.theme-accent-heading,
-html[data-visual-style="wiki"] h4.theme-accent-heading {
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-html[data-visual-style="wiki"] .theme-index-card-title,
-html[data-visual-style="wiki"] .theme-index-card-title-accent {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
 html[data-visual-style="wiki"] span.theme-accent-heading {
   font-weight: 400;
 }
@@ -3443,19 +3326,4 @@ html[data-visual-style="wiki"] .theme-home-wordmark {
   font-size: clamp(3rem, 5vw, 4rem);
   font-weight: 400;
   line-height: 1;
-}
-
-html[data-visual-style="wiki"] .theme-home-intro {
-  font-size: 1.0625rem;
-  letter-spacing: 0;
-  line-height: 1.65;
-}
-
-html[data-visual-style="wiki"] .theme-home-nav-link {
-  font-family: var(--font-family-display);
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  line-height: 1.25;
-  text-transform: uppercase;
 }
