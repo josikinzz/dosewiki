@@ -614,3 +614,42 @@ DOI cut at its parenthesis in both the `doi` field and the doi.org link:
 
 The manifest also needs `batchId`, `scope`, and an ISO `generatedAt`. `proof`
 is free-form and is printed with the plan and kept in the receipt.
+
+## Monthly health sweep
+
+`bun run citations:monthly-sweep` reads articles and reports citation and
+legality rot. It is read-only: it imports no database client, makes no
+mutation, and sends only GET and HEAD requests. Read articles from a directory
+of saved JSON (article exports or `/api/v1/substances/<slug>` records), or from
+the public API at no more than three requests per second:
+
+```bash
+bun run citations:monthly-sweep -- --articles-dir <dir> --limit 20
+bun run citations:monthly-sweep -- --public-api --out <report.json> --fail-on-issues
+```
+
+Each article is checked for:
+
+- `duplicate_reference_id`: two `references[]` entries share an `id`.
+- `dangling_cite_marker` and `dangling_reference_id`: a `[cite:<id>]` marker
+  or a `reference_ids` entry names no reference the article holds.
+- `legality_non_official_host`: a legality country field cites a reference
+  whose link `officialLegalLinkHost` does not accept.
+- `legality_source_type`: a legality country field cites a reference whose
+  `sourceType` is not `government_or_regulatory`.
+- `legacy_private_url`, `legacy_tunnel_url`, `legacy_self_citing_url`, and
+  `legacy_plain_text_url`: a `citations` or `source_citations` entry points at
+  a private or single-label host, a tunnel service, dose.wiki itself, or no
+  http(s) URL at all.
+
+`--check-urls` also probes each distinct reference and legacy link, HEAD first
+and GET when the server refuses HEAD, at no more than three requests per second
+per host and at most `--url-limit` links (default 2000). It never probes the
+private, tunnel, or self-citing links above. A 404, a 410, or an unresolvable
+host is reported as `broken`; other failures (403, 429, 5xx, timeouts) are
+reported as `uncertain` for a human to check and do not count as issues.
+
+The report is JSON on stdout, or in `--out <path>`. The command exits 0, or 1
+with `--fail-on-issues` when any issue or broken link is found, and 2 when an
+article could not be read, so a failed read is never mistaken for a clean
+sweep. Fix what it finds with `citations:repair-references`.

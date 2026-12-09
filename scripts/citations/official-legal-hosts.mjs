@@ -99,6 +99,7 @@ const RESERVED_GOVERNMENT_SUFFIXES = Object.freeze([
   "gov.bs",
   "gov.rw",
   "gov.rs",
+  "gov.jm",
 ]);
 const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   ...RESERVED_GOVERNMENT_SUFFIXES,
@@ -222,6 +223,22 @@ const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   "oscn.net",
   "guamcourts.org",
   "flrules.org",
+  "cbz.si",
+  "vvkt.lt",
+  "e-tar.lt",
+  "reglugerd.is",
+  "pta.agri.ee",
+  "hellenicparliament.gr",
+  "ministryofjustice.gr",
+  "ms.ro",
+  "edirect.e-guvernare.ro",
+  "njt.hu",
+  "pravo.by",
+  "adilet.zan.kz",
+  "drlz.com.ua",
+  "impo.com.uy",
+  "csjn.gov.ar",
+  "scc-csc.ca",
 ]);
 const US_STATE_GOVERNMENT_PATTERN = /(?:^|\.)state\.[a-z]{2}\.us$/;
 const NON_LEGAL_GOVERNMENT_HOSTS = Object.freeze([
