@@ -12,6 +12,40 @@ import { validateArticleChange } from "../../server/lib/articleLifecycleValidati
 import { REFERENCE_ID_PATTERN, normalizeIncomingReference } from "../../server/lib/articleReferenceWrites.ts";
 import { officialLegalLinkHost } from "./official-legal-hosts.mjs";
 
+export const REFERENCE_PATCH_FIELDS = Object.freeze([
+  "type",
+  "template",
+  "title",
+  "authors",
+  "year",
+  "date",
+  "containerTitle",
+  "siteName",
+  "publisher",
+  "volume",
+  "issue",
+  "pages",
+  "articleNumber",
+  "chapter",
+  "edition",
+  "series",
+  "location",
+  "institution",
+  "language",
+  "doi",
+  "pmid",
+  "isbn",
+  "url",
+  "archiveUrl",
+  "archiveDate",
+  "accessedAt",
+  "sourceType",
+  "quality",
+  "discoverySource",
+  "access",
+  "apaText",
+]);
+
 export const REPAIR_ACTION_FIELDS = Object.freeze({
   replace_identifier: Object.freeze(["doi", "pmid", "url"]),
   update_metadata: Object.freeze([
@@ -28,6 +62,10 @@ export const REPAIR_ACTION_FIELDS = Object.freeze({
   ]),
   update_url: Object.freeze(["url", "archiveUrl", "archiveDate", "sourceType"]),
   remove_reference: Object.freeze([]),
+  add_reference: REFERENCE_PATCH_FIELDS,
+  replace_reference: REFERENCE_PATCH_FIELDS,
+  patch_prose_claim: Object.freeze(["text"]),
+  prune_legacy_citation: Object.freeze([]),
 });
 
 export const REPAIR_EXPECT_FIELDS = Object.freeze([
@@ -38,6 +76,8 @@ export const REPAIR_EXPECT_FIELDS = Object.freeze([
     "isbn",
   ]),
 ]);
+
+export const LEGACY_CITATION_FIELDS = Object.freeze(["citations", "source_citations"]);
 
 const REFERENCE_TYPES = new Set([
   "journal_article",
@@ -53,6 +93,28 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const CITE_TOKEN_PATTERN = /\[cite:([A-Za-z0-9][A-Za-z0-9._:-]*)\]/g;
 const CITATION_NEEDED_TOKEN = "[citation-needed]";
 const MARKER_SKIPPED_ROOTS = new Set(["references", "editorial_review", "section_gaps"]);
+const PROSE_PATCH_BLOCKED_ROOTS = new Set([...MARKER_SKIPPED_ROOTS, "id", "slug", ...LEGACY_CITATION_FIELDS]);
+const PROSE_PATCH_BLOCKED_TOP_LEVEL = new Set(["title", "priority", "index_categories"]);
+const PROSE_PATCH_STRUCTURED_SEGMENTS = new Set([
+  "route",
+  "unit",
+  "units",
+  "min",
+  "max",
+  "value",
+  "dose_ranges",
+  "canonicalStatus",
+  "smiles",
+  "inchi_key",
+  "cas_number",
+  "molecular_formula",
+  "molecular_weight",
+]);
+const FIELD_PATH_PATTERN = /^[^.[\]]+(?:\.[^.[\]]+|\[\d+\])*$/;
+const FIELD_PATH_SEGMENT = /\[(\d+)\]|\.?([^.[\]]+)/g;
+const EM_DASH = "—";
+const MERGEABLE_ACTIONS = new Set(["replace_identifier", "replace_reference"]);
+const REFERENCE_FREE_ACTIONS = new Set(["patch_prose_claim", "prune_legacy_citation"]);
 const DOI_URL_PATTERN = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const LEGALITY_CITATION_FIELD = /^legality\.countries\..+\.(status|notes|instrument)$/;
 const LEGAL_SOURCE_TYPE = "government_or_regulatory";
@@ -187,6 +249,175 @@ function validatePatchValue(action, field, value) {
   return value === null || nonEmptyString(value) ? null : "must be a non-empty string or null";
 }
 
+export function parseFieldPath(fieldPath) {
+  if (typeof fieldPath !== "string" || !FIELD_PATH_PATTERN.test(fieldPath)) return null;
+  return Array.from(fieldPath.matchAll(FIELD_PATH_SEGMENT), (match) => (
+    match[1] !== undefined ? Number(match[1]) : match[2]
+  ));
+}
+
+function formatFieldPath(segments) {
+  return segments
+    .map((segment, position) => (typeof segment === "number" ? `[${segment}]` : position === 0 ? segment : `.${segment}`))
+    .join("");
+}
+
+function readFieldPath(value, segments) {
+  let current = value;
+  for (const segment of segments) {
+    if (typeof segment === "number" ? !Array.isArray(current) : !isRecord(current)) return undefined;
+    if (!Object.hasOwn(current, segment)) return undefined;
+    current = current[segment];
+  }
+  return current;
+}
+
+function writeFieldPath(value, segments, next) {
+  if (segments.length === 0) return next;
+  const [head, ...rest] = segments;
+  const copy = Array.isArray(value) ? value.slice() : { ...value };
+  copy[head] = writeFieldPath(value[head], rest, next);
+  return copy;
+}
+
+function occurrences(text, needle) {
+  const hits = [];
+  if (!needle) return hits;
+  for (let start = text.indexOf(needle); start !== -1; start = text.indexOf(needle, start + 1)) hits.push(start);
+  return hits;
+}
+
+function proseClaimCheck(stored, before, after) {
+  if (typeof stored !== "string") return { ok: false, detail: "field missing" };
+  const hits = occurrences(stored, after);
+  const leftovers = occurrences(stored, before).filter((start) => (
+    hits.length !== 1 || start < hits[0] || start + before.length > hits[0] + after.length
+  ));
+  if (hits.length !== 1) return { ok: false, detail: `patched text appears ${hits.length} time(s)` };
+  if (leftovers.length > 0) return { ok: false, detail: "expected text still present" };
+  return { ok: true, detail: "matches plan" };
+}
+
+function exactTextObject(value, path, fail, { allowEmDash = true } = {}) {
+  if (!isRecord(value)) {
+    fail(path, "must be an object holding text");
+    return null;
+  }
+  for (const key of Object.keys(value)) if (key !== "text") fail(`${path}.${key}`, "is not allowed; only text");
+  if (!nonEmptyString(value.text)) {
+    fail(`${path}.text`, "must be a non-empty string");
+    return null;
+  }
+  if (!allowEmDash && value.text.includes(EM_DASH)) fail(`${path}.text`, "must not contain an em dash (U+2014)");
+  return value.text;
+}
+
+function validateProseClaimOperation(op, path, fail) {
+  if (op.referenceId !== undefined) fail(`${path}.referenceId`, "is not used by patch_prose_claim");
+  const segments = parseFieldPath(op.fieldPath);
+  if (!segments) {
+    fail(`${path}.fieldPath`, "must be a dotted or bracketed article field path such as pharmacology.mechanism_of_action");
+  } else if (typeof segments[0] !== "string" || PROSE_PATCH_BLOCKED_ROOTS.has(segments[0])) {
+    fail(`${path}.fieldPath`, `may not target ${[...PROSE_PATCH_BLOCKED_ROOTS].join(", ")}`);
+  } else if (segments.includes("reference_ids")) {
+    fail(`${path}.fieldPath`, "may not target a reference_ids list; use replace_reference or remove_reference");
+  } else if (
+    (segments.length === 1 && PROSE_PATCH_BLOCKED_TOP_LEVEL.has(segments[0]))
+    || segments.some((segment) => PROSE_PATCH_STRUCTURED_SEGMENTS.has(segment))
+  ) {
+    fail(
+      `${path}.fieldPath`,
+      `names a structured field, not prose; patch_prose_claim may not edit ${[...PROSE_PATCH_BLOCKED_TOP_LEVEL].join(", ")} `
+        + `or any path through ${[...PROSE_PATCH_STRUCTURED_SEGMENTS].join(", ")}`,
+    );
+  }
+  const expected = exactTextObject(op.expect, `${path}.expect`, fail);
+  const replacement = exactTextObject(op.patch, `${path}.patch`, fail, { allowEmDash: false });
+  if (expected !== null && replacement !== null && expected === replacement) {
+    fail(`${path}.patch.text`, "must differ from expect.text");
+  }
+}
+
+function validateLegacyPruneOperation(op, path, fail) {
+  if (op.referenceId !== undefined) fail(`${path}.referenceId`, "is not used by prune_legacy_citation");
+  if (op.patch !== undefined) fail(`${path}.patch`, "is not allowed for prune_legacy_citation");
+  if (!LEGACY_CITATION_FIELDS.includes(op.legacyField)) {
+    fail(`${path}.legacyField`, `must be one of ${LEGACY_CITATION_FIELDS.join(", ")}`);
+  }
+  if (!isRecord(op.expect)) {
+    fail(`${path}.expect`, "must name the legacy entry url, and optionally its name");
+    return;
+  }
+  for (const key of Object.keys(op.expect)) if (key !== "url" && key !== "name") fail(`${path}.expect.${key}`, "is not allowed; only url and name");
+  if (!nonEmptyString(op.expect.url)) fail(`${path}.expect.url`, "must be the exact url of the legacy entry");
+  if (op.expect.name !== undefined && typeof op.expect.name !== "string") fail(`${path}.expect.name`, "must be a string when present");
+}
+
+function validateAddReferenceOperation(op, path, fail) {
+  if (op.referenceId !== undefined && (!nonEmptyString(op.referenceId) || !REFERENCE_ID_PATTERN.test(op.referenceId))) {
+    fail(`${path}.referenceId`, "must fit the reference id pattern when present");
+  }
+  if (op.expect !== undefined && !(isRecord(op.expect) && Object.keys(op.expect).length === 1 && op.expect.absent === true)) {
+    fail(`${path}.expect`, "must be omitted or exactly {\"absent\": true}");
+  }
+  validateReferencePatch(op.patch, `${path}.patch`, fail);
+}
+
+function validateReferenceExpect(op, path, fail) {
+  if (!isRecord(op.expect) || Object.keys(op.expect).length === 0) {
+    fail(`${path}.expect`, "must name at least one live reference value");
+    return;
+  }
+  for (const field of Object.keys(op.expect)) {
+    if (!REPAIR_EXPECT_FIELDS.includes(field)) fail(`${path}.expect.${field}`, "is not a checkable reference field");
+  }
+}
+
+function validateReferencePatch(patch, path, fail) {
+  if (!isRecord(patch)) {
+    fail(path, "must be a complete reference object");
+    return;
+  }
+  for (const [field, value] of Object.entries(patch)) {
+    if (!REFERENCE_PATCH_FIELDS.includes(field)) {
+      fail(`${path}.${field}`, `is not a reference field; use ${REFERENCE_PATCH_FIELDS.join(", ")}`);
+      continue;
+    }
+    const problem = validateReferenceValue(field, value);
+    if (problem) fail(`${path}.${field}`, problem);
+  }
+  if (!nonEmptyString(patch.title) || patch.title !== patch.title.trim()) {
+    fail(`${path}.title`, "must be a non-empty string without surrounding whitespace");
+  }
+  if (!["url", "doi", "pmid", "isbn"].some((field) => nonEmptyString(patch[field]))) {
+    fail(path, "must carry a url, doi, pmid, or isbn so the source can be checked");
+  }
+}
+
+function validateReferenceValue(field, value) {
+  if (field === "url" || field === "archiveUrl") {
+    return value === null || (typeof value === "string" && isHttpUrl(value)) ? null : "must be an http(s) URL or null";
+  }
+  if (field === "doi") {
+    return value === null || (typeof value === "string" && value.trim() === value && normalizeDoi(value) === value.toLowerCase())
+      ? null
+      : "must be a bare DOI such as 10.1000/xyz, or null";
+  }
+  if (field === "pmid") {
+    return value === null || (typeof value === "string" && normalizePmid(value) === value)
+      ? null
+      : "must be a PMID of 5 to 10 digits as a string, or null";
+  }
+  if (field === "authors") {
+    return Array.isArray(value) && value.every(nonEmptyString) ? null : "must be an array of non-empty strings";
+  }
+  if (field === "type") return REFERENCE_TYPES.has(value) ? null : `must be one of ${[...REFERENCE_TYPES].join(", ")}`;
+  if (field === "year") {
+    return value === null || typeof value === "string" || Number.isInteger(value) ? null : "must be an integer, a string, or null";
+  }
+  return value === null || typeof value === "string" ? null : "must be a string or null";
+}
+
 export function validateRepairManifest(manifest) {
   const errors = [];
   const fail = (path, message) => errors.push(`${path}: ${message}`);
@@ -211,17 +442,27 @@ export function validateRepairManifest(manifest) {
       fail(`${path}.action`, `must be one of ${Object.keys(REPAIR_ACTION_FIELDS).join(", ")}`);
       return;
     }
-    if (!nonEmptyString(op.referenceId)) fail(`${path}.referenceId`, "is required");
-    if (!isRecord(op.expect) || Object.keys(op.expect).length === 0) {
-      fail(`${path}.expect`, "must name at least one live reference value");
-    } else {
-      for (const field of Object.keys(op.expect)) {
-        if (!REPAIR_EXPECT_FIELDS.includes(field)) fail(`${path}.expect.${field}`, "is not a checkable reference field");
-      }
-    }
     if (op.proof !== undefined && !isRecord(op.proof)) fail(`${path}.proof`, "must be an object when present");
-    if (op.mergeInto !== undefined && (op.action !== "replace_identifier" || !nonEmptyString(op.mergeInto))) {
-      fail(`${path}.mergeInto`, "is allowed only on replace_identifier and must name an existing reference id");
+    if (op.mergeInto !== undefined && (!MERGEABLE_ACTIONS.has(op.action) || !nonEmptyString(op.mergeInto))) {
+      fail(`${path}.mergeInto`, `is allowed only on ${[...MERGEABLE_ACTIONS].join(" and ")} and must name an existing reference id`);
+    }
+    if (op.action === "patch_prose_claim") {
+      validateProseClaimOperation(op, path, fail);
+      return;
+    }
+    if (op.action === "prune_legacy_citation") {
+      validateLegacyPruneOperation(op, path, fail);
+      return;
+    }
+    if (op.action === "add_reference") {
+      validateAddReferenceOperation(op, path, fail);
+      return;
+    }
+    if (!nonEmptyString(op.referenceId)) fail(`${path}.referenceId`, "is required");
+    validateReferenceExpect(op, path, fail);
+    if (op.action === "replace_reference") {
+      validateReferencePatch(op.patch, `${path}.patch`, fail);
+      return;
     }
     if (op.action === "remove_reference") {
       if (op.patch !== undefined) fail(`${path}.patch`, "is not allowed for remove_reference");
@@ -459,8 +700,38 @@ function collectLeaves(value, path, key, leaves) {
   return leaves;
 }
 
-export function assertProseInvariant(before, after, { removedIds = [], collapsed = [] } = {}) {
+function withoutEntries(list, removedEntries) {
+  const remaining = Array.isArray(list) ? list.slice() : [];
+  for (const removed of removedEntries) {
+    const position = remaining.findIndex((entry) => sameValue(entry, removed));
+    if (position !== -1) remaining.splice(position, 1);
+  }
+  return remaining;
+}
+
+function assertLegacyPrunes(before, after, legacyRemovals) {
+  for (const [field, removedEntries] of Object.entries(legacyRemovals)) {
+    const beforeList = Array.isArray(before?.[field]) ? before[field] : [];
+    const expected = withoutEntries(beforeList, removedEntries);
+    if (beforeList.length - expected.length !== removedEntries.length || !sameValue(after?.[field], expected)) {
+      throw new RepairRefusal(
+        "prose_changed",
+        `${field} would change beyond the ${removedEntries.length} pruned legacy entr${removedEntries.length === 1 ? "y" : "ies"}.`,
+        { fieldPath: field },
+      );
+    }
+  }
+}
+
+export function assertProseInvariant(
+  before,
+  after,
+  { removedIds = [], collapsed = [], proseFields = [], legacyRemovals = {} } = {},
+) {
   const removed = new Set(removedIds);
+  const editedProse = new Set(proseFields);
+  const prunedRoots = new Set(Object.keys(legacyRemovals));
+  assertLegacyPrunes(before, after, legacyRemovals);
   const collapsedByField = new Map();
   for (const { fieldPath, count } of collapsed) {
     collapsedByField.set(fieldPath, (collapsedByField.get(fieldPath) ?? 0) + count);
@@ -470,13 +741,19 @@ export function assertProseInvariant(before, after, { removedIds = [], collapsed
   const paths = new Set([...beforeLeaves.keys(), ...afterLeaves.keys()]);
   let stringFields = 0;
   for (const path of paths) {
+    const root = path.split(/[.[]/, 1)[0];
+    if (prunedRoots.has(root)) continue;
     const left = beforeLeaves.get(path);
     const right = afterLeaves.get(path);
     const label = path || "article";
     if (!left || !right || left.kind !== right.kind) {
       throw new RepairRefusal("prose_changed", `${label} changed shape.`, { fieldPath: label });
     }
-    if (MARKER_SKIPPED_ROOTS.has(path.split(/[.[]/, 1)[0])) {
+    if (left.kind === "string" && editedProse.has(path)) {
+      stringFields += 1;
+      continue;
+    }
+    if (MARKER_SKIPPED_ROOTS.has(root)) {
       if (!sameValue(left.value, right.value)) {
         throw new RepairRefusal("prose_changed", `${label} is outside the citable surface and must not change.`, { fieldPath: label });
       }
@@ -606,12 +883,15 @@ function nextReferenceId(patched, references) {
   return candidate;
 }
 
-function assertNoDanglingMarkers(article, originalReferences) {
+function assertNoDanglingMarkers(article, originalReferences, editedFields = new Set()) {
   const finalIds = new Set((Array.isArray(article.references) ? article.references : []).map((reference) => reference.id));
   const knownIds = new Set([...originalReferences.map((reference) => reference.id), ...finalIds]);
   const dangling = [];
   const inspect = (ids, fieldPath) => {
-    for (const id of ids) if (knownIds.has(id) && !finalIds.has(id)) dangling.push(`${fieldPath} [cite:${id}]`);
+    const strict = editedFields.has(fieldPath);
+    for (const id of ids) {
+      if ((strict || knownIds.has(id)) && !finalIds.has(id)) dangling.push(`${fieldPath} [cite:${id}]`);
+    }
   };
   transformCitable(article, "", null, {
     string(text, fieldPath) {
@@ -775,6 +1055,94 @@ function identitySummary(result) {
   };
 }
 
+function withoutId(reference) {
+  const { id: _ignoredId, ...rest } = reference ?? {};
+  return rest;
+}
+
+function identitiesMatch(left, right) {
+  if (sharedIdentifiers(left, right).length > 0) return true;
+  const leftIdentity = withoutId(left);
+  const rightIdentity = withoutId(right);
+  return haveCompatibleReferenceIdentity(leftIdentity, rightIdentity) && referenceIdentitiesOverlap(leftIdentity, rightIdentity);
+}
+
+function citedInLegality(article, referenceId) {
+  return citingFields(article, referenceId).some((fieldPath) => LEGALITY_CITATION_FIELD.test(fieldPath));
+}
+
+async function verifyWhenIdentified(slug, reference, verifyIdentity, fetchImpl) {
+  if (!carriesAnyIdentifier(reference)) return null;
+  const summary = identitySummary(await verifyIdentity(reference, fetchImpl ? { fetchImpl } : {}));
+  assertIdentityAccepted(slug, reference, summary);
+  return summary;
+}
+
+function assertValidReference(reference) {
+  const normalized = normalizeIncomingReference(reference);
+  if (normalized.ok === false) throw new RepairRefusal("invalid_reference", `${reference.id}: ${normalized.reason}`);
+}
+
+function planProseClaim(slug, article, op) {
+  const segments = parseFieldPath(op.fieldPath);
+  const fieldPath = formatFieldPath(segments);
+  const current = readFieldPath(article, segments);
+  if (typeof current !== "string") {
+    throw new RepairRefusal("field_not_string", `${slug} has no string field at ${fieldPath}.`, { fieldPath });
+  }
+  const expected = op.expect.text;
+  const replacement = op.patch.text;
+  const expectHits = occurrences(current, expected);
+  const patchHits = occurrences(current, replacement);
+  const insidePatch = (start) => patchHits.length === 1
+    && start >= patchHits[0]
+    && start + expected.length <= patchHits[0] + replacement.length;
+  if (patchHits.length === 1 && expectHits.every(insidePatch)) return { fieldPath, article: null };
+  if (expectHits.length === 0) {
+    throw new RepairRefusal("claim_not_found", `${slug}.${fieldPath} does not contain the expected text.`, { fieldPath });
+  }
+  if (expectHits.length > 1) {
+    throw new RepairRefusal(
+      "ambiguous_claim",
+      `${slug}.${fieldPath} contains the expected text ${expectHits.length} times; widen expect.text until it matches once.`,
+      { fieldPath, matches: expectHits.length },
+    );
+  }
+  const [start] = expectHits;
+  const next = current.slice(0, start) + replacement + current.slice(start + expected.length);
+  const check = proseClaimCheck(next, expected, replacement);
+  if (!check.ok) {
+    throw new RepairRefusal(
+      "ambiguous_patch_result",
+      `${slug}.${fieldPath} would not read back as one patch: ${check.detail}. Widen expect.text and patch.text `
+        + "until patch.text occurs once in the result and expect.text only inside it.",
+      { fieldPath, detail: check.detail },
+    );
+  }
+  return { fieldPath, article: writeFieldPath(article, segments, next) };
+}
+
+function planLegacyPrune(slug, article, op) {
+  const list = Array.isArray(article[op.legacyField]) ? article[op.legacyField] : [];
+  const matches = list.filter((entry) => (
+    isRecord(entry)
+    && entry.url === op.expect.url
+    && (op.expect.name === undefined || entry.name === op.expect.name)
+  ));
+  if (matches.length === 0) return null;
+  if (matches.some((entry) => !sameValue(entry, matches[0]))) {
+    throw new RepairRefusal(
+      "ambiguous_legacy_citation",
+      `${slug}.${op.legacyField} holds ${matches.length} different entries with url ${op.expect.url}; add expect.name to pick one.`,
+      { legacyField: op.legacyField, matches },
+    );
+  }
+  return {
+    article: { ...article, [op.legacyField]: list.filter((entry) => !matches.includes(entry)) },
+    removed: matches,
+  };
+}
+
 export async function buildRepairPlan({ article, manifest, slug, verifyIdentity, fetchImpl }) {
   if (!isRecord(article)) throw new Error(`No article to repair for ${slug}.`);
   if (typeof verifyIdentity !== "function") throw new Error("buildRepairPlan requires a verifyIdentity function.");
@@ -793,17 +1161,33 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   const removedIds = [];
   const collapsed = [];
   const planned = [];
+  const proseFields = new Set();
+  const legacyRemovals = {};
   const duplicateIds = new Map([...countIds(originalReferences)].filter(([, count]) => count > 1));
+
+  const moveReference = (op, currentId, originalId, toId, { merged = false } = {}) => {
+    if (merged) {
+      for (const [original, mapped] of idRemap) if (mapped === currentId) mergedIds.add(original);
+      mergedIds.add(op.referenceId).add(currentId).add(originalId);
+    }
+    idRemap.set(op.referenceId, toId);
+    for (const [original, mapped] of idRemap) {
+      if (mapped === currentId) idRemap.set(original, toId);
+    }
+    originOf.delete(currentId);
+    if (!merged) originOf.set(toId, originalId);
+  };
 
   for (const [position, op] of operations.entries()) {
     const references = Array.isArray(working.references) ? working.references : [];
-    const currentId = idRemap.get(op.referenceId) ?? op.referenceId;
-    const originalId = originOf.get(currentId) ?? currentId;
-    const index = references.findIndex((reference) => reference.id === currentId);
+    const referenceFree = REFERENCE_FREE_ACTIONS.has(op.action);
+    const currentId = referenceFree || op.referenceId === undefined ? null : idRemap.get(op.referenceId) ?? op.referenceId;
+    const originalId = currentId === null ? null : originOf.get(currentId) ?? currentId;
+    const index = currentId === null ? -1 : references.findIndex((reference) => reference.id === currentId);
     const entry = {
       position: position + 1,
       action: op.action,
-      referenceId: op.referenceId,
+      referenceId: op.referenceId ?? null,
       resolvedReferenceId: currentId,
       status: "apply",
       changes: [],
@@ -814,7 +1198,37 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       mergedIdentity: null,
       mergedTitle: null,
       proof: op.proof ?? null,
+      ...(op.action === "patch_prose_claim" ? { fieldPath: op.fieldPath } : {}),
+      ...(op.action === "prune_legacy_citation" ? { legacyField: op.legacyField, legacyUrl: op.expect.url } : {}),
+      ...(op.action === "replace_reference" ? { droppedFields: [] } : {}),
     };
+
+    if (op.action === "patch_prose_claim") {
+      const result = planProseClaim(slug, working, op);
+      entry.fieldPath = result.fieldPath;
+      if (!result.article) {
+        entry.status = "already_applied";
+      } else {
+        working = result.article;
+        proseFields.add(result.fieldPath);
+        entry.changes.push({ field: result.fieldPath, before: op.expect.text, after: op.patch.text });
+      }
+      planned.push(entry);
+      continue;
+    }
+
+    if (op.action === "prune_legacy_citation") {
+      const result = planLegacyPrune(slug, working, op);
+      if (!result) {
+        entry.status = "already_applied";
+      } else {
+        working = result.article;
+        legacyRemovals[op.legacyField] = [...(legacyRemovals[op.legacyField] ?? []), ...result.removed];
+        for (const removed of result.removed) entry.changes.push({ field: op.legacyField, before: removed, after: null });
+      }
+      planned.push(entry);
+      continue;
+    }
 
     for (const id of new Set([op.referenceId, currentId, op.mergeInto].filter(Boolean))) {
       if (!duplicateIds.has(id)) continue;
@@ -824,6 +1238,160 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
           + "means or which markers belong to it. Give each its own id by hand first.",
         { referenceId: id, duplicateIds: [...duplicateIds.keys()] },
       );
+    }
+
+    if (op.action === "add_reference") {
+      const present = references.find((reference) => patchApplied(reference, op.patch));
+      if (present) {
+        entry.status = "already_applied";
+        entry.resolvedReferenceId = present.id;
+        planned.push(entry);
+        continue;
+      }
+      const candidate = { id: "", ...op.patch };
+      const collision = references.find((reference) => identitiesMatch(reference, candidate));
+      if (collision) {
+        throw new RepairRefusal(
+          "duplicate_identifier",
+          `${slug}/${collision.id} already names the source this add_reference describes; cite [cite:${collision.id}] `
+            + "or repair that reference instead of adding a second copy.",
+          { duplicateIds: [collision.id] },
+        );
+      }
+      if (op.referenceId !== undefined && references.some((reference) => reference.id === op.referenceId)) {
+        throw new RepairRefusal(
+          "reference_id_taken",
+          `${slug} already holds a different reference under ${op.referenceId}. Name a free referenceId, or omit it `
+            + "so the plan assigns the deterministic id.",
+          { referenceId: op.referenceId },
+        );
+      }
+      candidate.id = op.referenceId ?? nextReferenceId(candidate, references);
+      assertValidReference(candidate);
+      if (candidate.sourceType === LEGAL_SOURCE_TYPE) {
+        assertOfficialLegalLink(slug, candidate, candidate.id, `would be added as ${LEGAL_SOURCE_TYPE}`);
+      }
+      entry.identity = await verifyWhenIdentified(slug, candidate, verifyIdentity, fetchImpl);
+      working = { ...working, references: [...references, candidate] };
+      for (const [field, value] of Object.entries(op.patch)) entry.changes.push({ field, before: null, after: value });
+      entry.changes.push({ field: "reference", before: null, after: candidate.id });
+      entry.resolvedReferenceId = candidate.id;
+      const addedKey = `added:${candidate.id}`;
+      originOf.set(candidate.id, addedKey);
+      targets.set(addedKey, { finalId: candidate.id, fields: new Set(Object.keys(op.patch)) });
+      planned.push(entry);
+      continue;
+    }
+
+    if (op.action === "replace_reference") {
+      if (index === -1) {
+        const completed = references.find((reference) => patchApplied(reference, op.patch))
+          ?? references.find((reference) => identitiesMatch(reference, op.patch));
+        if (completed && countMarkers(working, currentId) === 0 && countMarkers(working, op.referenceId) === 0) {
+          entry.status = "already_applied";
+          entry.resolvedReferenceId = completed.id;
+          planned.push(entry);
+          continue;
+        }
+        throw new RepairRefusal("unknown_reference", `${slug} has no reference ${currentId}.`, { referenceId: currentId });
+      }
+      const live = references[index];
+      if (patchApplied(live, op.patch)) {
+        entry.status = "already_applied";
+        planned.push(entry);
+        continue;
+      }
+      if (mergedIds.has(op.referenceId)) {
+        throw new RepairRefusal(
+          "merged_reference_named",
+          `${slug}/${op.referenceId} was merged into ${currentId} earlier in this manifest; name ${currentId} instead.`,
+          { referenceId: op.referenceId, retainedId: currentId },
+        );
+      }
+      const mismatches = expectMismatches(live, op.expect);
+      if (mismatches.length > 0) {
+        throw new RepairRefusal(
+          "expect_mismatch",
+          `${slug}/${currentId} differs from the manifest: ${mismatches
+            .map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}, manifest expects ${render(mismatch.expected)}`)
+            .join("; ")}.`,
+          { mismatches },
+        );
+      }
+      const replacement = { id: currentId, ...op.patch };
+      entry.droppedFields = Object.keys(live)
+        .filter((field) => !["id", "supportStatus", "metadataProvenance"].includes(field) && !Object.hasOwn(op.patch, field));
+      const legality = citedInLegality(working, currentId);
+      const retained = op.mergeInto !== undefined
+        ? references.find((reference) => reference.id === op.mergeInto)
+        : references.find((reference, other) => other !== index && identitiesMatch(reference, replacement));
+
+      if (op.mergeInto !== undefined || retained) {
+        if (!retained || retained.id === currentId) {
+          throw new RepairRefusal("merge_target_missing", `${slug} has no other reference ${op.mergeInto} to merge ${currentId} into.`);
+        }
+        if (!identitiesMatch(retained, replacement)) {
+          throw new RepairRefusal(
+            "merge_target_mismatch",
+            `${retained.id} does not name the same source as the replacement for ${currentId}, so the markers cannot move to it.`,
+          );
+        }
+        assertLegalityCitationsMovable(slug, working, currentId, retained);
+        if (legality) assertOfficialLegalLink(slug, retained, currentId, "is cited in a legality field");
+        entry.mergedIdentity = await verifyWhenIdentified(slug, replacement, verifyIdentity, fetchImpl);
+        entry.mergedTitle = replacement.title;
+        entry.identity = await verifyWhenIdentified(slug, retained, verifyIdentity, fetchImpl);
+        working = { ...working, references: references.filter((reference) => reference.id !== currentId) };
+        const repointed = repointMarkers(working, currentId, retained.id, { collapse: true });
+        working = repointed.article;
+        entry.markers = repointed.markers;
+        entry.collapsed = repointed.collapsed;
+        collapsed.push(...repointed.collapsed);
+        entry.cutover = { from: currentId, to: retained.id, merged: true };
+        entry.changes.push({ field: "id", before: currentId, after: retained.id });
+        entry.resolvedReferenceId = retained.id;
+        moveReference(op, currentId, originalId, retained.id, { merged: true });
+        targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
+        planned.push(entry);
+        continue;
+      }
+
+      for (const [field, value] of Object.entries(op.patch)) {
+        if (!sameFieldValue(field, live[field], value)) entry.changes.push({ field, before: live[field] ?? null, after: value });
+      }
+      const keepId = REFERENCE_ID_PATTERN.test(live.id) && !requiresIdCutover(live, replacement);
+      if (!keepId) {
+        replacement.id = nextReferenceId(replacement, references);
+        entry.cutover = { from: currentId, to: replacement.id, reason: "replacement" };
+        entry.changes.push({ field: "id", before: currentId, after: replacement.id });
+      }
+      assertValidReference(replacement);
+      if (legality) assertLegalityCitationsMovable(slug, working, currentId, replacement);
+      if (legality || replacement.sourceType === LEGAL_SOURCE_TYPE) {
+        assertOfficialLegalLink(
+          slug,
+          replacement,
+          currentId,
+          legality ? "is cited in a legality field" : `would be marked ${LEGAL_SOURCE_TYPE}`,
+        );
+      }
+      entry.identity = await verifyWhenIdentified(slug, replacement, verifyIdentity, fetchImpl);
+      const nextReferences = references.slice();
+      nextReferences[index] = replacement;
+      working = { ...working, references: nextReferences };
+      if (!keepId) {
+        const repointed = repointMarkers(working, currentId, replacement.id);
+        working = repointed.article;
+        entry.markers = repointed.markers;
+        moveReference(op, currentId, originalId, replacement.id);
+      }
+      entry.resolvedReferenceId = replacement.id;
+      const target = targets.get(originalId) ?? { finalId: replacement.id, fields: new Set() };
+      target.finalId = replacement.id;
+      for (const field of [...REFERENCE_PATCH_FIELDS, ...Object.keys(live), ...Object.keys(replacement)]) target.fields.add(field);
+      targets.set(originalId, target);
+      planned.push(entry);
+      continue;
     }
 
     if (index === -1) {
@@ -885,12 +1453,6 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     }
 
     if (op.action === "remove_reference") {
-      if (op.approvedBy !== "owner") {
-        throw new RepairRefusal(
-          "remove_requires_owner_approval",
-          `Removing ${currentId} needs "approvedBy": "owner" on the manifest operation.`,
-        );
-      }
       const removal = removeMarkers(working, currentId);
       if (removal.orphaned.length > 0) {
         throw new RepairRefusal(
@@ -957,13 +1519,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       entry.cutover = { from: currentId, to: retained.id, merged: true };
       entry.changes.push({ field: "id", before: currentId, after: retained.id });
       entry.resolvedReferenceId = retained.id;
-      for (const [original, mapped] of idRemap) if (mapped === currentId) mergedIds.add(original);
-      mergedIds.add(op.referenceId).add(currentId).add(originalId);
-      idRemap.set(op.referenceId, retained.id);
-      for (const [original, mapped] of idRemap) {
-        if (mapped === currentId) idRemap.set(original, retained.id);
-      }
-      originOf.delete(currentId);
+      moveReference(op, currentId, originalId, retained.id, { merged: true });
       targets.set(originalId, { finalId: retained.id, fields: new Set(), merged: true });
       planned.push(entry);
       continue;
@@ -1023,12 +1579,7 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
       const repointed = repointMarkers(working, currentId, patched.id);
       working = repointed.article;
       entry.markers = repointed.markers;
-      idRemap.set(op.referenceId, patched.id);
-      for (const [original, mapped] of idRemap) {
-        if (mapped === currentId) idRemap.set(original, patched.id);
-      }
-      originOf.delete(currentId);
-      originOf.set(patched.id, originalId);
+      moveReference(op, currentId, originalId, patched.id);
     }
     entry.resolvedReferenceId = patched.id;
 
@@ -1043,9 +1594,21 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     if (target.finalId === null || target.merged) continue;
     assertUrlNamesSameRecord(slug, working.references.find((reference) => reference.id === target.finalId));
   }
+  for (const entry of planned) {
+    if (entry.action !== "patch_prose_claim" || entry.status !== "apply") continue;
+    const [change] = entry.changes;
+    const check = proseClaimCheck(readFieldPath(working, parseFieldPath(entry.fieldPath)), change.before, change.after);
+    if (check.ok) continue;
+    throw new RepairRefusal(
+      "prose_patch_overwritten",
+      `${slug}.${entry.fieldPath}: operation ${entry.position} would not survive the rest of the manifest (${check.detail}). `
+        + "A later operation rewrote or re-pointed its text; patch each claim once, after the reference operations it cites.",
+      { fieldPath: entry.fieldPath, position: entry.position, detail: check.detail },
+    );
+  }
   const changed = planned.some((entry) => entry.status === "apply");
-  const prose = assertProseInvariant(before, working, { removedIds, collapsed });
-  assertNoDanglingMarkers(working, originalReferences);
+  const prose = assertProseInvariant(before, working, { removedIds, collapsed, proseFields: [...proseFields], legacyRemovals });
+  assertNoDanglingMarkers(working, originalReferences, proseFields);
   assertRewrittenLegalityCitesGovernment(slug, before, working);
   let serverReferences = [];
   if (changed) {
@@ -1088,12 +1651,19 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
         .filter((entry) => entry.status === "apply")
         .flatMap((entry) => [entry.referenceId, entry.cutover?.to].filter(Boolean)),
     )],
+    proseFieldsEdited: [...proseFields],
+    legacyCitationsPruned: legacyRemovals,
     invariants: {
       stringFieldsChecked: prose.stringFields,
+      proseFieldsEdited: proseFields.size,
       referencesUntouched: references.untouched,
     },
     totals: {
       apply: planned.filter((entry) => entry.status === "apply").length,
+      referencesAdded: appliedCount(planned, "add_reference"),
+      referencesReplaced: appliedCount(planned, "replace_reference"),
+      prosePatched: appliedCount(planned, "patch_prose_claim"),
+      legacyPruned: Object.values(legacyRemovals).reduce((count, removed) => count + removed.length, 0),
       alreadyApplied: planned.filter((entry) => entry.status === "already_applied").length,
       cutovers: planned.filter((entry) => entry.cutover).length,
       markersRepointed: planned
@@ -1107,20 +1677,36 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   };
 }
 
+function appliedCount(planned, action) {
+  return planned.filter((entry) => entry.status === "apply" && entry.action === action).length;
+}
+
+export function repairEntryLabel(entry) {
+  if (entry.action === "patch_prose_claim") return entry.fieldPath;
+  if (entry.action === "prune_legacy_citation") return `${entry.legacyField} ${entry.legacyUrl}`;
+  if (entry.cutover) return `${entry.cutover.from} to ${entry.cutover.to}`;
+  return entry.referenceId ?? entry.resolvedReferenceId ?? "(new reference)";
+}
+
 export function printRepairPlan(plan, { log = console.log, source = null } = {}) {
   log(`PLAN ${plan.slug} batch=${plan.batchId} scope=${plan.scope}${source ? ` source=${source}` : ""}`);
   for (const entry of plan.operations) {
-    log(`OP ${entry.position} ${entry.action} ${entry.referenceId}: ${entry.status === "apply" ? "APPLY" : "ALREADY APPLIED, skipped"}`);
+    const label = entry.action === "patch_prose_claim" || entry.action === "prune_legacy_citation"
+      ? repairEntryLabel(entry)
+      : entry.referenceId ?? "(new reference)";
+    log(`OP ${entry.position} ${entry.action} ${label}: ${entry.status === "apply" ? "APPLY" : "ALREADY APPLIED, skipped"}`);
     if (entry.status !== "apply") {
       if (entry.resolvedReferenceId && entry.resolvedReferenceId !== entry.referenceId) {
         log(`  live reference id: ${entry.resolvedReferenceId}`);
       }
       continue;
     }
+    if (entry.action === "add_reference") log(`  added as: ${entry.resolvedReferenceId}`);
     for (const change of entry.changes) {
-      if (change.field === "id") continue;
+      if (change.field === "id" || change.field === "reference") continue;
       log(`  ${change.field}: ${render(change.before)} -> ${render(change.after)}`);
     }
+    if (entry.droppedFields?.length > 0) log(`  fields not carried into the replacement: ${entry.droppedFields.join(", ")}`);
     if (entry.cutover?.merged) {
       log(
         `  merge: ${entry.cutover.from} -> existing ${entry.cutover.to}, which already carries the patched identifiers `
@@ -1129,7 +1715,9 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
     } else if (entry.cutover) {
       const why = entry.cutover.reason === "invalid_id"
         ? `the stored id does not fit the ${REFERENCE_ID_MAX_LENGTH}-character reference id pattern`
-        : "the new identifiers conflict with the stored id";
+        : entry.cutover.reason === "replacement"
+          ? "the replacement names a different source than the stored id"
+          : "the new identifiers conflict with the stored id";
       log(`  id cutover: ${entry.cutover.from} -> ${entry.cutover.to} (${why})`);
     }
     if (entry.markers.length > 0) {
@@ -1162,10 +1750,14 @@ export function printRepairPlan(plan, { log = console.log, source = null } = {})
   log(
     `TOTALS: ${plan.totals.apply} apply, ${plan.totals.alreadyApplied} already applied, `
       + `${plan.totals.cutovers} id cutover(s), ${plan.totals.markersRepointed} marker(s) re-pointed, `
-      + `${plan.totals.markersCollapsed} marker(s) collapsed, ${plan.totals.markersRemoved} marker(s) removed`,
+      + `${plan.totals.markersCollapsed} marker(s) collapsed, ${plan.totals.markersRemoved} marker(s) removed, `
+      + `${plan.totals.referencesAdded} reference(s) added, ${plan.totals.referencesReplaced} replaced, `
+      + `${plan.totals.prosePatched} prose patch(es), ${plan.totals.legacyPruned} legacy citation(s) pruned`,
   );
+  const edited = plan.invariants.proseFieldsEdited;
   log(
-    `INVARIANTS: prose unchanged in ${plan.invariants.stringFieldsChecked} string field(s) with markers stripped; `
+    `INVARIANTS: prose unchanged in ${plan.invariants.stringFieldsChecked - edited} string field(s) with markers stripped`
+      + `${edited > 0 ? ` (${edited} field(s) edited only by patch_prose_claim: ${plan.proseFieldsEdited.join(", ")})` : ""}; `
       + `${plan.invariants.referencesUntouched} untargeted reference(s) deep-equal in place`,
   );
   if (plan.changed) {
@@ -1191,11 +1783,30 @@ export function verifyRepairedReferences({ plan, article }) {
       checks.push({ referenceId: entry.referenceId, ok: !byId.has(entry.referenceId), detail: "removed" });
       continue;
     }
+    if (entry.action === "patch_prose_claim") {
+      const [change] = entry.changes;
+      const stored = readFieldPath(article, parseFieldPath(entry.fieldPath) ?? []);
+      checks.push({ fieldPath: entry.fieldPath, ...proseClaimCheck(stored, change.before, change.after) });
+      continue;
+    }
+    if (entry.action === "prune_legacy_citation") {
+      const list = Array.isArray(article?.[entry.legacyField]) ? article[entry.legacyField] : [];
+      const remaining = entry.changes.filter((change) => list.some((item) => sameValue(item, change.before))).length;
+      checks.push({
+        legacyField: entry.legacyField,
+        url: entry.legacyUrl,
+        ok: remaining === 0,
+        detail: remaining === 0 ? "pruned" : `${remaining} pruned entr${remaining === 1 ? "y" : "ies"} still present`,
+      });
+      continue;
+    }
     const repaired = byId.get(entry.resolvedReferenceId);
     const mismatched = entry.changes
-      .filter((change) => change.field !== "id")
-      .filter((change) => !entry.cutover?.merged || Object.hasOwn(IDENTIFIER_NORMALIZERS, change.field))
-      .filter((change) => !sameValue(repaired?.[change.field], change.after))
+      .filter((change) => change.field !== "id" && change.field !== "reference")
+      .filter((change) => (
+        !entry.cutover?.merged || (entry.action !== "replace_reference" && Object.hasOwn(IDENTIFIER_NORMALIZERS, change.field))
+      ))
+      .filter((change) => !sameFieldValue(change.field, repaired?.[change.field], change.after))
       .map((change) => change.field);
     const staleId = entry.cutover ? byId.has(entry.cutover.from) : false;
     checks.push({

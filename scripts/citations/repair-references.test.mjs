@@ -279,27 +279,33 @@ describe("reference repair plan", () => {
     expect(() => assertProseInvariant(before, retyped)).toThrow(/marker_count_changed/);
   });
 
-  it("refuses remove_reference without owner approval", async () => {
-    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" } };
-    const error = await refusal(plan(makeArticle({ clusteredOnly: true }), [remove]));
-    expect(error.code).toBe("remove_requires_owner_approval");
-  });
-
   it("refuses remove_reference when a claim would lose its last citation", async () => {
-    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" }, approvedBy: "owner" };
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" } };
     const error = await refusal(plan(makeArticle(), [remove]));
     expect(error.code).toBe("claim_would_lose_last_citation");
     expect(error.details.orphaned.map((spot) => spot.fieldPath)).toEqual(["summary", "dosage.routes[0].reference_ids"]);
   });
 
-  it("removes an owner-approved reference whose claims keep another citation", async () => {
+  it("removes a reference without owner sign-off when every claim keeps another citation", async () => {
     const article = makeArticle({ clusteredOnly: true });
-    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" }, approvedBy: "owner" };
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" } };
     const result = await plan(article, [remove]);
     expect(result.articleAfter.references).toEqual([article.references[1]]);
     expect(result.articleAfter.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
     expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
     expect(result.totals.markersRemoved).toBe(3);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+  });
+
+  it("removes an uncited reference and reports already applied on a rerun", async () => {
+    const article = makeArticle();
+    article.references.push({ ...retainedCopy({ id: "doi-10-1000-orphan", doi: "10.1000/orphan", pmid: null, url: "https://example.org/orphan" }) });
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: "doi-10-1000-orphan", expect: { doi: "10.1000/orphan" } };
+    const result = await plan(article, [remove]);
+    expect(result.articleAfter.references.map((reference) => reference.id)).toEqual([OLD_ID, KEEP_ID]);
+    expect(result.totals.markersRemoved).toBe(0);
+    const rerun = await plan(result.articleAfter, [remove]);
+    expect(rerun.changed).toBe(false);
   });
 
   it.each([
@@ -633,6 +639,15 @@ describe("legality reference repair", () => {
       "cdc.gov",
       "emcdda.europa.eu",
       "pubmed.ncbi.nlm.nih.gov",
+      "www.consultant.ru",
+      "www.law.cornell.edu",
+      "lagen.nu",
+      "he.wikisource.org",
+      "datalegis.net",
+      "example.state.us",
+      "state.ny.us.example.com",
+      "shop.gov.vg",
+      "shop.gov.se",
     ]) {
       expect(isOfficialLegalHost(host), host).toBe(false);
     }
@@ -643,9 +658,264 @@ describe("legality reference repair", () => {
       "cdc.gov.kh",
       "aplikace.mvcr.cz",
       "vsrf.ru",
+      "lovdata.no",
+      "rkrattsbaser.gov.se",
+      "www.leg.state.fl.us",
+      "www.incb.org",
+      "anvisalegis.datalegis.net",
     ]) {
       expect(isOfficialLegalHost(host), host).toBe(true);
     }
+  });
+});
+
+const ADDED_ID = "doi-10-1000-new-3";
+const NEW_PAPER = Object.freeze({
+  type: "journal_article",
+  title: "Testdrug pharmacology revisited",
+  authors: ["C. Author"],
+  doi: "10.1000/new.3",
+  url: "https://doi.org/10.1000/new.3",
+  sourceType: "primary_literature",
+  quality: "high",
+});
+
+function addReference(patch = NEW_PAPER, extra = {}) {
+  return { slug: SLUG, action: "add_reference", patch: { ...patch }, ...extra };
+}
+
+function replaceReference(patch = NEW_PAPER, extra = {}) {
+  return {
+    slug: SLUG,
+    action: "replace_reference",
+    referenceId: OLD_ID,
+    expect: { doi: "10.1000/wrong.1", title: "Testdrug: a new NMDA antagonist" },
+    patch: { ...patch },
+    ...extra,
+  };
+}
+
+function proseClaim(fieldPath, before, after, extra = {}) {
+  return { slug: SLUG, action: "patch_prose_claim", fieldPath, expect: { text: before }, patch: { text: after }, ...extra };
+}
+
+function pruneLegacy(legacyField, expect) {
+  return { slug: SLUG, action: "prune_legacy_citation", legacyField, expect };
+}
+
+function articleWithLegacy() {
+  const article = makeArticle();
+  article.citations = [
+    { name: "Spam pharmacy", url: "https://shop.example.com/buy-testdrug" },
+    { name: "Example review", url: "https://example.org/review" },
+  ];
+  article.source_citations = [
+    { name: "Example source", url: "https://example.org/source" },
+    { name: "Dead forum", url: "https://forum.example.net/thread/1" },
+  ];
+  return article;
+}
+
+describe("autonomous reference operations", () => {
+  it("adds a verified reference under its deterministic id and cites it in the same manifest", async () => {
+    const verifyIdentity = verifierReturning("verified");
+    const cite = proseClaim("pharmacology.pharmacokinetics", "Unknown.", `Unknown.[cite:${ADDED_ID}]`);
+    const result = await plan(makeArticle(), [addReference(), cite], verifyIdentity);
+    expect(result.operations[0]).toMatchObject({ status: "apply", resolvedReferenceId: ADDED_ID });
+    expect(result.articleAfter.references.at(-1)).toEqual({ id: ADDED_ID, ...NEW_PAPER });
+    expect(result.articleAfter.pharmacology.pharmacokinetics).toBe(`Unknown.[cite:${ADDED_ID}]`);
+    expect(verifyIdentity).toHaveBeenCalledTimes(1);
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: ADDED_ID, doi: "10.1000/new.3" });
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+
+    const rerun = await plan(result.articleAfter, [addReference(), cite], verifyIdentity);
+    expect(rerun.changed).toBe(false);
+    expect(rerun.operations.map((entry) => entry.status)).toEqual(["already_applied", "already_applied"]);
+  });
+
+  it("adds a plain web page without an identity lookup under a free desired id and refuses a taken one", async () => {
+    const verifyIdentity = verifierReturning("verified");
+    const page = { type: "webpage", title: "Testdrug fact sheet", url: "https://example.org/testdrug-facts" };
+    const result = await plan(makeArticle(), [addReference(page, { referenceId: "example-org-facts", expect: { absent: true } })], verifyIdentity);
+    expect(result.operations[0].resolvedReferenceId).toBe("example-org-facts");
+    expect(verifyIdentity).not.toHaveBeenCalled();
+
+    const generated = await plan(makeArticle(), [addReference(page)], verifyIdentity);
+    expect(generated.operations[0].resolvedReferenceId).toMatch(/^url-/);
+    for (const options of [{ referenceId: KEEP_ID }, { referenceId: KEEP_ID, expect: { absent: true } }]) {
+      const taken = await refusal(plan(makeArticle(), [addReference(page, options)]));
+      expect(taken.code).toBe("reference_id_taken");
+    }
+  });
+
+  it("refuses an added reference that fails identity, duplicates a source, or claims an unofficial legal host", async () => {
+    expect((await refusal(plan(makeArticle(), [addReference()], verifierReturning("mismatch")))).code).toBe("identity_not_verified");
+    const copy = { ...NEW_PAPER, doi: "10.1000/keep", url: "https://doi.org/10.1000/keep" };
+    expect((await refusal(plan(makeArticle(), [addReference(copy)]))).code).toBe("duplicate_identifier");
+    const statute = { type: "webpage", title: "Statute", url: "https://shop.example.com/statute", sourceType: "government_or_regulatory" };
+    expect((await refusal(plan(makeArticle(), [addReference(statute)]))).code).toBe("not_official_legal_host");
+    const official = { ...statute, url: "https://www.legislation.example.gov/statute" };
+    expect((await plan(makeArticle(), [addReference(official)])).totals.referencesAdded).toBe(1);
+  });
+
+  it("replaces a reference with a new source and re-points every marker to the new deterministic id", async () => {
+    const article = makeArticle();
+    const verifyIdentity = verifierReturning("verified");
+    const result = await plan(article, [replaceReference()], verifyIdentity);
+    const after = result.articleAfter;
+    expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: ADDED_ID, reason: "replacement" });
+    expect(after.references).toEqual([{ id: ADDED_ID, ...NEW_PAPER }, article.references[1]]);
+    expect(after.summary).toBe(article.summary.replace(`[cite:${OLD_ID}]`, `[cite:${ADDED_ID}]`));
+    expect(after.dosage.routes[0].reference_ids).toEqual([ADDED_ID]);
+    expect(after.editorial_review).toEqual(article.editorial_review);
+    expect(result.referenceIdRemap).toEqual({ [OLD_ID]: ADDED_ID });
+    expect(verifyIdentity.mock.calls[0][0]).toMatchObject({ id: ADDED_ID, doi: "10.1000/new.3" });
+    expect(verifyRepairedReferences({ plan: result, article: after }).ok).toBe(true);
+
+    const rerun = await plan(after, [replaceReference()], verifyIdentity);
+    expect(rerun.operations[0]).toMatchObject({ status: "already_applied", resolvedReferenceId: ADDED_ID });
+  });
+
+  it("merges a replacement into an existing reference that already names the same source, collapsing markers", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    const keep = { ...NEW_PAPER, title: "Kept source", doi: "10.1000/keep", url: "https://doi.org/10.1000/keep" };
+    const result = await plan(article, [replaceReference(keep)]);
+    expect(result.operations[0].cutover).toEqual({ from: OLD_ID, to: KEEP_ID, merged: true });
+    expect(result.articleAfter.references).toEqual([article.references[1]]);
+    expect(result.articleAfter.summary).toBe(`Testdrug blocks NMDA receptors.[cite:${KEEP_ID}] It is sold online.[cite:${KEEP_ID}]`);
+    expect(result.articleAfter.dosage.routes[0].reference_ids).toEqual([KEEP_ID]);
+    expect(result.operations[0].changes).toEqual([{ field: "id", before: OLD_ID, after: KEEP_ID }]);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+    expect((await plan(result.articleAfter, [replaceReference(keep)])).changed).toBe(false);
+  });
+
+  it("refuses a replacement whose identity fails, whose expectation is stale, or that would put literature in legality text", async () => {
+    expect((await refusal(plan(makeArticle(), [replaceReference()], verifierReturning("dead")))).code).toBe("identity_not_verified");
+    const stale = replaceReference(NEW_PAPER, { expect: { doi: "10.1000/other.9" } });
+    expect((await refusal(plan(makeArticle(), [stale]))).code).toBe("expect_mismatch");
+    const article = makeArticle();
+    article.legality.countries.GB.notes = `Class B.[cite:${OLD_ID}]`;
+    const verifyIdentity = verifierReturning("verified");
+    expect((await refusal(plan(article, [replaceReference()], verifyIdentity))).code).toBe("legality_cites_non_government_source");
+    expect(verifyIdentity).not.toHaveBeenCalled();
+  });
+});
+
+describe("prose claim patches", () => {
+  it("rewrites one unique claim and keeps every other string field strictly unchanged", async () => {
+    const article = makeArticle();
+    const op = proseClaim("summary", "Testdrug blocks NMDA receptors.", "Testdrug weakly blocks NMDA receptors.");
+    const result = await plan(article, [op]);
+    expect(result.articleAfter.summary).toBe(article.summary.replace("blocks", "weakly blocks"));
+    expect(result.articleAfter.pharmacology).toEqual(article.pharmacology);
+    expect(result.articleAfter.references).toEqual(article.references);
+    expect(result.proseFieldsEdited).toEqual(["summary"]);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+
+    const rerun = await plan(result.articleAfter, [op]);
+    expect(rerun.changed).toBe(false);
+    expect(rerun.operations[0].status).toBe("already_applied");
+
+    const sneaky = { ...result.articleAfter, pharmacology: { ...article.pharmacology, pharmacokinetics: "Known." } };
+    expect(() => assertProseInvariant(article, sneaky, { proseFields: ["summary"] })).toThrow(/prose_changed: pharmacology\.pharmacokinetics/);
+  });
+
+  it("adds a citation marker inside the expected text and treats a rerun as already applied", async () => {
+    const op = proseClaim("pharmacology.pharmacokinetics", "Unknown.", `Unknown.[cite:${KEEP_ID}]`);
+    const result = await plan(makeArticle(), [op]);
+    expect(result.articleAfter.pharmacology.pharmacokinetics).toBe(`Unknown.[cite:${KEEP_ID}]`);
+    expect((await plan(result.articleAfter, [op])).changed).toBe(false);
+  });
+
+  it.each([
+    ["claim_not_found", proseClaim("summary", "Testdrug activates opioid receptors.", "Testdrug blocks opioid receptors.")],
+    ["ambiguous_claim", proseClaim("summary", "s", "S")],
+    ["field_not_string", proseClaim("pharmacology.binding_sites", "x", "y")],
+    ["field_not_string", proseClaim("pharmacology.missing_field", "x", "y")],
+    ["dangling_marker", proseClaim("pharmacology.pharmacokinetics", "Unknown.", "Unknown.[cite:doi-10-1000-missing]")],
+    ["invalid_manifest", proseClaim("summary", "Testdrug blocks", "Testdrug — blocks")],
+    ["invalid_manifest", proseClaim("references[0].title", "Testdrug", "Drug")],
+    ["invalid_manifest", proseClaim("editorial_review.note", "cite", "Cite")],
+    ["invalid_manifest", proseClaim("dosage.routes[0].reference_ids[0]", OLD_ID, KEEP_ID)],
+    ["invalid_manifest", proseClaim("summary", "Testdrug", "Testdrug", {})],
+    ["invalid_manifest", proseClaim("title", "Testdrug", "Otherdrug")],
+    ["invalid_manifest", proseClaim("dosage.routes[0].route", "oral", "insufflated")],
+    ["invalid_manifest", proseClaim("dosage.routes[0].dose_ranges.light.unit", "mg", "g")],
+    ["invalid_manifest", proseClaim("legality.countries.GB.canonicalStatus", "prohibited", "legal")],
+    ["invalid_manifest", proseClaim("chemistry.smiles", "C", "N")],
+    ["ambiguous_patch_result", proseClaim("summary", "It is sold online.", "Testdrug blocks NMDA receptors.")],
+  ])("refuses with %s", async (code, op) => {
+    expect((await refusal(plan(makeArticle(), [op]))).code).toBe(code);
+  });
+
+  it("accepts prose patches on narrative dosage and legality fields", () => {
+    for (const fieldPath of [
+      "dosage.routes[0].notes",
+      "dosage.plateau_dosing.notes",
+      "legality.countries.GB.notes",
+      "legality.countries.GB.instrument",
+      "harm_potential.notes",
+      "history_and_culture",
+    ]) {
+      expect(validateRepairManifest(manifestWith([proseClaim(fieldPath, "a", "b")])), fieldPath).toEqual([]);
+    }
+  });
+
+  it("refuses a later patch that rewrites an earlier patch's text, so every passing plan reads back", async () => {
+    const first = proseClaim("summary", "Testdrug blocks NMDA receptors.", "Testdrug weakly blocks NMDA receptors.");
+    const second = proseClaim("summary", "weakly blocks", "partly blocks");
+    const error = await refusal(plan(makeArticle(), [first, second]));
+    expect(error.code).toBe("prose_patch_overwritten");
+    expect(error.details).toMatchObject({ fieldPath: "summary", position: 1 });
+
+    const disjoint = proseClaim("summary", "It is sold online.", "It is sold on websites.");
+    const result = await plan(makeArticle(), [first, disjoint]);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+  });
+
+  it("refuses a prose patch that cites a reference removed in the same manifest", async () => {
+    const article = makeArticle({ clusteredOnly: true });
+    const remove = { slug: SLUG, action: "remove_reference", referenceId: OLD_ID, expect: { doi: "10.1000/wrong.1" } };
+    const cite = proseClaim("pharmacology.pharmacokinetics", "Unknown.", `Unknown.[cite:${OLD_ID}]`);
+    expect((await refusal(plan(article, [remove, cite]))).code).toBe("dangling_marker");
+  });
+
+  it("refuses a rewritten legality field that still cites a non-government source", async () => {
+    const op = proseClaim("legality.countries.GB.notes", "Class B.", "Class B controlled drug.");
+    expect((await refusal(plan(makeArticle(), [op]))).code).toBe("legality_cocited_non_government_source");
+  });
+});
+
+describe("legacy citation pruning", () => {
+  it("prunes only the named entries from citations and source_citations", async () => {
+    const article = articleWithLegacy();
+    const ops = [
+      pruneLegacy("citations", { url: "https://shop.example.com/buy-testdrug" }),
+      pruneLegacy("source_citations", { url: "https://forum.example.net/thread/1", name: "Dead forum" }),
+    ];
+    const result = await plan(article, ops);
+    expect(result.articleAfter.citations).toEqual([article.citations[1]]);
+    expect(result.articleAfter.source_citations).toEqual([article.source_citations[0]]);
+    expect(result.articleAfter.references).toEqual(article.references);
+    expect(result.articleAfter.summary).toBe(article.summary);
+    expect(result.totals.legacyPruned).toBe(2);
+    expect(verifyRepairedReferences({ plan: result, article: result.articleAfter }).ok).toBe(true);
+
+    const rerun = await plan(result.articleAfter, ops);
+    expect(rerun.changed).toBe(false);
+    expect(rerun.operations.map((entry) => entry.status)).toEqual(["already_applied", "already_applied"]);
+  });
+
+  it("treats a name mismatch as absent and refuses any other change to a legacy list", async () => {
+    const article = articleWithLegacy();
+    const named = await plan(article, [pruneLegacy("citations", { url: "https://shop.example.com/buy-testdrug", name: "Other" })]);
+    expect(named.changed).toBe(false);
+
+    const removed = [article.citations[0]];
+    const tampered = { ...article, citations: [{ ...article.citations[1], name: "Renamed" }] };
+    expect(() => assertProseInvariant(article, tampered, { legacyRemovals: { citations: removed } })).toThrow(/prose_changed: citations/);
+    expect(validateRepairManifest(manifestWith([pruneLegacy("references", { url: "https://example.org" })])))
+      .toEqual([expect.stringContaining("operations[0].legacyField")]);
   });
 });
 
@@ -667,16 +937,16 @@ const WRITE_ARGS = Object.freeze([
   "--revalidate-url=https://editor.example.com",
 ]);
 
-function commandFixture() {
+function commandFixture(operations = [REPLACE]) {
   const dir = mkdtempSync(join(tmpdir(), "repair-references-"));
-  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifestWith([REPLACE])));
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifestWith(operations)));
   writeFileSync(join(dir, "article.json"), JSON.stringify(makeArticle()));
   return dir;
 }
 
-function fakeClient({ mutation } = {}) {
+function fakeClient({ mutation, article = makeArticle() } = {}) {
   return {
-    query: vi.fn(async () => ({ article: makeArticle(), baseHash: "base-hash-1" })),
+    query: vi.fn(async () => ({ article: structuredClone(article), baseHash: "base-hash-1" })),
     mutation: vi.fn(mutation ?? (async (_reference, args) => ({
       revisionId: "revision-1",
       article: args.article,
@@ -740,6 +1010,30 @@ describe("reference repair command", () => {
     expect(args.article.summary).toContain(`[cite:${NEW_ID}]`);
     const receipt = JSON.parse(readFileSync(join(dir, `manifest.${SLUG}.receipt.json`), "utf8"));
     expect(receipt).toMatchObject({ slug: SLUG, baseHash: "base-hash-1", revisionId: "revision-1", referenceIdRemap: { [OLD_ID]: NEW_ID } });
+  });
+
+  it("publishes prose and legacy operations with a receipt that names each field", async () => {
+    const dir = commandFixture([
+      proseClaim("summary", "Testdrug blocks NMDA receptors.", "Testdrug weakly blocks NMDA receptors."),
+      pruneLegacy("citations", { url: "https://shop.example.com/buy-testdrug" }),
+    ]);
+    const client = fakeClient({ article: articleWithLegacy() });
+    await main([...WRITE_ARGS], {
+      env: { ...TARGET_ENV },
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl: okFetch(),
+      log: () => {},
+      warn: () => {},
+    });
+    const args = client.mutation.mock.calls[0][1];
+    expect(args.summary).toBe("Reference repair (patch prose claim, prune legacy citation): summary; citations https://shop.example.com/buy-testdrug");
+    expect(args.article.citations).toEqual([{ name: "Example review", url: "https://example.org/review" }]);
+    const receipt = JSON.parse(readFileSync(join(dir, `manifest.${SLUG}.receipt.json`), "utf8"));
+    expect(receipt.storedCheck.ok).toBe(true);
+    expect(receipt.operations.map((entry) => entry.fieldPath ?? entry.legacyField)).toEqual(["summary", "citations"]);
+    expect(receipt.proseFieldsEdited).toEqual(["summary"]);
   });
 
   it("surfaces a concurrent edit as a failed write with no receipt", async () => {

@@ -20,6 +20,7 @@ import {
   buildRepairPlan,
   loadArticleRecord,
   printRepairPlan,
+  repairEntryLabel,
   validateRepairManifest,
   verifyRepairedReferences,
 } from "./repair-references-lib.mjs";
@@ -53,7 +54,9 @@ export function repairChangeId({ plan, baseHash }) {
       baseHash,
       operations: plan.operations.filter((entry) => entry.status === "apply").map((entry) => ({
         action: entry.action,
-        referenceId: entry.referenceId,
+        referenceId: entry.referenceId ?? undefined,
+        fieldPath: entry.fieldPath,
+        legacyField: entry.legacyField,
         changes: entry.changes,
       })),
     }))
@@ -64,9 +67,7 @@ export function repairChangeId({ plan, baseHash }) {
 export function repairSummary(plan) {
   const applied = plan.operations.filter((entry) => entry.status === "apply");
   const actions = [...new Set(applied.map((entry) => entry.action.replace(/_/g, " ")))].join(", ");
-  const ids = applied
-    .map((entry) => (entry.cutover ? `${entry.cutover.from} to ${entry.cutover.to}` : entry.referenceId))
-    .join("; ");
+  const ids = applied.map(repairEntryLabel).join("; ");
   const summary = `Reference repair (${actions}): ${ids}`;
   return summary.length > SUMMARY_MAX_LENGTH ? `${summary.slice(0, SUMMARY_MAX_LENGTH - 3)}...` : summary;
 }
@@ -199,7 +200,9 @@ export async function main(argv = process.argv.slice(2), {
         action: entry.action,
         referenceId: entry.referenceId,
         resolvedReferenceId: entry.resolvedReferenceId,
-        fields: entry.changes.map((change) => change.field),
+        ...(entry.fieldPath ? { fieldPath: entry.fieldPath } : {}),
+        ...(entry.legacyField ? { legacyField: entry.legacyField, legacyUrl: entry.legacyUrl } : {}),
+        fields: [...new Set(entry.changes.map((change) => change.field))],
       })),
     repoRoot: runContext.repoRoot,
   });
@@ -254,12 +257,17 @@ export async function main(argv = process.argv.slice(2), {
     resultBaseHash: writeResult.baseHash ?? null,
     referenceIdRemap: plan.referenceIdRemap,
     removedReferenceIds: plan.removedReferenceIds,
+    proseFieldsEdited: plan.proseFieldsEdited,
+    legacyCitationsPruned: plan.legacyCitationsPruned,
     evidenceMarkedForReview: plan.reviewReferenceIds,
     operations: plan.operations.map((entry) => ({
       position: entry.position,
       action: entry.action,
       referenceId: entry.referenceId,
       resolvedReferenceId: entry.resolvedReferenceId,
+      ...(entry.fieldPath ? { fieldPath: entry.fieldPath } : {}),
+      ...(entry.legacyField ? { legacyField: entry.legacyField, legacyUrl: entry.legacyUrl } : {}),
+      ...(entry.droppedFields?.length ? { droppedFields: entry.droppedFields } : {}),
       status: entry.status,
       changes: entry.changes,
       markers: entry.markers,

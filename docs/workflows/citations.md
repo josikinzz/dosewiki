@@ -362,15 +362,20 @@ the save. `--verify-public-url=<base>` reads `<base>/api/v1/substances/<slug>`
 after the write and checks each changed reference. A receipt lands next to the
 manifest as `<manifest>.<slug>.receipt.json`.
 
-Each manifest operation names a `slug`, an `action`, a `referenceId`, an
-`expect` object, and (except for removal) a `patch`:
+Each reference operation names a `slug`, an `action`, a `referenceId`, an
+`expect` object, and (except for removal) a `patch`. `patch_prose_claim` and
+`prune_legacy_citation` name no `referenceId`; `add_reference` may omit it:
 
 | Action | `patch` may change |
 | --- | --- |
 | `replace_identifier` | `doi`, `pmid` (`null` removes one); `url` only as a companion identifier link; optional `mergeInto` |
 | `update_metadata` | `title`, `authors`, `containerTitle`, `year`, `date`, `volume`, `issue`, `pages`, `type`, `sourceType` |
 | `update_url` | `url` (required), `archiveUrl`, `archiveDate`, `sourceType` |
-| `remove_reference` | nothing; needs `"approvedBy": "owner"` |
+| `remove_reference` | nothing |
+| `add_reference` | a complete new reference: `title` plus a `url`, `doi`, `pmid`, or `isbn`; optional desired `referenceId`; `expect` omitted or `{"absent": true}` |
+| `replace_reference` | a complete new reference that takes the old one's place; optional `mergeInto` |
+| `patch_prose_claim` | `text`, replacing `expect.text` once inside the string at `fieldPath` |
+| `prune_legacy_citation` | nothing; `legacyField` is `citations` or `source_citations`, and `expect` names the entry `url` and optionally its `name` |
 
 Rules the plan enforces:
 
@@ -464,7 +469,55 @@ Rules the plan enforces:
   which markers it means. Give each its own id by hand first.
 - `remove_reference` deletes the reference and its markers only when every
   marker it loses sits next to another citation of the same claim, and every
-  `reference_ids` list keeps at least one id.
+  `reference_ids` list keeps at least one id. To drop a reference that is a
+  claim's only citation, first re-point the marker with `replace_reference` or
+  rewrite the claim with `patch_prose_claim`.
+- `add_reference` appends a reference under its desired `referenceId`, or
+  under `deterministicReferenceId` of the patch when the id is omitted. A
+  desired id that another reference already holds is refused as
+  `reference_id_taken`; the plan never substitutes a different id. A
+  reference that already matches every patched field is reported as already
+  applied. One that shares an identifier or canonical URL with another
+  reference is refused as `duplicate_identifier`; cite that reference instead.
+  A reference carrying a DOI or PMID must pass the identity check, and a
+  `government_or_regulatory` one must link to an official legal host.
+- `replace_reference` swaps the live reference (checked against `expect`) for
+  the patch as a whole: fields the patch leaves out are dropped, and the plan
+  prints them. The id stays when the identities are compatible and the id is
+  valid; otherwise the replacement takes its `deterministicReferenceId` and
+  every marker is re-pointed. When another reference already names the same
+  source, or `mergeInto` names one, the markers move to it and collapse as in
+  a merge; the retained reference is left as it is, so the plan records only
+  the id change. The replacement, and a retained reference, must pass the identity
+  check when they carry a DOI or PMID. A replacement cited in a legality
+  country field must be `government_or_regulatory` on an official legal host.
+- `patch_prose_claim` edits one string field, named by a dotted or bracketed
+  `fieldPath` such as `pharmacology.mechanism_of_action` or
+  `legality.countries.Portugal.notes`. `expect.text` must occur exactly once
+  in the live field (`claim_not_found` for none, `ambiguous_claim` for more),
+  `patch.text` must not contain an em dash, and the field may not sit under
+  `references`, `editorial_review`, `section_gaps`, `citations`,
+  `source_citations`, or a `reference_ids` list. Structured fields are not
+  prose: the top-level `title`, `priority`, and `index_categories`, and any
+  path through `route`, `unit`, `units`, `min`, `max`, `value`, `dose_ranges`,
+  `canonicalStatus`, `smiles`, `inchi_key`, `cas_number`,
+  `molecular_formula`, or `molecular_weight` fail the manifest. Narrative
+  fields such as `dosage.routes[0].notes` and the legality `status`, `notes`,
+  and `instrument` text stay patchable. The patched field must read back as
+  one patch: `patch.text` once and `expect.text` only inside it
+  (`ambiguous_patch_result` otherwise), and that must still hold after every
+  later operation in the manifest (`prose_patch_overwritten` when a later
+  prose patch or marker re-point rewrites it), so a plan that passes also
+  passes the stored-article check. A rerun is already applied
+  when `patch.text` occurs once and `expect.text` occurs only inside it. The
+  prose and marker-count invariant is lifted for the patched fields alone;
+  every marker in them must name a reference the repaired article holds
+  (`dangling_marker`), and a patched legality field must cite only
+  `government_or_regulatory` references.
+- `prune_legacy_citation` removes the `citations` or `source_citations` entry
+  whose `url` (and `name`, when given) matches exactly. No match is already
+  applied; several different matches are refused as `ambiguous_legacy_citation`.
+  Every other legacy entry must stay deep-equal.
 - The plan runs the server's `validateArticleChange` on the repaired article,
   so a dry run fails wherever the publish would. A rewritten legality country
   field may cite only `government_or_regulatory` references, so before that
@@ -478,8 +531,11 @@ Rules the plan enforces:
   when the patched reference's link is on an official legal host:
   `scripts/citations/official-legal-hosts.mjs` accepts `.gov` and `.mil`,
   an explicit list of reserved country-code government suffixes (such as
-  `gov.uk`, `gc.ca`, `go.jp`, `gv.at`, `gob.mx`, `gouv.fr`), and a named list
-  of national gazettes, legislation portals, and medicines regulators. It
+  `gov.uk`, `gc.ca`, `go.jp`, `gv.at`, `gob.mx`, `gouv.fr`), US state
+  government hosts under `state.<xx>.us`, and a named list of national
+  gazettes, legislation portals, parliaments, courts, medicines regulators,
+  and the international drug-control treaty bodies (`incb.org`,
+  `treaties.un.org`). It
   rejects open-registration pseudo-government domains (such as `gov.io` or
   `go.to`), non-legal `.gov` research or chemical databases (`nih.gov`,
   `clinicaltrials.gov`, `webbook.nist.gov`, `osti.gov`, `medlineplus.gov`,
