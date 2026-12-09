@@ -13,7 +13,7 @@ import {
   verifyRepairedReferences,
 } from "./repair-references-lib.mjs";
 import { main } from "./repair-references.mjs";
-import { isOfficialLegalHost } from "./official-legal-hosts.mjs";
+import { isOfficialLegalHost, officialLegalLinkHost } from "./official-legal-hosts.mjs";
 import { referenceSchema } from "../../src/schema/substance/shared.ts";
 
 const SLUG = "testdrug";
@@ -666,6 +666,60 @@ describe("legality reference repair", () => {
     ]) {
       expect(isOfficialLegalHost(host), host).toBe(true);
     }
+  });
+
+  it("accepts the national legal registers and regulators surfaced by the legality waves", () => {
+    for (const host of [
+      "www.cbz.si",
+      "vapris.vvkt.lt",
+      "www.e-tar.lt",
+      "www.reglugerd.is",
+      "pta.agri.ee",
+      "www.hellenicparliament.gr",
+      "www.ministryofjustice.gr",
+      "www.ms.ro",
+      "edirect.e-guvernare.ro",
+      "njt.hu",
+      "pravo.by",
+      "adilet.zan.kz",
+      "www.drlz.com.ua",
+      "www.impo.com.uy",
+      "jis.gov.jm",
+      "moh.gov.jm",
+      "sjconsulta.csjn.gov.ar",
+      "www.scc-csc.ca",
+    ]) {
+      expect(isOfficialLegalHost(host), host).toBe(true);
+    }
+  });
+
+  it("keeps lookalikes and the parents of exact official hosts rejected", () => {
+    for (const host of [
+      "agri.ee",
+      "e-guvernare.ro",
+      "zan.kz",
+      "com.ua",
+      "com.uy",
+      "gov.ar",
+      "shop.gov.ar",
+      "drlz.com.ua.example.com",
+      "notcbz.si",
+      "fake-njt.hu",
+      "pravo.by.example.com",
+      "scc-csc.ca.example.net",
+      "jm",
+      "gov.jm.example.com",
+    ]) {
+      expect(isOfficialLegalHost(host), host).toBe(false);
+    }
+    expect(officialLegalLinkHost({ url: "https://www.example.com/njt.hu/law" })).toEqual({
+      host: "www.example.com",
+      official: false,
+    });
+    expect(officialLegalLinkHost({
+      url: null,
+      archiveUrl: "https://web.archive.org/web/20250101000000/https://njt.hu/jogszabaly/2012-100-00-00",
+    })).toEqual({ host: "njt.hu", official: true });
   });
 });
 

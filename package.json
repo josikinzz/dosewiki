@@ -85,6 +85,7 @@
     "citations:verdict-validate": "node scripts/citations/verdict-validate.mjs",
     "citations:verdict-apply": "bun scripts/citations/verdict-apply.mjs",
     "citations:repair-references": "bun scripts/citations/repair-references.mjs",
+    "citations:monthly-sweep": "bun scripts/citations/monthly-health-sweep.mjs",
     "legality:audit-subsections": "bun scripts/legality/audit-subsection-citations.mjs",
     "legality:audit-voice": "node scripts/legality/audit-voice.mjs",
     "legality:build-repair-drafts": "node scripts/legality/build-repair-drafts.mjs",
