@@ -486,11 +486,11 @@ Rules the plan enforces:
     patched field.
   - `{"action": "drop_duplicate", "duplicateOf": <index>}` removes the copy.
     `duplicateOf` names a kept copy in the same operation, and the dropped
-    copy must share a normalized URL, DOI, PMID, or ISBN with it (before or
-    after its patch) without a conflicting identifier. Otherwise the drop
-    needs a `justification` and a copy deep-equal to the kept one apart from
-    its id, `supportStatus`, and `metadataProvenance`; anything else is
-    refused as `drop_not_duplicate`.
+    copy must share a normalized URL, DOI, PMID, or ISBN with the kept copy
+    before its patch without a conflicting identifier. If the match holds only
+    after the kept copy's patch, or when dropping an identical copy with no
+    shared identifier, a non-empty `justification` is required; anything else
+    is refused as `drop_not_duplicate`.
 
   At least one copy is kept. Kept copies stay at their stored positions. Two
   kept copies, or a kept copy and another reference, that name the same

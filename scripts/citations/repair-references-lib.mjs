@@ -559,6 +559,9 @@ export function validateRepairManifest(manifest) {
       return;
     }
     if (op.proof !== undefined && !isRecord(op.proof)) fail(`${path}.proof`, "must be an object when present");
+    if (op.action !== "deduplicate_reference_id" && op.resolutions !== undefined) {
+      fail(`${path}.resolutions`, "is allowed only on deduplicate_reference_id");
+    }
     if (op.mergeInto !== undefined && (!MERGEABLE_ACTIONS.has(op.action) || !nonEmptyString(op.mergeInto))) {
       fail(`${path}.mergeInto`, `is allowed only on ${[...MERGEABLE_ACTIONS].join(" and ")} and must name an existing reference id`);
     }
@@ -578,7 +581,6 @@ export function validateRepairManifest(manifest) {
       validateDeduplicateOperation(op, path, fail);
       return;
     }
-    if (op.resolutions !== undefined) fail(`${path}.resolutions`, "is allowed only on deduplicate_reference_id");
     if (!nonEmptyString(op.referenceId)) fail(`${path}.referenceId`, "is required");
     validateReferenceExpect(op, path, fail);
     if (op.action === "replace_reference") {
@@ -1368,19 +1370,44 @@ function sameApartFromId(left, right) {
   return sameValue(strip(left), strip(right));
 }
 
-function completedSplit(slug, article, op) {
+function completedSplit(slug, article, op, laterOps = []) {
   const references = Array.isArray(article.references) ? article.references : [];
   const counts = countIds(references);
   const kept = keptCopies(op);
   const problems = [];
   for (const { copy, finalId, patch } of kept) {
+    const baseExpected = { ...op.expect.entries[copy], ...patch };
+    const finalExpected = { ...baseExpected };
+    let removedLater = false;
+    let cutoverLater = false;
+    for (const later of laterOps) {
+      if (later.referenceId !== finalId) continue;
+      if (later.action === "remove_reference" || later.mergeInto) {
+        removedLater = true;
+      } else if (isRecord(later.patch)) {
+        Object.assign(finalExpected, later.patch);
+        if (later.action === "replace_reference" || later.action === "update_url" || later.action === "replace_identifier") {
+          cutoverLater = true;
+        }
+      }
+    }
     const reference = references.find((candidate) => candidate.id === finalId);
+    if (removedLater && !reference && countMarkers(article, finalId) === 0) {
+      continue;
+    }
+    if (!reference && cutoverLater) {
+      const moved = references.filter((candidate) => expectMismatches(candidate, finalExpected).length === 0);
+      if (moved.length === 1 && counts.get(moved[0].id) === 1) continue;
+    }
     if (!reference || counts.get(finalId) !== 1) {
       problems.push(`${finalId} is ${reference ? "duplicated" : "missing"}`);
       continue;
     }
-    const mismatches = expectMismatches(reference, { ...op.expect.entries[copy], ...patch });
-    if (mismatches.length > 0) problems.push(`${finalId} ${mismatches.map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}`).join(", ")}`);
+    const baseMismatches = expectMismatches(reference, baseExpected);
+    const finalMismatches = expectMismatches(reference, finalExpected);
+    if (baseMismatches.length > 0 && finalMismatches.length > 0) {
+      problems.push(`${finalId} ${finalMismatches.map((mismatch) => `${mismatch.field} is ${render(mismatch.live)}`).join(", ")}`);
+    }
   }
   const keepsId = kept.some((entry) => entry.finalId === op.referenceId);
   if (!keepsId && (counts.has(op.referenceId) || countMarkers(article, op.referenceId) > 0)) {
@@ -1433,10 +1460,10 @@ function assertSplitLegality(slug, article, op, keptReferences) {
   }
 }
 
-async function planSplit({ slug, working, op, originalReferences, verifyIdentity, fetchImpl }) {
+async function planSplit({ slug, working, op, originalReferences, verifyIdentity, fetchImpl, laterOps = [] }) {
   const references = Array.isArray(working.references) ? working.references : [];
   const positions = references.flatMap((reference, position) => (reference.id === op.referenceId ? [position] : []));
-  if (positions.length < 2) return { finalIds: completedSplit(slug, working, op) };
+  if (positions.length < 2) return { finalIds: completedSplit(slug, working, op, laterOps) };
   const copies = positions.map((position) => references[position]);
   if (copies.length !== op.expect.entries.length) {
     throw new RepairRefusal(
@@ -1618,7 +1645,15 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
     }
 
     if (op.action === "deduplicate_reference_id") {
-      const result = await planSplit({ slug, working, op, originalReferences, verifyIdentity, fetchImpl });
+      const result = await planSplit({
+        slug,
+        working,
+        op,
+        originalReferences,
+        verifyIdentity,
+        fetchImpl,
+        laterOps: operations.slice(position + 1),
+      });
       duplicateIds.delete(op.referenceId);
       if (!result.finalIds.includes(op.referenceId)) retiredIds.add(op.referenceId);
       entry.resolvedReferenceId = result.finalIds[0];
@@ -2035,10 +2070,12 @@ export async function buildRepairPlan({ article, manifest, slug, verifyIdentity,
   });
   assertNoDanglingMarkers(working, originalReferences, proseFields);
   assertRewrittenLegalityCitesGovernment(slug, before, working);
-  const deduplicatedReferenceIds = {};
+  const deduplicatedReferenceIds = Object.create(null);
   for (const target of targets.values()) {
     if (!target.splitFrom || target.finalId === null) continue;
-    const finalIds = deduplicatedReferenceIds[target.splitFrom] ?? [];
+    const finalIds = Object.hasOwn(deduplicatedReferenceIds, target.splitFrom)
+      ? deduplicatedReferenceIds[target.splitFrom]
+      : [];
     if (!finalIds.includes(target.finalId)) finalIds.push(target.finalId);
     deduplicatedReferenceIds[target.splitFrom] = finalIds;
   }
