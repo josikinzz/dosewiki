@@ -307,7 +307,7 @@
     "globals": "^17.6.0",
     "husky": "^9.1.7",
     "i18n-iso-countries": "^7.14.0",
-    "ignore": "5.3.2",
+    "ignore": "7.0.17",
     "jsdom": "^29.1.1",
     "knip": "^6.32.2",
     "playwright-core": "1.63.0",
