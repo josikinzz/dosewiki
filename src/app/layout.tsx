@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { readingLayoutBootstrapScript } from "@/features/reading-layout/readingLayoutBootstrap";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
 import { SITE_FLAVOR, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
@@ -78,7 +79,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  if (process.env.NEXT_PUBLIC_EDITOR_BUILD === "true") await connection();
   return (
     <LocaleHtml
       data-site={SITE_FLAVOR}

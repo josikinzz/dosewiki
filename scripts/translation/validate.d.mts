@@ -15,9 +15,11 @@ export function validateSegment(input: {
   glossaryUses?: GlossaryUses;
   glossaryKinds?: Readonly<Record<string, string>>;
   markup?: boolean;
+  html?: boolean;
   exactTarget?: string;
   latinNames?: Iterable<string>;
 }): { defects: string[]; details: Record<string, unknown> };
+export function compareHtmlMarkup(source: string, target: string): { ok: boolean; source: string[]; target: string[]; unsafe: string[] };
 export function findRepeatedPunctuation(source: string, target: string): string[];
 export function findLeftoverLatin(input: {
   source: string;

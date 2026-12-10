@@ -351,7 +351,43 @@ export function looksUntranslated(source, target, locale) {
   return carriesProse;
 }
 
-export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {
+const HTML_TAG = /<(\/?)([a-zA-Z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+const HTML_ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/g;
+const HTML_OPENER = /<[a-zA-Z!?/]/g;
+const UNSAFE_HTML_TAGS = new Set(["script", "style", "iframe", "frame", "frameset", "object", "embed", "link", "meta", "base", "form", "input", "button", "textarea", "select", "svg", "math", "template", "noscript", "img", "video", "audio", "source", "track", "picture", "xmp", "plaintext", "title"]);
+const URL_ATTRIBUTES = new Set(["href", "src", "srcset", "action", "formaction", "xlink:href", "poster", "background", "cite", "data", "ping"]);
+const SAFE_URL = /^(?:https?:\/\/|mailto:|[/#?]|\.{1,2}\/|[^:]*$)/i;
+
+function htmlTags(text) {
+  const tags = [];
+  const unsafe = [];
+  for (const [, closing, rawName, rawAttributes] of text.matchAll(HTML_TAG)) {
+    const name = rawName.toLowerCase();
+    const attributes = [];
+    for (const [, rawKey, doubleQuoted, singleQuoted, bare] of rawAttributes.matchAll(HTML_ATTRIBUTE)) {
+      const key = rawKey.toLowerCase();
+      const value = doubleQuoted ?? singleQuoted ?? bare;
+      attributes.push(value === undefined ? key : `${key}=${JSON.stringify(value)}`);
+      const compact = [...(value ?? "")].filter((character) => character.charCodeAt(0) > 0x20 && character.charCodeAt(0) !== 0x7f).join("");
+      if (key.startsWith("on") || key === "style" || key === "srcdoc" || (URL_ATTRIBUTES.has(key) && (compact.includes("&") || !SAFE_URL.test(compact)))) {
+        unsafe.push(`${name}[${key}]`);
+      }
+    }
+    if (UNSAFE_HTML_TAGS.has(name)) unsafe.push(name);
+    tags.push(`<${closing}${[name, ...attributes].join(" ")}>`);
+  }
+  const openers = [...text.replace(HTML_TAG, "").matchAll(HTML_OPENER)].map(([opener]) => opener.toLowerCase());
+  return { tags: [...tags, ...openers].sort(), unsafe };
+}
+
+export function compareHtmlMarkup(source, target) {
+  const expected = htmlTags(source);
+  const actual = htmlTags(target);
+  const ok = actual.unsafe.length === 0 && expected.tags.join("\n") === actual.tags.join("\n");
+  return { ok, source: expected.tags, target: actual.tags, unsafe: actual.unsafe };
+}
+
+export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, html = false, exactTarget, latinNames = [] }) {
   const defects = [];
   const details = {};
 
@@ -405,6 +441,14 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     if (sourceTargets.join("|") !== targetTargets.join("|")) {
       defects.push(DEFECT_CODES.MARKUP_LOSS);
       details.linkTargets = { source: sourceTargets, target: targetTargets };
+    }
+  }
+
+  if (html) {
+    const htmlMarkup = compareHtmlMarkup(source, trimmed);
+    if (!htmlMarkup.ok) {
+      if (!defects.includes(DEFECT_CODES.MARKUP_LOSS)) defects.push(DEFECT_CODES.MARKUP_LOSS);
+      details.html = htmlMarkup;
     }
   }
 

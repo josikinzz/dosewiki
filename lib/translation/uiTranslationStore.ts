@@ -57,7 +57,7 @@ function mutationOptions(localeCode: string, definition: ReturnType<typeof decla
   return {
     seedDraft: action === "save" && compiledTarget !== undefined ? { source: definition.source, context: definition.context, target: compiledTarget, provenance: "compiled" } : null,
     onApprove: async (_tx, snapshot) => {
-      const result = validateSegment({ source: snapshot.source, target: snapshot.target, locale, markup: false });
+      const result = validateSegment({ source: snapshot.source, target: snapshot.target, locale, markup: false, html: true });
       const defects = result.defects.filter((code) => BLOCKING_DEFECTS.includes(code));
       if (defects.length) throw new TranslationReviewError(`Translation validation failed: ${defects.join(", ")}.`);
     },

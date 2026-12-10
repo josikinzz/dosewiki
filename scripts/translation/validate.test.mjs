@@ -7,6 +7,7 @@ import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
 import { carriesRendering } from "./glossary-use.mjs";
 import {
   DEFECT_CODES,
+  compareHtmlMarkup,
   compareNumbers,
   extractNumbers,
   isBlocking,
@@ -263,4 +264,25 @@ test("a Russian inflection must keep the stem and Latin case of the approved ren
   assert.equal(holds("Изменения восприятию", "восприятие"), true);
   assert.equal(holds("Изменения восприятием", "восприятие"), true);
   assert.equal(holds("Изменения восприятии", "восприятие"), true);
+});
+
+test("UI HTML parity keeps the source tag structure and rejects injected markup", () => {
+  const html = (source, target) => validateSegment({ source, target, locale: zh, html: true }).defects;
+
+  assert.ok(!html("<b>Deliriants</b> are a class of hallucinogen.", "<b>谵妄剂</b>是一类致幻剂。").includes(DEFECT_CODES.MARKUP_LOSS));
+  assert.ok(!html("Set `DATA_ADMIN_TOKEN_<INTENT>` first.", "先设置 `DATA_ADMIN_TOKEN_<INTENT>`。").includes(DEFECT_CODES.MARKUP_LOSS));
+  for (const [source, target] of [
+    ["Plain label", "<img src=x onerror=alert(1)>普通标签"],
+    ["Plain label", "普通标签<img src=x onerror=alert(1)"],
+    ["Plain label", "普通标签<!-- x -->"],
+    ["<b>Bold</b> text", "<b onclick=\"steal()\">粗体</b>文本"],
+    ["<b>Bold</b> text", "<b>粗体文本"],
+    ["See <a href=\"/about\">about</a>.", "见<a href=\"javascript:alert(1)\">关于</a>。"],
+    ["See <a href=\"/about\">about</a>.", "见<a href=\"/about\" target=\"_blank\">关于</a>。"],
+  ]) {
+    const defects = html(source, target);
+    assert.ok(defects.includes(DEFECT_CODES.MARKUP_LOSS), `${target} should be rejected`);
+    assert.equal(isBlocking(defects), true);
+  }
+  assert.equal(compareHtmlMarkup("<a href=\"javascript:x\">a</a>", "<a href=\"javascript:x\">a</a>").ok, false);
 });

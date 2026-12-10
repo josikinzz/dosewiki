@@ -32,7 +32,7 @@ export function isEditorAuthBootstrapPath(pathname: string): boolean {
 }
 
 export function isPresentationAsset(pathname: string): boolean {
-
+  if (pathname.startsWith("/api/")) return false;
   return pathname.startsWith("/_next/static/") || pathname === "/_next/image"
     || /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|xml|webmanifest|woff2?|zip|md|mp3|ogg|afdesign)$/.test(pathname);
 }

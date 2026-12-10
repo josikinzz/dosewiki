@@ -16,6 +16,7 @@ import {
   CSP_NONCE_REQUEST_HEADER,
   getBrowserSecurityHeaders,
   shouldApplyDocumentCsp,
+  usesNonceScriptPolicy,
   type ResponseHeader,
 } from "@server/next/cspObservationPolicy";
 import {
@@ -97,14 +98,14 @@ const MIRROR_CRAWLER_FILES = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt"
 
 function getBrowserPolicyContext(request: NextRequest, appPath: string, privateResponse = false) {
   const pathname = appPath;
-  const isDevRoute = pathname.startsWith("/dev");
+  const usesNonce = usesNonceScriptPolicy(pathname, privateResponse);
   const isPublicReplicationEmbed = !privateResponse
     && request.nextUrl.pathname === pathname
     && isReplicationEmbedPath(pathname);
   let nonce: string | undefined;
   let headerSet: BrowserSecurityHeaderSet;
 
-  if (isDevRoute) {
+  if (usesNonce) {
     nonce = crypto.randomUUID();
     const responseHeaders = getBrowserSecurityHeaders({
       host: request.headers.get("host"),
@@ -112,6 +113,7 @@ function getBrowserPolicyContext(request: NextRequest, appPath: string, privateR
       nonce,
       r2UploadOrigin: R2_UPLOAD_ORIGIN,
       isDevelopment: IS_DEVELOPMENT,
+      editorOrigin: privateResponse,
     });
     const csp = responseHeaders.find(
       (header) => header.key === CSP_ENFORCEMENT_HEADER,
