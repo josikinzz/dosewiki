@@ -318,7 +318,7 @@
     "topojson-simplify": "^3.0.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.63.0",
-    "undici": "7.30.2",
+    "undici": "8.14.1",
     "us-atlas": "^3.0.1",
     "vite": "^8.1.4",
     "vitest": "^4.1.10",
