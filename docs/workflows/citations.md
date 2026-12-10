@@ -354,7 +354,9 @@ A write takes the full ceremony from
 an explicit target, `--write --confirm-reference-repair
 --confirm-write=repair-article-references --expected-deployment=<host>/<database>`,
 `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` for the write, and
-`DATA_ADMIN_TOKEN_CITATION_EVIDENCE_WRITE` for revalidation. The command
+`DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE` for revalidation. The revalidation route
+refuses `DATA_ADMIN_KEY`, so the command stops before reading the article when
+that token is unset. The command
 loads the article and its revision hash through `articleLifecycle.get`,
 replans, writes a backup and an audit log, and publishes through
 `articleLifecycle.write`. A concurrent edit changes the revision hash and fails

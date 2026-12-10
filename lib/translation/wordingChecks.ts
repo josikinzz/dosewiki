@@ -4,6 +4,8 @@ type Locale = Parameters<typeof validateSegment>[0]["locale"];
 
 const DEFECT_MESSAGE: Partial<Record<string, string>> = {
   [DEFECT_CODES.NUMBER_MISMATCH]: "a number from the English is missing",
+  [DEFECT_CODES.NUMBER_ADDED]: "it adds a number the English does not have",
+  [DEFECT_CODES.NUMBER_ORDER]: "two doses or durations with the same unit are in a different order from the English",
   [DEFECT_CODES.CITATION_LOSS]: "a citation marker was dropped or added",
   [DEFECT_CODES.MARKUP_LOSS]: "a link target or formatting tag differs from the English",
   [DEFECT_CODES.PLACEHOLDER_LOSS]: "a {{placeholder}} differs from the English",

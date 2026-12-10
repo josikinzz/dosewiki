@@ -38,7 +38,7 @@ export function presentTranslatorNoteSections(article: object): Set<TranslatorNo
 
 export function translatorNoteDefects(body: string, localeCode: string): string[] {
   const locale = resolveLocale(localeCode);
-  const defects = validateSegment({ source: "", target: body, locale }).defects.filter((code: string) => BLOCKING_DEFECTS.includes(code));
+  const defects = validateSegment({ source: "", target: body, locale }).defects.filter((code: string) => BLOCKING_DEFECTS.includes(code) && code !== DEFECT_CODES.NUMBER_ADDED);
   if (locale.scriptGate === "simplified" && body.trim() && !hasChinese(body) && !defects.includes(DEFECT_CODES.UNTRANSLATED))
     defects.push(DEFECT_CODES.UNTRANSLATED);
   return defects;

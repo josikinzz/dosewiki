@@ -2,6 +2,7 @@ import { replicationRevision } from "./replicationEditJournal";
 import type { QueryCtx } from "../../lib/postgres/runtime/server"
 import { requireRole } from "./auth";
 import {
+  canClaimContributorProfile,
   deriveProfileKeyFromEmail,
   materializeProfile,
   normalizeEmail,
@@ -135,6 +136,6 @@ export async function getOwnedContributorProfileHandler(
   const membershipEmail = fallbackMatch.membershipEmail
     ? normalizeEmail(fallbackMatch.membershipEmail)
     : undefined;
-  if (membershipEmail && membershipEmail !== email) return null;
+  if (!canClaimContributorProfile({ actorEmail: email, targetKey: derivedKey, profileExists: true, existingMembershipEmail: membershipEmail })) return null;
   return await materializeProfile(ctx, fallbackMatch as StoredProfile);
 }

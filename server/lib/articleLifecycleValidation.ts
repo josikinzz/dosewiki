@@ -10,6 +10,7 @@ import { contentHash } from "../../lib/proposals/contentHash";
 import { extractCitationTokens } from "../../lib/citations/citationTokens.mjs";
 import { haveCompatibleReferenceIdentity, referenceIdentitiesOverlap } from "../../lib/citations/referenceIdentity.mjs";
 import { MAX_ARTICLE_REFERENCES, normalizeIncomingReference } from "./articleReferenceWrites";
+import { checkMolecularFormula } from "./molecularFormula";
 import { isProjectionRecord as isRecord } from "../../src/data/projections/substanceProjectionCore";
 
 export type ArticleDocument = Omit<Doc<"substanceIndex">, "_id" | "_creationTime">;
@@ -102,6 +103,20 @@ function validateChangedRanges(value: unknown, before: unknown, path: string, du
   });
 }
 
+const DOSE_TIER_ORDER = ["threshold", "light", "moderate", "strong", "heavy"] as const;
+type DoseTiers = SubstanceArticle["dosage"]["routes"][number]["dose_ranges"];
+function validateDoseLadder(tiers: DoseTiers, path: string) {
+  const populated = DOSE_TIER_ORDER.flatMap((tier) => {
+    const range = tiers[tier];
+    return range && (range.min !== null || range.max !== null) ? [{ tier, low: range.min ?? range.max!, high: range.max ?? range.min! }] : [];
+  });
+  for (let index = 1; index < populated.length; index += 1) {
+    const lower = populated[index - 1];
+    const higher = populated[index];
+    if (lower.high > higher.low) invalid(`${path}.${higher.tier}`, `The ${lower.tier} tier reaches ${lower.high}, above where the ${higher.tier} tier starts (${higher.low}). Each tier must start at or above the end of the tier below it.`);
+  }
+}
+
 export function validateArticleChange(before: ArticleDocument, input: unknown, publication = true, restoring = false): ArticleDocument {
   if (!isRecord(input)) invalid("article", "An article document is required.");
   const article = { ...before };
@@ -178,10 +193,16 @@ export function validateArticleChange(before: ArticleDocument, input: unknown, p
         if (!same(tiers, priorTiers)) {
           const units = new Set(Object.values(tiers).filter((range) => range.min !== null || range.max !== null).map((range) => range.unit.trim().replace(/μ/g, "µ").toLowerCase()));
           if (units.size > 1) invalid(`dosage.routes[${index}].dose_ranges`, "All populated tiers in one route must use the same unit. No automatic conversion is performed.");
+          validateDoseLadder(tiers, `dosage.routes[${index}].dose_ranges`);
         }
       }
     }
     if (section === "dosage") validateChangedRanges(article.dosage.plateau_dosing, before.dosage?.plateau_dosing, "dosage.plateau_dosing", false);
+  }
+  const formula = article.identification?.molecular_formula;
+  if (typeof formula === "string" && !same(formula, before.identification?.molecular_formula)) {
+    const check = checkMolecularFormula(formula, article.identification?.smiles ?? "");
+    if (check.ok === false) invalid("identification.molecular_formula", check.reason);
   }
   if (publication && !same(article.legality?.countries, before.legality?.countries)) {
     const countries = article.legality.countries as Record<string, CountryLegality>;

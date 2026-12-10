@@ -20,6 +20,7 @@ export function validateSegment(input: {
   latinNames?: Iterable<string>;
 }): { defects: string[]; details: Record<string, unknown> };
 export function compareHtmlMarkup(source: string, target: string): { ok: boolean; source: string[]; target: string[]; unsafe: string[] };
+export function findNumberOrderSwaps(source: string, target: string): Array<{ unit: string; source: string[]; target: string[] }>;
 export function findRepeatedPunctuation(source: string, target: string): string[];
 export function findLeftoverLatin(input: {
   source: string;

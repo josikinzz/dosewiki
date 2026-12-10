@@ -12,6 +12,7 @@ export const ADMIN_INTENTS = [
   "citationEvidenceReview",
   "generatedPublicationWrite",
   "reagentTestImport",
+  "articleRevalidate",
 ] as const;
 
 export type AdminIntent = (typeof ADMIN_INTENTS)[number];
@@ -45,6 +46,7 @@ const INTENT_ENV_VARS: Record<AdminIntent, string | null> = {
   citationEvidenceReview: "DATA_ADMIN_TOKEN_CITATION_EVIDENCE_REVIEW",
   generatedPublicationWrite: "DATA_ADMIN_TOKEN_GENERATED_PUBLICATION_WRITE",
   reagentTestImport: "DATA_ADMIN_TOKEN_REAGENT_TEST_IMPORT",
+  articleRevalidate: "DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE",
 };
 
 function readEnv(name: string | null): string | null {
@@ -68,7 +70,11 @@ export function getAdminIntentEnvVar(intent: AdminIntent): string | null {
   return INTENT_ENV_VARS[intent];
 }
 
-export function validateAdminIntentToken(token: string, intent: AdminIntent): AdminIntentTokenResult {
+export function validateAdminIntentToken(
+  token: string,
+  intent: AdminIntent,
+  { allowLegacyFallback = true }: { allowLegacyFallback?: boolean } = {},
+): AdminIntentTokenResult {
   const scopedEnvVar = getAdminIntentEnvVar(intent);
   const scopedToken = readEnv(scopedEnvVar);
 
@@ -81,7 +87,7 @@ export function validateAdminIntentToken(token: string, intent: AdminIntent): Ad
     };
   }
 
-  const legacyToken = readEnv(LEGACY_ADMIN_KEY_ENV_VAR);
+  const legacyToken = allowLegacyFallback ? readEnv(LEGACY_ADMIN_KEY_ENV_VAR) : null;
   if (legacyToken && timingSafeEqual(token, legacyToken)) {
     return {
       ok: true,
@@ -91,9 +97,10 @@ export function validateAdminIntentToken(token: string, intent: AdminIntent): Ad
     };
   }
 
+  const configured = allowLegacyFallback ? hasAnyConfiguredAdminToken() : Boolean(scopedToken);
   return {
     ok: false,
-    reason: hasAnyConfiguredAdminToken() ? "invalid" : "missing",
+    reason: configured ? "invalid" : "missing",
     intent,
   };
 }
