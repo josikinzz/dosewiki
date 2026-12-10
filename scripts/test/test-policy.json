@@ -139,6 +139,7 @@
       "src/features/site-feedback/siteFeedbackStore.server.test.ts",
       "src/lib/articleSourcesSecurity.test.ts",
       "src/lib/auth/requireEditorSession.test.ts",
+      "src/lib/auth/returnPath.test.ts",
       "src/lib/auth/roles.test.ts",
       "src/lib/generatedPublicationBoundary.test.ts",
       "src/lib/http/feedbackQueueRoute.test.ts",

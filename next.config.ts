@@ -179,19 +179,24 @@ const nextConfig: NextConfig = {
     return config;
   },
   async rewrites() {
+    const analyticsProxy = editorBuild
+      ? []
+      : [
+          {
+            source: "/ingest/static/:path*",
+            destination: "https://us-assets.i.posthog.com/static/:path*",
+          },
+          {
+            source: "/ingest/:path*",
+            destination: "https://us.i.posthog.com/:path*",
+          },
+        ];
     return [
       {
         source: "/subscribe",
         destination: "/api/subscribe",
       },
-      {
-        source: "/ingest/static/:path*",
-        destination: "https://us-assets.i.posthog.com/static/:path*",
-      },
-      {
-        source: "/ingest/:path*",
-        destination: "https://us.i.posthog.com/:path*",
-      },
+      ...analyticsProxy,
     ];
   },
   async redirects() {
