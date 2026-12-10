@@ -245,6 +245,14 @@ function getSubstanceCaseRedirectUrl(
   return targetUrl;
 }
 
+function decodePathSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 function getReplicationAliasRedirectUrl(
   request: NextRequest,
   appPath: string,
@@ -255,7 +263,7 @@ function getReplicationAliasRedirectUrl(
     return null;
   }
 
-  const aliasTarget = getReplicationRouteAlias(decodeURIComponent(match[1]));
+  const aliasTarget = getReplicationRouteAlias(decodePathSegment(match[1]));
 
   if (!aliasTarget) {
     return null;
@@ -301,7 +309,7 @@ function getReplicationArtistAliasRedirectUrl(
   }
 
   const aliasTarget = getReplicationArtistRouteAlias(
-    decodeURIComponent(match[1]),
+    decodePathSegment(match[1]),
   );
 
   if (!aliasTarget) {
@@ -323,12 +331,7 @@ function getLegacySearchRedirectUrl(
     return null;
   }
 
-  let query = match[1];
-
-  try {
-    query = decodeURIComponent(query);
-  } catch {
-  }
+  const query = decodePathSegment(match[1]);
 
   const targetUrl = request.nextUrl.clone();
   targetUrl.pathname = "/search";

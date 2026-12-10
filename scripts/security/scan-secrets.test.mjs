@@ -165,3 +165,68 @@ test("credential-shaped text in a filename is redacted from findings", async () 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+const SHAPE_FIXTURES = [
+  ["an OpenRouter key", "OPENROUTER_API_KEY", `token=${["sk", "or", "v1", "a1b2c3d4".repeat(8)].join("-")}\n`],
+  ["an Anthropic key", "ANTHROPIC_API_KEY", `token=${["sk", "ant", "api03", "Cd_3".repeat(12)].join("-")}\n`],
+  ["an OpenAI project key", "OPENAI_STYLE_API_KEY", `token=${["sk", "proj", "Ef-4_Gh5".repeat(6)].join("-")}\n`],
+  ["a rediss URL with a password", "CREDENTIAL_BEARING_URI", `cache=${["rediss", "//default:"].join(":")}${"h6J7".repeat(8)}@cache.internal.dosewiki:6379\n`],
+  ["a rediss URL with a password and no user", "CREDENTIAL_BEARING_URI", `cache=${["rediss", "//:"].join(":")}${"r4S5".repeat(8)}@cache.internal.dosewiki:6379\n`],
+  ["an https URL with a password", "CREDENTIAL_BEARING_WEB_URL", `hook=${["https", "//deploy:"].join(":")}${"k8L9".repeat(8)}@hooks.internal.dosewiki/path\n`],
+  ["an Upstash REST token", "TOKEN_ASSIGNMENT", `${["UPSTASH_REDIS_REST", "TOKEN"].join("_")}=${"m0N1".repeat(8)}\n`],
+  ["a Vercel token", "TOKEN_ASSIGNMENT", `${["VERCEL", "TOKEN"].join("_")}="${"p2Q3".repeat(8)}"\n`],
+];
+
+for (const [label, rule, content] of SHAPE_FIXTURES) {
+  test(`${label} is reported as ${rule}`, async () => {
+    const root = await createRepo();
+
+    try {
+      await writeFile(path.join(root, "leaked.env"), content);
+      git(root, "add", "leaked.env");
+
+      const result = runScanner(root);
+
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, new RegExp(`${rule}\\s+leaked\\.env`));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test("placeholders, plain links, code that builds a URL and token-named settings stay clean", async () => {
+  const root = await createRepo();
+  const slug = ["mask", "ant", "colony-macro-photograph-2019-large-original.jpg"].join("-");
+
+  try {
+    await writeFile(
+      path.join(root, "sample.txt"),
+      [
+        "UPSTASH_REDIS_REST_TOKEN=",
+        "VERCEL_TOKEN=your-vercel-token-goes-here",
+        "REDIS_URL=rediss://default:replace-with-your-password@cache.example.com:6379",
+        "DOCS_URL=https://dose.wiki/guide?next=/sign-in",
+        "LOCAL_URL=http://localhost:3000/dev",
+        "CSRF_TOKEN_COOKIE=__Host-next-auth.csrf-token",
+        "REVALIDATE_TOKEN_HEADER=x-dosewiki-revalidate-token",
+        "KUBE_TOKEN_FILE=/var/run/secrets/kubernetes.io/serviceaccount/token",
+        "TOKENIZER=sentence-transformers/all-MiniLM-L6-v2",
+        "const url = `https://${user}:${pass}@${host}/x`;",
+        "git remote set-url origin https://x-access-token:${GITHUB_TOKEN}@github.com/o/r.git",
+        'expect(isSafe("https://user:pass@evil.example")).toBe(false);',
+        "Reject URLs such as http://admin:hunter2@10.0.0.1/ at intake.",
+        'var u="https://"+a+":"+b+"@"+c;',
+        '{"homepage":"https://","time":"10:30","email":"dev@dose.wiki"}',
+        `image=${slug}`,
+      ].join("\n"),
+    );
+    git(root, "add", "sample.txt");
+
+    const result = runScanner(root);
+
+    assert.equal(result.status, 0, result.stdout);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
