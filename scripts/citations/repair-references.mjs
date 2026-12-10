@@ -155,7 +155,7 @@ export async function main(argv = process.argv.slice(2), {
     source = "postgres";
     if (write) {
       writeToken = requireAdminIntentToken("editorArticleWrite", { env });
-      revalidateToken = requireAdminIntentToken("citationEvidenceWrite", { env });
+      revalidateToken = requireAdminIntentToken("articleRevalidate", { env, allowLegacy: false });
       const loaded = await client.query(api.articleLifecycle.get, { apiKey: writeToken.token, slug });
       article = loaded?.article ?? null;
       baseHash = loaded?.baseHash ?? null;

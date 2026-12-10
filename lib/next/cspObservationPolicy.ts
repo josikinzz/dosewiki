@@ -16,6 +16,7 @@ export interface BrowserSecurityPolicyInput {
   nonce?: string;
   r2UploadOrigin?: string | null;
   isDevelopment: boolean;
+  editorOrigin?: boolean;
 }
 
 export type ResponseHeader = { key: string; value: string };
@@ -98,21 +99,26 @@ export function shouldApplyDocumentCsp(pathname: string): boolean {
   return !pathname.startsWith("/api/");
 }
 
+export function usesNonceScriptPolicy(pathname: string, editorOrigin: boolean): boolean {
+  return editorOrigin || pathname.startsWith("/dev");
+}
+
 export function getBrowserSecurityHeaders({
   host,
   pathname,
   nonce,
   r2UploadOrigin,
   isDevelopment,
+  editorOrigin = false,
 }: BrowserSecurityPolicyInput): ResponseHeader[] {
   const normalizedHost = normalizeHost(host);
   const isDevRoute = pathname.startsWith("/dev");
-  const isReplicationEmbed = isReplicationEmbedPath(pathname);
+  const isReplicationEmbed = !editorOrigin && isReplicationEmbedPath(pathname);
   let scriptSources: string[];
 
-  if (isDevRoute) {
+  if (usesNonceScriptPolicy(pathname, editorOrigin)) {
     if (!nonce) {
-      throw new Error("Dev route browser security policy requires a nonce.");
+      throw new Error("Editor-origin and dev route browser security policy requires a nonce.");
     }
     assertSafeNonce(nonce);
     scriptSources = [
@@ -123,6 +129,7 @@ export function getBrowserSecurityHeaders({
       THEME_BOOTSTRAP_CSP_HASH,
       ...(SITE_FLAVOR === "dosewiki" ? [themeLabBootstrapHash.hash] : []),
       "'wasm-unsafe-eval'",
+      ...(isDevRoute ? [] : [TURNSTILE_SOURCE]),
     ];
   } else {
     scriptSources = [

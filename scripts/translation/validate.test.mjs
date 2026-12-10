@@ -7,6 +7,7 @@ import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
 import { carriesRendering } from "./glossary-use.mjs";
 import {
   DEFECT_CODES,
+  compareHtmlMarkup,
   compareNumbers,
   extractNumbers,
   isBlocking,
@@ -28,6 +29,41 @@ test("a changed dose is a blocking number mismatch", () => {
 
 test("a faithful translation of a dose passes every gate", () => {
   assert.deepEqual(defectsFor("A strong dose is 20-30 mg taken orally.", "强剂量为 20-30 mg 口服。"), []);
+});
+
+test("a number the source does not have blocks the translation", () => {
+  const defects = defectsFor("A strong dose is 20 mg taken orally.", "强剂量为 20 mg 口服，每日 3 次。");
+
+  assert.ok(defects.includes(DEFECT_CODES.NUMBER_ADDED));
+  assert.equal(isBlocking(defects), true);
+  assert.deepEqual(defectsFor("Controlled from 1 October 2015.", "自 2015 年 10 月 1 日起列管。"), []);
+  assert.deepEqual(defectsFor("Controlled since October 1st, 2015.", "自 2015 年 10 月 1 日起列管。"), []);
+  assert.ok(!defectsFor("2-Benzylpiperidine is a stimulant.", "2-苄基哌啶是一种兴奋剂。").includes(DEFECT_CODES.NUMBER_ADDED));
+  assert.ok(defectsFor("2-Benzylpiperidine is a stimulant.", "2-苄基哌啶是一种兴奋剂，剂量为 3 mg。").includes(DEFECT_CODES.NUMBER_ADDED));
+});
+
+test("swapped doses with the same unit block the translation", () => {
+  for (const [source, target] of [
+    ["Light doses are 5 mg, strong doses are 15 mg.", "轻剂量为 15 mg，强剂量为 5 mg。"],
+    ["Light doses are 5 mg, strong doses are 15 mg.", "轻剂量为15毫克，强剂量为5毫克。"],
+    ["A common dose is 10-20 mg.", "常见剂量为 20-10 mg。"],
+    ["Threshold 1 µg, light 5-10 µg, strong 25-50 µg.", "阈值 1 微克，轻度 5-25 微克，强 10-50 微克。"],
+    ["Onset takes 20 to 40 minutes.", "起效需要 40 到 20 分钟。"],
+  ]) {
+    const defects = defectsFor(source, target);
+    assert.ok(defects.includes(DEFECT_CODES.NUMBER_ORDER), target);
+    assert.equal(isBlocking(defects), true, target);
+  }
+  assert.ok(ruDefects("Light doses are 5 mg, strong doses are 15 mg.", "Лёгкая доза составляет 15 мг, сильная доза составляет 5 мг.").includes(DEFECT_CODES.NUMBER_ORDER));
+});
+
+test("dose prose that keeps each number with its unit passes the order check", () => {
+  for (const [source, target] of [
+    ["A common oral dose is 100 to 150 mg, and effects last 6 to 8 hours.", "常见口服剂量为 100 至 150 毫克，效果持续 6 至 8 小时。"],
+    ["Effects last 6 to 8 hours after a 100 mg dose.", "服用 100 毫克后，效果持续 6 至 8 小时。"],
+    ["Peak effects arrive after 30 minutes and last 2 to 3 hours.", "效果持续 2 至 3 小时，30 分钟后达到高峰。"],
+    ["Light doses are 5 mg, strong doses are 15 mg.", "轻剂量为 5 mg，强剂量为 15 mg。"],
+  ]) assert.ok(!defectsFor(source, target).includes(DEFECT_CODES.NUMBER_ORDER), target);
 });
 
 test("a scale word does not excuse a wrong quantity", () => {
@@ -263,4 +299,25 @@ test("a Russian inflection must keep the stem and Latin case of the approved ren
   assert.equal(holds("Изменения восприятию", "восприятие"), true);
   assert.equal(holds("Изменения восприятием", "восприятие"), true);
   assert.equal(holds("Изменения восприятии", "восприятие"), true);
+});
+
+test("UI HTML parity keeps the source tag structure and rejects injected markup", () => {
+  const html = (source, target) => validateSegment({ source, target, locale: zh, html: true }).defects;
+
+  assert.ok(!html("<b>Deliriants</b> are a class of hallucinogen.", "<b>谵妄剂</b>是一类致幻剂。").includes(DEFECT_CODES.MARKUP_LOSS));
+  assert.ok(!html("Set `DATA_ADMIN_TOKEN_<INTENT>` first.", "先设置 `DATA_ADMIN_TOKEN_<INTENT>`。").includes(DEFECT_CODES.MARKUP_LOSS));
+  for (const [source, target] of [
+    ["Plain label", "<img src=x onerror=alert(1)>普通标签"],
+    ["Plain label", "普通标签<img src=x onerror=alert(1)"],
+    ["Plain label", "普通标签<!-- x -->"],
+    ["<b>Bold</b> text", "<b onclick=\"steal()\">粗体</b>文本"],
+    ["<b>Bold</b> text", "<b>粗体文本"],
+    ["See <a href=\"/about\">about</a>.", "见<a href=\"javascript:alert(1)\">关于</a>。"],
+    ["See <a href=\"/about\">about</a>.", "见<a href=\"/about\" target=\"_blank\">关于</a>。"],
+  ]) {
+    const defects = html(source, target);
+    assert.ok(defects.includes(DEFECT_CODES.MARKUP_LOSS), `${target} should be rejected`);
+    assert.equal(isBlocking(defects), true);
+  }
+  assert.equal(compareHtmlMarkup("<a href=\"javascript:x\">a</a>", "<a href=\"javascript:x\">a</a>").ok, false);
 });

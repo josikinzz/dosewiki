@@ -35,6 +35,29 @@ surface, a git ref (a branch, tag, or full commit SHA; `actions/checkout`
 cannot fetch a short SHA), the GitHub environment, the target (`preview` by
 default, or `production`), and a dry-run switch.
 
+The workflow runs as two jobs so that the deploy token never shares a job
+with files from the requested ref:
+
+- `prepare` selects no environment, so no Vercel secret exists in it. It
+  checks out the workflow's own commit into `trusted/` and the requested ref
+  into `target/`, both without persisted Git credentials. Every script it
+  runs (the secret scan, the surface resolver, and the cron stager) comes
+  from `trusted/` and only reads or rewrites files in `target/`. Unless the
+  run is a dry run, it packs `target/` without `.git` into one tarball and
+  uploads it as a one-day workflow artifact, recording its SHA-256.
+- `deploy` needs `prepare`, is skipped on a dry run, and is the only job that
+  selects the surface's environment. It never checks out the ref and runs no
+  script from it. It downloads the tarball, checks its SHA-256, unpacks it
+  into an empty directory, and installs the pinned Vercel CLI into its own
+  prefix with install scripts disabled, before any step holds the token. Only
+  the upload step receives `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and
+  `VERCEL_PROJECT_ID`, as environment variables; the CLI reads the token from
+  the environment, so it never appears in argv.
+
+No `run:` body interpolates an input or step output directly; each one
+reaches the shell through `env:` and is quoted there.
+`scripts/build/build-surface.test.mjs` fails when this layout regresses.
+
 What it can do:
 
 - run the secret scan and stage the surface's cron jobs into the upload;
@@ -70,10 +93,14 @@ and uploads nothing.
 
 The policy-check workflow reports production and full dependency graphs separately.
 Its job definition owns the exact audit commands, artifact names and retention.
-During the observation phase, dependency findings remain visible but non-blocking;
-this does not weaken secret scanning or authorize automatic dependency changes.
+Both audits write JSON with `continue-on-error`, because `bun audit` exits non-zero for any advisory, including low and moderate ones. The artifact upload runs whatever the outcome.
+
+The production audit is blocking. `scripts/security/check-dependency-audit.mjs` reads `security-audit-production.json` and fails the job when it holds a critical, high, or unrated advisory, or when the report is missing, empty, or not valid JSON. It prints a table of the failing advisories to the log and the job summary. Low and moderate production advisories stay visible but do not block. The full graph stays informational.
+
+The audit job runs Bun 1.4.0 while the rest of CI and `packageManager` stay on 1.3.5. Bun 1.3.5 counts the devDependencies of the `file:vendor/openchemlib` dependency (Vite, Vitest, ESLint) as production, so its `--production` report nearly equals the full graph. Run `bun audit --production` locally with Bun 1.4.0 or later to reproduce the gate. Move the audit job back to the shared version only once that version classifies the fork's devDependencies correctly.
 
 Dependency upgrades and advisory remediation are tracked separately from this reporting control. Do not use `bun audit fix` automatically in CI.
+`.github/dependabot.yml` opens weekly update pull requests for the Bun graph and the pinned GitHub Actions, with minor and patch bumps grouped per ecosystem. Nothing merges them automatically; each one goes through review and CI like any other change.
 Time-limited exceptions and the reasons behind the top-level overrides are recorded under [Dependency overrides and exceptions](#dependency-overrides-and-exceptions); current status requires fresh evidence.
 
 ## Promotion to required checks
@@ -87,7 +114,7 @@ Promote a dependency audit from informational to required only when all of these
 5. **Ownership exists:** a named maintainer reviews new failures and dependency remediation stays tracked in the issue tracker.
 6. **Preview proof:** the proposed blocking behavior passes on a pull request without changing application dependencies as part of the policy-only change.
 
-Promote production auditing first. Once the criteria hold, remove `continue-on-error` from the production audit step or add a following gate that fails on its recorded outcome. Keep the full graph informational until development/build advisories meet the same triage and exception criteria; then promote it independently.
+Production auditing was promoted first, on 2026-12-10, through a gate step that follows the JSON report. Keep the full graph informational until development/build advisories meet the same triage and exception criteria; then promote it independently.
 
 If registry downtime or a Bun regression causes false failures after promotion, temporarily return only the affected audit to informational mode in a reviewed change. Do not disable secret scanning, discard audit artifacts, or broadly ignore advisories.
 
@@ -97,11 +124,15 @@ If registry downtime or a Bun regression causes false failures after promotion, 
 
 | Override | Why it exists |
 | --- | --- |
-| `postcss` `8.5.17` | Keeps Next's older pinned PostCSS out of the resolved graph (stringify advisory); the production build verifies framework compatibility. |
-| `undici` `7.28.0` | Within jsdom's declared `^7.25.0` range; removes HTTP, proxy, WebSocket, cookie, and cache advisories from the test graph. |
-| `fast-uri` `3.1.3` | Within Ajv's declared `^3.0.1` range; removes URL parsing advisories from webpack schema validation. |
+| `cross-spawn` `7.1.2` | Within the declared `^7.0.3` and `^7.0.6` ranges of `execa` (production, through `@vercel/functions`, `@vercel/oidc`, and `@vercel/cli-exec`) and ESLint; removes Windows command and argument injection advisories. |
+| `dompurify` `3.5.1` | Within Mermaid's `^3.3.3` and posthog-js's `^3.4.13`; removes the `SAFE_FOR_TEMPLATES` bypass and `IN_PLACE` advisories from the browser bundle. |
+| `source-map-js` `1.3.0` | Within every consumer's `^1.2.1` or `^1.2.4`; moves the nested Tailwind, css-tree, and magicast resolutions off 1.2.1 (indexed source-map denial of service). |
+| `undici` `7.30.2` | Within jsdom's declared `^7.25.0` range; removes HTTP, proxy, WebSocket, cookie, and cache advisories from the test graph. |
+| `fast-uri` `3.1.9` | Within Ajv's declared `^3.0.1` range; removes URL parsing advisories from webpack schema validation. |
 | `flatted` `3.4.2` | Removes recursion and prototype-pollution advisories from ESLint cache handling. |
 | `picomatch` `4.0.5` | Removes method-injection and ReDoS advisories from Vite, Vitest, and TypeScript ESLint chains. |
+
+The `postcss` override was removed on 2026-12-10. Next 16.4.6 pins the patched `postcss@8.5.23`, and the root devDependency declares the same version.
 
 Remove an override when the consumer declares the patched line itself.
 

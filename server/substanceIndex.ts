@@ -3,6 +3,7 @@ import { paginationOptsValidator, query, type MutationCtx } from "../lib/postgre
 import { publicSubstanceArticleProjection } from "../lib/postgres/runtime/projectionReads";
 import { mutation, internalMutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
+import { publicReviewFields } from "./lib/articleRevisionJournal";
 import { substanceArticleLightValidator } from "./lib/validators";
 import {
   projectEditorLibraryEntry,
@@ -398,7 +399,9 @@ export const getPublicBySlug = query({
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .select(publicSubstanceArticleProjection)
       .take(2);
-    return matches.length === 1 ? projectPublicArticle(matches[0]) : null;
+    if (matches.length !== 1) return null;
+    const status = (matches[0].editorial_review as { status?: unknown } | undefined)?.status;
+    return { ...projectPublicArticle(matches[0]), ...(await publicReviewFields(ctx, args.slug, status)) };
   },
 });
 

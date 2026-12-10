@@ -260,6 +260,50 @@ describe("middleware role policy adapter", () => {
     expect(response.headers.get("location")).toBe("https://dose.wiki/");
   });
 
+  it.each(["/api/auth/callback/credentials/x.js", "/api/dev/articles.js", "/api/invite/redeem.png", "/api/reset-password/token.md"])(
+    "does not let an asset suffix carry %s past the public restricted-path redirect",
+    async (path) => {
+      const { middleware } = await import("./middleware");
+
+      const response = await middleware(makePublicRequest(path));
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe("https://dose.wiki/");
+    },
+  );
+
+  it.each(["/fentanyl", "/sign-in", "/review", "/embed/replications"])(
+    "serves %s on the editor origin under a per-request nonce policy without inline script allowances",
+    async (path) => {
+      const { middleware } = await import("./middleware");
+
+      const response = await middleware(makeRequest(path));
+      const csp = response.headers.get("content-security-policy") ?? "";
+      const scriptPolicy = csp.split(";").map((directive) => directive.trim())
+        .find((directive) => directive.startsWith("script-src ")) ?? "";
+      const forwardedNonce = response.headers.get("x-middleware-request-x-nonce");
+
+      expect(forwardedNonce).toMatch(/^[A-Za-z0-9+/_-]+$/);
+      expect(scriptPolicy.split(/\s+/)).toContain(`'nonce-${forwardedNonce}'`);
+      expect(scriptPolicy).not.toContain("'unsafe-inline'");
+      expect(scriptPolicy).toContain("https://challenges.cloudflare.com");
+      expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(response.headers.get("x-frame-options")).toBe("DENY");
+    },
+  );
+
+  it("keeps the public origin on its shared inline-script policy without a nonce", async () => {
+    const { middleware } = await import("./middleware");
+
+    const response = await middleware(makePublicRequest("/fentanyl"));
+    const csp = response.headers.get("content-security-policy") ?? "";
+
+    expect(csp).toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(csp).not.toContain("'nonce-");
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();
+  });
+
   it("allows authenticated article reads on the editor host without shared caching", async () => {
     const { middleware } = await import("./middleware");
 

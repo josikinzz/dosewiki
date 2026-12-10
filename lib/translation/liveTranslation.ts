@@ -49,7 +49,7 @@ export const TRANSLATION_RECORD_KINDS: readonly TranslationRecordKind[] = [
 
 const LIVE_SUBSTANCE_CORPUS = {
   ...CORPORA.substances,
-  excludedKeys: [...CORPORA.substances.excludedKeys, "publicRevision", "section_gaps", "editorial_review"],
+  excludedKeys: [...CORPORA.substances.excludedKeys, "publicRevision", "section_gaps", "editorial_review", "review_state", "reviewed_revision"],
 };
 
 const LIVE_PROFILE_CORPUS = {

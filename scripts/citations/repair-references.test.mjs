@@ -1226,6 +1226,7 @@ const TARGET_ENV = Object.freeze({
   DATA_BACKEND: "postgres",
   TARGET_POSTGRES_URL: "postgresql://localhost/test-deployment",
   DATA_ADMIN_KEY: "test-token",
+  DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE: "test-revalidate-token",
 });
 
 const WRITE_ARGS = Object.freeze([
@@ -1283,6 +1284,24 @@ describe("reference repair command", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("refuses --write without the dedicated revalidation token, before any read or write", async () => {
+    const dir = commandFixture();
+    const client = fakeClient();
+    const fetchImpl = okFetch();
+    const { DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE: _revalidate, ...legacyOnly } = TARGET_ENV;
+    await expect(main([...WRITE_ARGS], {
+      env: legacyOnly,
+      startDir: dir,
+      createClient: () => client,
+      verifyIdentity: verifierReturning("verified"),
+      fetchImpl,
+      log: () => {},
+    })).rejects.toThrow(/DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE$/);
+    expect(client.query).not.toHaveBeenCalled();
+    expect(client.mutation).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("refuses --write against a saved article file", async () => {
     const dir = commandFixture();
     await expect(main([...WRITE_ARGS, "--article-file", "article.json"], {
@@ -1296,15 +1315,17 @@ describe("reference repair command", () => {
   it("publishes against the loaded revision and writes a receipt next to the manifest", async () => {
     const dir = commandFixture();
     const client = fakeClient();
+    const fetchImpl = okFetch();
     await main([...WRITE_ARGS], {
       env: { ...TARGET_ENV },
       startDir: dir,
       createClient: () => client,
       verifyIdentity: verifierReturning("verified"),
-      fetchImpl: okFetch(),
+      fetchImpl,
       log: () => {},
       warn: () => {},
     });
+    expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe("Bearer test-revalidate-token");
     expect(client.query).toHaveBeenCalledWith(expect.anything(), { apiKey: "test-token", slug: SLUG });
     expect(client.mutation).toHaveBeenCalledTimes(1);
     const args = client.mutation.mock.calls[0][1];

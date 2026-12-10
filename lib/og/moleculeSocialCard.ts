@@ -2,7 +2,7 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 
 import { Resvg } from "@resvg/resvg-js";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 import { getCategoryIcon } from "../../src/data/config/categoryIcons";
 import { SUBSTANCE_SOCIAL_CARD_SIZE } from "../../src/data/mappings/substanceSocialCardUrl";
@@ -257,7 +257,7 @@ export async function renderMoleculeSocialCardPng({
     ${renderBadgeRow(chemicalBadges, CHEMICAL_ROW_Y)}
   </svg>`;
 
-  const layers: sharp.OverlayOptions[] = [];
+  const layers: OverlayOptions[] = [];
   if (moleculeSvg) {
     const molecule = renderMolecule(moleculeSvg);
     layers.push({

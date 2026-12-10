@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildStoredProfile,
+  canClaimContributorProfile,
   canEditContributorProfile,
   type StoredProfile,
 } from "../server/lib/contributorProfiles";
@@ -17,13 +18,13 @@ const baseProfile: StoredProfile = {
 };
 
 describe("Postgres contributor profile identity", () => {
-  it("claims an unclaimed profile when the derived actor key matches", () => {
+  it("claims a new profile when the derived actor key matches", () => {
     expect(
       canEditContributorProfile({
         actorEmail: "editor@example.com",
         actorRole: "viewer",
         targetKey: "EDITOR",
-        existingProfile: { ...baseProfile, membershipEmail: undefined },
+        existingProfile: null,
       }),
     ).toBe(true);
 
@@ -41,6 +42,23 @@ describe("Postgres contributor profile identity", () => {
 
     expect(stored.key).toBe("EDITOR");
     expect(stored.membershipEmail).toBe("editor@example.com");
+  });
+
+  it("never lets a matching username take over an existing unlinked profile", () => {
+    const credited = { ...baseProfile, key: "ADA", displayName: "Ada", bio: "Credited replication artist.", membershipEmail: undefined };
+    for (const actorEmail of ["ada@members.dose.wiki", "ada@example.com"]) {
+      expect(canEditContributorProfile({ actorEmail, actorRole: "contributor", targetKey: "ADA", existingProfile: credited })).toBe(false);
+      expect(canEditContributorProfile({ actorEmail, actorRole: "editor", targetKey: "ADA", existingProfile: credited })).toBe(false);
+      expect(canClaimContributorProfile({ actorEmail, targetKey: "ADA", profileExists: true })).toBe(false);
+      expect(buildStoredProfile({ key: "ADA", displayName: "Ada", bio: "", links: [] }, credited, actorEmail, "contributor").membershipEmail).toBeUndefined();
+    }
+  });
+
+  it("lets an admin-linked member or a legacy handle account edit the existing profile", () => {
+    const credited = { ...baseProfile, key: "ADA", displayName: "Ada", membershipEmail: undefined };
+    expect(canEditContributorProfile({ actorEmail: "ada@members.dose.wiki", actorRole: "contributor", targetKey: "ADA", existingProfile: { ...credited, membershipEmail: "ada@members.dose.wiki" } })).toBe(true);
+    expect(canEditContributorProfile({ actorEmail: "ada@local.dose.wiki", actorRole: "contributor", targetKey: "ADA", existingProfile: credited })).toBe(true);
+    expect(canEditContributorProfile({ actorEmail: "admin@example.com", actorRole: "admin", targetKey: "ADA", existingProfile: credited })).toBe(true);
   });
 
   it("rejects a claimed profile owned by another member", () => {

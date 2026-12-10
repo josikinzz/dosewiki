@@ -1,5 +1,5 @@
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
-import { DEFECT_CODES, extractNumbers } from "../../scripts/translation/validate.mjs";
+import { extractNumbers } from "../../scripts/translation/validate.mjs";
 import { checkWording } from "./wordingChecks";
 
 export const SUGGESTION_STATUSES = ["pending", "accepted", "edited", "declined", "withdrawn"] as const;
@@ -133,7 +133,7 @@ export function checkProposal(input: ProposalInput): CheckedProposal {
   const note = sanitizeNote(input.note);
   const wording = checkWording({ source: input.source, target: text, locale: resolveLocale(input.locale), markup: input.markup });
   if (wording.message) throw new SuggestionRuleError(wording.message, "SUGGESTION_FAILS_CHECKS");
-  const numbersChanged = changesNumbers(input.current, text) || wording.advisory.includes(DEFECT_CODES.NUMBER_ADDED);
+  const numbersChanged = changesNumbers(input.current, text);
   if (input.safety && numbersChanged && !note) {
     throw new SuggestionRuleError("This changes a number or unit in a dosage, interaction or legality paragraph. Add a note saying why, so the translator can check it.", "SUGGESTION_NOTE_REQUIRED");
   }

@@ -4,7 +4,7 @@ import { isLatinName } from "./locales.mjs";
 import { carriesRendering, glossaryMatcher } from "./glossary-use.mjs";
 import { termFinder } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
-import { checkDates, dateDefectCount } from "./dates.mjs";
+import { checkDates, dateDefectCount, sourceDates } from "./dates.mjs";
 
 export const DEFECT_CODES = Object.freeze({
   EMPTY_OUTPUT: "EMPTY_OUTPUT",
@@ -23,6 +23,7 @@ export const DEFECT_CODES = Object.freeze({
   LEFTOVER_LATIN: "LEFTOVER_LATIN",
   TRANSPORT_FAILURE: "TRANSPORT_FAILURE",
   DATE_MISMATCH: "DATE_MISMATCH",
+  NUMBER_ORDER: "NUMBER_ORDER",
 });
 
 const CITE_MARKER = /\[cite:[^\]]+\]|\[citation-needed\]/g;
@@ -158,6 +159,61 @@ export function compareNumbers(source, target) {
 
   const added = [...targetCounts.entries()].flatMap(([value, count]) => Array(count).fill(value));
   return { dropped, added, sourceNumbers: sourceTokens.map((token) => token.value) };
+}
+
+const DOSE_UNIT = /^\s*(mg|µg|μg|ug|mcg|ng|kg|g|ml|l|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?)(?![\p{L}\p{N}])/iu;
+
+const DOSE_UNIT_KEYS = { µg: "ug", μg: "ug", ug: "ug", mcg: "ug", hour: "h", hours: "h", hr: "h", hrs: "h", minute: "min", minutes: "min", mins: "min", second: "s", seconds: "s", sec: "s", secs: "s", day: "d", days: "d", week: "w", weeks: "w" };
+
+const DOSE_RANGE_GAP = /^\s*(?:,?\s*(?:to|and|or|through)|[-–~,])\s*$/i;
+
+function doseUnitKey(raw) {
+  const unit = raw.toLowerCase();
+  return DOSE_UNIT_KEYS[unit] ?? unit;
+}
+
+function doseTokens(text) {
+  const normalized = normalizeDigits(text);
+  const tokens = extractNumberTokens(text).map((token) => {
+    const unit = DOSE_UNIT.exec(normalized.slice(token.end));
+    return { ...token, unit: unit ? doseUnitKey(unit[1]) : null };
+  });
+  for (let index = tokens.length - 2; index >= 0; index -= 1) {
+    const current = tokens[index];
+    const next = tokens[index + 1];
+    if (current.unit || !next.unit || current.scale !== 1) continue;
+    if (DOSE_RANGE_GAP.test(normalized.slice(current.end, next.start))) current.unit = next.unit;
+  }
+  return tokens;
+}
+
+export function findNumberOrderSwaps(source, target) {
+  const sourceTokens = doseTokens(source);
+  const sourceCounts = new Map();
+  for (const { value } of sourceTokens) sourceCounts.set(value, (sourceCounts.get(value) ?? 0) + 1);
+  const targetValues = extractNumbers(target);
+  const targetIndex = new Map();
+  targetValues.forEach((value, index) => targetIndex.set(value, targetIndex.has(value) ? -1 : index));
+
+  const byUnit = new Map();
+  for (const { value, unit, scale } of sourceTokens) {
+    if (!unit || scale !== 1 || sourceCounts.get(value) !== 1) continue;
+    const index = targetIndex.get(value);
+    if (index === undefined || index < 0) continue;
+    if (!byUnit.has(unit)) byUnit.set(unit, []);
+    byUnit.get(unit).push({ value, index });
+  }
+
+  const swaps = [];
+  for (const [unit, entries] of byUnit) {
+    if (entries.length < 2) continue;
+    const inTargetOrder = [...entries].sort((left, right) => left.index - right.index).map((entry) => entry.value);
+    const inSourceOrder = entries.map((entry) => entry.value);
+    if (inSourceOrder.some((value, index) => value !== inTargetOrder[index])) {
+      swaps.push({ unit, source: inSourceOrder, target: inTargetOrder });
+    }
+  }
+  return swaps;
 }
 
 const TRADITIONAL_CHARSET = new Set(traditionalCharset.characters);
@@ -351,7 +407,70 @@ export function looksUntranslated(source, target, locale) {
   return carriesProse;
 }
 
-export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, exactTarget, latinNames = [] }) {
+const HTML_TAG = /<(\/?)([a-zA-Z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+const HTML_ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/g;
+const HTML_OPENER = /<[a-zA-Z!?/]/g;
+const UNSAFE_HTML_TAGS = new Set(["script", "style", "iframe", "frame", "frameset", "object", "embed", "link", "meta", "base", "form", "input", "button", "textarea", "select", "svg", "math", "template", "noscript", "img", "video", "audio", "source", "track", "picture", "xmp", "plaintext", "title"]);
+const URL_ATTRIBUTES = new Set(["href", "src", "srcset", "action", "formaction", "xlink:href", "poster", "background", "cite", "data", "ping"]);
+const SAFE_URL = /^(?:https?:\/\/|mailto:|[/#?]|\.{1,2}\/|[^:]*$)/i;
+
+function htmlTags(text) {
+  const tags = [];
+  const unsafe = [];
+  for (const [, closing, rawName, rawAttributes] of text.matchAll(HTML_TAG)) {
+    const name = rawName.toLowerCase();
+    const attributes = [];
+    for (const [, rawKey, doubleQuoted, singleQuoted, bare] of rawAttributes.matchAll(HTML_ATTRIBUTE)) {
+      const key = rawKey.toLowerCase();
+      const value = doubleQuoted ?? singleQuoted ?? bare;
+      attributes.push(value === undefined ? key : `${key}=${JSON.stringify(value)}`);
+      const compact = [...(value ?? "")].filter((character) => character.charCodeAt(0) > 0x20 && character.charCodeAt(0) !== 0x7f).join("");
+      if (key.startsWith("on") || key === "style" || key === "srcdoc" || (URL_ATTRIBUTES.has(key) && (compact.includes("&") || !SAFE_URL.test(compact)))) {
+        unsafe.push(`${name}[${key}]`);
+      }
+    }
+    if (UNSAFE_HTML_TAGS.has(name)) unsafe.push(name);
+    tags.push(`<${closing}${[name, ...attributes].join(" ")}>`);
+  }
+  const openers = [...text.replace(HTML_TAG, "").matchAll(HTML_OPENER)].map(([opener]) => opener.toLowerCase());
+  return { tags: [...tags, ...openers].sort(), unsafe };
+}
+
+export function compareHtmlMarkup(source, target) {
+  const expected = htmlTags(source);
+  const actual = htmlTags(target);
+  const ok = actual.unsafe.length === 0 && expected.tags.join("\n") === actual.tags.join("\n");
+  return { ok, source: expected.tags, target: actual.tags, unsafe: actual.unsafe };
+}
+
+function hiddenSourceDigits(source) {
+  const counted = new Map();
+  for (const value of extractNumbers(source)) counted.set(value, (counted.get(value) ?? 0) + 1);
+  const hidden = [];
+  for (const run of source.replace(CITE_MARKER, " ").match(/\d+/g) ?? []) {
+    const remaining = counted.get(run) ?? 0;
+    if (remaining > 0) counted.set(run, remaining - 1);
+    else hidden.push(run);
+  }
+  return hidden;
+}
+
+function unexplainedAdditions(source, added) {
+  if (added.length === 0) return added;
+  const remaining = [...added];
+  const excuse = (part) => {
+    const index = remaining.findIndex((value) => value.replace(/^0+(?=\d)/, "") === part);
+    if (index >= 0) remaining.splice(index, 1);
+  };
+  for (const options of sourceDates(source)) {
+    const parts = new Set(options.flatMap((date) => [date.y, date.m, date.d].filter((part) => part !== undefined).map(String)));
+    for (const part of parts) excuse(part);
+  }
+  for (const run of hiddenSourceDigits(source)) excuse(run.replace(/^0+(?=\d)/, ""));
+  return remaining;
+}
+
+export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, html = false, exactTarget, latinNames = [] }) {
   const defects = [];
   const details = {};
 
@@ -374,9 +493,15 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     defects.push(DEFECT_CODES.NUMBER_MISMATCH);
     details.droppedNumbers = numbers.dropped;
   }
-  if (numbers.added.length > 0) {
+  const added = unexplainedAdditions(source, numbers.added);
+  if (added.length > 0) {
     defects.push(DEFECT_CODES.NUMBER_ADDED);
-    details.addedNumbers = numbers.added;
+    details.addedNumbers = added;
+  }
+  const numberOrder = findNumberOrderSwaps(source, trimmed);
+  if (numberOrder.length > 0) {
+    defects.push(DEFECT_CODES.NUMBER_ORDER);
+    details.numberOrder = numberOrder;
   }
 
   const dates = checkDates({ source, target: trimmed, locale });
@@ -405,6 +530,14 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     if (sourceTargets.join("|") !== targetTargets.join("|")) {
       defects.push(DEFECT_CODES.MARKUP_LOSS);
       details.linkTargets = { source: sourceTargets, target: targetTargets };
+    }
+  }
+
+  if (html) {
+    const htmlMarkup = compareHtmlMarkup(source, trimmed);
+    if (!htmlMarkup.ok) {
+      if (!defects.includes(DEFECT_CODES.MARKUP_LOSS)) defects.push(DEFECT_CODES.MARKUP_LOSS);
+      details.html = htmlMarkup;
     }
   }
 
@@ -465,6 +598,8 @@ export const BLOCKING_DEFECTS = Object.freeze([
   DEFECT_CODES.EMPTY_OUTPUT,
   DEFECT_CODES.UNPARSABLE_OUTPUT,
   DEFECT_CODES.NUMBER_MISMATCH,
+  DEFECT_CODES.NUMBER_ADDED,
+  DEFECT_CODES.NUMBER_ORDER,
   DEFECT_CODES.DATE_MISMATCH,
   DEFECT_CODES.SCRIPT_LEAK,
   DEFECT_CODES.UNTRANSLATED,

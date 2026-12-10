@@ -181,3 +181,7 @@ then `scripts/security/check-staged-files.mjs`. That script blocks any staged
 file named `.env*` other than `.env.example`, renames included, and runs
 the `lint:files` checks on the staged paths. Those checks read the working tree,
 not the staged blobs.
+
+If you find a vulnerability, or a secret that has already reached Git, do not
+open a public issue. Report it privately as described in
+[SECURITY.md](SECURITY.md).

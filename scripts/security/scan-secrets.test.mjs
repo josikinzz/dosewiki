@@ -206,6 +206,8 @@ test("placeholders, plain links, code that builds a URL and token-named settings
         "UPSTASH_REDIS_REST_TOKEN=",
         "VERCEL_TOKEN=your-vercel-token-goes-here",
         "REDIS_URL=rediss://default:replace-with-your-password@cache.example.com:6379",
+        "REDIS_NOTIFY_URL=rediss://cache.internal.dosewiki:6379?notify=ops@alerts.internal.dosewiki",
+        "REDIS_FRAG_URL=rediss://cache.internal.dosewiki:6379#owner=ops@alerts.internal.dosewiki",
         "DOCS_URL=https://dose.wiki/guide?next=/sign-in",
         "LOCAL_URL=http://localhost:3000/dev",
         "CSRF_TOKEN_COOKIE=__Host-next-auth.csrf-token",
@@ -226,6 +228,27 @@ test("placeholders, plain links, code that builds a URL and token-named settings
     const result = runScanner(root);
 
     assert.equal(result.status, 0, result.stdout);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("adjacent placeholder and real token assignments both scan cleanly and flag the real token", async () => {
+  const root = await createRepo();
+  const realToken = "p2Q3".repeat(8);
+
+  try {
+    await writeFile(
+      path.join(root, "adjacent.env"),
+      `VERCEL_TOKEN=your-vercel-token-goes-here\nVERCEL_TOKEN=${realToken}\n`,
+    );
+    git(root, "add", "adjacent.env");
+
+    const result = runScanner(root);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /TOKEN_ASSIGNMENT\s+adjacent\.env/);
+    assert.doesNotMatch(result.stdout, new RegExp(realToken));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

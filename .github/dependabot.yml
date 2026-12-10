@@ -1,0 +1,27 @@
+version: 2
+
+# Weekly update pull requests. Minor and patch bumps arrive grouped, one pull
+# request per ecosystem; major bumps arrive one per dependency. Nothing merges
+# automatically: every update goes through the same review and CI as any
+# other change (docs/operations/security-ci.md).
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      bun-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - minor
+          - patch

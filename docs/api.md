@@ -342,9 +342,23 @@ The response is a public-safe projection of the canonical article. Editor-only r
 - identity/index fields: `slug`, `id`, `title`, `priority`, `index_categories`, `summary`;
 - article sections: `identification`, `classification`, `dosage`, `duration`, `subjective_effects`, `comparisons`, `pharmacology`, `interactions`, `reagent_testing`, `tolerance`, `harm_potential`, `history_culture`, and `legality`;
 - provenance: `references`, `source_citations`, and `citations`;
-- API enrichments: `reagent_testing_normalized`, `molecule`, and `url`.
+- API enrichments: `reagent_testing_normalized`, `molecule`, and `url`;
+- review status: `expert_reviewed`, `review_state`, and `reviewed_revision`.
 
 Some fields are optional, nullable, empty, or retained in a legacy-compatible shape. Render defensively.
+
+### Review status
+
+`expert_reviewed` is `true` whenever the article's editorial review is signed off, including a sign-off that predates later edits. It is kept for compatibility. Read `review_state` to tell whether that sign-off still covers what you are reading:
+
+| `review_state` | Meaning |
+| -------------- | ------- |
+| `needed`       | No review has been signed off. |
+| `in_progress`  | An editor is reviewing the article. |
+| `completed`    | The sign-off covers the current published revision. |
+| `stale`        | The article or its molecule changed after the sign-off. Treat it as not reviewed until an editor signs off again. |
+
+`reviewed_revision` is the published revision the sign-off covered. It is present only on a signed-off review that recorded one, and it is an opaque identifier, not the page's `publicRevision`. Both fields are on the detail endpoint only; list endpoints do not carry review status. A content edit purges the cached article as usual, so `stale` shows as soon as the edit does. A re-sign-off, or a molecule change that leaves the article text alone, does not purge it, and shows once the public caches next refresh.
 
 ### `identification`
 

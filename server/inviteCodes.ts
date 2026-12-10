@@ -36,10 +36,11 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (username: string) => username.trim().toLowerCase();
 
 const SYNTHETIC_MEMBER_EMAIL_DOMAIN = "members.dose.wiki";
+const RESERVED_MEMBER_EMAIL_DOMAINS = [SYNTHETIC_MEMBER_EMAIL_DOMAIN, "local.dose.wiki"];
 
 function isSyntheticMemberEmail(normalizedEmail: string): boolean {
   const domain = normalizedEmail.slice(normalizedEmail.lastIndexOf("@") + 1);
-  return domain === SYNTHETIC_MEMBER_EMAIL_DOMAIN || domain.endsWith(`.${SYNTHETIC_MEMBER_EMAIL_DOMAIN}`);
+  return RESERVED_MEMBER_EMAIL_DOMAINS.some((reserved) => domain === reserved || domain.endsWith(`.${reserved}`));
 }
 
 const inviteCodeSummaryValidator = v.object({
@@ -236,7 +237,7 @@ export const redeem = mutation({
     if (suppliedEmail && isSyntheticMemberEmail(suppliedEmail)) {
       throw refuse(
         "EMAIL_RESERVED",
-        `Addresses at ${SYNTHETIC_MEMBER_EMAIL_DOMAIN} are assigned by the site and cannot be supplied.`,
+        `Addresses at ${RESERVED_MEMBER_EMAIL_DOMAINS.join(" and ")} are assigned by the site and cannot be supplied.`,
       );
     }
     const email = suppliedEmail ?? normalizeEmail(`${username}@${SYNTHETIC_MEMBER_EMAIL_DOMAIN}`);

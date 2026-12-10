@@ -11,6 +11,7 @@ import {
   normalizeProfileKey,
   profileInputValidator,
   type StoredProfile,
+  canClaimContributorProfile,
   deriveProfileKeyFromEmail,
   normalizeEmail,
 } from "./lib/contributorProfiles";
@@ -176,7 +177,7 @@ export const getOwnedProfileKey = query({
     const membershipEmail = fallbackMatch.membershipEmail
       ? normalizeEmail(fallbackMatch.membershipEmail)
       : undefined;
-    if (membershipEmail && membershipEmail !== email) return null;
+    if (!canClaimContributorProfile({ actorEmail: email, targetKey: derivedKey, profileExists: true, existingMembershipEmail: membershipEmail })) return null;
     return fallbackMatch.key;
   },
 });

@@ -75,8 +75,9 @@ export async function POST(request: Request) {
   if (!token) {
     return NextResponse.json({ error: "Missing admin token." }, { status: 401 });
   }
-  const validation = validateAdminIntentToken(token, "citationEvidenceWrite");
+  const validation = validateAdminIntentToken(token, "articleRevalidate", { allowLegacyFallback: false });
   if (validation.ok === false) {
+    if (validation.reason === "missing") console.error("Article revalidation is not configured: set DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE.");
     return NextResponse.json({ error: "Invalid admin token." }, { status: 401 });
   }
 
