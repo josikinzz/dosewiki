@@ -160,6 +160,7 @@
     "postgres:verify-migrations": "bun --no-env-file scripts/postgres/verify-migrations.ts",
     "deploy:localization-preflight": "bun --no-env-file scripts/deploy/localization-release-preflight.ts",
     "data:normalize-dose-units": "bun scripts/data-ops/normalize-dose-units.ts",
+    "data:repair-chemistry-dose-hygiene": "bun scripts/data-ops/repair-chemistry-dose-hygiene.ts",
     "review:export": "bun scripts/review/export-review-run.ts",
     "review:apply": "bun scripts/review/apply-review-flags.ts",
     "data:fill-route-gaps": "bun scripts/data-ops/fill-insufflated-rectal-route-gaps.mjs",

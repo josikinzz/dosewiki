@@ -9,6 +9,7 @@ export const productionWriterClassifications = Object.freeze({
     "scripts/contributors/generate-avatars-from-replications.ts",
     "scripts/contributors/import-avatars-from-the-wild.ts",
     "scripts/contributors/seed-credited-identities.mjs",
+    "scripts/data-ops/repair-chemistry-dose-hygiene.ts",
     "scripts/effects/align-embed-artist-credits.mjs",
     "scripts/effects/repair-legacy-article-media.mjs",
     "scripts/effects/upgrade-article-media.mjs",

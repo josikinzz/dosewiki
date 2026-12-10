@@ -226,6 +226,7 @@
       "lib/parserContracts.test.ts",
       "lib/translation/suggestionRules.test.ts",
       "lib/translation/safetyLocalization.test.ts",
+      "scripts/data-ops/repair-chemistry-dose-hygiene.test.ts",
       "scripts/legality/apply-draft.test.mjs",
       "scripts/legality/validate-draft.test.mjs",
       "scripts/translation/date-repair-plan.test.mjs",
