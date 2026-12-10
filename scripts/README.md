@@ -111,7 +111,7 @@ One row per directory that ships in the repository. Every script keeps its input
 | `scripts/reports/` | Trip report timeline formatting. |
 | `scripts/research/` | PsychonautWiki 2015 subjective-effects collection. |
 | `scripts/review/` | Editorial review run export, plans, briefings, and flag application. |
-| `scripts/security/` | Secret scanning and CI security policy tests. |
+| `scripts/security/` | Secret scanning, the production dependency audit gate, and CI security policy tests. |
 | `scripts/seed/` | Site config, layouts, and copy-block seeding. |
 | `scripts/test/` | Workflow test discovery, runner, and evidence reporting. |
 | `scripts/translation/` | Locale translation, glossaries, packs, mirrors, and publication index backfill. |
