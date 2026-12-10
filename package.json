@@ -220,7 +220,7 @@
     "gt-next": "^11.1.24",
     "lucide-react": "^1.16.0",
     "mdast-util-from-markdown": "^2.0.2",
-    "mermaid": "^11.17.2",
+    "mermaid": "^12.4.1",
     "next": "~16.4.6",
     "next-auth": "^4.24.15",
     "openchemlib": "file:vendor/openchemlib",
