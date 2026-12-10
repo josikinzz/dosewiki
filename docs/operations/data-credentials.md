@@ -116,7 +116,10 @@ replacement with the same name and scope, and set it with
 ### Environment contents
 
 `.github/workflows/remote-build.yml` reads exactly these values from the
-selected environment:
+selected environment. Only its `deploy` job selects the environment, and that
+job runs no code from the requested ref; the secrets reach only its upload
+step, as environment variables
+([security CI](security-ci.md#remote-build-workflow)):
 
 | Name | Kind | Purpose |
 | ---- | ---- | ------- |

@@ -35,6 +35,29 @@ surface, a git ref (a branch, tag, or full commit SHA; `actions/checkout`
 cannot fetch a short SHA), the GitHub environment, the target (`preview` by
 default, or `production`), and a dry-run switch.
 
+The workflow runs as two jobs so that the deploy token never shares a job
+with files from the requested ref:
+
+- `prepare` selects no environment, so no Vercel secret exists in it. It
+  checks out the workflow's own commit into `trusted/` and the requested ref
+  into `target/`, both without persisted Git credentials. Every script it
+  runs (the secret scan, the surface resolver, and the cron stager) comes
+  from `trusted/` and only reads or rewrites files in `target/`. Unless the
+  run is a dry run, it packs `target/` without `.git` into one tarball and
+  uploads it as a one-day workflow artifact, recording its SHA-256.
+- `deploy` needs `prepare`, is skipped on a dry run, and is the only job that
+  selects the surface's environment. It never checks out the ref and runs no
+  script from it. It downloads the tarball, checks its SHA-256, unpacks it
+  into an empty directory, and installs the pinned Vercel CLI into its own
+  prefix with install scripts disabled, before any step holds the token. Only
+  the upload step receives `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and
+  `VERCEL_PROJECT_ID`, as environment variables; the CLI reads the token from
+  the environment, so it never appears in argv.
+
+No `run:` body interpolates an input or step output directly; each one
+reaches the shell through `env:` and is quoted there.
+`scripts/build/build-surface.test.mjs` fails when this layout regresses.
+
 What it can do:
 
 - run the secret scan and stage the surface's cron jobs into the upload;
@@ -74,6 +97,7 @@ During the observation phase, dependency findings remain visible but non-blockin
 this does not weaken secret scanning or authorize automatic dependency changes.
 
 Dependency upgrades and advisory remediation are tracked separately from this reporting control. Do not use `bun audit fix` automatically in CI.
+`.github/dependabot.yml` opens weekly update pull requests for the Bun graph and the pinned GitHub Actions, with minor and patch bumps grouped per ecosystem. Nothing merges them automatically; each one goes through review and CI like any other change.
 Time-limited exceptions and the reasons behind the top-level overrides are recorded under [Dependency overrides and exceptions](#dependency-overrides-and-exceptions); current status requires fresh evidence.
 
 ## Promotion to required checks
