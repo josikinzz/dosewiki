@@ -10,12 +10,12 @@ function isRealCredentialCandidate(candidate) {
 const rules = [
   [
     "HOSTED_DEPLOY_KEY",
-    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*DEPLOY_KEY\s*=\s*(?:["']((?:prod|preview|dev):[A-Za-z0-9:_-]{3,}\|[A-Za-z0-9+/_=-]{20,})["']|((?:prod|preview|dev):[A-Za-z0-9:_-]{3,}\|[A-Za-z0-9+/_=-]{20,}))(?:\s|$)/,
+    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*DEPLOY_KEY\s*=\s*(?:["']((?:prod|preview|dev):[A-Za-z0-9:_-]{3,}\|[A-Za-z0-9+/_=-]{20,})["']|((?:prod|preview|dev):[A-Za-z0-9:_-]{3,}\|[A-Za-z0-9+/_=-]{20,}))(?=\s|$)/,
     (match) => isRealCredentialCandidate(match[1] ?? match[2] ?? ""),
   ],
   [
     "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
-    /(?:^|[\r\n])\s*(?:export\s+)?CLOUDFLARE_R2_SECRET_ACCESS_KEY\s*=\s*(?:["']([A-Za-z0-9+/_=-]{32,})["']|([A-Za-z0-9+/_=-]{32,}))(?:\s|$)/,
+    /(?:^|[\r\n])\s*(?:export\s+)?CLOUDFLARE_R2_SECRET_ACCESS_KEY\s*=\s*(?:["']([A-Za-z0-9+/_=-]{32,})["']|([A-Za-z0-9+/_=-]{32,}))(?=\s|$)/,
     (match) => isRealCredentialCandidate(match[1] ?? match[2] ?? ""),
   ],
   ["OPENAI_STYLE_API_KEY", /sk[-_](?:live|test|or|proj)[-_][A-Za-z0-9]{20,}|(?<![A-Za-z0-9])sk-proj-[A-Za-z0-9_-]{32,}/],
@@ -34,7 +34,7 @@ const rules = [
   ],
   [
     "CREDENTIAL_BEARING_URI",
-    /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|rediss?|amqps?):\/\/[^\s/:]*:([^\s/@]+)@([^\s/:?#]+)/i,
+    /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|rediss?|amqps?):\/\/[^\s/:?#]*:([^\s/@?#]+)@([^\s/:?#]+)/i,
     (match) =>
       isRealCredentialCandidate(match[1]) &&
       !/^(?:localhost|127\.0\.0\.1|\[::1\]|example|(?:[^\s]*\.)?(?:example|test|invalid|localhost))$/i.test(match[2]),
@@ -48,12 +48,12 @@ const rules = [
   ],
   [
     "TOKEN_ASSIGNMENT",
-    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*_TOKEN\s*=\s*(?:["']([A-Za-z0-9+_=-]{20,})["']|([A-Za-z0-9+_=-]{20,}))(?:\s|$)/,
+    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*_TOKEN\s*=\s*(?:["']([A-Za-z0-9+_=-]{20,})["']|([A-Za-z0-9+_=-]{20,}))(?=\s|$)/,
     (match) => isRealCredentialCandidate(match[1] ?? match[2] ?? ""),
   ],
   [
     "GENERIC_SECRET_ASSIGNMENT",
-    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*(?:PASSWORD|API_KEY|SECRET_KEY|SECRET|AUTH_TOKEN|ADMIN_KEY|ACCESS_TOKEN|DATA_ADMIN_TOKEN)[A-Z0-9_]*\s*=\s*(?:["']([A-Za-z0-9+/_=:.|-]{20,})["']|([A-Za-z0-9+/_=:.|-]{20,}))(?:\s|$)/,
+    /(?:^|[\r\n])\s*(?:export\s+)?[A-Z0-9_]*(?:PASSWORD|API_KEY|SECRET_KEY|SECRET|AUTH_TOKEN|ADMIN_KEY|ACCESS_TOKEN|DATA_ADMIN_TOKEN)[A-Z0-9_]*\s*=\s*(?:["']([A-Za-z0-9+/_=:.|-]{20,})["']|([A-Za-z0-9+/_=:.|-]{20,}))(?=\s|$)/,
     (match) => isRealCredentialCandidate(match[1] ?? match[2] ?? ""),
   ],
 ];

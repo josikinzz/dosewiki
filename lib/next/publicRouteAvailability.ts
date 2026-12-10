@@ -78,6 +78,9 @@ export function isUnavailablePublicDynamicPath(pathname: string): boolean {
     );
   }
 
+  const artistMatch = pathname.match(/^\/replications\/artist\/([^/]+)\/?$/);
+  if (artistMatch && decodeSegment(artistMatch[1]) === null) return true;
+
   const rootMatch = pathname.match(/^\/([^/]+)\/?$/);
   if (!rootMatch) return false;
   const slug = decodeSegment(rootMatch[1]);
