@@ -92,7 +92,7 @@ async function ReportsToc({
   externalReagentData,
   data,
   variant,
-}: SectionProps & { variant: "bare" | "strip" }) {
+}: SectionProps & { variant: "bare" | "strip" | "order" }) {
   const reports = await data.reports;
   const items = buildArticleTableOfContentsItems(article, t, {
     hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
@@ -165,7 +165,7 @@ export function buildSubstanceSecondarySections(props: SectionProps) {
     reviewStatusCopy,
     expertReviewCredit,
   } = props;
-  const tocFallback = (variant: "bare" | "strip") => (
+  const tocFallback = (variant: "bare" | "strip" | "order") => (
     <TableOfContentsSection
       items={buildArticleTableOfContentsItems(article, t, {
         hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
@@ -189,6 +189,11 @@ export function buildSubstanceSecondarySections(props: SectionProps) {
       tocStrip: (
         <Suspense fallback={tocFallback("strip")}>
           <ReportsToc {...props} variant="strip" />
+        </Suspense>
+      ),
+      tocOrder: (
+        <Suspense fallback={tocFallback("order")}>
+          <ReportsToc {...props} variant="order" />
         </Suspense>
       ),
       reviewStatus: (

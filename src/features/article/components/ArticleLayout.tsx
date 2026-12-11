@@ -50,6 +50,7 @@ import WarningContextualEditor from "../editing/WarningContextualEditor.editor";
 export interface ArticleSecondarySections {
   toc: ReactNode;
   tocStrip: ReactNode;
+  tocOrder?: ReactNode;
   reviewStatus: ReactNode;
   contributors: ReactNode;
   subjectiveEffectsAttribution: ReactNode;
@@ -359,8 +360,6 @@ export function ArticleLayout({
             </DeferredSection>
           </div>
 
-          <ReadingLayoutToggle placement="article" />
-
           <div className={articleMovementClassName}>
             <DeferredSection>
               {secondarySections?.contributors ?? (
@@ -389,6 +388,18 @@ export function ArticleLayout({
                 }
               />
             </DeferredSection>
+          </div>
+
+          <div className="theme-section-order-slot">
+            {secondarySections?.tocOrder ?? (
+              <ArticleTableOfContents
+                article={article}
+                variant="order"
+                substanceSlug={fromSubstanceSlug}
+                hasTripReports={tocHasTripReports}
+                externalReagentData={externalReagentData}
+              />
+            )}
           </div>
         </div>
       </StickyTocLayout>

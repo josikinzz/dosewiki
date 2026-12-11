@@ -34,6 +34,8 @@
 .theme-article-density #legality .space-y-6 > section .min-w-0 > .min-w-0 { padding-top: 2px !important; padding-bottom: 2px !important; }
 .theme-article-density #introduction > div.flex.justify-center.md\:hidden { margin: 4px 0 !important; }
 .theme-article-density #introduction > div.flex.justify-center.md\:hidden img { width: 150px !important; }
+.theme-article-density #introduction > div.flex.md\:hidden[data-molecule-enlarged] { margin: 8px -12px !important; }
+.theme-article-density #introduction > div.flex.md\:hidden[data-molecule-enlarged] img { width: 100% !important; }
 @media (max-width: 640px) {
   .theme-article-density #dosage-duration [role="tablist"] { gap: 2px !important; }
   .theme-article-density #dosage-duration [role="tablist"] button { padding: 4px 8px !important; font-size: 13px !important; min-height: 32px !important; gap: 4px !important; }
@@ -76,11 +78,34 @@ html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmaco
 .theme-reading-layout-seg button:hover { color: var(--theme-text-primary); }
 .theme-reading-layout-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--theme-accent) 18%, transparent); color: var(--theme-text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--theme-accent) 45%, transparent); }
 .theme-reading-layout-note { font-size: 11px; line-height: 1; }
-.theme-reading-layout-article { justify-content: center; }
-.theme-reading-layout-article .theme-reading-layout-seg button { width: 44px; height: 36px; }
-.theme-reading-layout-article .theme-reading-layout-note { font-size: 12px; }
-@media (min-width: 1200px) { .theme-reading-layout-article { display: none; } }
-html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style="wiki"] .theme-reading-layout-seg button { border-radius: 2px; }
+.theme-reading-layout-footer { flex: none; }
+.theme-reading-layout-footer .theme-reading-layout-seg button { position: relative; display: inline-flex; align-items: center; gap: 5px; width: auto; height: 26px; padding: 0 8px 0 7px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.theme-reading-layout-footer .theme-reading-layout-seg .theme-reading-layout-custom { width: 28px; padding: 0; justify-content: center; cursor: default; }
+.theme-reading-layout-footer .theme-reading-layout-seg button::before { content: ""; position: absolute; inset: -9px 0; }
+.theme-section-order { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--theme-divider, var(--theme-field-border)); }
+.theme-section-order-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 32px; }
+.theme-section-order-expander { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--theme-text-secondary); font-size: 13px; text-align: left; cursor: pointer; }
+.theme-section-order-expander::before { content: ""; position: absolute; inset: -6px 0; }
+.theme-section-order-expander > span:not([data-expand-indicator]) { flex: 1; }
+.theme-section-order-expander > svg { color: var(--theme-text-faint, var(--theme-text-muted)); }
+.theme-section-order-indicator { color: var(--theme-accent-muted); }
+.theme-section-order-list { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: var(--radius-control, 10px); border: 1px solid color-mix(in srgb, var(--theme-field-border) 70%, transparent); }
+.theme-section-order-row { position: relative; display: flex; align-items: center; min-height: 36px; background: var(--theme-body-bg); transition: transform 160ms var(--ease-out, ease-out), box-shadow 160ms; }
+.theme-section-order-row:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.theme-section-order-row:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+.theme-section-order-row + .theme-section-order-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--theme-field-border) 38%, transparent); }
+.theme-section-order-list[data-dragging="true"] .theme-section-order-row { user-select: none; -webkit-user-select: none; }
+.theme-section-order-row[data-dragging="true"] { z-index: 2; transition: none; border-radius: var(--radius-control, 10px); background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-body-bg)); box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--theme-accent) 45%, transparent); }
+.theme-section-order-handle { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-control, 10px); background: none; color: var(--theme-text-faint, var(--theme-text-muted)); cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.theme-section-order-handle::before { content: ""; position: absolute; inset: -4px 0; }
+@media (pointer: coarse) { .theme-section-order-handle { width: 44px; } }
+.theme-section-order-handle:active, .theme-section-order-row[data-dragging="true"] .theme-section-order-handle { cursor: grabbing; color: var(--theme-accent-strong); }
+.theme-section-order-link { display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; min-height: 36px; padding: 0 12px 0 2px; border-radius: var(--radius-control, 10px); font-size: 14px; }
+.theme-section-order-icon { flex: none; color: var(--theme-text-faint, var(--theme-text-muted)); }
+.theme-section-order-row[data-tone="warning"] .theme-section-order-icon { color: var(--theme-warning-text); }
+@media (prefers-reduced-motion: reduce) { .theme-section-order-row { transition: none; } }
+@media (min-width: 1200px) { .theme-section-order-slot { display: none; } }
+html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style="wiki"] .theme-reading-layout-seg button, html[data-visual-style="wiki"] .theme-section-order-list, html[data-visual-style="wiki"] .theme-section-order-handle, html[data-visual-style="wiki"] .theme-section-order-link { border-radius: 2px; }
 .theme-toc-drag-handle { display: none; }
 @media (min-width: 1200px) {
   .theme-toc-reorder-row { position: relative; }
@@ -103,4 +128,6 @@ html[data-visual-style="wiki"] .theme-reading-layout-seg, html[data-visual-style
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout] img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; }
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-hero-molecule-layout]) > :is(.theme-article-hero-summary, [data-editable-path="summary"]) { grid-column: 1 / -1; }
   html:not([data-visual-style="wiki"]) .theme-article-density #introduction .theme-article-hero-summary--has-molecule::before { right: 0; }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction:has(> [data-molecule-enlarged]) { grid-template-columns: minmax(0, max-content) minmax(min(30%, 360px), 1fr); }
+  html:not([data-visual-style="wiki"]) .theme-article-density #introduction > [data-hero-molecule-layout][data-molecule-enlarged] img { object-position: right center; }
 }

@@ -9,7 +9,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TOUCH_PILL } from "@/components/ui/touchTargets";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { journalAppsById, type JournalAppId } from "./journalApps";
@@ -36,14 +36,20 @@ export function JournalLogMenu({
       <DropdownMenuTrigger
         aria-label={t("Log a dose: {{route}}", { route: t(routeLabel) })}
         className={cn(
-          "theme-text-muted theme-focus-ring inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium transition-colors hover:text-dose-text data-[state=open]:text-dose-text",
-          TOUCH_PILL,
+          "group theme-control-pill theme-focus-ring inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full px-2 py-0.5",
+          TOUCH_HALO_Y,
           className,
         )}
       >
-        <Icon icon="lucide:notebook-pen" size={14} />
-        {t("Log dose")}
-        <Icon icon="lucide:chevron-down" size={12} />
+        <Icon icon="lucide:notebook-pen" size={16} />
+        <span aria-hidden="true" className="inline-flex items-center">
+          <Icon icon="lucide:ellipsis" size={14} />
+          <Icon
+            icon="lucide:chevron-down"
+            size={14}
+            className="transition-transform duration-[var(--motion-base)] group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuLabel className="theme-text-muted text-xs font-normal">

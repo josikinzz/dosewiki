@@ -172,6 +172,7 @@ export interface DosagePanelViewProps {
   notesContent: ReactNode;
   plateauEffectsContent: Readonly<Record<string, ReactNode>>;
   plateauNotesContent: ReactNode;
+  headerAction?: ReactNode;
 }
 
 export function DosagePanelView({
@@ -185,6 +186,7 @@ export function DosagePanelView({
   notesContent,
   plateauEffectsContent,
   plateauNotesContent,
+  headerAction,
 }: DosagePanelViewProps) {
   const t = useT();
   const [mode, setMode] = useState("traditional");
@@ -200,6 +202,7 @@ export function DosagePanelView({
           {t("Dosage")}
           {citationMarker}
         </h3>
+        {headerAction ? <div className="-my-1.5 shrink-0">{headerAction}</div> : null}
       </div>
 
       <ArticleDisclaimer text={disclaimer} />

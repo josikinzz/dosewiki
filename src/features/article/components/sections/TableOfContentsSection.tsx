@@ -6,6 +6,7 @@ import {
   type PublicTableOfContentsItem,
 } from "@/components/common/PublicTableOfContents";
 import { PublicTocStrip } from "@/components/common/PublicTocStrip";
+import { SectionOrderFooter } from "@/features/reading-layout/SectionOrderFooter";
 import {
   MOVABLE_SECTION_IDS,
   moveSection,
@@ -15,7 +16,7 @@ import {
 
 export interface TableOfContentsSectionProps {
   items: PublicTableOfContentsItem[];
-  variant?: "panel" | "bare" | "strip";
+  variant?: "panel" | "bare" | "strip" | "order";
   className?: string;
 }
 
@@ -30,6 +31,10 @@ export const TableOfContentsSection = memo(function TableOfContentsSection({
 
   if (variant === "strip") {
     return <PublicTocStrip items={items} className={className} />;
+  }
+
+  if (variant === "order") {
+    return <SectionOrderFooter items={items} />;
   }
 
   return (

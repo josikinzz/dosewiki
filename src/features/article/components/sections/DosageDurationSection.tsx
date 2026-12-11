@@ -1,3 +1,4 @@
+import { JournalLogMenu } from "../../journal/JournalLogMenu.client";
 import { memo, type ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { projectDosageDurationRoutes } from "@/schema/substance/dosageDurationProjection";
@@ -66,6 +67,14 @@ export const DosageDurationSection = memo(function DosageDurationSection({
     const dosageRoute = panel.dosage?.route;
     const durationRoute = panel.duration?.route;
     const hasBothPanels = Boolean(dosageRoute && durationRoute);
+    const journalMenu = journalSlug ? (
+      <JournalLogMenu
+        slug={journalSlug}
+        appIds={journalAppIds ?? []}
+        routeKey={panel.key}
+        routeLabel={getRouteLabelKey(panel.key)}
+      />
+    ) : null;
     return {
       key: panel.key,
       label: getRouteLabelKey(panel.key),
@@ -80,6 +89,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
               routeIndex={panel.dosage?.index}
               plateauDosing={dosage.plateau_dosing}
               disclaimer={dosageDisclaimer}
+              headerAction={journalMenu}
               citationMarker={
                 <CitationMarker
                   article={article}
@@ -125,6 +135,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
             <DurationPanel
               route={durationRoute}
               routeIndex={panel.duration?.index}
+              headerAction={dosageRoute ? null : journalMenu}
               citationMarker={
                 <CitationMarker
                   article={article}
@@ -152,8 +163,6 @@ export const DosageDurationSection = memo(function DosageDurationSection({
     <DosageDurationSectionView
       routes={routes}
       initialRoute={panels[0].key}
-      journalSlug={journalSlug}
-      journalAppIds={journalAppIds}
     />
   );
 });

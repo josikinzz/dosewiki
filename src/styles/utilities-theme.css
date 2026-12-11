@@ -2686,6 +2686,16 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   }
 }
 
+.theme-hero-molecule-zoom {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .theme-hero-molecule-zoom:hover .theme-molecule-image {
+    --tw-brightness: brightness(1.12);
+  }
+}
+
 html[data-theme="light"] [data-molecule-colorway="pro-dark"],
 html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   display: none;

@@ -36,7 +36,7 @@ const ACTIVE_LABELS: Record<ReadingLayout, string> = {
 export function ReadingLayoutToggle({
   placement,
 }: {
-  placement: "sidebar" | "article";
+  placement: "sidebar" | "footer";
 }) {
   const t = useT();
   const { layout } = useReadingLayoutState();
@@ -47,7 +47,7 @@ export function ReadingLayoutToggle({
         "theme-reading-layout",
         placement === "sidebar"
           ? "theme-reading-layout-sidebar"
-          : "theme-reading-layout-article",
+          : "theme-reading-layout-footer",
       )}
       data-nosnippet
     >
@@ -62,17 +62,32 @@ export function ReadingLayoutToggle({
             type="button"
             className="theme-focus-ring"
             aria-pressed={option.value === layout}
-            aria-label={t(option.label)}
-            title={t(option.label)}
+            aria-label={placement === "footer" ? undefined : t(option.label)}
+            title={placement === "footer" ? undefined : t(option.label)}
             onClick={() => setReadingLayout(option.value)}
           >
-            <Icon icon={option.icon} size={15} />
+            <Icon icon={option.icon} size={placement === "footer" ? 13 : 15} />
+            {placement === "footer" ? <span>{t(option.label)}</span> : null}
           </button>
         ))}
+        {placement === "footer" && layout === "custom" ? (
+          <button
+            type="button"
+            className="theme-focus-ring theme-reading-layout-custom"
+            aria-pressed
+            aria-disabled
+            aria-label={t(ACTIVE_LABELS.custom)}
+            title={t(ACTIVE_LABELS.custom)}
+          >
+            <Icon icon="lucide:grip-vertical" size={13} />
+          </button>
+        ) : null}
       </div>
-      <span className="theme-text-faint theme-reading-layout-note">
-        {t(ACTIVE_LABELS[layout])}
-      </span>
+      {placement === "footer" ? null : (
+        <span className="theme-text-faint theme-reading-layout-note">
+          {t(ACTIVE_LABELS[layout])}
+        </span>
+      )}
     </div>
   );
 }

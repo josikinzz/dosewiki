@@ -7,8 +7,6 @@ import { Icon, type IconName } from "@/components/common/Icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { JournalLogMenu } from "../../journal/JournalLogMenu.client";
-import type { JournalAppId } from "../../journal/journalApps";
 
 export interface DosageDurationRouteView {
   key: string;
@@ -21,13 +19,9 @@ export const DosageDurationSectionView = memo(
   function DosageDurationSectionView({
     routes,
     initialRoute,
-    journalSlug,
-    journalAppIds = [],
   }: {
     routes: readonly DosageDurationRouteView[];
     initialRoute: string;
-    journalSlug?: string;
-    journalAppIds?: readonly JournalAppId[];
   }) {
     const t = useT();
     const [activeRoute, setActiveRoute] = useState(initialRoute);
@@ -36,8 +30,6 @@ export const DosageDurationSectionView = memo(
       if (!routes.some((route) => route.key === activeRoute))
         setActiveRoute(initialRoute);
     }, [activeRoute, initialRoute, routes]);
-
-    const activeRouteView = routes.find((route) => route.key === activeRoute);
 
     return (
       <ArticleSection
@@ -81,15 +73,6 @@ export const DosageDurationSectionView = memo(
                 );
               })}
             </TabsList>
-            {journalSlug && activeRouteView ? (
-              <JournalLogMenu
-                slug={journalSlug}
-                appIds={journalAppIds}
-                routeKey={activeRouteView.key}
-                routeLabel={activeRouteView.label}
-                className="ml-auto"
-              />
-            ) : null}
           </div>
           {routes.map((route) =>
             route.key === activeRoute ? (
