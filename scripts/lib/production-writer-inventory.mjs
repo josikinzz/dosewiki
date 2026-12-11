@@ -27,6 +27,7 @@ export const productionWriterClassifications = Object.freeze({
     "scripts/replications/backfill-audio-presence.mjs",
     "scripts/replications/backfill-r2-keys.mjs",
     "scripts/replications/backfill-rights-metadata.mjs",
+    "scripts/replications/delete-audited-rows.mjs",
     "scripts/replications/generate-gif-motion-renditions.mjs",
     "scripts/replications/generate-preview-renditions.mjs",
     "scripts/replications/merge-unknown-twins.mjs",

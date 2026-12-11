@@ -2,6 +2,23 @@ import type { MutationCtx } from "../../lib/postgres/runtime/server"
 import { requireRole } from "./auth";
 import type { DeleteAuditedRowArgs } from "./replicationValidators";
 
+function mediaIdentityMatches(
+  replication: { storage_id?: string | null; r2_key?: string | null },
+  args: Pick<DeleteAuditedRowArgs, "expectedStorageId" | "expectedR2Key">,
+): boolean {
+  if (args.expectedStorageId !== undefined) {
+    return (
+      replication.storage_id === args.expectedStorageId
+      && (args.expectedR2Key === undefined || replication.r2_key === args.expectedR2Key)
+    );
+  }
+  return (
+    Boolean(args.expectedR2Key)
+    && !replication.storage_id
+    && replication.r2_key === args.expectedR2Key
+  );
+}
+
 export async function deleteAuditedRowHandler(
   ctx: MutationCtx,
   args: DeleteAuditedRowArgs,
@@ -17,7 +34,7 @@ export async function deleteAuditedRowHandler(
     || replication.slug !== args.expectedSlug
     || replication.title !== args.expectedTitle
     || replication.artist !== args.expectedArtist
-    || replication.storage_id !== args.expectedStorageId
+    || !mediaIdentityMatches(replication, args)
   ) {
     throw new Error(`Audited replication deletion precondition failed: ${args.expectedSlug}`);
   }

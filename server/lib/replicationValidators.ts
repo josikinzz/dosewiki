@@ -64,6 +64,7 @@ export const getByArtistNamesArgs = v.object({ artistNames: v.array(v.string()) 
 export const getByArtistNamesPageArgs = v.object({
   artistNames: v.array(v.string()),
   cursor: v.optional(v.string()),
+  limit: v.optional(v.number()),
 });
 export const getBySlugsArgs = v.object({ slugs: v.array(v.string()) });
 export const resolveStorageUrlsArgs = v.object({ storageIds: v.array(v.string()) });
@@ -250,7 +251,8 @@ export const deleteAuditedRowArgs = v.object({
   expectedSlug: v.string(),
   expectedTitle: v.string(),
   expectedArtist: v.string(),
-  expectedStorageId: v.string(),
+  expectedStorageId: v.optional(v.string()),
+  expectedR2Key: v.optional(v.string()),
   requireDuplicate: v.boolean(),
 });
 

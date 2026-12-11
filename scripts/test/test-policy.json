@@ -55,6 +55,7 @@
       "scripts/review/apply-review-flags.test.ts",
       "scripts/translation/write-ceremony.test.mjs",
       "server/bulkImportTransaction.test.ts",
+      "server/lib/replicationAuditedDeletion.test.ts",
       "src/app/api/cron/cronWriteFreeze.test.ts",
       "src/app/api/dev/replications/route.test.ts",
       "src/app/api/dev/replications/upload-url/route.test.ts",
