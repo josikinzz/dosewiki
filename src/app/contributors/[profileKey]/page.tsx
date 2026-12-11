@@ -2,13 +2,12 @@ import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contributors";
 import { ContributorRoutePage } from "@/components/pages/ContributorRoutePage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
-import { getStaticContributorParams } from "@server/next/staticParams";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  return await getStaticContributorParams();
+  return [];
 }
 
 type ContributorPageProps = {

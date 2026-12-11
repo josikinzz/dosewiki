@@ -38,10 +38,6 @@ export const getStaticCategoryParams = getPublicPrerenderParamsFor("categories")
 export const getStaticMechanismParams = getPublicPrerenderParamsFor("mechanisms");
 export const getStaticPsychoactiveSummaryParams = getPublicPrerenderParamsFor("psychoactiveSummaries");
 export const getStaticArticleParams = getPublicPrerenderParamsFor("articles");
-const getPublicContributorParams = getPublicPrerenderParamsFor("contributors");
-export const getStaticContributorParams = cache(async () =>
-  (await getPublicContributorParams()).filter(({ profileKey }) => !profileKey.includes("%")),
-);
 
 export type { SubstancePrerenderPriority } from "./prerenderPolicy";
 
