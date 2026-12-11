@@ -94,7 +94,9 @@ read its state with `vercel inspect <deployment id>`.
 
 Why Vercel builds it:
 
-- Vercel's 8-core builders complete every surface. On a standard
+- Vercel's builders complete every surface. The build machine tier is set
+  per project in Vercel, and each build log names the machine it ran on
+  (for example "4 cores, 8 GB (Standard Build Machine)"). On a standard
   GitHub-hosted runner, public builds were not reliable: a CPU-starved build
   worker held a read transaction open past the 30s
   `idle_in_transaction_session_timeout` the runtime sets, Postgres ended the
