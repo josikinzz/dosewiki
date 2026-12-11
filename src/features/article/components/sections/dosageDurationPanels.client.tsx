@@ -290,6 +290,7 @@ export interface DurationPanelViewProps {
   citationMarker: ReactNode;
   halfLifeContent: ReactNode;
   halfLifeNotesContent: ReactNode;
+  headerAction?: ReactNode;
 }
 
 export function DurationPanelView({
@@ -298,6 +299,7 @@ export function DurationPanelView({
   citationMarker,
   halfLifeContent,
   halfLifeNotesContent,
+  headerAction,
 }: DurationPanelViewProps) {
   const t = useT();
   const editing = useArticleEdit();
@@ -319,6 +321,7 @@ export function DurationPanelView({
           {t("Duration")}
           {citationMarker}
         </h3>
+        {headerAction ? <div className="-my-1.5 shrink-0">{headerAction}</div> : null}
       </div>
       <div className="space-y-1.5">
         {DURATION_STAGES.map(({ key, label }) => {

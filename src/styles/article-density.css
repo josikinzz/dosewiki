@@ -97,7 +97,7 @@ html:not([data-reading-layout]) .theme-article-reorder > [data-section="pharmaco
 .theme-section-order-list[data-dragging="true"] .theme-section-order-row { user-select: none; -webkit-user-select: none; }
 .theme-section-order-row[data-dragging="true"] { z-index: 2; transition: none; border-radius: var(--radius-control, 10px); background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-body-bg)); box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--theme-accent) 45%, transparent); }
 .theme-section-order-handle { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-control, 10px); background: none; color: var(--theme-text-faint, var(--theme-text-muted)); cursor: grab; touch-action: none; -webkit-touch-callout: none; }
-.theme-section-order-handle::before { content: ""; position: absolute; inset: -4px 0; }
+.theme-section-order-handle::before { content: ""; position: absolute; inset: -4px; }
 .theme-section-order-handle:active, .theme-section-order-row[data-dragging="true"] .theme-section-order-handle { cursor: grabbing; color: var(--theme-accent-strong); }
 .theme-section-order-link { display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; min-height: 36px; padding: 0 12px 0 2px; border-radius: var(--radius-control, 10px); font-size: 14px; }
 .theme-section-order-icon { flex: none; color: var(--theme-text-faint, var(--theme-text-muted)); }
