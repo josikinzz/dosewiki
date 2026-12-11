@@ -14,7 +14,7 @@ import { buildArticleTableOfContentsItems } from "./tableOfContentsModel";
 
 interface ArticleTableOfContentsProps {
   article: SubstanceArticle;
-  variant?: "panel" | "bare" | "strip";
+  variant?: "panel" | "bare" | "strip" | "order";
   className?: string;
   substanceSlug?: string;
   externalReagentData?: NormalizedReagentData | null;

@@ -1078,6 +1078,15 @@ html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout] img {
   border: 1px solid var(--w-soft-rule);
 }
 
+html[data-visual-style="wiki"] #introduction > [data-hero-molecule-layout][data-molecule-enlarged] {
+  width: min(360px, 45%) !important;
+}
+
+html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout][data-molecule-enlarged] img {
+  width: 100% !important;
+  height: auto !important;
+}
+
 html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden {
   flex-direction: column;
   align-items: center;
@@ -3358,4 +3367,11 @@ html[data-visual-style="wiki"] .theme-home-wordmark {
   font-size: clamp(3rem, 5vw, 4rem);
   font-weight: 400;
   line-height: 1;
+}
+
+@media (max-width: 767px) {
+  html[data-visual-style="wiki"] #introduction div.flex.md\:hidden[data-molecule-enlarged] img {
+    width: 100% !important;
+    height: auto !important;
+  }
 }

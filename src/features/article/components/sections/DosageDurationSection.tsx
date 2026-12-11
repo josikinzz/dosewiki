@@ -1,3 +1,4 @@
+import { JournalLogMenu } from "../../journal/JournalLogMenu.client";
 import { memo, type ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { projectDosageDurationRoutes } from "@/schema/substance/dosageDurationProjection";
@@ -80,6 +81,16 @@ export const DosageDurationSection = memo(function DosageDurationSection({
               routeIndex={panel.dosage?.index}
               plateauDosing={dosage.plateau_dosing}
               disclaimer={dosageDisclaimer}
+              headerAction={
+                journalSlug ? (
+                  <JournalLogMenu
+                    slug={journalSlug}
+                    appIds={journalAppIds ?? []}
+                    routeKey={panel.key}
+                    routeLabel={getRouteLabelKey(panel.key)}
+                  />
+                ) : null
+              }
               citationMarker={
                 <CitationMarker
                   article={article}
@@ -152,8 +163,6 @@ export const DosageDurationSection = memo(function DosageDurationSection({
     <DosageDurationSectionView
       routes={routes}
       initialRoute={panels[0].key}
-      journalSlug={journalSlug}
-      journalAppIds={journalAppIds}
     />
   );
 });
