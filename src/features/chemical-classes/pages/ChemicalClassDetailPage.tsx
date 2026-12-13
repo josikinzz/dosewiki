@@ -11,6 +11,7 @@ import { CategoryIntro } from "@/components/pages/CategoryIntro";
 import { icons } from "@/utils/iconNames";
 import { cn } from "@/lib/utils";
 import { MoleculeImage } from "@/components/pages/MoleculeImage";
+import { ChemicalClassLabel, ChemicalClassName } from "../components/ChemicalClassLabel";
 import { StructurePanels } from "../components/StructurePanels";
 import type { ChemicalClassDetail, ChemicalClassTreeSummary } from "../types";
 
@@ -19,10 +20,6 @@ interface ChemicalClassDetailPageProps {
 }
 
 const INDENT_PX = 22;
-
-function Count({ value }: { value: number }) {
-  return value > 0 ? <span className="theme-text-faint ml-2 font-normal">· {value}</span> : null;
-}
 
 function LineageRow({
   item,
@@ -33,33 +30,28 @@ function LineageRow({
   depth: number;
   tone: "ancestor" | "current" | "child" | "bioisostere";
 }) {
-  const content = (
-    <>
-      <span>{t(item.label)}</span>
-      <Count value={item.rolledTotal} />
-    </>
-  );
+  const content = <ChemicalClassLabel label={t(item.label)} count={item.rolledTotal} />;
 
   return (
     <div
       className="flex min-h-8 items-center"
-      style={depth > 0 ? { paddingLeft: (depth - 1) * INDENT_PX } : undefined}
+      style={depth > 0 ? { paddingInlineStart: (depth - 1) * INDENT_PX } : undefined}
     >
       {depth > 0 ? (
         <span
           aria-hidden
-          className="border-dose-divider mr-2 h-4 w-3 -translate-y-1 self-center rounded-bl-sm border-b border-l"
+          className="border-dose-divider me-2 mt-1 h-4 w-3 shrink-0 self-start rounded-es-sm border-b border-s"
         />
       ) : null}
       {tone === "current" ? (
-        <span className="theme-accent-heading text-sm font-semibold leading-6 sm:text-[0.9375rem]">
+        <span className="theme-accent-heading min-w-0 text-sm font-semibold leading-6 sm:text-[0.9375rem]">
           {content}
         </span>
       ) : (
         <SmartLink
           href={`/chemical-classes/${item.key}`}
           className={cn(
-            "theme-focus-ring inline-flex items-center rounded-sm text-sm leading-6 transition-colors hover:opacity-85 sm:text-[0.9375rem]",
+            "theme-focus-ring min-w-0 rounded-sm text-sm leading-6 transition-colors hover:opacity-85 sm:text-[0.9375rem]",
             tone === "bioisostere" ? "theme-text-faint" : "theme-text-secondary",
           )}
         >
@@ -112,7 +104,7 @@ function LineageBlock({ detail }: { detail: ChemicalClassDetail }) {
           <LineageStack detail={detail} />
 
           {detail.otherParents.length > 0 ? (
-            <p className="theme-text-faint mt-4 text-sm leading-6">
+            <p className="theme-text-faint mt-4 text-sm leading-6 wrap-anywhere">
               {t("Also classified under:")}{" "}
               {detail.otherParents.map((parent, index) => (
                 <span key={parent.key}>
@@ -153,6 +145,7 @@ function LineageBlock({ detail }: { detail: ChemicalClassDetail }) {
 
 export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps) {
   const panels = detail.panels;
+  const title = t(detail.label);
 
   return (
     <PublicContentShell width="wide" focusTarget className="max-w-none 2xl:px-8">
@@ -166,8 +159,13 @@ export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps
 
         <PageHeader
           className="sm:mb-8"
-          title={t(detail.label)}
-          icon={icons.hexagon}
+          title={<ChemicalClassName label={title} />}
+          mobileTitleLayout="wrap"
+          titleClassName={cn(
+            "max-w-full wrap-anywhere!",
+            title.length > 15 && "text-[length:min(var(--type-size-title),max(1.375rem,6.75vw))]!",
+          )}
+          icon={detail.icon}
         />
       </div>
 

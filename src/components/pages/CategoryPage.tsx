@@ -10,7 +10,7 @@ import {
 import { PublicTableOfContents } from "@/components/common/PublicTableOfContents";
 import { PublicTocStrip } from "@/components/common/PublicTocStrip";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
-import { PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
+import { PublicContentShell, PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import { VCodeRenderer } from "@/features/effects/vcode/VCodeRenderer";
 import { normalizeVCodeContent } from "@/features/effects/vcode/normalize";
@@ -164,7 +164,6 @@ function EffectSectionPanel({
                 key={effect._id ?? effect.slug}
                 id={effect.slug}
                 label={effect.name}
-                icon={effectIconName(effect.slug)}
                 href={publicHref.effect(effect.slug)}
                 slug={effect.slug}
               />
@@ -252,6 +251,47 @@ export function CategoryPage({
   drugHrefPrefix,
   artistCreditLinks,
 }: CategoryPageProps) {
+  if (detail.classification) {
+    const { name, icon } = detail.definition;
+    const chemical = detail.classification === "chemical";
+    return (
+      <PublicContentShell width="narrow" focusTarget>
+        <PageHeader
+          title={
+            <>
+              <Icon icon={icon} size="0.9em" className="me-[0.2em] inline-block align-[-0.08em]" />
+              {t(name)}
+            </>
+          }
+          mobileTitleLayout="wrap"
+          titleClassName="max-w-full wrap-anywhere! text-[length:clamp(1.375rem,5vw,2.5rem)]!"
+          description={chemical ? t("Chemical Class") : t("Psychoactive Class")}
+          descriptionClassName="type-meta-label theme-text-faint"
+          className="mb-8"
+        />
+        <div id={CATEGORY_SUBSTANCES_ANCHOR_ID} className="mx-auto max-w-lg">
+          <IndexCard title={t("Substances")} icon={icon} hideIcon count={detail.total}>
+            <IndexCardList>
+              {detail.groups.flatMap((group) => group.drugs).map((drug) => (
+                <IndexCardListItem
+                  key={drug.slug}
+                  label={drug.name}
+                  href={`${drugHrefPrefix ?? "/"}${drug.slug}`}
+                />
+              ))}
+            </IndexCardList>
+          </IndexCard>
+          <SmartLink
+            href={chemical ? "/chemical-classes" : publicHref.substances()}
+            className="theme-text-secondary theme-focus-ring type-supporting-copy mx-auto mt-6 block w-fit underline underline-offset-4"
+          >
+            {chemical ? t("Chemical Class Index") : t("Substance Index")}
+          </SmartLink>
+        </div>
+      </PublicContentShell>
+    );
+  }
+
   const drugClassContent = getDrugClassContent(detail.definition.key);
   const sectionsWithEffects = resolveDrugClassSections(drugClassContent, effects);
   const tocItems = buildCategoryTocItems({

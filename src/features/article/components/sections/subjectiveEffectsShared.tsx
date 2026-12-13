@@ -52,7 +52,6 @@ function EffectBadge({
   const t = useT();
   const hasDescription = effect.description?.trim().length > 0;
   const href = getEffectHref(effect.name, location);
-  const icon = effectIconName(href ?? effect.name);
   const panelId = `effect-${slugify(effect.name)}-description`;
 
   const handleClick = () => {
@@ -64,6 +63,7 @@ function EffectBadge({
   };
 
   if (isExpanded && hasDescription) {
+    const icon = effectIconName(href ?? effect.name);
     const parenMatch = effect.description.match(/^\(([^)]+)\)\s*[-–\u2014]\s*/);
     const subtitleBadge = parenMatch ? parenMatch[1] : null;
     const descriptionText = parenMatch
@@ -134,13 +134,12 @@ function EffectBadge({
 
   if (!hasDescription) {
     if (href === null) {
-      return <PublicNameChip icon={icon}>{t(effect.name)}</PublicNameChip>;
+      return <PublicNameChip>{t(effect.name)}</PublicNameChip>;
     }
 
     return (
       <PublicNameChip
         as={SmartLink}
-        icon={icon}
         href={href}
         onClick={
           onSelectEffect
@@ -164,7 +163,6 @@ function EffectBadge({
   return (
     <PublicNameChip
       as="button"
-      icon={icon}
       type="button"
       onClick={handleClick}
       aria-expanded={false}

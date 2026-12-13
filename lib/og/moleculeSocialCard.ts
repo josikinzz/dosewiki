@@ -186,9 +186,7 @@ export async function renderMoleculeSocialCardPng({
 }: SubstanceSocialCardInput): Promise<Buffer> {
   const psychoactiveBadges = psychoactiveClasses.map((label) => ({
     label,
-    iconName: getCategoryIcon(
-      label.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase(),
-    ),
+    iconName: getCategoryIcon(label),
   }));
   const chemicalBadges = chemicalClasses.map((label) => ({
     label,

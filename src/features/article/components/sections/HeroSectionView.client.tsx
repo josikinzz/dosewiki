@@ -10,10 +10,12 @@ import {
   MOLECULE_ALT_MESSAGE,
 } from "@/data/builders/articleChemistryPresentation";
 import { useT } from "@/i18n/client";
-import { getCategoryIcon } from "@/data/config/categoryIcons";
+import { getCategoryIcon, getChemicalClassIcon } from "@/data/config/categoryIcons";
+import { ChemicalClassName } from "@/features/chemical-classes/components/ChemicalClassLabel";
 import type { SubstanceArticle } from "@/schema";
 import type { ArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { MoleculeAsset } from "@/types/content";
+import { iconSlug } from "@/utils/josieIcons";
 import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
 import { EditableSlot, EditableValue } from "../../editing";
@@ -25,24 +27,22 @@ import { useHeroTitleFit } from "./heroTitleFit.client";
 
 const MAX_VISIBLE_NAMES = 5;
 
-function getIconKeyFromClass(className: string): string {
-  return className
-    .replace(/\s*\([^)]*\)\s*$/, "")
-    .trim()
-    .toLowerCase();
-}
-
-function getClassificationHref(
-  type: "psychoactive" | "chemical",
-  label: string,
-) {
-  return publicHref.classification(type, label);
+function getChemicalClassChips(labels: readonly string[]) {
+  const seen = new Set<string>();
+  return labels.map((label) => {
+    const icon = getChemicalClassIcon(label);
+    const slug = icon && iconSlug(icon);
+    if (!slug || seen.has(slug)) return { label, icon: undefined };
+    seen.add(slug);
+    return { label, icon };
+  });
 }
 
 export interface HeroSectionViewProps {
   title: SubstanceArticle["title"];
   identification: SubstanceArticle["identification"];
   classification: SubstanceArticle["classification"];
+  priority: SubstanceArticle["priority"];
   indexCategories: SubstanceArticle["index_categories"];
   chemistryPresentation: ArticleChemistryPresentation;
   moleculeAsset?: MoleculeAsset;
@@ -62,6 +62,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   title,
   identification,
   classification,
+  priority,
   indexCategories,
   chemistryPresentation,
   moleculeAsset,
@@ -103,6 +104,7 @@ export const HeroSectionView = memo(function HeroSectionView({
     classification.psychoactive_class.length > 0 ||
     classification.chemical_class.length > 0;
   const hasCategories = indexCategories.length > 0;
+  const visibility = { indexCategories, priority };
   const hasExpandableDetails = chemistryPresentation.hasIdentifiers;
 
   if (!hasTitle && !hasIdentification && !hasClassification && !hasSummary) {
@@ -278,18 +280,18 @@ export const HeroSectionView = memo(function HeroSectionView({
                 size={20}
                 className="theme-icon-accent mt-0.5 flex-shrink-0"
               />
-              <div>
+              <div className="min-w-0">
                 <span className="type-meta-label theme-text-faint mb-2 block">
                   {t("Psychoactive Class")}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {classification.psychoactive_class.map((cls) => {
-                    const iconName = getCategoryIcon(getIconKeyFromClass(cls));
+                    const iconName = getCategoryIcon(cls);
                     return (
                       <PublicNameChip
                         as={SmartLink}
                         key={cls}
-                        href={getClassificationHref("psychoactive", cls)}
+                        href={publicHref.classification("psychoactive", cls, visibility)}
                         onClick={
                           onSelectClassification
                             ? (event) => {
@@ -303,6 +305,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                             : undefined
                         }
                         icon={iconName}
+                        className="max-w-full wrap-anywhere"
                         interactive
                       >
                         {t(cls)}
@@ -320,16 +323,18 @@ export const HeroSectionView = memo(function HeroSectionView({
                 size={20}
                 className="theme-icon-accent mt-0.5 flex-shrink-0"
               />
-              <div>
+              <div className="min-w-0">
                 <span className="type-meta-label theme-text-faint mb-2 block">
                   {t("Chemical Class")}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  {classification.chemical_class.map((cls) => (
+                  {getChemicalClassChips(classification.chemical_class).map(({ label, icon }) => (
                     <PublicNameChip
                       as={SmartLink}
-                      key={cls}
-                      href={getClassificationHref("chemical", cls)}
+                      key={label}
+                      href={publicHref.classification("chemical", label, visibility)}
+                      icon={icon}
+                      className="max-w-full"
                       onClick={
                         onSelectClassification
                           ? (event) => {
@@ -338,13 +343,15 @@ export const HeroSectionView = memo(function HeroSectionView({
                               }
 
                               event.preventDefault();
-                              onSelectClassification("chemical", cls);
+                              onSelectClassification("chemical", label);
                             }
                           : undefined
                       }
                       interactive
                     >
-                      {t(cls)}
+                      <span className="min-w-0 text-balance wrap-anywhere">
+                        <ChemicalClassName label={t(label)} />
+                      </span>
                     </PublicNameChip>
                   ))}
                   {hasExpandableDetails && (

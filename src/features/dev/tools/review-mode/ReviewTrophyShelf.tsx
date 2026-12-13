@@ -37,7 +37,7 @@ export function ReviewTrophyShelf({
       return {
         key: group.key,
         label: group.label,
-        icon: getCategoryIcon(group.iconKey ?? group.key),
+        icon: getCategoryIcon(group.iconKey ?? group.key, group.key),
         reviewed,
         total: entries.length,
         earned: entries.length > 0 && reviewed === entries.length,

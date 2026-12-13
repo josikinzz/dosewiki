@@ -1,3 +1,4 @@
+import { iconSlug } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
 
@@ -24,6 +25,7 @@ const MECHANISM_ACTIVITY_PHRASES = [
   "negative allosteric modulator",
   "allosteric modulator",
   "reuptake inhibitor",
+  "uptake inhibitor",
   "releasing agent",
   "partial agonist",
   "inverse agonist",
@@ -36,6 +38,19 @@ const MECHANISM_ACTIVITY_PHRASES = [
   "ligand",
   "agent",
 ];
+
+export function mechanismActivityIcon(base: string, qualifier?: string | null): string | undefined {
+  const text = base.trim().toLowerCase();
+  if (text.includes(" and ")) return undefined;
+  const phrase = MECHANISM_ACTIVITY_PHRASES.includes(text) ? text : splitMechanismActivity(text).activity;
+  if (!phrase) return undefined;
+  const modifier = qualifier?.trim().toLowerCase();
+  const action = phrase === "agonist" && (modifier === "partial" || modifier === "inverse")
+    ? `${modifier} agonist`
+    : phrase;
+  const name = `pharmacology:${slugify(action)}`;
+  return iconSlug(name) ? name : undefined;
+}
 
 export function splitMechanismActivity(base: string): {
   site: string;

@@ -21,10 +21,16 @@ export const ROUTE_ICONS: Record<string, IconName> = {
   smoked: "route:smoked",
   inhaled: "route:inhaled",
   vaporized: "route:vaporized",
+  vapourized: "route:vaporized",
   sublingual: "route:sublingual",
   rectal: "route:rectal",
   buccal: "route:buccal",
 };
+
+export function getRouteIcon(route: string): IconName | undefined {
+  const key = route.trim().toLowerCase();
+  return key.endsWith(" (oral)") ? ROUTE_ICONS.oral : ROUTE_ICONS[key];
+}
 
 function capitalizeRoute(route: string): string {
   return route.charAt(0).toUpperCase() + route.slice(1);

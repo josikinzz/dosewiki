@@ -43,6 +43,7 @@ export const HeroSection = memo(function HeroSection({
       title={article.title}
       identification={article.identification}
       classification={article.classification}
+      priority={article.priority}
       indexCategories={article.index_categories}
       chemistryPresentation={chemistryPresentation}
       moleculeAsset={moleculeAsset}

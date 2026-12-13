@@ -12,6 +12,7 @@ const source = argv.find((arg) => arg.startsWith("--from="))?.slice("--from=".le
 const checkOnly = argv.includes("--check");
 const read = (path: string) => readFileSync(path, "utf8");
 const digest = (sprite: string) => createHash("sha256").update(sprite).digest("hex").slice(0, 16);
+const isGalleryOnly = (slug: string) => slug.startsWith("dose-substance-");
 
 type Catalog = { version: string; hash: string; names: Record<string, string> };
 type Drawing = {
@@ -27,7 +28,7 @@ function importCollection(dir: string) {
   const symbols: string[] = [];
   const options = new Map<string, string>();
   for (const { slug, label, dosewiki } of icons) {
-    if (!dosewiki) continue;
+    if (!dosewiki || isGalleryOnly(slug)) continue;
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`Invalid slug: ${slug}`);
     const option = dosewiki.effect ? `effect:${dosewiki.effect.id}` : `josie:${slug}`;
     options.set(option, dosewiki.effect?.label ?? label);
@@ -68,6 +69,7 @@ for (const line of lines) {
   const match = line.match(/^ {2}<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">(.+)<\/g><\/symbol>$/);
   if (!match || symbols.has(match[1])) throw new Error("Invalid or duplicate symbol");
   const [, slug, body] = match;
+  if (isGalleryOnly(slug)) throw new Error(`Gallery-only drawing in DoseWiki sprite: ${slug}`);
   if (body.replace(/<(?:path|circle|rect|ellipse)(?: (?:d|cx|cy|r|rx|ry|x|y|width|height)="[a-zA-Z0-9 ,.-]+")+\s*\/>/g, "")) {
     throw new Error(`Unexpected SVG markup in ${slug}`);
   }

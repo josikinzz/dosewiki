@@ -374,7 +374,7 @@ export const ARTICLE_SECTION_CATALOG = [
   {
     id: "pharmacology",
     label: msg("Pharmacology"),
-    icon: "mingcute:settings-6-line",
+    icon: "section:pharmacology",
     articleFields: ["pharmacology"],
     editor: { visible: true, adapter: "ChemistryFieldsRHF", order: 7 },
     public: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
+import { memo, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { Icon as IconComponent, type IconName } from "../common/Icon";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +69,7 @@ function useFitTitleToWidth(enabled: boolean) {
 
 interface PageHeaderProps {
   className?: string;
-  title: string;
+  title: string | ReactElement;
   description?: ReactNode;
   icon?: IconName;
   descriptionClassName?: string;

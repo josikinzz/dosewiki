@@ -6,7 +6,7 @@ import { CitedText, CitationMarker } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { DosagePanel } from "./dosageDurationPlateau";
 import { DurationPanel } from "./dosageDurationShared";
-import { ROUTE_ICONS, getRouteLabelKey } from "./dosageDurationModel";
+import { getRouteIcon, getRouteLabelKey } from "./dosageDurationModel";
 import {
   DosageDurationSectionView,
   type DosageDurationRouteView,
@@ -78,7 +78,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
     return {
       key: panel.key,
       label: getRouteLabelKey(panel.key),
-      icon: ROUTE_ICONS[panel.key.toLowerCase()],
+      icon: getRouteIcon(panel.key),
       panel: (
         <div
           className={`relative grid items-start gap-4 ${hasBothPanels ? "md:grid-cols-2" : "md:grid-cols-1"}`}

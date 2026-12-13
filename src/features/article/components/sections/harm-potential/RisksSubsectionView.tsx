@@ -21,7 +21,7 @@ function RiskView({
   return (
     <section className="theme-section-group-divider space-y-4">
       <ArticleSubsectionHeader
-        icon={psychosis ? "tabler:mood-crazy-happy" : "mage:zap"}
+        icon={psychosis ? "risk:psychosis" : "risk:seizure"}
         heading={psychosis ? t("Psychosis Risk") : t("Seizure Risk")}
         headingClassName="text-lg font-bold leading-7 tracking-tight sm:text-xl sm:leading-8"
         iconClassName="scale-110"

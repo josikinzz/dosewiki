@@ -1,7 +1,10 @@
 import type { IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
+import { getCategoryIcon, getChemicalClassIcon } from "../config/categoryIcons";
+import { publicHref } from "../../utils/publicHref";
 import type { SubstanceRecord } from "./contentBuilder";
 import type {
+  CategoryDetail,
   ClassificationDetail,
   ClassificationType,
   DosageCategoryGroup,
@@ -12,7 +15,6 @@ import {
   type MechanismAccumulator as DerivedMechanismAccumulator,
 } from "./mechanismRouteDerivation";
 import { normalizeTaxonomyKey, parseQualifiedTaxonomyLabel } from "./taxonomy";
-const DEFAULT_CHEMICAL_CLASS_ICON: IconName = icons.hexagon;
 const DEFAULT_MECHANISM_ICON: IconName = icons.cog;
 const OBSCURE_INDEX_KEY = "obscure";
 
@@ -120,6 +122,34 @@ export function resolveClassificationDetail(
   };
 }
 
+export function resolveArticleClassCategory(key: string, records: SubstanceRecord[]): CategoryDetail | null {
+  const match = /^(chemical|psychoactive)-([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(key);
+  if (!match) return null;
+
+  const type = match[1] === "chemical" ? "chemical" : "psychoactive";
+  const href = publicHref.category(key);
+  const members: SubstanceRecord[] = [];
+  let name: string | undefined;
+  for (const record of records) {
+    const labels = type === "chemical" ? record.chemicalClasses : record.psychoactiveClasses;
+    const label = labels.find((entry) =>
+      normalizeKey(entry) === match[2] && publicHref.classification(type, entry, record) === href,
+    );
+    if (!label) continue;
+    name ??= label.trim();
+    members.push(record);
+  }
+  if (!name) return null;
+
+  const icon = type === "chemical" ? getChemicalClassIcon(name) ?? icons.hexagon : getCategoryIcon(name);
+  return {
+    definition: { key, name, icon },
+    classification: type,
+    total: members.length,
+    groups: [{ name: "Substances", drugs: sortRecordsAlphabetically(members).map(createDrugEntry) }],
+  };
+}
+
 export function buildAutoChemicalClassIndexGroups(records: SubstanceRecord[]): DosageCategoryGroup[] {
   const bucketMap = new Map<string, { name: string; drugs: Map<string, ReturnType<typeof createDrugEntry>> }>();
 
@@ -152,7 +182,7 @@ export function buildAutoChemicalClassIndexGroups(records: SubstanceRecord[]): D
     .map(([key, bucket]) => ({
       key,
       name: bucket.name,
-      icon: DEFAULT_CHEMICAL_CLASS_ICON,
+      icon: getChemicalClassIcon(bucket.name) ?? icons.hexagon,
       total: bucket.drugs.size,
       drugs: Array.from(bucket.drugs.values()).sort((a, b) => a.name.localeCompare(b.name)),
     }))

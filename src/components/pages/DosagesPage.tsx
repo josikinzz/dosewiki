@@ -82,7 +82,7 @@ function buildGroupsFromLayout(
     return {
       key: category.key,
       name: category.label,
-      icon: getCategoryIcon(category.iconKey),
+      icon: getCategoryIcon(category.iconKey, category.key),
       total: uniqueDrugCount,
       drugs: allDrugs,
       sections: allSections.length > 0 ? allSections : undefined,

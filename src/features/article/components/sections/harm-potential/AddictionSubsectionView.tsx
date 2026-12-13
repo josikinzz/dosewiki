@@ -36,7 +36,7 @@ export function AddictionSubsectionViewMarkup({
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <h4 className="theme-text-secondary flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-semibold leading-5">
                 <Icon
-                  icon="icon-park-outline:emotion-unhappy"
+                  icon="risk:psychological-dependence"
                   size={16}
                   className="theme-icon-accent"
                 />
@@ -52,7 +52,7 @@ export function AddictionSubsectionViewMarkup({
             <div className="mb-2.5 flex items-center justify-between gap-3">
               <h4 className="theme-text-secondary flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-semibold leading-5">
                 <Icon
-                  icon="covid:graph-cured-decreasing"
+                  icon="risk:physical-dependence"
                   size={16}
                   className="theme-icon-accent"
                 />
