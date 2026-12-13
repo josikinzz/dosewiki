@@ -1,25 +1,23 @@
 # Scripts
 
-`package.json` is the executable command catalog. This guide owns script-wide target, safety, result, and recovery rules. Workflow-specific behavior belongs beside each script or in the linked feature guide, not in copied command recipes here.
-
 ## Running scripts
 
-Install with `bun install --frozen-lockfile`. Prefer package commands and place script arguments after `--`:
+Run `bun run` to list the commands in [package.json](../package.json). Pass arguments after `--`.
 
 ```bash
 bun run <command> -- <arguments>
 ```
 
-Use `bun scripts/...` only when no package command exists. Postgres-backed scripts require Bun. Inspect the selected package entry and implementation before running it.
+Bun can also run files directly with `bun scripts/...`. Postgres-backed scripts require Bun.
 
 ## Command catalog
 
-Each package command appears in exactly one group. `bun run check:command-catalog` fails when this table and `package.json` disagree, so add each new command to its group here. The last column names what to read before you run a command in that group. `scripts/lib/production-writer-inventory.mjs` lists every script that can write production, and running one needs the [command ceremony](../docs/operations/data-credentials.md#literal-postgres-command-ceremony) and a human's approval.
+This table groups common commands by task. For production writes, see the [authorization requirements](../docs/operations/data-credentials.md#authority-and-allowlist) and [writer inventory](lib/production-writer-inventory.mjs).
 
-| Group | Commands | Read first |
+| Group | Commands | Reference |
 | --- | --- | --- |
 | Local development | `dev`, `predev`, `start`, `dev:screenshot-viewer`, `dev:screenshot`, `dev:journeys-server`, `test:journeys`, `hygiene:check`, `hygiene:clean`, `prepare` | [Run](../CONTRIBUTING.md#run). `predev` runs before `dev`, and `prepare` runs on install |
-| Tests and checks | `test`, `test:watch`, `test:coverage`, `test:workflow`, `test:evidence`, `typecheck`, `typecheck:scripts`, `typecheck:handlers`, `lint`, `lint:files`, `knip`, `security:check`, `provenance:check`, `schema:check`, `postgres:check-schema`, `postgres:verify-migrations`, `check:function-references`, `check:build-wiring`, `check:test-policy`, `check:repository-policy`, `check:command-catalog`, `verify`, `verify:checkout`, `verify:drift` | [Verify](../CONTRIBUTING.md#verify) |
+| Tests and checks | `test`, `test:watch`, `test:coverage`, `test:workflow`, `test:evidence`, `typecheck`, `typecheck:scripts`, `typecheck:handlers`, `lint`, `lint:files`, `knip`, `security:check`, `provenance:check`, `schema:check`, `postgres:check-schema`, `postgres:verify-migrations`, `check:function-references`, `check:build-wiring`, `check:repository-policy`, `verify`, `verify:checkout`, `verify:drift` | [Verify](../CONTRIBUTING.md#verify) |
 | Build and release | `build`, `prebuild`, `build:vercel`, `build:census`, `warm:public-routes`, `deploy:localization-preflight` | [Deployment](../docs/operations/deployment.md). `prebuild` runs before `build` |
 | Generated code and styles | `generate:schema`, `generate:postgres-schema`, `generate:postgres-functions`, `generate:appearance-palette-data`, `generate:appearance-css`, `generate:accent-css`, `generate:chroma-css`, `generate:surface-css`, `generate:appearance-sheets`, `generate:icon-data`, `generate:theme-lab-bootstrap`, `generate:chemical-class-aliases`, `generate:home-tile-glyphs`, `generate:smiles`, `generate:favicons`, `generate:mantra-spiral`, `generate:world-map`, `generate:subjective-effects-provenance` | The output's `refresh` entry in `data/lineage.json` ([format](../data/README.md)) |
 | Social cards | `generate:social-cards`, `publish:social-cards`, `verify:social-cards` | [Social cards](../docs/operations/social-cards.md) |
@@ -119,25 +117,8 @@ One row per directory that ships in the repository. Every script keeps its input
 | `scripts/replications/` | Replication corpus maintenance: provenance audits, rights metadata, R2 renditions and delivery worker, galleries, slug and credit corrections. |
 | `scripts/config/` | Secondary TypeScript configs for scripts and route handlers. |
 | `scripts/deploy/analytics-redirect/` | Vercel config for the analytics redirect project. |
-| `scripts/eslint-plugins/` | Local ESLint plugins loaded by `eslint.config.mjs`: `code-hygiene`, `editor-guardrails`, and `vercel-guardrails`. |
-| `scripts/lint/` | The CSS comment and em dash scanners, the `lint:files` dispatcher, and the command catalog check. |
+| `scripts/eslint-plugins/` | Local ESLint plugins loaded by `eslint.config.mjs`: `editor-guardrails` and `vercel-guardrails`. |
 | `scripts/tools/journeys/` | Browser journeys and the deterministic fixtures behind `test:journeys` and `dev:screenshot`. |
 | `scripts/tools/screenshot-dev-tool.mjs` | Screenshots a `/dev` document for `dev:screenshot`. |
 | `scripts/tools/pi-citation-workflow/` | Citation run manifest, campaign status, and local proposal run preparation. |
 | `scripts/tools/copyRdkitAssets.mjs` | Copies the RDKit runtime into `public/rdkit/`. |
-
-Root-level scripts (`scripts/*.mjs`, `scripts/parse-sources*.ts`) are single-purpose maintenance entry points; inspect the selected script's package entry, argument handling, and owning runbook before running it.
-
-## Removing code comments
-
-`code-hygiene/no-comments` is the local ESLint rule and autofixer. It covers JavaScript and TypeScript, including root configs and local plugins. Machine directives, shebangs, license headers, and the generated and vendor exclusions survive. `scripts/lib/comment-scope.mjs` owns the shared exclusions and reads `data/lineage.json`.
-
-To rerun only the comment rule, create a temporary flat config outside the repository. Import `scripts/eslint-plugins/code-hygiene/index.mjs`, `typescript-eslint`, and the scope exports using absolute paths. Set `languageOptions.parser` to `tseslint.parser`, enable JSX, set `files` to `codeCommentFiles`, and globally ignore `commentExclusions` plus `generatedCommentPaths(repoRoot)`. Enable only `code-hygiene/no-comments` at `error`, with inline config disabled and unused-disable reporting off. Then run:
-
-```bash
-bunx eslint --config /absolute/path/to/comment-only.config.mjs --fix .
-node scripts/lint/check-css-comments.mjs --fix
-bun run generate:appearance-sheets
-```
-
-`bun run lint` enforces both comment checks. The CSS fixer uses PostCSS comment positions. Regenerate appearance sheets after their authored CSS changes so the public copies and cache hashes match.

@@ -20,6 +20,8 @@ Two language grants sit beside the role on `memberships`. `glossaryLocales` list
 
 ## Accounts
 
+Browser sign-in requires both a username and a password. Password-only sign-in and OAuth providers are outside this account model.
+
 Accounts come from two paths.
 
 - `scripts/auth/seed-admin-accounts.mjs` seeds the first admins from a workstation. Only that script or an existing admin grants `admin`.

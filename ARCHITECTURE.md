@@ -57,7 +57,7 @@ Public DoseWiki and Effect Index carry no admin or editorial credential. Public 
 - URL, string-format, and route helpers go in `src/utils/`. React state goes in a hook or in the feature that owns it.
 - UI that more than one route uses goes in `src/components/` or `src/features/`. ESLint fails an import of `src/app/_components/` from either directory.
 - Postgres handlers go in `server/`, and their transaction and domain helpers in `server/lib/`. A new handler module needs an entry in `lib/postgres/runtime/functionOwnership.json`, then `bun run generate:postgres-functions`.
-- A root `lib/` module that browser code imports is a pure contract. List it in the pure-contract block of `eslint.config.mjs`, which already covers all of `lib/article/`, `lib/citations/`, `lib/generatedPublication/`, and `lib/proposals/`. That block fails `bun run lint` when a listed file imports `server-only`, a Node built-in, a Next or Auth.js adapter, a database client, a Postgres module other than `postgres/runtime/values`, a session or role check, or React. Nothing adds a new file to the list for you.
+- Browser code imports shared types and pure functions from `lib/`. The import checks in `eslint.config.mjs` keep server dependencies and UI adapters out of these modules.
 
 ## Shared contracts
 
@@ -65,7 +65,7 @@ Public DoseWiki and Effect Index carry no admin or editorial credential. Public 
 - **Projection readers.** A Postgres reader that selects only some columns declares them as a tuple in `lib/postgres/runtime/projectionReads.ts` and returns a `Pick` of the document type over that tuple, so reading an unselected column fails the type check. `fromProjectedRow` in `lib/postgres/runtime/dbRows.ts` keeps only the selected columns of the decoded row. Every reader a handler reaches through `ctx.db` is declared on `SubstanceProjectionReads`, `PublicProjectionReads`, or `EditorialProjectionReads`, which `DatabaseReader` in `lib/postgres/runtime/server.ts` extends. Call readers through `ctx.db` without a cast, so renaming or retyping one fails the type check.
 - **Projections.** A function that projects reader rows takes a `Pick` of the fields it reads. Call it as `rows.map((row) => project(row))`. `tsconfig.json` sets `strict: false`, which leaves `strictFunctionTypes` off, and a point-free `rows.map(project)` would not catch a projection that reads an unselected column.
 
-`package.json` is the command catalog, and the [scripts README](scripts/README.md#command-catalog) groups it by task. `scripts/lib/local-artifact-hygiene-policy.mjs` decides which ignored local artifacts `bun run hygiene:clean` may remove.
+`package.json` is the command catalog, and the [scripts README](scripts/README.md#command-catalog) groups common commands by task. `scripts/lib/local-artifact-hygiene-policy.mjs` decides which ignored local artifacts `bun run hygiene:clean` may remove.
 
 ## Generated code
 

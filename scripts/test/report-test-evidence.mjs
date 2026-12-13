@@ -1,10 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { discoverWorkflowTests } from "./workflow-test-manifest.mjs";
-import { policyFiles, readTestPolicy } from "./test-policy.mjs";
 
 export const SETUP_COST_PATTERN = /initRDKitModule|@rdkit|openchemlib|wasm|OclEditor/;
 export const SETUP_COST_TAG = "setup:rdkit-or-wasm";
@@ -264,7 +263,7 @@ export function renderMarkdown(report) {
   for (const file of report.wholeFileSkipped) lines.push(`- ${file}`);
   lines.push("");
 
-  lines.push("## Test policy files that did not run (fail the report)", "");
+  lines.push("## Test files that did not run (fail the report)", "");
   if (report.missing.length === 0) lines.push("None.");
   for (const file of report.missing) lines.push(`- ${file}`);
   lines.push("");
@@ -301,11 +300,21 @@ function parseArgs(argv) {
   return { runs };
 }
 
+function discoverTestFiles() {
+  const paths = execFileSync("git", [
+    "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.test.*", "*.spec.*", ":!vendor/**",
+  ], { cwd: repoRoot, encoding: "utf8" });
+  return paths.split("\0").filter((file) =>
+    /\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/.test(file) && existsSync(path.join(repoRoot, file)),
+  );
+}
+
 function main() {
   const { runs } = parseArgs(process.argv.slice(2));
   const tmp = mkdtempSync(path.join(tmpdir(), "test-evidence-"));
   const { nodeTests, vitestTests } = discoverWorkflowTests(repoRoot);
 
+  const expectedFiles = discoverTestFiles();
   const runRows = [];
   for (let run = 1; run <= runs; run += 1) {
     process.stderr.write(`[evidence] run ${run}/${runs}\n`);
@@ -328,7 +337,7 @@ function main() {
     runs,
     command: `node scripts/test/report-test-evidence.mjs --runs ${runs}`,
     generatedAt: new Date().toISOString(),
-    expectedFiles: policyFiles(readTestPolicy(repoRoot)),
+    expectedFiles,
   });
 
   const outDir = path.join(repoRoot, ".test-evidence");

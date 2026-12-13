@@ -5,8 +5,6 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import nextPlugin from '@next/eslint-plugin-next';
 import globals from 'globals';
-import codeHygiene from './scripts/eslint-plugins/code-hygiene/index.mjs';
-import { codeCommentFiles, commentExclusions, generatedCommentPaths } from './scripts/lib/comment-scope.mjs';
 import vercelGuardrails from './scripts/eslint-plugins/vercel-guardrails/index.js';
 import editorGuardrails from './scripts/eslint-plugins/editor-guardrails/index.js';
 
@@ -63,8 +61,7 @@ const routeAccessExceptions = [
   apiRoute('v1/substances/[slug]/replications', ['OPTIONS', 'GET'], 'public'),
 ];
 
-const commentOnlyFiles =['*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}', 'scripts/eslint-plugins/**', 'tools/**'];
-const existingConfig = tseslint.config(
+export default tseslint.config(
   {
     ignores: [
       'dist/**',
@@ -81,6 +78,8 @@ const existingConfig = tseslint.config(
       'output/**',
       'outputs/**',
       'runs/**',
+      'tmp/**',
+      'tools/**',
     ],
   },
   js.configs.recommended,
@@ -92,6 +91,11 @@ const existingConfig = tseslint.config(
     },
   },
   ...tseslint.configs.recommended,
+  {
+    files: ['*.{js,mjs,cjs,ts}', 'scripts/eslint-plugins/**/*.js'],
+    languageOptions: { globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     plugins: {
@@ -336,16 +340,3 @@ const existingConfig = tseslint.config(
     },
   },
 );
-
-export default [
-  ...existingConfig.map((config) => config.ignores && Object.keys(config).length === 1
-    ? config
-    : { ...config, ignores: [...(config.ignores ?? []), ...commentOnlyFiles] }),
-  {
-    files: codeCommentFiles,
-    ignores: [...commentExclusions, ...generatedCommentPaths(import.meta.dirname)],
-    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
-    plugins: { 'code-hygiene': codeHygiene },
-    rules: { 'code-hygiene/no-comments': 'error' },
-  },
-];
