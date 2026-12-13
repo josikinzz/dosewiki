@@ -389,7 +389,7 @@ export function ReviewSubstancePicker({
                       <DisclosureRow
                         expanded={groupOpen}
                         onToggle={() => toggle(group.key)}
-                        icon={getCategoryIcon(group.iconKey ?? group.key)}
+                        icon={getCategoryIcon(group.iconKey ?? group.key, group.key)}
                         label={group.label}
                         reviewed={reviewedCount(groupEntries)}
                         total={group.count}

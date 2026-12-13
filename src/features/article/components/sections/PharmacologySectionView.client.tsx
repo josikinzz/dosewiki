@@ -94,7 +94,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
         {row.site && renderMechanismPart(row, row.site)}
         {row.activity && renderMechanismPart(row, row.activity)}
         {row.qualifier && (
-          <span className="theme-receptor-qualifier-badge whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium theme-accent-emphasis">
+          <span className="theme-receptor-qualifier-badge min-w-0 wrap-anywhere rounded-full px-1.5 py-0.5 text-[10px] font-medium theme-accent-emphasis">
             {row.qualifier}
           </span>
         )}
@@ -175,7 +175,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
               items={bindingNodes}
               className="space-y-3"
               collapsedToggleContent={
-                <CollapsedToggle icon="lucide:key" title={t("Binding Sites")} />
+                <CollapsedToggle icon="pharmacology:binding-sites" title={t("Binding Sites")} />
               }
               toggleButtonClassName={({ isExpanded }) =>
                 isExpanded ? undefined : "gap-2 px-3.5 py-1.5"
@@ -185,7 +185,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
               {({ hiddenCount, isExpanded, items, toggle }) =>
                 isExpanded ? (
                   <ArticleSection.InfoCard
-                    icon="lucide:key"
+                    icon="pharmacology:binding-sites"
                     title={t("Binding Sites")}
                     titleAdornment={props.bindingTitleAdornment}
                     accessory={
@@ -212,7 +212,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
       )}
       {!props.hasPharmacodynamics && props.missingPharmacodynamicsSlot}
       <ArticleSection.Group
-        icon="material-symbols:metabolism-rounded"
+        icon="pharmacology:metabolism"
         heading={t("Pharmacokinetics")}
       >
         {props.hasPharmacokinetics && props.pharmacokineticsContent}
@@ -237,7 +237,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
             className="space-y-3"
             collapsedToggleContent={
               <CollapsedToggle
-                icon="material-symbols:track-changes-rounded"
+                icon="pharmacology:metabolites"
                 title={t("Metabolites")}
               />
             }
@@ -249,7 +249,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
             {({ hiddenCount, isExpanded, items, toggle }) =>
               isExpanded ? (
                 <ArticleSection.InfoCard
-                  icon="material-symbols:track-changes-rounded"
+                  icon="pharmacology:metabolites"
                   title={t("Metabolites")}
                   titleAdornment={props.metaboliteTitleAdornment}
                   accessory={

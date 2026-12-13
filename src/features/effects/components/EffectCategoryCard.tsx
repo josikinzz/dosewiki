@@ -1,6 +1,5 @@
 import type { IconName } from "@/components/common/Icon";
 import { IndexCard, IndexCardList, IndexCardListItem } from "@/components/common/IndexCard";
-import { effectIconName } from "@/utils/josieIcons";
 
 interface EffectLink {
   name: string;
@@ -50,7 +49,6 @@ export function EffectCategoryCard({
         <IndexCardListItem
           key={effect.slug}
           label={effect.name}
-          icon={effectIconName(effect.slug)}
           href={effectHrefPrefix ? `${effectHrefPrefix}${effect.slug}` : undefined}
           slug={effect.slug}
           onSelect={onSelectEffect}

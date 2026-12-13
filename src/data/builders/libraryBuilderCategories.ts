@@ -167,7 +167,7 @@ export function buildCategorySystem(
 
   psychoactiveIndexManualConfig.categories.forEach((category) => {
     const normalizedKey = normalizeKey(category.key);
-    const icon = getCategoryIcon(category.iconKey);
+    const icon = getCategoryIcon(category.iconKey, category.key);
     const definition: CategoryDefinition = {
       key: category.key,
       name: category.label,
@@ -232,7 +232,7 @@ export function createManualIndexGroups(
       const definition: CategoryDefinition = {
         key: category.key,
         name: category.label,
-        icon: getCategoryIcon(category.iconKey),
+        icon: getCategoryIcon(category.iconKey, category.key),
         fallback: normalizedKey === "miscellaneous",
       };
 

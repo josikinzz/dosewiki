@@ -143,7 +143,7 @@ function CategoryIdentityDialog({
   const labelId = useId();
   const iconId = useId();
   const key = iconKey.trim();
-  const preview: IconName = getCategoryIcon(key || category.key);
+  const preview: IconName = getCategoryIcon(key || category.key, category.key);
   const unknown = key.length > 0 && !CATEGORY_ICON_KEYS.includes(key) && !iconSlug(key);
   const unchanged = label.trim() === category.label && iconKey.trim() === category.iconKey;
 

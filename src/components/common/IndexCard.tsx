@@ -270,7 +270,6 @@ export const IndexCardList = memo(function IndexCardList({
 interface IndexCardListItemProps {
   id?: string;
   label: string;
-  icon?: IconName;
   href?: string;
   onClick?: () => void;
   slug?: string;
@@ -283,7 +282,6 @@ interface IndexCardListItemProps {
 export const IndexCardListItem = memo(function IndexCardListItem({
   id,
   label,
-  icon,
   href,
   onClick,
   slug,
@@ -307,16 +305,13 @@ export const IndexCardListItem = memo(function IndexCardListItem({
 
   const content = (
     <>
-      {icon ? (
-        <Icon icon={icon} size={16} className="mr-2 shrink-0" />
-      ) : (
-        <span
-          className={cn(
-            "theme-index-card-bullet mr-3 inline-block h-1.5 w-1.5 shrink-0 rounded-full",
-            depth === 1 && "bg-transparent ring-1 ring-current opacity-60",
-          )}
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "theme-index-card-bullet mr-3 inline-block h-1.5 w-1.5 shrink-0 rounded-full",
+          depth === 1 && "bg-transparent ring-1 ring-current opacity-60",
+        )}
+      />
       <span className="theme-index-card-label min-w-0">{label}</span>
       {meta ? (
         <span className="theme-text-faint ml-auto shrink-0 pl-3 text-[13px] tabular-nums">

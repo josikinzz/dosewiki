@@ -111,7 +111,7 @@ export function buildBoard(
       key: category.key,
       label: category.label,
       iconKey: category.iconKey,
-      icon: getCategoryIcon(category.iconKey),
+      icon: getCategoryIcon(category.iconKey, category.key),
       sections,
       total: visible.size,
       hiddenOnSite: visible.size === 0 && category.key !== "miscellaneous",

@@ -103,7 +103,7 @@ function buildInfoSections(
     items.push({
       label: "Mechanism of Action",
       value: mechanism,
-      icon: "lucide:cog" as IconName,
+      icon: "section:pharmacology" as IconName,
       chips,
     });
   }

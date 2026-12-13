@@ -26,13 +26,6 @@ import { useHeroTitleFit } from "./heroTitleFit.client";
 
 const MAX_VISIBLE_NAMES = 5;
 
-function getIconKeyFromClass(className: string): string {
-  return className
-    .replace(/\s*\([^)]*\)\s*$/, "")
-    .trim()
-    .toLowerCase();
-}
-
 function getClassificationHref(
   type: "psychoactive" | "chemical",
   label: string,
@@ -279,13 +272,13 @@ export const HeroSectionView = memo(function HeroSectionView({
                 size={20}
                 className="theme-icon-accent mt-0.5 flex-shrink-0"
               />
-              <div>
+              <div className="min-w-0">
                 <span className="type-meta-label theme-text-faint mb-2 block">
                   {t("Psychoactive Class")}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {classification.psychoactive_class.map((cls) => {
-                    const iconName = getCategoryIcon(getIconKeyFromClass(cls));
+                    const iconName = getCategoryIcon(cls);
                     return (
                       <PublicNameChip
                         as={SmartLink}
@@ -304,6 +297,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                             : undefined
                         }
                         icon={iconName}
+                        className="max-w-full wrap-anywhere"
                         interactive
                       >
                         {t(cls)}

@@ -164,7 +164,6 @@ function EffectSectionPanel({
                 key={effect._id ?? effect.slug}
                 id={effect.slug}
                 label={effect.name}
-                icon={effectIconName(effect.slug)}
                 href={publicHref.effect(effect.slug)}
                 slug={effect.slug}
               />

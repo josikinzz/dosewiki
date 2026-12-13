@@ -11,6 +11,8 @@ import {
   type StatusBadgeTone,
 } from "@/components/common/StatusBadge";
 import type { CarcinogenicityLevel } from "@/schema";
+import { iconSlug } from "@/utils/josieIcons";
+import { slugify } from "@/utils/slug";
 import { msg, useT, type Translate } from "@/i18n/client";
 import {
   CarcinogenicityLevelBadge,
@@ -24,54 +26,45 @@ import { useMasonryRowSpans } from "./useMasonryRowSpans";
 
 const MASONRY_ITEM_CLASS_NAME = "mb-4";
 const DEFAULT_ORGAN_SYSTEM_ICON = "healthicons:body-outline";
-const ORGAN_SYSTEM_ICONS: Record<string, string> = {
-  [msg("Urinary System")]: "healthicons:bladder-outline",
-  [msg("Urinary")]: "healthicons:bladder-outline",
-  [msg("Hepatic")]: "healthicons:liver-alt-outline",
-  [msg("Central Nervous System")]: "healthicons:nerve",
-  [msg("Renal")]: "healthicons:kidneys-outline-24px",
-  [msg("Respiratory")]: "tabler:lungs",
-  [msg("Respiratory System")]: "tabler:lungs",
-  [msg("Pulmonary")]: "tabler:lungs",
-  [msg("Cardiovascular")]: "icon-park-outline:heart",
-  [msg("Digestive")]: "covid:symptoms-nausea",
-  [msg("Gastrointestinal")]: "covid:symptoms-nausea",
-  [msg("Hematological")]: "hugeicons:blood",
-  [msg("Dermatological")]: "material-symbols-light:dermatology-outline-rounded",
-  [msg("Skin (Levamisole-Related)")]:
-    "material-symbols-light:dermatology-outline-rounded",
-  [msg("Endocrine")]: "tabler:adjustments",
-  [msg("Endocrine System")]: "tabler:adjustments",
-  [msg("Immunological")]: "tabler:virus",
-  [msg("Immune System")]: "tabler:virus",
-  [msg("Musculoskeletal")]: "healthicons:skeleton",
-  [msg("Skeletal")]: "healthicons:skeleton",
-  [msg("Auditory")]: "lucide:ear",
-  [msg("Nasal")]: "hugeicons:nose",
-  [msg("Nasal Cavity")]: "hugeicons:nose",
-  [msg("Nasal/Upper Respiratory")]: "healthicons:ear-nose-throat-outline",
-  [msg("Oral/Dental")]: "tabler:dental",
-  [msg("Pulmonary/Vascular")]: "healthicons:blood-vessel-outline",
-  [msg("Reproductive")]: "healthicons:fetus-outline",
-  [msg("Thermoregulation")]:
-    "streamline-ultimate:temperature-thermometer-medium-bold",
-  [msg("Thermoregulatory")]:
-    "streamline-ultimate:temperature-thermometer-medium-bold",
-};
-const NORMALIZED_ICONS = Object.fromEntries(
-  Object.entries(ORGAN_SYSTEM_ICONS).map(([key, icon]) => [
-    key.trim().toLowerCase(),
-    icon,
-  ]),
-);
+const ORGAN_SYSTEM_LABELS = [
+  msg("Urinary System"),
+  msg("Urinary"),
+  msg("Hepatic"),
+  msg("Central Nervous System"),
+  msg("Renal"),
+  msg("Respiratory"),
+  msg("Respiratory System"),
+  msg("Pulmonary"),
+  msg("Cardiovascular"),
+  msg("Digestive"),
+  msg("Gastrointestinal"),
+  msg("Hematological"),
+  msg("Dermatological"),
+  msg("Skin (Levamisole-Related)"),
+  msg("Endocrine"),
+  msg("Endocrine System"),
+  msg("Immunological"),
+  msg("Immune System"),
+  msg("Musculoskeletal"),
+  msg("Skeletal"),
+  msg("Auditory"),
+  msg("Nasal"),
+  msg("Nasal Cavity"),
+  msg("Nasal/Upper Respiratory"),
+  msg("Oral/Dental"),
+  msg("Pulmonary/Vascular"),
+  msg("Reproductive"),
+  msg("Thermoregulation"),
+  msg("Thermoregulatory"),
+];
+
 function getOrganSystemIcon(system: string | undefined, t: Translate) {
   if (!system) return DEFAULT_ORGAN_SYSTEM_ICON;
+  const direct = `organ:${slugify(system)}`;
+  if (iconSlug(direct)) return direct;
   const normalized = system.trim().toLowerCase();
-  const direct = ORGAN_SYSTEM_ICONS[system] || NORMALIZED_ICONS[normalized];
-  if (direct) return direct;
-  for (const [label, icon] of Object.entries(ORGAN_SYSTEM_ICONS))
-    if (t(label).trim().toLowerCase() === normalized) return icon;
-  return DEFAULT_ORGAN_SYSTEM_ICON;
+  const label = ORGAN_SYSTEM_LABELS.find((key) => t(key).trim().toLowerCase() === normalized);
+  return label ? `organ:${slugify(label)}` : DEFAULT_ORGAN_SYSTEM_ICON;
 }
 
 type Ld50Entry = {
@@ -382,7 +375,7 @@ export function ToxicitySubsectionView({
             {hasCarcinogenicity && (
               <ArticleSection.InfoCard
                 title={t("Carcinogenicity")}
-                icon="mingcute:cancer-line"
+                icon="risk:carcinogenicity"
                 accessory={
                   <CarcinogenicityLevelBadge
                     level={model.carcinogenicity.level}
