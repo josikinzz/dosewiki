@@ -4,7 +4,6 @@ export * from "./ArticleExpandable";
 export * from "./ArticleSection";
 export { Bullet } from "./Bullet";
 export * from "./CitationListItem";
-export * from "./customIcons";
 export { DefinitionList, DefinitionRow } from "./DefinitionList";
 export type { DefinitionListProps, DefinitionRowProps } from "./DefinitionList";
 export { DisclosureCard } from "./DisclosureCard";

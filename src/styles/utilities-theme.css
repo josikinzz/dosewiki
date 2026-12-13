@@ -2702,7 +2702,6 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 }
 
 .theme-accent-icon,
-.theme-accent-icon-scope .iconify,
 .theme-accent-icon-scope svg {
   filter: var(--theme-accent-icon-filter);
   transition: filter var(--motion-fast) var(--ease-out);

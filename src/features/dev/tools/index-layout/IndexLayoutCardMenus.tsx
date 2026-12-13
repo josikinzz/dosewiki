@@ -24,6 +24,8 @@ import { TOUCH_HALO } from "@/components/ui/touchTargets";
 import { EditorField, type SearchablePickerOption } from "@/features/dev/components";
 import { CATEGORY_ICON_KEYS, getCategoryIcon } from "@/data/config/categoryIcons";
 import { cn } from "@/lib/utils";
+import { iconSlug } from "@/utils/josieIcons";
+import iconOptions from "@/components/common/iconData.editor.generated.json";
 
 import type { BoardCategory, BoardDestination, BoardSection } from "./boardModel";
 import type { LayoutSlot, MoveDirection } from "./layoutOps";
@@ -140,7 +142,9 @@ function CategoryIdentityDialog({
   const [iconKey, setIconKey] = useState(category.iconKey);
   const labelId = useId();
   const iconId = useId();
-  const preview: IconName = getCategoryIcon(iconKey || category.key);
+  const key = iconKey.trim();
+  const preview: IconName = getCategoryIcon(key || category.key);
+  const unknown = key.length > 0 && !CATEGORY_ICON_KEYS.includes(key) && !iconSlug(key);
   const unchanged = label.trim() === category.label && iconKey.trim() === category.iconKey;
 
   return (
@@ -158,7 +162,7 @@ function CategoryIdentityDialog({
         <form
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
-            if (!label.trim() || unchanged) return;
+            if (!label.trim() || unknown || unchanged) return;
             onSubmit({ label: label.trim(), iconKey: iconKey.trim() });
             onOpenChange(false);
           }}
@@ -174,7 +178,8 @@ function CategoryIdentityDialog({
             <EditorField
               label="Icon"
               htmlFor={iconId}
-              description="A class name from the icon map (psychedelic) or any Iconify name (lucide:zap). Empty follows the category."
+              description="Choose a class or local Josie icon. Leave blank to follow the category."
+              error={unknown ? "Choose a class or icon from the list." : undefined}
             >
               <div className="flex items-center gap-2">
                 <span className="theme-index-card-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-control ring-1 ring-dose-ring">
@@ -192,6 +197,7 @@ function CategoryIdentityDialog({
                 />
                 <datalist id={`${iconId}-keys`}>
                   {CATEGORY_ICON_KEYS.map((key) => <option key={key} value={key} />)}
+                  {Object.entries(iconOptions).map(([name, label]) => <option key={name} value={name} label={label} />)}
                 </datalist>
               </div>
             </EditorField>
@@ -200,7 +206,7 @@ function CategoryIdentityDialog({
             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="accent" size="sm" disabled={!label.trim() || unchanged}>
+            <Button type="submit" variant="accent" size="sm" disabled={!label.trim() || unknown || unchanged}>
               Save name and icon
             </Button>
           </DialogFooter>

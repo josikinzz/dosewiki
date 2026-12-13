@@ -37,7 +37,6 @@ export type PresetPaneProps = {
   titleRef: RefObject<HTMLHeadingElement | null>;
   renderPreview: (preview: DrawerPreview) => ReactNode;
   onDismissNotice: () => void;
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -61,7 +60,6 @@ export function PresetPane({
   titleRef,
   renderPreview,
   onDismissNotice,
-  onIconValidityChange,
   onDraftChange,
   onSave,
   onDiscard,
@@ -134,7 +132,6 @@ export function PresetPane({
           iconValid={iconValid}
           iconSize={iconSizeControl.size}
           targets={targets}
-          onIconValidityChange={onIconValidityChange}
           onDraftChange={onDraftChange}
           onSave={onSave}
           onDiscard={onDiscard}

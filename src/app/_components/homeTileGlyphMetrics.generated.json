@@ -1,26 +1,26 @@
 {
-  "hugeicons:camera-ai": {
-    "scale": 1.115,
-    "dx": 0,
-    "dy": 0
-  },
-  "hugeicons:content-writing": {
-    "scale": 1.115,
-    "dx": 0,
-    "dy": 0
-  },
-  "lucide:info": {
+  "home:about": {
     "scale": 1.089,
     "dx": 0,
     "dy": 0
   },
-  "material-symbols:person-play-outline-rounded": {
-    "scale": 1.142,
+  "home:effects": {
+    "scale": 1.089,
+    "dx": 0,
+    "dy": 0
+  },
+  "home:replications": {
+    "scale": 1.089,
     "dx": 0,
     "dy": 0.021
   },
-  "streamline-ultimate:science-molecule-strucutre-bold": {
-    "scale": 1,
+  "home:reports": {
+    "scale": 1.089,
+    "dx": -0.02,
+    "dy": 0
+  },
+  "home:substances": {
+    "scale": 1.089,
     "dx": 0,
     "dy": 0
   }

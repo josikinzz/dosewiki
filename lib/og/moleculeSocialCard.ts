@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 
 import { Resvg } from "@resvg/resvg-js";
 import sharp, { type OverlayOptions } from "sharp";
+import { renderSocialCardIcon } from "./socialCardPrimitives";
 
 import { getCategoryIcon } from "../../src/data/config/categoryIcons";
 import { SUBSTANCE_SOCIAL_CARD_SIZE } from "../../src/data/mappings/substanceSocialCardUrl";
 
-export const SUBSTANCE_SOCIAL_CARD_RENDER_VERSION = "7";
+export const SUBSTANCE_SOCIAL_CARD_RENDER_VERSION = "8";
 
 const MOLECULE_BOX = 760;
 const CARD_MARGIN = 72;
@@ -38,18 +39,6 @@ const logoSvg = readFileSync(
   .replace("#8000ff", "#8b0fba");
 const LOGO_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(logoSvg).toString("base64")}`;
 
-type IconifyIcon = {
-  body: string;
-  width?: number;
-  height?: number;
-};
-
-type IconifySet = {
-  icons: Record<string, IconifyIcon>;
-  width?: number;
-  height?: number;
-};
-
 export type SubstanceSocialCardInput = {
   title: string;
   moleculeSvg: string | null;
@@ -57,7 +46,6 @@ export type SubstanceSocialCardInput = {
   chemicalClasses: readonly string[];
 };
 
-const iconSetCache = new Map<string, IconifySet>();
 const textWidthCache = new Map<string, number>();
 
 function escapeXml(value: string): string {
@@ -66,44 +54,6 @@ function escapeXml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function loadIconSet(prefix: string): IconifySet {
-  const cached = iconSetCache.get(prefix);
-  if (cached) {
-    return cached;
-  }
-
-  const iconSet = JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), "node_modules", "@iconify-json", prefix, "icons.json"),
-      "utf8",
-    ),
-  ) as IconifySet;
-  iconSetCache.set(prefix, iconSet);
-  return iconSet;
-}
-
-function renderIcon(
-  iconName: string,
-  x: number,
-  y: number,
-  size: number,
-  color = "#e3dae5",
-): string {
-  const separator = iconName.indexOf(":");
-  if (separator <= 0) {
-    throw new Error(`Invalid Iconify name: ${iconName}`);
-  }
-  const prefix = iconName.slice(0, separator);
-  const name = iconName.slice(separator + 1);
-  const iconSet = loadIconSet(prefix);
-  const icon = iconSet.icons[name];
-  if (!icon) {
-    throw new Error(`Missing Iconify icon: ${iconName}`);
-  }
-
-  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${icon.width ?? iconSet.width ?? 24} ${icon.height ?? iconSet.height ?? 24}" color="${color}">${icon.body}</svg>`;
 }
 
 function measureText(text: string, fontSize: number, fontWeight: number): number {
@@ -182,7 +132,7 @@ function renderBadge(spec: BadgeSpec, x: number, y: number, fontSize: number): s
 
   return `<g>
     <rect x="${x}" y="${y}" width="${dimensions.width}" height="${BADGE_HEIGHT}" rx="12" fill="#180d1e" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
-    ${spec.iconName ? renderIcon(spec.iconName, x + dimensions.paddingX, iconY, dimensions.iconSize) : ""}
+    ${spec.iconName ? renderSocialCardIcon(spec.iconName, x + dimensions.paddingX, iconY, dimensions.iconSize, "#e3dae5") : ""}
     <text x="${textX}" y="${textBaseline}" font-family="Blinker" font-size="${fontSize}" font-weight="500" fill="#e3dae5">${escapeXml(spec.label)}</text>
   </g>`;
 }
@@ -251,9 +201,9 @@ export async function renderMoleculeSocialCardPng({
     <image href="${LOGO_DATA_URI}" x="72" y="62" width="56" height="54"/>
     <text x="146" y="105" font-family="Blinker" font-size="43" font-weight="600" fill="#ffffff">dose<tspan fill="#f0abfc">.wiki</tspan></text>
     <text x="72" y="238" font-family="Blinker" font-size="${titleSize}" font-weight="600" letter-spacing="-1" fill="#f0abfc">${escapeXml(title)}</text>
-    ${psychoactiveBadges.length > 0 ? renderIcon("lucide:brain-cog", 72, PSYCHOACTIVE_ROW_Y + 9, 36, "#f0abfc") : ""}
+    ${psychoactiveBadges.length > 0 ? renderSocialCardIcon("lucide:brain-cog", 72, PSYCHOACTIVE_ROW_Y + 9, 36, "#f0abfc") : ""}
     ${renderBadgeRow(psychoactiveBadges, PSYCHOACTIVE_ROW_Y)}
-    ${chemicalBadges.length > 0 ? renderIcon("lucide:flask-conical", 72, CHEMICAL_ROW_Y + 9, 36, "#f0abfc") : ""}
+    ${chemicalBadges.length > 0 ? renderSocialCardIcon("lucide:flask-conical", 72, CHEMICAL_ROW_Y + 9, 36, "#f0abfc") : ""}
     ${renderBadgeRow(chemicalBadges, CHEMICAL_ROW_Y)}
   </svg>`;
 

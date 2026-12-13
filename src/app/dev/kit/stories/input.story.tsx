@@ -1,5 +1,4 @@
-import { Search } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Input } from "@/components/ui/input";
 
 import type { StoryDef } from "../registry/types";
@@ -71,9 +70,9 @@ export const inputStory: StoryDef = {
       note: "Icons are not built in. Position one over a padded input in your wrapper.",
       render: () => (
         <div className="relative max-w-xs">
-          <Search
+          <Icon
+            icon="lucide:search"
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--theme-text-faint)]"
-            aria-hidden
           />
           <Input className="pl-9" type="search" placeholder="Search…" />
         </div>

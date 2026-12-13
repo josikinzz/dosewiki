@@ -25,7 +25,7 @@ import {
   renderSocialCardSvgPng,
 } from "./socialCardPrimitives";
 
-export const PAGE_SOCIAL_CARD_RENDER_VERSION = "8";
+export const PAGE_SOCIAL_CARD_RENDER_VERSION = "9";
 
 const SUBSTANCE_TILES: readonly TileSpec[] = [
   { labelLines: ["All"], iconName: "streamline-ultimate:science-molecule-strucutre-bold", selected: true },

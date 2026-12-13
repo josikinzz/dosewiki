@@ -13,7 +13,6 @@ import {
   type WarningBannerPreset,
 } from "@/data/substanceWarningBanners";
 import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
-import { IconSpriteScope } from "@/components/common/IconSprite";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { enabledJournalAppIds } from "../journal/journalApps";
 import { HeroSection } from "./sections/HeroSection";
@@ -164,7 +163,6 @@ export function ArticleLayout({
   const journalAppIds = enabledJournalAppIds(SITE_FLAVOR_CONFIG);
 
   return (
-    <IconSpriteScope>
       <StickyTocLayout
         toc={
           <>
@@ -403,6 +401,5 @@ export function ArticleLayout({
           </div>
         </div>
       </StickyTocLayout>
-    </IconSpriteScope>
   );
 }

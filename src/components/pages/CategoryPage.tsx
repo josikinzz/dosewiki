@@ -37,6 +37,7 @@ import {
 import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
 import { icons } from "@/utils/iconNames";
+import { effectIconName } from "@/utils/josieIcons";
 import { t } from "@/i18n/server";
 
 interface CategoryPageProps {
@@ -63,6 +64,7 @@ function EffectLongSummary({
   effect: CategoryEffect;
   artistCreditLinks?: ArtistCreditLinks;
 }) {
+  const icon = effectIconName(effect.slug);
   const longSummaryContent = normalizeVCodeContent(
     effect.long_summary_ast,
     effect.long_summary_raw,
@@ -78,6 +80,7 @@ function EffectLongSummary({
           href={publicHref.effect(effect.slug)}
           className="group/effect theme-accent-heading theme-focus-ring inline-flex items-center gap-2 transition-opacity hover:opacity-85"
         >
+          {icon && <Icon icon={icon} size={20} className="shrink-0" />}
           <span className="min-w-0 break-words">{effect.name}</span>
           <Icon
             icon="lucide:arrow-right"
@@ -161,6 +164,7 @@ function EffectSectionPanel({
                 key={effect._id ?? effect.slug}
                 id={effect.slug}
                 label={effect.name}
+                icon={effectIconName(effect.slug)}
                 href={publicHref.effect(effect.slug)}
                 slug={effect.slug}
               />

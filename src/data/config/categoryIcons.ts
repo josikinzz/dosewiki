@@ -1,3 +1,4 @@
+import { iconSlug } from "../../utils/josieIcons";
 import type { IconName } from "@/components/common/Icon";
 
 export const DEFAULT_CATEGORY_ICON: IconName = "lucide:layers";
@@ -68,8 +69,8 @@ export function getCategoryIcon(key: string): IconName {
   const trimmedKey = key.trim();
 
   if (trimmedKey.includes(":")) {
-    return trimmedKey;
+    return iconSlug(trimmedKey) ? trimmedKey : DEFAULT_CATEGORY_ICON;
   }
 
-  return CATEGORY_ICON_MAP[trimmedKey] ?? DEFAULT_CATEGORY_ICON;
+  return CATEGORY_ICON_KEYS.includes(trimmedKey) ? CATEGORY_ICON_MAP[trimmedKey] : DEFAULT_CATEGORY_ICON;
 }

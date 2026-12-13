@@ -58,7 +58,7 @@ export const searchEmptyStateStory: StoryDef = {
     {
       name: "icon",
       type: "IconName (string)",
-      description: "Iconify name for the centered glyph (lucide:* or custom:*).",
+      description: "Local icon key for the centered glyph.",
     },
     {
       name: "title",

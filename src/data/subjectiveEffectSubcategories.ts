@@ -10,9 +10,9 @@ export const SENSORY_CATEGORIES = [
   { key: "visual", label: msg("Visual"), icon: "lucide:eye" as IconName },
   { key: "auditory", label: msg("Auditory"), icon: "lucide:ear" as IconName },
   { key: "tactile", label: msg("Tactile"), icon: "lucide:hand" as IconName },
-  { key: "olfactory", label: msg("Olfactory"), icon: null },
-  { key: "gustatory", label: msg("Gustatory"), icon: null },
-  { key: "multisensory", label: msg("Multisensory"), icon: null },
+  { key: "olfactory", label: msg("Olfactory"), icon: "category:olfactory-effects" },
+  { key: "gustatory", label: msg("Gustatory"), icon: "category:gustatory-effects" },
+  { key: "multisensory", label: msg("Multisensory"), icon: "category:multisensory-effects" },
 ] as const;
 
 const SUPPRESSIONS: SubcategoryMeta = { label: msg("Suppressions"), icon: "lucide:arrow-down" };

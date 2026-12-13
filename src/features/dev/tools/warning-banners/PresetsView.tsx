@@ -61,7 +61,6 @@ export type PresetsViewProps = {
   listRef: RefObject<HTMLElement | null>;
   paneRef: RefObject<HTMLElement | null>;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onOpen: (preset: WarningBannerPreset) => void;
   onCreate: () => void;
@@ -92,7 +91,6 @@ export function PresetsView({
   listRef,
   paneRef,
   titleRef,
-  onIconValidityChange,
   onDraftChange,
   onOpen,
   onCreate,
@@ -212,7 +210,6 @@ export function PresetsView({
             titleRef={titleRef}
             renderPreview={renderPreview}
             onDismissNotice={onDismissNotice}
-            onIconValidityChange={onIconValidityChange}
             onDraftChange={onDraftChange}
             onSave={onSave}
             onDiscard={onDiscard}

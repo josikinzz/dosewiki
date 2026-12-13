@@ -137,7 +137,7 @@ export const publicTokensStory: StoryDef = {
     {
       name: "icon",
       type: "IconName",
-      description: "Optional leading Iconify icon for PublicPill / PublicNameChip (e.g. \"lucide:clock\").",
+      description: "Optional leading Josie Icons key for PublicPill / PublicNameChip (e.g. \"lucide:clock\").",
     },
     {
       name: "interactive",

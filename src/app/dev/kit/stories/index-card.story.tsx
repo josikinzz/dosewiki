@@ -163,7 +163,7 @@ export const indexCardStory: StoryDef = {
   ],
   props: [
     { name: "title", type: "string", description: "Card heading; also feeds default toggle and action aria-labels." },
-    { name: "icon", type: "IconName", description: "Leading glyph (Iconify name, e.g. \"lucide:zap\"). Doubles as the optional copy-list control." },
+    { name: "icon", type: "IconName", description: "Leading glyph (local icon key, e.g. \"lucide:zap\"). Doubles as the optional copy-list control." },
     { name: "count", type: "number", description: "Item count shown in the badge beside the title." },
     { name: "children", type: "ReactNode", description: "Collapsible body content, typically an item list." },
     { name: "defaultExpanded", type: "boolean", default: "true", description: "Initial open state in uncontrolled mode." },

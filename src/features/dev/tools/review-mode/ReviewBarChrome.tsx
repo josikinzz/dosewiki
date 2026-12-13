@@ -105,26 +105,6 @@ export function ProgressStrip({
   );
 }
 
-function TickedBadgeCheck() {
-  return (
-    <svg
-      aria-hidden
-      width={16}
-      height={16}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="theme-review-check-pop shrink-0"
-    >
-      <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />
-      <path d="m9 12 2 2 4-4" className="theme-review-check-draw" />
-    </svg>
-  );
-}
-
 export function OpenElsewhereItems({ slug, label = false }: { slug: string | undefined; label?: boolean }) {
   return (
     <>
@@ -215,7 +195,11 @@ export function MarkReviewedControl({
         aria-keyshortcuts="r"
         title="Reviewed. Press to mark it not reviewed (R)"
       >
-        {justTicked ? <TickedBadgeCheck /> : <Icon icon="lucide:badge-check" size={16} />}
+        <Icon
+          icon="lucide:badge-check"
+          size={16}
+          className={justTicked ? "theme-review-check-pop" : undefined}
+        />
         Reviewed
       </Button>
       {canSignOff ? (

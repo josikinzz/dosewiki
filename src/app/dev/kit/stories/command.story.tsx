@@ -1,5 +1,4 @@
-import { Calendar, Search, Settings, Smile, User } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import {
   Command,
   CommandEmpty,
@@ -47,23 +46,23 @@ export const commandStory: StoryDef = {
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Suggestions">
               <CommandItem value="calendar">
-                <Calendar />
+                <Icon icon="lucide:calendar" />
                 <span>Calendar</span>
               </CommandItem>
               <CommandItem value="emoji">
-                <Smile />
+                <Icon icon="lucide:smile" />
                 <span>Search emoji</span>
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Settings">
               <CommandItem value="profile">
-                <User />
+                <Icon icon="lucide:user" />
                 <span>Profile</span>
                 <CommandShortcut>⌘P</CommandShortcut>
               </CommandItem>
               <CommandItem value="settings">
-                <Settings />
+                <Icon icon="lucide:settings" />
                 <span>Settings</span>
                 <CommandShortcut>⌘S</CommandShortcut>
               </CommandItem>
@@ -122,11 +121,11 @@ export const commandStory: StoryDef = {
           <CommandList>
             <CommandGroup heading="Substances">
               <CommandItem value="lsd">
-                <Search />
+                <Icon icon="lucide:search" />
                 <span>LSD</span>
               </CommandItem>
               <CommandItem value="psilocybin">
-                <Search />
+                <Icon icon="lucide:search" />
                 <span>Psilocybin</span>
               </CommandItem>
             </CommandGroup>

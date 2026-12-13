@@ -34,7 +34,7 @@ export const citationListItemStory: StoryDef = {
             number={3}
             label="en.wikipedia.org"
             href="https://en.wikipedia.org/wiki/2C-B"
-            faviconSrc="https://en.wikipedia.org/static/favicon/wikipedia.ico"
+            faviconSrc="/favicons/wikipedia.png"
             showHref
           />
           <CitationListItem

@@ -1,5 +1,4 @@
-import { Settings2 } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -74,7 +73,7 @@ export const popoverStory: StoryDef = {
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="iconGhost" size="icon" aria-label="Settings">
-              <Settings2 />
+              <Icon icon="lucide:settings-2" />
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start">

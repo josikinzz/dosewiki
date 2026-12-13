@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Icon, type IconName } from "@/components/common/Icon";
 import {
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
+  isWarningBannerIcon,
   toWarningBannerBlocks,
 } from "@/data/substanceWarningBanners";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ const SafetyBanner = React.forwardRef<HTMLDivElement, SafetyBannerProps>(
       >
         {icon ? (
           <Icon
-            icon={icon}
+            icon={isWarningBannerIcon(icon) ? icon : "lucide:triangle-alert"}
             className="shrink-0 self-center max-[560px]:float-left max-[560px]:mb-1 max-[560px]:mr-3"
             size={iconSize ?? SAFETY_BANNER_ICON_SIZE_DEFAULT}
           />

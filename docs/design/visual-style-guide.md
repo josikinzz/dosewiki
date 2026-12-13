@@ -95,4 +95,4 @@ Menu highlights are instant so they keep pace with arrow keys. `Button` settles 
 
 ## Icons
 
-`Icon` from `src/components/common/Icon.tsx` renders Iconify names such as `lucide:search` and local `custom:` icons. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.
+`Icon` from `src/components/common/Icon.tsx` renders the self-hosted Josie Icons sprite. Use `josie:site-search` or a local alias such as `lucide:search`. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.

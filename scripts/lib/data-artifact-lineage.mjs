@@ -36,6 +36,8 @@ const GENERATED_OUTPUT_GLOBS = [
   "public/appearance-chroma.css",
   "public/dosewiki-molecules.*",
   "public/favicons/*",
+  "public/icons/josie.svg",
+  "public/icons/LICENSE.txt",
   "public/mantras/*",
   "public/pro-theme.css",
   "public/theme-light-mode.css",

@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { releaseVideoElement } from "@/lib/releaseVideoElement";
 import { cn } from "@/lib/utils";
 import { icons } from "@/utils/iconNames";
+import { effectIconName } from "@/utils/josieIcons";
 import { useT } from "@/i18n/client";
 import { hasKnownCreator } from "@/features/effects/components/replicationCredit";
 import { useMotionAllowed } from "@/features/effects/gallery/inViewPlayback";
@@ -476,7 +477,7 @@ export function ReplicationShowcase({
                 href={publicHref.effect(active.effectSlug)}
                 prefetch={false}
                 interactive
-                icon={icons.subjectiveEffectIndex}
+                icon={effectIconName(active.effectSlug) ?? icons.subjectiveEffectIndex}
                 aria-label={t("Demonstrates: {{effect}}", { effect: active.effectName })}
                 className="pointer-events-auto max-sm:px-2 max-sm:py-0.5 max-sm:text-[11px] sm:px-2.5 sm:py-1"
               >

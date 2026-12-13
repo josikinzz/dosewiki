@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { getEffectCategoryDefinition } from "@/data/effectCategoryDefinitions";
 import { GuideLinkLine } from "@/features/articles/components/GuideLinkLine";
 import { ARTICLE_GUIDES_BY_CLASS } from "@/features/articles/domain/articleGuides";
+import { effectIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { buildEffectCategoryGroups } from "./effectCategoryGroups";
 import { resolveEffectCategoryIcon } from "./effectsIndexConfig";
@@ -187,6 +188,7 @@ export function EffectCategoryPage({
                       <IndexCardListItem
                         key={effect.slug}
                         label={effect.name}
+                        icon={effectIconName(effect.slug)}
                         href={effectHref(effect.slug)}
                       />
                     ))}
@@ -204,6 +206,7 @@ export function EffectCategoryPage({
               <PublicNameChip
                 key={effect.slug}
                 as={Link}
+                icon={effectIconName(effect.slug)}
                 href={effectHref(effect.slug)}
                 interactive
               >

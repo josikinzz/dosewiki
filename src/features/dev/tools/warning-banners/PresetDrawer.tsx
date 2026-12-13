@@ -53,7 +53,6 @@ type PresetDrawerProps = {
   iconValid: boolean;
   iconSize: number;
   targets: WarningBannerTarget[];
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -78,7 +77,6 @@ export function PresetDrawer({
   iconValid,
   iconSize,
   targets,
-  onIconValidityChange,
   onDraftChange,
   onSave,
   onDiscard,
@@ -276,7 +274,6 @@ export function PresetDrawer({
         <BannerIconField
           value={draft.icon}
           onChange={(icon) => onDraftChange({ ...draft, icon })}
-          onValidityChange={onIconValidityChange}
         />
 
         {contextual ? (
@@ -326,7 +323,7 @@ export function PresetDrawer({
 
             {!iconValid ? (
               <p className="theme-text-faint text-xs">
-                Saving is blocked until the icon resolves. An unknown id renders no glyph, silently.
+                Choose a local icon before saving.
               </p>
             ) : null}
           </>

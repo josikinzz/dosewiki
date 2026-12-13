@@ -1111,8 +1111,8 @@ function GalleryExplorer({
                         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
                       >
                         <Icon
-                          icon="svg-spinners:ring-resize"
-                          className="theme-text-faint h-4 w-4"
+                          icon="lucide:loader-circle"
+                          className="theme-text-faint h-4 w-4 motion-safe:animate-spin"
                         />
                       </span>
                     ) : null}
@@ -1201,8 +1201,8 @@ function GalleryExplorer({
                   {corpusLoading ? (
                     <>
                       <Icon
-                        icon="svg-spinners:ring-resize"
-                        className="h-3 w-3 shrink-0"
+                        icon="lucide:loader-circle"
+                        className="h-3 w-3 shrink-0 motion-safe:animate-spin"
                         aria-hidden
                       />
                       <span className={narrowing ? "sr-only" : undefined}>

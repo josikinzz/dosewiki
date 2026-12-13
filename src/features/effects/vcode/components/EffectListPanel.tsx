@@ -6,6 +6,7 @@ import {
   IndexCardSection,
 } from "@/components/common/IndexCard";
 import { cn } from "@/lib/utils";
+import { effectIconName } from "@/utils/josieIcons";
 import { resolveEffectCategoryIcon } from "../../pages/effectsIndexConfig";
 import { countVCodePanelRows, type VCodePanelSection } from "../panelModel";
 import { resolveInternalHref } from "./IntLink";
@@ -18,6 +19,12 @@ const PANEL_CATEGORIES_BY_SOURCE_FILE: Record<string, string> = {
 };
 
 const FALLBACK_PANEL_ICON: IconName = "lucide:layout-list";
+
+function panelItemLink(target: string) {
+  const href = resolveInternalHref(target);
+  const icon = href?.startsWith("/effects/") ? effectIconName(href.split(/[?#]/, 1)[0]) : undefined;
+  return { href, icon };
+}
 
 export function resolveEffectListPanelIcon(title: string, sourceIcon?: string): IconName {
   const categoryIcon = resolveEffectCategoryIcon(
@@ -75,14 +82,14 @@ export function EffectListPanel({
                 <IndexCardListItem
                   key={`${row.href}-${row.label}`}
                   label={row.label}
-                  href={resolveInternalHref(row.href)}
+                  {...panelItemLink(row.href)}
                   meta={row.meta}
                 />,
                 ...(row.children ?? []).map((child) => (
                   <IndexCardListItem
                     key={`${child.href}-${child.label}`}
                     label={child.label}
-                    href={resolveInternalHref(child.href)}
+                    {...panelItemLink(child.href)}
                     meta={child.meta}
                     depth={1}
                   />

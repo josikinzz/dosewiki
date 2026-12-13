@@ -1,6 +1,5 @@
 "use client";
 
-import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
 import {
   DropdownMenu,
@@ -63,13 +62,7 @@ export function JournalLogMenu({
               rel="noopener noreferrer"
               className="min-h-9"
             >
-              <AppImage
-                src={app.iconSrc}
-                alt=""
-                width={16}
-                height={16}
-                className="size-4 shrink-0 rounded-[3px]"
-              />
+              <Icon icon={app.icon} size={16} className="shrink-0" />
               <span className="font-medium">{app.name}</span>
               <span className="theme-text-muted ml-auto text-xs">
                 {app.host}

@@ -10,7 +10,9 @@ import { unzipSync } from "fflate";
 import { getCategoryIcon } from "../../src/data/config/categoryIcons.ts";
 import psychoactiveManual from "../../data/substances/psychoactiveIndexManual.json";
 import chemicalManual from "../../data/substances/chemicalIndexManual.json";
-import iconData from "../../src/components/common/iconData.generated.json";
+import { iconBody } from "../../lib/josieIconMarkup.ts";
+import { effectIconName } from "../../src/utils/josieIcons.ts";
+import { isWarningBannerIcon } from "../../src/data/substanceWarningBanners.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = path.join(repoRoot, "notes-and-plans/exports/translation/zh-Hans");
@@ -68,29 +70,8 @@ function stripFrontMatter(markdown) {
   return markdown.startsWith("---\n") ? markdown.replace(/^---\n[\s\S]*?\n---\n\n?/, "") : markdown;
 }
 
-let customIcons = null;
-async function loadCustomIcons() {
-  const source = await readFile(path.join(repoRoot, "src/components/common/customIcons.tsx"), "utf8");
-  customIcons = {};
-  for (const match of source.matchAll(/^\s{2}(\w+): \(props\) => \(\s*<svg([^>]*)>([\s\S]*?)<\/svg>/gm)) {
-    const viewBox = match[2].match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 24 24";
-    const [, , w, h] = viewBox.split(/\s+/).map(Number);
-    customIcons[match[1]] = { body: match[3].replace(/\{\.\.\.props\}/g, "").trim(), w, h };
-  }
-}
-
 function resolveIcon(name, used) {
-  const [prefix, ...rest] = name.split(":");
-  const iconName = rest.join(":");
-  if (prefix === "custom") {
-    if (!customIcons?.[iconName]) throw new Error(`Custom icon ${name} not found in customIcons.tsx`);
-    used[name] = customIcons[iconName];
-    return name;
-  }
-  const collection = iconData.collections.find((entry) => entry.prefix === prefix);
-  const icon = collection?.icons[iconName] ?? (collection?.aliases?.[iconName] ? collection.icons[collection.aliases[iconName].parent] : null);
-  if (!icon) throw new Error(`Icon ${name} is not in the bundled icon data`);
-  used[name] = { body: icon.body, w: icon.width ?? collection.width ?? 16, h: icon.height ?? collection.height ?? 16 };
+  used[name] = { body: iconBody(name), w: 24, h: 24 };
   return name;
 }
 
@@ -100,7 +81,6 @@ async function main() {
   const outArg = process.argv.indexOf("--out");
   const outPath = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : OUT_DEFAULT;
 
-  await loadCustomIcons();
   const [report, substances, effects, categories, reports, articles, summaries, layout, copy, bannerPresets, manifest] = await Promise.all([
     readJson("freeodwiki/export-report.json"),
     readJson("substances/SubstanceIndex.zh-Hans.json"),
@@ -210,6 +190,7 @@ async function main() {
 
   const effectIndex = effects.items.map((item) => ({
     slug: item.slug,
+    icon: resolveIcon(effectIconName(item.slug) ?? "home:effects", icons),
     name: item.name,
     summary: firstSentence(item.summary),
     tags: item.tags ?? [],
@@ -270,7 +251,7 @@ async function main() {
     banners: bannerPresets.items.map((preset) => ({
       key: preset.key,
       tone: preset.tone,
-      icon: resolveIcon(preset.icon, icons),
+      icon: resolveIcon(isWarningBannerIcon(preset.icon) ? preset.icon : "lucide:triangle-alert", icons),
       severityLabel: preset.severityLabel,
       headline: preset.headline,
       points: preset.points,

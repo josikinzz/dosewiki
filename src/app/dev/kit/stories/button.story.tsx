@@ -1,5 +1,4 @@
-import { Plus, Search, X } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 
 import type { StoryDef } from "../registry/types";
@@ -112,13 +111,13 @@ export const buttonStory: StoryDef = {
       render: () => (
         <>
           <Button variant="iconGhost" size="icon" aria-label="Add">
-            <Plus />
+            <Icon icon="lucide:plus" />
           </Button>
           <Button variant="iconAction" size="icon" aria-label="Search">
-            <Search />
+            <Icon icon="lucide:search" />
           </Button>
           <Button variant="iconClose" size="icon" aria-label="Close">
-            <X />
+            <Icon icon="lucide:x" />
           </Button>
         </>
       ),

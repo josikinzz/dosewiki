@@ -40,7 +40,7 @@ export function isEditorBootstrapAsset(pathname: string): boolean {
   return pathname.startsWith("/_next/static/") || pathname === "/_next/image"
     || /^\/fonts\/.+\.(?:woff2?|ttf|otf)$/.test(pathname)
     || ["/appearance-chroma.css", "/pro-theme.css", "/wiki-theme.css", "/theme-light-mode.css",
-      "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/icon-192.png",
+      "/icons/josie.svg", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/icon-192.png",
       "/icon-512.png", "/dosewiki-logo.png", "/effectindex/logo.svg", "/effectindex/icon.png",
       "/effectindex/favicon.png", "/manifest.webmanifest"].includes(pathname);
 }

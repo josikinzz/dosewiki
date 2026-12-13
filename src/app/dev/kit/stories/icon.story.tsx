@@ -8,14 +8,14 @@ export const iconStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Single icon renderer over Iconify. Takes a prefixed name (lucide:, mdi:, custom:) and renders an aria-hidden, currentColor SVG.",
+    "Renders a self-hosted Josie Icons drawing as an aria-hidden SVG that inherits the text color.",
   source: "src/components/common/Icon.tsx",
   importLine: 'import { Icon } from "@/components/common/Icon";',
   exports: ["Icon"],
   examples: [
     {
-      label: "Lucide icons",
-      note: "Bundled Lucide set. Reference any glyph as lucide:<name>.",
+      label: "Interface icons",
+      note: "Existing lucide: keys select drawings from Josie Icons.",
       render: () => (
         <div className="flex items-center gap-4 text-[var(--theme-text-primary)]">
           <Icon icon="lucide:search" />
@@ -27,8 +27,8 @@ export const iconStory: StoryDef = {
       ),
     },
     {
-      label: "Other Iconify collections",
-      note: "Any installed Iconify prefix works, e.g. mdi:<name>.",
+      label: "Other supported keys",
+      note: "The only supported mdi aliases are mdi:home, mdi:pill and mdi:molecule.",
       render: () => (
         <div className="flex items-center gap-4 text-[var(--theme-text-primary)]">
           <Icon icon="mdi:home" />
@@ -39,7 +39,7 @@ export const iconStory: StoryDef = {
     },
     {
       label: "Custom icons",
-      note: "Project SVGs registered in customIcons, referenced as custom:<key>.",
+      note: "The custom: keys also resolve locally.",
       render: () => (
         <div className="flex items-center gap-4 text-[var(--theme-text-primary)]">
           <Icon icon="custom:benzene" />
@@ -84,15 +84,6 @@ export const iconStory: StoryDef = {
         </span>
       ),
     },
-    {
-      label: "Unknown custom key falls through",
-      note: "A custom: name with no match renders the Iconify fallback rather than throwing.",
-      render: () => (
-        <div className="flex items-center gap-4 text-[var(--theme-text-muted)]">
-          <Icon icon="custom:does-not-exist" />
-        </div>
-      ),
-    },
   ],
   props: [
     {
@@ -105,25 +96,25 @@ export const iconStory: StoryDef = {
       name: "size",
       type: "number | string",
       default: "24",
-      description: "Width and height; a number is px, a string is any CSS length.",
+      description: "Width and height in pixels or a CSS length.",
     },
     {
       name: "className",
       type: "string",
-      description: "Passed through to the SVG; use text color utilities to tint via currentColor.",
+      description: "Text color utilities on the SVG tint the icon via currentColor.",
     },
   ],
   whenToUse: [
-    "Any single inline icon: nav, buttons, badges, headings, metadata.",
-    'Custom project glyphs registered in customIcons, referenced as "custom:<key>".',
+    "Inline icons in navigation, buttons, badges, headings and metadata.",
+    'Project glyphs such as "custom:benzene".',
   ],
   whenNotToUse: [
-    "Decorative icons that need their own label: Icon is always aria-hidden.",
-    "Large illustrative artwork or molecule renders: use a dedicated SVG asset.",
+    "Standalone icons that need their own accessible label.",
+    "Large illustrations or molecule renders that need a dedicated asset.",
   ],
   notes: [
-    'Always rendered aria-hidden="true"; add visible text or an aria-label on the interactive wrapper for meaning.',
+    'Icons are aria-hidden. Add visible text or an aria-label to the interactive wrapper.',
     "Paints with currentColor, so color comes from the className or an ancestor text color.",
-    'The Lucide collection is bundled; "custom:" keys come from src/components/common/customIcons; other prefixes resolve via Iconify if installed.',
+    'Only keys in the local collection resolve. The renderer never requests icons from an external service.',
   ],
 };

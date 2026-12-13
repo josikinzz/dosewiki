@@ -426,38 +426,56 @@
       "path": "src/components/common/iconData.generated.json",
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
-      "consumers": ["src/components/common/iconRegistry.ts", "scripts/translation/build-offline.mjs"],
-      "inputs": [
-        "Public src/**/*.{ts,tsx} and lib/**/*.{ts,tsx} icon-name string literals, excluding editor-only modules and src/dev kit literals",
-        "data/substances/chemicalIndexManual.json",
-        "data/substances/psychoactiveIndexManual.json",
-        "@iconify-json/* devDependencies"
-      ],
-      "freshnessRule": "Refresh both catalogs whenever icon-name literals, public/editor ownership, or @iconify-json/* packages change. Public runtime and dynamic-config ownership wins over editor and kit-only ownership.",
-      "sourceDeployment": "local working tree",
+      "consumers": ["src/utils/josieIcons.ts", "lib/josieIconMarkup.ts"],
+      "inputs": ["Josie Icons manifest.json DoseWiki keys, effect IDs and aliases", "public/icons/josie.svg"],
+      "freshnessRule": "Sync when the Josie Icons collection changes. Normal builds verify the local snapshot and static icon references without a sibling checkout.",
+      "sourceDeployment": "Josie Icons working tree",
       "targetDeployment": null,
-      "schemaVersion": "IconifyJSON collections keyed by prefix (scripts/build/generateIconData.ts)",
+      "schemaVersion": "Version, sprite digest and name-to-symbol map",
       "editPolicy": "do-not-edit-by-hand",
-      "refresh": { "kind": "command", "command": { "script": "generate:icon-data" } }
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
     },
     {
       "id": "offline-editor-icon-bundle",
       "path": "src/components/common/iconData.editor.generated.json",
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
-      "consumers": ["src/components/common/iconData.editor.tsx"],
-      "inputs": [
-        "src/**/*.{ts,tsx} and lib/**/*.{ts,tsx} editor-only icon-name literals, including src/dev kit literals",
-        "scripts/build/public-editor-boundary.mjs",
-        "Public catalog membership",
-        "@iconify-json/* devDependencies"
-      ],
-      "freshnessRule": "Refresh both catalogs whenever source icon literals or public/editor boundary membership changes.",
-      "sourceDeployment": "local working tree",
+      "consumers": ["src/features/dev/tools/index-layout/IndexLayoutCardMenus.tsx", "src/features/dev/tools/warning-banners/BannerIconField.tsx"],
+      "inputs": ["Josie Icons manifest.json labels and effect names"],
+      "freshnessRule": "Sync with the Josie Icons catalog. Only the editor uses these labels.",
+      "sourceDeployment": "Josie Icons working tree",
       "targetDeployment": null,
-      "schemaVersion": "IconifyJSON collections keyed by prefix",
+      "schemaVersion": "Local icon name to editor label",
       "editPolicy": "do-not-edit-by-hand",
-      "refresh": { "kind": "command", "command": { "script": "generate:icon-data" } }
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
+    },
+    {
+      "id": "josie-icon-sprite",
+      "path": "public/icons/josie.svg",
+      "role": "derived-code",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["src/components/common/Icon.tsx", "lib/josieIconMarkup.ts"],
+      "inputs": ["Josie Icons manifest.json and standalone SVGs with DoseWiki metadata"],
+      "freshnessRule": "Sync with the icon catalog and license, then refresh homepage glyph metrics.",
+      "sourceDeployment": "Josie Icons working tree",
+      "targetDeployment": null,
+      "schemaVersion": "24x24 currentColor SVG symbols keyed by Josie Icons slug",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
+    },
+    {
+      "id": "josie-icon-license",
+      "path": "public/icons/LICENSE.txt",
+      "role": "derived-static-asset",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["public/icons/josie.svg"],
+      "inputs": ["Josie Icons MIT license"],
+      "freshnessRule": "Copy the license with each Josie Icons snapshot.",
+      "sourceDeployment": "Josie Icons working tree",
+      "targetDeployment": null,
+      "schemaVersion": "Plain text MIT license",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
     },
     {
       "id": "theme-lab-prepaint-bootstrap",
@@ -521,9 +539,10 @@
       "inputs": [
         "src/app/_components/homeQuickLinks.ts quick-link icons for every flavor in src/config/siteFlavor.ts",
         "src/utils/routeChromeIcons.ts",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.svg",
+        "src/components/common/iconData.generated.json"
       ],
-      "freshnessRule": "Refresh whenever a homepage quick link changes icon, a flavor's quickLinkIds change, or after updating the @iconify-json/* package that supplies any quick-link icon.",
+      "freshnessRule": "Refresh whenever a homepage quick link changes icon, a flavor's quickLinkIds change, or after syncing the local Josie Icons collection.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "Icon name to { scale, dx, dy } ink framing (scripts/build/generateHomeTileGlyphMetrics.ts)",
@@ -569,7 +588,8 @@
         "src/assets/dosewiki-logo.svg",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "Postgres fingerprint selected by createDataClient and matched by --expected-deployment; existing image records retain their original provenance",
@@ -606,7 +626,8 @@
         "public/profile-avatars/josie/avatar.webp",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Refresh only through the phased workflow in docs/operations/social-cards.md; ordinary local, GitHub Actions, and Vercel builds consume the committed R2 manifest without regeneration.",
       "sourceDeployment": "local working tree and https://dose.wiki/api/replications/gallery",
@@ -634,7 +655,8 @@
         "public/profile-avatars/josie/avatar.webp",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "local working tree",
@@ -695,7 +717,8 @@
         "src/assets/dosewiki-logo.svg",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "Postgres fingerprint selected by createDataClient and matched by --expected-deployment; existing image records retain their original provenance",
@@ -1252,14 +1275,14 @@
       "inputs": [
         "reviewed psychoactive class definitions, warnings, icon keys, and aliases"
       ],
-      "freshnessRule": "Update deliberately when the reviewed psychoactive-class taxonomy changes; regenerate the icon catalog afterwards.",
+      "freshnessRule": "Update deliberately when the reviewed psychoactive-class taxonomy changes; verify the icon catalog afterwards.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "src/data/builders/manualIndexLoader.ts",
       "editPolicy": "editable-by-psychoactive-taxonomy-maintainers",
       "refresh": {
         "kind": "manual",
-        "instructions": "Edit by hand, then regenerate the icon catalog.",
+        "instructions": "Edit by hand, then verify the icon catalog.",
         "commands": [{ "script": "generate:icon-data" }]
       }
     },

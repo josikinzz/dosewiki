@@ -137,7 +137,7 @@ export const stateCardStory: StoryDef = {
       name: "icon",
       type: "IconName",
       default: '"lucide:sparkles"',
-      description: "Iconify name for the small glyph above (or beside) the title. Hidden while loading.",
+      description: "Local icon key for the small glyph above (or beside) the title. Hidden while loading.",
     },
     {
       name: "tone",
