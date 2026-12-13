@@ -6,6 +6,10 @@ This is the current authority for production data targets, credentials, write pr
 
 A command is permitted to write production only when it is already in the repository's operator-write allowlist and the owner authorizes that exact operation. The inventory and guard implementation live in `scripts/lib/production-writer-inventory.mjs` and `scripts/lib/production-write-command.mjs`. Adding a guarded command does not grant production authorization and does not expand the allowlist.
 
+The owner's standing authorization covers verifying, repairing or pruning citations, references, claims and legality text on draft and public articles. Each wave requires a fresh PlanetScale backup, a short-lived database role deleted after the wave, cross-model verification, quote checks, a dry run and post-write verification. These fixes leave editorial review status unchanged.
+
+All other production writes require human approval. Destructive non-citation data or schema deletions and migrations require explicit owner approval. A successful dry run or guard check alone never grants authorization.
+
 Application writes remain role- and intent-scoped. Public service writes are limited to the existing create-only allowlist. In the native source contract, Public DoseWiki receives only `DATA_ADMIN_TOKEN_PUBLIC_INTAKE_CREATE`; Effect Index receives no data write credential and forwards intake to the approved receiver. Only the editor deployment may carry the general admin credential tier. This describes the required release configuration, not a claim that live variables have been renamed.
 
 ## Literal Postgres command ceremony
@@ -13,11 +17,11 @@ Application writes remain role- and intent-scoped. Public service writes are lim
 Preconditions for any remote Postgres command:
 
 1. Read the command entry in `package.json` and its implementation.
-2. Obtain authorization for the exact remote read scope. For a production write, additionally confirm the command is already allowlisted and obtain approval for the exact target and changes; a read authorization never grants a write.
+2. Obtain authorization for the exact remote read scope. For a production write, additionally confirm the command is already allowlisted and that approval covers the exact target and changes; a read authorization never grants a write.
 3. Load credentials without printing or committing them.
 4. Select Postgres explicitly and set an explicit target. Application fallback variables never select a privileged target.
 5. Run the command's no-write or dry-run form and review its target, plan, counts, rejects, and recovery output.
-6. For a separately approved write only, repeat the reviewed operation with every required confirmation flag. Read-only completion stops without mutation.
+6. For an authorized write only, repeat the reviewed operation with every required confirmation flag. Read-only completion stops without mutation.
 
 Use this shape, substituting the actual package command and the confirmation phrase printed by that command:
 

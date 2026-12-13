@@ -75,6 +75,7 @@ const effectCategoryRouteAliases = {
 const prebuiltDeploymentId = resolvePrebuiltDeploymentId();
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   reactStrictMode: true,
   ...(prebuiltDeploymentId ? { deploymentId: prebuiltDeploymentId } : {}),
   distDir: buildDirectory,

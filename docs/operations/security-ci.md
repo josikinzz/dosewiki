@@ -14,7 +14,7 @@ This document owns the repository's automated secret and dependency reporting po
 - A finding prints only a stable rule ID and escaped filename. Matched values and matching lines are never printed.
 - Synthetic CLI tests build temporary Git repositories and construct non-working credential-shaped fixtures at runtime. No real credential or complete fixture value is stored in the repository.
 
-Secret scanning is blocking. A commit or CI run with a detected credential fails. Removing a real committed credential from the latest tree is not enough. The [leaked-secret rule in AGENTS.md](../../AGENTS.md#rules) says what to do next.
+A detected credential blocks the commit or CI run. If a secret or private record enters Git, stop publishing. Report only its location and a redacted fingerprint to the owner in private. The owner decides on revocation and history cleanup because prior commits still contain the data.
 
 The scanner is a deterministic pattern check, not a complete secret-management system. It does not scan Git history, untracked files, repository settings, or external logs. Periodic history scanning and provider-side secret protection remain separate operational controls.
 
