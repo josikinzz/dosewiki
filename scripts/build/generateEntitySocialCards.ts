@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { iconSnapshotDigest } from "../../lib/josieIconMarkup";
 import { effectIconName } from "../../src/utils/josieIcons";
 import { createDataClient } from "../lib/data-client.ts";
 import sharp from "sharp";
@@ -488,7 +489,10 @@ function reportExcerpt(report: ReportRow): {
 async function rendererSourceDigests(): Promise<Record<EntityKind, string>> {
   const entries = await Promise.all(
     (Object.keys(rendererInputPaths) as EntityKind[]).map(async (kind) => {
-      const hash = createHash("sha256").update(rendererVersions[kind]);
+      const hash = createHash("sha256")
+        .update(rendererVersions[kind])
+        .update("\0")
+        .update(iconSnapshotDigest);
       for (const inputPath of [
         ...rendererInputPaths[kind],
         "src/assets/dosewiki-logo.svg",

@@ -28,7 +28,7 @@ export const iconStory: StoryDef = {
     },
     {
       label: "Other supported keys",
-      note: "Legacy mdi: keys use the same local collection.",
+      note: "The only supported mdi aliases are mdi:home, mdi:pill and mdi:molecule.",
       render: () => (
         <div className="flex items-center gap-4 text-[var(--theme-text-primary)]">
           <Icon icon="mdi:home" />

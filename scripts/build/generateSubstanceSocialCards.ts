@@ -8,6 +8,7 @@ import path from "node:path";
 import { createDataClient } from "../lib/data-client.ts";
 import sharp from "sharp";
 
+import { iconSnapshotDigest } from "../../lib/josieIconMarkup";
 import { api } from "../../lib/postgres/runtime/api.ts";
 import { getFlagValue } from "../lib/data-ops-run-context.mjs";
 import {
@@ -71,6 +72,7 @@ function sourceDigest(input: {
     .update(
       JSON.stringify({
         rendererVersion: SUBSTANCE_SOCIAL_CARD_RENDER_VERSION,
+        iconSnapshotDigest,
         ...input,
       }),
     )
