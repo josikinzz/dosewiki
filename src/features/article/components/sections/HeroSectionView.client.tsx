@@ -10,7 +10,8 @@ import {
   MOLECULE_ALT_MESSAGE,
 } from "@/data/builders/articleChemistryPresentation";
 import { useT } from "@/i18n/client";
-import { getCategoryIcon } from "@/data/config/categoryIcons";
+import { getCategoryIcon, getChemicalClassIcon } from "@/data/config/categoryIcons";
+import { ChemicalClassName } from "@/features/chemical-classes/components/ChemicalClassLabel";
 import type { SubstanceArticle } from "@/schema";
 import type { ArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { MoleculeAsset } from "@/types/content";
@@ -320,7 +321,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                 size={20}
                 className="theme-icon-accent mt-0.5 flex-shrink-0"
               />
-              <div>
+              <div className="min-w-0">
                 <span className="type-meta-label theme-text-faint mb-2 block">
                   {t("Chemical Class")}
                 </span>
@@ -330,6 +331,8 @@ export const HeroSectionView = memo(function HeroSectionView({
                       as={SmartLink}
                       key={cls}
                       href={getClassificationHref("chemical", cls)}
+                      icon={getChemicalClassIcon(cls)}
+                      className="max-w-full"
                       onClick={
                         onSelectClassification
                           ? (event) => {
@@ -344,7 +347,9 @@ export const HeroSectionView = memo(function HeroSectionView({
                       }
                       interactive
                     >
-                      {t(cls)}
+                      <span className="min-w-0 text-balance wrap-anywhere">
+                        <ChemicalClassName label={t(cls)} />
+                      </span>
                     </PublicNameChip>
                   ))}
                   {hasExpandableDetails && (

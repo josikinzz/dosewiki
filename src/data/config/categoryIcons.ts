@@ -1,4 +1,6 @@
 import { iconSlug } from "../../utils/josieIcons";
+import { slugify } from "../../utils/slug";
+import { resolveChemicalClassKey } from "../indexes/chemicalClassLookup";
 import type { IconName } from "@/components/common/Icon";
 
 export const DEFAULT_CATEGORY_ICON: IconName = "lucide:layers";
@@ -64,6 +66,12 @@ const CATEGORY_ICON_MAP: Record<string, IconName> = {
 };
 
 export const CATEGORY_ICON_KEYS: readonly string[] = Object.keys(CATEGORY_ICON_MAP);
+
+export function getChemicalClassIcon(label: string): IconName | undefined {
+  const key = resolveChemicalClassKey(label) ?? slugify(label);
+  const name = `chemical-class:${key}`;
+  return iconSlug(name) ? name : undefined;
+}
 
 export function getCategoryIcon(key: string): IconName {
   const trimmedKey = key.trim();

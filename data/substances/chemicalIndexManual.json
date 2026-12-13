@@ -4,7 +4,7 @@
     {
       "key": "phenethylamine",
       "label": "Phenethylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:phenethylamine",
       "aliases": [
         "Phenethylamine",
         "Phenethylamine (substituted)",
@@ -38,7 +38,7 @@
     {
       "key": "amphetamine",
       "label": "α-Methylphenethylamine (amphetamines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:amphetamine",
       "aliases": [
         "Amphetamine",
         "Amphetamine (substituted)",
@@ -72,7 +72,7 @@
     {
       "key": "tryptamine",
       "label": "Tryptamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:tryptamine",
       "aliases": [
         "Tryptamine",
         "Tryptamine (derivative)",
@@ -106,7 +106,7 @@
     {
       "key": "cathinone",
       "label": "β-Ketoamphetamine (cathinones)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:cathinone",
       "aliases": [
         "Cathinone",
         "Cathinone (substituted)",
@@ -137,7 +137,7 @@
     {
       "key": "benzodiazepine",
       "label": "1,4-Benzodiazepine (benzodiazepines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzodiazepine",
       "aliases": [
         "Benzodiazepine",
         "Benzodiazepine (N-trifluoroethyl substituted)",
@@ -168,7 +168,7 @@
     {
       "key": "arylcyclohexylamine",
       "label": "Arylcyclohexylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:arylcyclohexylamine",
       "aliases": [
         "Arylcyclohexylamine",
         "Arylcyclohexyl-related NMDA antagonist",
@@ -196,7 +196,7 @@
     {
       "key": "lysergamide",
       "label": "Lysergamide",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:lysergamide",
       "aliases": [
         "Lysergamide"
       ],
@@ -220,7 +220,7 @@
     {
       "key": "2c-x",
       "label": "2,5-Dimethoxyphenethylamine (2C-x)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:2c-x",
       "aliases": [
         "2C-X",
         "Benzodifuran"
@@ -247,7 +247,7 @@
     {
       "key": "nbome",
       "label": "N-(2-Methoxybenzyl)phenethylamine (x-NBOMe)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nbome",
       "aliases": [
         "NBOMe",
         "25x-NBOMe"
@@ -277,7 +277,7 @@
     {
       "key": "morphinan",
       "label": "Morphinan",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:morphinan",
       "aliases": [
         "Morphinan",
         "Morphinan (substituted)",
@@ -300,7 +300,7 @@
     {
       "key": "pyrrolidine",
       "label": "Pyrrolidine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:pyrrolidine",
       "aliases": [
         "Pyrrolidine (substituted)"
       ],
@@ -324,7 +324,7 @@
     {
       "key": "cannabinoid",
       "label": "Cannabinoid",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:cannabinoid",
       "aliases": [
         "Cannabinoid (synthetic)",
         "Cannabinoid (phytocannabinoid)",
@@ -350,7 +350,7 @@
     {
       "key": "benzofuran",
       "label": "Benzofuranethylamine (benzofurans)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzofuran",
       "aliases": [
         "Benzofuran",
         "Benzofuran (substituted)",
@@ -381,7 +381,7 @@
     {
       "key": "anilidopiperidine",
       "label": "Anilidopiperidine (fentanyls)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:anilidopiperidine",
       "aliases": [
         "Anilidopiperidine",
         "Anilidopiperidine (opioid)",
@@ -408,7 +408,7 @@
     {
       "key": "phenidate",
       "label": "Phenidate",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:phenidate",
       "aliases": [
         "Phenidate",
         "Pipradrol homologue"
@@ -433,7 +433,7 @@
     {
       "key": "gabapentinoid",
       "label": "γ-Aminobutyric acid analogue (gabapentinoids)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:gabapentinoid",
       "aliases": [
         "Gabapentinoid",
         "GABA analogue (gabapentinoid)",
@@ -459,7 +459,7 @@
     {
       "key": "piperazine",
       "label": "Benzylpiperazine (piperazines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:piperazine",
       "aliases": [
         "Piperazine",
         "Phenylpiperazine"
@@ -484,7 +484,7 @@
     {
       "key": "mdxx",
       "label": "Methylenedioxyphenethylamine (MDxx)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:mdxx",
       "aliases": [
         "MDxx"
       ],
@@ -511,7 +511,7 @@
     {
       "key": "barbiturate",
       "label": "Barbiturate",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:barbiturate",
       "aliases": [
         "Barbiturate",
         "Thiobarbituric acid derivative"
@@ -538,7 +538,7 @@
     {
       "key": "racetam",
       "label": "2-Pyrrolidinone (racetams)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:racetam",
       "aliases": [
         "Racetam"
       ],
@@ -562,7 +562,7 @@
     {
       "key": "aminoindane",
       "label": "2-Aminoindane (aminoindanes)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:aminoindane",
       "aliases": [
         "Aminoindane"
       ],
@@ -589,7 +589,7 @@
     {
       "key": "diarylethylamine",
       "label": "1,2-Diarylethylamine (diarylethylamines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:diarylethylamine",
       "aliases": [
         "Diarylethylamine (substituted)",
         "Diarylethylamine"
@@ -616,7 +616,7 @@
     {
       "key": "tropane",
       "label": "Tropane",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:tropane",
       "aliases": [
         "Alkaloid (tropane)",
         "Phenyltropane"
@@ -640,7 +640,7 @@
     {
       "key": "aminorex",
       "label": "2-Amino-5-aryloxazoline (aminorexes)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:aminorex",
       "aliases": [
         "Aminorex",
         "Substituted aminorex",
@@ -668,7 +668,7 @@
     {
       "key": "amine",
       "label": "Amine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:amine",
       "parents": [],
       "aliases": [
         "Amine",
@@ -688,7 +688,7 @@
     {
       "key": "arylalkylamine",
       "label": "Arylalkylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:arylalkylamine",
       "parents": [
         "amine"
       ],
@@ -710,7 +710,7 @@
     {
       "key": "thiopropamine",
       "label": "Thiopropamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:thiopropamine",
       "parents": [
         "phenethylamine"
       ],
@@ -736,7 +736,7 @@
     {
       "key": "scaline",
       "label": "3,5-Dimethoxyphenethylamine (scalines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:scaline",
       "parents": [
         "phenethylamine"
       ],
@@ -763,7 +763,7 @@
     {
       "key": "3c-x",
       "label": "3,5-Dimethoxyamphetamine (3C-x)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:3c-x",
       "parents": [
         "scaline",
         "amphetamine"
@@ -791,7 +791,7 @@
     {
       "key": "dox",
       "label": "2,5-Dimethoxyamphetamine (DOx)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:dox",
       "parents": [
         "2c-x",
         "amphetamine"
@@ -820,7 +820,7 @@
     {
       "key": "nbx",
       "label": "N-Benzylphenethylamine (x-NBx)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nbx",
       "parents": [
         "phenethylamine"
       ],
@@ -846,7 +846,7 @@
     {
       "key": "nbf",
       "label": "N-(2-Fluorobenzyl)phenethylamine (x-NBF)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nbf",
       "parents": [
         "nbx"
       ],
@@ -872,7 +872,7 @@
     {
       "key": "nboh",
       "label": "N-(2-Hydroxybenzyl)phenethylamine (x-NBOH)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nboh",
       "parents": [
         "nbx"
       ],
@@ -902,7 +902,7 @@
     {
       "key": "nb3ome",
       "label": "N-(3-Methoxybenzyl)phenethylamine (x-NB3OMe)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nb3ome",
       "parents": [
         "nbx"
       ],
@@ -928,7 +928,7 @@
     {
       "key": "nb4ome",
       "label": "N-(4-Methoxybenzyl)phenethylamine (x-NB4OMe)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nb4ome",
       "parents": [
         "nbx"
       ],
@@ -954,7 +954,7 @@
     {
       "key": "benzeneacetamide",
       "label": "Benzeneacetamide (U-compounds)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzeneacetamide",
       "parents": [
         "phenethylamine",
         "benzamide"
@@ -976,7 +976,7 @@
     {
       "key": "2-benzylpiperidine",
       "label": "2-Benzylpiperidine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:2-benzylpiperidine",
       "parents": [
         "amphetamine"
       ],
@@ -995,7 +995,7 @@
     {
       "key": "phenylmorpholine",
       "label": "2-Phenylmorpholine (phenylmorpholines)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:phenylmorpholine",
       "parents": [
         "amphetamine"
       ],
@@ -1019,7 +1019,7 @@
     {
       "key": "phenylpropylamine",
       "label": "Phenylpropylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:phenylpropylamine",
       "parents": [
         "arylalkylamine"
       ],
@@ -1044,7 +1044,7 @@
     {
       "key": "diphenylpropylamine",
       "label": "Diphenylpropylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:diphenylpropylamine",
       "parents": [
         "phenylpropylamine"
       ],
@@ -1069,7 +1069,7 @@
     {
       "key": "benzylamine",
       "label": "Benzylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzylamine",
       "parents": [
         "arylalkylamine"
       ],
@@ -1090,7 +1090,7 @@
     {
       "key": "benzamide",
       "label": "Benzamide",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzamide",
       "parents": [
         "benzylamine"
       ],
@@ -1113,7 +1113,7 @@
     {
       "key": "quinazolinone",
       "label": "Quinazolinone",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:quinazolinone",
       "parents": [
         "benzamide"
       ],
@@ -1136,7 +1136,7 @@
     {
       "key": "cycloalkylamine",
       "label": "Cycloalkylamine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:cycloalkylamine",
       "parents": [
         "arylalkylamine"
       ],
@@ -1155,7 +1155,7 @@
     {
       "key": "ibogalog",
       "label": "Hexahydroazepinoindole (ibogalogs)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:ibogalog",
       "parents": [
         "tryptamine"
       ],
@@ -1179,7 +1179,7 @@
     {
       "key": "beta-carboline",
       "label": "β-Carboline",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:beta-carboline",
       "parents": [
         "tryptamine"
       ],
@@ -1204,7 +1204,7 @@
     {
       "key": "pyrrolidinophenone",
       "label": "α-Pyrrolidinophenone (pyrrolidinophenones)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:pyrrolidinophenone",
       "parents": [
         "cathinone",
         "pyrrolidine"
@@ -1230,7 +1230,7 @@
     {
       "key": "adamantane",
       "label": "Adamantane",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:adamantane",
       "parents": [
         "amine"
       ],
@@ -1253,7 +1253,7 @@
     {
       "key": "piperidine",
       "label": "Piperidine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:piperidine",
       "parents": [
         "amine"
       ],
@@ -1272,7 +1272,7 @@
     {
       "key": "carbamate",
       "label": "Carbamate",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:carbamate",
       "parents": [
         "amine"
       ],
@@ -1297,7 +1297,7 @@
     {
       "key": "benzimidazole",
       "label": "Benzimidazole",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:benzimidazole",
       "parents": [
         "amine"
       ],
@@ -1316,7 +1316,7 @@
     {
       "key": "nitazene",
       "label": "2-Benzylbenzimidazole (nitazenes)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nitazene",
       "parents": [
         "benzimidazole"
       ],
@@ -1343,7 +1343,7 @@
     {
       "key": "nitazepyne",
       "label": "Nitazepyne",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nitazepyne",
       "parents": [
         "nitazene"
       ],
@@ -1364,7 +1364,7 @@
     {
       "key": "nitazepipne",
       "label": "Nitazepipne",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:nitazepipne",
       "parents": [
         "nitazene"
       ],
@@ -1385,7 +1385,7 @@
     {
       "key": "indole",
       "label": "Indole",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:indole",
       "parents": [
         "amine"
       ],
@@ -1411,7 +1411,7 @@
     {
       "key": "indazole",
       "label": "Indazole",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:indazole",
       "parents": [
         "amine"
       ],
@@ -1434,7 +1434,7 @@
     {
       "key": "triazolobenzodiazepine",
       "label": "Triazolobenzodiazepine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:triazolobenzodiazepine",
       "parents": [
         "benzodiazepine"
       ],
@@ -1461,7 +1461,7 @@
     {
       "key": "thienodiazepine",
       "label": "Thienodiazepine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:thienodiazepine",
       "parents": [
         "benzodiazepine"
       ],
@@ -1484,7 +1484,7 @@
     {
       "key": "thienotriazolodiazepine",
       "label": "Thienotriazolodiazepine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:thienotriazolodiazepine",
       "parents": [
         "triazolobenzodiazepine",
         "thienodiazepine"
@@ -1509,7 +1509,7 @@
     {
       "key": "1-5-benzodiazepine",
       "label": "1,5-Benzodiazepine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:1-5-benzodiazepine",
       "parents": [
         "amine"
       ],
@@ -1536,7 +1536,7 @@
     {
       "key": "cyclopyrrolone",
       "label": "Cyclopyrrolone",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:cyclopyrrolone",
       "parents": [
         "amine"
       ],
@@ -1559,7 +1559,7 @@
     {
       "key": "pyrazolopyrimidine",
       "label": "Pyrazolopyrimidine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:pyrazolopyrimidine",
       "parents": [
         "amine"
       ],
@@ -1581,7 +1581,7 @@
     {
       "key": "imidazopyridine",
       "label": "Imidazopyridine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:imidazopyridine",
       "parents": [
         "amine"
       ],
@@ -1603,7 +1603,7 @@
     {
       "key": "isoxazole",
       "label": "Isoxazole",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:isoxazole",
       "parents": [
         "amine"
       ],
@@ -1625,7 +1625,7 @@
     {
       "key": "xanthine",
       "label": "Xanthine",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:xanthine",
       "parents": [
         "amine"
       ],
@@ -1650,7 +1650,7 @@
     {
       "key": "non-metal-nitride",
       "label": "Non-metal nitride",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:non-metal-nitride",
       "parents": [],
       "aliases": [
         "Non-metal nitride",
@@ -1668,7 +1668,7 @@
     {
       "key": "noble-gas",
       "label": "Noble gas",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:noble-gas",
       "parents": [],
       "aliases": [
         "Noble gas"
@@ -1685,7 +1685,7 @@
     {
       "key": "ether",
       "label": "Ether",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:ether",
       "parents": [],
       "aliases": [
         "Ether"
@@ -1705,7 +1705,7 @@
     {
       "key": "dibenzopyran",
       "label": "Dibenzopyran",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:dibenzopyran",
       "parents": [],
       "aliases": [
         "Dibenzopyran",
@@ -1726,7 +1726,7 @@
     {
       "key": "diphenylmethanethiol",
       "label": "Diphenylmethanethiol (modafinils)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:diphenylmethanethiol",
       "parents": [],
       "aliases": [
         "Diphenylmethanethiol",
@@ -1750,7 +1750,7 @@
     {
       "key": "diphenylmethanol",
       "label": "Diphenylmethanol (benzhydrols)",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:diphenylmethanol",
       "parents": [],
       "aliases": [
         "Diphenylmethanol",
@@ -1777,7 +1777,7 @@
     {
       "key": "alcohol",
       "label": "Alcohol",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:alcohol",
       "parents": [],
       "aliases": [
         "Alcohol",
@@ -1799,7 +1799,7 @@
     {
       "key": "furanolactone",
       "label": "Furanolactone",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:furanolactone",
       "parents": [],
       "aliases": [
         "Furanolactone",
@@ -1817,7 +1817,7 @@
     {
       "key": "pyridine-alkaloid",
       "label": "Pyridine alkaloid",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:pyridine-alkaloid",
       "aliases": [
         "Pyridine alkaloid",
         "Alkaloid (pyridine)",
@@ -1840,7 +1840,7 @@
     {
       "key": "mesembrine",
       "label": "Mesembrine alkaloid",
-      "iconKey": "lucide:hexagon",
+      "iconKey": "chemical-class:mesembrine",
       "aliases": [
         "Mesembrine alkaloid",
         "Alkaloid (mesembrine)",

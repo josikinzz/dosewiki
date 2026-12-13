@@ -6,6 +6,7 @@
 
 - Use a drawing name such as `josie:site-search` or a [catalog key](../../src/components/common/iconData.generated.json) such as `home:effects`. Existing names like `lucide:search` and `custom:elf` are local aliases. The renderer never constructs a URL from an input name.
 - Use `effectIconName` from [the lookup module](../../src/utils/josieIcons.ts) for a published effect slug, English name or path. Resolve scoped aliases to their article link first. For new effects without artwork, keep the category icon in the heading and omit the chip icon.
+- Use `getChemicalClassIcon` with an untranslated class key, label or alias. The [chemical index](../../data/substances/chemicalIndexManual.json) maps tree entries to `chemical-class:<key>`. Labels found only on substance articles use their normalized name in the same catalog. Show the drawing on each tree row, in the class heading and on the article chip. Secondary placements keep their cross-reference arrow. Keep the lineage list text-only.
 - For category tags, [categoryIcons.ts](../../src/data/config/categoryIcons.ts) maps symbolic names and their singular or plural forms. The layout editor accepts these names and catalog keys. Unknown assignments use the default layers icon.
 - Warning banners use the local list. A saved icon that no longer resolves displays a warning triangle until an editor chooses a replacement.
 

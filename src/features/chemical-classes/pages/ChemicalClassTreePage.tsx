@@ -9,18 +9,16 @@ import { Icon } from "@/components/common/Icon";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { StateCard } from "@/components/common/StateCard";
+import { getChemicalClassIcon } from "@/data/config/categoryIcons";
 import { icons } from "@/utils/iconNames";
 import { cn } from "@/lib/utils";
+import { ChemicalClassLabel } from "../components/ChemicalClassLabel";
 import type { ChemicalClassTreeNode, ChemicalClassTreePayload } from "../types";
 
 const CHEMICAL_CLASS_INDEX_ICON = icons.hexagon;
 
 interface ChemicalClassTreePageProps {
   payload: ChemicalClassTreePayload;
-}
-
-function countSuffix(count: number) {
-  return count > 0 ? <span className="theme-text-faint ml-2 font-normal">· {count}</span> : null;
 }
 
 function TreeLink({
@@ -39,16 +37,17 @@ function TreeLink({
       <SmartLink
         href={`/chemical-classes/${node.key}`}
         className={cn(
-          "theme-focus-ring inline-flex items-center rounded-sm leading-6 transition-colors hover:opacity-85",
+          "theme-focus-ring inline-flex min-w-0 items-start gap-2 rounded-sm leading-6 transition-colors hover:opacity-85",
           isRoot ? "text-base font-semibold sm:text-lg" : "text-sm sm:text-[0.9375rem]",
           crossReference ? "theme-text-faint" : "theme-accent-heading",
         )}
       >
-        <span>{t(node.label)}</span>
-        {countSuffix(node.rolledTotal)}
-        {crossReference ? (
-          <Icon icon={icons.arrowRight} className="theme-text-faint ml-1.5 h-3.5 w-3.5" />
-        ) : null}
+        <Icon
+          icon={getChemicalClassIcon(node.key) ?? icons.hexagon}
+          size={20}
+          className="mt-0.5 shrink-0"
+        />
+        <ChemicalClassLabel label={t(node.label)} count={node.rolledTotal} crossReference={crossReference} />
       </SmartLink>
     </div>
   );
@@ -77,7 +76,7 @@ function TreeNode({
     <li>
       <TreeLink node={node} isRoot={depth === 0} crossReference={!isPrimaryPlacement} />
       {isPrimaryPlacement && node.children.length > 0 ? (
-        <ul className="border-dose-divider ml-[3px] mt-1 space-y-1 border-l pl-4 sm:pl-5">
+        <ul className="border-dose-divider ms-2.5 mt-1 space-y-1 border-s ps-1 sm:ps-3.5">
           {node.children.map((childKey) => (
             <TreeNode
               key={childKey}
@@ -96,7 +95,6 @@ function TreeNode({
 export function ChemicalClassTreePage({ payload }: ChemicalClassTreePageProps) {
   const router = useRouter();
   const t = useT();
-
 
   useEffect(() => {
     const key = window.location.hash.slice(1);
@@ -121,6 +119,7 @@ export function ChemicalClassTreePage({ payload }: ChemicalClassTreePageProps) {
         <PageHeader
           className="sm:mb-8"
           title={t("Chemical Class Index")}
+          mobileTitleLayout="wrap"
           icon={CHEMICAL_CLASS_INDEX_ICON}
         />
         <div className="relative z-10 -mt-12 mb-12 flex flex-col items-center gap-2 sm:-mt-4">

@@ -1,5 +1,6 @@
 import type { IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
+import { getChemicalClassIcon } from "../config/categoryIcons";
 import type { SubstanceRecord } from "./contentBuilder";
 import type {
   ClassificationDetail,
@@ -12,7 +13,6 @@ import {
   type MechanismAccumulator as DerivedMechanismAccumulator,
 } from "./mechanismRouteDerivation";
 import { normalizeTaxonomyKey, parseQualifiedTaxonomyLabel } from "./taxonomy";
-const DEFAULT_CHEMICAL_CLASS_ICON: IconName = icons.hexagon;
 const DEFAULT_MECHANISM_ICON: IconName = icons.cog;
 const OBSCURE_INDEX_KEY = "obscure";
 
@@ -152,7 +152,7 @@ export function buildAutoChemicalClassIndexGroups(records: SubstanceRecord[]): D
     .map(([key, bucket]) => ({
       key,
       name: bucket.name,
-      icon: DEFAULT_CHEMICAL_CLASS_ICON,
+      icon: getChemicalClassIcon(bucket.name) ?? icons.hexagon,
       total: bucket.drugs.size,
       drugs: Array.from(bucket.drugs.values()).sort((a, b) => a.name.localeCompare(b.name)),
     }))

@@ -16,7 +16,7 @@ import type {
   SubstanceArticlePublicProjection,
   SubstanceArticleProjectionInput,
 } from "../../schema";
-import { getCategoryIcon } from "../config/categoryIcons";
+import { getCategoryIcon, getChemicalClassIcon } from "../config/categoryIcons";
 import {
   isDirectUrlOnlySubstance,
   isHiddenSubstance,
@@ -82,7 +82,12 @@ function buildInfoSections(
 
   const chemicalClass = taxonomy.chemicalClasses.join("; ");
   if (chemicalClass) {
-    items.push({ label: "Chemical class", value: chemicalClass, icon: "lucide:hexagon" as IconName });
+    const icon = taxonomy.chemicalClasses.length === 1 ? getChemicalClassIcon(chemicalClass) : undefined;
+    items.push({
+      label: "Chemical class",
+      value: chemicalClass,
+      icon: icon ?? "lucide:hexagon",
+    });
   }
 
   if (mechanisms.length > 0) {
