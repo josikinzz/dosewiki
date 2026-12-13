@@ -37,6 +37,7 @@ export interface CategoryDetailGroup {
 
 export interface CategoryDetail {
   definition: CategoryDefinition;
+  classification?: ClassificationType;
   total: number;
   groups: CategoryDetailGroup[];
 }

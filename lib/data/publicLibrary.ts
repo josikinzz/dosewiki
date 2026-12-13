@@ -47,7 +47,7 @@ import { buildSearchSourceSignature } from "./publicSearchSignature";
 import { projectArticleNormalization } from "../../src/data/builders/articleNormalization";
 import { projectManualIndexes } from "../../src/data/builders/manualIndexProjection";
 import { buildCategorySystem } from "../../src/data/builders/libraryBuilderCategories";
-import { buildEffectData, buildMechanismData } from "../../src/data/builders/libraryBuilderTaxonomy";
+import { buildEffectData, buildMechanismData, resolveArticleClassCategory } from "../../src/data/builders/libraryBuilderTaxonomy";
 import { createEffectDetailResolvers, createMechanismDetailResolvers } from "../../src/data/builders/libraryBuilderDetails";
 import { createManualLayoutTaxonomy, normalizeTaxonomyKey } from "../../src/data/builders/taxonomy";
 import { buildSubstanceRecord, type SubstanceRecord } from "../../src/data/builders/contentBuilder";
@@ -422,10 +422,10 @@ function buildDetailContext(
 }
 
 export const getPublicCategoryDetail = cache(async (categoryKey: string): Promise<CategoryDetail | null> => {
-  const { psychoactive, substanceBySlug } = await getPublicTaxonomySource();
+  const { psychoactive, substanceBySlug, substanceRecords } = await getPublicTaxonomySource();
   const identifier = createManualLayoutTaxonomy(psychoactive).identifiers
     .find((entry) => entry.aliases.includes(normalizeTaxonomyKey(categoryKey)));
-  if (!identifier) return null;
+  if (!identifier) return resolveArticleClassCategory(categoryKey, substanceRecords);
   const categories = psychoactive.categories.filter((category) => category.normalizedKey === identifier.key);
   const selectedLayout = { ...psychoactive, categories };
   const emptyLayout: NormalizedManualIndexConfig = {

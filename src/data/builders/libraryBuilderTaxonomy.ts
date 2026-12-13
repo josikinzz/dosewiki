@@ -1,8 +1,10 @@
 import type { IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
-import { getChemicalClassIcon } from "../config/categoryIcons";
+import { getCategoryIcon, getChemicalClassIcon } from "../config/categoryIcons";
+import { publicHref } from "../../utils/publicHref";
 import type { SubstanceRecord } from "./contentBuilder";
 import type {
+  CategoryDetail,
   ClassificationDetail,
   ClassificationType,
   DosageCategoryGroup,
@@ -117,6 +119,25 @@ export function resolveClassificationDetail(
     slug: accumulator.slug,
     total: sortedRecords.length,
     drugs: sortedRecords.map((record) => createDrugEntry(record)),
+  };
+}
+
+export function resolveArticleClassCategory(key: string, records: SubstanceRecord[]): CategoryDetail | null {
+  const match = /^(chemical|psychoactive)-([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(key);
+  if (!match) return null;
+
+  const type = match[1] === "chemical" ? "chemical" : "psychoactive";
+  const { chemicalClassLookup, psychoactiveClassLookup } = buildClassificationLookups(records);
+  const lookup = type === "chemical" ? chemicalClassLookup : psychoactiveClassLookup;
+  const detail = resolveClassificationDetail(match[2], lookup, type);
+  if (!detail || publicHref.classification(type, detail.label, "article") !== publicHref.category(key)) return null;
+
+  const icon = type === "chemical" ? getChemicalClassIcon(detail.label) ?? icons.hexagon : getCategoryIcon(detail.label);
+  return {
+    definition: { key, name: detail.label, icon },
+    classification: type,
+    total: detail.total,
+    groups: [{ name: "Substances", drugs: detail.drugs }],
   };
 }
 

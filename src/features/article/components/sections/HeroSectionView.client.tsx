@@ -15,6 +15,7 @@ import { ChemicalClassName } from "@/features/chemical-classes/components/Chemic
 import type { SubstanceArticle } from "@/schema";
 import type { ArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { MoleculeAsset } from "@/types/content";
+import { iconSlug } from "@/utils/josieIcons";
 import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
 import { EditableSlot, EditableValue } from "../../editing";
@@ -26,11 +27,15 @@ import { useHeroTitleFit } from "./heroTitleFit.client";
 
 const MAX_VISIBLE_NAMES = 5;
 
-function getClassificationHref(
-  type: "psychoactive" | "chemical",
-  label: string,
-) {
-  return publicHref.classification(type, label);
+function getChemicalClassChips(labels: readonly string[]) {
+  const seen = new Set<string>();
+  return labels.map((label) => {
+    const icon = getChemicalClassIcon(label);
+    const slug = icon && iconSlug(icon);
+    if (!slug || seen.has(slug)) return { label, icon: undefined };
+    seen.add(slug);
+    return { label, icon };
+  });
 }
 
 export interface HeroSectionViewProps {
@@ -283,7 +288,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                       <PublicNameChip
                         as={SmartLink}
                         key={cls}
-                        href={getClassificationHref("psychoactive", cls)}
+                        href={publicHref.classification("psychoactive", cls, "article")}
                         onClick={
                           onSelectClassification
                             ? (event) => {
@@ -320,12 +325,12 @@ export const HeroSectionView = memo(function HeroSectionView({
                   {t("Chemical Class")}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  {classification.chemical_class.map((cls) => (
+                  {getChemicalClassChips(classification.chemical_class).map(({ label, icon }) => (
                     <PublicNameChip
                       as={SmartLink}
-                      key={cls}
-                      href={getClassificationHref("chemical", cls)}
-                      icon={getChemicalClassIcon(cls)}
+                      key={label}
+                      href={publicHref.classification("chemical", label, "article")}
+                      icon={icon}
                       className="max-w-full"
                       onClick={
                         onSelectClassification
@@ -335,14 +340,14 @@ export const HeroSectionView = memo(function HeroSectionView({
                               }
 
                               event.preventDefault();
-                              onSelectClassification("chemical", cls);
+                              onSelectClassification("chemical", label);
                             }
                           : undefined
                       }
                       interactive
                     >
                       <span className="min-w-0 text-balance wrap-anywhere">
-                        <ChemicalClassName label={t(cls)} />
+                        <ChemicalClassName label={t(label)} />
                       </span>
                     </PublicNameChip>
                   ))}

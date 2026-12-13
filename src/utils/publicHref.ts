@@ -84,18 +84,26 @@ export const publicHref = {
   },
   mechanismFromLabel: (label: string, qualifierLabel?: string) =>
     publicHref.mechanism(slugify(label), qualifierLabel ? slugify(qualifierLabel) : undefined),
-  classification: (type: PublicClassificationType, slugOrLabel: string) => {
+  classification: (
+    type: PublicClassificationType,
+    slugOrLabel: string,
+    source: "article" | "reference" = "reference",
+  ): string => {
     if (type === "chemical") {
       const key = resolveChemicalClassKey(slugOrLabel);
-      return key ? getPublicRoutePath({ family: "chemicalClass", params: { classKey: key } }) : "/chemical-classes";
+      if (key) return getPublicRoutePath({ family: "chemicalClass", params: { classKey: key } });
+    } else {
+      const slug = slugify(slugOrLabel.replace(/\s*\([^)]*\)\s*$/, ""));
+      const tab = Object.prototype.hasOwnProperty.call(PSYCHOACTIVE_TAB_ALIASES, slug)
+        ? PSYCHOACTIVE_TAB_ALIASES[slug]
+        : slug;
+      const view = parseLegacySubstanceIndexHash(tab);
+      if (view) return substanceIndexViewPath(view);
     }
 
-    const base = slugOrLabel.replace(/\s*\([^)]*\)\s*$/, "");
-    const slug = slugify(base);
-    const view = parseLegacySubstanceIndexHash(
-      PSYCHOACTIVE_TAB_ALIASES[slug] ?? slug,
-    );
-    return view ? substanceIndexViewPath(view) : "/substances";
+    const labelKey = slugify(slugOrLabel);
+    if (source === "article" && labelKey) return publicHref.category(`${type}-${labelKey}`);
+    return type === "chemical" ? "/chemical-classes" : "/substances";
   },
   reports: () => "/reports",
   reportSubmission: () => "/reports/submit",
