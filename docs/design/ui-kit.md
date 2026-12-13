@@ -25,7 +25,7 @@ import { Button, Badge, Surface, ContentCard } from "@/components/ui";
 
 `Surface` is the shared card and panel shell. `SectionCard` composes `InteractiveContentCard` for public section content.
 
-The `editor-guardrails/use-shared-guard-and-confirm` ESLint rule makes editor folders use the shared unsaved-work guard and `ConfirmDialog` instead of their own `beforeunload` handlers and `window.confirm` calls.
+The editor kit provides `ConfirmDialog` and a shared unsaved-work guard. ESLint catches local `beforeunload` handlers and native `confirm()` calls in editors.
 
 ## Editor status and requests
 
