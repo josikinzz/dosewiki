@@ -10,6 +10,7 @@ import {
   isWarningBannerTone,
   normalizeEnabledSlugs,
   WARNING_BANNER_ICON_PATTERN,
+  isWarningBannerIcon,
   WARNING_BANNER_KEY_PATTERN,
   WARNING_BANNER_LIMITS,
   WARNING_BANNER_TONES,
@@ -139,7 +140,7 @@ function requireStringList(
   });
 }
 
-function parseWarningBannerBody(raw: WarningBannerBody): ParsedWarningBanner {
+function parseWarningBannerBody(raw: WarningBannerBody, scope: WarningGuard["scope"]): ParsedWarningBanner {
   const key = requireKey(raw.key);
 
   const { tone, enabled, allSubstances } = raw;
@@ -151,11 +152,8 @@ function parseWarningBannerBody(raw: WarningBannerBody): ParsedWarningBanner {
   }
 
   const icon = requireText(raw.icon, "The icon", WARNING_BANNER_LIMITS.iconMaxLength);
-  if (!WARNING_BANNER_ICON_PATTERN.test(icon)) {
-    throw new JsonBodyError(
-      400,
-      `The icon "${icon}" is not an Iconify id. An unknown id renders nothing at all, which on a safety banner is an invisible regression. Use \`collection:name\` (for example \`lucide:wind\`) or one of this repo's \`custom:\` glyphs.`,
-    );
+  if (!WARNING_BANNER_ICON_PATTERN.test(icon) || (scope === "preset" && !isWarningBannerIcon(icon))) {
+    throw new JsonBodyError(400, `Choose a local banner icon. "${icon}" is unavailable in Josie Icons.`);
   }
 
   if (typeof enabled !== "boolean") {
@@ -230,7 +228,7 @@ export const POST = protectedRouteOperation<Record<string, unknown>, PublishBody
       return { action: "restore", key: requireKey(raw.key), revisionId: raw.revisionId, guard };
     }
     if (raw.action !== "publish") throw new JsonBodyError(400, "Unsupported warning action.");
-    return { action: "publish", preset: parseWarningBannerBody(raw), guard };
+    return { action: "publish", preset: parseWarningBannerBody(raw, guard.scope), guard };
   } },
   unexpectedErrorLabel: "Failed to publish warning:",
   operation: async ({ actorEmail, body, dataWrite }) => {

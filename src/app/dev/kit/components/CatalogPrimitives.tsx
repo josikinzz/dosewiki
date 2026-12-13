@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
@@ -44,7 +43,7 @@ return (
       aria-label="Copy import"
       className="shrink-0 px-2"
     >
-      {copied ? <Check className="text-[var(--theme-success-text)]" /> : <Copy />}
+      {copied ? <Icon icon="lucide:check" className="text-[var(--theme-success-text)]" /> : <Icon icon="lucide:copy" />}
     </Button>
   </div>
 ); }

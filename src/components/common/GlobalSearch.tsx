@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { Search, X } from "lucide-react";
+import { Icon } from "./Icon";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { loadSearchManifestIndex } from "../../hooks/useSearchManifest";
 import type { AppView } from "../../types/navigation";
@@ -496,7 +496,8 @@ export function GlobalSearch({
           onKeyDown={handleKeyDown}
         />
         {!isHomeVariant && !isCompactHeaderVariant ? (
-          <Search
+          <Icon
+            icon="lucide:search"
             className="theme-text-secondary pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
             size={16}
           />
@@ -528,7 +529,7 @@ export function GlobalSearch({
               }`}
               aria-label={t("Clear search")}
             >
-              <X size={16} />
+              <Icon icon="lucide:x" size={16} />
             </button>
           </div>
 
@@ -548,7 +549,7 @@ export function GlobalSearch({
               }`}
               aria-label={t("Search {{name}}", { name: SITE_FLAVOR_CONFIG.name })}
             >
-              <Search size={isHomeVariant ? 24 : 18} />
+              <Icon icon="lucide:search" size={isHomeVariant ? 24 : 18} />
             </button>
           </div>
         ) : null}

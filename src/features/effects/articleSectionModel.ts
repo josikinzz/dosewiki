@@ -3,6 +3,7 @@ import type { PublicTableOfContentsItem } from "@/components/common/PublicTableO
 import type { EffectDetail } from "@/data/builders/library";
 import type { AudioReplicationMetadata } from "@/types/replications";
 import { icons } from "@/utils/iconNames";
+import { effectIconName } from "@/utils/josieIcons";
 import { effectMatchesCategorySlug } from "@/data/effectCategoryDefinitions";
 import type { GuideClass } from "@/features/articles/domain/articleGuides";
 import type { VCodeContent } from "./vcode/types";
@@ -264,7 +265,7 @@ export function buildEffectArticleModel({
     hero: {
       name: effect.name,
       summary: effect.summary,
-      icon: getEffectArticleIcon(effect.tags),
+      icon: effectIconName(effect.slug) ?? getEffectArticleIcon(effect.tags),
       ...(effectMatchesCategorySlug(effect, "disconnective-effects")
         ? { guideClass: "dissociative" as const }
         : {}),

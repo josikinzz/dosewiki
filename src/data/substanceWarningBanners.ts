@@ -1,3 +1,5 @@
+import { iconSlug } from "../utils/josieIcons";
+
 export const WARNING_BANNER_TONES = ["danger", "unsafe", "caution"] as const;
 
 export type WarningBannerTone = (typeof WARNING_BANNER_TONES)[number];
@@ -34,6 +36,13 @@ export const WARNING_BANNER_LIMITS = {
   slugMaxLength: 120,
   maxEnabledSlugs: MAX_ENABLED_SLUGS,
 } as const;
+
+export function isWarningBannerIcon(name: unknown): boolean {
+  return typeof name === "string"
+    && name.length <= WARNING_BANNER_LIMITS.iconMaxLength
+    && WARNING_BANNER_ICON_PATTERN.test(name)
+    && Boolean(iconSlug(name));
+}
 
 export const SAFETY_BANNER_ICON_SIZE_DEFAULT = 44;
 

@@ -22,7 +22,7 @@ export const sectionHeaderStory: StoryDef = {
     },
     {
       label: "Common section icons",
-      note: "The recipe accepts any Iconify name (lucide:*, mdi:*, custom:*).",
+      note: "Choose a heading icon from the local Josie Icons collection.",
       background: "plain",
       full: true,
       render: () => (
@@ -54,7 +54,7 @@ export const sectionHeaderStory: StoryDef = {
     {
       name: "icon",
       type: "IconName (string)",
-      description: 'Iconify icon name, e.g. "lucide:beaker", "mdi:home", or "custom:benzene".',
+      description: 'Local icon key, e.g. "lucide:beaker", "mdi:home", or "custom:benzene".',
     },
     {
       name: "title",

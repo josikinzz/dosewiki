@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ExpandButton } from "@/components/common/ExpandButton";
+import { ExpandButton, ExpandIndicator } from "@/components/common/ExpandButton";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/client";
 import { glossaryUsageKind, type GlossaryUsageResponse } from "@/lib/glossary/glossaryUsage";
@@ -108,6 +108,7 @@ export function GlossaryUsageDisclosure({
           onClick={toggle}
         >
           {t("Where it is used")}
+          <ExpandIndicator isExpanded={expanded} />
         </button>
         {expanded ? (
           <div id={id} aria-busy={loading} className="space-y-1.5 text-xs theme-text-secondary">

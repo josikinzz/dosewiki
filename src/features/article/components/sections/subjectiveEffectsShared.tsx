@@ -19,6 +19,7 @@ import {
 } from "@/data/effectNameAliases";
 import type { EffectCategory, EffectEntry } from "@/schema";
 import { getSubcategories, getSubcategoryData } from "./subjectiveEffectsModel";
+import { effectIconName } from "@/utils/josieIcons";
 import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
@@ -51,6 +52,7 @@ function EffectBadge({
   const t = useT();
   const hasDescription = effect.description?.trim().length > 0;
   const href = getEffectHref(effect.name, location);
+  const icon = effectIconName(href ?? effect.name);
   const panelId = `effect-${slugify(effect.name)}-description`;
 
   const handleClick = () => {
@@ -67,6 +69,12 @@ function EffectBadge({
     const descriptionText = parenMatch
       ? effect.description.slice(parenMatch[0].length)
       : effect.description;
+    const label = (
+      <>
+        {icon && <Icon icon={icon} size={14} className="shrink-0" />}
+        {t(effect.name)}
+      </>
+    );
 
     return (
       <div
@@ -88,8 +96,8 @@ function EffectBadge({
         />
         <div className="flex flex-wrap items-center gap-2 pr-8">
           {href === null ? (
-            <span className="text-xs font-semibold text-dose-text-secondary">
-              {t(effect.name)}
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-dose-text-secondary">
+              {label}
             </span>
           ) : (
             <SmartLink
@@ -106,9 +114,9 @@ function EffectBadge({
                     }
                   : undefined
               }
-              className="text-xs font-semibold text-dose-text-secondary transition-colors hover:text-dose-accent-soft theme-focus-ring"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-dose-text-secondary transition-colors hover:text-dose-accent-soft theme-focus-ring"
             >
-              {t(effect.name)}
+              {label}
             </SmartLink>
           )}
           {subtitleBadge && (
@@ -126,12 +134,13 @@ function EffectBadge({
 
   if (!hasDescription) {
     if (href === null) {
-      return <PublicNameChip>{t(effect.name)}</PublicNameChip>;
+      return <PublicNameChip icon={icon}>{t(effect.name)}</PublicNameChip>;
     }
 
     return (
       <PublicNameChip
         as={SmartLink}
+        icon={icon}
         href={href}
         onClick={
           onSelectEffect
@@ -155,6 +164,7 @@ function EffectBadge({
   return (
     <PublicNameChip
       as="button"
+      icon={icon}
       type="button"
       onClick={handleClick}
       aria-expanded={false}

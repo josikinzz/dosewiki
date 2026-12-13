@@ -70,7 +70,6 @@ const config = {
       ],
       ignoreDependencies: [
         "raw-loader",
-        "@iconify-json/*",
         "gt-next",
       ],
       ignoreBinaries: ["ffmpeg", "ffprobe", "identify", "python3.13", "rclone", "pg_ctl", "psql"],

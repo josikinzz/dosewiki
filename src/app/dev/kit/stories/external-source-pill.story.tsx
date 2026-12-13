@@ -34,7 +34,7 @@ export const externalSourcePillStory: StoryDef = {
         <ExternalSourcePill
           label="Wikipedia"
           href="https://en.wikipedia.org/"
-          faviconSrc="https://en.wikipedia.org/static/favicon/wikipedia.ico"
+          faviconSrc="/favicons/wikipedia.png"
           faviconAlt="Wikipedia"
         />
       ),
@@ -81,7 +81,7 @@ export const externalSourcePillStory: StoryDef = {
         <ExternalSourcePill
           label="DrugBank"
           href="https://go.drugbank.com/"
-          faviconSrc="https://go.drugbank.com/favicon.ico"
+          faviconSrc="/favicons/drugbank.png"
           faviconAlt="DrugBank"
         />
       ),

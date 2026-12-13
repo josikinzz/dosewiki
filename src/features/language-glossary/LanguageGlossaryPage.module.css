@@ -1,11 +1,5 @@
 @reference "../../styles.css";
 
-.list {
-  --glossary-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3Cpath d='m34 9l6 6l6-6'/%3E%3C/svg%3E");
-  --glossary-indicator-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3Cpath d='m34 15l6-6l6 6'/%3E%3C/svg%3E");
-  --glossary-suggest-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2zM12 8v6m-3-3h6'/%3E%3C/svg%3E");
-}
-
 .list > div {
   @apply grid gap-x-6 gap-y-1.5 py-4 first:pt-0 last:pb-0 sm:grid-cols-[14rem_1fr];
 }
@@ -45,25 +39,6 @@
   padding-inline-end: calc(26px + 0.5rem);
 }
 
-.list dt > button::after {
-  @apply absolute end-2 top-2.5;
-}
-
-.list :is(dt > button, dd > button)::after {
-  @apply shrink-0;
-  content: "";
-  width: 26px;
-  height: 12px;
-  background-color: currentColor;
-  -webkit-mask: var(--glossary-indicator) center / contain no-repeat;
-  mask: var(--glossary-indicator) center / contain no-repeat;
-}
-
-.list :is(dt, dd) > button[aria-expanded="true"]::after {
-  -webkit-mask-image: var(--glossary-indicator-open);
-  mask-image: var(--glossary-indicator-open);
-}
-
 .list dt small {
   @apply text-sm leading-5;
   color: var(--theme-text-muted);
@@ -76,16 +51,6 @@
   line-height: 1.2;
   letter-spacing: var(--type-tracking-label);
   text-transform: uppercase;
-}
-
-.list dt > button > span:last-child::before {
-  content: "";
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  background-color: currentColor;
-  -webkit-mask: var(--glossary-suggest-icon) center / contain no-repeat;
-  mask: var(--glossary-suggest-icon) center / contain no-repeat;
 }
 
 .list dt > button:hover > span:last-child {
@@ -187,10 +152,5 @@
 @media (forced-colors: active) {
   .list :is(dt > button, dd > button):focus-visible {
     outline: 2px solid Highlight;
-  }
-
-  .list :is(dt, dd) > button::after,
-  .list dt > button > span:last-child::before {
-    background-color: CanvasText;
   }
 }

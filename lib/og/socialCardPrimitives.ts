@@ -1,3 +1,4 @@
+import { iconBody } from "../josieIconMarkup";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -65,19 +66,6 @@ const doseWikiLogoSvg = readFileSync(
 
 export const DOSEWIKI_LOGO_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(doseWikiLogoSvg).toString("base64")}`;
 
-type IconifyIcon = {
-  body: string;
-  width?: number;
-  height?: number;
-};
-
-type IconifySet = {
-  icons: Record<string, IconifyIcon>;
-  width?: number;
-  height?: number;
-};
-
-const iconSetCache = new Map<string, IconifySet>();
 const textWidthCache = new Map<string, number>();
 
 export function escapeSocialCardXml(value: string): string {
@@ -88,20 +76,6 @@ export function escapeSocialCardXml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function loadIconSet(prefix: string): IconifySet {
-  const cached = iconSetCache.get(prefix);
-  if (cached) return cached;
-
-  const iconSet = JSON.parse(
-    readFileSync(
-      path.join(process.cwd(), "node_modules", "@iconify-json", prefix, "icons.json"),
-      "utf8",
-    ),
-  ) as IconifySet;
-  iconSetCache.set(prefix, iconSet);
-  return iconSet;
-}
-
 export function renderSocialCardIcon(
   iconName: string,
   x: number,
@@ -109,16 +83,7 @@ export function renderSocialCardIcon(
   size: number,
   color: string = SOCIAL_CARD_COLORS.accent,
 ): string {
-  const separator = iconName.indexOf(":");
-  if (separator <= 0) throw new Error(`Invalid Iconify name: ${iconName}`);
-
-  const prefix = iconName.slice(0, separator);
-  const name = iconName.slice(separator + 1);
-  const iconSet = loadIconSet(prefix);
-  const icon = iconSet.icons[name];
-  if (!icon) throw new Error(`Missing Iconify icon: ${iconName}`);
-
-  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${icon.width ?? iconSet.width ?? 24} ${icon.height ?? iconSet.height ?? 24}" color="${color}">${icon.body}</svg>`;
+  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" color="${color}">${iconBody(iconName)}</svg>`;
 }
 
 export function measureSocialCardText(

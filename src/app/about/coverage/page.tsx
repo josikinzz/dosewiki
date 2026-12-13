@@ -5,10 +5,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { Surface } from "@/components/ui/surface";
 import { CoverageLegend } from "@/features/coverage/CoverageLegend";
-import {
-  CoverageGlyphSprite,
-  CoverageTable,
-} from "@/features/coverage/CoverageTable";
+import { CoverageTable } from "@/features/coverage/CoverageTable";
 import { getCoverageColumns } from "@/features/coverage/coverageModel";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 
@@ -42,8 +39,6 @@ export default async function CoveragePage() {
         icon="ph:grid-four"
         description="Which article sections are written, and which carry citations."
       />
-
-      <CoverageGlyphSprite />
 
       <div className="space-y-8">
         <CoverageTable columns={columns} rows={rows} />

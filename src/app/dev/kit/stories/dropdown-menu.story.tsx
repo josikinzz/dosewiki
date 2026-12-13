@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,7 +26,7 @@ function BasicMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           Actions
-          <ChevronDown className="ml-1" />
+          <Icon icon="lucide:chevron-down" className="ml-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -59,7 +58,7 @@ function CheckboxMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           Columns
-          <ChevronDown className="ml-1" />
+          <Icon icon="lucide:chevron-down" className="ml-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -83,7 +82,7 @@ function RadioMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           Sort by
-          <ChevronDown className="ml-1" />
+          <Icon icon="lucide:chevron-down" className="ml-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
@@ -105,7 +104,7 @@ function SubMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           More
-          <ChevronDown className="ml-1" />
+          <Icon icon="lucide:chevron-down" className="ml-1" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

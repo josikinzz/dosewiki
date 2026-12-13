@@ -1,5 +1,6 @@
-import { GLYPH_SIZE, coverageGlyphId } from "./coverageGlyphs";
+import { Icon } from "@/components/common/Icon";
 import { cn } from "@/lib/utils";
+import { COVERAGE_GLYPHS, GLYPH_SIZE } from "./coverageGlyphs";
 import {
   COVERAGE_CITATION_DISPLAY,
   COVERAGE_CONTENT_DISPLAY,
@@ -16,15 +17,11 @@ function LegendRow({ display }: { display: CoverageStatusDisplay }) {
     <li className="flex items-baseline gap-3">
       <span className="flex w-4 shrink-0 justify-center">
         {display.glyph ? (
-          <svg
-            aria-hidden
-            width={GLYPH_SIZE}
-            height={GLYPH_SIZE}
+          <Icon
+            icon={COVERAGE_GLYPHS[display.glyph]}
+            size={GLYPH_SIZE}
             className={cn("block translate-y-0.5", toneClass)}
-            focusable="false"
-          >
-            <use href={`#${coverageGlyphId(display.glyph)}`} />
-          </svg>
+          />
         ) : (
           <span aria-hidden className={toneClass}>
             {display.mark ?? " "}

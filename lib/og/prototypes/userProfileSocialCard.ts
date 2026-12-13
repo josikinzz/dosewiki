@@ -12,7 +12,7 @@ import {
   renderSocialCardTypeLockup,
   renderSocialCardSvgPng,
 } from "../socialCardPrimitives";
-export const USER_PROFILE_SOCIAL_CARD_RENDERER_VERSION = "2026-08-25.1";
+export const USER_PROFILE_SOCIAL_CARD_RENDERER_VERSION = "2026-12-12.1";
 
 type UserProfileSocialCardMedia = {
   filePath: string;

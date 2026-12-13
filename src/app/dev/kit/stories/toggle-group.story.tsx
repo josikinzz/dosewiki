@@ -1,5 +1,4 @@
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { StoryDef } from "../registry/types";
@@ -21,13 +20,13 @@ export const toggleGroupStory: StoryDef = {
       render: () => (
         <ToggleGroup type="single" defaultValue="center" aria-label="Text alignment">
           <ToggleGroupItem value="left" aria-label="Align left">
-            <AlignLeft />
+            <Icon icon="lucide:align-left" />
           </ToggleGroupItem>
           <ToggleGroupItem value="center" aria-label="Align center">
-            <AlignCenter />
+            <Icon icon="lucide:align-center" />
           </ToggleGroupItem>
           <ToggleGroupItem value="right" aria-label="Align right">
-            <AlignRight />
+            <Icon icon="lucide:align-right" />
           </ToggleGroupItem>
         </ToggleGroup>
       ),
@@ -38,13 +37,13 @@ export const toggleGroupStory: StoryDef = {
       render: () => (
         <ToggleGroup type="multiple" defaultValue={["bold"]} aria-label="Text formatting">
           <ToggleGroupItem value="bold" aria-label="Bold">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </ToggleGroupItem>
           <ToggleGroupItem value="italic" aria-label="Italic">
-            <Italic />
+            <Icon icon="lucide:italic" />
           </ToggleGroupItem>
           <ToggleGroupItem value="underline" aria-label="Underline">
-            <Underline />
+            <Icon icon="lucide:underline" />
           </ToggleGroupItem>
         </ToggleGroup>
       ),
@@ -104,13 +103,13 @@ export const toggleGroupStory: StoryDef = {
       render: () => (
         <ToggleGroup type="single" defaultValue="left" disabled aria-label="Disabled alignment">
           <ToggleGroupItem value="left" aria-label="Align left">
-            <AlignLeft />
+            <Icon icon="lucide:align-left" />
           </ToggleGroupItem>
           <ToggleGroupItem value="center" aria-label="Align center">
-            <AlignCenter />
+            <Icon icon="lucide:align-center" />
           </ToggleGroupItem>
           <ToggleGroupItem value="right" aria-label="Align right">
-            <AlignRight />
+            <Icon icon="lucide:align-right" />
           </ToggleGroupItem>
         </ToggleGroup>
       ),

@@ -134,7 +134,7 @@ export function presetDraftIssues(draft: WarningBannerPreset): PresetDraftIssues
 export function publishBlocker(issues: PresetDraftIssues, iconValid: boolean, isNew: boolean): string | null {
   if (isNew && !issues.keyValid) return "Give the preset a key before publishing.";
   if (issues.contentInvalid) return "Fix the highlighted fields before publishing. Your changes are kept.";
-  if (!iconValid) return "Publishing waits until the icon resolves. An unknown id renders no glyph, silently.";
+  if (!iconValid) return "Choose a local icon before publishing.";
   if (issues.overSlugBudget) return `A preset holds at most ${WARNING_BANNER_LIMITS.maxEnabledSlugs} substances. Remove some, or switch on All substance articles.`;
   return null;
 }

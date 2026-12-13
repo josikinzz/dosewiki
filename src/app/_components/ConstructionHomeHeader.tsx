@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Search } from "lucide-react";
 import { DoseWikiLogo } from "@/components/common/DoseWikiLogo";
 import { Icon } from "@/components/common/Icon";
 import { SiteVersionBadge } from "@/components/common/SiteVersionBadge";
@@ -63,7 +62,7 @@ export function ConstructionHomeHeader({ quickLinks }: ConstructionHomeHeaderPro
               <Input id={searchInputId} type="search" placeholder="Search..." aria-label="Search mockup" readOnly autoComplete="off" spellCheck={false} onFocus={() => showComingSoon("Search")} onKeyDown={() => showComingSoon("Search")} className="theme-global-search-input min-w-0 w-full rounded-full py-2 pl-4 pr-16 transition-[border-color,background-color,box-shadow,transform] duration-200 placeholder:italic placeholder:opacity-60" />
               <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-2">
                 <span aria-hidden="true" className="theme-home-search-divider h-7 w-px" />
-                <button type="submit" className="theme-home-search-button inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent transition-transform duration-[220ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:scale-[1.025] theme-focus-ring active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100" aria-label={`Search ${SITE_FLAVOR_CONFIG.name}`}><Search size={18} /></button>
+                <button type="submit" className="theme-home-search-button inline-flex h-11 w-11 items-center justify-center rounded-full border border-transparent transition-transform duration-[220ms] ease-[cubic-bezier(0.25,1,0.5,1)] hover:scale-[1.025] theme-focus-ring active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100" aria-label={`Search ${SITE_FLAVOR_CONFIG.name}`}><Icon icon="lucide:search" size={18} /></button>
               </div>
               <SoonBadge className="-top-3 right-14" />
             </div>

@@ -65,7 +65,7 @@ export const iconBadgeStory: StoryDef = {
     },
   ],
   props: [
-    { name: "icon", type: "IconName (string)", description: "Iconify icon id, e.g. \"lucide:search\" or \"custom:benzene\"." },
+    { name: "icon", type: "IconName (string)", description: "Josie Icons key, e.g. \"lucide:search\" or \"custom:benzene\"." },
     {
       name: "label",
       type: "string",

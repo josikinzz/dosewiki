@@ -21,12 +21,6 @@ export interface BrowserSecurityPolicyInput {
 
 export type ResponseHeader = { key: string; value: string };
 
-const ICONIFY_API_SOURCES = [
-  "https://api.iconify.design",
-  "https://api.unisvg.com",
-  "https://api.simplesvg.com",
-];
-
 const REFERENCE_METADATA_API_SOURCES = [
   "https://api.crossref.org",
   "https://eutils.ncbi.nlm.nih.gov",
@@ -144,7 +138,6 @@ export function getBrowserSecurityHeaders({
   }
   const connectSources = [
     "'self'",
-    ...ICONIFY_API_SOURCES,
     ...REFERENCE_METADATA_API_SOURCES,
   ];
   const uploadOrigin = isDevRoute ? getR2UploadOrigin(r2UploadOrigin, isDevelopment) : undefined;

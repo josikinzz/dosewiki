@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { effectIconName } from "../../src/utils/josieIcons";
 import { createDataClient } from "../lib/data-client.ts";
 import sharp from "sharp";
 
@@ -568,7 +569,7 @@ async function buildEffectJobs(
     const input: SubjectiveEffectSocialCardInput = {
       name: text(effect.name) || titleCase(slug),
       slug,
-      iconName: EFFECT_ICON,
+      iconName: effectIconName(slug) ?? EFFECT_ICON,
       summary: text(effect.summary) || `${text(effect.name) || titleCase(slug)} is a documented subjective effect.`,
       taxonomy: (taxonomy.length > 0 ? taxonomy : ["Subjective effect"]) as [
         string,

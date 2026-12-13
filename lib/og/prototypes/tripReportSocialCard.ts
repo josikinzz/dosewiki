@@ -11,7 +11,7 @@ import {
   renderSocialCardTypeLockup,
   renderSocialCardSvgPng,
 } from "../socialCardPrimitives";
-export const TRIP_REPORT_SOCIAL_CARD_RENDERER_VERSION = "2026-08-25.1";
+export const TRIP_REPORT_SOCIAL_CARD_RENDERER_VERSION = "2026-12-12.1";
 
 type TripReportSocialCardSubstance = {
   name: string;

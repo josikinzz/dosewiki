@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { IconName } from "@/components/common/Icon";
+import { effectIconName } from "@/utils/josieIcons";
 import {
   IndexCard,
   IndexCardSection,
@@ -90,6 +91,7 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
                 <IndexCardListItem
                   key={effect.slug}
                   label={effect.name}
+                  icon={effectIconName(effect.slug)}
                   href={
                     effectHrefPrefix
                       ? `${effectHrefPrefix}${effect.slug}`

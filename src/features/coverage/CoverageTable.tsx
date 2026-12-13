@@ -8,7 +8,7 @@ import { PublicSegmentedTabs } from "@/components/layout/PublicSegmentedTabs";
 import { Input } from "@/components/ui/input";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
-import { COVERAGE_GLYPHS, GLYPH_SIZE, coverageGlyphId } from "./coverageGlyphs";
+import { COVERAGE_GLYPHS, GLYPH_SIZE } from "./coverageGlyphs";
 import {
   buildCoverageTotals,
   buildReviewCountdown,
@@ -63,15 +63,11 @@ function StatusMark({ display }: { display: CoverageStatusDisplay }) {
 
   if (display.glyph) {
     return (
-      <svg
-        aria-hidden
-        width={GLYPH_SIZE}
-        height={GLYPH_SIZE}
+      <Icon
+        icon={COVERAGE_GLYPHS[display.glyph]}
+        size={GLYPH_SIZE}
         className={cn("mx-auto block", toneClass)}
-        focusable="false"
-      >
-        <use href={`#${coverageGlyphId(display.glyph)}`} />
-      </svg>
+      />
     );
   }
 
@@ -672,20 +668,5 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
         </p>
       ) : null}
     </div>
-  );
-}
-
-export function CoverageGlyphSprite() {
-  return (
-    <svg aria-hidden className="hidden" focusable="false">
-      {Object.entries(COVERAGE_GLYPHS).map(([key, glyph]) => (
-        <symbol
-          key={key}
-          id={coverageGlyphId(key as keyof typeof COVERAGE_GLYPHS)}
-          viewBox={glyph.viewBox}
-          dangerouslySetInnerHTML={{ __html: glyph.body }}
-        />
-      ))}
-    </svg>
   );
 }

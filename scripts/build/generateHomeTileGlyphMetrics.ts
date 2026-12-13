@@ -1,11 +1,9 @@
 #!/usr/bin/env bun
 import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { argv, cwd, exit, stderr, stdout } from "node:process";
 import { Resvg } from "@resvg/resvg-js";
-import { getIconData, iconToSVG } from "@iconify/utils";
-import type { IconifyJSON } from "@iconify/types";
+import { iconBody } from "../../lib/josieIconMarkup";
 import { buildHomeQuickLinks } from "../../src/app/_components/homeQuickLinks";
 import { SITE_FLAVOR_CONFIGS } from "../../src/config/siteFlavor";
 
@@ -16,8 +14,6 @@ const RASTER_WIDTH = 1024;
 const INK_ALPHA = 8;
 const DECIMALS = 3;
 
-const require = createRequire(import.meta.url);
-
 type GlyphMetrics = { scale: number; dx: number; dy: number };
 
 function round(value: number): number {
@@ -25,22 +21,9 @@ function round(value: number): number {
 }
 
 function measure(name: string): GlyphMetrics {
-  const separator = name.indexOf(":");
-  const prefix = name.slice(0, separator);
-  const iconName = name.slice(separator + 1);
-  const iconSet = JSON.parse(
-    readFileSync(require.resolve(`@iconify-json/${prefix}/icons.json`), "utf8"),
-  ) as IconifyJSON;
-  const icon = getIconData(iconSet, iconName);
-  if (!icon) {
-    throw new Error(`${name} is not in @iconify-json/${prefix}; the home tiles must be bundled icons.`);
-  }
-
-  const { attributes, body } = iconToSVG(icon);
-  const [vbLeft, vbTop, vbWidth, vbHeight] = attributes.viewBox.split(" ").map(Number);
   const width = RASTER_WIDTH;
-  const height = Math.round((RASTER_WIDTH * vbHeight) / vbWidth);
-  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${attributes.viewBox}">${body.replace(/currentColor/g, "#000")}</svg>`;
+  const height = RASTER_WIDTH;
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 24 24" color="#000">${iconBody(name)}</svg>`;
   const image = new Resvg(markup, { background: "rgba(0,0,0,0)" }).render();
   const pixels = image.pixels;
 
@@ -61,19 +44,11 @@ function measure(name: string): GlyphMetrics {
     throw new Error(`${name} rendered no ink; its markup is not what this script expects.`);
   }
 
-  const unit = vbWidth / width;
-  const inkLeft = vbLeft + minX * unit;
-  const inkTop = vbTop + minY * unit;
-  const inkWidth = (maxX - minX + 1) * unit;
-  const inkHeight = (maxY - minY + 1) * unit;
-  const vbMax = Math.max(vbWidth, vbHeight);
-  const fill = Math.max(inkWidth, inkHeight) / vbMax;
-  const offsetX = (inkLeft + inkWidth / 2 - (vbLeft + vbWidth / 2)) / vbMax;
-  const offsetY = (inkTop + inkHeight / 2 - (vbTop + vbHeight / 2)) / vbMax;
+  const fill = Math.max(maxX - minX + 1, maxY - minY + 1) / RASTER_WIDTH;
+  const offsetX = (minX + maxX + 1) / (2 * width) - 0.5;
+  const offsetY = (minY + maxY + 1) / (2 * height) - 0.5;
 
-  stdout.write(
-    `${name}: viewBox ${attributes.viewBox}, ink ${inkWidth.toFixed(2)}×${inkHeight.toFixed(2)} at (${inkLeft.toFixed(2)}, ${inkTop.toFixed(2)}), fill ${fill.toFixed(3)}\n`,
-  );
+  stdout.write(`${name}: fill ${fill.toFixed(3)}\n`);
   return { scale: round(1 / fill), dx: round(-offsetX), dy: round(-offsetY) };
 }
 

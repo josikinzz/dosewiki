@@ -10,6 +10,7 @@ import {
   clampSafetyBannerIconSize,
   MAX_BANNERS_PER_ARTICLE,
   isWarningBannerTone,
+  isWarningBannerIcon,
   normalizeEnabledSlugs,
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
   type WarningBannerPreset,
@@ -171,7 +172,6 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   );
   const [coverageSlug, setCoverageSlug] = useState(initialSubstanceSlug ?? "");
   const [editor, setEditor] = useState<PresetEditor | null>(null);
-  const [iconValid, setIconValid] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [notice, setNotice] = useState<BannerNotice | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -624,7 +624,8 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   useDevShortcuts(paneOpen ? EDITOR_SHORTCUTS : VIEW_SHORTCUTS, rows !== undefined);
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
-  const canPublish = paneOpen && isDirty && saveState !== "saving";
+  const iconValid = draft !== null && isWarningBannerIcon(draft.icon.trim());
+  const canPublish = paneOpen && iconValid && isDirty && saveState !== "saving";
   useEffect(() => {
     if (rows === undefined) return;
     const onKey = (event: KeyboardEvent) => {
@@ -757,7 +758,6 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
         listRef,
         paneRef,
         titleRef: paneTitleRef,
-        onIconValidityChange: setIconValid,
         onDraftChange: (next) => {
           setSaveState("idle");
           setEditor((current) => (current ? applyDraftChange(current, next) : current));

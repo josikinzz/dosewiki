@@ -167,7 +167,7 @@
     if (anchor) document.getElementById(anchor[1])?.scrollIntoView(); else window.scrollTo(0, 0);
   }
 
-  function doc(routeKey, { back, extra = "", sectionIds = {} } = {}) {
+  function doc(routeKey, { back, extra = "", titleIcon, sectionIds = {} } = {}) {
     const md = D.pages[routeKey];
     if (!md) return notFound();
     const parts = splitSections(md);
@@ -178,7 +178,7 @@
       return `<section class="sec sec-${id}">${sectionHead(id, p.heading)}${markdown(p.body)}</section>`;
     });
     return `<article class="doc">${back ? `<a class="back" href="${back.href}">${icon("lucide:arrow-left")}${back.label}</a>` : ""}
-      <div class="hero-card">${extra}<h1>${esc(title)}</h1>${markdown(lead)}</div>${sections.join("")}</article>`;
+      <div class="hero-card">${extra}<h1>${titleIcon ? icon(titleIcon) + " " : ""}${esc(title)}</h1>${markdown(lead)}</div>${sections.join("")}</article>`;
   }
 
   const views = {
@@ -216,11 +216,11 @@
 
     effects(r) {
       const back = { href: "#/effects", label: "主观效应索引" };
-      if (r.rest[0] === "category" && r.rest[1]) return doc(`effects/category/${r.rest[1]}`, { back });
-      if (r.rest[0]) return doc(`effects/${r.rest[0]}`, { back });
+      if (r.rest[0] === "category" && r.rest[1]) return doc(`effects/category/${r.rest[1]}`, { back, titleIcon: D.effectCategories.find((c) => c.slug === r.rest[1])?.icon });
+      if (r.rest[0]) return doc(`effects/${r.rest[0]}`, { back, titleIcon: D.effects.find((e) => e.slug === r.rest[0])?.icon });
       const intro = D.intro.effects.replace("{{effectCount}}", D.effects.length);
       const byCat = new Set(D.effectCategories.flatMap((c) => c.effects));
-      const item = (slug) => { const e = D.effects.find((x) => x.slug === slug); return e ? `<li><a href="#/effects/${slug}">${esc(e.name)}</a></li>` : ""; };
+      const item = (slug) => { const e = D.effects.find((x) => x.slug === slug); return e ? `<li><a href="#/effects/${slug}">${icon(e.icon)} ${esc(e.name)}</a></li>` : ""; };
       const cards = D.effectCategories.map((c) => `<section class="ccard"><header>${icon(c.icon, "badge")}<h2><a href="#/effects/category/${c.slug}">${esc(c.name)}</a></h2>${pill(c.effects.length)}</header><p class="cd">${esc(c.description)}</p><ul>${c.effects.map(item).join("")}</ul></section>`);
       const rest = D.effects.filter((e) => !byCat.has(e.slug));
       if (rest.length) cards.push(`<section class="ccard"><header>${icon("lucide:list", "badge")}<h2>其他效应</h2>${pill(rest.length)}</header><ul>${rest.map((e) => item(e.slug)).join("")}</ul></section>`);
@@ -267,7 +267,7 @@
       const total = subs.length + effs.length + reps.length + libs.length;
       return `<div class="index-head">${pageTitle(`搜索：${q}`, "lucide:search")}</div>${total ? "" : `<p class="empty">没有找到匹配的条目。</p>`}
         ${section("物质", subs, (s) => `<li><a href="#/substances/${s.slug}">${esc(s.title)}</a><span class="s">${esc(s.summary)}</span></li>`)}
-        ${section("主观效应", effs, (e) => `<li><a href="#/effects/${e.slug}">${esc(e.name)}</a><span class="s">${esc(e.summary)}</span></li>`)}
+        ${section("主观效应", effs, (e) => `<li><a href="#/effects/${e.slug}">${icon(e.icon)} ${esc(e.name)}</a><span class="s">${esc(e.summary)}</span></li>`)}
         ${section("体验报告", reps, (p) => `<li><a href="#/reports/${p.slug}">${esc(p.title)}</a><span class="s">${esc(p.substances.join(" · "))}</span></li>`)}
         ${section("资料库", libs, (a) => `<li><a href="#/library/${a.slug}">${esc(a.title)}</a></li>`)}`;
     },
