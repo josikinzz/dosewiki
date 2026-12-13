@@ -6,7 +6,9 @@ This is the current authority for production data targets, credentials, write pr
 
 A command is permitted to write production only when it is already in the repository's operator-write allowlist and the owner authorizes that exact operation. The inventory and guard implementation live in `scripts/lib/production-writer-inventory.mjs` and `scripts/lib/production-write-command.mjs`. Adding a guarded command does not grant production authorization and does not expand the allowlist.
 
-The owner's standing authorization covers verifying, repairing or pruning citations, references, claims and legality text on draft and public articles. Each wave requires a fresh PlanetScale backup, a short-lived database role deleted after the wave, cross-model verification, quote checks, a dry run and post-write verification. These fixes leave editorial review status unchanged.
+The owner's autonomous citation program covers verifying, repairing or pruning citations, references, claims and legality text on draft and public articles. Each wave requires a fresh PlanetScale backup, a short-lived database role deleted after the wave, cross-model verification, quote checks, a dry run and post-write verification. These fixes leave editorial review status unchanged.
+
+For a qualifying wave, the owner's standing authorization satisfies the approval requirement for the exact operation, production target and verified changes in that wave's reviewed plan. No second approval is needed for that scope. If the target or changes fall outside the grant, obtain explicit owner approval before writing.
 
 All other production writes require human approval. Destructive non-citation data or schema deletions and migrations require explicit owner approval. A successful dry run or guard check alone never grants authorization.
 
