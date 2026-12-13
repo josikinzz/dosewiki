@@ -42,6 +42,7 @@ export interface HeroSectionViewProps {
   title: SubstanceArticle["title"];
   identification: SubstanceArticle["identification"];
   classification: SubstanceArticle["classification"];
+  priority: SubstanceArticle["priority"];
   indexCategories: SubstanceArticle["index_categories"];
   chemistryPresentation: ArticleChemistryPresentation;
   moleculeAsset?: MoleculeAsset;
@@ -61,6 +62,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   title,
   identification,
   classification,
+  priority,
   indexCategories,
   chemistryPresentation,
   moleculeAsset,
@@ -102,6 +104,7 @@ export const HeroSectionView = memo(function HeroSectionView({
     classification.psychoactive_class.length > 0 ||
     classification.chemical_class.length > 0;
   const hasCategories = indexCategories.length > 0;
+  const visibility = { indexCategories, priority };
   const hasExpandableDetails = chemistryPresentation.hasIdentifiers;
 
   if (!hasTitle && !hasIdentification && !hasClassification && !hasSummary) {
@@ -288,7 +291,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                       <PublicNameChip
                         as={SmartLink}
                         key={cls}
-                        href={publicHref.classification("psychoactive", cls, "article")}
+                        href={publicHref.classification("psychoactive", cls, visibility)}
                         onClick={
                           onSelectClassification
                             ? (event) => {
@@ -329,7 +332,7 @@ export const HeroSectionView = memo(function HeroSectionView({
                     <PublicNameChip
                       as={SmartLink}
                       key={label}
-                      href={publicHref.classification("chemical", label, "article")}
+                      href={publicHref.classification("chemical", label, visibility)}
                       icon={icon}
                       className="max-w-full"
                       onClick={

@@ -19,11 +19,13 @@ export function getChemicalClassIcon(label: string): IconName | undefined {
   return iconSlug(name) ? name : undefined;
 }
 
+export function resolveCategoryIcon(key: string, categoryKey?: string): IconName | undefined {
+  const base = key.trim().replace(/\s*\([^)]*\)$/, "");
+  if (categoryKey === "opioid" && base === "mynaui:danger-hexagon") return "class:opioid";
+  const name = base.includes(":") ? base : `class:${slugify(base)}`;
+  return iconSlug(name) ? name : undefined;
+}
+
 export function getCategoryIcon(key: string, categoryKey?: string): IconName {
-  const trimmed = key.trim();
-  if (categoryKey === "opioid" && trimmed === "mynaui:danger-hexagon") return "class:opioid";
-  const name = trimmed.includes(":")
-    ? trimmed
-    : `class:${slugify(trimmed.replace(/\s*\([^)]*\)$/, ""))}`;
-  return iconSlug(name) ? name : DEFAULT_CATEGORY_ICON;
+  return resolveCategoryIcon(key, categoryKey) ?? DEFAULT_CATEGORY_ICON;
 }

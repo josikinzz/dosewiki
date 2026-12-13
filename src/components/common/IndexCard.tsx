@@ -1,6 +1,7 @@
 "use client";
 
 import { SmartLink } from "@/components/common/SmartLink";
+import { useT } from "@/i18n/client";
 import { useCallback, useId, useState, memo, type ReactNode } from "react";
 import { InteractiveSurface } from "@/components/ui/surface";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
@@ -69,13 +70,15 @@ export const IndexCard = memo(function IndexCard({
   hideIcon = false,
   actions,
 }: IndexCardProps) {
+  const t = useT();
   const generatedId = useId();
   const [uncontrolledExpanded, setUncontrolledExpanded] =
     useState(defaultExpanded);
   const isExpanded = expanded ?? uncontrolledExpanded;
   const resolvedContentId = contentId ?? `index-card-${generatedId}`;
-  const resolvedToggleLabel =
-    toggleLabel ?? `${isExpanded ? "Collapse" : "Expand"} ${title}`;
+  const resolvedToggleLabel = toggleLabel ?? (isExpanded
+    ? t("Collapse {{base}}", { base: title })
+    : t("Expand {{base}}", { base: title }));
 
   const handleToggle = useCallback(() => {
     const nextExpanded = !isExpanded;

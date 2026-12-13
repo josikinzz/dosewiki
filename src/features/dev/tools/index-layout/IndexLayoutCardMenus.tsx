@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 
-import { Icon, type IconName } from "@/components/common/Icon";
+import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,9 +22,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
 import { EditorField, type SearchablePickerOption } from "@/features/dev/components";
-import { CATEGORY_ICON_KEYS, getCategoryIcon } from "@/data/config/categoryIcons";
+import { CATEGORY_ICON_KEYS, DEFAULT_CATEGORY_ICON, resolveCategoryIcon } from "@/data/config/categoryIcons";
 import { cn } from "@/lib/utils";
-import { iconSlug } from "@/utils/josieIcons";
 import iconOptions from "@/components/common/iconData.editor.generated.json";
 
 import type { BoardCategory, BoardDestination, BoardSection } from "./boardModel";
@@ -143,9 +142,10 @@ function CategoryIdentityDialog({
   const labelId = useId();
   const iconId = useId();
   const key = iconKey.trim();
-  const preview: IconName = getCategoryIcon(key || category.key, category.key);
-  const unknown = key.length > 0 && !CATEGORY_ICON_KEYS.includes(key) && !iconSlug(key);
-  const unchanged = label.trim() === category.label && iconKey.trim() === category.iconKey;
+  const savedKey = key || category.key;
+  const preview = resolveCategoryIcon(savedKey, category.key);
+  const unknown = savedKey !== category.key && !preview;
+  const unchanged = label.trim() === category.label && savedKey === category.iconKey;
 
   return (
     <Dialog
@@ -163,7 +163,7 @@ function CategoryIdentityDialog({
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             if (!label.trim() || unknown || unchanged) return;
-            onSubmit({ label: label.trim(), iconKey: iconKey.trim() });
+            onSubmit({ label: label.trim(), iconKey: savedKey });
             onOpenChange(false);
           }}
         >
@@ -183,7 +183,7 @@ function CategoryIdentityDialog({
             >
               <div className="flex items-center gap-2">
                 <span className="theme-index-card-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-control ring-1 ring-dose-ring">
-                  <Icon icon={preview} size={22} className="theme-index-card-icon-glyph" />
+                  <Icon icon={preview ?? DEFAULT_CATEGORY_ICON} size={22} className="theme-index-card-icon-glyph" />
                   <span className="sr-only">Preview of the icon</span>
                 </span>
                 <Input

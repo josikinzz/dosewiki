@@ -1,6 +1,7 @@
 import { slugify } from "./slug";
 import { getPublicRoutePath } from "./publicRouteIdentity";
 import { resolveChemicalClassKey } from "@/data/indexes/chemicalClassLookup";
+import { substanceVisibility, type SubstanceVisibilitySource } from "@/schema/substance/substanceVisibilityPolicy";
 import {
   parseLegacySubstanceIndexHash,
   substanceIndexViewPath,
@@ -87,7 +88,7 @@ export const publicHref = {
   classification: (
     type: PublicClassificationType,
     slugOrLabel: string,
-    source: "article" | "reference" = "reference",
+    article?: SubstanceVisibilitySource,
   ): string => {
     if (type === "chemical") {
       const key = resolveChemicalClassKey(slugOrLabel);
@@ -101,8 +102,14 @@ export const publicHref = {
       if (view) return substanceIndexViewPath(view);
     }
 
-    const labelKey = slugify(slugOrLabel);
-    if (source === "article" && labelKey) return publicHref.category(`${type}-${labelKey}`);
+    if (article) {
+      const indexCategories = article.indexCategories?.map(slugify) ?? [];
+      const labelKey = slugify(slugOrLabel);
+      const visibility = substanceVisibility({ indexCategories, priority: article.priority });
+      if (labelKey && visibility === "public" && !indexCategories.includes("obscure")) {
+        return publicHref.category(`${type}-${labelKey}`);
+      }
+    }
     return type === "chemical" ? "/chemical-classes" : "/substances";
   },
   reports: () => "/reports",

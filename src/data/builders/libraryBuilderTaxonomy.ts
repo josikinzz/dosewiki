@@ -127,17 +127,26 @@ export function resolveArticleClassCategory(key: string, records: SubstanceRecor
   if (!match) return null;
 
   const type = match[1] === "chemical" ? "chemical" : "psychoactive";
-  const { chemicalClassLookup, psychoactiveClassLookup } = buildClassificationLookups(records);
-  const lookup = type === "chemical" ? chemicalClassLookup : psychoactiveClassLookup;
-  const detail = resolveClassificationDetail(match[2], lookup, type);
-  if (!detail || publicHref.classification(type, detail.label, "article") !== publicHref.category(key)) return null;
+  const href = publicHref.category(key);
+  const members: SubstanceRecord[] = [];
+  let name: string | undefined;
+  for (const record of records) {
+    const labels = type === "chemical" ? record.chemicalClasses : record.psychoactiveClasses;
+    const label = labels.find((entry) =>
+      normalizeKey(entry) === match[2] && publicHref.classification(type, entry, record) === href,
+    );
+    if (!label) continue;
+    name ??= label.trim();
+    members.push(record);
+  }
+  if (!name) return null;
 
-  const icon = type === "chemical" ? getChemicalClassIcon(detail.label) ?? icons.hexagon : getCategoryIcon(detail.label);
+  const icon = type === "chemical" ? getChemicalClassIcon(name) ?? icons.hexagon : getCategoryIcon(name);
   return {
-    definition: { key, name: detail.label, icon },
+    definition: { key, name, icon },
     classification: type,
-    total: detail.total,
-    groups: [{ name: "Substances", drugs: detail.drugs }],
+    total: members.length,
+    groups: [{ name: "Substances", drugs: sortRecordsAlphabetically(members).map(createDrugEntry) }],
   };
 }
 
