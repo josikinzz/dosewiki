@@ -6,8 +6,6 @@ type VCodeChild = string | VCodeNode;
 const LEVEL_LABEL_PATTERN = /^\s*level\s*\d+\b/i;
 const LEVELS_MENTION_PATTERN = /\blevels?\b/i;
 const MIN_LEVEL_SEQUENCE = 3;
-const SUMMARY_OVERLAP_THRESHOLD = 0.6;
-const OPENING_PROSE_NODES = 2;
 
 const BLOCK_NODE_NAMES = new Set([
   "audio-player",
@@ -23,11 +21,6 @@ const BLOCK_NODE_NAMES = new Set([
   "toc",
   "ul",
   "youtube-embed",
-]);
-
-const STOP_WORDS = new Set([
-  "and", "are", "can", "for", "from", "has", "have", "into", "its", "one", "such",
-  "that", "the", "their", "this", "which", "with",
 ]);
 
 function isBlank(node: VCodeChild) {
@@ -116,34 +109,4 @@ export function splitIntensityLevels(content: VCodeContent | null | undefined): 
   }
 
   return { before: nodes.slice(0, start), levels };
-}
-
-function contentWords(text: string): Set<string> {
-  const words: string[] = text
-    .toLocaleLowerCase("en-US")
-    .replace(/[‘’']s\b/g, "")
-    .match(/[\p{L}\p{N}]+/gu) ?? [];
-  return new Set(words.filter((word) => word.length > 2 && !STOP_WORDS.has(word)));
-}
-
-/**
- * True when a hero summary only restates the opening of the description, so
- * the article would read the same definition twice. The summary still serves
- * metadata and previews.
- */
-export function summaryRepeatsOpening(summary: string | null | undefined, content: VCodeContent | null | undefined): boolean {
-  const summaryWords = contentWords(summary ?? "");
-  if (summaryWords.size === 0 || content == null) return false;
-
-  const opening: string[] = [];
-  for (const node of asNodeList(content)) {
-    if (opening.length >= OPENING_PROSE_NODES) break;
-    if (isBlank(node) || isBlockNode(node)) continue;
-    const text = textOf(node).trim();
-    if (text) opening.push(text);
-  }
-  const openingWords = contentWords(opening.join(" "));
-  let shared = 0;
-  for (const word of summaryWords) if (openingWords.has(word)) shared += 1;
-  return shared / summaryWords.size >= SUMMARY_OVERLAP_THRESHOLD;
 }

@@ -9,7 +9,7 @@ import type { GuideClass } from "@/features/articles/domain/articleGuides";
 import type { VCodeContent } from "./vcode/types";
 import { msg } from "@/i18n/messages";
 import { normalizeVCodeContent, unwrapTopLevelQuotes } from "./vcode/normalize";
-import { splitIntensityLevels, summaryRepeatsOpening } from "./articleOpening";
+import { splitIntensityLevels } from "./articleOpening";
 import { hasEffectResearchCitations } from "@/lib/citationProjection";
 
 export interface SubjectiveEffectArticle {
@@ -46,7 +46,7 @@ export type EffectArticleReplicationState =
 interface EffectArticleHeroModel {
   name: string;
   summary?: string;
-  /** The summary shown above the article, unless the description opens with it. */
+  /** Fallback summary shown only when the article has no full description body. */
   lead?: string;
   icon: IconName;
   guideClass?: GuideClass;
@@ -288,7 +288,7 @@ export function buildEffectArticleModel({
     hero: {
       name: effect.name,
       summary: effect.summary,
-      ...(effect.summary?.trim() && !summaryRepeatsOpening(effect.summary, descriptionContent)
+      ...(effect.summary?.trim() && !descriptionContent
         ? { lead: effect.summary }
         : {}),
       icon: effectIconName(effect.slug) ?? getEffectArticleIcon(effect.tags),

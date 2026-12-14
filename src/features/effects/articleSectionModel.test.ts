@@ -4,7 +4,7 @@ import {
   getEffectArticleTocItems,
   type SubjectiveEffectArticle,
 } from "./articleSectionModel";
-import { splitIntensityLevels, summaryRepeatsOpening } from "./articleOpening";
+import { splitIntensityLevels } from "./articleOpening";
 import type { VCodeNode } from "./vcode/types";
 
 const p = (...children: (string | VCodeNode)[]): VCodeNode => ({ name: "p", properties: {}, children });
@@ -54,18 +54,6 @@ describe("splitIntensityLevels", () => {
   });
 });
 
-describe("summaryRepeatsOpening", () => {
-  it("detects a summary that restates the cited definition", () => {
-    expect(summaryRepeatsOpening(summary, geometryContent)).toBe(true);
-  });
-
-  it("keeps a summary that adds something new", () => {
-    expect(
-      summaryRepeatsOpening("A visual effect studied in migraine aura research and form constant models.", geometryContent),
-    ).toBe(false);
-  });
-});
-
 describe("buildEffectArticleModel", () => {
   it("lists Levels once in the contents when the article has a run of levels", () => {
     const model = buildEffectArticleModel({ effect: effect({ description_ast: geometryContent }) });
@@ -77,7 +65,7 @@ describe("buildEffectArticleModel", () => {
     expect(model.hero.summary).toBe(summary);
   });
 
-  it("leaves an article without levels unchanged and keeps a distinct lead", () => {
+  it("omits hero.lead whenever a full description exists, even if the summary is worded differently", () => {
     const model = buildEffectArticleModel({
       effect: effect({
         slug: "watery-eyes",
@@ -91,7 +79,22 @@ describe("buildEffectArticleModel", () => {
 
     expect(toc.map((item) => item.id)).toEqual(["overview", "sources"]);
     expect(toc[1].label).toBe("Further Reading");
-    expect(model.hero.lead).toContain("tearing response");
+    expect(model.hero.lead).toBeUndefined();
+    expect(model.hero.summary).toContain("tearing response");
+  });
+
+  it("falls back to hero.lead when an effect has no description body", () => {
+    const model = buildEffectArticleModel({
+      effect: effect({
+        slug: "stub-effect",
+        name: "Stub effect",
+        summary: "Short summary only.",
+        description_raw: "",
+      }),
+    });
+
+    expect(model.hero.lead).toBe("Short summary only.");
+    expect(model.hero.summary).toBe("Short summary only.");
   });
 
   it("names the sources References when papers are cited", () => {
