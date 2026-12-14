@@ -9,13 +9,11 @@ import { Input } from "@/components/ui/input";
 import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { DiffPreview } from "@/features/dev/components/DiffPreview";
 import {
-  EditorList,
   EditorSelect,
   LoadErrorState,
+  Notice,
   useConfirm,
   useDevShortcuts,
-  useDirtyGuard,
-  useScrollToDetail,
   useUnsavedWork,
   type NoticeMessage,
 } from "@/features/dev/components";
@@ -28,6 +26,7 @@ import { devHref } from "@/utils/devHref";
 
 import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
 import { stripDiffHeading } from "../about/aboutEditorUtils";
+import { devFetch } from "../devFetch";
 import { proposalSubmittedNotice } from "../proposalSubmission";
 import { CopyIndexRefusal } from "../useCopyIndexOperation";
 import { CopyBlockPane } from "./CopyBlockPane";
@@ -39,7 +38,6 @@ import {
   copyBlockDocument,
   copyBlockTwin,
   copyLengthGuide,
-  copySearchMatch,
   countPlaceholders,
   countSectionBlocks,
   COPY_PREVIEW_PLACEHOLDER_VALUES,
@@ -58,7 +56,7 @@ import {
   type CopyStudioBlock,
   type CopyStudioDraft,
 } from "./copyStudioUtils";
-import { SectionChoices, CopyBlockRowView, IdlePane, groupLabel } from "./CopyStudioListViews";
+import { SectionChoices, CopyStudioResults, IdlePane, groupLabel } from "./CopyStudioListViews";
 
 const NO_BLOCKS: readonly CopyStudioBlock[] = [];
 const NO_ROWS: CopyBlockRow[] = [];
@@ -108,7 +106,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
   const awaitingWrite = useRef<CopyStudioBlock | null>(null);
   const replaceOnNext = useRef<{ key: string; stale: unknown } | null>(null);
   const freeze = useWriteFreeze();
-  const proposals = useOpenCopyProposals(pendingKeys.size);
+  const { proposals, proposalCheck, retry } = useOpenCopyProposals(pendingKeys.size);
   const saveKeyLabel = useModifierKeyLabel("S");
 
   const listRef = useRef<HTMLElement>(null);
@@ -140,8 +138,12 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
   }, [blocks, groupBlocks, isSearching, searchQuery, editedOnly]);
 
   const activeBlock: CopyStudioBlock | null = useMemo(
-    () => (closed ? null : blocks.find((block) => block.key === activeKey) ?? (activeKey && !catalogueReady ? null : groupBlocks[0] ?? null)),
-    [blocks, groupBlocks, activeKey, closed, catalogueReady],
+    () => {
+      if (closed) return null;
+      if (activeKey) return blocks.find((block) => block.key === activeKey) ?? null;
+      return groupBlocks[0] ?? null;
+    },
+    [blocks, groupBlocks, activeKey, closed],
   );
   const detailSource = useCopyBlockSource(activeBlock?.key ?? null);
   const selectedSnapshot = detailSource.data;
@@ -186,23 +188,45 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
     window.history.replaceState(window.history.state, "", viewToPath({ type: "dev", tab: "copy-studio", slug: openKey || undefined }));
   }, [openKey, closed]);
 
-  const unknownDeepLink = Boolean(initialKey) && activeKey === initialKey && catalogueReady && !blocks.some((block) => block.key === initialKey);
+  const missingKey = !closed && activeKey && !activeBlock && catalogueReady ? activeKey : null;
 
   const isDirty = loadedBlock && activeBlock && loadedBlock.key === activeBlock.key ? isDraftDirty(loadedBlock, draft) : false;
   const canReset = activeBlock ? canResetToDefault(activeBlock, draft) : false;
   const saving = saveState === "saving";
   const ready = activeBlock !== null && selectedSnapshot !== undefined && loadedBlock?.key === activeBlock.key;
 
-  const { guard, dialog: dirtyGuardDialog } = useDirtyGuard(isDirty, {
-    canDiscard: !uncertain && !saving,
-    title: activeBlock ? `Discard changes to “${activeBlock.label}”?` : undefined,
-    description: `This block has edits that are not ${canApprove ? "published" : "submitted"} yet. Discarding them cannot be undone; the live copy is unchanged.`,
-    warnOnUnload: false,
-  });
   const { confirm, dialog: confirmDialog } = useConfirm();
+  // ConfirmDialog restores focus to the listbox after either choice.
+  const guard = useCallback((proceed: () => void) => {
+    if (!isDirty || !loadedBlock) {
+      proceed();
+      return;
+    }
+    confirm({
+      title: `Discard changes to “${loadedBlock.label}”?`,
+      description: `This block has edits that are not ${canApprove ? "published" : "submitted"} yet. Discarding them cannot be undone. The live copy stays unchanged.`,
+      cancelLabel: "Keep editing",
+      confirmLabel: uncertain || saving ? undefined : "Discard changes",
+      destructive: true,
+      onConfirm: () => {
+        if (uncertain || saving) return;
+        setDraft(draftFromBlock(loadedBlock));
+        proceed();
+      },
+    });
+  }, [isDirty, loadedBlock, confirm, canApprove, uncertain, saving]);
 
-  const openBlock = useCallback((key: string) => {
-    focusPaneOnOpen.current = true;
+  const enterPane = useCallback(() => {
+    paneTitleRef.current?.focus({ preventScroll: true });
+    if (window.matchMedia?.(SIDE_BY_SIDE_QUERY).matches) {
+      paneTitleRef.current?.scrollIntoView?.({ block: "nearest" });
+    } else {
+      paneRef.current?.scrollIntoView?.({ block: "start" });
+    }
+  }, []);
+
+  const openBlock = useCallback((key: string, enter: boolean) => {
+    focusPaneOnOpen.current = enter;
     setActiveKey(key);
     setClosed(false);
     setActiveGroup("");
@@ -210,14 +234,14 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
   }, []);
 
   const selectBlock = useCallback(
-    (key: string) => {
+    (key: string, enter: boolean) => {
       if (key === activeBlock?.key) {
-        paneTitleRef.current?.focus({ preventScroll: true });
+        if (enter) enterPane();
         return;
       }
-      guard(() => openBlock(key));
+      guard(() => openBlock(key, enter));
     },
-    [activeBlock?.key, guard, openBlock],
+    [activeBlock?.key, enterPane, guard, openBlock],
   );
 
   const selectGroup = useCallback(
@@ -227,44 +251,41 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
       }
       guard(() => {
         setActiveGroup(group);
-        setActiveKey("");
+        if (activeBlock) setActiveKey("");
         setSearchQuery("");
         setEditedOnly(false);
         setNotice(null);
       });
     },
-    [guard, acrossGroups, resolvedGroup],
+    [guard, acrossGroups, resolvedGroup, activeBlock],
   );
+
+  const backToList = () => {
+    const target = listRef.current?.querySelector<HTMLElement>('[role="listbox"]') ?? searchRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "nearest" });
+  };
 
   const closePane = () =>
     guard(() => {
       setClosed(true);
       setActiveKey("");
       setNotice(null);
-      requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true }));
+      requestAnimationFrame(backToList);
     });
 
-  const backToList = () => {
-    listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
-  };
-
-  useScrollToDetail(paneRef, closed ? null : activeKey || null);
   useEffect(() => {
     if (!openKey || !focusPaneOnOpen.current) return;
     focusPaneOnOpen.current = false;
-    paneTitleRef.current?.focus({ preventScroll: true });
-  }, [openKey]);
+    enterPane();
+  }, [openKey, enterPane]);
 
   const deepLinkShown = useRef(false);
   useEffect(() => {
     if (!initialKey || deepLinkShown.current || openKey !== initialKey || !ready) return;
     deepLinkShown.current = true;
-    paneTitleRef.current?.focus({ preventScroll: true });
-    if (typeof window.matchMedia !== "function" || window.matchMedia(SIDE_BY_SIDE_QUERY).matches) return;
-    const timer = window.setTimeout(() => paneRef.current?.scrollIntoView?.({ block: "start" }), 150);
-    return () => window.clearTimeout(timer);
-  }, [initialKey, openKey, ready]);
+    enterPane();
+  }, [initialKey, openKey, ready, enterPane]);
 
   const draftText = activeBlock ? draftToText(activeBlock.kind, draft) : "";
   const currentText = loadedBlock ? blockCurrentText(loadedBlock) : "";
@@ -369,7 +390,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
     }
     confirm({
       title: `Publish “${activeBlock.label}”?`,
-      description: `Every public page that reads ${activeBlock.key} changes at once. There is no draft step, and removing it later restores the checked-in default, not today's wording.`,
+      description: `Every public page that reads ${activeBlock.key} changes at once. Removing it later ${activeBlock.fallback ? "restores the default wording" : "leaves this block empty"}.`,
       body: <DiffPreview diffText={diffText} maxHeight={200} />,
       confirmLabel: "Publish copy",
       onConfirm: async () => {
@@ -402,18 +423,26 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
     if (loadedBlock && !uncertain && !saving) setDraft(draftFromBlock(loadedBlock));
   };
 
-  const handleResetDraft = useCallback(() => {
-    if (!activeBlock?.fallback) {
+  const handleResetDraft = () => {
+    const fallback = activeBlock?.fallback;
+    if (!activeBlock || !fallback || !ready || !canReset || uncertain || saving) return;
+    const replaceDraft = () => {
+      setDraft({ body: fallback.body, items: [...fallback.items] });
+      setNotice({ tone: "info", message: "Default wording loaded into the draft. The site is unchanged." });
+    };
+    if (!isDirty) {
+      replaceDraft();
       return;
     }
-    setDraft({ body: activeBlock.fallback.body, items: [...activeBlock.fallback.items] });
-    setNotice({
-      tone: "info",
-      message: canApprove
-        ? "Draft reset to the checked-in default. Publish it to put it live, or Discard edits to go back."
-        : "Draft reset to the checked-in default. Submit it for review to propose it, or Discard edits to go back.",
+    confirm({
+      title: `Replace your draft of “${activeBlock.label}”?`,
+      description: "Loading the default wording discards your unsaved edits. This cannot be undone. The site stays unchanged.",
+      confirmLabel: "Replace draft",
+      cancelLabel: "Keep editing",
+      destructive: true,
+      onConfirm: replaceDraft,
     });
-  }, [activeBlock, canApprove]);
+  };
 
   const handleRevertToDefault = useCallback(async () => {
     if (!activeBlock || activeBlock.source !== "data" || selectedSnapshot === undefined || loadedBlock?.key !== activeBlock.key) {
@@ -432,7 +461,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
       setSaveState("idle");
       setNotice({
         tone: "success",
-        message: receipt.unchanged ? "No stored copy needed removal." : receipt.replayed ? "Your earlier removal went through. Someone may have published changes since." : "Stored copy removed. This key now serves its checked-in default.",
+        message: receipt.unchanged ? "No stored copy needed removal." : receipt.replayed ? "Your earlier removal went through. Someone may have published changes since." : activeBlock.fallback ? "Stored copy removed. This block now uses the default wording." : "Stored copy removed.",
       });
     } catch (error) {
       setSaveState("idle");
@@ -445,8 +474,8 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
     confirm({
       title: "Remove stored copy?",
       description: `${activeBlock.fallback
-        ? `“${activeBlock.label}” goes back to its checked-in default on the public pages right away.`
-        : `“${activeBlock.label}” has no checked-in default, so the public pages have nothing to show for it afterwards.`} The stored wording is deleted and cannot be recovered.${isDirty ? " Your unsaved edits stay in the editor." : ""}`,
+        ? `“${activeBlock.label}” goes back to the default wording on the public pages right away.`
+        : `“${activeBlock.label}” has no default wording, so the public pages have nothing to show for it afterwards.`} The stored wording is deleted and cannot be recovered.${isDirty ? " Your unsaved edits stay in the editor." : ""}`,
       confirmLabel: "Remove stored copy",
       destructive: true,
       onConfirm: handleRevertToDefault,
@@ -497,13 +526,41 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
     <div className="space-y-8">
       <DevToolSection
         tool="copy-studio"
-        description="The words on public pages that are not part of an article: page intros, footers, empty states and SEO text. Blocks keep a checked-in default to go back to."
+        description="Find and edit page introductions, notices, empty states and search descriptions."
       >
+        {missingKey ? (
+          <Notice
+            tone="warning"
+            title="Copy block not found"
+            message={<span className="wrap-anywhere">No block has the key “{missingKey}”. Check the spelling or choose a block below.</span>}
+            actions={
+              <>
+                <Button type="button" size="sm" variant="outline" onClick={() => {
+                  setEditedOnly(false);
+                  setSearchQuery(missingKey);
+                  requestAnimationFrame(() => {
+                    searchRef.current?.focus();
+                    searchRef.current?.select();
+                  });
+                }}>
+                  Search for this key
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => {
+                  setSearchQuery("");
+                  setEditedOnly(false);
+                  closePane();
+                }}>
+                  Browse blocks
+                </Button>
+              </>
+            }
+          />
+        ) : null}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
           <section
             ref={listRef}
             aria-labelledby="copy-list-heading"
-            className="scroll-mt-24 space-y-3 lg:sticky lg:top-24"
+            className="min-w-0 scroll-mt-24 space-y-3 lg:[@media(min-height:40rem)]:sticky lg:top-24"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h3 id="copy-list-heading" className="type-meta-label theme-text-muted">
@@ -523,11 +580,15 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
                 secondary={<span className="theme-text-muted text-xs">Meanwhile every block is listed with its default, and opening one still loads what is live.</span>}
               />
             ) : null}
-            {unknownDeepLink ? (
-              <p role="status" className="theme-warning-text flex items-start gap-2 text-sm">
-                <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
-                <span>{`No copy block has the key "${initialKey}". It may have been renamed, or the address may be mistyped.`}</span>
-              </p>
+            {proposalCheck === "retrying" ? (
+              <Notice placement="inline" tone="loading" message="Checking pending proposals…" />
+            ) : proposalCheck === "failed" ? (
+              <Notice
+                placement="inline"
+                tone="danger"
+                message="Couldn’t check pending proposals."
+                actions={<Button type="button" size="sm" variant="outline" onClick={retry}>Retry proposal check</Button>}
+              />
             ) : null}
 
             <SectionChoices
@@ -562,7 +623,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
                 ref={searchRef}
                 type="search"
                 aria-label="Search"
-                aria-description="Matches a block key, label or the words it shows, across every group."
+                aria-description="Searches keys, labels and available wording across every group, including defaults for edited blocks."
                 aria-keyshortcuts="/"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
@@ -614,44 +675,23 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
               </div>
             </div>
 
-            <EditorList
-              label="Copy blocks"
-              items={visibleBlocks}
-              getKey={(block) => block.key}
+            <CopyStudioResults
+              blocks={visibleBlocks}
               selectedKey={activeBlock?.key ?? null}
               onSelect={selectBlock}
-              estimateRowHeight={64}
-              maxHeight="min(calc(100dvh - 26rem), 640px)"
-              emptyText={
-                isSearching
-                  ? "No block key, label or text matches that."
-                  : editedOnly
-                    ? "No block is edited yet: every block shows its checked-in default."
-                    : "No copy blocks in this group."
-              }
-              renderItem={(block, { selected }) => (
-                <CopyBlockRowView
-                  block={block}
-                  active={selected}
-                  dirty={selected && isDirty}
-                  pending={pendingKeys.has(block.key) || proposals.has(block.key)}
-                  query={isSearching ? searchQuery : ""}
-                  place={acrossGroups ? placeOf(block) : null}
-                  defaultMatch={isSearching && copySearchMatch(block, searchQuery) === "default"}
-                />
-              )}
+              dirty={isDirty}
+              isPending={(key) => pendingKeys.has(key) || proposals.has(key)}
+              query={searchQuery.trim()}
+              editedOnly={editedOnly}
+              placeOf={acrossGroups ? placeOf : undefined}
+              onClear={() => {
+                setSearchQuery("");
+                searchRef.current?.focus();
+              }}
             />
-            {isSearching && visibleBlocks.length === 0 ? (
-              <p className="theme-text-muted text-sm">
-                {`Nothing answers to "${searchQuery.trim()}" by key, label or the words on the page. `}
-                <Button type="button" variant="link" size="auto" className="text-sm" onClick={() => setSearchQuery("")}>
-                  Clear the search
-                </Button>
-              </p>
-            ) : null}
             {visibleBlocks.length > 0 ? (
               <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
-                <kbd className="theme-dev-kbd">↑</kbd> <kbd className="theme-dev-kbd">↓</kbd> move, <kbd className="theme-dev-kbd">/</kbd> search, <kbd className="theme-dev-kbd">?</kbd> every key
+                <kbd className="theme-dev-kbd">↑</kbd> <kbd className="theme-dev-kbd">↓</kbd> move, <kbd className="theme-dev-kbd">Enter</kbd> open, <kbd className="theme-dev-kbd">/</kbd> search, <kbd className="theme-dev-kbd">?</kbd> every key
               </p>
             ) : null}
           </section>
@@ -688,7 +728,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
                 onLoadDefault={handleResetDraft}
                 onRemove={requestRemove}
                 twin={twin}
-                onOpenTwin={(key) => guard(() => openBlock(key))}
+                onOpenTwin={(key) => selectBlock(key, true)}
                 onClose={closePane}
                 onBackToList={backToList}
                 titleRef={paneTitleRef}
@@ -704,25 +744,45 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
           </section>
         </div>
       </DevToolSection>
-      {dirtyGuardDialog}
       {confirmDialog}
     </div>
   );
 }
 
-function useOpenCopyProposals(submitted: number): ReadonlyMap<string, OpenCopyProposal> {
-  const [open, setOpen] = useState<ReadonlyMap<string, OpenCopyProposal>>(() => new Map());
+function isProposal(row: unknown): row is CopyProposalRow {
+  if (!row || typeof row !== "object") return false;
+  const proposal = row as Partial<CopyProposalRow>;
+  return typeof proposal._id === "string" && typeof proposal.status === "string" &&
+    (proposal.createdAt === undefined || typeof proposal.createdAt === "string") &&
+    (proposal.proposerName === undefined || typeof proposal.proposerName === "string") &&
+    (proposal.isAuthor === undefined || typeof proposal.isAuthor === "boolean") &&
+    Array.isArray(proposal.targets) && proposal.targets.every((target) =>
+      typeof target?.kind === "string" && typeof target.key === "string");
+}
+
+function useOpenCopyProposals(submitted: number) {
+  const [proposals, setProposals] = useState<ReadonlyMap<string, OpenCopyProposal>>(() => new Map());
+  const [proposalCheck, setProposalCheck] = useState<"idle" | "retrying" | "failed">("idle");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.resolve()
-      .then(() => fetch("/api/dev/proposals", { cache: "no-store", credentials: "same-origin", signal: controller.signal }))
-      .then(async (response) => {
-        if (!response?.ok) return;
-        const payload = (await response.json()) as { proposals?: CopyProposalRow[] };
-        if (Array.isArray(payload.proposals)) setOpen(openCopyProposals(payload.proposals));
-      })
-      .catch(() => undefined);
+    const { signal } = controller;
+    const failure = "Couldn’t check pending proposals.";
+    void devFetch("/api/dev/proposals", {
+      cache: "no-store", credentials: "same-origin", signal, messages: { network: failure, failure },
+    }).then((payload) => {
+      if (signal.aborted) return;
+      if (!Array.isArray(payload.proposals) || !payload.proposals.every(isProposal)) throw new Error(failure);
+      setProposals(openCopyProposals(payload.proposals));
+      setProposalCheck("idle");
+    }).catch(() => {
+      if (!signal.aborted) setProposalCheck("failed");
+    });
     return () => controller.abort();
-  }, [submitted]);
-  return open;
+  }, [submitted, attempt]);
+  const retry = () => {
+    setProposalCheck("retrying");
+    setAttempt((current) => current + 1);
+  };
+  return { proposals, proposalCheck, retry };
 }

@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { EditorStatusPill } from "@/features/dev/components";
-import type { ReviewState } from "@/schema/substance/editorial";
-import { cn } from "@/lib/utils";
+import type { QueueStatus } from "./reviewStatusNames";
 import { describeProgress, REVIEW_FREEZE_COPY, REVIEW_STATE_TONE, reviewStateLabel } from "./reviewDockModel";
 
 export function ReviewDock({
@@ -19,7 +18,7 @@ export function ReviewDock({
   notes,
   actions,
 }: {
-  state: ReviewState | null;
+  state: QueueStatus | null;
   credit: ReactNode;
   roleLine: ReactNode;
   reviewed: number;
@@ -45,7 +44,7 @@ export function ReviewDock({
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="min-w-0 flex-1 basis-72 space-y-0.5">
+          <div className="min-w-0 flex-1 basis-72 space-y-0.5 wrap-anywhere">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {state ? (
                 <EditorStatusPill inline tone={REVIEW_STATE_TONE[state]}>
@@ -59,7 +58,7 @@ export function ReviewDock({
             </p>
             {roleLine ? <p className="theme-text-muted text-xs leading-5">{roleLine}</p> : null}
           </div>
-          <div className={cn("flex items-center gap-2 max-sm:w-full max-sm:gap-1.5 [&>*:last-child]:max-sm:flex-1")}>
+          <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full max-sm:gap-1.5 max-sm:[&>*]:min-h-11 max-sm:[&>*:last-child]:grow">
             {actions}
           </div>
         </div>

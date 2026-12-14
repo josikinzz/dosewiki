@@ -47,7 +47,7 @@ const SCOPE_OPTIONS: EditorNavOption[] = [
 const DIRTY_GUARD_COPY = {
   title: "Leave this profile?",
   description:
-    "This profile has changes that are not saved. Leaving drops them; the stored profile stays as it was.",
+    "This profile has unsaved changes. Leaving discards them.",
 };
 
 const LIST_SHORTCUTS = [{ keys: "/", label: "Search contributors" }] as const;
@@ -104,51 +104,66 @@ export function ContributorsTab({
   const paneRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const [tapped, setTapped] = useState<string | null>(null);
+  const [tapped, setTapped] = useState<{ key: string } | null>(null);
+  const [mobileCursor, setMobileCursor] = useState<string | null>(null);
+  const browsing = useRef(false);
   useScrollToDetail(paneRef, tapped);
 
   const { guard, dialog: dirtyGuardDialog } = useDirtyGuard(hasUnsavedChanges, {
     ...DIRTY_GUARD_COPY,
+    ...(controller.publicationUncertain && {
+      description: "The original save may already be live. Leaving discards your local edits and the option to retry that save.",
+    }),
+    canDiscard: controller.profileSaveState !== "saving",
     warnOnUnload: false,
   });
 
   useContributorUnsavedWork(controller, "contributors", "Contributors");
 
   const guardedSelect = useCallback(
-    (key: string) => {
-      if (key === resolvedKey) {
-        titleRef.current?.focus({ preventScroll: true });
+    (key: string, activate: boolean) => {
+      if (!activate && narrow) {
+        setMobileCursor(key);
         return;
       }
-      guard(() => {
-        selectProfile(key);
-        setTapped(key);
-      });
+      const open = () => {
+        if (key !== resolvedKey) selectProfile(key);
+        setMobileCursor(null);
+        setTapped(activate ? { key } : null);
+      };
+      if (key === resolvedKey) open();
+      else guard(open);
     },
-    [guard, resolvedKey, selectProfile],
+    [guard, narrow, resolvedKey, selectProfile],
   );
   const guardedSetScope = useCallback(
     (next: ContributorScope) => {
       if (next === scope) return;
-      guard(() => setScope(next));
+      guard(() => {
+        setMobileCursor(null);
+        setTapped(null);
+        setScope(next);
+      });
     },
     [guard, scope, setScope],
   );
   const focusList = () => listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
   const backToList = () => {
+    setTapped(null);
     listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     focusList();
   };
   const close = () =>
     guard(() => {
       closeProfile();
+      setMobileCursor(null);
       setTapped(null);
       requestAnimationFrame(focusList);
     });
 
   const loadedKey = controller.detail?.profile.key ?? null;
   useEffect(() => {
-    if (!tapped || loadedKey !== tapped) return;
+    if (!tapped || loadedKey !== tapped.key) return;
     titleRef.current?.focus({ preventScroll: true });
   }, [loadedKey, tapped]);
 
@@ -171,6 +186,14 @@ export function ContributorsTab({
   const directoryLoading = isDirectoryLoading && directory.length === 0;
   const searching = scope === "all" && search.trim().length > 0;
   const openEntry = directory.find((profile) => profile.key === resolvedKey) ?? null;
+  const filteredOut = searching && openEntry && !visibleProfiles.includes(openEntry);
+  const activeKey = mobileCursor && visibleProfiles.some((profile) => profile.key === mobileCursor)
+    ? mobileCursor : resolvedKey;
+  const showInList = () => {
+    setSearch("");
+    setMobileCursor(null);
+    requestAnimationFrame(focusList);
+  };
   const paneOpen = Boolean(resolvedKey);
 
   const pane = (
@@ -196,13 +219,27 @@ export function ContributorsTab({
             ? "What your public contributor page shows: your name, picture, bio and links."
             : scope === "me"
               ? "Your own contributor profile, and the order your work appears in on your page."
-              : "Every profile the site credits. Open one to edit its name, picture, bio, links and aliases, and the order its work appears in."
+              : canApprove
+                ? "Every profile the site credits. Open one to edit its name, picture, bio, links and aliases, and the order its work appears in."
+                : "Open a profile to view it. You can edit your own profile."
         }
       >
         {canEdit ? (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
             <section
               ref={listRef}
+              onClickCapture={() => { browsing.current = false; }}
+              onKeyDownCapture={(event) => {
+                if (event.target !== event.currentTarget.querySelector('[role="listbox"]')) return;
+                // EditorList reports both clicks and arrow movement through onSelect.
+                browsing.current = true;
+                if (event.key !== "Enter") return;
+                const key = visibleProfiles.find((profile) => profile.key === activeKey)?.key ?? visibleProfiles[0]?.key;
+                if (key) {
+                  event.preventDefault();
+                  guardedSelect(key, true);
+                }
+              }}
               aria-labelledby="contributors-list-heading"
               className="scroll-mt-24 space-y-3 lg:sticky lg:top-24"
             >
@@ -231,10 +268,14 @@ export function ContributorsTab({
                     aria-description="Matches a display name, a profile key, or any stored alias."
                     aria-keyshortcuts="/"
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => {
+                      setMobileCursor(null);
+                      setSearch(event.target.value);
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Escape" && search) {
                         event.preventDefault();
+                        setMobileCursor(null);
                         setSearch("");
                       }
                     }}
@@ -249,6 +290,14 @@ export function ContributorsTab({
                 </div>
               ) : null}
 
+              {filteredOut ? (
+                <div className="theme-text-secondary flex flex-wrap items-center gap-x-2 text-sm" role="status">
+                  <span className="break-words">Open: {controller.detail?.profile.displayName ?? openEntry.displayName}</span>
+                  <Button type="button" variant="link" size="auto" className="text-sm" onClick={showInList}>
+                    Show in list
+                  </Button>
+                </div>
+              ) : null}
               {directoryLoading ? (
                 <RowSkeletons rows={6} label="contributors" />
               ) : (
@@ -256,8 +305,8 @@ export function ContributorsTab({
                   label="Contributors"
                   items={visibleProfiles}
                   getKey={(profile) => profile.key}
-                  selectedKey={resolvedKey || null}
-                  onSelect={guardedSelect}
+                  selectedKey={activeKey || null}
+                  onSelect={(key) => guardedSelect(key, !browsing.current)}
                   estimateRowHeight={60}
                   maxHeight="min(calc(100dvh - 19rem), 680px)"
                   emptyText={
@@ -272,15 +321,14 @@ export function ContributorsTab({
                       profile={profile}
                       active={selected}
                       self={profile.key === selfKey}
-                      dirty={selected && hasUnsavedChanges}
+                      dirty={profile.key === resolvedKey && hasUnsavedChanges}
                     />
                   )}
                 />
               )}
               {searching && visibleProfiles.length === 0 && directory.length > 0 ? (
                 <p className="theme-text-muted text-sm">
-                  {`Nothing answers to "${search.trim()}" by name, key or alias. `}
-                  <Button type="button" variant="link" size="auto" className="text-sm" onClick={() => setSearch("")}>
+                  <Button type="button" variant="link" size="auto" className="text-sm" onClick={showInList}>
                     Clear the search
                   </Button>
                 </p>
@@ -288,6 +336,7 @@ export function ContributorsTab({
               {!directoryLoading && visibleProfiles.length > 0 ? (
                 <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
                   <kbd className="theme-dev-kbd">↑</kbd> <kbd className="theme-dev-kbd">↓</kbd> move
+                  , <kbd className="theme-dev-kbd">Enter</kbd> open
                   {scope === "all" ? (
                     <>
                       , <kbd className="theme-dev-kbd">/</kbd> search
@@ -357,7 +406,7 @@ function IdlePane({ loading }: { loading: boolean }) {
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6" aria-busy={loading || undefined}>
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
         <Icon icon="lucide:id-card" size={18} className="theme-icon-accent shrink-0" />
-        {loading ? "Loading the directory" : "Pick a profile to edit"}
+        {loading ? "Loading the directory" : "Pick a profile to view"}
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">
         Its name, picture, bio, links and aliases open here, with the order its works and reports appear in. Each save
@@ -423,7 +472,7 @@ function ProfilePane({
               tabIndex={-1}
               className="theme-accent-heading min-w-0 break-words text-xl font-semibold leading-tight outline-none"
             >
-              <span className="sr-only">{canWrite ? "Editing " : "Viewing "}</span>
+              <span className="sr-only">{canWrite ? "Editing" : "Viewing"}</span>{" "}
               {name}
               {isSelf ? <span className="theme-text-muted text-base font-normal"> (you)</span> : null}
             </h3>
@@ -432,7 +481,9 @@ function ProfilePane({
         </div>
         {profile ? (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
-            <PublicProfileLink profileKey={profile.key} />
+            {profile.updatedAt || controller.directory.some((entry) => entry.key === profile.key) ? (
+              <PublicProfileLink profileKey={profile.key} />
+            ) : null}
             {!canWrite ? (
               <span className="theme-text-faint inline-flex items-center gap-1 text-xs">
                 <Icon icon="lucide:lock" size={12} />

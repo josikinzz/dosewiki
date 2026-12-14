@@ -9,17 +9,14 @@ import { EditorSection, EditorStatusPill, LoadErrorState } from "@/features/dev/
 import { findDevTab } from "@/features/dev/pages/devTabRegistry";
 import {
   INBOX_BADGE_PARTS,
+  inboxTotalFor,
   invalidateDevRailBadge,
   useDevRailBadgeReadings,
+  type InboxTotal,
 } from "@/features/dev/pages/useDevRailBadges";
 import { languageLabel } from "@/features/dev/tools/glossary/glossaryModel";
 import { fetchInviteCodes, type InviteCodeSummary } from "@/features/dev/tools/members/inviteCodeRequests";
-import {
-  fetchMySubmissions,
-  fetchOwnedReports,
-  type MemberSubmission,
-  type OwnedReportRow,
-} from "@/features/dev/tools/my-reports/myReportsModel";
+import type { MemberSubmission } from "@/features/dev/tools/my-reports/myReportsModel";
 import { STATUS_LABELS, STATUS_PILL_TONE, type ProposalSummary } from "@/features/dev/tools/queue/queueModel";
 import { INTAKE_STATUS_LABEL, INTAKE_STATUS_TONE } from "@/features/intake/intakeStatus";
 import { approvedGlossaryLocales, getRoleDisplayName, type AppRole } from "@/lib/auth/roles";
@@ -33,10 +30,7 @@ import {
   describeDay,
   glossaryInboxHref,
   homeCardSetsFor,
-  homeSummaryFor,
   readHomeCount,
-  sumHomeCounts,
-  type HomeTotal,
 } from "./homeModel";
 import {
   CappedList,
@@ -50,7 +44,14 @@ import {
   RowSkeletons,
   SectionNote,
 } from "./homeParts";
-import { fetchLocaleInboxTotal, fetchMyWork, fetchOwnProfile, type HomeProfile, type MyWork } from "./homeRequests";
+import {
+  fetchHomeReports,
+  fetchLocaleInboxTotal,
+  fetchMyWork,
+  fetchOwnProfile,
+  type HomeProfile,
+  type MyWork,
+} from "./homeRequests";
 
 type HomeTabProps = {
   role: AppRole | null;
@@ -86,7 +87,7 @@ function formatClock(time: number): string {
   return new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function InboxLead({ total }: { total: HomeTotal }) {
+function InboxLead({ total }: { total: InboxTotal }) {
   const allClear = total.kind === "known" && total.count === 0 && !total.stale;
   return (
     <a
@@ -118,7 +119,7 @@ function InboxLead({ total }: { total: HomeTotal }) {
 
 function AdminWaitingCard({ delay }: { delay: number }) {
   const readings = useDevRailBadgeReadings();
-  const total = sumHomeCounts(INBOX_BADGE_PARTS.map((badge) => readHomeCount(readings[badge])));
+  const total = inboxTotalFor(readings);
   const failed = INBOX_BADGE_PARTS.filter((badge) => readings[badge].failed);
   const times = INBOX_BADGE_PARTS.map((badge) => readings[badge].updatedAt).filter((time): time is number => time !== null);
   const oldest = times.length === INBOX_BADGE_PARTS.length ? Math.min(...times) : null;
@@ -144,66 +145,85 @@ function AdminWaitingCard({ delay }: { delay: number }) {
         ))}
       </ul>
       {oldest !== null && failed.length === 0 ? (
-        <p className="theme-text-faint text-xs">{`Counted at ${formatClock(oldest)}. The rail keeps these fresh as you work.`}</p>
+        <p className="theme-text-faint text-xs">{`Counted at ${formatClock(oldest)}. Counts refresh automatically.`}</p>
       ) : null}
     </EditorSection>
+  );
+}
+
+function SummaryRow({ children, meta, trailing }: { children: ReactNode; meta: ReactNode; trailing: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1.5 px-2.5 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="min-w-0 max-w-full">
+        <p className="theme-text-primary line-clamp-2 break-words font-medium">{children}</p>
+        <p className="theme-text-faint mt-0.5 text-xs">{meta}</p>
+      </div>
+      <div className="shrink-0">{trailing}</div>
+    </div>
   );
 }
 
 function InviteRow({ invite }: { invite: InviteCodeSummary }) {
   const closes = describeDay(invite.expiresAt);
   const closingSoon = closes !== null && closes.days >= 0 && closes.days <= INVITE_CLOSING_DAYS;
+  const remaining = invite.maxUses - invite.redemptions.length;
   return (
-    <LinkRow
-      href={`${devHref({ type: "dev", tab: "people" })}#invites`}
-      meta={invite.note ? <span className="line-clamp-2">{invite.note}</span> : undefined}
+    <SummaryRow
+      meta={
+        <>
+          {`${countNoun(remaining, "use")} left`}
+          {invite.note ? <span className="line-clamp-2 break-words">{invite.note}</span> : null}
+        </>
+      }
       trailing={
         closes ? (
-          <span className={cn("text-xs", closingSoon ? "theme-warning-text-strong font-medium" : "theme-text-muted")}>
-            <time dateTime={invite.expiresAt} title={`Open until ${closes.full}`}>
-              {closes.days < 0 ? `Closed ${closes.relative}` : `Closes ${closes.relative}`}
-            </time>
-          </span>
+          <time
+            dateTime={invite.expiresAt}
+            title={closes.full}
+            className={cn("text-xs", closingSoon ? "theme-warning-text-strong font-medium" : "theme-text-muted")}
+          >
+            {closes.days < 0 ? `Closed ${closes.relative}` : `Closes ${closes.relative}`}
+          </time>
         ) : null
       }
     >
-      <span className="theme-text-primary font-medium">{getRoleDisplayName(invite.role)}</span>
-      <span className="sr-only"> invite</span>
-    </LinkRow>
+      {getRoleDisplayName(invite.role)} invite
+    </SummaryRow>
   );
 }
 
-function PendingInvitesCard({ delay }: { delay: number }) {
-  const read = useCallback(async () => {
-    const page = await fetchInviteCodes();
-    return page.invites.filter((invite) => invite.status === "active");
-  }, []);
-  const { data: invites, error, load } = useHomeRead(read, "Unable to load invite codes.");
+function RecentInvitesCard({ delay }: { delay: number }) {
+  const { data: page, error, load } = useHomeRead(fetchInviteCodes, "Unable to load invite codes.");
+  const invites = page?.invites.filter((invite) => invite.status === "active");
 
   return (
     <EditorSection
       icon="lucide:ticket"
-      title="Pending invites"
-      description="Invite codes nobody has redeemed yet."
-      actions={invites && invites.length > 0 ? <HeadingCount>{`${invites.length} open`}</HeadingCount> : null}
+      title="Recent active invites"
+      description="Codes with uses left among the most recent invites."
+      actions={invites?.length ? <HeadingCount>{`${invites.length} active`}</HeadingCount> : null}
       delay={delay}
     >
       {error ? (
-        <LoadErrorState what="pending invites" message={error} onRetry={() => void load()} />
-      ) : invites === null ? (
-        <RowSkeletons label="pending invites" />
+        <LoadErrorState what="recent invites" message={error} onRetry={() => void load()} />
+      ) : !invites ? (
+        <RowSkeletons label="recent invites" />
       ) : invites.length === 0 ? (
-        <SectionNote icon="lucide:ticket-check">No invite is waiting to be redeemed.</SectionNote>
+        <SectionNote icon="lucide:ticket-check">
+          {page?.continuationCursor
+            ? "No recent codes are active. Older codes may still have uses left."
+            : "No active invite codes."}
+        </SectionNote>
       ) : (
         <CappedList
           items={invites}
           getKey={(invite) => invite.id}
-          label="Open invites"
+          label="Recent active invites"
           noun="invites"
           renderItem={(invite) => <InviteRow invite={invite} />}
         />
       )}
-      <OnwardLink href={`${devHref({ type: "dev", tab: "people" })}#invites`}>Open People</OnwardLink>
+      <OnwardLink href={`${devHref({ type: "dev", tab: "people" })}#invites`}>View all invites</OnwardLink>
     </EditorSection>
   );
 }
@@ -453,102 +473,108 @@ function ContributorProfileCard({ profileKey, delay }: { profileKey: string; del
             {PROFILE_CHECKS.map((check) => {
               const complete = check.done(profile);
               return (
-                <li key={check.label}>
-                  <LinkRow
-                    href={profileHref}
-                    leading={
-                      <Icon
-                        icon={complete ? "lucide:circle-check" : "lucide:circle-dashed"}
-                        size={18}
-                        className={complete ? "theme-success-text-strong" : "theme-text-faint"}
-                      />
-                    }
-                    trailing={
-                      <span className={complete ? "theme-text-faint text-xs" : "text-xs font-semibold text-dose-accent-strong"}>
-                        {complete ? "Done" : "To do"}
-                      </span>
-                    }
-                  >
-                    <span className={complete ? "theme-text-muted" : "theme-text-primary font-medium"}>{check.label}</span>
-                  </LinkRow>
+                <li key={check.label} className="flex min-h-11 items-center gap-3 px-2.5 py-2 text-sm">
+                  <Icon
+                    icon={complete ? "lucide:circle-check" : "lucide:circle-dashed"}
+                    size={18}
+                    className={complete ? "theme-success-text-strong" : "theme-text-faint"}
+                  />
+                  <span className={complete ? "theme-text-muted" : "theme-text-primary font-medium"}>{check.label}</span>
+                  <span className={cn("ml-auto shrink-0 text-xs", complete ? "theme-text-faint" : "font-semibold text-dose-accent-strong")}>
+                    {complete ? "Done" : "To do"}
+                  </span>
                 </li>
               );
             })}
           </ul>
         </>
       )}
+      {profileKey ? <OnwardLink href={profileHref}>Edit profile</OnwardLink> : null}
     </EditorSection>
   );
 }
 
-const IN_REVIEW: ReadonlySet<MemberSubmission["status"]> = new Set(["new", "reviewing", "accepted"]);
-
-type MyReports = { inReview: MemberSubmission[]; published: OwnedReportRow[] };
-
-async function readMyReports(): Promise<MyReports> {
-  const [submissions, published] = await Promise.all([fetchMySubmissions(), fetchOwnedReports()]);
-  return { inReview: submissions.filter((submission) => IN_REVIEW.has(submission.status)), published };
+function SubmissionRow({ submission }: { submission: MemberSubmission }) {
+  return (
+    <SummaryRow
+      meta={<RelativeDay iso={submission.submitted_at} prefix="Submitted" />}
+      trailing={
+        <EditorStatusPill tone={INTAKE_STATUS_TONE[submission.status]}>
+          {INTAKE_STATUS_LABEL[submission.status]}
+        </EditorStatusPill>
+      }
+    >
+      {submission.title}
+    </SummaryRow>
+  );
 }
 
-function ContributorReportsCard({ role, delay }: { role: AppRole | null; delay: number }) {
-  const { data: reports, error, load } = useHomeRead(readMyReports, "Unable to load your trip reports.");
+function ContributorReportsCard({ delay }: { delay: number }) {
+  const { data: reports, error, load } = useHomeRead(fetchHomeReports, "Unable to load your trip reports.");
   const href = devHref({ type: "dev", tab: "my-reports" });
-  const label = toolLabel("my-reports", role);
+  const hasDecisions = reports?.submissions.some(({ status }) =>
+    status === "accepted" || status === "published" || status === "rejected",
+  );
 
   return (
     <EditorSection
       icon="lucide:book-open-text"
       title="Your trip reports"
-      description="Reports you submitted that editors are still reviewing, and the ones that are live."
+      description="Check My reports for decisions and feedback. Decisions aren’t emailed."
+      actions={reports?.submissions.length ? <HeadingCount>{countNoun(reports.submissions.length, "submission")}</HeadingCount> : null}
       delay={delay}
     >
       {error ? (
         <LoadErrorState what="your trip reports" message={error} onRetry={() => void load()} />
       ) : reports === null ? (
         <RowSkeletons label="your trip reports" />
-      ) : reports.inReview.length === 0 && reports.published.length === 0 ? (
-        <SectionNote icon="lucide:book-open-text">No trip reports yet. A report you submit waits here while editors review it.</SectionNote>
+      ) : reports.submissions.length === 0 && reports.publishedCount === 0 ? (
+        <>
+          <SectionNote icon="lucide:book-open-text">No trip reports yet.</SectionNote>
+          <OnwardLink href="/reports/submit">Submit a trip report</OnwardLink>
+        </>
       ) : (
-        <ul aria-label="Your trip reports" className={LINK_LIST_CLASS}>
-          {reports.inReview.map((submission) => (
-            <li key={submission.id}>
+        <>
+          {reports.submissions.length > 0 ? (
+            <>
+              <CappedList
+                items={reports.submissions}
+                getKey={(submission) => submission.id}
+                label="Your submissions"
+                noun="submissions"
+                renderItem={(submission) => <SubmissionRow submission={submission} />}
+              />
+              <OnwardLink href={`${href}#my-reports-submissions`}>
+                {hasDecisions ? "View decisions" : "View submissions"}
+              </OnwardLink>
+            </>
+          ) : null}
+          {reports.publishedCount > 0 ? (
+            <div className={LINK_LIST_CLASS}>
               <LinkRow
-                href={href}
-                stackOnPhone
-                meta={<RelativeDay iso={submission.submitted_at} prefix="Submitted" />}
-                trailing={
-                  <EditorStatusPill tone={INTAKE_STATUS_TONE[submission.status]}>{INTAKE_STATUS_LABEL[submission.status]}</EditorStatusPill>
-                }
+                href={`${href}#my-reports-published`}
+                trailing={<CountValue count={{ kind: "known", count: reports.publishedCount, stale: false }} noun="published" />}
               >
-                <span className="theme-text-primary font-medium">{submission.title}</span>
+                Published reports
               </LinkRow>
-            </li>
-          ))}
-          <li>
-            <LinkRow href={href} trailing={<CountValue count={{ kind: "known", count: reports.published.length, stale: false }} noun="published" />}>
-              Published reports
-            </LinkRow>
-          </li>
-        </ul>
+            </div>
+          ) : null}
+        </>
       )}
-      <OnwardLink href={href}>{`Open ${label}`}</OnwardLink>
     </EditorSection>
   );
 }
 
-function HomeIntro({ name, role, summary }: { name: string | null; role: AppRole | null; summary: string }) {
+function HomeIntro({ name, role }: { name: string | null; role: AppRole | null }) {
   const first = name?.trim().split(/\s+/)[0];
   return (
     <header className="space-y-1">
       <p className="theme-text-primary text-lg font-semibold">{first ? `Welcome back, ${first}` : "Welcome back"}</p>
-      <p className="theme-text-muted text-sm">
-        {role ? (
-          <>
-            Signed in as <span className="theme-text-secondary font-medium">{getRoleDisplayName(role)}</span>.{" "}
-          </>
-        ) : null}
-        {summary}
-      </p>
+      {role ? (
+        <p className="theme-text-muted text-sm">
+          Signed in as <span className="theme-text-secondary font-medium">{getRoleDisplayName(role)}</span>.
+        </p>
+      ) : null}
     </header>
   );
 }
@@ -581,7 +607,7 @@ export function HomeTab({ role, profileKey }: HomeTabProps) {
 
   return (
     <section aria-label="Your work" className="mt-6 space-y-10 sm:space-y-12">
-      <HomeIntro name={session.data?.user?.name ?? null} role={sets.length > 0 ? role : null} summary={homeSummaryFor(sets)} />
+      <HomeIntro name={session.data?.user?.name ?? null} role={sets.length > 0 ? role : null} />
       {sets.length === 0 ? (
         <StateCard
           tone="neutral"
@@ -594,7 +620,7 @@ export function HomeTab({ role, profileKey }: HomeTabProps) {
       {sets.includes("admin") ? (
         <HomeRow split="lead">
           <AdminWaitingCard delay={next()} />
-          <PendingInvitesCard delay={next()} />
+          <RecentInvitesCard delay={next()} />
         </HomeRow>
       ) : null}
       {sets.includes("editor") ? <EditorWorkCards role={role} delay={next(2)} /> : null}
@@ -606,7 +632,7 @@ export function HomeTab({ role, profileKey }: HomeTabProps) {
       {sets.includes("contributor") ? (
         <HomeRow split="even">
           <ContributorProfileCard profileKey={profileKey} delay={next()} />
-          <ContributorReportsCard role={role} delay={next()} />
+          <ContributorReportsCard delay={next()} />
         </HomeRow>
       ) : null}
     </section>

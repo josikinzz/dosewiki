@@ -1,6 +1,9 @@
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/common/Icon";
+import { Button } from "@/components/ui/button";
 import {
   Command,
+  CommandDialog,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -12,6 +15,62 @@ import {
 
 import type { StoryDef } from "../registry/types";
 
+// cmdk scrolls the selected option and its group heading into view on mount.
+// Start without a matching option so a lazy example cannot scroll the page.
+function InlinePalette({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Command defaultValue="__unselected__" className="h-auto self-start" label={label}>
+      {children}
+    </Command>
+  );
+}
+
+function EmptyPalette() {
+  const [query, setQuery] = useState("calendar");
+  return (
+    <InlinePalette label="Find a setting">
+      <CommandInput value={query} onValueChange={setQuery} placeholder="Find a setting…" />
+      <CommandList>
+        <CommandEmpty>No settings found.</CommandEmpty>
+        <CommandGroup heading="Settings">
+          <CommandItem>Appearance</CommandItem>
+          <CommandItem>Language</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </InlinePalette>
+  );
+}
+
+function ModalPalette() {
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState("");
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="outline" onClick={() => setOpen(true)}>Open command palette</Button>
+      <span role="status" className="theme-text-secondary text-sm">{choice}</span>
+      <CommandDialog open={open} onOpenChange={setOpen}>
+        <CommandInput placeholder="Search commands…" />
+        <CommandList>
+          <CommandEmpty>No commands found.</CommandEmpty>
+          <CommandGroup heading="Library">
+            {["Browse substances", "Browse effects", "Browse reports"].map((label) => (
+              <CommandItem
+                key={label}
+                onSelect={() => {
+                  setChoice(label);
+                  setOpen(false);
+                }}
+              >
+                {label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    </div>
+  );
+}
+
 export const commandStory: StoryDef = {
   id: "command",
   name: "Command",
@@ -21,7 +80,7 @@ export const commandStory: StoryDef = {
     "A cmdk-based command palette / fuzzy-filter list primitive. Compose Input, List, Group, Item, and Separator into searchable menus and quick-switchers.",
   source: "src/components/ui/command.tsx",
   importLine:
-    'import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandSeparator, CommandShortcut } from "@/components/ui/command";',
+    'import { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandSeparator, CommandShortcut } from "@/components/ui/command";',
   exports: [
     "Command",
     "CommandDialog",
@@ -38,9 +97,8 @@ export const commandStory: StoryDef = {
       label: "Searchable palette",
       note: "Full composition. Type to fuzzy-filter the grouped items.",
       background: "plain",
-      full: true,
       render: () => (
-        <Command className="w-full max-w-md">
+        <InlinePalette label="Search commands">
           <CommandInput placeholder="Type a command or search…" />
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
@@ -68,17 +126,18 @@ export const commandStory: StoryDef = {
               </CommandItem>
             </CommandGroup>
           </CommandList>
-        </Command>
+        </InlinePalette>
       ),
     },
     {
       label: "Selected & disabled items",
       note: "Items expose data-selected / data-disabled states for keyboard-driven highlighting.",
       background: "plain",
-      full: true,
       render: () => (
-        <Command className="w-full max-w-md">
+        <InlinePalette label="Filter items">
+          <CommandInput placeholder="Filter items…" />
           <CommandList>
+            <CommandEmpty>No items found.</CommandEmpty>
             <CommandGroup heading="States">
               <CommandItem value="enabled">Enabled item</CommandItem>
               <CommandItem value="disabled" disabled>
@@ -90,35 +149,24 @@ export const commandStory: StoryDef = {
               </CommandItem>
             </CommandGroup>
           </CommandList>
-        </Command>
+        </InlinePalette>
       ),
     },
     {
       label: "Empty state",
-      note: "CommandEmpty renders when a query matches nothing.",
+      note: "Clear the unmatched query to see the available settings.",
       background: "plain",
-      full: true,
-      render: () => (
-        <Command className="w-full max-w-md" defaultValue="__none__">
-          <CommandInput placeholder="Search (nothing matches)…" />
-          <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
-            <CommandGroup heading="Hidden">
-              <CommandItem value="zzz-unreachable">Unreachable item</CommandItem>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      ),
+      render: () => <EmptyPalette />,
     },
     {
-      label: "Input affordance",
-      note: "CommandInput ships a leading search glyph and a divider; placeholder uses theme tokens.",
+      label: "Filter a list",
+      note: "Type a substance name to narrow the list.",
       background: "plain",
-      full: true,
       render: () => (
-        <Command className="w-full max-w-md">
+        <InlinePalette label="Filter substances">
           <CommandInput placeholder="Filter substances…" />
           <CommandList>
+            <CommandEmpty>No substances found.</CommandEmpty>
             <CommandGroup heading="Substances">
               <CommandItem value="lsd">
                 <Icon icon="lucide:search" />
@@ -130,15 +178,22 @@ export const commandStory: StoryDef = {
               </CommandItem>
             </CommandGroup>
           </CommandList>
-        </Command>
+        </InlinePalette>
       ),
+    },
+    {
+      label: "Modal palette",
+      note: "Choose a command with the arrow keys and Enter. Escape returns focus to the opener.",
+      background: "plain",
+      full: true,
+      render: () => <ModalPalette />,
     },
   ],
   props: [
     {
       name: "value / defaultValue",
       type: "string",
-      description: "Controlled / uncontrolled selected item value (Command). Drives keyboard highlight and CommandEmpty.",
+      description: "The selected item in Command. The search text lives in CommandInput.",
     },
     {
       name: "onValueChange",
@@ -170,6 +225,6 @@ export const commandStory: StoryDef = {
   ],
   notes: [
     "Built on cmdk; Command provides the search context, so Input/List/Group/Item must live inside a Command.",
-    "CommandDialog needs open state and a portal/Dialog context, so it is documented via props rather than rendered inline here.",
+    "CommandDialog provides its own palette and accessible title. Place CommandInput and CommandList directly inside it.",
   ],
 };

@@ -13,11 +13,11 @@ import {
   useConfirm,
   useDevShortcuts,
   useDirtyGuard,
-  useScrollToDetail,
   useUnsavedWork,
   type NoticeMessage,
 } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
 import type { TripReportEditableFields } from "../../../../../server/lib/tripReportEditing";
 import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
 import { LINK_LIST_CLASS, OnwardLink, RelativeDay, RowSkeletons, SectionNote } from "../home/homeParts";
@@ -27,6 +27,7 @@ import {
   changedParts,
   fetchOwnedRecord,
   fetchOwnedReports,
+  formatReportEdits,
   formatTripDate,
   isRevisionConflict,
   isWriteFreezeRefusal,
@@ -40,12 +41,7 @@ import { OwnedReportPane, type OpenReport } from "./OwnedReportPane";
 import { MY_REPORTS_EMPTY_DESCRIPTION } from "./ownershipCopy";
 import { SUBMISSIONS_SECTION_ID, SubmissionsSection } from "./SubmissionsSection";
 
-const DISCARD_COPY = {
-  title: "Discard your edits?",
-  description: "This report has changes that were not saved. Discarding them leaves the live page as it is now.",
-};
-
-const SAVE_SHORTCUTS = [{ keys: "Cmd+S", label: "Save and publish the open report" }] as const;
+const SAVE_SHORTCUTS = [{ keys: "Cmd+S", label: "Publish changes to the open report" }] as const;
 
 export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
   const [rows, setRows] = useState<OwnedReportRow[] | null>(null);
@@ -56,15 +52,25 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [listNotice, setListNotice] = useState<NoticeMessage | null>(null);
-  const [saveNotice, setSaveNotice] = useState<NoticeMessage | null>(null);
+  const [saveNotice, setSaveNotice] = useState<NoticeMessage | "conflict" | null>(null);
+  const [discardCount, setDiscardCount] = useState(0);
   const listRef = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const paneTitleRef = useRef<HTMLHeadingElement>(null);
   const saveKeyLabel = useModifierKeyLabel("S");
-  const focusPaneOnOpen = useRef(false);
 
   const dirty = open !== null && JSON.stringify(open.draft) !== JSON.stringify(open.record.fields);
-  const { guard, dialog: discardDialog } = useDirtyGuard(dirty, { ...DISCARD_COPY, warnOnUnload: false });
+  const { guard, dialog: discardDialog } = useDirtyGuard(dirty, {
+    title: "Discard your edits?",
+    description: `You'll lose your unsaved changes to “${open?.record.fields.title}”. The live page will stay the same.`,
+    warnOnUnload: false,
+  });
+  const resetDraft = () => {
+    setOpen((current) => (current ? { ...current, draft: current.record.fields } : current));
+    setSaveNotice(null);
+    // Clear the tag field's uncommitted input along with the report fields.
+    setDiscardCount((count) => count + 1);
+  };
   useUnsavedWork({
     kind: "discard-only",
     because: "This change would go live. Publish it from the tool; leaving here never publishes.",
@@ -72,23 +78,24 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
     tab: "my-reports",
     label: `My reports: edits to /reports/${open?.record.slug ?? ""}`,
     dirty,
-    discard: () => setOpen((current) => (current ? { ...current, draft: current.record.fields } : current)),
+    discard: resetDraft,
   });
   const { confirm, dialog: confirmDialog } = useConfirm();
-  useScrollToDetail(paneRef, open?.record.id ?? null);
-  const openId = open?.record.id ?? null;
-  useEffect(() => {
-    if (openId === null || !focusPaneOnOpen.current) return;
-    focusPaneOnOpen.current = false;
+  const focusEditor = useCallback(() => {
     paneTitleRef.current?.focus({ preventScroll: true });
-  }, [openId]);
+    if (paneRef.current) scrollIntoViewRespectingMotion(paneRef.current);
+  }, []);
+  const openId = open?.record.id;
+  useEffect(() => {
+    if (openId) focusEditor();
+  }, [openId, focusEditor]);
   useDevShortcuts(SAVE_SHORTCUTS, open !== null);
 
   const load = useCallback(async () => {
-    setLoadError(null);
     setLoading(true);
     try {
       setRows(await fetchOwnedReports());
+      setLoadError(null);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load your reports.");
     } finally {
@@ -116,11 +123,11 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
     setSaveNotice(null);
     try {
       const record = await fetchOwnedRecord(row.id);
-      focusPaneOnOpen.current = true;
       setOpen({ record, draft: record.fields });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to open that report.";
       setListNotice({ tone: "danger", message: `Could not open ${row.title}. ${message}` });
+      if (listRef.current) scrollIntoViewRespectingMotion(listRef.current);
       if (/no longer exists|not found/i.test(message)) void load();
     } finally {
       setOpeningId(null);
@@ -150,19 +157,10 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
       if (isWriteFreezeRefusal(message)) {
         setSaveNotice({
           tone: "danger",
-          message: "Writes are paused, so your changes were not published. They are still here; save again once writes resume.",
+          message: "Writes are paused. Your edits are still here. Try publishing again when writes resume.",
         });
       } else if (isRevisionConflict(message)) {
-        setSaveNotice({
-          tone: "danger",
-          title: "Someone saved this report after you opened it.",
-          message: `${message} Copy anything you want to keep, then load the latest version.`,
-          actions: (
-            <Button type="button" variant="outline" size="sm" onClick={() => askReloadLatest(open.record.id)}>
-              Load the latest version
-            </Button>
-          ),
-        });
+        setSaveNotice("conflict");
       } else {
         setSaveNotice({ tone: "danger", message });
       }
@@ -180,7 +178,7 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
       onConfirm: async () => {
         const record = await fetchOwnedRecord(id);
         setOpen({ record, draft: record.fields });
-        setSaveNotice({ tone: "info", message: "Loaded the latest version. Apply your edits again, then save." });
+        setSaveNotice({ tone: "info", message: "Loaded the latest version. Apply your edits again before publishing." });
       },
     });
   };
@@ -192,7 +190,7 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
     const parts = joinParts(changedParts(open.record.fields, open.draft));
     confirm({
       title: `Publish to /reports/${open.record.slug}?`,
-      description: `${parts ? `You changed ${parts}. ` : ""}Saving replaces the live page right away, and readers see it as soon as it saves.`,
+      description: `${parts ? `You changed ${parts}. ` : ""}Readers will see your changes on the live page right away.`,
       confirmLabel: "Save and publish",
       onConfirm: save,
     });
@@ -221,20 +219,31 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
     });
 
   const backToList = () => {
-    listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (listRef.current) scrollIntoViewRespectingMotion(listRef.current);
     focusRow(open?.record.id);
   };
 
   const hasRows = rows !== null && rows.length > 0;
   const submissionsFirst = rows !== null && rows.length === 0 && !loadError;
   const ownedSlugs = new Set((rows ?? []).map((row) => row.slug));
+  const selectReport = (row: OwnedReportRow) => {
+    if (openingId !== null) return;
+    if (openId === row.id) focusEditor();
+    else guard(() => void openReport(row));
+  };
   const editOwned = (slug: string) => {
     const row = rows?.find((candidate) => candidate.slug === slug);
-    if (!row) return;
-    listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    if (open?.record.id !== row.id) guard(() => void openReport(row));
+    if (row) selectReport(row);
   };
-  const submissions = <SubmissionsSection reloadToken={reloadToken} ownedSlugs={ownedSlugs} onEditOwned={editOwned} />;
+  const submissions = (
+    <SubmissionsSection key="submissions" reloadToken={reloadToken} ownedSlugs={ownedSlugs} onEditOwned={editOwned} />
+  );
+  const notice: NoticeMessage | null = saveNotice === "conflict" ? {
+    tone: "danger",
+    title: "This report changed after you opened it.",
+    message: "Your edits are still here. Copy them before loading the latest version.",
+    actions: open && <ConflictActions draft={open.draft} onReload={() => askReloadLatest(open.record.id)} />,
+  } : saveNotice;
 
   return (
     <div className="space-y-12">
@@ -290,7 +299,7 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
                       isDirty={open?.record.id === row.id && dirty}
                       opening={openingId === row.id}
                       disabled={openingId !== null}
-                      onOpen={() => (open?.record.id === row.id ? paneTitleRef.current?.focus() : guard(() => void openReport(row)))}
+                      onOpen={() => selectReport(row)}
                     />
                   </li>
                 ))}
@@ -304,15 +313,15 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
             >
               {open ? (
                 <OwnedReportPane
-                  key={open.record.id}
+                  key={`${open.record.id}-${discardCount}`}
                   open={open}
                   dirty={dirty}
                   saving={saving}
                   saveKeyLabel={saveKeyLabel}
-                  notice={saveNotice}
+                  notice={notice}
                   onDismissNotice={() => setSaveNotice(null)}
                   onChange={(draft: TripReportEditableFields) => setOpen({ ...open, draft })}
-                  onRevert={() => setOpen({ ...open, draft: open.record.fields })}
+                  onRevert={() => guard(resetDraft)}
                   onSave={confirmSave}
                   onClose={closeEditor}
                   onBackToList={backToList}
@@ -337,15 +346,35 @@ export function MyReportsTab({ canApprove = false }: { canApprove?: boolean }) {
   );
 }
 
+function ConflictActions({ draft, onReload }: { draft: TripReportEditableFields; onReload: () => void }) {
+  const [copied, setCopied] = useState<TripReportEditableFields | null>(null);
+  const [failed, setFailed] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(formatReportEdits(draft));
+      setCopied(draft);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={copy}>Copy my edits</Button>
+      <Button type="button" variant="outline" size="sm" onClick={onReload}>Load the latest version</Button>
+      <span role="status" className="text-sm">
+        {failed ? "Could not copy. Select and copy your edits manually before reloading." : copied === draft ? "Edits copied." : null}
+      </span>
+    </>
+  );
+}
+
 function IdlePane() {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
         <Icon icon="lucide:pencil-line" size={18} className="theme-icon-accent shrink-0" />
         Pick a report to edit
-      </p>
-      <p className="theme-text-muted max-w-[60ch] text-sm">
-        Its title, tags and body open here. You confirm each save, and the live page changes as soon as it lands.
       </p>
       <SaveLine model="instant" />
     </EditorPanel>

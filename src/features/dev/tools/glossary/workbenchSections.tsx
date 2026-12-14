@@ -11,16 +11,18 @@ const SECTIONS: readonly { value: WorkbenchSection; label: string }[] = [
   { value: "style", label: "Style guide" },
 ];
 
-export function workbenchTabs(waiting: Partial<Record<WorkbenchSection, number | null>>, disabled: boolean) {
+export function workbenchTabs(waiting: Partial<Record<WorkbenchSection, number | "unavailable" | null>>, disabled: boolean) {
   return SECTIONS.map((option) => {
-    const count = waiting[option.value] ?? null;
+    const count = waiting[option.value];
     const noun = option.value === "inbox" || option.value === "suggestions" ? "waiting" : "to review";
+    const description = count === null ? "count not loaded" : count === "unavailable" ? "count unavailable" : `${count} ${noun}`;
+    const badge = typeof count === "number" ? count : count === "unavailable" ? "!" : "–";
     return {
       value: option.value,
       controls: `glossary-view-${option.value}`,
       disabled,
-      label: count ? <>{option.label}<span className="sr-only">{`, ${count} ${noun}`}</span></> : option.label,
-      ...(count ? { badge: <span aria-hidden className="tabular-nums">{count}</span> } : {}),
+      label: count === undefined ? option.label : <>{option.label}<span className="sr-only">{`, ${description}`}</span></>,
+      badge: count === undefined ? undefined : <span aria-hidden title={description} className="tabular-nums">{badge}</span>,
     };
   });
 }

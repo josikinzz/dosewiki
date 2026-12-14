@@ -5,6 +5,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { useTheme } from "@/context/ThemeContext";
 import { Icon } from "@/components/common/Icon";
+import { ThemeToggle } from "@/features/appearance/ThemeToggle";
+import { StylePicker } from "@/features/appearance/StylePicker";
+import { FontPicker } from "@/features/appearance/FontPicker";
 import { AppearanceAxes } from "@/features/appearance/AppearanceAxes";
 import { AngleField } from "./AngleField";
 import { ColorField } from "./ColorField";
@@ -12,15 +15,20 @@ import { FontField } from "./FontField";
 import { LengthField } from "./LengthField";
 import { FlatnessControls } from "./FlatnessControls";
 import { BLUR_TOKEN_ID, blurDisabledIn } from "./themeLabStorage";
+import ThemeLabConfirm from "./ThemeLabConfirm.editor";
+import { schemeNames, styleNames, useOverrideChanges } from "./useOverrideChanges";
 import { AdvancedDrawer } from "./AdvancedDrawer";
 import { PickLayer, type PickMenuState } from "./PickLayer";
+import { EssentialsView, MergedView, SectionsView, type ColorGroup } from "./CatalogViews";
 import {
-  EssentialsView,
-  MergedView,
-  SectionsView,
-  type ColorGroup,
-} from "./CatalogViews";
-import { PANEL_ICON, PanelBadge, PanelButton, PanelIconButton, PanelInput, PanelTab, PanelTextarea } from "./panelKit";
+  PANEL_ICON,
+  PanelBadge,
+  PanelButton,
+  PanelIconButton,
+  PanelInput,
+  PanelTab,
+  PanelTextarea,
+} from "./panelKit";
 import { revealEditorElement } from "./revealEditor";
 import {
   ALL_TOKEN_IDS,
@@ -54,12 +62,8 @@ import {
 } from "./themeLabStore";
 import { emptyOverrides } from "./themeLabStorage";
 import { lookKey } from "./themeLabLook";
-import { activeEditCount, activeEdits, effectiveOverrides } from "./themeLabTheme";
-import {
-  editsFromImport,
-  parseThemeImport,
-  serializeThemeExport,
-} from "./themeLabExport";
+import { activeEdits, effectiveOverrides } from "./themeLabTheme";
+import { editsFromImport, parseThemeImport, serializeThemeExport } from "./themeLabExport";
 import { getThemeBaselines, type ThemeDefaults } from "./presetBaselines";
 import styles from "./ThemeLab.module.css";
 
@@ -85,8 +89,9 @@ export function ThemeLab() {
   const { look, storageOk } = themeState;
   const overrides = useMemo(() => activeEdits(themeState), [themeState]);
   const baselineKey = lookKey(look);
-  const { colorScheme: theme, visualStyle } = useTheme();
+  const { colorScheme: theme, colorSchemePreference, visualStyle } = useTheme();
   const [defaults, setDefaults] = useState<ThemeDefaults | null>(null);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [view, setView] = useState<ViewMode>("essentials");
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const [selectedRepId, setSelectedRepId] = useState<string | null>(null);
@@ -99,7 +104,15 @@ export function ThemeLab() {
   const [jsonDirty, setJsonDirty] = useState(false);
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState(false);
+  const exportRef = useRef<HTMLTextAreaElement>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
+  const changes = useOverrideChanges(themeState, () => setEpoch((value) => value + 1));
   const [jsonOpen, setJsonOpen] = useState(false);
+  const advancedRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (jsonOpen && !manualCopy) advancedRef.current?.focus({ preventScroll: true });
+  }, [jsonOpen, manualCopy]);
 
   const [picking, setPicking] = useState(false);
   const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
@@ -172,9 +185,7 @@ export function ThemeLab() {
       if (existing) existing.ids.push(id);
       else map.set(key, { key, value: canonical, ids: [id], firstIndex: index });
     });
-    return [...map.values()].sort(
-      (a, b) => b.ids.length - a.ids.length || a.firstIndex - b.firstIndex,
-    );
+    return [...map.values()].sort((a, b) => b.ids.length - a.ids.length || a.firstIndex - b.firstIndex);
   }, [theme, effective, defaults]);
 
   const sharedCounts = useMemo(() => {
@@ -200,110 +211,110 @@ export function ThemeLab() {
     [theme, defaults],
   );
 
-  const setTokenValueMap = useCallback(
-    (map: Record<string, string>) => {
-      setActiveEdits((prev) => {
-        const nextThemeMap = { ...prev[theme] };
-        for (const [id, value] of Object.entries(map)) {
-          const baseline = defaults?.[theme]?.[id];
-          if (baseline !== undefined && value.trim() === baseline.trim()) delete nextThemeMap[id];
-          else nextThemeMap[id] = value;
-        }
-        return { ...prev, [theme]: nextThemeMap };
-      });
-    },
-    [theme, defaults],
-  );
+  function setTokenValueMap(map: Record<string, string>) {
+    const next = { ...overrides[theme] };
+    for (const [id, value] of Object.entries(map)) {
+      if (defaults?.[theme]?.[id]?.trim() === value.trim()) delete next[id];
+      else next[id] = value;
+    }
+    changes.change({ ...overrides, [theme]: next }, "Replace");
+  }
 
-  const resetTokenIds = useCallback(
-    (ids: string[]) => {
-      setActiveEdits((prev) => {
-        const nextThemeMap = { ...prev[theme] };
-        for (const id of ids) delete nextThemeMap[id];
-        return { ...prev, [theme]: nextThemeMap };
-      });
-    },
-    [theme],
-  );
+  function resetTokenIds(ids: string[]) {
+    const next = { ...overrides[theme] };
+    for (const id of ids) delete next[id];
+    changes.change({ ...overrides, [theme]: next }, "Reset");
+  }
 
-  const setBlur = useCallback((off: boolean) => {
-    setActiveEdits((prev) => {
-      const next = { dark: { ...prev.dark }, light: { ...prev.light } };
-      for (const themeName of ["dark", "light"] as const) {
-        if (off) next[themeName][BLUR_TOKEN_ID] = "off";
-        else delete next[themeName][BLUR_TOKEN_ID];
-      }
-      return next;
-    });
-  }, []);
+  function setBlur(off: boolean) {
+    const next = { dark: { ...overrides.dark }, light: { ...overrides.light } };
+    for (const scheme of ["dark", "light"] as const) {
+      if (off) next[scheme][BLUR_TOKEN_ID] = "off";
+      else delete next[scheme][BLUR_TOKEN_ID];
+    }
+    changes.change(next, off ? "Replace" : "Reset");
+  }
 
-  const revealEditor = useCallback(() => {
+  const revealPending = useRef(false);
+  useLayoutEffect(() => {
+    if (!revealPending.current) return;
+    revealPending.current = false;
     revealEditorElement(editorRef.current);
-  }, []);
+  });
 
-  const selectToken = useCallback(
-    (id: string) => {
-      setSelectedToken(id);
-      setEpoch((value) => value + 1);
-      revealEditor();
-    },
-    [revealEditor],
-  );
+  function selectToken(id: string) {
+    revealPending.current = id !== selectedToken;
+    setSelectedToken(revealPending.current ? id : null);
+  }
 
-  const selectColorRep = useCallback(
-    (repId: string) => {
-      setSelectedRepId(repId);
-      setEpoch((value) => value + 1);
-      revealEditor();
-    },
-    [revealEditor],
-  );
+  function selectColorRep(repId: string) {
+    revealPending.current = !mergedGroup?.ids.includes(repId);
+    setSelectedRepId(revealPending.current ? repId : null);
+  }
 
-  const switchView = useCallback((next: ViewMode) => {
+  function clearSelection() {
+    setSelectedToken(null);
+    setSelectedRepId(null);
+  }
+
+  function switchView(next: ViewMode) {
+    if (view === next) return;
+    clearSelection();
     setView(next);
-    setEpoch((value) => value + 1);
-  }, []);
+  }
 
-  const changedCount = useMemo(() => activeEditCount(themeState), [themeState]);
-
+  const styleName = styleNames[look.visualStyle];
+  const counts = {
+    dark: Object.keys(overrides.dark).length,
+    light: Object.keys(overrides.light).length,
+  };
   const exportJson = useMemo(() => serializeThemeExport(look, effective), [look, effective]);
   const jsonValue = jsonDirty ? jsonDraft : exportJson;
 
-  const copyJson = useCallback(async () => {
+  useLayoutEffect(() => {
+    if (manualCopy && open) {
+      exportRef.current?.focus();
+      exportRef.current?.select();
+    }
+  }, [manualCopy, open, exportJson]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copyJson() {
     try {
       await navigator.clipboard.writeText(exportJson);
+      setManualCopy(false);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      setJsonDraft(exportJson);
-      setJsonDirty(true);
-      setJsonError("Clipboard blocked. Select the JSON above and copy it manually.");
+      setCopied(false);
+      setManualCopy(true);
+      exportRef.current?.focus();
+      exportRef.current?.select();
     }
-  }, [exportJson]);
+  }
 
-  const applyJson = useCallback(() => {
+  function discardDraft() {
+    setJsonDirty(false);
+    setJsonError(null);
+  }
+
+  function applyJson() {
     const { value: payload, error } = parseThemeImport(jsonValue);
     if (!payload) {
       setJsonError(error);
       return;
     }
-    setActiveEdits(editsFromImport(payload, { baselines: defaults, currentEdits: overrides }));
-    setEpoch((value) => value + 1);
-    setJsonDirty(false);
-    setJsonError(null);
-  }, [jsonValue, defaults, overrides]);
-
-  const resetTheme = useCallback(() => {
-    setActiveEdits((prev) => ({ ...prev, [theme]: {} }));
-    setEpoch((value) => value + 1);
-  }, [theme]);
-
-  const resetAll = useCallback(() => {
-    setActiveEdits(emptyOverrides());
-    setEpoch((value) => value + 1);
-  }, []);
-
-  const openAdvanced = useCallback(() => setJsonOpen(true), []);
+    if (payload.look && payload.look.visualStyle !== look.visualStyle) {
+      setJsonError(`Switch to ${styleNames[payload.look.visualStyle]} to apply these overrides.`);
+      return;
+    }
+    const next = editsFromImport(payload, { baselines: defaults, currentEdits: overrides });
+    changes.change(next, "Import", discardDraft);
+  }
 
   const toggleGroup = useCallback((id: string) => {
     setExpanded((prev) => {
@@ -314,23 +325,23 @@ export function ThemeLab() {
     });
   }, []);
 
-  const applyPick = useCallback(
-    (candidate: PickCandidate) => {
-      if (getEssential(candidate.id)) {
-        setView("essentials");
-      } else {
-        setView("sections");
-        const group = PALETTE_GROUPS.find((g) => g.tokens.some((t) => t.id === candidate.id));
-        if (group) setExpanded((prev) => new Set(prev).add(group.id));
-      }
-      setSelectedToken(candidate.id);
-      setEpoch((value) => value + 1);
-      setPickMenu(null);
-      setPicking(false);
-      revealEditor();
-    },
-    [revealEditor],
-  );
+  const applyPick = useCallback((candidate: PickCandidate) => {
+    if (getEssential(candidate.id)) {
+      setView("essentials");
+    } else {
+      setView("sections");
+      const group = PALETTE_GROUPS.find((g) => g.tokens.some((t) => t.id === candidate.id));
+      if (group) setExpanded((prev) => new Set(prev).add(group.id));
+    }
+    setSelectedToken(candidate.id);
+    setEpoch((value) => value + 1);
+    setPickMenu(null);
+    setPicking(false);
+    setJsonOpen(false);
+    setManualCopy(false);
+    setQuery("");
+    revealPending.current = true;
+  }, []);
 
   const togglePick = useCallback(() => {
     setPickMenu(null);
@@ -351,7 +362,9 @@ export function ThemeLab() {
       const elements =
         typeof document.elementsFromPoint === "function"
           ? document.elementsFromPoint(event.clientX, event.clientY)
-          : [document.elementFromPoint(event.clientX, event.clientY)].filter((element) => element !== null);
+          : [document.elementFromPoint(event.clientX, event.clientY)].filter(
+              (element) => element !== null,
+            );
       return elements.filter((element) => !isOwn(element));
     };
 
@@ -464,10 +477,8 @@ export function ThemeLab() {
       : undefined;
   const editIds = singleToken ? [singleToken.id] : (mergedGroup?.ids ?? []);
   const editKind = singleToken ? singleToken.kind : "color";
-  const editValue = singleToken
-    ? currentValue(singleToken.id)
-    : (mergedGroup?.value ?? "");
-  const editOverridden = editIds.some((id) => overrides[theme][id] !== undefined);
+  const editValue = singleToken ? currentValue(singleToken.id) : (mergedGroup?.value ?? "");
+  const resetCount = editIds.filter(isOverridden).length;
   const editInert = editIds.length > 0 && editIds.every((id) => isInertInTheme(id, theme));
   const editInertScope = editInert ? tokenThemeScope(editIds[0]) : "both";
   const editAlpha = editKind === "color" ? (parseColorToRgba(editValue)?.a ?? 1) : 1;
@@ -475,24 +486,125 @@ export function ThemeLab() {
   const editLengthSpec = editKind === "length" ? getLengthSpec(editIds[0]) : undefined;
   const editAngleSpec = editKind === "angle" ? getAngleSpec(editIds[0]) : undefined;
 
-  const applyColor = useCallback(
-    (rgba: Rgba) => {
-      const value = editKind === "channels" ? formatChannels(rgba) : formatColor(rgba);
-      setTokenValues(editIds, value);
-    },
-    [editIds, editKind, setTokenValues],
-  );
+  function applyColor(rgba: Rgba) {
+    const value = editKind === "channels" ? formatChannels(rgba) : formatColor(rgba);
+    setTokenValues(editIds, value);
+  }
 
-  const resetEditTarget = useCallback(() => {
-    setActiveEdits((prev) => {
-      const nextThemeMap = { ...prev[theme] };
-      for (const id of editIds) delete nextThemeMap[id];
-      return { ...prev, [theme]: nextThemeMap };
-    });
-    setEpoch((value) => value + 1);
-  }, [editIds, theme]);
+  const resetEditTarget = () => resetTokenIds(editIds);
 
   if (!mounted) return null;
+
+  const editor = editIds.length > 0 && (
+    <div className={styles.editor} ref={editorRef}>
+      <div className={styles.editorMeta}>
+        {singleToken ? (
+          essentialItem ? (
+            <p className={styles.editorHint}>{essentialItem.hint}</p>
+          ) : (
+            <>
+              <code className={styles.editorTokenId}>{singleToken.id}</code>
+              {singleToken.hint && <p className={styles.editorHint}>{singleToken.hint}</p>}
+            </>
+          )
+        ) : (
+          <>
+            <span className={styles.editorTokenLabel}>
+              {editIds.length} token{editIds.length > 1 ? "s" : ""} share this color
+            </span>
+            <ul className={styles.mergedMembers}>
+              {editIds.map((id) => (
+                <li key={id}>
+                  <PanelBadge variant="secondary">{getToken(id)?.label ?? id}</PanelBadge>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      {editInert && (
+        <p className={styles.editorScopeNote}>
+          <Icon icon="lucide:info" size={13} />
+          <span>
+            Switch to <strong>{editInertScope}</strong> to see this token. It only affects that scheme.
+          </span>
+        </p>
+      )}
+      {editTranslucent && !editInert && (
+        <p className={styles.editorAlphaNote}>
+          <Icon icon="lucide:layers" size={13} />
+          <span>
+            Translucent ({Math.round(editAlpha * 100)}%): the color behind shows through, so changes here
+            look like a tint. Raise Alpha, or edit the surface under it.
+          </span>
+        </p>
+      )}
+      {editKind === "color" || editKind === "channels" ? (
+        <ColorField
+          key={`${baselineKey}:${theme}:${epoch}`}
+          initial={
+            (editKind === "channels" ? parseChannelsToRgba(editValue) : parseColorToRgba(editValue)) ??
+            FALLBACK
+          }
+          onChange={applyColor}
+        />
+      ) : editLengthSpec ? (
+        <LengthField
+          key={`${baselineKey}:${theme}:${epoch}`}
+          initial={editValue}
+          spec={editLengthSpec}
+          onChange={(value) => setTokenValues(editIds, value)}
+        />
+      ) : editAngleSpec ? (
+        <AngleField
+          key={`${baselineKey}:${theme}:${epoch}`}
+          initial={editValue}
+          spec={editAngleSpec}
+          onChange={(value) => setTokenValues(editIds, value)}
+        />
+      ) : editKind === "font" ? (
+        <FontField
+          key={`${baselineKey}:${theme}:${epoch}`}
+          initial={editValue}
+          label={essentialItem?.label ?? singleToken?.label ?? "Font"}
+          onChange={(value) => (value ? setTokenValues(editIds, value) : resetEditTarget())}
+        />
+      ) : (
+        <div className={styles.rawEditor}>
+          <label className={styles.fieldCaption} htmlFor={rawFieldId}>
+            Raw CSS value (gradient / shadow)
+          </label>
+          <PanelTextarea
+            id={rawFieldId}
+            key={`${baselineKey}:${theme}:${epoch}`}
+            className="min-h-22"
+            defaultValue={editValue}
+            onChange={(event) => setTokenValues(editIds, event.target.value)}
+          />
+          <span className={styles.rawPreview} style={{ background: editValue }} aria-hidden="true" />
+        </div>
+      )}
+      <div className="mt-2 flex gap-2">
+        <PanelButton
+          variant="outline"
+          className={`flex-1 justify-center ${PANEL_ICON[13]}`}
+          disabled={!resetCount}
+          onClick={resetEditTarget}
+        >
+          <Icon icon="lucide:rotate-ccw" size={13} />
+          {editIds.length > 1 ? `Reset overrides (${resetCount})` : "Reset this token"}
+        </PanelButton>
+        <PanelButton
+          onClick={() => {
+            revealEditorElement(editorRef.current);
+            clearSelection();
+          }}
+        >
+          Done
+        </PanelButton>
+      </div>
+    </div>
+  );
 
   const panel = (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -511,14 +623,20 @@ export function ThemeLab() {
       data-theme-lab=""
     >
       <header className={styles.panelHeader}>
+        <PanelButton
+          className="sr-only focus:not-sr-only focus:absolute focus:z-10"
+          onClick={() => copyRef.current?.focus()}
+        >
+          Skip to export
+        </PanelButton>
         <div className={styles.titleBlock}>
           <Icon icon="lucide:palette" size={22} className={styles.titleMark} />
           <div>
             <h2 className={styles.title}>Theme Lab</h2>
             <p className={styles.subtitle}>
               {storageOk
-                ? "Live recolor · saved to this browser"
-                : "Live recolor · not saved, because this browser is blocking storage"}
+                ? `${colorSchemePreference === "system" ? "System · " : ""}${schemeNames[theme]} · Saved locally`
+                : "Storage blocked · edits unsaved"}
             </p>
           </div>
         </div>
@@ -532,11 +650,7 @@ export function ThemeLab() {
           >
             <Icon icon="lucide:pipette" size={15} />
           </PanelIconButton>
-          <PanelIconButton
-            aria-label="Close Theme Lab"
-            className={PANEL_ICON[16]}
-            onClick={closePanel}
-          >
+          <PanelIconButton aria-label="Close Theme Lab" className={PANEL_ICON[16]} onClick={closePanel}>
             <Icon icon="lucide:x" size={16} />
           </PanelIconButton>
         </div>
@@ -551,181 +665,74 @@ export function ThemeLab() {
         </p>
       )}
 
-      <AppearanceAxes
-        className={styles.appearanceAxes}
-        showVisualStyle
-        showColorScheme
-        showSurface
-        showAccent
-        showFont
-      />
-
-      <div className={styles.changedRow}>
-        {changedCount === 0 ? (
-          <span className={styles.changedBadge}>No changes</span>
-        ) : (
-          <PanelButton
-            className="ml-auto"
-            title="Open Advanced to export or import these changes"
-            onClick={openAdvanced}
-          >
-            {changedCount} changed
-          </PanelButton>
-        )}
-      </div>
-
-      <div
-        className={`${styles.editor} ${editIds.length === 0 ? styles.editorCollapsed : ""}`}
-        ref={editorRef}
-      >
-        {editIds.length === 0 ? (
-          <p className={styles.editorEmpty}>Pick a swatch below to start editing.</p>
-        ) : (
-          <>
-            <div className={styles.editorMeta}>
-              {singleToken ? (
-                essentialItem ? (
-                  <>
-                    <span className={styles.editorTokenLabel}>{essentialItem.label}</span>
-                    <p className={styles.editorHint}>{essentialItem.hint}</p>
-                  </>
-                ) : (
-                  <>
-                    <code className={styles.editorTokenId}>{singleToken.id}</code>
-                    <span className={styles.editorTokenLabel}>{singleToken.label}</span>
-                    {singleToken.hint && <p className={styles.editorHint}>{singleToken.hint}</p>}
-                  </>
-                )
-              ) : (
-                <>
-                  <span className={styles.editorTokenLabel}>
-                    {editIds.length} token{editIds.length > 1 ? "s" : ""} share this color
-                  </span>
-                  <ul className={styles.mergedMembers}>
-                    {editIds.map((id) => (
-                      <li key={id}>
-                        <PanelBadge variant="secondary">{getToken(id)?.label ?? id}</PanelBadge>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+      <div className={styles.scrollBody} hidden={manualCopy || jsonOpen}>
+        <PanelButton
+          variant="ghost"
+          className={styles.appearanceToggle}
+          aria-controls="theme-lab-appearance"
+          aria-expanded={appearanceOpen}
+          onClick={() => setAppearanceOpen(!appearanceOpen)}
+        >
+          Appearance · {styleName} · {schemeNames[theme]}
+          <Icon icon={appearanceOpen ? "lucide:chevron-up" : "lucide:chevron-down"} size={14} />
+        </PanelButton>
+        <div className={styles.appearanceAxes} id="theme-lab-appearance">
+          <ThemeToggle />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <div className="type-meta-label mb-1">Style</div>
+              <StylePicker className="w-full" />
             </div>
-            {editInert && (
-              <p className={styles.editorScopeNote}>
-                <Icon icon="lucide:info" size={13} />
-                <span>
-                  Only affects the <strong>{editInertScope}</strong> theme. Switch Day/Night
-                  above to {editInertScope} to see this change.
-                </span>
-              </p>
-            )}
-            {editTranslucent && !editInert && (
-              <p className={styles.editorAlphaNote}>
-                <Icon icon="lucide:layers" size={13} />
-                <span>
-                  Translucent ({Math.round(editAlpha * 100)}%): the color behind shows through, so
-                  changes here look like a tint. Raise the opacity slider, or edit the surface under it.
-                </span>
-              </p>
-            )}
-            {editKind === "color" || editKind === "channels" ? (
-              <ColorField
-                key={`${theme}:${epoch}`}
-                initial={
-                  (editKind === "channels"
-                    ? parseChannelsToRgba(editValue)
-                    : parseColorToRgba(editValue)) ?? FALLBACK
-                }
-                onChange={applyColor}
-              />
-            ) : editLengthSpec ? (
-              <LengthField
-                key={`${theme}:${epoch}`}
-                initial={editValue}
-                spec={editLengthSpec}
-                onChange={(value) => setTokenValues(editIds, value)}
-              />
-            ) : editAngleSpec ? (
-              <AngleField
-                key={`${theme}:${epoch}`}
-                initial={editValue}
-                spec={editAngleSpec}
-                onChange={(value) => setTokenValues(editIds, value)}
-              />
-            ) : editKind === "font" ? (
-              <FontField
-                key={`${theme}:${epoch}`}
-                initial={editValue}
-                label={essentialItem?.label ?? singleToken?.label ?? "Font"}
-                onChange={(value) =>
-                  value ? setTokenValues(editIds, value) : resetEditTarget()
-                }
-              />
-            ) : (
-              <div className={styles.rawEditor}>
-                <label className={styles.fieldCaption} htmlFor={rawFieldId}>
-                  Raw CSS value (gradient / shadow)
-                </label>
-                <PanelTextarea
-                  id={rawFieldId}
-                  key={`${theme}:${epoch}`}
-                  className="min-h-22"
-                  defaultValue={editValue}
-                  onChange={(event) => setTokenValues(editIds, event.target.value)}
-                />
-                <span className={styles.rawPreview} style={{ background: editValue }} aria-hidden="true" />
-              </div>
-            )}
-            <PanelButton
-              variant="outline"
-              className={`mt-1.5 w-full justify-center ${PANEL_ICON[13]}`}
-              disabled={!editOverridden}
-              onClick={resetEditTarget}
-            >
-              <Icon icon="lucide:rotate-ccw" size={13} />
-              {editIds.length > 1 ? `Reset these ${editIds.length}` : "Reset this token"}
-            </PanelButton>
-          </>
-        )}
-      </div>
-
-      <div className={styles.viewTabs} role="group" aria-label="Theme Lab view">
-        {VIEW_TABS.map(({ mode, label, hint }) => (
-          <PanelTab
-            key={mode}
-            active={view === mode}
-            title={hint}
-            onClick={() => switchView(mode)}
-          >
-            {label}
-          </PanelTab>
-        ))}
-      </div>
-
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrap}>
-          <Icon icon="lucide:search" size={14} className={styles.searchIcon} />
-          <PanelInput
-            type="search"
-            value={query}
-            placeholder="Filter colors…"
-            className="rounded-full pl-7"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape" || query.length === 0) return;
-              event.stopPropagation();
-              setQuery("");
-            }}
+            <div className="min-w-0">
+              <div className="type-meta-label mb-1">Font</div>
+              <FontPicker className="w-full" />
+            </div>
+          </div>
+          <AppearanceAxes
+            showVisualStyle={false}
+            showColorScheme={false}
+            showFont={false}
+            showSurface
+            showAccent
+            discloseColorGroups
           />
         </div>
-      </div>
 
-      <div className={styles.scrollBody}>
+        <div className={styles.viewTabs} role="group" aria-label="Theme Lab view">
+          {VIEW_TABS.map(({ mode, label, hint }) => (
+            <PanelTab key={mode} active={view === mode} title={hint} onClick={() => switchView(mode)}>
+              {label}
+            </PanelTab>
+          ))}
+        </div>
+
+        <div className={styles.toolbar}>
+          <div className={styles.searchWrap}>
+            <Icon icon="lucide:search" size={14} className={styles.searchIcon} />
+            <PanelInput
+              aria-label="Filter colors"
+              type="search"
+              value={query}
+              placeholder="Filter colors…"
+              className="rounded-full pl-7"
+              onChange={(event) => {
+                clearSelection();
+                setQuery(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || query.length === 0) return;
+                event.stopPropagation();
+                setQuery("");
+              }}
+            />
+          </div>
+        </div>
+
         <div className={styles.catalog}>
           {view === "essentials" ? (
             <>
               <EssentialsView
+                editor={editor}
                 theme={theme}
                 query={normalizedQuery}
                 selectedToken={selectedToken}
@@ -744,6 +751,7 @@ export function ThemeLab() {
             </>
           ) : view === "merged" ? (
             <MergedView
+              editor={editor}
               groups={colorGroups}
               query={normalizedQuery}
               activeKey={mergedGroup?.key ?? null}
@@ -753,6 +761,7 @@ export function ThemeLab() {
             />
           ) : (
             <SectionsView
+              editor={editor}
               theme={theme}
               query={normalizedQuery}
               selectedToken={selectedToken}
@@ -767,28 +776,104 @@ export function ThemeLab() {
         </div>
       </div>
 
-      <AdvancedDrawer
-        theme={theme}
-        open={jsonOpen}
-        onToggle={() => setJsonOpen((value) => !value)}
-        copied={copied}
-        onCopy={copyJson}
-        jsonValue={jsonValue}
-        jsonDirty={jsonDirty}
-        jsonError={jsonError}
-        onJsonChange={(value) => {
-          setJsonDraft(value);
-          setJsonDirty(true);
-          if (jsonError) setJsonError(null);
-        }}
-        onApply={applyJson}
-        onRevert={() => {
-          setJsonDirty(false);
-          setJsonError(null);
-        }}
-        onResetTheme={resetTheme}
-        onResetAll={resetAll}
-      />
+      {jsonOpen && !manualCopy && (
+        <div
+          className={styles.scrollBody}
+          tabIndex={-1}
+          ref={advancedRef}
+          role="region"
+          aria-label="Advanced"
+        >
+          <AdvancedDrawer
+            theme={theme}
+            styleName={styleName}
+            counts={counts}
+            jsonValue={jsonValue}
+            jsonDirty={jsonDirty}
+            jsonError={jsonError}
+            onJsonChange={(value) => {
+              setJsonDraft(value);
+              setJsonDirty(true);
+              setJsonError(null);
+            }}
+            onApply={applyJson}
+            onRevert={discardDraft}
+            onResetTheme={() => changes.change({ ...overrides, [theme]: {} }, "Reset")}
+            onResetAll={() => changes.change(emptyOverrides(), "Reset")}
+          />
+        </div>
+      )}
+      {manualCopy && (
+        <div className={styles.scrollBody}>
+          <div className={styles.advancedDrawer}>
+            <label className="text-sm font-semibold" htmlFor="theme-lab-export">
+              Token overrides
+            </label>
+            <PanelTextarea
+              ref={exportRef}
+              id="theme-lab-export"
+              readOnly
+              value={exportJson}
+              className="h-48"
+              onFocus={(event) => event.target.select()}
+            />
+            <PanelButton
+              onClick={() => {
+                setManualCopy(false);
+                copyRef.current?.focus();
+              }}
+            >
+              Back to {jsonOpen ? "Advanced" : "colors"}
+            </PanelButton>
+          </div>
+        </div>
+      )}
+      <footer className={styles.jsonArea}>
+        {manualCopy && (
+          <p role="alert" className={styles.importError}>
+            Clipboard blocked. Copy the selected JSON manually.
+          </p>
+        )}
+        {changes.error && (
+          <p role="alert" className={styles.importError}>
+            {changes.error}
+          </p>
+        )}
+        {changes.undo && (
+          <div className={styles.undoRow}>
+            <span role="status">{changes.undo.label}</span>
+            <PanelButton variant="outline" onClick={changes.undo.restore}>
+              Undo
+            </PanelButton>
+          </div>
+        )}
+        <p className="text-xs tabular-nums">
+          <strong>{styleName}</strong> overrides · Dark {counts.dark} · Light {counts.light}
+        </p>
+        <div className={styles.jsonActions}>
+          <PanelButton
+            ref={copyRef}
+            variant="accent"
+            className="flex-1 whitespace-normal px-2"
+            aria-label="Copy token overrides"
+            onClick={copyJson}
+          >
+            <Icon icon={copied ? "lucide:check" : "lucide:copy"} size={14} />
+            <span aria-live="polite">{copied ? "Copied" : "Copy token overrides"}</span>
+          </PanelButton>
+          <PanelButton
+            variant="outline"
+            aria-expanded={jsonOpen && !manualCopy}
+            aria-controls={jsonOpen && !manualCopy ? "theme-lab-advanced" : undefined}
+            onClick={() => {
+              setManualCopy(false);
+              setJsonOpen(manualCopy || !jsonOpen);
+            }}
+          >
+            {jsonOpen && !manualCopy ? "Back to colors" : "Advanced"}
+          </PanelButton>
+        </div>
+      </footer>
     </div>
   );
 
@@ -807,6 +892,7 @@ export function ThemeLab() {
   return (
     <>
       {createPortal(panel, document.body)}
+      <ThemeLabConfirm request={changes.request} onClose={changes.close} />
       {(picking || pickMenu || pickToast) && createPortal(pickLayer, document.body)}
     </>
   );

@@ -89,7 +89,9 @@ export function WritingEditor({
           Live preview
         </Button>
         <span className="theme-text-faint text-xs">
-          {preview ? "Updates as you type. Nothing here is published until you save." : "Show the reading layout beside the form."}
+          {!preview ? "Show the reading layout beside the form." : canApprove
+            ? "Preview updates as you type. Publish to update the live page."
+            : "Preview updates as you type. An admin reviews submitted changes."}
         </span>
       </EditorToolbar>
 

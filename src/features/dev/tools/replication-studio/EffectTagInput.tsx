@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TagToken } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,6 @@ export function EffectTagInput({
   const [draft, setDraft] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const [open, setOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const nameBySlug = useMemo(
     () => new Map(options.map((option) => [option.slug, option.name])),
@@ -46,6 +45,14 @@ export function EffectTagInput({
       .filter((option) => option.name.toLowerCase().includes(needle) || option.slug.includes(needle))
       .slice(0, MAX_SUGGESTIONS);
   }, [draft, options, value]);
+
+  const expanded = open && suggestions.length > 0;
+  const active = expanded ? suggestions[activeIndex] : undefined;
+  const activeId = active ? `${id}-option-${active.slug}` : undefined;
+
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId]);
 
   const addTag = (slug: string) => {
     if (!slug || value.includes(slug)) return;
@@ -75,10 +82,10 @@ export function EffectTagInput({
         ))}
         <Input
           id={id}
-          ref={inputRef}
           role="combobox"
-          aria-expanded={open && suggestions.length > 0}
-          aria-controls={`${id}-suggestions`}
+          aria-expanded={expanded}
+          aria-controls={expanded ? `${id}-suggestions` : undefined}
+          aria-activedescendant={activeId}
           aria-autocomplete="list"
           autoComplete="off"
           disabled={disabled}
@@ -91,12 +98,13 @@ export function EffectTagInput({
             setOpen(true);
           }}
           onBlur={() => {
-            window.setTimeout(() => setOpen(false), 120);
+            setOpen(false);
+            setActiveIndex(-1);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && expanded) {
               event.preventDefault();
-              const picked = activeIndex >= 0 ? suggestions[activeIndex] : suggestions[0];
+              const picked = active ?? suggestions[0];
               if (picked) addTag(picked.slug);
               return;
             }
@@ -108,41 +116,48 @@ export function EffectTagInput({
             }
             if (event.key === "ArrowUp") {
               event.preventDefault();
-              setActiveIndex((index) => Math.max(index - 1, -1));
+              setOpen(true);
+              setActiveIndex((index) => index < 0 ? suggestions.length - 1 : Math.max(index - 1, 0));
               return;
             }
             if (event.key === "Backspace" && draft.length === 0 && value.length > 0) {
               onChange(value.slice(0, -1));
               return;
             }
-            if (event.key === "Escape" && open) {
+            if (event.key === "Escape" && expanded) {
+              event.preventDefault();
               event.stopPropagation();
+              setActiveIndex(-1);
               setOpen(false);
             }
           }}
         />
       </div>
 
-      {open && suggestions.length > 0 ? (
+      {expanded ? (
         <ul
           id={`${id}-suggestions`}
           role="listbox"
+          aria-label="Matching effects"
           className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-suggestions p-1"
         >
           {suggestions.map((option, index) => (
-            <li key={option.slug} role="option" aria-selected={index === activeIndex}>
-              <Button
-                type="button"
-                variant={index === activeIndex ? "suggestionActive" : "suggestion"}
-                size="suggestion"
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  addTag(option.slug);
-                }}
-              >
-                <span className="truncate">{option.name}</span>
-                <span className="theme-text-faint font-mono text-[11px]">{option.slug}</span>
-              </Button>
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- Keyboard focus and selection stay on the combobox via aria-activedescendant.
+            <li
+              key={option.slug}
+              id={`${id}-option-${option.slug}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              className={buttonVariants({
+                variant: index === activeIndex ? "suggestionActive" : "suggestion",
+                size: "suggestion",
+                className: "cursor-pointer",
+              })}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => addTag(option.slug)}
+            >
+              <span className="truncate">{option.name}</span>
+              <span className="theme-text-faint font-mono text-[11px]">{option.slug}</span>
             </li>
           ))}
         </ul>

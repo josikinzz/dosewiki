@@ -61,7 +61,7 @@ function DrawFailure({ name, slug, reset, onChange, goNext }: { name: string; sl
       <Notice
         tone="danger"
         title={`${name} could not be drawn`}
-        message="Something in this article stops the page from rendering, so it cannot be read or marked reviewed here. Fix it in the Substances editor, or move on and come back to it."
+        message="Something in this article stops the page from rendering, so it cannot be reviewed here. Fix it in the Substances editor, or move on and come back to it."
         actions={(
           <span className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={reset}>Try again</Button>

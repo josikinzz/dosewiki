@@ -21,15 +21,15 @@ import { StatusBadge, type StatusBadgeTone } from "@/components/common/StatusBad
 import { HighlightedText } from "@/components/common/HighlightedText";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
-import type { ReviewState } from "@/schema/substance/editorial";
 import {
   type ReviewQueueEntry,
   type ReviewQueueGroup,
 } from "./reviewQueue";
-import { REVIEW_STATUS_NAMES } from "./reviewStatusNames";
+import { REVIEW_STATUS_NAMES, type QueueStatus } from "./reviewStatusNames";
 import { REVIEW_STATE_TONE } from "./reviewDockModel";
 
-export const STATUS_DOT: Record<ReviewState, { className: string; label: string }> = {
+export const STATUS_DOT: Record<QueueStatus, { className: string; label: string }> = {
+  unverified: { className: "theme-review-status-needed", label: REVIEW_STATUS_NAMES.unverified },
   completed: { className: "theme-review-status-completed", label: REVIEW_STATUS_NAMES.completed },
   stale: { className: "theme-review-status-stale", label: REVIEW_STATUS_NAMES.stale },
   in_progress: { className: "theme-review-status-in-progress", label: REVIEW_STATUS_NAMES.in_progress },

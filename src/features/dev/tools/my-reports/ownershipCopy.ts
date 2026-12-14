@@ -1,6 +1,6 @@
 export const OWNERSHIP_RULE = "Publishing does not make a report yours: an admin assigns it to the member who wrote it.";
 
-export const MY_REPORTS_EMPTY_DESCRIPTION = `${OWNERSHIP_RULE} A report you submitted with this account's email shows its status under Submissions.`;
+export const MY_REPORTS_EMPTY_DESCRIPTION = "An admin connects your published report to your account so you can edit it.";
 
 export function publishedNotice(title: string, suggestedOwner: string | null): string {
   const published = `Published "${title}" to the public trip reports.`;

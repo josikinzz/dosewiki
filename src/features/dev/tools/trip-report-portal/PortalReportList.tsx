@@ -24,7 +24,6 @@ export function PortalReportList({
   onSelect,
   onToggleChecked,
   selectedId,
-  showStatus,
   dirtyId,
 }: {
   checkedIds: ReadonlySet<string>;
@@ -34,7 +33,6 @@ export function PortalReportList({
   onSelect: (row: PortalRow) => void;
   onToggleChecked: (id: string) => void;
   selectedId: string | null;
-  showStatus: boolean;
   dirtyId?: string | null;
 }) {
   const entries = useMemo<ListEntry[]>(
@@ -93,7 +91,6 @@ export function PortalReportList({
           <PortalRowView
             row={entry.row}
             selected={selected}
-            showStatus={showStatus}
             dirty={dirtyId === entry.row.id}
           />
         )
@@ -105,17 +102,16 @@ export function PortalReportList({
 function PortalRowView({
   row,
   selected,
-  showStatus,
   dirty,
 }: {
   row: PortalRow;
   selected: boolean;
-  showStatus: boolean;
   dirty: boolean;
 }) {
   const primary = row.substances[0];
   const extra = row.substances.length - 1;
   const submission = row.origin === "submission";
+  const recordType = !submission ? "Live report" : row.status === "exported" ? "Original submission" : null;
   const waiting = submission && (row.statusKind === "needs" || row.statusKind === "accepted");
   const day = submission ? describeDay(row.receivedAt) : null;
   const tripDate = row.subject.trip_date;
@@ -138,30 +134,29 @@ function PortalRowView({
             <span className="truncate">{row.title || "Untitled report"}</span>
             {dirty ? <span className="sr-only">, unsaved changes</span> : null}
           </span>
-          {showStatus || (submission && row.status === "exported") ? (
-            <span className="shrink-0">
-              <span className="sr-only">, </span>
-              <EditorStatusPill inline tone={INTAKE_STATUS_TONE[row.intakeStatus]}>
-                {portalStatusLabel(row)}
-              </EditorStatusPill>
-            </span>
-          ) : null}
+          <span className="shrink-0">
+            <span className="sr-only">, </span>
+            <EditorStatusPill inline tone={row.status === "exported" ? "neutral" : INTAKE_STATUS_TONE[row.intakeStatus]}>
+              {recordType ?? portalStatusLabel(row)}
+            </EditorStatusPill>
+          </span>
         </span>
-        <span className="theme-text-muted block truncate text-xs">
-          <span className="sr-only">, </span>
-          {submission && row.status === "exported" ? <span className="theme-text-secondary">Submission · </span> : null}
-          <span className="theme-text-secondary font-medium">{byline}</span>
-          {` · ${substance}`}
+        <span className="theme-text-muted flex items-baseline text-xs">
+          <span className="min-w-0 truncate">
+            <span className="sr-only">, </span>
+            <span className="theme-text-secondary font-medium">{byline}</span>
+            {` · ${substance}`}
+          </span>
           {day ? (
-            <>
+            <span className="shrink-0 whitespace-pre">
               {" · "}
               {waiting ? "Waiting since " : "Received "}
               <time dateTime={row.receivedAt} title={day.full}>
                 {day.relative}
               </time>
-            </>
+            </span>
           ) : tripDate ? (
-            ` · Trip ${formatTripDate(tripDate)}`
+            <span className="shrink-0 whitespace-pre">{` · Trip ${formatTripDate(tripDate)}`}</span>
           ) : null}
         </span>
       </span>

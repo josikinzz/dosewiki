@@ -1,5 +1,6 @@
+import { z } from "zod";
 import translationLocaleNames from "@/i18n/translationLocaleNames.json";
-import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, roleMeetsFloor, type AppRole } from "@/lib/auth/roles";
+import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, resolveSessionRole, roleMeetsFloor, type AppRole } from "@/lib/auth/roles";
 import type { MemberPermissionChange } from "./MemberPermissionFields";
 import { devFetch } from "@/features/dev/tools/devFetch";
 
@@ -9,22 +10,25 @@ export function formatLocaleNames(codes: readonly string[], empty = "none"): str
   return codes.length === 0 ? empty : codes.map((code) => LOCALE_NAMES[code] ?? code).join(", ");
 }
 
-export type MemberRow = {
-  email: string;
-  username?: string;
-  name?: string;
-  role: AppRole;
-  glossaryLocales?: string[];
-  proofreadLocales?: string[];
-  lastSeenAt?: string;
-  bannedAt?: string;
-  invitedBy?: string;
-};
+const memberRow = z.object({
+  email: z.string().trim().min(1),
+  username: z.string().optional(),
+  name: z.string().optional(),
+  role: z.custom<AppRole>((role) => resolveSessionRole({ role }) !== null),
+  glossaryLocales: z.array(z.string()).optional(),
+  proofreadLocales: z.array(z.string()).optional(),
+  lastSeenAt: z.string().optional(),
+  bannedAt: z.string().optional(),
+  invitedBy: z.string().optional(),
+});
 
-export type MemberRoster = {
-  self: string;
-  members: MemberRow[];
-};
+export const rosterSchema = z.object({
+  self: z.string().trim().min(1),
+  members: z.array(memberRow),
+});
+
+export type MemberRow = z.infer<typeof memberRow>;
+export type MemberRoster = z.infer<typeof rosterSchema>;
 
 export type MemberRowLock = "admin" | "self" | null;
 
@@ -59,6 +63,7 @@ export function formatSeen(iso: string | undefined): string {
 export function describePermissions(role: AppRole, glossaryLocales: readonly string[], proofreadLocales: readonly string[] = []): string {
   const name = getRoleDisplayName(role);
   const base = roleMeetsFloor(role, "translator") && role !== "admin" ? `${name} (${formatLocaleNames(glossaryLocales, "no languages")})` : name;
+  if (role === "proofreader") return `${name} (${formatLocaleNames(proofreadLocales, "no languages")})`;
   return proofreadLocales.length ? `${base}, proofreader (${formatLocaleNames(proofreadLocales)})` : base;
 }
 
@@ -77,10 +82,9 @@ export async function fetchRoster(): Promise<MemberRoster> {
     network: "Network error while loading members.",
     failure: "Unable to load members.",
   });
-  return {
-    self: typeof payload.self === "string" ? payload.self : "",
-    members: Array.isArray(payload.members) ? (payload.members as MemberRow[]) : [],
-  };
+  const result = rosterSchema.safeParse(payload);
+  if (!result.success) throw new Error("The server returned an incomplete member list.");
+  return result.data;
 }
 
 export async function setMemberRole(email: string, change: MemberPermissionChange): Promise<void> {
@@ -92,7 +96,10 @@ export async function fetchMemberCreditName(email: string): Promise<string | nul
     network: "Network error while loading the credit name.",
     failure: "Unable to load the credit name.",
   });
-  return typeof payload.displayName === "string" ? payload.displayName : null;
+  if (payload.displayName !== null && typeof payload.displayName !== "string") {
+    throw new Error("The server returned an incomplete translation credit.");
+  }
+  return payload.displayName;
 }
 
 export async function clearMemberCreditName(email: string): Promise<void> {

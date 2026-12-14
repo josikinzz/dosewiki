@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,7 @@ import { EditorCheckbox, EditorField, EditorPanel, LoadErrorState, Notice, type 
 import { languageLabel } from "../glossary/glossaryModel";
 import { fetchCredit, saveCredit, type CreditSetting as Credit } from "./proofreadingModel";
 
-export function CreditSetting() {
-  const id = useId();
+export function CreditSetting({ translating, proofreading }: { translating: boolean; proofreading: boolean }) {
   const [saved, setSaved] = useState<Credit | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [name, setName] = useState("");
@@ -38,7 +37,7 @@ export function CreditSetting() {
       setSaved(credit);
       setName(credit.displayName ?? "");
       setEnabled(credit.displayName !== null);
-      setNotice({ tone: "success", message: credit.displayName ? `Saved. Pages and About credit you as "${credit.displayName}" for each language a translator accepted your work in.` : "Credit is off. Reviewed pages and the About pages drop your name on their next render." });
+      setNotice({ tone: "success", message: credit.displayName ? `Public credit saved as “${credit.displayName}”.` : "Credit is off. Your name will disappear when the pages refresh." });
     } catch (cause) {
       setNotice({ tone: "danger", message: cause instanceof Error ? cause.message : "Unable to save." });
     } finally {
@@ -53,16 +52,27 @@ export function CreditSetting() {
       <div className="space-y-1">
         <h3 className="theme-text-primary text-base font-semibold">Public translation credit</h3>
         <p className="theme-text-muted text-sm">
-          Off unless you turn it on. When on, the name you type here, and nothing else, appears in the translation contributors on each language&apos;s About page, and on pages every paragraph of which is reviewed, when you approved one of them. It appears for a language only once you approved a paragraph in it or a translator accepted one of your suggestions. Your username and email are never shown, and translators see this name, or "a proofreader", on your suggestions.
+          Credit is optional. {proofreading && "If a translator accepts your suggestion, your chosen name can appear on that language’s About page. "}Your email and username stay private.
         </p>
+        {translating ? (
+          <p className="theme-text-muted text-sm">
+            Approving a paragraph qualifies you for that language’s About page. A page you helped review can credit you once every paragraph is approved.
+          </p>
+        ) : null}
       </div>
-      <EditorCheckbox label="Credit me publicly" checked={enabled} disabled={saved === null || busy} onChange={(event) => setEnabled(event.target.checked)} />
+      <EditorCheckbox
+        label="Credit me publicly"
+        description={proofreading ? "Translators see this name on your suggestions when credit is on. Otherwise they see “a proofreader”." : undefined}
+        checked={enabled}
+        disabled={saved === null || busy}
+        onChange={(event) => setEnabled(event.target.checked)}
+      />
       {enabled ? (
-        <EditorField label="Display name" htmlFor={`${id}-name`} description="2 to 60 characters. Letters, digits, spaces and simple punctuation; no email, links or domain names, nothing that suggests dose.wiki staff, and not a lookalike of another contributor's name.">
-          <Input id={`${id}-name`} inputSize="sm" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
+        <EditorField label="Display name" description="Use 2 to 60 letters, digits, spaces or simple punctuation. Avoid links, email addresses, domains, staff titles and names that resemble another contributor’s.">
+          {(control) => <Input {...control} inputSize="sm" disabled={busy} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />}
         </EditorField>
       ) : null}
-      {saved?.locales.length ? <p className="theme-text-faint text-xs">Credited for: {saved.locales.map(languageLabel).join(", ")}</p> : null}
+      {saved?.locales.length ? <p className="theme-text-faint text-xs">Eligible for credit in {saved.locales.map(languageLabel).join(", ")}</p> : null}
       {notice ? <Notice tone={notice.tone} placement="inline" message={notice.message} /> : null}
       <Button type="button" variant="accent" size="sm" disabled={!changed || busy || (enabled && name.trim().length < 2)} onClick={() => void save()}>{busy ? "Saving" : "Save credit setting"}</Button>
     </EditorPanel>

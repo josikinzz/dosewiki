@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { LoadErrorState, Notice } from "@/features/dev/components";
 import { RelativeDay } from "@/features/dev/tools/home/homeParts";
 import type { SubstanceArticle } from "@/schema";
 
+import { devFetch } from "../devFetch";
 import { signOffCredit } from "./reviewQueue";
 
 const PANEL_ID = "review-changes-since-review";
@@ -20,6 +22,13 @@ interface ReviewChanges {
   current: SubstanceArticle;
 }
 
+export type ComparisonPhase = "idle" | "loading" | "failed" | "ready";
+export interface ComparisonControl { show: () => void }
+
+function isArticle(value: unknown, slug: string): value is SubstanceArticle {
+  return !!value && typeof value === "object" && "slug" in value && value.slug === slug;
+}
+
 export interface ReviewChangesSinceReviewProps {
   slug: string;
   name: string;
@@ -27,57 +36,70 @@ export interface ReviewChangesSinceReviewProps {
   reviewedBy?: string;
   reviewedAt?: string;
   recommendedBy?: string;
-  openSignal?: number;
-  onOpened?: () => void;
+  publishedRevision: string;
+  ref: Ref<ComparisonControl>;
+  onPhaseChange: (phase: ComparisonPhase) => void;
 }
 
-export function ReviewChangesSinceReview({ slug, name, reviewedRevision, reviewedBy, reviewedAt, recommendedBy, openSignal = 0, onOpened }: ReviewChangesSinceReviewProps) {
+export function ReviewChangesSinceReview({
+  slug, name, reviewedRevision, publishedRevision, reviewedBy, reviewedAt, recommendedBy, ref, onPhaseChange,
+}: ReviewChangesSinceReviewProps) {
   const credit = signOffCredit({ reviewedBy, recommendedBy });
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [changes, setChanges] = useState<ReviewChanges | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
+  const fail = (message: string) => {
+    setChanges(null);
+    setError(message);
+    onPhaseChange("failed");
+  };
   const load = async () => {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
     setError(null);
+    onPhaseChange("loading");
+    const failure = "Unable to load the changes since review.";
     try {
       const params = new URLSearchParams({ slug, since: reviewedRevision });
-      const response = await fetch(`/api/dev/review-revisions?${params.toString()}`);
-      const payload = (await response.json().catch(() => null)) as
-        | (Partial<ReviewChanges> & { error?: string })
-        | null;
-      if (!response.ok || !payload?.signed || !payload.current) {
-        throw new Error(payload?.error ?? "Unable to load the changes since review.");
+      const payload = await devFetch(`/api/dev/review-revisions?${params}`, {
+        signal: controller.signal,
+        messages: { failure, network: failure },
+      });
+      if (controller.signal.aborted) return;
+      if (payload.slug !== slug || payload.revision !== reviewedRevision || payload.publishedRevision !== publishedRevision) {
+        throw new Error("The comparison does not match this version. Reload the article to check the latest changes.");
       }
+      if (!isArticle(payload.signed, slug) || !isArticle(payload.current, slug)) throw new Error(failure);
+      // A collapsed panel can cache the response. Only the rendered diff reports readiness.
+      onPhaseChange("idle");
       setChanges({ signed: payload.signed, current: payload.current });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load the changes since review.");
+      if (!controller.signal.aborted) fail(loadError instanceof Error ? loadError.message : failure);
     } finally {
+      request.current = null;
       setLoading(false);
     }
   };
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next) onOpened?.();
-    if (next && !changes && !loading) void load();
-  };
-
-  const sectionRef = useRef<HTMLElement>(null);
-  const handledSignal = useRef(openSignal);
-  useEffect(() => {
-    if (openSignal === handledSignal.current) return;
-    handledSignal.current = openSignal;
+  const show = () => {
     setOpen(true);
-    onOpened?.();
-    if (!changes && !loading) void load();
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    sectionRef.current?.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
-    sectionRef.current?.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openSignal]);
+    if (!changes) void load();
+  };
+  useImperativeHandle(ref, () => ({
+    show() {
+      show();
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      sectionRef.current?.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      sectionRef.current?.focus({ preventScroll: true });
+    },
+  }));
 
   return (
     <section
@@ -89,14 +111,14 @@ export function ReviewChangesSinceReview({ slug, name, reviewedRevision, reviewe
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 gap-3">
           <Icon icon="lucide:git-compare" size={16} className="theme-text-secondary mt-0.5 shrink-0" aria-hidden />
-          <div className="min-w-0 space-y-0.5 text-sm">
+          <div className="min-w-0 space-y-0.5 wrap-anywhere text-sm">
             <p className="theme-text-primary">
               <span className="font-semibold">Changed since review.</span>{" "}
               {name} changed after its sign-off{credit ? ` (${credit})` : ""}.
             </p>
             <p className="theme-text-muted">
               {reviewedAt ? <>Signed off <RelativeDay iso={reviewedAt} />. </> : null}
-              Check what changed, then mark it reviewed again.
+              Check what changed before deciding.
             </p>
           </div>
         </div>
@@ -105,7 +127,7 @@ export function ReviewChangesSinceReview({ slug, name, reviewedRevision, reviewe
           variant="outline"
           size="sm"
           className="shrink-0 gap-2 self-start sm:self-auto"
-          onClick={toggle}
+          onClick={() => open ? setOpen(false) : show()}
           aria-expanded={open}
           aria-controls={PANEL_ID}
         >
@@ -121,13 +143,23 @@ export function ReviewChangesSinceReview({ slug, name, reviewedRevision, reviewe
           </p>
         ) : null}
         {error ? <LoadErrorState what="the changes since review" message={error} onRetry={() => void load()} /> : null}
-        {changes ? <ChangesSinceSignOff signed={changes.signed} current={changes.current} /> : null}
+        {open && changes ? (
+          <ErrorBoundary name="review-comparison" fallback={() => <ComparisonFailed onFailed={fail} />}>
+            <ChangesSinceSignOff {...changes} onPhaseChange={onPhaseChange} />
+          </ErrorBoundary>
+        ) : null}
       </div>
     </section>
   );
 }
 
-function ChangesSinceSignOff({ signed, current }: ReviewChanges) {
+function ComparisonFailed({ onFailed }: { onFailed: (message: string) => void }) {
+  useEffect(() => onFailed("The changes could not be displayed."), [onFailed]);
+  return null;
+}
+
+function ChangesSinceSignOff({ signed, current, onPhaseChange }: ReviewChanges & Pick<ReviewChangesSinceReviewProps, "onPhaseChange">) {
+  useEffect(() => onPhaseChange("ready"), [onPhaseChange]);
   const all = articleFieldChanges(signed, current);
   const safety = safetyChanges(all);
   return (

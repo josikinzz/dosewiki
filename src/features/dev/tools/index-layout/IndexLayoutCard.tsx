@@ -11,7 +11,23 @@ import {
   type BoardActions,
 } from "./IndexLayoutCardMenus";
 import type { BoardCategory, BoardSection } from "./boardModel";
+import { countNoun } from "./layoutModel";
 import { LayoutDrugRow, rowId } from "./LayoutDrugRow";
+
+function entrySummary(entries: number, visible: number) {
+  return entries === visible ? null : `${countNoun(entries, "entry", "entries")}, ${visible} visible`;
+}
+
+function SectionCount({ section }: { section: BoardSection }) {
+  const entries = section.items.length;
+  const visible = section.items.filter((item) => !item.hiddenOnSite).length;
+  if (entries === visible) return <IndexCardCountBadge count={entries} size="sm" />;
+  return (
+    <span className="theme-text-muted text-xs font-normal normal-case tracking-normal">
+      {entrySummary(entries, visible)}
+    </span>
+  );
+}
 
 function SlotList({
   category,
@@ -98,28 +114,24 @@ export function IndexLayoutCard({
   siblings = sections,
   actions,
 }: IndexLayoutCardProps) {
-  const visible = new Set<string>();
-  for (const section of sections) {
-    for (const item of section.items) {
-      if (!item.hiddenOnSite) visible.add(item.slug);
-    }
-  }
-
   const single = chrome === "section" ? sections[0] : undefined;
+  const entries = sections.reduce((total, section) => total + section.items.length, 0);
+  const visible = single ? single.items.filter((item) => !item.hiddenOnSite).length : category.total;
+  const summary = entrySummary(entries, visible);
   const singleIndex = single ? siblings.indexOf(single) : -1;
 
   return (
     <IndexCard
       title={title}
       icon={category.icon}
-      count={visible.size}
+      count={visible}
       hideIcon={hideIcon}
       tone={category.hiddenOnSite ? "dim" : "default"}
       contentId={`layout-card-${single ? single.id : category.key}`}
       description={
         category.hiddenOnSite && chrome === "category"
-          ? "Nothing visible here, so the site drops this panel."
-          : undefined
+          ? `${summary ? `${summary}. ` : ""}Nothing visible here, so the site drops this panel.`
+          : summary
       }
       actions={
         single ? (
@@ -143,7 +155,7 @@ export function IndexLayoutCard({
               <div className="mb-2.5 flex min-w-0 items-center gap-x-2">
                 <p className="theme-index-card-section-label flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.78rem] font-semibold uppercase tracking-[0.18em]">
                   <span className="min-w-0 break-words">{section.label}</span>
-                  <IndexCardCountBadge count={section.items.length} size="sm" />
+                  <SectionCount section={section} />
                   {section.hiddenOnSite ? (
                     <span className="theme-text-faint text-xs font-normal normal-case tracking-normal">
                       <span className="sr-only">, </span>

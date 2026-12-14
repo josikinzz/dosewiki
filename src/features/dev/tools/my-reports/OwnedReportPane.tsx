@@ -83,7 +83,7 @@ export function OwnedReportPane({
           tabIndex={-1}
           className="theme-accent-heading min-w-0 break-words text-xl font-semibold leading-tight outline-none lg:pr-12"
         >
-          <span className="sr-only">Editing </span>
+          <span className="sr-only">Editing</span>{" "}
           {record.fields.title || "Untitled report"}
         </h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -133,7 +133,7 @@ export function OwnedReportPane({
       </div>
 
       <footer
-        aria-label="Save"
+        aria-label="Publish changes"
         className="theme-portal-rule sticky bottom-0 z-10 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 backdrop-blur sm:px-5"
       >
         {notice ? (
@@ -149,7 +149,7 @@ export function OwnedReportPane({
             aria-keyshortcuts="Meta+S Control+S"
             onClick={onSave}
           >
-            {saving ? "Publishing" : "Save"}
+            {saving ? "Publishing" : "Publish changes"}
             <span aria-hidden className="[@media(pointer:coarse)]:hidden">
               <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
             </span>

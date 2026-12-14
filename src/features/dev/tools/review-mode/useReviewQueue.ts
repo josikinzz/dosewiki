@@ -35,7 +35,8 @@ export interface ReviewQueueState {
   current: ReviewQueueEntry | null;
   article: SubstanceArticle | null;
   reviewedCount: number;
-  changedSinceReviewCount: number;
+  missingRevisions: boolean;
+  changedSinceReviewCount: number | null;
   allReviewed: boolean;
   substances: SubstanceInfo[];
 }
@@ -56,7 +57,7 @@ export function useReviewQueue({
   settings: ReviewSettingsState;
 }): ReviewQueueState {
   const {
-    settings: { order, unreviewedOnly, changedSinceReview },
+    settings: { order, unreviewedOnly },
     settingsRestored,
     effectiveFlagLabels,
     effectiveFlagSeverity,
@@ -126,6 +127,8 @@ export function useReviewQueue({
       ),
     [queueArticles, overrides, publishedRevisions, order, sourceTokens, homeOrder],
   );
+  const revisionCount = useMemo(() => queue.filter((entry) => entry.publishedRevision).length, [queue]);
+  const changedSinceReview = settings.settings.changedSinceReview && revisionCount > 0;
   const flagFilteredQueue = useMemo(
     () => filterReviewQueue(queue, { unreviewedOnly: false, currentSlug: null, changedSinceReview, flagLabels: effectiveFlagLabels, flagSeverity: effectiveFlagSeverity }),
     [queue, changedSinceReview, effectiveFlagLabels, effectiveFlagSeverity],
@@ -149,7 +152,8 @@ export function useReviewQueue({
   useEffect(() => {
     if (currentSlug || !settingsRestored) return;
     const first =
-      queue.find((entry) => entry.status !== "completed") ?? queue[0];
+      queue.find((entry) => entry.status !== "completed" && entry.status !== "unverified") ??
+      queue.find((entry) => entry.status === "unverified") ?? queue[0];
     if (first) setCurrentSlug(first.slug);
   }, [currentSlug, queue, settingsRestored, setCurrentSlug]);
 
@@ -176,7 +180,7 @@ export function useReviewQueue({
       queue.map((entry) => ({
         slug: entry.slug,
         name: entry.name,
-        reviewStatus: entry.status === "stale" ? "needed" : entry.status,
+        reviewStatus: entry.status === "stale" || entry.status === "unverified" ? "needed" : entry.status,
       })),
     [queue],
   );
@@ -193,7 +197,8 @@ export function useReviewQueue({
     current,
     article,
     reviewedCount,
-    changedSinceReviewCount,
+    missingRevisions: revisionCount < queue.length,
+    changedSinceReviewCount: revisionCount ? changedSinceReviewCount : null,
     allReviewed,
     substances,
   };

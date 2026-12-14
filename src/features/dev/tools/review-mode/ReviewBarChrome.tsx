@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
+import type { ReviewAction } from "./reviewDockModel";
 import type { DevShortcut } from "../../components/devShortcuts";
 
 export const MOLECULE_PANEL_ID = "review-molecule-panel";
@@ -135,101 +136,59 @@ export function OpenElsewhereItems({ slug, label = false }: { slug: string | und
 }
 
 export function MarkReviewedControl({
-  isCurrentReviewed,
-  justTicked,
-  hasCurrent,
-  isTicking,
-  canSignOff,
-  recommendation = null,
-  confirm = false,
-  toggleReviewed,
+  action, justTicked, toggleReviewed,
 }: {
-  confirm?: boolean;
-  isCurrentReviewed: boolean;
+  action: ReviewAction;
   justTicked: boolean;
-  hasCurrent: boolean;
-  isTicking: boolean;
-  canSignOff: boolean;
-  recommendation?: "none" | "pending" | "stale" | null;
   toggleReviewed: () => void;
 }) {
-  const base = cn("gap-2 whitespace-nowrap max-sm:px-3", TOUCH_PILL);
-  if (recommendation && !isCurrentReviewed) {
-    return recommendation === "pending" ? (
-      <Button
-        variant="outline"
-        className={base}
-        disabled
-        aria-label="Recommended reviewed: awaiting an admin"
-      >
-        <Icon icon="lucide:send" size={16} />
-        Recommended
-      </Button>
-    ) : (
-      <Button
-        variant={hasCurrent ? "accent" : "outline"}
-        className={base}
-        onClick={toggleReviewed}
-        disabled={!hasCurrent || isTicking}
-        aria-label="Recommend as reviewed"
-        aria-keyshortcuts="r"
-      >
-        <Icon
-          icon={isTicking ? "lucide:loader-2" : "lucide:send"}
-          size={16}
-          className={isTicking ? "animate-spin motion-reduce:animate-none" : undefined}
-        />
-        {isTicking ? "Recommending" : recommendation === "stale" ? "Recommend again" : "Recommend as reviewed"}
-        <Kbd>R</Kbd>
-      </Button>
+  const { kind, label, compact, disabled } = action;
+  const base = cn("max-w-full gap-2 max-sm:min-h-11 max-sm:px-3 h-auto min-h-10 whitespace-normal py-2 wrap-anywhere", TOUCH_PILL);
+  if (kind === "reviewed") {
+    return (
+      <span className="flex max-w-full flex-wrap items-center gap-1">
+        <Button
+          variant="success"
+          className={cn(base, "max-sm:grow")}
+          onClick={toggleReviewed}
+          disabled={disabled}
+          aria-label={label}
+          aria-keyshortcuts={disabled ? undefined : "r"}
+          title={disabled ? undefined : "Mark not reviewed (R)"}
+        >
+          <Icon
+            icon="lucide:badge-check"
+            size={16}
+            className={justTicked ? "theme-review-check-pop" : undefined}
+          />
+          Reviewed
+        </Button>
+        {!disabled ? (
+          <Button variant="link" size="quiet" className="hidden px-2 sm:inline-flex" onClick={toggleReviewed}>
+            Mark not reviewed
+          </Button>
+        ) : null}
+      </span>
     );
   }
-  return isCurrentReviewed ? (
-    <span className="flex items-center gap-1">
-      <Button
-        variant="success"
-        className={base}
-        onClick={toggleReviewed}
-        disabled={isTicking || !canSignOff}
-        aria-label="Reviewed: undo"
-        aria-keyshortcuts="r"
-        title="Reviewed. Press to mark it not reviewed (R)"
-      >
-        <Icon
-          icon="lucide:badge-check"
-          size={16}
-          className={justTicked ? "theme-review-check-pop" : undefined}
-        />
-        Reviewed
-      </Button>
-      {canSignOff ? (
-        <Button
-          variant="link"
-          size="quiet"
-          className="hidden px-2 sm:inline-flex"
-          onClick={toggleReviewed}
-          disabled={isTicking}
-        >
-          Mark not reviewed
-        </Button>
-      ) : null}
-    </span>
-  ) : (
+  const busy = (kind === "compare" && disabled) || kind === "saving";
+  return (
     <Button
-      variant={hasCurrent && canSignOff ? "accent" : "outline"}
+      variant={disabled ? "outline" : "accent"}
       className={base}
       onClick={toggleReviewed}
-      disabled={!hasCurrent || isTicking || !canSignOff}
-      aria-label={confirm ? "Confirm reviewed" : "Mark as reviewed"}
-      aria-keyshortcuts="r"
+      disabled={disabled}
+      aria-label={label}
+      aria-busy={busy || undefined}
+      aria-keyshortcuts={disabled ? undefined : "r"}
     >
       <Icon
-        icon={isTicking ? "lucide:loader-2" : "lucide:badge-check"}
+        icon={busy ? "lucide:loader-2" : kind === "compare" ? "lucide:git-compare" : kind === "recommend" || kind === "pending" ? "lucide:send" : "lucide:badge-check"}
         size={16}
-        className={isTicking ? "animate-spin motion-reduce:animate-none" : undefined}
+        className={busy ? "animate-spin motion-reduce:animate-none" : undefined}
       />
-      {isTicking ? "Saving" : confirm ? "Confirm reviewed" : "Mark as reviewed"}
-      <Kbd>R</Kbd>
+      {compact ? <><span className="sm:hidden">{compact}</span><span className="max-sm:hidden">{label}</span></> : label}
+      {!disabled ? <Kbd className="max-sm:hidden">R</Kbd> : null}
     </Button>
   );
 }
@@ -246,7 +205,7 @@ export const REVIEW_SHORTCUTS: readonly DevShortcut[] = [
   { keys: "k / j", label: "Previous or next article" },
   { keys: "N", label: "Next article waiting for review" },
   { keys: "/", label: "Find an article" },
-  { keys: "R", label: "Mark reviewed, or mark not reviewed (editors: recommend)" },
+  { keys: "R", label: "Review this article" },
   { keys: "U", label: "Undo the last status change" },
   { keys: "H", label: "Hold, or release a hold" },
   { keys: "F", label: "Notes and flags" },
@@ -257,12 +216,19 @@ export const REVIEW_SHORTCUTS: readonly DevShortcut[] = [
   { keys: "Esc", label: "Close notes, a menu or this panel" },
 ];
 
-export function ReviewHelpPanel({ recommend = false }: { recommend?: boolean } = {}) {
-  const shortcuts = REVIEW_SHORTCUTS.map((shortcut) =>
-    shortcut.keys === "R"
-      ? { ...shortcut, label: recommend ? "Recommend as reviewed, for an admin to approve" : "Mark reviewed, or mark not reviewed" }
-      : shortcut,
-  );
+export interface ReviewDecisionHints {
+  R?: string;
+  H?: string;
+  U?: string;
+}
+
+export function ReviewHelpPanel({ hints }: { hints: ReviewDecisionHints }) {
+  const shortcuts = REVIEW_SHORTCUTS.flatMap((shortcut) => {
+    const key = shortcut.keys;
+    if (key !== "R" && key !== "H" && key !== "U") return [shortcut];
+    const label = hints[key];
+    return label ? [{ keys: key, label }] : [];
+  });
   return (
     <div className="space-y-4 text-sm">
       <section>
@@ -276,7 +242,7 @@ export function ReviewHelpPanel({ recommend = false }: { recommend?: boolean } =
           ))}
         </ul>
         <p className="theme-text-muted mt-2 text-xs leading-5">
-          Cannot finish one? Hold it, say why under Notes and flags, and move on. It stays in the queue.
+          Hold unfinished work to return to it later. For a signed article, add a flag under Notes to keep the sign-off.
         </p>
       </section>
       <section className="hidden [@media(pointer:fine)]:block">

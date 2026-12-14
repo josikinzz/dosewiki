@@ -11,7 +11,7 @@ import {
   type ChangeEvent,
 } from "react";
 import { slugify } from "@/utils/slug";
-import { quickDateRange, summarizeEntry } from "./changeLogModel";
+import { quickDateRange, summarizeEntry, type EntrySummary, type SaveDiff } from "./changeLogModel";
 import type { ChangelogFeedWindow } from "./useDevChangelogFeed";
 
 export type ChangeNotice = {
@@ -23,6 +23,8 @@ export type ChangeNotice = {
 
 type ChangeLogFilters = {
   articleSlug: string | null;
+  changeType: EntrySummary["kind"] | null;
+  customDate: boolean;
   startDate: string | null;
   endDate: string | null;
   searchQuery: string;
@@ -31,6 +33,7 @@ type ChangeLogFilters = {
 
 type ChangeLogEntryFeedback = {
   entryId: string;
+  slug: string;
   tone: "success" | "danger";
   message: string;
 };
@@ -53,10 +56,8 @@ export type ChangeLogController = {
   articleOptions: ChangeLogArticleOption[];
   submitterOptions: ChangeLogSubmitterOption[];
   articleFrequency: ReturnType<typeof buildArticleFrequencyIndex>;
-  filteredEntries: ChangeLogEntry[];
-  visibleEntries: ChangeLogEntry[];
+  filterEntries: (nameFor: (key: string) => string) => ChangeLogEntry[];
   visibleEntriesCount: number;
-  canShowMoreEntries: boolean;
   activeFilterCount: number;
   latestEntry: ChangeLogEntry | null;
   entryFeedback: ChangeLogEntryFeedback | null;
@@ -64,6 +65,8 @@ export type ChangeLogController = {
   filtersCardClassName: string;
   handleArticleSelect: (value: string) => void;
   handleSubmitterSelect: (key: string | null) => void;
+  handleTypeSelect: (kind: ChangeLogFilters["changeType"]) => void;
+  pickCustomDate: () => void;
   handleSearchChange: (event: ChangeEvent<HTMLInputElement>) => void;
   setSearchQuery: (value: string) => void;
   handleDateChange: (
@@ -76,12 +79,14 @@ export type ChangeLogController = {
   focusArticleFilter: (slug: string) => void;
   pushNotice: (next: ChangeNotice) => void;
   showMoreEntries: () => void;
-  handleCopyEntry: (entry: ChangeLogEntry) => Promise<void>;
-  handleDownloadEntry: (entry: ChangeLogEntry) => void;
+  handleCopyEntry: (diff: SaveDiff) => Promise<void>;
+  handleDownloadEntry: (diff: SaveDiff) => void;
 };
 
 const INITIAL_CHANGELOG_FILTERS: ChangeLogFilters = {
   articleSlug: null,
+  changeType: null,
+  customDate: false,
   startDate: null,
   endDate: null,
   searchQuery: "",
@@ -165,8 +170,9 @@ export function useDevModeChangeLog({
     [filters.endDate, filters.startDate],
   );
 
-  const filteredEntries = useMemo(() => {
+  const filterEntries = useCallback((nameFor: (key: string) => string) => {
     const query = filters.searchQuery.trim().toLowerCase();
+    const nameQuery = query.replace(/\s+/g, " ");
 
     return changeLogEntries.filter((entry) => {
       const entryTimestamp = Date.parse(entry.createdAt);
@@ -190,6 +196,10 @@ export function useDevModeChangeLog({
         return false;
       }
 
+      if (!filters.changeType && !query) return true;
+      const summary = summarizeEntry(entry);
+      if (filters.changeType && summary.kind !== filters.changeType) return false;
+
       if (query.length > 0) {
         const commitMessage = (entry.commit?.message ?? "").toLowerCase();
         const markdown = entry.markdown.toLowerCase();
@@ -198,8 +208,9 @@ export function useDevModeChangeLog({
             article.title.toLowerCase().includes(query) ||
             article.slug.toLowerCase().includes(query),
         );
-        const summary = summarizeEntry(entry);
-        const rowWords = [summary.headline, summary.location, summary.detail, entry.submittedBy]
+        const author = entry.submittedBy?.trim();
+        const displayName = author ? nameFor(author) : "Author not recorded";
+        const rowWords = [summary.headline, summary.location, summary.detail, author]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -208,7 +219,8 @@ export function useDevModeChangeLog({
           !commitMessage.includes(query) &&
           !markdown.includes(query) &&
           !articleMatch &&
-          !rowWords.includes(query)
+          !rowWords.includes(query) &&
+          !displayName.toLowerCase().replace(/\s+/g, " ").includes(nameQuery)
         ) {
           return false;
         }
@@ -216,7 +228,7 @@ export function useDevModeChangeLog({
 
       return true;
     });
-  }, [changeLogEntries, filters.articleSlug, filters.searchQuery, filters.submitter, normalizedRange]);
+  }, [changeLogEntries, filters, normalizedRange]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -226,6 +238,7 @@ export function useDevModeChangeLog({
     if (filters.startDate || filters.endDate) {
       count += 1;
     }
+    if (filters.changeType) count += 1;
     if (filters.submitter) {
       count += 1;
     }
@@ -237,14 +250,7 @@ export function useDevModeChangeLog({
 
   useEffect(() => {
     setVisibleEntriesCount(CHANGELOG_VISIBLE_BATCH_SIZE);
-  }, [filters.articleSlug, filters.endDate, filters.searchQuery, filters.startDate, filters.submitter]);
-
-  const visibleEntries = useMemo(
-    () => filteredEntries.slice(0, visibleEntriesCount),
-    [filteredEntries, visibleEntriesCount],
-  );
-
-  const canShowMoreEntries = visibleEntriesCount < filteredEntries.length;
+  }, [filters.articleSlug, filters.changeType, filters.endDate, filters.searchQuery, filters.startDate, filters.submitter]);
 
   const latestEntry = changeLogEntries.length > 0 ? changeLogEntries[0] : null;
 
@@ -306,6 +312,14 @@ export function useDevModeChangeLog({
     setFilters((previous) => ({ ...previous, submitter: key ? submitterKey(key) : null }));
   }, []);
 
+  const handleTypeSelect = useCallback((changeType: ChangeLogFilters["changeType"]) => {
+    setFilters((previous) => ({ ...previous, changeType }));
+  }, []);
+
+  const pickCustomDate = useCallback(() => {
+    setFilters((previous) => ({ ...previous, customDate: true }));
+  }, []);
+
   const setSearchQuery = useCallback((value: string) => {
     setFilters((previous) => ({ ...previous, searchQuery: value }));
   }, []);
@@ -325,6 +339,7 @@ export function useDevModeChangeLog({
     if (days === null) {
       setFilters((previous) => ({
         ...previous,
+        customDate: false,
         startDate: null,
         endDate: null,
       }));
@@ -335,6 +350,7 @@ export function useDevModeChangeLog({
 
     setFilters((previous) => ({
       ...previous,
+      customDate: false,
       startDate,
       endDate,
     }));
@@ -360,17 +376,19 @@ export function useDevModeChangeLog({
   }, []);
 
   const handleCopyEntry = useCallback(
-    async (entry: ChangeLogEntry) => {
+    async (diff: SaveDiff) => {
       try {
-        await navigator.clipboard.writeText(entry.markdown);
+        await navigator.clipboard.writeText(diff.text);
         showEntryFeedback({
-          entryId: entry.id,
+          entryId: diff.entryId,
+          slug: diff.slug,
           tone: "success",
-          message: "Diff copied to clipboard.",
+          message: `Copied ${diff.label} to clipboard.`,
         });
       } catch {
         showEntryFeedback({
-          entryId: entry.id,
+          entryId: diff.entryId,
+          slug: diff.slug,
           tone: "danger",
           message: "Clipboard copy failed. Try downloading instead.",
         });
@@ -380,17 +398,16 @@ export function useDevModeChangeLog({
   );
 
   const handleDownloadEntry = useCallback(
-    (entry: ChangeLogEntry) => {
+    (diff: SaveDiff) => {
       if (typeof window === "undefined") {
         return;
       }
 
       try {
-        const primarySlug = entry.articles[0]?.slug ?? entry.id;
-        const slug = slugify(primarySlug || "entry");
-        const timestamp = entry.createdAt.replace(/[:.]/g, "-");
+        const slug = slugify(diff.slug) || "entry";
+        const timestamp = diff.createdAt.replace(/[:.]/g, "-");
         const fileName = `changelog-${slug}-${timestamp}.diff`;
-        const blob = new Blob([entry.markdown], { type: "text/plain" });
+        const blob = new Blob([diff.text], { type: "text/plain" });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -400,13 +417,15 @@ export function useDevModeChangeLog({
         document.body.removeChild(anchor);
         URL.revokeObjectURL(url);
         showEntryFeedback({
-          entryId: entry.id,
+          entryId: diff.entryId,
+          slug: diff.slug,
           tone: "success",
-          message: "Diff downloaded.",
+          message: `Download started for ${diff.label}.`,
         });
       } catch {
         showEntryFeedback({
-          entryId: entry.id,
+          entryId: diff.entryId,
+          slug: diff.slug,
           tone: "danger",
           message: "Download failed. Try copying instead.",
         });
@@ -423,10 +442,8 @@ export function useDevModeChangeLog({
     articleOptions,
     submitterOptions,
     articleFrequency,
-    filteredEntries,
-    visibleEntries,
+    filterEntries,
     visibleEntriesCount,
-    canShowMoreEntries,
     activeFilterCount,
     latestEntry,
     entryFeedback,
@@ -436,6 +453,8 @@ export function useDevModeChangeLog({
       : "w-full space-y-5",
     handleArticleSelect,
     handleSubmitterSelect,
+    handleTypeSelect,
+    pickCustomDate,
     handleSearchChange,
     setSearchQuery,
     handleDateChange,

@@ -12,6 +12,7 @@ import {
   Surface,
 } from "@/components/ui";
 import { EditorCheckbox, Notice, EditorStatusPill } from "@/features/dev/components";
+import { MoleculeImage } from "./MoleculeImage";
 import type { TemplateApplyPreviewRow } from "./templateApplicationPayload";
 import { summarizeTemplatePreview } from "./templateApplicationPayload";
 
@@ -71,10 +72,7 @@ function MoleculePreviewFrame({ svg, empty }: { svg?: string | null; empty: stri
   return (
     <div className="grid min-h-36 place-items-center rounded-xl border border-dose-border bg-dose-body p-3">
       {svg ? (
-        <div
-          className="h-32 w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain"
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+        <MoleculeImage svg={svg} className="h-32" />
       ) : (
         <span className="theme-text-faint max-w-40 text-center text-xs">{empty}</span>
       )}

@@ -29,12 +29,13 @@ export interface LayoutMoveDialogProps {
   request: LayoutMoveRequest | null;
   destinations: readonly BoardDestination[];
   holds: (slot: LayoutSlot, slug: string) => boolean;
+  publishingNote?: string;
   onClose: () => void;
   onMove: (request: LayoutMoveRequest, to: LayoutSlot) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }
 
-export function LayoutMoveDialog({ request, destinations, holds, onClose, onMove, onCloseAutoFocus }: LayoutMoveDialogProps) {
+export function LayoutMoveDialog({ request, destinations, holds, publishingNote, onClose, onMove, onCloseAutoFocus }: LayoutMoveDialogProps) {
   const [query, setQuery] = useState("");
   const [seenRequest, setSeenRequest] = useState(request);
   if (request !== seenRequest) {
@@ -65,8 +66,9 @@ export function LayoutMoveDialog({ request, destinations, holds, onClose, onMove
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {request?.fromLabel
-              ? `Now in ${request.fromLabel}. Pick the list it moves to.`
-              : "Pick the list it joins. It shows there once you commit."}
+              ? `Now in ${request.fromLabel}. Choose a new list in your draft.`
+              : "Choose a list in your draft."}
+            {publishingNote && ` ${publishingNote}`}
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -104,7 +106,10 @@ export function LayoutMoveDialog({ request, destinations, holds, onClose, onMove
                             off && "cursor-default opacity-60",
                           )}
                         >
-                          <span className="min-w-0 break-words">{destination.sectionLabel ?? "Category list"}</span>
+                          <span className="min-w-0 break-words">
+                            {destination.sectionLabel ?? "Category list"}
+                            <span className="sr-only">{`, ${categoryLabel}`}</span>
+                          </span>
                           {off ? (
                             <span className="theme-text-faint shrink-0 text-xs">
                               <span className="sr-only">, </span>

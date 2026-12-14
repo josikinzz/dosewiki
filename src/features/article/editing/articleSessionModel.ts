@@ -124,3 +124,32 @@ export function describeAutosaveState({ saving, unsavedCount, failed, heldCount,
   if (delivery) return { text: AUTOSAVE_DELIVERY_WORDS[delivery], unsaved: false };
   return { text: "Edits save as you make them", unsaved: false };
 }
+
+export const ARTICLE_SAVE_MODES = {
+  live: {
+    label: "Editing live",
+    detail: "Edits go live automatically. Dose, duration and interaction changes wait for your review.",
+    shortcut: "Save live except doses, durations and interactions, which need review",
+    leave: "Save remaining edits as a private draft or discard them. Changes already published stay live.",
+    tone: "warning",
+    icon: "lucide:zap",
+  },
+  private: {
+    label: "Private draft",
+    detail: "Save draft keeps edits private. Review changes before publishing or submitting them for approval.",
+    shortcut: "Save your private draft",
+    leave: "Save a private draft or discard your unsaved edits. Neither action publishes changes.",
+    tone: "info",
+    icon: "lucide:file-pen-line",
+  },
+  proposal: {
+    label: "Private draft",
+    detail: "Save draft keeps edits private. Submit for review sends a proposal to an admin for approval.",
+    shortcut: "Save your private draft",
+    leave: "Save a private draft or discard your unsaved edits. Neither action submits the proposal.",
+    tone: "info",
+    icon: "lucide:send",
+  },
+} as const;
+
+export type ArticleSaveMode = keyof typeof ARTICLE_SAVE_MODES;

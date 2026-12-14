@@ -31,53 +31,31 @@ export function planEnablementChange(
     const title = titleOf(slug);
     return title === slug ? slug : `${title} (${slug})`;
   });
-  const readerFacing = preset.enabled && !preset.allSubstances;
-  const noVisibleChange = preset.enabled
-    ? "Readers see no change: this preset reaches every article whatever its list says. The list is still stored in production."
-    : "Readers see no change: this preset is switched off. The list is still stored in production and applies when you switch it on.";
-  const draftNote = dirty
-    ? " Your unsaved edits to its words are not published by this change; they stay a draft."
-    : "";
-
-  if (change.action === "disable") {
-    const nextSlugs = preset.enabledSlugs.filter((slug) => !change.slugs.includes(slug));
-    const target = count === 1 ? firstTitle : plural(count, "substance");
-    const remaining = readerFacing
-      ? nextSlugs.length === 0
-        ? " It will render nowhere afterwards."
-        : ` It stays on ${plural(nextSlugs.length, "other substance")}.`
-      : "";
-    return {
-      nextSlugs,
-      summary:
-        count === 1
-          ? `Disabled ${preset.key} on ${firstTitle}.`
-          : `Disabled ${preset.key} on ${plural(count, "substance")}.`,
-      request: {
-        title: `Disable ${preset.key} on ${target}?`,
-        description: readerFacing
-          ? `Readers of ${count === 1 ? firstTitle : "these articles"} stop seeing this banner as soon as you confirm.${remaining}${draftNote}`
-          : `${noVisibleChange}${draftNote}`,
-        confirmLabel: count === 1 ? `Disable on ${firstTitle}` : `Disable on ${plural(count, "substance")}`,
-        destructive: true,
-        affected: count > 1 ? affected : undefined,
-        affectedLabel: count > 1 ? `Stops showing on ${plural(count, "substance")}` : undefined,
-      },
-    };
-  }
-
+  const adding = change.action === "enable";
+  const nextSlugs = adding
+    ? [...new Set([...preset.enabledSlugs, ...change.slugs])]
+    : preset.enabledSlugs.filter((slug) => !change.slugs.includes(slug));
   const target = count === 1 ? firstTitle : plural(count, "substance");
+  const effect = !preset.enabled
+    ? "Readers see no change. This preset is off. Switch on Enabled in Presets and publish to activate it."
+    : preset.allSubstances
+      ? "Readers see no change. Sitewide scope overrides this list."
+      : "This changes the saved list immediately. Article priority determines which warnings appear.";
+  const draftNote = dirty ? " Unsaved edits stay in this tab." : "";
   return {
-    nextSlugs: [...preset.enabledSlugs, ...change.slugs],
-    summary: `Enabled ${preset.key} on ${plural(count, "substance")}.`,
+    nextSlugs,
+    summary: adding
+      ? `Added ${target} to the ${preset.key} list.`
+      : `Removed ${target} from the ${preset.key} list.`,
     request: {
-      title: `Enable ${preset.key} on ${target}?`,
-      description: readerFacing
-        ? `Readers of ${count === 1 ? firstTitle : "these articles"} see this banner at the top of the page as soon as you confirm.${draftNote}`
-        : `${noVisibleChange}${draftNote}`,
-      confirmLabel: count === 1 ? `Enable on ${firstTitle}` : `Enable on ${plural(count, "substance")}`,
+      title: adding
+        ? `Add ${target} to the ${preset.key} list?`
+        : `Remove ${target} from the ${preset.key} list?`,
+      description: effect + draftNote,
+      confirmLabel: adding ? "Add to list" : "Remove from list",
+      destructive: !adding,
       affected: count > 1 ? affected : undefined,
-      affectedLabel: count > 1 ? `Starts showing on ${plural(count, "substance")}` : undefined,
+      affectedLabel: adding ? "Add to list" : "Remove from list",
     },
   };
 }

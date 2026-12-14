@@ -23,6 +23,8 @@ import { useModifierKeyLabel } from "@/features/dev/pages/DevCommandPalette";
 import { cn } from "@/lib/utils";
 import type { TripReportEditableFields } from "../../../../../server/lib/tripReportEditing";
 import { joinParts } from "../my-reports/myReportsModel";
+import { matchingContributor, needsAttributionChoice } from "./PortalAttribution";
+import { jumpToPortalSection } from "./portalNavigation";
 import { PortalListColumn } from "./PortalListColumn";
 import { PortalReportPane, type ReportAttribution } from "./PortalReportPane";
 import { PortalSubmissionReview, type SubmissionTriageActions } from "./PortalSubmissionReview";
@@ -61,6 +63,10 @@ export function TripReportPortalTab({
     bucket,
     busy,
     changeSubmissionStatus,
+    changeNote,
+    claim,
+    clearPreview,
+    note,
     closeEditor,
     corpus,
     deleteReport,
@@ -198,8 +204,18 @@ export function TripReportPortalTab({
     setAttributionDirty,
   ]);
 
+  const attributionRef = useRef<HTMLFieldSetElement>(null);
+  const bylineMatch = draft && savedFields && draft.subject.name.trim().toLowerCase() !== savedFields.subject.name.trim().toLowerCase()
+    ? matchingContributor(draft.subject.name, corpus.contributors, claim)
+    : null;
+  const unresolved = needsAttributionChoice(bylineMatch, {
+    ...attribution,
+    profileKey: attribution.profileKey ?? openReport?.profileKey ?? "",
+  });
+
   const confirmSave = () => {
     if (!openReport || !savedFields || !draft || busy || !reportDirty) return;
+    if (unresolved) return jumpToPortalSection(attributionRef.current);
     const parts = joinParts(changedReportParts(savedFields, draft, attributionChanged));
     confirm({
       title: `Publish your changes to “${savedFields.title || openReport.title}”?`,
@@ -242,15 +258,14 @@ export function TripReportPortalTab({
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await loadCorpus(selectedId ?? undefined);
+      await loadCorpus();
     } finally {
       setRefreshing(false);
     }
   };
 
   const backToList = () => {
-    listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+    jumpToPortalSection(listRef.current, listRef.current?.querySelector<HTMLElement>('[role="listbox"]') ?? searchInputRef.current);
   };
 
   const corpusFailed = load.corpus.status === "error" ? load.corpus.message : null;
@@ -349,9 +364,10 @@ export function TripReportPortalTab({
       </div>
     ) : null;
 
-  const statsLine = stats && stats.reports > 0
-    ? `${stats.reports} reports from ${stats.authors} ${stats.authors === 1 ? "author" : "authors"}, covering ${stats.substances} ${stats.substances === 1 ? "substance" : "substances"}. New submissions wait here for a decision; published reports open to edit.`
-    : "New submissions wait here for a decision; published reports open to edit.";
+  const overview = "Review submissions here. Published lists live reports alongside their original submissions.";
+  const statsLine = stats && stats.records > 0
+    ? `${stats.records} ${stats.records === 1 ? "record" : "records"} from ${stats.authors} ${stats.authors === 1 ? "author" : "authors"}, covering ${stats.substances} ${stats.substances === 1 ? "substance" : "substances"}. ${overview}`
+    : overview;
 
   const paneOpen = selected !== null;
 
@@ -404,7 +420,7 @@ export function TripReportPortalTab({
             searchInputRef.current?.focus();
           }}
           selectedId={selectedId}
-          dirtyId={reportDirty ? selectedId : null}
+          dirtyId={reportDirty || note.trim() ? selectedId : null}
           onSelect={(row) => pick(row, { fromList: true })}
           checkedIds={checkedIds}
           canCheck={(row) => canBulkDecide(row, "spam") || canBulkDecide(row, "rejected")}
@@ -439,7 +455,13 @@ export function TripReportPortalTab({
               saved={savedFields}
               draft={draft}
               attribution={attribution}
-              onAttributionChange={setAttribution}
+              bylineMatch={bylineMatch}
+              attributionRef={attributionRef}
+              unresolved={unresolved}
+              onAttributionChange={(next) => {
+                if (feedback?.kind === "claim") setFeedback(null);
+                setAttribution(next);
+              }}
               contributors={corpus.contributors}
               dirty={reportDirty}
               pending={pending}
@@ -471,6 +493,7 @@ export function TripReportPortalTab({
               pending={pending}
               busy={busy}
               frozen={frozen}
+              loadingContributors={load.corpus.status === "loading"}
               contributors={corpus.contributors}
               notice={feedback}
               onDismissNotice={() => setFeedback(null)}
@@ -503,6 +526,10 @@ export function TripReportPortalTab({
               onClose={closeEditor}
               hiddenByList={hiddenByList}
               promotionPayload={promotionPayload}
+              onClearPreview={clearPreview}
+              claim={claim}
+              note={note}
+              onNoteChange={changeNote}
               triageRef={triageRef}
               onPromotion={runPromotion}
               onStatusChange={changeSubmissionStatus}
@@ -510,6 +537,7 @@ export function TripReportPortalTab({
           ) : (
             <IdlePane
               waiting={orderedRows.length > 0}
+              hasLiveReports={orderedRows.some((row) => row.origin === "published")}
               undo={
                 lastDecision && undoTo ? (
                   <Button
@@ -567,10 +595,12 @@ function OpeningPane({
 
 function IdlePane({
   waiting,
+  hasLiveReports,
   undo,
   filtered,
 }: {
   waiting: boolean;
+  hasLiveReports: boolean;
   undo: React.ReactNode;
   filtered: boolean;
 }) {
@@ -582,15 +612,18 @@ function IdlePane({
           <Icon icon="lucide:notebook-pen" size={18} className="theme-icon-accent shrink-0" />
           {waiting ? "Pick a report to open it here" : filtered ? "Nothing in this view" : "Nothing to open"}
         </p>
-        <p className="theme-text-muted max-w-[60ch] text-sm">
-          A submission opens for review: claim it, accept, reject or mark it as spam, and publish it once accepted. A
-          published report opens to edit; each save asks first and replaces the live page.
-          <span className="[@media(pointer:coarse)]:hidden">
-            {" "}
-            Press <kbd className="theme-dev-kbd">j</kbd> to start at the top.
-          </span>
-        </p>
-        <SaveLine model="instant" />
+        {waiting ? (
+          <p className="theme-text-muted max-w-[60ch] text-sm">
+            {hasLiveReports
+              ? "Choose a live report to edit it or an original submission to read its decision history."
+              : "Open a submission to read the report and review its status."}
+            <span className="[@media(pointer:coarse)]:hidden">
+              {" "}
+              Press <kbd className="theme-dev-kbd">j</kbd> to start at the top.
+            </span>
+          </p>
+        ) : null}
+        {hasLiveReports ? <SaveLine model="instant" /> : null}
       </EditorPanel>
     </div>
   );

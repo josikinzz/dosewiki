@@ -61,12 +61,14 @@ async function postStatus(body: {
   status: CitationEvidenceStatus;
   statusReason?: string;
 }) {
-  await readJson("/api/citation-evidence/status", {
+  const result = await readJson("/api/citation-evidence/status", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    emptyBodyOk: true,
   });
+  if (result.ok !== true || result.updated !== body.claimKeys.length) {
+    throw new Error("The server did not confirm every change. Refresh the evidence before trying again.");
+  }
 }
 
 async function readRows(slug: string): Promise<CitationEvidenceRow[]> {
@@ -235,9 +237,9 @@ export function useCitationReviewData(initialSlug?: string) {
   }, [refreshDetail, selectedSlug]);
 
   const updateStatuses = useCallback(
-    async (claimKeys: string[], status: CitationReviewDecisionStatus, statusReason?: string) => {
+    async (claimKeys: string[], status: CitationReviewDecisionStatus, statusReason?: string): Promise<CitationActionFailure | null> => {
       if (!selectedSlug || rowsSlug !== selectedSlug || claimKeys.length === 0) {
-        return;
+        return { kind: "failed", slug: selectedSlug ?? "", message: "Reopen the evidence and try again." };
       }
 
       const slug = selectedSlug;
@@ -246,8 +248,8 @@ export function useCitationReviewData(initialSlug?: string) {
       const prior = shown
         .filter((row) => wanted.has(row.claimKey))
         .map((row) => ({ claimKey: row.claimKey, status: row.status, statusReason: row.statusReason }));
-      if (prior.length === 0) {
-        return;
+      if (prior.length !== wanted.size) {
+        return { kind: "failed", slug, message: "Refresh to check which rows are still available." };
       }
       const decidedKeys = prior.map((row) => row.claimKey);
 
@@ -263,16 +265,20 @@ export function useCitationReviewData(initialSlug?: string) {
         if (changed.length > 0) {
           detailRequestRef.current += 1;
           setDetail({ slug, rows: fresh });
-          setActionFailure({ kind: "conflict", message: "", slug, count: changed.length });
+          const failure: CitationActionFailure = { kind: "conflict", message: "", slug, count: changed.length };
+          setActionFailure(failure);
           void refreshQueue({ keepSelection: true });
-          return;
+          return failure;
         }
         await postStatus({ slug, claimKeys: decidedKeys, status, statusReason });
         invalidateDevRailBadge("citations");
         await Promise.all([refreshQueue({ keepSelection: true }), refreshDetail(slug)]);
         setUndoableDecision({ status, slug, prior });
+        return null;
       } catch (error) {
-        setActionFailure(failureOf(error, slug, "Unable to update citation review status."));
+        const failure = failureOf(error, slug, "Unable to update citation review status.");
+        setActionFailure(failure);
+        return failure;
       } finally {
         setPendingClaimKeys([]);
         setPendingStatus(null);
