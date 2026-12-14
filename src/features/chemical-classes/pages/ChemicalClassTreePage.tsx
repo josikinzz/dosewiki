@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 import { useRouter } from "next/navigation";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 
 import { Icon } from "@/components/common/Icon";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -94,14 +95,15 @@ function TreeNode({
 
 export function ChemicalClassTreePage({ payload }: ChemicalClassTreePageProps) {
   const router = useRouter();
+  const locale = useUiLocale();
   const t = useT();
 
   useEffect(() => {
     const key = window.location.hash.slice(1);
     if (key && payload.nodes[key]) {
-      router.replace(`/chemical-classes/${key}`);
+      router.replace(readerHref(`/chemical-classes/${key}`, locale));
     }
-  }, [payload.nodes, router]);
+  }, [locale, payload.nodes, router]);
 
   const { branchingRoots, leafRoots } = useMemo(() => {
     const sorted = [...payload.roots].sort(

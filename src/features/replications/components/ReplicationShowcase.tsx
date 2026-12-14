@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import Link from "next/link";
+import { ReaderLink as Link } from "@/components/common/SmartLink";
 import { AppImage } from "@/components/common/AppImage";
 import { isManagedResponsiveImage } from "@server/next/r2ImagePolicy";
 import { Icon } from "@/components/common/Icon";

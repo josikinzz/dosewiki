@@ -62,13 +62,16 @@ export async function generateMetadata() {
 
 export default async function LocalizedHomePage() {
   setRequestLocale(LOCALE.code);
-  const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
+  const [copy, languages] = await Promise.all([
+    getCopyByKeys([flavoredCopyKey("home-hero-tagline")]),
+    readPublicLanguageDirectory(),
+  ]);
 
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
         <HomeExperience
-          languages={await readPublicLanguageDirectory()}
+          languages={languages}
           quickLinks={buildHomeQuickLinks().map((link) => ({ ...link, label: t(link.label) }))}
           copy={{
             tagline: t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description)),

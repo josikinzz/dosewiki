@@ -26,7 +26,8 @@ import {
 import { isHomePathname, viewToPath } from "@/utils/routing";
 import { getRouteChromeModel } from "@/utils/routeChrome";
 import { isEffectIndex, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 
 function getWindowSearchQuery() {
   if (typeof window === "undefined") {
@@ -167,6 +168,7 @@ export function isChromelessAddress(pathname: string): boolean {
 
 export function RouteChrome() {
   const router = useRouter();
+  const locale = useUiLocale();
   const pathname = useChromePathname();
   const { model, setSearchQuery } = useSharedRouteChromeModel();
   const liveSearchOriginViewRef = useRef<Parameters<typeof viewToPath>[0] | null>(null);
@@ -199,7 +201,7 @@ export function RouteChrome() {
     disabled: isSelfScrollingRoute(pathname),
   });
 
-  const navigationHref = (view: Parameters<typeof viewToPath>[0]) => viewToPath(view);
+  const navigationHref = (view: Parameters<typeof viewToPath>[0]) => readerHref(viewToPath(view), locale);
 
   const pushView = (nextView: Parameters<typeof viewToPath>[0]) => {
     if (nextView.type === "search") {

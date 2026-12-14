@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "locale": "pt",
+  "entries": {
+    "appearance.dark": {
+      "source": "60acc53f13a5d1bf"
+    },
+    "appearance.light": {
+      "source": "dbcd5e7bb7a0f538"
+    },
+    "article.humanReviewedNotice": {
+      "source": "86be5993769cc86d"
+    },
+    "article.machineTranslationNotice": {
+      "source": "03f0d48310e7e2fb"
+    },
+    "article.paragraphsReviewed": {
+      "source": "fd728422e12d92a2"
+    },
+    "article.reviewedBy": {
+      "source": "6a883e21341f6213"
+    },
+    "article.translatorNote.disclaimer": {
+      "source": "d3ec046c26787645"
+    },
+    "article.translatorNote.label": {
+      "source": "cd8bf3a9dbc8a0a1"
+    },
+    "gallery.replication": {
+      "source": "0b73ca14b5d89fd5"
+    },
+    "gallery.replications": {
+      "source": "309ad1e8c9279014"
+    },
+    "languageGlossary.example.source": {
+      "source": "df837c49f611a97c"
+    },
+    "languageGlossary.reference": {
+      "source": "0e570ca6fabe24f9"
+    },
+    "languageGlossary.status.all": {
+      "source": "8ee57323a6f24cc7"
+    },
+    "languageGlossary.status.filter": {
+      "source": "920e413c7d411b61"
+    },
+    "languageGlossary.status.human_review": {
+      "source": "c6723b09c417841c"
+    },
+    "languageGlossary.status.legacy_unverified": {
+      "source": "d300772d3d136644"
+    },
+    "languageGlossary.status.machine_suggestion": {
+      "source": "fb82d9f537741e2a"
+    },
+    "languageGlossary.status.missing": {
+      "source": "4dc9a83ef6a1e53c"
+    },
+    "languageGlossary.suggest.better": {
+      "source": "04d108ea6678a250"
+    },
+    "substance.alcohol": {
+      "source": "670a802ebaeca78e"
+    },
+    "translationCredits.community": {
+      "source": "58836d731faab5c6"
+    },
+    "translationCredits.title": {
+      "source": "fa620123d75fa941"
+    },
+    "tripReport.approximateDate": {
+      "source": "e4ed0fb2844a8387"
+    }
+  }
+}

@@ -9,6 +9,25 @@ production build, and verified domain binding before it can serve readers.
 The translator review UI and release checks are documented in the
 [translation workbench runbook](../workflows/translation-workbench.md).
 
+## Public reader paths
+
+A registry entry with a null `publicHost` and a `/read/<code>` prefix uses the
+shared `src/app/read/[language]` routes on dose.wiki. The URL holds the reader's
+choice, including for shared links and reloads. The language picker lists
+the reader paths alongside English and the two host mirrors. Each language
+loads its own interface catalog. Articles use the existing Postgres translation
+overlay, English fallback and review notices. The library needs its compact
+publication index for each code. The generated interface catalogs retain their
+actual verification status.
+
+Reader paths are public with `noindex, follow`. They do not add mirror hosts,
+search alternates, scheduled translation jobs or API v1 locales. Adding a
+hosted mirror still follows [Adding a language](#adding-a-language). For a
+reader release, test language switching, glossary links, localized search,
+an article with its English source link, and report pagination. Check RTL
+and compact phone layouts. Verify each new homepage and glossary against the
+deployed revision after the normal public warm.
+
 ## What it is and is not
 
 - **Not a parallel database.** There is no Chinese copy of any record. The

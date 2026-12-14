@@ -47,7 +47,7 @@ import {
   getLocalizedEffectNames,
   getLocalizedPublicContributorByKey,
 } from "@server/translation/localizedRecords";
-import type { LiveLocale } from "@server/next/localeHostPolicy";
+import { readerLocale, type LiveLocale } from "@server/next/localeHostPolicy";
 import {
   buildPublicPageMetadata,
   getPublicRoutePath,
@@ -103,15 +103,15 @@ const loadArtistFocus = cache(async (
   };
 });
 
-function forwardRetiredKeyOr404(key: string): never {
+function redirectToArtist(key: string, locale: LiveLocale | null): never {
+  const prefix = locale ? readerLocale(locale.code)?.pathPrefix ?? "" : "";
+  permanentRedirect(prefix + getPublicRoutePath({ family: "replicationArtist", params: { key } }));
+}
+
+function forwardRetiredKeyOr404(key: string, locale: LiveLocale | null): never {
   const aliasTarget = getReplicationArtistRouteAlias(key);
   if (aliasTarget) {
-    permanentRedirect(
-      getPublicRoutePath({
-        family: "replicationArtist",
-        params: { key: aliasTarget },
-      }),
-    );
+    redirectToArtist(aliasTarget, locale);
   }
   notFound();
 }
@@ -169,7 +169,7 @@ export async function getReplicationArtistMetadata(
   const { focus, contributorDirectory } = await loadArtistFocus(key, locale);
 
   if (!focus) {
-    forwardRetiredKeyOr404(key);
+    forwardRetiredKeyOr404(key, locale);
   }
 
   const attributed = focus.group.key !== UNATTRIBUTED_KEY;
@@ -203,17 +203,12 @@ export async function ReplicationArtistRoute({
   const { effects, contributorDirectory, focus } = await loadArtistFocus(key, locale);
 
   if (!focus) {
-    forwardRetiredKeyOr404(key);
+    forwardRetiredKeyOr404(key, locale);
   }
 
   const canonicalRedirectKey = canonicalArtistPageRedirectKey(key, focus);
   if (canonicalRedirectKey) {
-    permanentRedirect(
-      getPublicRoutePath({
-        family: "replicationArtist",
-        params: { key: canonicalRedirectKey },
-      }),
-    );
+    redirectToArtist(canonicalRedirectKey, locale);
   }
 
   const profileKey = resolveArtistPageProfileKey(

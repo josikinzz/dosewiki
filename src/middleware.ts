@@ -459,22 +459,31 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  const replicationViewerRewriteUrl = getReplicationViewerRewriteUrl(
-    request,
-    appPath,
-  );
-
-  if (replicationViewerRewriteUrl) {
+  const readerPath = appPath.startsWith("/read/");
+  const prefixLocale = localeForPathPrefix(appPath);
+  const localeHost = localeForHost(request.headers.get("host"));
+  const reader = readerPath ? prefixLocale : null;
+  const routePath = reader ? appPath.slice(reader.pathPrefix.length) || "/" : appPath;
+  if (
+    (readerPath && (isEffectIndex() || !reader)) ||
+    (!readerPath && !localeHost && prefixLocale) ||
+    routePath.startsWith(REPLICATION_VIEWER_ROUTE_PREFIX)
+  ) {
     return browserPolicy.secure(
-      NextResponse.rewrite(replicationViewerRewriteUrl, {
+      NextResponse.rewrite(new URL(FLAVOR_GATED_NOT_FOUND_PATH, request.url), {
         request: { headers: browserPolicy.requestHeaders },
       }),
     );
   }
+  if (reader && localeHost) {
+    return browserPolicy.secure(NextResponse.redirect(new URL(appPath + request.nextUrl.search, APEX_ORIGIN), 308));
+  }
 
-  if (appPath.startsWith(REPLICATION_VIEWER_ROUTE_PREFIX)) {
+  const replicationViewerRewriteUrl = getReplicationViewerRewriteUrl(request, routePath);
+  if (replicationViewerRewriteUrl) {
+    if (reader) replicationViewerRewriteUrl.pathname = reader.pathPrefix + replicationViewerRewriteUrl.pathname;
     return browserPolicy.secure(
-      NextResponse.rewrite(new URL(FLAVOR_GATED_NOT_FOUND_PATH, request.url), {
+      NextResponse.rewrite(replicationViewerRewriteUrl, {
         request: { headers: browserPolicy.requestHeaders },
       }),
     );
@@ -499,7 +508,6 @@ export async function middleware(request: NextRequest) {
     return browserPolicy.secure(NextResponse.redirect(launchedUrl, 308));
   }
 
-  const localeHost = localeForHost(request.headers.get("host"));
   const localizedSlug = localeHost ? publicSubstanceSlugForPath(appPath) : null;
   if (localeHost && localizedSlug) {
     const mirrorUrl = request.nextUrl.clone();
@@ -524,14 +532,6 @@ export async function middleware(request: NextRequest) {
       NextResponse.rewrite(mirrorUrl, { request: { headers: browserPolicy.requestHeaders } }),
     );
   }
-  if (!localeHost && localeForPathPrefix(appPath)) {
-    return browserPolicy.secure(
-      NextResponse.rewrite(new URL(FLAVOR_GATED_NOT_FOUND_PATH, request.url), {
-        request: { headers: browserPolicy.requestHeaders },
-      }),
-    );
-  }
-
   const glossaryLocaleRoute = getGlossaryLocaleRoute(request, appPath, Boolean(localeHost));
   if (glossaryLocaleRoute?.type === "redirect") {
     return browserPolicy.secure(NextResponse.redirect(glossaryLocaleRoute.url, 308));
@@ -546,7 +546,7 @@ export async function middleware(request: NextRequest) {
 
   if (delivery === "editor" || !request.nextUrl.pathname.startsWith("/dev")) {
     const response = NextResponse.next({ request: { headers: browserPolicy.requestHeaders } });
-    if (localeHost && !MIRROR_CRAWLER_FILES.has(appPath)) response.headers.set("X-Robots-Tag", "noindex, follow");
+    if (readerPath || (localeHost && !MIRROR_CRAWLER_FILES.has(appPath))) response.headers.set("X-Robots-Tag", "noindex, follow");
     return browserPolicy.secure(response);
   }
 

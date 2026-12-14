@@ -5,7 +5,7 @@ export type TranslationLocaleCode = Exclude<LocaleCode, "en">;
 export type PublicLocaleCode = Extract<TranslationLocaleCode, "zh-Hans" | "ru">;
 export type LocaleDirection = "ltr" | "rtl";
 export type LocaleCoveragePolicy = Readonly<{
-  script: "latin" | "simplified-han" | "cyrillic";
+  script: "latin" | "simplified-han" | "cyrillic" | "arabic" | "japanese" | "hangul" | "devanagari";
   numerals: "arabic" | "arabic-or-chinese-small";
 }>;
 

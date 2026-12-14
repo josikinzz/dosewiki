@@ -1,6 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { LOCALE_REGISTRY } from "@/i18n/localeRegistry.mjs";
+import { MirrorMessagesProvider } from "@/i18n/MirrorMessagesProvider";
 import { usePathname } from "next/navigation";
 import { SITE_FLAVOR } from "@/config/siteFlavor";
 import { UiLocaleProvider, useUiLocale } from "@/i18n/client";
@@ -8,7 +9,6 @@ import { htmlLanguage, localeForPathname } from "@/i18n/messages";
 import { getInitialAppearance } from "@/theme";
 import { RouteErrorPage } from "./RouteErrorPage";
 
-const ChineseMessagesProvider = dynamic(() => import("@/i18n/ChineseMessagesProvider"));
 const initialAppearance = getInitialAppearance();
 
 export function GlobalErrorDocument({
@@ -26,13 +26,14 @@ export function GlobalErrorDocument({
   return (
     <html
       lang={htmlLanguage(locale)}
+      dir={LOCALE_REGISTRY[locale].direction}
       data-site={SITE_FLAVOR}
       data-theme={initialAppearance.colorScheme}
       data-visual-style={initialAppearance.visualStyle}
     >
       <body className="app-container theme-page-shell relative">
         <UiLocaleProvider locale={locale}>
-          {locale === "zh-Hans" ? <ChineseMessagesProvider>{page}</ChineseMessagesProvider> : page}
+          <MirrorMessagesProvider locale={locale}>{page}</MirrorMessagesProvider>
         </UiLocaleProvider>
       </body>
     </html>

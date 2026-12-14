@@ -2,16 +2,18 @@ import { normalizeHost } from "./publicHostPolicy";
 import { SUBSTANCE_INDEX_VIEW_PARAMS } from "../../src/utils/indexViewRoutes";
 import {
   PUBLIC_LOCALES,
-  type LocaleIdentity,
+  LOCALE_REGISTRY,
+  type TranslationLocaleCode,
   type PublicLocaleCode,
 } from "../../src/i18n/localeRegistry.mjs";
 
-export type LiveLocale = Pick<LocaleIdentity<PublicLocaleCode>, "code"> & {
+export type LiveLocale = {
+  code: TranslationLocaleCode;
   pathPrefix: string;
   htmlLang: string;
 };
 
-export const LIVE_LOCALES: Readonly<Record<string, LiveLocale>> = Object.freeze(
+export const LIVE_LOCALES: Readonly<Record<string, LiveLocale & { code: PublicLocaleCode }>> = Object.freeze(
   Object.fromEntries(PUBLIC_LOCALES.map((locale) => [
     locale.publicHost,
     { ...locale, htmlLang: locale.htmlLanguage },
@@ -22,11 +24,27 @@ export const LIVE_LOCALE_CODES: readonly PublicLocaleCode[] = Object.freeze(
   Object.values(LIVE_LOCALES).map((locale) => locale.code),
 );
 
+const readerLocales = new Map<string, LiveLocale>();
+for (const locale of Object.values(LOCALE_REGISTRY)) {
+  if (locale.code !== "en" && !locale.publicHost && locale.pathPrefix === `/read/${locale.code}`) {
+    readerLocales.set(locale.code, {
+      code: locale.code,
+      pathPrefix: locale.pathPrefix,
+      htmlLang: locale.htmlLanguage,
+    });
+  }
+}
+
+export function readerLocale(code: string): LiveLocale | null {
+  return readerLocales.get(code) ?? null;
+}
+
 export function localeForHost(host: string | null | undefined): LiveLocale | null {
   return LIVE_LOCALES[normalizeHost(host)] ?? null;
 }
 
 export function localeForPathPrefix(pathname: string): LiveLocale | null {
+  if (pathname.startsWith("/read/")) return readerLocale(pathname.split("/", 3)[2]);
   for (const locale of Object.values(LIVE_LOCALES)) {
     if (pathname === locale.pathPrefix || pathname.startsWith(`${locale.pathPrefix}/`)) return locale;
   }

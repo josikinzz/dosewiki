@@ -22,7 +22,7 @@
   "nl": {
     "code": "nl",
     "publicHost": null,
-    "pathPrefix": null,
+    "pathPrefix": "/read/nl",
     "htmlLanguage": "nl",
     "formattingLocale": "nl-NL",
     "catalogIdentity": "nl",
@@ -38,5 +38,105 @@
     "catalogIdentity": "ru",
     "direction": "ltr",
     "coveragePolicy": { "script": "cyrillic", "numerals": "arabic" }
+  },
+  "ar": {
+    "code": "ar",
+    "publicHost": null,
+    "pathPrefix": "/read/ar",
+    "htmlLanguage": "ar",
+    "formattingLocale": "ar",
+    "catalogIdentity": "ar",
+    "direction": "rtl",
+    "coveragePolicy": { "script": "arabic", "numerals": "arabic" }
+  },
+  "cs": {
+    "code": "cs",
+    "publicHost": null,
+    "pathPrefix": "/read/cs",
+    "htmlLanguage": "cs",
+    "formattingLocale": "cs-CZ",
+    "catalogIdentity": "cs",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
+  },
+  "de": {
+    "code": "de",
+    "publicHost": null,
+    "pathPrefix": "/read/de",
+    "htmlLanguage": "de",
+    "formattingLocale": "de-DE",
+    "catalogIdentity": "de",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
+  },
+  "es": {
+    "code": "es",
+    "publicHost": null,
+    "pathPrefix": "/read/es",
+    "htmlLanguage": "es",
+    "formattingLocale": "es",
+    "catalogIdentity": "es",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
+  },
+  "fr": {
+    "code": "fr",
+    "publicHost": null,
+    "pathPrefix": "/read/fr",
+    "htmlLanguage": "fr",
+    "formattingLocale": "fr-FR",
+    "catalogIdentity": "fr",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
+  },
+  "hi": {
+    "code": "hi",
+    "publicHost": null,
+    "pathPrefix": "/read/hi",
+    "htmlLanguage": "hi",
+    "formattingLocale": "hi-IN",
+    "catalogIdentity": "hi",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "devanagari", "numerals": "arabic" }
+  },
+  "ja": {
+    "code": "ja",
+    "publicHost": null,
+    "pathPrefix": "/read/ja",
+    "htmlLanguage": "ja",
+    "formattingLocale": "ja-JP",
+    "catalogIdentity": "ja",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "japanese", "numerals": "arabic" }
+  },
+  "ko": {
+    "code": "ko",
+    "publicHost": null,
+    "pathPrefix": "/read/ko",
+    "htmlLanguage": "ko",
+    "formattingLocale": "ko-KR",
+    "catalogIdentity": "ko",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "hangul", "numerals": "arabic" }
+  },
+  "pl": {
+    "code": "pl",
+    "publicHost": null,
+    "pathPrefix": "/read/pl",
+    "htmlLanguage": "pl",
+    "formattingLocale": "pl-PL",
+    "catalogIdentity": "pl",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
+  },
+  "pt": {
+    "code": "pt",
+    "publicHost": null,
+    "pathPrefix": "/read/pt",
+    "htmlLanguage": "pt",
+    "formattingLocale": "pt",
+    "catalogIdentity": "pt",
+    "direction": "ltr",
+    "coveragePolicy": { "script": "latin", "numerals": "arabic" }
   }
 }

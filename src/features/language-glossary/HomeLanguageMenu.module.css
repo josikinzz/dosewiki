@@ -1,0 +1,75 @@
+.corner {
+  --inset: 0.5rem;
+  position: fixed;
+  bottom: max(var(--inset), env(safe-area-inset-bottom));
+  left: max(var(--inset), env(safe-area-inset-left));
+  z-index: 20;
+  display: flex;
+  gap: 0.125rem;
+}
+
+:global(body:has(nextjs-portal)) .corner {
+  margin-left: 3rem;
+}
+
+@media (min-width: 640px) {
+  .corner {
+    --inset: 1rem;
+  }
+}
+
+.trigger,
+.glossary {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.5rem;
+}
+
+.trigger svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.glossary svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.trigger[aria-expanded="true"],
+.corner :is(button, a):focus-visible {
+  color: var(--theme-accent-strong);
+  background: var(--theme-frosted-control-bg);
+}
+
+.menu {
+  width: min(20rem, var(--radix-dropdown-menu-content-available-width));
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.5rem;
+  scrollbar-width: thin;
+  padding: 0.375rem;
+}
+
+.menu .item {
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (pointer: fine) and (min-width: 640px) {
+  .menu .item {
+    min-height: 2.375rem;
+  }
+}
+
+.item[aria-current="page"] {
+  color: var(--theme-accent-strong);
+  background-color: color-mix(in srgb, var(--theme-accent) 9%, transparent);
+}
+
+.item[data-highlighted] {
+  background-color: var(--theme-menu-item-highlight-bg);
+  outline: 1px solid var(--theme-border-strong);
+  outline-offset: -1px;
+}

@@ -22,6 +22,16 @@ const PUBLIC_DOSEWIKI_POLICY: Readonly<Record<LocaleCode, PrerenderPolicy>> = Ob
   "zh-Hans": EVERY_TIER,
   ru: EVERY_TIER,
   nl: ON_DEMAND,
+  ar: ON_DEMAND,
+  cs: ON_DEMAND,
+  de: ON_DEMAND,
+  es: ON_DEMAND,
+  fr: ON_DEMAND,
+  hi: ON_DEMAND,
+  ja: ON_DEMAND,
+  ko: ON_DEMAND,
+  pl: ON_DEMAND,
+  pt: ON_DEMAND,
 });
 
 const EFFECT_INDEX_POLICY: Readonly<Record<LocaleCode, PrerenderPolicy>> = Object.freeze({
@@ -29,6 +39,16 @@ const EFFECT_INDEX_POLICY: Readonly<Record<LocaleCode, PrerenderPolicy>> = Objec
   "zh-Hans": ON_DEMAND,
   ru: ON_DEMAND,
   nl: ON_DEMAND,
+  ar: ON_DEMAND,
+  cs: ON_DEMAND,
+  de: ON_DEMAND,
+  es: ON_DEMAND,
+  fr: ON_DEMAND,
+  hi: ON_DEMAND,
+  ja: ON_DEMAND,
+  ko: ON_DEMAND,
+  pl: ON_DEMAND,
+  pt: ON_DEMAND,
 });
 
 export function resolvePrerenderPolicy(locale: LocaleCode, build: PrerenderBuild): PrerenderPolicy {

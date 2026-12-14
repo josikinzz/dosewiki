@@ -37,7 +37,8 @@ import {
 import { focusRingClassName } from "@/components/ui/surface";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
-import { msg, useT } from "@/i18n/client";
+import { msg, useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 import { cn } from "@/lib/utils";
 import type { ContributorDirectory } from "@server/contributorDirectory";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
@@ -207,9 +208,6 @@ export interface ReplicationsGalleryExplorerProps {
 }
 
 const QUERY_WRITE_DELAY_MS = 250;
-function writeBrowseUrl(url: string, method: "push" | "replace") {
-  window.history[method === "push" ? "pushState" : "replaceState"](null, "", url);
-}
 
 interface GalleryUrlState {
   browse: GalleryBrowseState;
@@ -349,6 +347,10 @@ function GalleryExplorer({
   urlStateResolved,
 }: ReplicationsGalleryExplorerProps & GalleryUrlState) {
   const t = useT();
+  const locale = useUiLocale();
+  const writeBrowseUrl = (url: string, method: "push" | "replace") => {
+    window.history[method === "push" ? "pushState" : "replaceState"](null, "", readerHref(url, locale));
+  };
   const galleryBrowseQuery = buildGalleryBrowseUrl({
     ...browse,
     view: browse.view,
