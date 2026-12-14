@@ -35,7 +35,7 @@ const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
   "'sha256-O0YRO58dyEKhMkEUNgpCSC+8GlWdvBft2xWeAYqE8Es='";
 
 export const SPECULATION_RULES_CSP_HASH =
-  "'sha256-ZQIfuRAXLH6Wn7jMlfZpHlTdiOlDUVqPoK7yBrdsDG4='";
+  "'sha256-j+mfuzzAxVTT1njv+56t58qDUAtKwxgKi9vcs7nEVnU='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
   dosewiki: "'sha256-gTcJi7Hedh8+OSGYxPLTsUksWNEErQX7fiBtJi276Fo='",
