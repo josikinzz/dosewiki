@@ -10,6 +10,7 @@ import { EffectArticlePage, EffectCommentaryAttribution } from "@/features/effec
 import { EffectContributorsSection } from "@/features/effects/components/EffectContributorsSection";
 import { RelatedSubstancesSection } from "@/features/effects/components/RelatedSubstancesSection";
 import { getEffectArticleTocItems, type EffectArticleModel, type EffectArticleRichSectionModel } from "@/features/effects/articleSectionModel";
+import { icons } from "@/utils/iconNames";
 import { buildArtistCreditLinks, resolveArtistCreditLink } from "@/features/effects/vcode/artistCreditLinks";
 import { getPublicArtistCreditRows, getPublicContributorDirectory } from "@server/data/publicData";
 import { getPublicEffectDetail } from "@server/data/publicLibrary";
@@ -39,7 +40,7 @@ async function RelatedSubstances({ effectSlug, drugHrefPrefix, categoryHrefPrefi
   const detail = await getPublicEffectDetail(effectSlug);
   if (!detail?.groups.length) return null;
   return (
-    <ArticleSection id="related-substances" icon="lucide:flask-conical" heading={t("Related Substances")} spacing="effect">
+    <ArticleSection id="related-substances" icon={icons.substanceIndex} heading={t("Related Substances")} spacing="effect">
       <div className="mt-6"><RelatedSubstancesSection groups={detail.groups} drugHrefPrefix={drugHrefPrefix} categoryHrefPrefix={categoryHrefPrefix} linkableSubstanceSlugs={linkableSubstanceSlugs} showHeading={false} t={t} /></div>
     </ArticleSection>
   );
@@ -60,7 +61,7 @@ export function EffectArticleServer({ effectSlug, ...props }: ComponentProps<typ
   const sections = [...props.article.sections];
   const relatedIndex = sections.findIndex(section => section.kind === "sources" || section.kind === "contributors");
   sections.splice(relatedIndex < 0 ? sections.length : relatedIndex, 0, {
-    kind: "relatedSubstances", id: "related-substances", title: "Related Substances", icon: "lucide:flask-conical", groups: [],
+    kind: "relatedSubstances", id: "related-substances", title: "Related Substances", icon: icons.substanceIndex, groups: [],
   });
   const article = { ...props.article, sections };
   const commentary = sections.find((section): section is EffectArticleRichSectionModel => section.kind === "personalCommentary");

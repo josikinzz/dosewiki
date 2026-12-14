@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
+import { SUBSTANCE_INDEX_ICON } from "@/components/pages/substanceIndexTabs";
 import {
   CONTROL_MENU_ITEM_CLASS,
   CONTROL_TRIGGER_CHEVRON_CLASS,
@@ -67,7 +68,7 @@ export function ReportLetterJump({
   );
 }
 
-const substanceIcon = (name: string) => substanceIconName(name) ?? "lucide:flask-conical";
+const substanceIcon = (name: string) => substanceIconName(name) ?? SUBSTANCE_INDEX_ICON;
 
 export function SortMenu({
   activeId,

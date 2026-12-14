@@ -1,10 +1,11 @@
 import { getCategoryIcon } from "@/data/config/categoryIcons";
 import { msg } from "@/i18n/messages";
+import { icons } from "@/utils/iconNames";
 import type { IconName } from "@/components/common/Icon";
 import type { PublicSegmentedTabItem } from "@/components/layout/PublicSegmentedTabs";
 import type { CategoryTabContent } from "@/data/categoryTabContent";
 
-export const SUBSTANCE_INDEX_ICON = "streamline-ultimate:science-molecule-strucutre-bold" satisfies IconName;
+export const SUBSTANCE_INDEX_ICON = icons.substanceIndex;
 
 export type SubstanceIndexSuperTab = {
   id: string;

@@ -39,6 +39,7 @@ export const icons = {
   pipette: "lucide:pipette",
   atom: "lucide:atom",
   hexagon: "lucide:hexagon",
+  substanceIndex: "streamline-ultimate:science-molecule-strucutre-bold",
 
   brain: "lucide:brain",
   brainCircuit: "lucide:brain-circuit",

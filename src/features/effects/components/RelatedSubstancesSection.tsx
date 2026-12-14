@@ -1,5 +1,6 @@
 import { IconBadge } from "@/components/common/IconBadge";
 import { formatMessage, type Translate } from "@/i18n/messages";
+import { icons } from "@/utils/iconNames";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import type { DosageCategoryGroup } from "@/data/builders/library";
 
@@ -50,7 +51,7 @@ export function RelatedSubstancesSection({
     <div>
       {showHeading ? (
         <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-dose-accent">
-          <IconBadge icon="lucide:flask-conical" label={t("Related Substances")} />
+          <IconBadge icon={icons.substanceIndex} label={t("Related Substances")} />
           {t("Related Substances")}
           <span className="ml-2 text-sm font-normal text-dose-text-faint">
             ({total})
