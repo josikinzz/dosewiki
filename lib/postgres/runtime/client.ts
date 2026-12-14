@@ -6,7 +6,8 @@ import { assertDeploymentEnv } from "./deploymentEnv";
 import { assertLiveDatabaseAllowed } from "./buildSnapshotMode";
 import { loadIdTableMap, taggedIdTable, PostgresDatabaseReader, PostgresDatabaseWriter, serialExecutor, type IdTableMap, type SqlExecutor } from "./db";
 import { validateValue, validateReturn } from "./validate";
-import { RUNTIME_POOL_OPTIONS, beginWithTimeouts } from "../transactionTimeouts";
+import { RUNTIME_POOL_OPTIONS, beginWithTimeouts, setTransactionTimeouts } from "../transactionTimeouts";
+import { SnapshotStatementRunner, type SnapshotStatementStats } from "./snapshotStatements";
 import { withTransaction, type SqlClient } from "../documentStore";
 import { parsePostgresTarget } from "./target";
 import { postgresApplicationName, queryTag } from "./querySource";
@@ -99,7 +100,63 @@ function poolTargetIdentity(pool: Pool): string | undefined {
 
 export type PostgresRuntimeClient = Pick<PostgresClient, "query" | "mutation" | "action" | "sql" | "sqlTransaction" | "end">;
 
-export type PostgresReadSnapshotSession = Pick<PostgresClient, "query" | "sql" | "sqlTransaction">;
+export type PostgresReadSnapshotSession = Pick<PostgresClient, "query" | "sql" | "sqlTransaction"> & {
+  stats(): SnapshotStatementStats;
+};
+
+const MAX_SNAPSHOT_CONNECTIONS = 32;
+const SNAPSHOT_BEGIN = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
+const SNAPSHOT_KEEPALIVE_MS = 10_000;
+const EXPORTED_SNAPSHOT_ID = /^[0-9A-F]+-[0-9A-F]+(?:-[0-9]+)?$/i;
+// The exporting transaction sits idle while the others import its snapshot,
+// and Postgres ends a transaction idle for 30 s. A pooler that queues an
+// import longer than this gets no say: the capture reads on fewer connections.
+const SNAPSHOT_IMPORT_DEADLINE_MS = 8_000;
+
+// A checked-out pg client that the server closes emits "error"; with no
+// listener that ends the process before the failed query can reject.
+function watchCheckedOut(client: PoolClient): PoolClient {
+  client.on("error", (error) => {
+    console.warn(`postgres: snapshot connection closed: ${error.message}`);
+  });
+  return client;
+}
+
+// SET TRANSACTION SNAPSHOT must come before the transaction's first query, so
+// the timeouts (set through a SELECT) follow it. A connection that cannot
+// import the snapshot in time (a pooler that queues it, or routes it to another
+// server) is dropped rather than read from.
+async function importSnapshot(pool: Pool, snapshot: string): Promise<PoolClient | null> {
+  let client: PoolClient | undefined;
+  let abandoned = false;
+  const discard = (error: Error) => {
+    client?.release(error);
+    client = undefined;
+  };
+  const imported = (async () => {
+    client = watchCheckedOut(await pool.connect());
+    await client.query(SNAPSHOT_BEGIN);
+    await client.query(`SET TRANSACTION SNAPSHOT '${snapshot}'`);
+    await setTransactionTimeouts(client);
+    return client;
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SNAPSHOT_IMPORT_DEADLINE_MS);
+  });
+  try {
+    const winner = await Promise.race([imported, deadline]);
+    if (winner) return winner;
+    abandoned = true;
+    imported.then(() => discard(new Error("snapshot import abandoned")), () => discard(new Error("snapshot import failed")));
+    return null;
+  } catch (error) {
+    if (!abandoned) discard(error as Error);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export class PostgresClient {
   private readonly targetIdentity: string | undefined;
@@ -147,48 +204,90 @@ export class PostgresClient {
     return new PostgresClient(pool);
   }
 
+  /**
+   * Runs `operation` against one REPEATABLE READ READ ONLY snapshot. With
+   * `connections` above 1 the first transaction exports its snapshot and the
+   * others import it, so statements run in parallel and every one of them
+   * still sees exactly the rows the first transaction sees.
+   */
   static async readSnapshot<T>(
     connectionString: string,
     operation: (session: PostgresReadSnapshotSession) => Promise<T>,
+    options: { connections?: number } = {},
   ): Promise<T> {
     assertLiveDatabaseAllowed();
-    const pool = new Pool({ connectionString, max: 1, application_name: postgresApplicationName(), ...RUNTIME_POOL_OPTIONS });
+    const wanted = Math.max(1, Math.min(MAX_SNAPSHOT_CONNECTIONS, Math.floor(options.connections ?? 1)));
+    const pool = new Pool({ connectionString, max: wanted, application_name: postgresApplicationName(), ...RUNTIME_POOL_OPTIONS });
     const reader = new PostgresClient(pool);
+    const open: PoolClient[] = [];
+    let keepAlive: ReturnType<typeof setInterval> | undefined;
     try {
-      const client = await pool.connect();
-      try {
-        await beginWithTimeouts(client, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-        try {
-          const result = await operation(reader.snapshotSession(client));
-          await client.query("COMMIT");
-          return result;
-        } catch (error) {
-          await client.query("ROLLBACK").catch(() => {});
-          throw error;
+      const leader = watchCheckedOut(await pool.connect());
+      open.push(leader);
+      await leader.query(SNAPSHOT_BEGIN);
+      await setTransactionTimeouts(leader);
+      if (wanted > 1) {
+        const [{ snapshot }] = (await leader.query<{ snapshot: string }>("SELECT pg_export_snapshot() AS snapshot")).rows;
+        if (!EXPORTED_SNAPSHOT_ID.test(snapshot)) throw new Error("Postgres exported an unexpected snapshot identifier");
+        const followers = await Promise.all(
+          Array.from({ length: wanted - 1 }, () => importSnapshot(pool, snapshot)),
+        );
+        for (const follower of followers) if (follower) open.push(follower);
+        if (open.length < wanted) {
+          console.warn(`postgres: ${wanted - open.length} of ${wanted - 1} snapshot connections could not import the shared snapshot; reading on ${open.length}`);
         }
-      } finally {
-        client.release();
+      }
+      const runner = new SnapshotStatementRunner(open);
+      keepAlive = setInterval(() => {
+        runner.keepAlive(SNAPSHOT_KEEPALIVE_MS).catch(() => {});
+      }, SNAPSHOT_KEEPALIVE_MS);
+      keepAlive.unref?.();
+      try {
+        const result = await operation(reader.snapshotSession(runner));
+        clearInterval(keepAlive);
+        await Promise.all(open.map((client) => client.query("COMMIT")));
+        return result;
+      } catch (error) {
+        clearInterval(keepAlive);
+        await Promise.all(open.map((client) => client.query("ROLLBACK").catch(() => {})));
+        throw error;
       }
     } finally {
+      clearInterval(keepAlive);
+      for (const client of open) client.release();
       await pool.end();
     }
   }
 
-  private snapshotSession(client: PoolClient): PostgresReadSnapshotSession {
+  private snapshotSession(runner: SnapshotStatementRunner): PostgresReadSnapshotSession {
+    const executor = (tag: string): SqlExecutor => {
+      let statements = 0;
+      return {
+        get statements() {
+          return statements;
+        },
+        query(sql, params) {
+          statements += 1;
+          return runner.query(sql, params ?? [], tag);
+        },
+      };
+    };
     const query = async (reference: FunctionReference<"query">, args: Record<string, unknown> = {}): Promise<unknown> => {
       const { name, fn } = await resolveFunction(reference);
       if (!fn.isQuery) throw new Error(`${name} is not a query`);
       validateValue(fn.args, args, `${name} args`);
-      const executor = serialExecutor(client, queryTag(name));
-      const idMap = await this.prepareArguments(executor, name, fn, args);
-      return this.runQueryOn(executor, idMap, name, fn, args);
+      const sqlExecutor = executor(queryTag(name));
+      const idMap = await this.prepareArguments(sqlExecutor, name, fn, args);
+      return this.runQueryOn(sqlExecutor, idMap, name, fn, args);
     };
+    const sqlClient = executor(queryTag("sql"));
     return {
       query: ((reference: FunctionReference<"query">, ...rest: unknown[]) =>
         query(reference, rest[0] as Record<string, unknown> | undefined)) as PostgresClient["query"],
-      sql: (async (text: string, values: unknown[] = []) =>
-        (await client.query(`${text} ${queryTag("sql")}`, values)).rows) as PostgresClient["sql"],
-      sqlTransaction: ((operation: (sqlClient: SqlClient) => Promise<unknown>) => operation(client)) as PostgresClient["sqlTransaction"],
+      sql: (async (text: string, values: unknown[] = []) => (await sqlClient.query(text, values)).rows) as PostgresClient["sql"],
+      sqlTransaction: ((operation: (client: SqlClient) => Promise<unknown>) =>
+        operation(sqlClient as unknown as SqlClient)) as PostgresClient["sqlTransaction"],
+      stats: () => ({ ...runner.stats }),
     };
   }
 

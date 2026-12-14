@@ -31,6 +31,7 @@ import {
   type SnapshotTripReportMatch,
 } from "../../lib/postgres/runtime/buildCorpusSnapshot";
 import { PostgresClient, type PostgresReadSnapshotSession, type PostgresRuntimeClient } from "../../lib/postgres/runtime/client";
+import type { SnapshotStatementStats } from "../../lib/postgres/runtime/snapshotStatements";
 import { resolveRuntimePostgresTarget } from "../../lib/postgres/runtime/target";
 import { isConnectionLoss } from "../../lib/postgres/postgresErrors";
 import { setPublicDataCacheBypassForCorpusCapture } from "../../lib/data/publicData.cache";
@@ -70,15 +71,31 @@ const INDEX_LAYOUT_TYPES: readonly IndexLayoutType[] = ["psychoactive", "chemica
 const TITLED_KINDS: readonly TitledKind[] = ["effect", "report", "library", "replication"];
 const PUBLICATION_KINDS = ["article", "blog"] as const;
 
-type Options = { out: string; molecules: string | null };
+// Connections that import the one exported snapshot. Each holds a pooled
+// server connection for the length of the capture (well under a minute).
+export const DEFAULT_SNAPSHOT_CONNECTIONS = 4;
+const CONNECTIONS_ENV = "DOSEWIKI_CORPUS_SNAPSHOT_CONNECTIONS";
 
-function parseOptions(argv: readonly string[]): Options {
-  const options: Options = { out: DEFAULT_SNAPSHOT_PATH, molecules: DEFAULT_MOLECULE_DIRECTORY };
+type Options = { out: string; molecules: string | null; connections: number };
+
+function parseConnections(value: string | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 32) throw new Error(`Snapshot connections must be an integer from 1 to 32, not ${value}`);
+  return parsed;
+}
+
+function parseOptions(argv: readonly string[], env: Record<string, string | undefined> = process.env): Options {
+  const options: Options = {
+    out: DEFAULT_SNAPSHOT_PATH,
+    molecules: DEFAULT_MOLECULE_DIRECTORY,
+    connections: env[CONNECTIONS_ENV]?.trim() ? parseConnections(env[CONNECTIONS_ENV]) : DEFAULT_SNAPSHOT_CONNECTIONS,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === "--out") options.out = path.resolve(argv[++index] ?? "");
     else if (flag === "--molecules") options.molecules = path.resolve(argv[++index] ?? "");
     else if (flag === "--no-molecules") options.molecules = null;
+    else if (flag === "--connections") options.connections = parseConnections(argv[++index]);
     else throw new Error(`Unknown option ${flag}`);
   }
   return options;
@@ -171,8 +188,17 @@ async function tolerate<T>(read: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-async function eachSequential<T>(items: readonly T[], visit: (item: T) => Promise<unknown>): Promise<void> {
-  for (const item of items) await visit(item);
+// Every snapshot connection reads the same rows, so the order reads run in
+// changes nothing the recorder keeps; it only decides how many wait on the
+// network at once.
+let readConcurrency = 1;
+
+async function eachConcurrent<T>(items: readonly T[], visit: (item: T) => Promise<unknown>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await visit(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(readConcurrency, items.length) }, worker));
 }
 
 async function distinctColumn(session: PostgresReadSnapshotSession, table: string, column: string): Promise<string[]> {
@@ -234,15 +260,26 @@ async function captureCorpus(session: PostgresReadSnapshotSession, recorder: Cor
     `SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "captured_at"`,
   );
 
+  const [substances, effectDomain, reportDomain, articleDomain, moleculeDomain, galleryDomain, reagentDomain, replicationDomain] =
+    await Promise.all([
+      distinctColumn(session, "substanceIndex", "slug"),
+      distinctColumn(session, "subjectiveEffects", "slug"),
+      distinctColumn(session, "tripReports", "slug"),
+      distinctColumn(session, "effectIndexArticles", "slug"),
+      distinctColumn(session, "moleculeOverrides", "slug"),
+      distinctColumn(session, "substanceGalleries", "substance_slug"),
+      distinctColumn(session, "reagentTests", "slug"),
+      distinctColumn(session, "replications", "slug"),
+    ]);
   const domains = {
-    substances: await distinctColumn(session, "substanceIndex", "slug"),
-    effects: await distinctColumn(session, "subjectiveEffects", "slug"),
-    reports: await distinctColumn(session, "tripReports", "slug"),
-    articles: await distinctColumn(session, "effectIndexArticles", "slug"),
-    molecules: await distinctColumn(session, "moleculeOverrides", "slug"),
-    galleries: await distinctColumn(session, "substanceGalleries", "substance_slug"),
-    reagents: await distinctColumn(session, "reagentTests", "slug"),
-    replications: await distinctColumn(session, "replications", "slug"),
+    substances,
+    effects: effectDomain,
+    reports: reportDomain,
+    articles: articleDomain,
+    molecules: moleculeDomain,
+    galleries: galleryDomain,
+    reagents: reagentDomain,
+    replications: replicationDomain,
   };
   const domain = (name: string, value: SnapshotDomain) => recorder.derived(SNAPSHOT_DERIVED.domain(name), value);
   domain("substanceIndex:getPublicBySlug", { arg: "slug", values: domains.substances });
@@ -255,15 +292,17 @@ async function captureCorpus(session: PostgresReadSnapshotSession, recorder: Cor
 
   // Bulk and paginated public reads, recorded with the exact cursors the
   // adapter walks.
-  const lookup = await reads.getPublicSubstanceLookup();
-  const publicSubstanceSlugs = await reads.getPublicSubstanceSlugs();
-  const effects = await reads.getPublicEffects();
-  const effectSlugs = await reads.getPublicEffectSlugs();
-  const reports = await reads.getPublicTripReportRecords();
-  const articles = await reads.getPublicEffectIndexArticles();
-  const posts = await reads.getPublicEffectIndexPosts();
-  const moleculeSummaries = await reads.getPublicMoleculeOverrideSummaries();
-  await eachSequential([
+  const [lookup, publicSubstanceSlugs, effects, effectSlugs, reports, articles, posts, moleculeSummaries] = await Promise.all([
+    reads.getPublicSubstanceLookup(),
+    reads.getPublicSubstanceSlugs(),
+    reads.getPublicEffects(),
+    reads.getPublicEffectSlugs(),
+    reads.getPublicTripReportRecords(),
+    reads.getPublicEffectIndexArticles(),
+    reads.getPublicEffectIndexPosts(),
+    reads.getPublicMoleculeOverrideSummaries(),
+  ]);
+  const bulkReads = eachConcurrent([
     () => reads.getPublicOverviewCounts(),
     () => reads.getRawSubstances(),
     () => reads.getPublicEffectMembershipInput(),
@@ -298,96 +337,109 @@ async function captureCorpus(session: PostgresReadSnapshotSession, recorder: Cor
   ], (read) => tolerate(read));
 
   // Per-record detail reads. Each domain is every stored key, so a replay
-  // miss outside it is an authoritative null.
+  // miss outside it is an authoritative null. The groups below share no
+  // state but the recorder, so they all run at once.
   const substanceSlugs = [...new Set([...domains.substances, ...publicSubstanceSlugs, ...lookup.map((entry) => entry.slug)])].sort();
-  await eachSequential(substanceSlugs, async (slug) => {
-    await tolerate(() => reads.getPublicSubstanceBySlug(slug));
-    await tolerate(() => reads.getPublicSubstanceGallery(slug));
-    await tolerate(() => reads.getPublicSubstanceGalleryCuration(slug));
-  });
-  await eachSequential([...new Set([...domains.effects, ...effectSlugs])], (slug) => tolerate(() => reads.getPublicEffectBySlug(slug)));
-  await eachSequential([...new Set([...domains.reports, ...reports.map((report) => report.slug)])], (slug) =>
-    tolerate(() => reads.getPublicTripReportBySlug(slug)));
-  await eachSequential([...new Set([...domains.articles, ...articles.map((article) => article.slug)])], (slug) =>
-    tolerate(() => reads.getPublicEffectIndexArticleBySlug(slug)));
-  await eachSequential(posts.map((post) => post.slug).filter(Boolean), (slug) => tolerate(() => reads.getPublicEffectIndexPostBySlug(slug)));
-  await eachSequential(domains.reagents, (slug) => tolerate(() => reads.getPublicReagentTestBySlug(slug)));
-
+  const allEffectSlugs = [...new Set([...domains.effects, ...effectSlugs])];
   const molecules: MoleculeSource[] = [];
-  await eachSequential(domains.molecules, async (slug) => {
-    const molecule = await tolerate(() => reads.getPublicMoleculeBySlug(slug));
-    if (molecule?.svg && molecule.updatedAt) molecules.push({ slug, updatedAt: molecule.updatedAt, svg: molecule.svg });
-  });
-
-  // Set-argument reads are answered at replay by filtering one superset.
-  const slugCandidates = [...new Set([...substanceSlugs, ...publicSubstanceSlugs])];
-  recorder.derived(
-    SNAPSHOT_DERIVED.resolvedSubstanceSlugs,
-    await query<string[]>("substanceIndex:getPublicSlugsByCandidates", { candidates: slugCandidates }),
-  );
-  recorder.derived(
-    SNAPSHOT_DERIVED.effectSummaries,
-    await query<unknown[]>("subjectiveEffects:getPublicSummariesBySlugs", {
-      slugs: [...new Set([...domains.effects, ...effects.map((effect) => effect.slug)])],
-    }),
-  );
-  const replicationsBySlug: Array<[string, unknown]> = [];
-  for (let start = 0; start < domains.replications.length; start += PUBLIC_SLUG_BATCH_LIMIT) {
-    const batch = domains.replications.slice(start, start + PUBLIC_SLUG_BATCH_LIMIT);
-    for (const row of await query<Array<{ slug: string }>>("replications:getBySlugs", { slugs: batch })) {
-      replicationsBySlug.push([row.slug, row]);
-    }
-  }
-  recorder.derived(SNAPSHOT_DERIVED.replicationsBySlug, replicationsBySlug);
-  recorder.derived(SNAPSHOT_DERIVED.replicationSlugBatchLimit, PUBLIC_SLUG_BATCH_LIMIT);
-  recorder.derived(SNAPSHOT_DERIVED.moleculeSummaries, moleculeSummaries);
-  recorder.derived(SNAPSHOT_DERIVED.tripReportsBySubstance, await captureTripReportsBySubstance(session));
-  recorder.derived(
-    SNAPSHOT_DERIVED.artistTaxonomy,
-    await session.sql<SnapshotArtistTaxonomyRow>('SELECT "key", "primary_type", "artist_type_tags" FROM "replicationArtistTaxonomy"'),
-  );
-
-  // Keyed reads whose keys come from other records: run the same readers the
-  // pages run so the recorder keeps the exact arguments.
-  await eachSequential([...new Set([...domains.effects, ...effectSlugs])], (slug) =>
-    tolerate(() => getPublicReplicationsByEffect(slug)));
+  const locales: string[] = PUBLIC_LOCALES.map((locale) => locale.code);
   const directory = getPublicContributorDirectory();
-  await eachSequential(substanceSlugs, (slug) => tolerate(() => getPublicArticleHistory(slug, directory)));
-  await tolerate(() => getPublicRecentChanges(directory));
-  recorder.derived(SNAPSHOT_DERIVED.changelogEntrySummaries, [...recorder.entrySummaries]);
-  recorder.derived(SNAPSHOT_DERIVED.changelogEntrySummaryBatchLimit, CHANGELOG_ENTRY_SUMMARY_BATCH_LIMIT);
   const bylineKeys = [...articles, ...posts]
     .map((item) => (item as { authorProfileKeys?: string[] }).authorProfileKeys ?? [])
     .filter((keys) => keys.length > 0);
-  await eachSequential(bylineKeys, (keys) => tolerate(() => getPublicContributorIdentitiesByLookupKeys(keys)));
-  await tolerate(() => getPublicAboutData());
-  await tolerate(() => reads.getPublicFullSubstanceDocuments());
 
-  // Mirror translation stores. Hash-set lookups replay from these tables.
-  const locales: string[] = PUBLIC_LOCALES.map((locale) => locale.code);
-  for (const locale of locales) {
-    recorder.derived(SNAPSHOT_DERIVED.segments(locale), await readLocaleTranslationRows(locale, session));
-    recorder.derived(SNAPSHOT_DERIVED.narratives(locale), await readApprovedNarrativeRows(locale, session));
-    recorder.derived(SNAPSHOT_DERIVED.notes(locale), await readApprovedTranslatorNoteRows(locale, session));
-  }
-  recorder.derived(SNAPSHOT_DERIVED.recordSegments, await readRecordSegmentRows(session));
+  recorder.derived(SNAPSHOT_DERIVED.moleculeSummaries, moleculeSummaries);
+  await Promise.all([
+    bulkReads,
+    eachConcurrent(substanceSlugs, (slug) => Promise.all([
+      tolerate(() => reads.getPublicSubstanceBySlug(slug)),
+      tolerate(() => reads.getPublicSubstanceGallery(slug)),
+      tolerate(() => reads.getPublicSubstanceGalleryCuration(slug)),
+    ])),
+    eachConcurrent(allEffectSlugs, (slug) => tolerate(() => reads.getPublicEffectBySlug(slug))),
+    eachConcurrent([...new Set([...domains.reports, ...reports.map((report) => report.slug)])], (slug) =>
+      tolerate(() => reads.getPublicTripReportBySlug(slug))),
+    eachConcurrent([...new Set([...domains.articles, ...articles.map((article) => article.slug)])], (slug) =>
+      tolerate(() => reads.getPublicEffectIndexArticleBySlug(slug))),
+    eachConcurrent(posts.map((post) => post.slug).filter(Boolean), (slug) => tolerate(() => reads.getPublicEffectIndexPostBySlug(slug))),
+    eachConcurrent(domains.reagents, (slug) => tolerate(() => reads.getPublicReagentTestBySlug(slug))),
+    eachConcurrent(domains.molecules, async (slug) => {
+      const molecule = await tolerate(() => reads.getPublicMoleculeBySlug(slug));
+      if (molecule?.svg && molecule.updatedAt) molecules.push({ slug, updatedAt: molecule.updatedAt, svg: molecule.svg });
+    }),
 
-  // Fixed-argument translation and glossary reads replay from recorded SQL.
-  for (const locale of ["en", ...locales]) await tolerate(() => getPublicTranslationCredits(locale));
-  for (const locale of locales) {
-    await tolerate(() => getPublicReviewerCredits(locale));
-    await tolerate(() => getPublicCommunityTranslationCredits(locale));
-    for (const kind of TITLED_KINDS) await tolerate(() => readApprovedTitleEntries(locale, kind));
-    await tolerate(() => getLocalizedPublicArticles(locale));
-  }
-  await tolerate(() => readPublicGlossaryData());
-  await tolerate(() => readPublicReferenceGlossary());
-  await tolerate(() => readPublicLanguageDirectory());
-  for (const { code } of glossaryLanguages) {
-    await tolerate(() => readPublicLanguageReadiness(code));
-    await tolerate(() => readPublicLanguageGlossary(code, { examples: false }));
-  }
+    // Set-argument reads are answered at replay by filtering one superset.
+    (async () => recorder.derived(
+      SNAPSHOT_DERIVED.resolvedSubstanceSlugs,
+      await query<string[]>("substanceIndex:getPublicSlugsByCandidates", {
+        candidates: [...new Set([...substanceSlugs, ...publicSubstanceSlugs])],
+      }),
+    ))(),
+    (async () => recorder.derived(
+      SNAPSHOT_DERIVED.effectSummaries,
+      await query<unknown[]>("subjectiveEffects:getPublicSummariesBySlugs", {
+        slugs: [...new Set([...domains.effects, ...effects.map((effect) => effect.slug)])],
+      }),
+    ))(),
+    (async () => {
+      const batches: string[][] = [];
+      for (let start = 0; start < domains.replications.length; start += PUBLIC_SLUG_BATCH_LIMIT) {
+        batches.push(domains.replications.slice(start, start + PUBLIC_SLUG_BATCH_LIMIT));
+      }
+      const results = await Promise.all(batches.map((slugs) =>
+        query<Array<{ slug: string }>>("replications:getBySlugs", { slugs })));
+      recorder.derived(SNAPSHOT_DERIVED.replicationsBySlug, results.flat().map((row) => [row.slug, row]));
+      recorder.derived(SNAPSHOT_DERIVED.replicationSlugBatchLimit, PUBLIC_SLUG_BATCH_LIMIT);
+    })(),
+    (async () => recorder.derived(SNAPSHOT_DERIVED.tripReportsBySubstance, await captureTripReportsBySubstance(session)))(),
+    (async () => recorder.derived(
+      SNAPSHOT_DERIVED.artistTaxonomy,
+      await session.sql<SnapshotArtistTaxonomyRow>('SELECT "key", "primary_type", "artist_type_tags" FROM "replicationArtistTaxonomy"'),
+    ))(),
 
+    // Keyed reads whose keys come from other records: run the same readers the
+    // pages run so the recorder keeps the exact arguments.
+    eachConcurrent(allEffectSlugs, (slug) => tolerate(() => getPublicReplicationsByEffect(slug))),
+    (async () => {
+      await Promise.all([
+        eachConcurrent(substanceSlugs, (slug) => tolerate(() => getPublicArticleHistory(slug, directory))),
+        tolerate(() => getPublicRecentChanges(directory)),
+      ]);
+      recorder.derived(SNAPSHOT_DERIVED.changelogEntrySummaries, [...recorder.entrySummaries]);
+      recorder.derived(SNAPSHOT_DERIVED.changelogEntrySummaryBatchLimit, CHANGELOG_ENTRY_SUMMARY_BATCH_LIMIT);
+    })(),
+    eachConcurrent(bylineKeys, (keys) => tolerate(() => getPublicContributorIdentitiesByLookupKeys(keys))),
+    tolerate(() => getPublicAboutData()),
+    tolerate(() => reads.getPublicFullSubstanceDocuments()),
+
+    // Mirror translation stores. Hash-set lookups replay from these tables.
+    ...locales.flatMap((locale) => [
+      (async () => recorder.derived(SNAPSHOT_DERIVED.segments(locale), await readLocaleTranslationRows(locale, session)))(),
+      (async () => recorder.derived(SNAPSHOT_DERIVED.narratives(locale), await readApprovedNarrativeRows(locale, session)))(),
+      (async () => recorder.derived(SNAPSHOT_DERIVED.notes(locale), await readApprovedTranslatorNoteRows(locale, session)))(),
+    ]),
+    (async () => recorder.derived(SNAPSHOT_DERIVED.recordSegments, await readRecordSegmentRows(session)))(),
+
+    // Fixed-argument translation and glossary reads replay from recorded SQL.
+    ...["en", ...locales].map((locale) => tolerate(() => getPublicTranslationCredits(locale))),
+    ...locales.flatMap((locale) => [
+      tolerate(() => getPublicReviewerCredits(locale)),
+      tolerate(() => getPublicCommunityTranslationCredits(locale)),
+      ...TITLED_KINDS.map((kind) => tolerate(() => readApprovedTitleEntries(locale, kind))),
+      tolerate(() => getLocalizedPublicArticles(locale)),
+    ]),
+    tolerate(() => readPublicGlossaryData()),
+    tolerate(() => readPublicReferenceGlossary()),
+    tolerate(() => readPublicLanguageDirectory()),
+    eachConcurrent(glossaryLanguages, ({ code }) => Promise.all([
+      tolerate(() => readPublicLanguageReadiness(code)),
+      tolerate(() => readPublicLanguageGlossary(code, { examples: false })),
+    ])),
+  ]);
+
+  // Reads finish in network order; the manifest keeps the stored slug order.
+  const moleculeOrder = new Map(domains.molecules.map((slug, index) => [slug, index]));
+  molecules.sort((left, right) => (moleculeOrder.get(left.slug) ?? 0) - (moleculeOrder.get(right.slug) ?? 0));
   return { capturedAt, locales, molecules };
 }
 
@@ -419,6 +471,8 @@ async function main() {
   // scratch in a new one rather than mixing two snapshots.
   let recorder = new CorpusRecorder();
   let captured: Awaited<ReturnType<typeof captureCorpus>> | undefined;
+  let stats: SnapshotStatementStats | undefined;
+  readConcurrency = Math.max(32, options.connections * 8);
   setPublicDataCacheBypassForCorpusCapture(true);
   for (let attempt = 1; !captured; attempt += 1) {
     recorder = new CorpusRecorder();
@@ -428,9 +482,10 @@ async function main() {
         try {
           return await captureCorpus(session, recorder);
         } finally {
+          stats = session.stats();
           setPostgresClientForCorpusCapture(null);
         }
-      });
+      }, { connections: options.connections });
     } catch (error) {
       if (!isConnectionLoss(error) || attempt >= CAPTURE_ATTEMPTS) throw error;
       console.warn(`[corpus-snapshot] connection lost during capture attempt ${attempt}; restarting in a new transaction`);
@@ -447,7 +502,9 @@ async function main() {
     targetIdentity: createHash("sha256").update(target.identity).digest("hex").slice(0, 16),
     locales: captured.locales,
   };
-  const body = [snapshotLine("h", "header", header), ...recorder.lines.values()].join("");
+  // Reads finish in network order; sorting keeps the file stable per snapshot.
+  const lines = [...recorder.lines].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, line]) => line);
+  const body = [snapshotLine("h", "header", header), ...lines].join("");
   mkdirSync(path.dirname(options.out), { recursive: true });
   const temporary = `${options.out}.${process.pid}.tmp`;
   writeFileSync(temporary, body);
@@ -455,7 +512,10 @@ async function main() {
 
   const moleculeCount = options.molecules ? writeStaticMolecules(options.molecules, captured.molecules) : 0;
   console.log(
-    `[corpus-snapshot] ${recorder.lines.size} entries (${recorder.queries} function reads, ${recorder.statements} SQL reads), ` +
+    `[corpus-snapshot] ${recorder.lines.size} entries (${recorder.queries} function reads, ${recorder.statements} SQL reads; ` +
+      `${stats?.statements ?? 0} statements sent on ${stats?.connections ?? 0} connections, ${stats?.batchedReads ?? 0} reads merged into batches, ` +
+      `${stats?.prefetchedReads ?? 0} keyset pages read ahead, ` +
+      `${stats?.memoHits ?? 0} repeats answered from memory), ` +
       `${(Buffer.byteLength(body) / 1_048_576).toFixed(1)} MiB, captured at ${captured.capturedAt} in ${(captureMs / 1000).toFixed(1)}s` +
       (options.molecules ? `; ${moleculeCount} static molecules in ${path.relative(REPO_ROOT, options.molecules)}` : ""),
   );

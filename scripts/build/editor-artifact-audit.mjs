@@ -34,6 +34,7 @@ export class EditorArtifactAudit {
 
   apply(compiler) {
     compiler.hooks.afterEmit.tap("EditorArtifactAudit", (compilation) => {
+      const startedAt = performance.now();
       const editorModules = [];
       const replacedModules = [];
       const dataBrowserModules = [];
@@ -74,6 +75,7 @@ export class EditorArtifactAudit {
         replacedModules: [...new Set(replacedModules)].sort(),
         dataBrowserModules: [...new Set(dataBrowserModules)].sort(),
         assets,
+        elapsedMs: Math.round(performance.now() - startedAt),
       }, null, 2));
     });
   }
