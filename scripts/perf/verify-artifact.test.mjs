@@ -46,7 +46,7 @@ test("a healthy public build passes", () => {
   const { failures, warnings, lines } = run(healthy);
   assert.deepEqual(failures, []);
   assert.deepEqual(warnings, []);
-  assert.match(lines.join("\n"), /blocking CSS on \/: 1 sheets/);
+  assert.match(lines.join("\n"), /blocking CSS on \/ \((?:html|manifest)\): 1 sheets/);
 });
 
 test("a chroma sheet in the default head and oversized CSS fail", () => {
@@ -148,20 +148,33 @@ test("finds prerendered home HTML relocated by Vercel onBuildComplete adapter", 
       root,
     });
     assert.deepEqual(failures, []);
-    assert.match(lines.join("\n"), /blocking CSS on \/: 1 sheets/);
+    assert.match(lines.join("\n"), /blocking CSS on \/ \((?:html|manifest)\): 1 sheets/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("falls back to page_client-reference-manifest when Vercel adapter removes index.html", () => {
-  const { failures, lines } = run({
-    "static/css/app.css": "body{color:blue}",
-    "static/chunks/app.js": 'self.x={"messages":{"Search":"搜索"}}',
-    "server/app/page_client-reference-manifest.js": 'globalThis.__RSC_MANIFEST={"/page":{"entryCSSFiles":{"/":["static/css/app.css"]}}}',
-    "server/app/page.js.nft.json": JSON.stringify({ version: 1, files: [] }),
-    "prerender-manifest.json": JSON.stringify({ routes: { "/": { srcRoute: "/" }, ...fullFloors } }),
+test("falls back to page_client-reference-manifest when Vercel adapter removes index.html and ignores global-error CSS", () => {
+  const root = buildFixture({
+    ".next/static/css/app.css": "body{color:blue}",
+    ".next/static/css/global-error.css": "a".repeat(budgets.css.defaultBlockingRawBytes + 1000),
+    ".next/static/chunks/app.js": 'self.x={"messages":{"Search":"搜索"}}',
+    ".next/server/app/page_client-reference-manifest.js":
+      'globalThis.__RSC_MANIFEST={"/page":{"entryCSSFiles":{"/repo/src/app/layout":[{"inlined":false,"path":"static/css/app.css"}],"/repo/src/app/global-error":[{"inlined":false,"path":"static/css/global-error.css"}]}}}',
+    ".next/server/app/page.js.nft.json": JSON.stringify({ version: 1, files: [] }),
+    ".next/prerender-manifest.json": JSON.stringify({ routes: { "/": { srcRoute: "/" }, ...fullFloors } }),
   });
-  assert.deepEqual(failures, []);
-  assert.match(lines.join("\n"), /blocking CSS on \/: 1 sheets/);
+  try {
+    const { failures, lines } = verifyArtifact({
+      buildDirectory: path.join(root, ".next"),
+      budgets,
+      surface: "public",
+      flavor: "dosewiki",
+      root,
+    });
+    assert.deepEqual(failures, []);
+    assert.match(lines.join("\n"), /blocking CSS on \/ \((?:html|manifest)\): 1 sheets/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { gzipSync } from "node:zlib";
 import { normalizeSiteFlavor, resolveBuildDirectory, resolveBuildSurface } from "../build/build-surface.mjs";
 
@@ -59,14 +60,31 @@ function fallbackHomeCssHrefs(buildDirectory) {
   if (!routes["/"]) return null;
   const clientManifestPath = path.join(buildDirectory, "server", "app", "page_client-reference-manifest.js");
   if (!existsSync(clientManifestPath)) return null;
-  const manifest = readFileSync(clientManifestPath, "utf8");
-  return [...new Set((manifest.match(/static\/css\/[^"'\\]+\.css/g) ?? []).map((file) => `/_next/${file}`))];
+  const manifestSource = readFileSync(clientManifestPath, "utf8");
+  const sandbox = { globalThis: { __RSC_MANIFEST: {} } };
+  vm.runInNewContext(manifestSource, sandbox, { timeout: 1000 });
+  const entryCss = sandbox.globalThis.__RSC_MANIFEST?.["/page"]?.entryCSSFiles;
+  if (!entryCss || typeof entryCss !== "object") return null;
+  const hrefs = new Set();
+  for (const [entryKey, files] of Object.entries(entryCss)) {
+    // Only stylesheets attached to the home route itself (root layout + home page),
+    // never error/not-found/global-error fallbacks that / does not link.
+    if (/(?:^|\/)(?:error|global-error|not-found)$/.test(entryKey)) continue;
+    for (const item of Array.isArray(files) ? files : []) {
+      const cssPath = typeof item === "string" ? item : item?.path;
+      if (typeof cssPath === "string" && cssPath.endsWith(".css")) {
+        hrefs.add(cssPath.startsWith("/") ? cssPath : `/_next/${cssPath}`);
+      }
+    }
+  }
+  return [...hrefs];
 }
 
 /** Every stylesheet the prerendered home page links before first paint. */
 export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_ROOT }) {
   const htmlPath = resolveHomeHtmlPath(buildDirectory, root);
   let hrefs = [];
+  let source = "html";
   if (htmlPath) {
     const html = readFileSync(htmlPath, "utf8");
     const head = html.slice(0, Math.max(html.indexOf("</head>"), 0)) || html;
@@ -84,6 +102,7 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
       };
     }
     hrefs = manifestHrefs;
+    source = "manifest";
   }
   const failures = [];
   let raw = 0;
@@ -99,9 +118,10 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
       continue;
     }
     const body = readFileSync(local);
+    const sheetGz = gzipSync(body, { level: 9 }).length;
     raw += body.length;
-    gzip += gzipSync(body, { level: 9 }).length;
-    sheets.push(href);
+    gzip += sheetGz;
+    sheets.push(`${path.basename(href.split("?")[0])}=${body.length}B`);
   }
   const rawBudget = flavor === "effectindex"
     ? (budgets.css.effectIndexDefaultBlockingRawBytes ?? budgets.css.defaultBlockingRawBytes)
@@ -110,12 +130,12 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
     ? (budgets.css.effectIndexDefaultBlockingGzipBytes ?? budgets.css.defaultBlockingGzipBytes)
     : budgets.css.defaultBlockingGzipBytes;
   if (raw > rawBudget) {
-    failures.push(`Blocking CSS on / is ${raw} bytes raw, over the ${rawBudget} byte budget.`);
+    failures.push(`Blocking CSS on / (${source}: ${sheets.join(", ")}) is ${raw} bytes raw, over the ${rawBudget} byte budget.`);
   }
   if (gzip > gzipBudget) {
-    failures.push(`Blocking CSS on / is ${gzip} bytes gzipped, over the ${gzipBudget} byte budget.`);
+    failures.push(`Blocking CSS on / (${source}: ${sheets.join(", ")}) is ${gzip} bytes gzipped, over the ${gzipBudget} byte budget.`);
   }
-  return { failures, report: { sheets: sheets.length, raw, gzip } };
+  return { failures, report: { sheets: sheets.length, raw, gzip, source, detail: sheets.join(", ") } };
 }
 
 function catalogFingerprints(root) {
@@ -235,7 +255,7 @@ export function verifyArtifact({ buildDirectory, budgets, surface, flavor, root 
     lines.push(`client chunks scanned: ${clientChunks.report.chunks}`);
     const css = checkBlockingCss(buildDirectory, budgets, { flavor, root });
     failures.push(...css.failures);
-    if (css.report) lines.push(`blocking CSS on /: ${css.report.sheets} sheets, ${css.report.raw} B raw, ${css.report.gzip} B gzip`);
+    if (css.report) lines.push(`blocking CSS on / (${css.report.source}): ${css.report.sheets} sheets, ${css.report.raw} B raw, ${css.report.gzip} B gzip [${css.report.detail}]`);
     if (flavor === "dosewiki") {
       const floors = checkPrerenderFloors(buildDirectory, budgets);
       (budgets.prerender.provisional ? warnings : failures).push(...floors.problems);
