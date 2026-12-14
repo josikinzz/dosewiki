@@ -2,11 +2,11 @@
   "versions": {
     "proTheme": "98984ede",
     "wikiTheme": "8f6087fc",
-    "lightMode": "01ba4719"
+    "lightMode": "eba6e0ac"
   },
   "empty": {
     "proTheme": false,
     "wikiTheme": false,
-    "lightMode": true
+    "lightMode": false
   }
 }

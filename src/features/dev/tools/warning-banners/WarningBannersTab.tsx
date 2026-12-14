@@ -1,5 +1,6 @@
 "use client";
 
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
 import { DevToolSection } from "@/features/dev/pages/DevToolSection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -10,7 +11,6 @@ import {
   clampSafetyBannerIconSize,
   MAX_BANNERS_PER_ARTICLE,
   isWarningBannerTone,
-  isWarningBannerIcon,
   normalizeEnabledSlugs,
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
   type WarningBannerPreset,
@@ -624,7 +624,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   useDevShortcuts(paneOpen ? EDITOR_SHORTCUTS : VIEW_SHORTCUTS, rows !== undefined);
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
-  const iconValid = draft !== null && isWarningBannerIcon(draft.icon.trim());
+  const iconValid = draft !== null && isKnownWarningBannerIcon(draft.icon.trim());
   const canPublish = paneOpen && iconValid && isDirty && saveState !== "saving";
   useEffect(() => {
     if (rows === undefined) return;

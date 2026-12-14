@@ -258,7 +258,7 @@ const nextConfig: NextConfig = {
     return [
       ...publicAssetCaching,
       {
-        source: "/appearance-chroma.css",
+        source: "/appearance-chroma-:sheet([a-z]+-[a-z]+).css",
         headers: [
           {
             key: "Cache-Control",

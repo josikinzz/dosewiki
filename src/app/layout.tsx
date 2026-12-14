@@ -11,16 +11,14 @@ import {
   getAppearanceMetaColor,
   getInitialAppearance,
 } from "@/theme";
-import {
-  CHROMA_STYLESHEET_HREF,
-  CHROMA_STYLESHEET_LINK_ID,
-} from "@/theme/appearanceChroma";
+import { chromaStylesheetHref, chromaStylesheetId } from "@/theme/appearanceChroma";
 import {
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
   LIGHT_MODE_STYLESHEET_REQUIRED,
   VISUAL_STYLE_STYLESHEETS,
 } from "@/theme/appearanceSheets";
+import { CoreIconSprite } from "@/components/common/CoreIconSprite";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
 import { LocaleHtml } from "./_components/LocaleHtml";
 import { bodyFont, bodyItalicFont, dyslexicFont, proFont, siteFont } from "./fonts";
@@ -105,7 +103,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <link id={initialStyleSheet.id} rel="stylesheet" href={initialStyleSheet.href} />
         ) : null}
         {rendersChromaStylesheet ? (
-          <link id={CHROMA_STYLESHEET_LINK_ID} rel="stylesheet" href={CHROMA_STYLESHEET_HREF} />
+          <link
+            id={chromaStylesheetId(initialAppearance.visualStyle, initialAppearance.colorScheme)}
+            rel="stylesheet"
+            href={chromaStylesheetHref(initialAppearance.visualStyle, initialAppearance.colorScheme)}
+          />
         ) : null}
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         <script id="reading-layout-bootstrap" dangerouslySetInnerHTML={{ __html: readingLayoutBootstrapScript }} />
@@ -121,6 +123,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
       </head>
       <body className="app-container theme-page-shell relative">
+        <CoreIconSprite />
         <DocumentRuntime>{children}</DocumentRuntime>
       </body>
     </LocaleHtml>

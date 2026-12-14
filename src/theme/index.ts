@@ -4,15 +4,15 @@ import { BASE_SURFACE_ID, LEGACY_SURFACE_TO_HUE } from "./surfaces";
 import {
   ACCENT_HUE_PROPERTY,
   ACCENT_LEVEL_PROPERTY,
-  CHROMA_STYLESHEET_HREF,
-  CHROMA_STYLESHEET_LINK_ID,
+  CHROMA_STYLESHEET_ID_PREFIX,
+  CHROMA_STYLESHEET_VERSION,
   CHROMA_SUPPORT_PROBE,
   DEFAULT_APPEARANCE_COLORS,
   SURFACE_HUE_PROPERTY,
   SURFACE_LEVEL_PROPERTY,
 } from "./appearanceChroma";
 import {
-  LIGHT_MODE_STYLESHEET_ANCHOR_IDS,
+  LIGHT_MODE_STYLESHEET_ANCHOR,
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
   LIGHT_MODE_STYLESHEET_REQUIRED,
@@ -301,10 +301,11 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
         (style) => style !== policy.defaultVisualStyle && VISUAL_STYLE_STYLESHEETS[style] !== null,
       )
     : [];
-  const sheetWrite =
-    !lightSheetNeeded && styleSheetsNeeded.length === 0
+  const chromaUnlocked = !(surfaceLocked && accentLocked);
+  const addSheet =
+    !lightSheetNeeded && styleSheetsNeeded.length === 0 && !chromaUnlocked
       ? ""
-      : `\n\n  const addSheet = (id, href, anchorIds, blocksFirstPaint) => {
+      : `\n\n  const addSheet = (id, href, anchor, blocksFirstPaint) => {
     try {
       if (document.getElementById(id)) return;
       const link = document.createElement("link");
@@ -312,24 +313,21 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
       link.rel = "stylesheet";
       if (blocksFirstPaint) link.setAttribute("blocking", "render");
       link.href = href;
-      let anchor = null;
-      for (const anchorId of anchorIds) {
-        anchor = document.getElementById(anchorId);
-        if (anchor) break;
-      }
-      document.head.insertBefore(link, anchor);
+      const before = anchor ? document.querySelector(anchor) : null;
+      document.head.insertBefore(link, before && before.parentNode === document.head ? before : null);
     } catch {}
-  };${
+  };`;
+  const sheetWrite = `${addSheet}${
           lightSheetNeeded
             ? `
-  if (scheme === "light") addSheet(${JSON.stringify(LIGHT_MODE_STYLESHEET_LINK_ID)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_HREF)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_ANCHOR_IDS)});`
+  if (scheme === "light") addSheet(${JSON.stringify(LIGHT_MODE_STYLESHEET_LINK_ID)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_HREF)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_ANCHOR)}, true);`
             : ""
         }${styleSheetsNeeded
           .map((style) => {
             const sheet = VISUAL_STYLE_STYLESHEETS[style];
             return sheet
               ? `
-  if (style === ${JSON.stringify(style)}) addSheet(${JSON.stringify(sheet.id)}, ${JSON.stringify(sheet.href)}, ${JSON.stringify(sheet.anchorIds)}${sheet.blocksFirstPaint ? ", true" : ""});`
+  if (style === ${JSON.stringify(style)}) addSheet(${JSON.stringify(sheet.id)}, ${JSON.stringify(sheet.href)}, ${JSON.stringify(sheet.anchor)}${sheet.blocksFirstPaint ? ", true" : ""});`
               : "";
           })
           .join("")}`;
@@ -350,15 +348,9 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
     root.style.setProperty(${JSON.stringify(ACCENT_LEVEL_PROPERTY)}, "" + chromaAccent);
     root.style.setProperty(${JSON.stringify(ACCENT_HUE_PROPERTY)}, "" + hueAccent);`
     }
-    try {
-      if (!document.getElementById(${JSON.stringify(CHROMA_STYLESHEET_LINK_ID)})) {
-        const link = document.createElement("link");
-        link.id = ${JSON.stringify(CHROMA_STYLESHEET_LINK_ID)};
-        link.rel = "stylesheet";
-        link.href = ${JSON.stringify(CHROMA_STYLESHEET_HREF)};
-        document.head.appendChild(link);
-      }
-    } catch {}
+    // The layout links the default look's sheet; any other look's blocks first paint the same way.
+    const chromaId = ${JSON.stringify(CHROMA_STYLESHEET_ID_PREFIX)} + style + "-" + scheme;
+    addSheet(chromaId, "/" + chromaId + ".css?v=${CHROMA_STYLESHEET_VERSION}", "", true);
   }`;
   const fontWrite = !policy.showFontToggle
     ? ""

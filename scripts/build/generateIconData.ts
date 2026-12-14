@@ -1,12 +1,16 @@
 #!/usr/bin/env bun
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv } from "node:process";
 
 const ICON_DATA_PATH = "src/components/common/iconData.generated.json";
 const OPTIONS_PATH = "src/components/common/iconData.editor.generated.json";
-const SPRITE_PATH = "public/icons/josie.svg";
+const CLIENT_DATA_PATH = "src/components/common/iconData.client.generated.json";
+const CORE_SPRITE_PATH = "src/components/common/iconCoreSprite.generated.json";
+const SPRITE_DIR = "public/icons";
+const spritePath = (hash: string) => `${SPRITE_DIR}/josie.${hash}.svg`;
+const isSpriteFile = (name: string) => /^josie(?:\.[0-9a-f]+)?\.svg$/.test(name);
 const LICENSE_PATH = "public/icons/LICENSE.txt";
 const source = argv.find((arg) => arg.startsWith("--from="))?.slice("--from=".length);
 const checkOnly = argv.includes("--check");
@@ -52,21 +56,29 @@ function importCollection(dir: string) {
   return { sprite, catalog, options: Object.fromEntries([...options].sort()), license: read(join(dir, "LICENSE")) };
 }
 
-const { sprite, catalog, options, license } = source ? importCollection(source) : {
-  sprite: read(SPRITE_PATH),
-  options: JSON.parse(read(OPTIONS_PATH)) as Record<string, string>,
-  catalog: JSON.parse(read(ICON_DATA_PATH)) as Catalog,
-  license: read(LICENSE_PATH),
+const snapshot = (): { sprite: string; catalog: Catalog; options: Record<string, string>; license: string } => {
+  const catalog = JSON.parse(read(ICON_DATA_PATH)) as Catalog;
+  return {
+    sprite: read(spritePath(catalog.hash)),
+    options: JSON.parse(read(OPTIONS_PATH)) as Record<string, string>,
+    catalog,
+    license: read(LICENSE_PATH),
+  };
 };
+const { sprite, catalog, options, license } = source ? importCollection(source) : snapshot();
 
 if (catalog.hash !== digest(sprite)) throw new Error("Sprite does not match the Josie Icons catalog");
+const SYMBOL_GROUP = '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">';
 const symbols = new Set<string>();
+const bodies = new Map<string, string>();
 const lines = sprite.trim().split("\n");
 if (lines.shift() !== '<svg xmlns="http://www.w3.org/2000/svg">' || lines.pop() !== "</svg>") {
   throw new Error("Invalid SVG sprite");
 }
 for (const line of lines) {
-  const match = line.match(/^ {2}<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">(.+)<\/g><\/symbol>$/);
+  const match = line.match(/^ {2}<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24">(.+)<\/symbol>$/);
+  if (match && !(match[2].startsWith(SYMBOL_GROUP) && match[2].endsWith("</g>"))) throw new Error("Invalid symbol group");
+  if (match) match[2] = match[2].slice(SYMBOL_GROUP.length, -"</g>".length);
   if (!match || symbols.has(match[1])) throw new Error("Invalid or duplicate symbol");
   const [, slug, body] = match;
   if (isGalleryOnly(slug)) throw new Error(`Gallery-only drawing in DoseWiki sprite: ${slug}`);
@@ -74,6 +86,7 @@ for (const line of lines) {
     throw new Error(`Unexpected SVG markup in ${slug}`);
   }
   symbols.add(slug);
+  bodies.set(slug, body);
 }
 for (const [key, slug] of Object.entries(catalog.names)) {
   if (!/^[a-z0-9-]+:[a-z0-9-]+$/.test(key) || !symbols.has(slug)) {
@@ -118,7 +131,10 @@ function* walkSources(dir: string): Generator<string> {
 }
 
 const referenced = new Set<string>();
+const coreNames = new Set<string>(["lucide:circle-help"]);
 const missing = new Set<string>();
+const isCoreSource = (path: string) =>
+  path === join("src", "utils", "iconNames.ts") || path.startsWith(join("src", "components") + "/");
 for (const path of [...walkSources("src"), ...walkSources("lib"), ...EXTRA_SOURCES]) {
   const content = read(path);
   for (const match of content.matchAll(LITERAL_PATTERN)) {
@@ -128,6 +144,7 @@ for (const path of [...walkSources("src"), ...walkSources("lib"), ...EXTRA_SOURC
     const key = `${prefix}:${name}`;
     if (Object.hasOwn(catalog.names, key) || (prefix === "josie" && symbols.has(name))) {
       referenced.add(key);
+      if (isCoreSource(path)) coreNames.add(key);
     } else if (explicit || iconPrefixes.has(prefix)) {
       missing.add(`${key} in ${path}`);
     }
@@ -135,17 +152,48 @@ for (const path of [...walkSources("src"), ...walkSources("lib"), ...EXTRA_SOURC
 }
 if (missing.size) throw new Error(`Missing local icons:\n${[...missing].join("\n")}`);
 
+const slugOf = (name: string) => (name.startsWith("josie:") ? name.slice(6) : catalog.names[name]);
+
+// Names that code builds from data at runtime, beyond the literal names scanned above.
+const CLIENT_FAMILIES = new Set(["effect", "category", "class", "chemical-class", "organ", "pharmacology"]);
+const clientNames: Record<string, Record<string, string>> = {};
+for (const [key, slug] of Object.entries(catalog.names)) {
+  const [prefix, name] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+  if (!referenced.has(key) && !CLIENT_FAMILIES.has(prefix)) continue;
+  // "" means the slug equals the name; a trailing "-" is a prefix joined to the name.
+  if (slug.endsWith("-")) throw new Error(`Slug ends with a hyphen: ${slug}`);
+  const encoded = slug === name ? "" : slug.endsWith(`-${name}`) ? slug.slice(0, -name.length) : slug;
+  (clientNames[prefix] ??= {})[name] = encoded;
+}
+const core = [...new Set([...coreNames].map(slugOf))].sort();
+const clientData = { hash: catalog.hash, fallback: slugOf("lucide:circle-help"), core, names: clientNames };
+const coreSprite = {
+  markup: core.map((slug) => `<symbol id="dw-icon-${slug}" viewBox="0 0 24 24">${SYMBOL_GROUP}${bodies.get(slug)}</g></symbol>`).join(""),
+};
+
+const outputs: [string, string][] = [
+  [CLIENT_DATA_PATH, JSON.stringify(clientData) + "\n"],
+  [CORE_SPRITE_PATH, JSON.stringify(coreSprite) + "\n"],
+];
 if (source) {
-  if (!checkOnly) mkdirSync("public/icons", { recursive: true });
-  for (const [path, value] of [
-    [SPRITE_PATH, sprite],
+  outputs.push(
+    [spritePath(catalog.hash), sprite],
     [LICENSE_PATH, license],
     [OPTIONS_PATH, JSON.stringify(options, null, 2) + "\n"],
     [ICON_DATA_PATH, JSON.stringify(catalog, null, 2) + "\n"],
-  ]) {
-    if (existsSync(path) && read(path) === value) continue;
-    if (checkOnly) throw new Error(`Stale Josie Icons asset: ${path}`);
-    writeFileSync(path, value);
-  }
+  );
 }
-console.log(`Josie Icons ${catalog.version}: ${symbols.size} local drawings, ${referenced.size} static icon names verified.`);
+if (!checkOnly) mkdirSync(SPRITE_DIR, { recursive: true });
+for (const [path, value] of outputs) {
+  if (existsSync(path) && read(path) === value) continue;
+  if (checkOnly) throw new Error(`Stale Josie Icons asset: ${path}`);
+  writeFileSync(path, value);
+}
+const staleSprites = readdirSync(SPRITE_DIR).filter(
+  (name) => isSpriteFile(name) && join(SPRITE_DIR, name) !== spritePath(catalog.hash),
+);
+if (staleSprites.length && checkOnly) throw new Error(`Stale Josie Icons sprite: ${staleSprites.join(", ")}`);
+for (const name of staleSprites) unlinkSync(join(SPRITE_DIR, name));
+console.log(
+  `Josie Icons ${catalog.version}: ${symbols.size} local drawings, ${referenced.size} static icon names verified, ${core.length} core symbols inlined.`,
+);

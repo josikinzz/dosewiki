@@ -1,0 +1,29 @@
+/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   See appearance-chroma-fun-dark.css for how the appearance axes work. */
+
+@supports (color: oklch(from red l c calc(h + 1))) {
+html[data-chroma]:not([data-surface])[data-theme="light"][data-visual-style="pro"] {
+  --ei-paper: oklch(from #f6f5f1 l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-surface: oklch(from #fbfaf8 l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-surface-raised: oklch(from #ffffff l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-surface-sunk: oklch(from #efeee9 l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-surface-deep: oklch(from #e4e2db l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-chrome: oklch(from #efeee9 l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-border: oklch(from #dcdad3 l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+  --ei-fade: oklch(from rgb(246 245 241 / 0.88) l calc(c + 0.0600 * var(--dw-surface-level, 0)) calc(h + var(--dw-surface-hue, 0)));
+}
+
+html[data-chroma]:not([data-accent])[data-theme="light"][data-visual-style="pro"] {
+  --dw-accent-gain: calc(var(--dw-accent-level, 0.3404) / 0.3404);
+  --ei-accent: oklch(from #8f618f l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-accent-strong: oklch(from #684968 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-accent-soft: oklch(from #a87ba9 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-accent-muted: oklch(from #785178 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-accent-on-dark: oklch(from #cfa0cf l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-selection: oklch(from #e9d9e8 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-ring-soft: oklch(from #d4b7d4 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+  --ei-highlight: oklch(from #e9dfe9 l calc(c * var(--dw-accent-gain)) calc(h + var(--dw-accent-hue, 0)));
+}
+}

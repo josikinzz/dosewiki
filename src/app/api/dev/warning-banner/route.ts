@@ -1,3 +1,4 @@
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { api } from "@server/postgres/runtime/api";
@@ -10,7 +11,6 @@ import {
   isWarningBannerTone,
   normalizeEnabledSlugs,
   WARNING_BANNER_ICON_PATTERN,
-  isWarningBannerIcon,
   WARNING_BANNER_KEY_PATTERN,
   WARNING_BANNER_LIMITS,
   WARNING_BANNER_TONES,
@@ -152,7 +152,7 @@ function parseWarningBannerBody(raw: WarningBannerBody, scope: WarningGuard["sco
   }
 
   const icon = requireText(raw.icon, "The icon", WARNING_BANNER_LIMITS.iconMaxLength);
-  if (!WARNING_BANNER_ICON_PATTERN.test(icon) || (scope === "preset" && !isWarningBannerIcon(icon))) {
+  if (!WARNING_BANNER_ICON_PATTERN.test(icon) || (scope === "preset" && !isKnownWarningBannerIcon(icon))) {
     throw new JsonBodyError(400, `Choose a local banner icon. "${icon}" is unavailable in Josie Icons.`);
   }
 

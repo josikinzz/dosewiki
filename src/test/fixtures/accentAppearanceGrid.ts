@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { ACCENT_ATTRIBUTE, ACCENT_STYLESHEET_PATH } from "@/theme/accentStylesheet";
-import { SURFACE_ATTRIBUTE, SURFACE_STYLESHEET_PATH } from "@/theme/surfaceStylesheet";
+import { SURFACE_ATTRIBUTE, SURFACE_STYLESHEET_PATHS } from "@/theme/surfaceStylesheet";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 
@@ -10,9 +10,15 @@ export const read = (relativePath: string) => readFileSync(resolve(REPO_ROOT, re
 
 const BASE_LADDER = [
   "src/styles/site-colors.css",
+  "src/styles/theme-light-mode.css",
   "src/styles/pro-theme.css",
 ] as const;
-const LADDER = [...BASE_LADDER, SURFACE_STYLESHEET_PATH, ACCENT_STYLESHEET_PATH];
+const LADDER = [
+  ...BASE_LADDER,
+  SURFACE_STYLESHEET_PATHS.dark,
+  SURFACE_STYLESHEET_PATHS.light,
+  ACCENT_STYLESHEET_PATH,
+];
 
 export type VisualStyle = "fun" | "pro";
 export type ColorScheme = "light" | "dark";

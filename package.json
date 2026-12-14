@@ -43,7 +43,7 @@
     "postgres:check-schema": "bun --no-env-file scripts/postgres/generateDrizzleSchema.ts --check",
     "generate:postgres-functions": "bun scripts/postgres/generateFunctionRegistry.ts",
     "generate:appearance-palette-data": "bun scripts/build/generateAppearancePaletteData.ts",
-    "generate:appearance-css": "npm run generate:appearance-palette-data && npm run generate:surface-css && npm run generate:accent-css && npm run generate:chroma-css",
+    "generate:appearance-css": "npm run generate:appearance-palette-data && npm run generate:surface-css && npm run generate:accent-css && npm run generate:chroma-css && npm run generate:appearance-sheets",
     "generate:accent-css": "bun scripts/build/generateAccentCss.ts",
     "generate:chroma-css": "bun scripts/build/generateChromaCss.ts",
     "generate:appearance-sheets": "bun scripts/build/generateAppearanceSheets.ts",

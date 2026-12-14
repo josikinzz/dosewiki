@@ -2394,9 +2394,18 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   }
 }
 
+.disclosure-glyph {
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
 /* Each arm pivots about its own midpoint to keep the tips joined during a reversal. */
 [data-disclosure-chevron] {
   --disclosure-angle: 45deg;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--disclosure-size, 14px) * 2.6 / 24);
+  stroke-linecap: round;
 }
 
 svg[data-state="open"] > [data-disclosure-chevron],
@@ -2407,11 +2416,14 @@ details[open] > summary svg:not([data-state]) > [data-disclosure-chevron] {
 [data-disclosure-chevron] > path {
   /* A horizontal path has a zero-height bounding box in Firefox. */
   transform-box: view-box;
+  transform-origin: 32.75px 12px;
   transform: skewY(var(--disclosure-angle));
   transition-property: none;
+  vector-effect: non-scaling-stroke;
 }
 
 [data-disclosure-chevron] > path:last-child {
+  transform-origin: 40.25px 12px;
   transform: skewY(calc(-1 * var(--disclosure-angle)));
 }
 
