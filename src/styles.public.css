@@ -1,0 +1,9 @@
+/* Public and Effect Index builds replace editor-only modules (see
+   scripts/build/public-editor-boundary.mjs), so their utilities stay out of
+   the public stylesheet. The editor build imports styles.css directly. */
+@import "./styles.css";
+
+@source not "./features/dev";
+@source not "./app/dev";
+@source not "./features/replications/viewer/editor";
+@source not "./**/*.editor.*";

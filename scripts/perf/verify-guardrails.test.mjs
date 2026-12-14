@@ -11,6 +11,8 @@ import {
   checkGalleryTileBlur,
   checkLinkPrefetch,
   checkNextConfig,
+  checkPublicCssBoundary,
+  checkSpeculationRules,
   loadBudgets,
   runGuardrails,
 } from "./verify-guardrails.mjs";
@@ -133,4 +135,43 @@ test("each budgeted asset fails once it grows past its ceiling", () => {
   assert.match(failures.join("\n"), /inline chrome sprite is \d+ symbols, over the 5 symbols budget/);
   assert.match(failures.join("\n"), /ARTIST_RAIL_INITIAL is 4 items, over the 1 items budget/);
   assert.match(failures.join("\n"), /chroma-fun-dark-defaults\.generated\.css is \d+ bytes/);
+});
+
+test("public CSS that scans editor-only source fails", () => {
+  const failures = withFixture(
+    {
+      "src/app/_styles/dosewiki.ts": `import "./dosewiki-sheets";\nimport "../../styles.css";\n`,
+      "src/app/_styles/effectindex.ts": `import "../../styles.public.css";\n`,
+      "src/app/_styles/dosewiki-sheets.ts": `import "../../styles/font-type.css";\n`,
+      "src/app/_styles/dosewiki-editor.ts": `import "./dosewiki-sheets";\nimport "../../styles.public.css";\n`,
+      "src/styles.public.css": `@import "./styles.css";\n@source not "./features/dev";\n`,
+    },
+    (root) => checkPublicCssBoundary(root, budgets),
+  );
+  assert.ok(failures.some((failure) => /dosewiki\.ts imports src\/styles\.css/.test(failure)));
+  assert.ok(failures.some((failure) => /no longer excludes \.\/app\/dev/.test(failure)));
+  assert.ok(failures.some((failure) => /dosewiki-editor\.ts must import src\/styles\.css/.test(failure)));
+  assert.ok(!failures.some((failure) => /effectindex/.test(failure)));
+});
+
+test("speculation rules that prefetch SmartLinks, or a pointerdown prefetch, fail", () => {
+  const failures = withFixture(
+    {
+      "lib/next/speculationRules.ts": `export const RULES = '[rel~=nofollow]';`,
+      "src/components/common/SmartLink.tsx": [
+        "const handlePointerDown = useCallback(",
+        "    () => {",
+        "      prefetchOnIntent();",
+        "    },",
+        "    [prefetchOnIntent],",
+        "  );",
+        "export const L = () => <Link prefetch={false} />;",
+      ].join("\n"),
+    },
+    (root) => checkSpeculationRules(root),
+  );
+  assert.equal(failures.length, 3);
+  assert.match(failures[0], /no longer excludes \[data-smart-link\]/);
+  assert.match(failures[1], /no longer marks its anchor/);
+  assert.match(failures[2], /prefetches on pointerdown/);
 });

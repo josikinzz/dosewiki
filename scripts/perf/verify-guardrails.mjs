@@ -271,9 +271,10 @@ export function checkBudgets(root, budgets) {
     failures.push(`${bakedFile} is missing; default Fun dark readers would need a chroma sheet before first paint.`);
   } else {
     failures.push(...overBudget(bakedFile, bytes(root, bakedFile), budgets.css.bakedChromaDefaultsRawBytes));
-    const styles = readFileSync(path.join(root, "src/app/_styles/dosewiki.ts"), "utf8");
+    const sheets = "src/app/_styles/dosewiki-sheets.ts";
+    const styles = readFileSync(path.join(root, sheets), "utf8");
     if (!styles.includes("chroma-fun-dark-defaults.generated.css")) {
-      failures.push("src/app/_styles/dosewiki.ts does not import the baked Fun dark chroma defaults.");
+      failures.push(`${sheets} does not import the baked Fun dark chroma defaults.`);
     }
   }
   const gallery = readFileSync(path.join(root, "src/features/effects/gallery/galleryTypes.ts"), "utf8");
@@ -289,9 +290,63 @@ export function checkBudgets(root, budgets) {
   return failures;
 }
 
+const PUBLIC_STYLE_MODULES = ["src/app/_styles/dosewiki.ts", "src/app/_styles/effectindex.ts", "src/app/_styles/dosewiki-sheets.ts"];
+const PUBLIC_TAILWIND_ENTRY = "src/styles.public.css";
+
+/** Public and Effect Index CSS scans no editor-only source; the editor CSS scans all of it. */
+export function checkPublicCssBoundary(root, budgets) {
+  const failures = [];
+  for (const file of PUBLIC_STYLE_MODULES) {
+    if (!existsSync(path.join(root, file))) {
+      failures.push(`${file} is missing.`);
+      continue;
+    }
+    const source = readFileSync(path.join(root, file), "utf8");
+    if (/["'][./]*styles\.css["']/.test(source)) {
+      failures.push(`${file} imports src/styles.css, which scans editor-only source; import ${PUBLIC_TAILWIND_ENTRY}.`);
+    }
+  }
+  if (!existsSync(path.join(root, PUBLIC_TAILWIND_ENTRY))) {
+    failures.push(`${PUBLIC_TAILWIND_ENTRY} is missing.`);
+  } else {
+    const entry = readFileSync(path.join(root, PUBLIC_TAILWIND_ENTRY), "utf8");
+    for (const source of budgets.css.publicExcludedSources) {
+      if (!entry.includes(`@source not "${source}";`)) {
+        failures.push(`${PUBLIC_TAILWIND_ENTRY} no longer excludes ${source}; its editor utilities would ship in public CSS.`);
+      }
+    }
+  }
+  const editor = "src/app/_styles/dosewiki-editor.ts";
+  if (existsSync(path.join(root, editor)) && !/["']\.\.\/\.\.\/styles\.css["']/.test(readFileSync(path.join(root, editor), "utf8"))) {
+    failures.push(`${editor} must import src/styles.css so editor utilities stay in the editor stylesheet.`);
+  }
+  return failures;
+}
+
+/** Speculation rules must not prefetch documents for links the client router handles. */
+export function checkSpeculationRules(root) {
+  const failures = [];
+  const rules = "lib/next/speculationRules.ts";
+  const link = "src/components/common/SmartLink.tsx";
+  if (!readFileSync(path.join(root, rules), "utf8").includes("[data-smart-link]")) {
+    failures.push(`${rules} no longer excludes [data-smart-link]; a tapped SmartLink would also download its full HTML document.`);
+  }
+  const source = readFileSync(path.join(root, link), "utf8");
+  if (!/\sdata-smart-link=/.test(source)) {
+    failures.push(`${link} no longer marks its anchor with data-smart-link.`);
+  }
+  const pointerDown = /const handlePointerDown = useCallback\(([\s\S]*?)\n {2}\);/.exec(source)?.[1] ?? "";
+  if (/prefetch/i.test(pointerDown)) {
+    failures.push(`${link} prefetches on pointerdown; the click lands before it finishes and Next fetches the page again.`);
+  }
+  return failures;
+}
+
 export function runGuardrails(root = REPO_ROOT, budgets = loadBudgets(root)) {
   return [
     ...checkLinkPrefetch(root, budgets),
+    ...checkPublicCssBoundary(root, budgets),
+    ...checkSpeculationRules(root),
     ...checkClientCatalogImports(root, budgets),
     ...checkGalleryTileBlur(root),
     ...checkNextConfig(root),

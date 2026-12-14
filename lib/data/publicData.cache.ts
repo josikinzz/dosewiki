@@ -85,21 +85,20 @@ const getPublicLibraryRevision = publicDataCache(
   },
 );
 
+export const PUBLIC_SEARCH_SOURCE_TAGS = [
+  PUBLIC_DATA_CACHE_TAGS.all,
+  PUBLIC_SUBSTANCE_CONTENT_TAG,
+  PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_DATA_CACHE_TAGS.layouts,
+  PUBLIC_DATA_CACHE_TAGS.effects,
+  PUBLIC_DATA_CACHE_TAGS.reports,
+  PUBLIC_DATA_CACHE_TAGS.contributors,
+];
+
 const getPublicSearchRevision = publicDataCache(
   async () => randomUUID(),
   ["data-public-derived-search-revision-v2"],
-  {
-    revalidate: false,
-    tags: [
-      PUBLIC_DATA_CACHE_TAGS.all,
-      PUBLIC_SUBSTANCE_CONTENT_TAG,
-      PUBLIC_SUBSTANCE_LISTS_TAG,
-      PUBLIC_DATA_CACHE_TAGS.layouts,
-      PUBLIC_DATA_CACHE_TAGS.effects,
-      PUBLIC_DATA_CACHE_TAGS.reports,
-      PUBLIC_DATA_CACHE_TAGS.contributors,
-    ],
-  },
+  { revalidate: false, tags: PUBLIC_SEARCH_SOURCE_TAGS },
 );
 
 export async function getPublicDerivedCacheIdentity(

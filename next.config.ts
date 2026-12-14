@@ -17,6 +17,7 @@ import {
   writeDeploymentIdFile,
 } from "./scripts/build/deployment-id-dependency.mjs";
 import { resolveBuildConcurrency } from "./lib/next/buildConcurrency";
+import { OPTIMIZED_REMOTE_IMAGE_PATTERNS } from "./lib/next/remoteImagePolicy";
 import { effectIndexLegacyRedirects } from "./lib/next/effectIndexLegacyRedirects";
 import { substanceRouteAliases } from "./lib/next/substanceRouteAliases";
 
@@ -147,7 +148,7 @@ const nextConfig: NextConfig = {
       { pathname: "/api/molecules/**" },
       { pathname: "/**", search: "" },
     ],
-    remotePatterns: [],
+    remotePatterns: OPTIMIZED_REMOTE_IMAGE_PATTERNS.map((pattern) => ({ ...pattern })),
     maximumRedirects: 0,
   },
   env: {

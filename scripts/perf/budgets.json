@@ -8,10 +8,11 @@
   "version": 1,
   "css": {
     "$comment": "Blocking CSS for a default (Fun dark) reader of /: every <link rel=stylesheet> in the prerendered home HTML. Fun dark defaults are baked into the main bundle, so no appearance-chroma sheet may block it.",
-    "defaultBlockingRawBytes": 485000,
-    "defaultBlockingGzipBytes": 68500,
+    "defaultBlockingRawBytes": 440000,
+    "defaultBlockingGzipBytes": 62000,
     "bakedChromaDefaultsRawBytes": 25000,
-    "defaultChromaSheetsInHead": 0
+    "defaultChromaSheetsInHead": 0,
+    "publicExcludedSources": ["./features/dev", "./app/dev", "./features/replications/viewer/editor", "./**/*.editor.*"]
   },
   "icons": {
     "clientIconMapRawBytes": 38500,
