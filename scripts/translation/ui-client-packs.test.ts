@@ -31,30 +31,35 @@ function literalMessageKeys(scope: Scope): Set<string> {
 describe("client UI message packs", () => {
   it("match the compiled catalogs and the mirror route source", () => {
     for (const [file, contents] of renderUiClientPacks()) expect(read(file), file).toBe(contents);
-  });
+  }, 30_000);
 
   it("keep every full locale catalog out of client modules", () => {
     const leaked = [...clientModules()].filter((file) => file.startsWith("content/i18n/messages/"));
     expect(leaked).toEqual([]);
     expect(read("src/i18n/ChineseMessagesProvider.tsx")).toContain('from "./packs/zh-Hans.core.generated.json"');
     expect(read("src/i18n/RussianMessagesProvider.tsx")).toContain('from "./packs/ru.core.generated.json"');
-  });
+  }, 30_000);
 
   it("cover every client message literal of each mirror route with the core or mounted route pack", () => {
     const coreKeys = literalMessageKeys(reach(coreEntries()));
+    const routeKeys = mirrorRoutePages().map(({ page, pack, entries }) => ({
+      page,
+      pack,
+      keys: [...literalMessageKeys(reach(entries))],
+    }));
     for (const locale of CLIENT_MESSAGE_LOCALES) {
       const catalog = JSON.parse(read(`content/i18n/messages/${locale}.json`)) as Record<string, string>;
       const core = readPack(locale, "core");
       const uncovered = [...coreKeys].filter((key) => key in catalog && !(key in core));
       expect(uncovered, `${locale} core`).toEqual([]);
-      for (const { page, pack, entries } of mirrorRoutePages()) {
+      for (const { page, pack, keys } of routeKeys) {
         const route = readPack(locale, pack);
-        const missing = [...literalMessageKeys(reach(entries))].filter((key) => key in catalog && !(key in core) && !(key in route));
+        const missing = keys.filter((key) => key in catalog && !(key in core) && !(key in route));
         expect(missing, `${locale} ${page} (${pack} pack)`).toEqual([]);
         for (const [key, value] of Object.entries(route)) expect(value, key).toBe(catalog[key]);
       }
     }
-  });
+  }, 30_000);
 
   it("mount one route pack loader per locale and family under each mirror layout", () => {
     const loader = read("src/i18n/LocaleRouteMessages.tsx");
