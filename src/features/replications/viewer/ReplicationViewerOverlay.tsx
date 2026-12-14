@@ -1,5 +1,5 @@
 "use client";
-import { SmartLink } from "@/components/common/SmartLink";
+import { ReaderAnchor, SmartLink } from "@/components/common/SmartLink";
 import {
   useCallback,
   useEffect,
@@ -1584,12 +1584,12 @@ export function ReplicationViewerOverlay({
                   <dt>{t("Represents")}</dt>
                   <dd className="theme-media-tile-title">
                     {active.effectSlug ? (
-                      <a
+                      <ReaderAnchor
                         href={publicHref.effect(active.effectSlug)}
                         className="underline underline-offset-2"
                       >
                         {active.effectName}
-                      </a>
+                      </ReaderAnchor>
                     ) : (
                       active.effectName
                     )}
@@ -1647,7 +1647,7 @@ export function ReplicationViewerOverlay({
                 </>
               ) : null}
             </dl>
-            <a
+            <ReaderAnchor
               href={publicHref.replication(active.replication.slug)}
               className={cn(
                 "theme-media-action mt-6 inline-flex min-h-11 items-center rounded-full px-4 font-semibold",
@@ -1655,7 +1655,7 @@ export function ReplicationViewerOverlay({
               )}
             >
               {t("Open full details")}
-            </a>
+            </ReaderAnchor>
           </aside>
         ) : null}
       </DialogContent>

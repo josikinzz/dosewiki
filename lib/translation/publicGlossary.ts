@@ -6,15 +6,16 @@ import {
   glossaryLanguage,
   glossaryLanguages,
   projectGlossary,
+  sortByReviewPriority,
   type GlossaryExample,
   type PublicGlossaryEntry,
   type Rendering,
 } from "../../src/features/language-glossary/languageGlossary";
 import { createDataPublicDataReadAdapter } from "../data/publicData.reads";
-import { glossaryLocales } from "./glossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import {
   PUBLIC_GLOSSARY_RENDERING_SELECT,
+  RANKED_GLOSSARY_RENDERINGS,
   publicGlossaryRendering,
 } from "./publicGlossaryRendering";
 import { readGlosses } from "./glossaryGloss";
@@ -34,21 +35,36 @@ const GLOSSARY_EXAMPLES_REVALIDATE_SECONDS = 300;
 const GLOSSARY_ROW_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 const GLOSSARY_EXAMPLE_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 
-export async function readPublicGlossaryRenderings(
-  locales: readonly string[],
-): Promise<Map<string, Rendering[]>> {
+type RankedRendering = Rendering & {
+  termContributors: number;
+  languageContributors: number;
+};
+
+async function readRankedRenderings(locales: readonly string[]) {
   const rows = await getPostgresClient().sql<Record<string, unknown>>(
-    `${PUBLIC_GLOSSARY_RENDERING_SELECT} WHERE g."locale" = ANY($1::text[]) ORDER BY g."locale", g."term"`,
+    RANKED_GLOSSARY_RENDERINGS,
     [[...locales]],
   );
-  const byLocale = new Map<string, Rendering[]>();
+  const byLocale = new Map<string, RankedRendering[]>();
   for (const row of rows) {
     const locale = String(row.locale);
-    const list = byLocale.get(locale);
-    if (list) list.push(publicGlossaryRendering(row));
-    else byLocale.set(locale, [publicGlossaryRendering(row)]);
+    const list = byLocale.get(locale) ?? [];
+    list.push({
+      ...publicGlossaryRendering(row),
+      termContributors: Number(row.term_contributors),
+      languageContributors: Number(row.language_contributors),
+    });
+    byLocale.set(locale, list);
   }
   return byLocale;
+}
+
+async function readRenderings(locale: string): Promise<Rendering[]> {
+  const rows = await getPostgresClient().sql<Record<string, unknown>>(
+    `${PUBLIC_GLOSSARY_RENDERING_SELECT} WHERE g."locale" = $1 ORDER BY g."term"`,
+    [locale],
+  );
+  return rows.map(publicGlossaryRendering);
 }
 
 function uncachedReads() {
@@ -83,9 +99,8 @@ export const readPublicGlosses = publicDataCache(
 );
 
 const readLanguageGlossaryRows = publicDataCache(
-  async (locale: string): Promise<Rendering[]> =>
-    (await readPublicGlossaryRenderings([locale])).get(locale) ?? [],
-  ["public-language-glossary-rows-v1"],
+  async (locale: string) => (await readRankedRenderings([locale])).get(locale) ?? [],
+  ["public-language-glossary-rows-v2"],
   { revalidate: GLOSSARY_ROWS_REVALIDATE_SECONDS, tags: GLOSSARY_ROW_TAGS },
 );
 
@@ -106,7 +121,7 @@ const readLanguageGlossaryExamples = publicDataCache(
     // The required terms and glosses come from their own shared entries, so
     // a miss here drains the corpus once (for the usage index), not twice.
     const [rows, glosses, required] = await Promise.all([
-      readPublicGlossaryRenderings([locale]).then((byLocale) => byLocale.get(locale) ?? []),
+      readRenderings(locale),
       readPublicGlosses(),
       readRequiredGlossaryTerms(),
     ]);
@@ -166,7 +181,7 @@ export async function readPublicLanguageGlossary(
   }));
   return {
     language,
-    entries,
+    entries: sortByReviewPriority(entries, new Map(rows.map((row) => [row.term, row.termContributors]))),
     readiness: readinessFor(locale, required, rows),
   };
 }
@@ -184,30 +199,38 @@ export async function readPublicReferenceGlossary(): Promise<PublicGlossaryEntry
 
 export async function readPublicLanguageReadiness(locale: string) {
   if (!glossaryLanguage(locale)) return null;
-  const [renderings, required] = await Promise.all([
-    readPublicGlossaryRenderings([locale]),
+  const [rows, required] = await Promise.all([
+    readRenderings(locale),
     readRequiredGlossaryTerms(),
   ]);
-  const rows = renderings.get(locale) ?? [];
   return rows.length ? readinessFor(locale, required, rows) : null;
 }
 
 export const readPublicLanguageDirectory = publicDataCache(
   async () => {
-    const codes = glossaryLanguages.map((language) => language.code);
-    const [summaries, required, renderings] = await Promise.all([
-      glossaryLocales(codes),
+    const [renderings, required] = await Promise.all([
+      readRankedRenderings(glossaryLanguages.map((language) => language.code)),
       collectRequiredTerms(),
-      readPublicGlossaryRenderings(codes),
     ]);
-    return summaries.flatMap(({ locale }) => {
-      const language = glossaryLanguage(locale);
-      const rows = renderings.get(locale) ?? [];
-      if (!language || !rows.length) return [];
-      const readiness = readinessFor(locale, required, rows);
-      return [{ ...language, href: readiness.href, readiness: readiness.state }];
+    const requiredTerms = new Set(required.map((row) => row.term));
+    const ranked = glossaryLanguages.flatMap((language) => {
+      const rows = renderings.get(language.code);
+      if (!rows?.length) return [];
+      const readiness = readinessFor(language.code, required, rows);
+      return [{
+        destination: { ...language, href: readiness.href, readiness: readiness.state },
+        contributors: rows[0].languageContributors,
+        verified: rows.filter((row) => row.provenance === "human_review" && requiredTerms.has(row.term)).length,
+        approved: rows.filter((row) => row.status === "approved").length,
+      }];
     });
+    return ranked.sort((a, b) =>
+      b.contributors - a.contributors ||
+      b.verified - a.verified ||
+      b.approved - a.approved ||
+      a.destination.name.localeCompare(b.destination.name, "en")
+    ).map((row) => row.destination);
   },
-  ["public-language-directory"],
-  { revalidate: 60 },
+  ["public-language-directory-v2"],
+  { revalidate: GLOSSARY_ROWS_REVALIDATE_SECONDS, tags: GLOSSARY_ROW_TAGS },
 );

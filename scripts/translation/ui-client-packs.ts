@@ -12,7 +12,7 @@ import { UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS, uiMessageId } from "../../s
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const UI_CLIENT_PACK_DIR = "src/i18n/packs";
 const CATALOG_DIR = "content/i18n/messages";
-const MIRROR_ROUTE_ROOTS = ["src/app/zh", "src/app/ru"];
+const MIRROR_ROUTE_ROOTS = ["src/app/zh", "src/app/ru", "src/app/read/[language]"];
 const SPECIAL_FILES = ["layout", "template", "loading", "error", "not-found", "default", "global-error"];
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 const PATH_ALIASES: ReadonlyArray<readonly [string, string]> = [

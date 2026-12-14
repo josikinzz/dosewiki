@@ -27,6 +27,25 @@ export const PUBLIC_GLOSSARY_RENDERING_SELECT = `SELECT g."term",
   FROM "translationGlossary" g LEFT JOIN "translationReviewEntries" r
     ON r."locale" = g."locale" AND r."scope" = 'glossary' AND r."source_id" = g."term"`;
 
+export const RANKED_GLOSSARY_RENDERINGS = `WITH visible AS (
+  ${PUBLIC_GLOSSARY_RENDERING_SELECT} WHERE g."locale" = ANY($1::text[])
+), contributors AS (
+  SELECT v."locale", v."term",
+    COUNT(DISTINCT NULLIF(lower(trim(COALESCE(h."actor", g."reviewed_by"))), ''))::int AS people
+  FROM visible v
+  JOIN "translationGlossary" g ON g."locale" = v."locale" AND g."term" = v."term"
+  LEFT JOIN "translationReviewHistory" h ON h."locale" = v."locale" AND h."scope" = 'glossary'
+    AND h."source_id" = v."term" AND h."action" = 'approve'
+    AND h."after_state"->'approved'->>'target' = v."target"
+  WHERE v."provenance" = 'human_review'
+  GROUP BY GROUPING SETS ((v."locale", v."term"), (v."locale"))
+)
+SELECT v.*, COALESCE(t.people, 0) AS term_contributors, COALESCE(l.people, 0) AS language_contributors
+FROM visible v
+LEFT JOIN contributors t ON t."locale" = v."locale" AND t."term" = v."term"
+LEFT JOIN contributors l ON l."locale" = v."locale" AND l."term" IS NULL
+ORDER BY v."locale", v."term"`;
+
 function publicVariants(value: unknown): string[] {
   const list = typeof value === "string" ? safeJson(value) : value;
   if (!Array.isArray(list)) return [];

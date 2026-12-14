@@ -9,7 +9,8 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { EffectCategoryCard } from "../components/EffectCategoryCard";
 import {
@@ -117,6 +118,7 @@ export function EffectsIndexExplorer({
   initialView = EFFECT_INDEX_DEFAULT_VIEW,
 }: EffectsIndexExplorerProps) {
   const router = useRouter();
+  const locale = useUiLocale();
   const t = useT();
   const [activeTab, setActiveTab] = useState<TabId>(initialView);
 
@@ -128,8 +130,8 @@ export function EffectsIndexExplorer({
     return view ? { view, pathname: effectIndexViewPath(view) } : null;
   }, []);
   const redirectLegacyHash = useCallback(
-    (pathname: string) => router.replace(pathname),
-    [router],
+    (pathname: string) => router.replace(readerHref(pathname, locale)),
+    [locale, router],
   );
   useLegacyIndexHashRoute<EffectIndexView>({
     value: activeTab,

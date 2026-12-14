@@ -32,9 +32,8 @@ export function MailingListInvite({ className }: { className?: string }) {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span className="flex flex-col items-end gap-1">
-          <span>{t("Mailing")}</span>
-          <span>{t("List")}</span>
+        <span className="max-w-24 text-end whitespace-normal text-balance max-sm:sr-only">
+          {t("Mailing list")}
         </span>
         <Icon icon="f7:envelope-badge" size={26} />
       </Button>

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import type { ReportCardModel, ReportViewMode } from "@/types/tripReport";
 import { publicHref } from "@/utils/publicHref";
-import { reportsIndexViewPath } from "@/utils/indexViewRoutes";
+import { REPORTS_INDEX_DEFAULT_VIEW, reportsIndexViewFromSlug, reportsIndexViewPath } from "@/utils/indexViewRoutes";
+import { readerLocale } from "@server/next/localeHostPolicy";
 import { replaceCurrentIndexViewPath } from "@/utils/navigation";
 import type { TripReportGroup } from "../domain/tripReportIndex";
 import { DEFAULT_SORT_ID, SORT_OPTIONS, type ReportBrowsePage } from "../domain/reportBrowsePage";
@@ -13,6 +14,7 @@ import { DEFAULT_SORT_ID, SORT_OPTIONS, type ReportBrowsePage } from "../domain/
 const OPEN_SHELF_MAX_REPORTS = 12;
 
 export function useTripReportsExplorer(initialPage: ReportBrowsePage, initialView: ReportViewMode, reportHrefPrefix?: string, locale?: string) {
+  const inReader = Boolean(locale && readerLocale(locale));
   const [page, setPage] = useState(initialPage);
   const [viewMode, setViewMode] = useState<ReportViewMode>(initialView);
   const [sortId, setSortId] = useState(DEFAULT_SORT_ID);
@@ -34,6 +36,7 @@ export function useTripReportsExplorer(initialPage: ReportBrowsePage, initialVie
   useEffect(() => {
     const restore = () => {
       const params = new URLSearchParams(window.location.search);
+      if (inReader) setViewMode(reportsIndexViewFromSlug(params.get("view") ?? "") ?? initialView);
       setSubstanceFilter(params.get("substance"));
       setQuery(params.get("q") ?? "");
       if (searchInputRef.current) searchInputRef.current.value = params.get("q") ?? "";
@@ -43,7 +46,7 @@ export function useTripReportsExplorer(initialPage: ReportBrowsePage, initialVie
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [inReader, initialView]);
 
   useEffect(() => {
     if (initialRequest.current) {
@@ -118,7 +121,9 @@ export function useTripReportsExplorer(initialPage: ReportBrowsePage, initialVie
     if (nextSubstance) params.set("substance", nextSubstance);
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextSortId !== DEFAULT_SORT_ID) params.set("sort", nextSortId);
-    replaceCurrentIndexViewPath(reportsIndexViewPath(next.view ?? viewMode), params.toString());
+    const nextView = next.view ?? viewMode;
+    if (inReader && nextView !== REPORTS_INDEX_DEFAULT_VIEW) params.set("view", nextView);
+    replaceCurrentIndexViewPath(inReader ? publicHref.reports() : reportsIndexViewPath(nextView), params.toString());
   };
   const handleViewModeChange = (mode: ReportViewMode) => { setViewMode(mode); writeUrlState({ view: mode }); };
   const handleSortChange = (nextSortId: string) => { setSortId(nextSortId); writeUrlState({ sortId: nextSortId }); };

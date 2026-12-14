@@ -599,6 +599,45 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   justify-content: flex-start;
 }
 
+.theme-home-shell:has(.theme-home-corner-widget) {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.theme-home-nav-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .theme-home-shell .theme-home-stage {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 610px) {
+  .theme-home-shell .theme-home-logo-main {
+    width: 12svh;
+    height: 12svh;
+  }
+
+  .theme-home-shell .theme-home-nav-icon {
+    width: 10svh;
+    height: 10svh;
+    border-radius: 0.875rem;
+  }
+
+  .theme-home-shell .theme-home-nav-label {
+    font-size: 0.875rem;
+  }
+
+  .theme-home-shell .theme-home-nav {
+    margin-top: 0.875rem;
+  }
+}
+
 .theme-dosewiki-logo {
   position: relative;
   display: inline-block;

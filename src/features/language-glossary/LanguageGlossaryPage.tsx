@@ -70,6 +70,7 @@ const BADGE_TONE: Record<PublicGlossaryProvenance, string> = {
 };
 
 type ExamplesLoad = "idle" | "loading" | "ready" | "error";
+type GlossaryStatusFilter = PublicGlossaryProvenance | "all" | "needs-review";
 
 function useGlossaryExamples(locale: string, enabled: boolean) {
   const [examples, setExamples] = useState<Readonly<Record<string, GlossaryExample>>>({});
@@ -106,7 +107,7 @@ export function LanguageGlossaryPage({
 }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
-  const [status, setStatus] = useState<PublicGlossaryProvenance | "all">("all");
+  const [status, setStatus] = useState<GlossaryStatusFilter>("all");
   const [openTerm, setOpenTerm] = useState<string | null>(null);
   const t = useT();
   const entries = useMemo(() => unpackGlossary(packedEntries), [packedEntries]);
@@ -143,7 +144,7 @@ export function LanguageGlossaryPage({
       entries.filter(
         (entry, index) =>
           (category === "all" || categoryForKind(entry.kind).id === category) &&
-          (status === "all" || entry.provenance === status) &&
+          (status === "all" || (status === "needs-review" ? needsHumanReview(entry) : entry.provenance === status)) &&
           searchTexts[index].includes(query),
       ),
     [entries, searchTexts, category, status, query],
@@ -265,7 +266,7 @@ export function LanguageGlossaryPage({
             <Select
               value={status}
               onValueChange={(value) =>
-                setStatus(value as PublicGlossaryProvenance | "all")
+                setStatus(value as GlossaryStatusFilter)
               }
             >
               <SelectTrigger id="glossary-status">
@@ -274,6 +275,9 @@ export function LanguageGlossaryPage({
               <SelectContent>
                 <SelectItem value="all">
                   {t("languageGlossary.status.all")}
+                </SelectItem>
+                <SelectItem value="needs-review">
+                  {t("Needs a person")}
                 </SelectItem>
                 {PUBLIC_GLOSSARY_PROVENANCES.map((item) => (
                   <SelectItem key={item} value={item}>

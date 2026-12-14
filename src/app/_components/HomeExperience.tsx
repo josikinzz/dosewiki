@@ -2,10 +2,11 @@ import { SmartLink } from "@/components/common/SmartLink";
 import { DoseWikiLogo } from "@/components/common/DoseWikiLogo";
 import { Icon } from "@/components/common/Icon";
 import { HomeLanguageMenu } from "@/features/language-glossary/HomeLanguageMenu";
-import type { LanguageDestination } from "@/features/language-glossary/languageGlossary";
+import { glossaryLanguages, type LanguageDestination } from "@/features/language-glossary/languageGlossary";
 import { SiteVersionBadge } from "@/components/common/SiteVersionBadge";
 import { SiteWordmark } from "@/components/common/SiteWordmark";
-import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
+import { SITE_FLAVOR_CONFIG, isEffectIndex } from "@/config/siteFlavor";
+import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
 import { ConstructionHomeHeader } from "./ConstructionHomeHeader";
 import { ConstructionHomeInteractionProvider } from "./ConstructionHomeInteractions";
 import { ConstructionHomeNav } from "./ConstructionHomeNav";
@@ -24,7 +25,7 @@ interface HomeExperienceProps {
 
 export function HomeExperience({
   quickLinks,
-  languages = [],
+  languages,
   isConstructionMode = false,
   copy,
 }: HomeExperienceProps) {
@@ -96,8 +97,14 @@ export function HomeExperience({
           )}
         </section>
 
-        {process.env.NEXT_PUBLIC_EDITOR_BUILD === "true" ? (
-          <HomeLanguageMenu languages={languages} />
+        {languages && !isEffectIndex() ? (
+          <HomeLanguageMenu
+            languages={[
+              ...languages,
+              ...glossaryLanguages.filter(({ code }) => !languages.some((language) => language.code === code)),
+            ]}
+            websites={interfacePageAlternates("/")}
+          />
         ) : null}
 
         <HomeMailingListCorner />

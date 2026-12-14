@@ -8,15 +8,7 @@ import { glossaryUiCatalogFor } from "@/i18n/serverMessages";
 import { UiLocaleProvider, UiMessagesProvider } from "@/i18n/client";
 import { parseUiLocale } from "@/i18n/messages";
 import { LanguageGlossaryPage } from "./LanguageGlossaryPage";
-import {
-  packGlossary,
-  sortByReviewPriority,
-  type PublicGlossaryEntry,
-} from "./languageGlossary";
-
-function packedInDisplayOrder(entries: readonly PublicGlossaryEntry[]) {
-  return packGlossary(sortByReviewPriority(entries));
-}
+import { packGlossary, sortByReviewPriority } from "./languageGlossary";
 
 export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
   if (locale === "en") {
@@ -29,7 +21,7 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
           nativeName: "English",
           direction: "ltr",
         }}
-        entries={packedInDisplayOrder(await readPublicReferenceGlossary())}
+        entries={packGlossary(sortByReviewPriority(await readPublicReferenceGlossary()))}
       />
     );
   }
@@ -45,7 +37,7 @@ export async function GlossaryRoute({ locale = "en" }: { locale?: string }) {
           <LanguageGlossaryPage
             language={page.language}
             credits={credits}
-            entries={packedInDisplayOrder(page.entries)}
+            entries={packGlossary(page.entries)}
           />
         </div>
       </UiLocaleProvider>

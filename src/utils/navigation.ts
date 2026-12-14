@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { readerHref, readerLocaleForPath } from "./readerNavigation";
 
 type AnchorLikeEvent = MouseEvent<HTMLAnchorElement>;
 
@@ -35,6 +36,8 @@ export function replaceCurrentIndexViewPath(appPath: string, search?: string): v
   if (typeof window === "undefined") {
     return;
   }
+  const locale = readerLocaleForPath(window.location.pathname);
+  const path = locale ? readerHref(appPath, locale.code) : appPath;
   const query = search ? `?${search}` : "";
-  window.history.replaceState(window.history.state, "", `${appPath}${query}`);
+  window.history.replaceState(window.history.state, "", `${path}${query}`);
 }

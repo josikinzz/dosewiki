@@ -1,4 +1,18 @@
-export const CLIENT_MESSAGE_LOCALES = ["zh-Hans", "ru"] as const;
+export const CLIENT_MESSAGE_LOCALES = [
+  "zh-Hans",
+  "ru",
+  "ar",
+  "cs",
+  "de",
+  "es",
+  "fr",
+  "hi",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt",
+] as const;
 export type ClientMessageLocale = (typeof CLIENT_MESSAGE_LOCALES)[number];
 
 export const ROUTE_MESSAGE_PACKS = ["home", "article", "effects", "indexes", "replications", "reports", "glossary", "docs", "site"] as const;

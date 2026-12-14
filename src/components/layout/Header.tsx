@@ -578,7 +578,7 @@ export function Header({
             <SiteVersionBadge variant="logoOverlay" />
           </span>
           <span className="hidden flex-col items-start justify-center gap-0.5 xl:flex">
-            <span className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>
+            <span dir="ltr" className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>
               <SiteWordmark />
             </span>
             <SiteVersionBadge variant="header" />

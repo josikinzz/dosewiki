@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
 import { Icon } from "@/components/common/Icon";
+import { ReaderAnchor } from "@/components/common/SmartLink";
 
 import { createVCodeHeadingIdAssigner } from "@/features/effects/vcode/headings";
 
@@ -51,9 +52,9 @@ export const publicMarkdownComponents = {
       );
     }
     return (
-      <a className={proseLinkClassName} href={href} {...rest}>
+      <ReaderAnchor className={proseLinkClassName} href={href} {...rest}>
         {children}
-      </a>
+      </ReaderAnchor>
     );
   },
   ul: ({ node: _node, ...props }: { node?: unknown }) => (

@@ -1,6 +1,8 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
+import { useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import {
   useCallback,
@@ -98,8 +100,25 @@ function canIntentPrefetch(href: SmartLinkProps["href"]): href is string {
   return connection?.saveData !== true;
 }
 
+function useReaderHref(href: SmartLinkProps["href"]) {
+  const locale = useUiLocale();
+  if (typeof href === "string") return readerHref(href, locale);
+  if (!href.pathname || href.protocol || href.host || href.hostname) return href;
+  const pathname = readerHref(href.pathname, locale);
+  return pathname === href.pathname ? href : { ...href, pathname };
+}
+
+export function ReaderAnchor({ href, children, ...props }: ComponentProps<"a">) {
+  const locale = useUiLocale();
+  return <a {...props} href={href && readerHref(href, locale)}>{children}</a>;
+}
+
+export function ReaderLink({ href, ...props }: ComponentProps<typeof Link>) {
+  return <Link prefetch={false} {...props} href={useReaderHref(href)} />;
+}
+
 export function SmartLink({
-  href,
+  href: destination,
   children,
   onPointerEnter,
   onPointerLeave,
@@ -109,6 +128,7 @@ export function SmartLink({
   ref,
   ...rest
 }: SmartLinkProps) {
+  const href = useReaderHref(destination);
   const router = useContext(AppRouterContext);
   const anchorRef = useRef<HTMLAnchorElement | null>(null);
   const [tracksPending, setTracksPending] = useState(false);

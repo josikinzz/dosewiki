@@ -1,16 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import PublicDocumentRuntime from "./PublicDocumentRuntime";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { getInitialAppearance } from "@/theme";
 import { isReplicationEmbedPath } from "@server/next/replicationEmbedPolicy";
-import { useUiLocale } from "@/i18n/client";
-import PublicDocumentRuntime from "./PublicDocumentRuntime";
+import { MirrorMessagesProvider } from "@/i18n/MirrorMessagesProvider";
+import { UiLocaleProvider, useUiLocale } from "@/i18n/client";
 
-const ChineseMessagesProvider = dynamic(() => import("@/i18n/ChineseMessagesProvider"));
-const RussianMessagesProvider = dynamic(() => import("@/i18n/RussianMessagesProvider"));
 const initialAppearance = getInitialAppearance();
 
 export function DocumentRuntime({ children }: { children: ReactNode }) {
@@ -20,11 +18,9 @@ export function DocumentRuntime({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider initialColorScheme={initialAppearance.colorScheme}
       initialVisualStyle={initialAppearance.visualStyle} isColorSchemePersistent={!embed}>
-      {locale === "zh-Hans" ? (
-        <ChineseMessagesProvider>{content}</ChineseMessagesProvider>
-      ) : locale === "ru" ? (
-        <RussianMessagesProvider>{content}</RussianMessagesProvider>
-      ) : content}
+      <UiLocaleProvider locale={locale}>
+        <MirrorMessagesProvider locale={locale}>{content}</MirrorMessagesProvider>
+      </UiLocaleProvider>
     </ThemeProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { readPublicLanguageDirectory } from "@server/translation/publicGlossary";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { glossaryHref } from "@/features/language-glossary/glossaryRoutes";
 export const revalidate = 60;
 export const metadata = { title: "Language glossaries" };
 export default async function Page() {
@@ -23,7 +24,7 @@ export default async function Page() {
         {languages.map((language) => (
           <li key={language.code} className="py-4">
             <a
-              href={`/glossary/${language.code}`}
+              href={glossaryHref(language.code)}
               className="theme-text-primary hover:underline"
             >
               <bdi lang={language.code} dir={language.direction}>
