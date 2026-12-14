@@ -6,6 +6,7 @@ import { SEIRoadmapNotice } from "@/components/common/SEIRoadmapNotice";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { icons } from "@/utils/iconNames";
 import { EffectsIndexExplorer } from "./EffectsIndexExplorer";
+import { buildEffectIndexMembership } from "./effectsIndexMembership";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
 import type { TabId } from "./effectsIndexConfig";
 import {
@@ -72,7 +73,8 @@ export function EffectsIndexPage({
       <EffectsIndexExplorer
         key={initialView}
         initialView={initialView}
-        effects={effects}
+        effects={effects.map(({ slug, name }) => ({ slug, name }))}
+        membership={buildEffectIndexMembership(effects)}
         effectHrefPrefix={effectHrefPrefix}
         emptyState={emptyState}
         introCopy={introCopy}

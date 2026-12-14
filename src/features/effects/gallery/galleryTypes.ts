@@ -40,8 +40,11 @@ export function defaultGalleryOrder(mode: GalleryMode): GalleryOrder {
   return mode === "effect" ? "curated" : "newest";
 }
 
+/** Rails in the first server page. Keep it to about one screen of HTML. */
+export const ARTIST_RAIL_INITIAL = 4;
+/** Rails added by each later page. */
 export const ARTIST_RAIL_PAGE = 16;
-export const RAIL_PREVIEW_LIMIT = 14;
+export const RAIL_PREVIEW_LIMIT = 8;
 
 export interface GalleryGroup {
   key: string;

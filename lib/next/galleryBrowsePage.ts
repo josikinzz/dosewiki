@@ -6,7 +6,7 @@ import { matchesQuery, matchesTaxonomyFilters, matchesType, matchesYear } from "
 import { groupByArtist, groupByEffect, groupByYear, selectContributorDirectoryForWorks } from "@/features/effects/gallery/galleryModel";
 import { effectHrefBuilder, effectNameLookup, galleryGroupUrlKey, isWithheldFromArtistViews } from "@/features/effects/gallery/galleryArtistIdentity";
 import { sortWithinGroup } from "@/features/effects/gallery/galleryOrdering";
-import { ARTIST_RAIL_PAGE, RAIL_PREVIEW_LIMIT, type GalleryGroup } from "@/features/effects/gallery/galleryTypes";
+import { ARTIST_RAIL_INITIAL, ARTIST_RAIL_PAGE, RAIL_PREVIEW_LIMIT, type GalleryGroup } from "@/features/effects/gallery/galleryTypes";
 import type { GalleryBrowseState, GalleryFocus } from "@/features/replications/galleryUrlState";
 import { galleryQueryIdentity, type GalleryFacets, type GalleryPagePayload } from "@/features/replications/galleryPage";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
@@ -58,6 +58,14 @@ function selectMembership(index: GalleryBrowseIndex, browse: GalleryBrowseState,
   return membership;
 }
 
+/** Works for the gallery's ItemList structured data. It never reaches the client. */
+export function getGalleryItemListWorks(index: GalleryBrowseIndex, locale: UiLocale, browse: GalleryBrowseState,
+  limit: number, perGroup: number) {
+  const key = createHash("sha256").update(galleryQueryIdentity(locale, browse, null)).digest("hex");
+  const membership = selectMembership(index, browse, null, key);
+  return membership.groups.flatMap((group) => group.items.slice(0, perGroup)).slice(0, limit);
+}
+
 export class StaleGalleryCursorError extends Error {}
 
 export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: UiLocale, browse: GalleryBrowseState,
@@ -77,7 +85,8 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
     }
   }
   const membership = selectMembership(index, browse, focus, key);
-  const selectedGroups = railPage ? membership.groups.slice(offset, offset + ARTIST_RAIL_PAGE) : [];
+  const railCount = offset === 0 ? ARTIST_RAIL_INITIAL : ARTIST_RAIL_PAGE;
+  const selectedGroups = railPage ? membership.groups.slice(offset, offset + railCount) : [];
   const members = railPage ? selectedGroups.flatMap((group) => group.items.slice(0, RAIL_PREVIEW_LIMIT))
     : membership.ordered.slice(offset, offset + WORK_PAGE_SIZE);
   const page = [...new Map(members.map((item) => [item._id, item])).values()];
@@ -88,7 +97,7 @@ export async function getGalleryBrowsePage(index: GalleryBrowseIndex, locale: Ui
     pages.push(hydrateGalleryPage(page.slice(start, start + WORK_PAGE_SIZE), locale));
   }
   const data = (await Promise.all(pages)).flat();
-  const nextOffset = offset + (railPage ? ARTIST_RAIL_PAGE : WORK_PAGE_SIZE);
+  const nextOffset = offset + (railPage ? railCount : WORK_PAGE_SIZE);
   const length = railPage ? membership.groups.length : membership.ordered.length;
   return {
     data, queryIdentity, total: membership.ordered.length,

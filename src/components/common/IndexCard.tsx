@@ -10,6 +10,8 @@ import { ExpandIndicator } from "./ExpandButton";
 import { Icon, type IconName } from "./Icon";
 import { cn } from "@/lib/utils";
 
+const EDITOR_BUILD = process.env.NEXT_PUBLIC_EDITOR_BUILD !== "false";
+
 interface IndexCardProps {
   title: string;
   icon: IconName;
@@ -457,52 +459,48 @@ export const IndexCardListItem = memo(function IndexCardListItem({
   }, [onClick, slug, onSelect]);
 
   const selectable = onClick || (slug && onSelect);
+  const interactive = Boolean(href || selectable);
+  // Compact classes keep a long index from repeating the same utility string.
   const className = cn(
-    "theme-text-secondary mx-1 flex w-[calc(100%-0.5rem)] min-w-0 items-start gap-2 rounded-control py-2 pe-2 text-start text-sm leading-normal",
-    depth === 1 ? "ps-7" : "ps-1",
-    (href || selectable) && [
-      "theme-index-card-link theme-focus-ring group/item cursor-pointer transition-colors motion-reduce:transition-none",
-      TOUCH_PILL,
-    ],
+    "index-row-target theme-text-secondary",
+    interactive && "theme-index-card-link theme-focus-ring",
   );
+  const depthAttribute = depth === 1 ? "1" : undefined;
 
   const content = (
     <>
-      <span className="flex h-lh w-4 shrink-0 items-center justify-center" aria-hidden="true">
+      <span className="index-row-mark" aria-hidden="true">
         {icon ? (
           <Icon icon={icon} size={16} />
         ) : (
           <span
-            className={cn(
-              "size-1.5 rounded-full",
-              depth === 1 ? "border border-current opacity-60" : "theme-index-card-bullet",
-            )}
+            className={cn("index-row-dot", depth !== 1 && "theme-index-card-bullet")}
+            data-depth={depthAttribute}
           />
         )}
       </span>
       <span className="theme-index-card-label min-w-0 text-pretty">{label}</span>
-      {meta ? (
-        <span className="theme-text-muted ms-auto max-w-[45%] shrink-0 text-end text-xs leading-relaxed tabular-nums">
-          {meta}
-        </span>
-      ) : null}
+      {meta ? <span className="index-row-meta theme-text-muted">{meta}</span> : null}
     </>
   );
 
   return (
-    <li id={id} className={cn("flex min-w-0 items-center", id && "scroll-mt-24")}>
+    <li id={id} className="index-row">
       {href ? (
-        <SmartLink href={href} className={className}>
+        <SmartLink href={href} className={className} data-depth={depthAttribute}>
           {content}
         </SmartLink>
       ) : selectable ? (
-        <button type="button" onClick={handleClick} className={className}>
+        <button type="button" onClick={handleClick} className={className} data-depth={depthAttribute}>
           {content}
         </button>
       ) : (
-        <span className={className}>{content}</span>
+        <span className={className} data-depth={depthAttribute}>{content}</span>
       )}
-      {actions ? <div data-index-item-actions className="contents">{actions}</div> : null}
+      {/* Public builds stub the editor actions to null. Skip their wrapper. */}
+      {actions && EDITOR_BUILD ? (
+        <div data-index-item-actions className="contents">{actions}</div>
+      ) : null}
     </li>
   );
 });

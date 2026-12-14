@@ -1,3 +1,34 @@
+/* Index card rows repeat hundreds of times on the index pages. These stand in
+   for their utility strings and sit before the theme-* classes, where the
+   utilities sat, so the theme classes still win any overlap. */
+.index-row {
+  @apply flex min-w-0 items-center;
+}
+.index-row[id] {
+  @apply scroll-mt-24;
+}
+.index-row-target {
+  @apply mx-1 flex w-[calc(100%-0.5rem)] min-w-0 items-start gap-2 rounded-control py-2 ps-1 pe-2 text-start text-sm leading-normal;
+}
+.index-row-target[data-depth="1"] {
+  @apply ps-7;
+}
+:is(a, button).index-row-target {
+  @apply cursor-pointer transition-colors motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11;
+}
+.index-row-mark {
+  @apply flex h-lh w-4 shrink-0 items-center justify-center;
+}
+.index-row-dot {
+  @apply size-1.5 rounded-full;
+}
+.index-row-dot[data-depth="1"] {
+  @apply border border-current opacity-60;
+}
+.index-row-meta {
+  @apply ms-auto max-w-[45%] shrink-0 text-end text-xs leading-relaxed tabular-nums;
+}
+
 
 
 .hyphenate {

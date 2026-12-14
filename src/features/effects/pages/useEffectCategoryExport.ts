@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ParentCategoryConfig } from "./effectsIndexConfig";
 
-interface ExportEffect {
-  name: string;
-  lowerTags: Set<string>;
-}
-
-export interface ExportParentCategory extends ParentCategoryConfig {
+export interface ExportParentCategory
+  extends Omit<ParentCategoryConfig, "subcategories"> {
+  /** Only the subcategories that list effects, already resolved. */
+  subcategories: { title?: string; effects: { name: string }[] }[];
   totalEffects: number;
 }
 
@@ -56,7 +54,7 @@ async function writeToClipboard(text: string) {
   return successful;
 }
 
-export function useEffectCategoryExport(effects: ExportEffect[]) {
+export function useEffectCategoryExport() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,15 +66,12 @@ export function useEffectCategoryExport(effects: ExportEffect[]) {
   const getParentCategorySections = useCallback(
     (category: ExportParentCategory) =>
       category.subcategories
-        .map((subcategory) => {
-          const lowerSubTags = subcategory.tags.map((tag) => tag.toLowerCase());
-          const sectionEffects = effects.filter((effect) =>
-            lowerSubTags.every((tag) => effect.lowerTags.has(tag)),
-          );
-          return { title: subcategory.title, effects: sectionEffects };
-        })
+        .map((subcategory) => ({
+          title: subcategory.title,
+          effects: subcategory.effects,
+        }))
         .filter((section) => section.effects.length > 0),
-    [effects],
+    [],
   );
 
   const buildMarkdownForParentCategory = useCallback(

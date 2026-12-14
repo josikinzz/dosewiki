@@ -68,6 +68,7 @@ import {
   sortWorksByTitle,
 } from "@/features/effects/gallery/galleryOrdering";
 import {
+  ARTIST_RAIL_INITIAL,
   ARTIST_RAIL_PAGE,
   DEFAULT_GALLERY_TAXONOMY_FILTERS,
   defaultGalleryOrder,
@@ -662,15 +663,41 @@ function GalleryExplorer({
   const statsComplete = !galleryPageUrl || pagedTotal !== null;
   const corpusTotal = pagedTotal ?? archiveTotal;
 
-  const [visibleRailCount, setVisibleRailCount] = useState(ARTIST_RAIL_PAGE);
+  const [visibleRailCount, setVisibleRailCount] = useState(ARTIST_RAIL_INITIAL);
   useEffect(() => {
-    setVisibleRailCount(ARTIST_RAIL_PAGE);
+    setVisibleRailCount(ARTIST_RAIL_INITIAL);
   }, [mode, typeFilter, order, taxonomyFilterKey]);
   const visibleRails =
     mode === "artist" ? displayRails.slice(0, visibleRailCount) : displayRails;
   const hiddenRailCount =
     Math.max(activeGroupCount, displayRails.length) -
     visibleRails.length;
+  const showMoreRef = useRef<HTMLDivElement | null>(null);
+  const showMoreRails = () => {
+    setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
+    if (hasMore) void loadNextPage();
+  };
+  // The server sends only the first few artist rails. Fill in the next page
+  // as the reader nears the end of them, as if it had arrived with the page.
+  const canShowMore = hiddenRailCount > 0 || hasMore;
+  const autoFillRails =
+    mode === "artist" && visibleRailCount === ARTIST_RAIL_INITIAL && canShowMore;
+  const railPageLoading = pageLoadState === "loading";
+  useEffect(() => {
+    const element = showMoreRef.current;
+    if (!autoFillRails || railPageLoading || !element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
+        if (hasMore) void loadNextPage();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [autoFillRails, railPageLoading, hasMore, loadNextPage]);
 
   const focusedGroup = useMemo(
     () =>
@@ -1443,16 +1470,13 @@ function GalleryExplorer({
                   />
                 ))}
                 {hiddenRailCount > 0 || hasMore ? (
-                  <div className="flex flex-col items-center gap-1.5">
+                  <div ref={showMoreRef} className="flex flex-col items-center gap-1.5">
                     <Button
                       type="button"
                       variant="pill"
                       size="pill"
                       disabled={corpusLoading}
-                      onClick={() => {
-                        setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
-                        if (hasMore) void loadNextPage();
-                      }}
+                      onClick={showMoreRails}
                       className="min-h-11 gap-1.5"
                     >
                       {corpusLoading ? t("Loading…") : mode === "artist" ? t("Show more artists") : t("Load more works")}

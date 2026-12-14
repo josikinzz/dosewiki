@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, type SyntheticEvent } from "react";
-import { flushSync } from "react-dom";
+import { useLayoutEffect, useRef, type SyntheticEvent } from "react";
 import { Icon } from "@/components/common/Icon";
 import { MoleculeImage } from "@/components/pages/MoleculeImage";
 import { useT } from "@/i18n/client";
@@ -61,33 +60,43 @@ export function HeroMoleculeImage({
 }) {
   const t = useT();
   const rootRef = useRef<HTMLButtonElement>(null);
+  const zoomFrom = useRef<{
+    image: HTMLImageElement;
+    ratio: number;
+    box: ReturnType<typeof containedBox>;
+  } | null>(null);
 
   function toggle() {
     const image = visibleMoleculeImage(rootRef.current);
-    if (!image) {
-      onEnlargedChange(!enlarged);
-      return;
+    if (image && !prefersReducedMotion()) {
+      const ratio =
+        image.naturalWidth > 0 && image.naturalHeight > 0
+          ? image.naturalWidth / image.naturalHeight
+          : 1;
+      zoomFrom.current = { image, ratio, box: containedBox(image, ratio) };
     }
-    const ratio =
-      image.naturalWidth > 0 && image.naturalHeight > 0
-        ? image.naturalWidth / image.naturalHeight
-        : 1;
-    const from = containedBox(image, ratio);
-    flushSync(() => onEnlargedChange(!enlarged));
-    if (prefersReducedMotion()) return;
-    const to = containedBox(image, ratio);
+    onEnlargedChange(!enlarged);
+  }
+
+  // FLIP: measure the new box once after React commits, before paint, and
+  // animate from the old one. No synchronous render inside the click.
+  useLayoutEffect(() => {
+    const from = zoomFrom.current;
+    zoomFrom.current = null;
+    if (!from || !from.image.isConnected) return;
+    const to = containedBox(from.image, from.ratio);
     if (to.width <= 0) return;
-    const scale = from.width / to.width;
-    const dx = from.centerX - to.centerX;
-    const dy = from.centerY - to.centerY;
-    image.animate(
+    const scale = from.box.width / to.width;
+    const dx = from.box.centerX - to.centerX;
+    const dy = from.box.centerY - to.centerY;
+    from.image.animate(
       [
         { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
         { transform: "none" },
       ],
       { duration: ZOOM_DURATION_MS, easing: ZOOM_EASING },
     );
-  }
+  }, [enlarged]);
 
   const action = enlarged
     ? t("Shrink molecule structure")

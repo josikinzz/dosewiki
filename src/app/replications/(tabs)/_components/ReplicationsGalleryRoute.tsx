@@ -30,13 +30,14 @@ import { msg, t } from "@/i18n/server";
 import { replicationViewerSocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 import { getGalleryBrowseIndex } from "@server/next/galleryBrowseIndex";
-import { getGalleryBrowsePage } from "@server/next/galleryBrowsePage";
+import { getGalleryBrowsePage, getGalleryItemListWorks } from "@server/next/galleryBrowsePage";
 import { GALLERY_BROWSE_DEFAULTS } from "@/features/replications/galleryUrlState";
 import type { GalleryBrowseIndex } from "@server/next/galleryBrowseIndex";
 import { getGalleryRouteBootstrap } from "@server/next/galleryRouteData";
 import { GalleryViewerHost } from "@/features/replications/components/GalleryViewerHost";
 
 const ITEM_LIST_LIMIT = 100;
+const ITEM_LIST_PER_ARTIST = 14;
 
 const DESCRIPTION_FALLBACK = msg(
   "Browse the replication gallery: image and video recreations of the sensory experiences produced by subjective effects, grouped by artist and effect.",
@@ -90,7 +91,14 @@ async function GalleryRouteContent({
       url: canonicalUrl,
       name: t(msg("{{siteName}} replication gallery"), { siteName: SITE_FLAVOR_CONFIG.name }),
       description: t(msg("Image and video replications of subjective effects, credited to the artists who made them.")),
-      items: railWorks.slice(0, ITEM_LIST_LIMIT).map((replication) => ({
+      // The first page now carries only a few rails. List as many works as before.
+      items: getGalleryItemListWorks(
+        index,
+        parseUiLocale(locale?.code),
+        GALLERY_BROWSE_DEFAULTS,
+        ITEM_LIST_LIMIT,
+        ITEM_LIST_PER_ARTIST,
+      ).map((replication) => ({
         name: replication.title,
         url: buildSiteUrl(
           getPublicRoutePath({

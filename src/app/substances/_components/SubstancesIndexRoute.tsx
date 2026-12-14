@@ -17,6 +17,7 @@ import {
   type SubstanceIndexView,
 } from "@/utils/indexViewRoutes";
 import { buildItemListSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { isDirectUrlOnlySubstance } from "@/schema/substance/substanceVisibilityPolicy";
 import { getCategoryDefinitions } from "@server/next/categoryDefinitions";
 import { getCopyByKeys, getCopyKeysByPrefix } from "@server/next/copyBlocks";
 import { getSubstancesLayoutRouteOutcome } from "@server/next/publicRouteOutcomes";
@@ -62,6 +63,15 @@ function buildSubstanceIndexIntros(
   }
   return intros;
 }
+/**
+ * The index never lists direct-URL-only records, so public pages leave them
+ * out of the client payload. Editor builds keep the full list.
+ */
+function indexedSubstances<T extends { priority: string | null }>(substances: T[]) {
+  if (process.env.NEXT_PUBLIC_EDITOR_BUILD === "true") return substances;
+  return substances.filter((substance) => !isDirectUrlOnlySubstance(substance.priority));
+}
+
 export async function getSubstancesIndexMetadata(
   pathname: string,
   options: { canonicalPathname?: string } = {},
@@ -140,7 +150,7 @@ export async function SubstancesIndexRoute({
         key={initialView}
         initialView={initialView}
         layout={outcome.layout}
-        substances={outcome.substances}
+        substances={indexedSubstances(outcome.substances)}
         guideKeys={DRUG_CLASS_CONTENT.map(({ categoryKey }) => categoryKey)}
         intros={buildSubstanceIndexIntros(getCategoryDefinitions(copy))}
       />

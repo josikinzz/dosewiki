@@ -1,3 +1,5 @@
+@reference "../styles.css";
+
 /* Share the label track across both halves of a reagent chart. Short labels
    leave room for the spectrum. Long ones wrap instead of hiding the result. */
 .theme-reagent-results-panel {
@@ -36,4 +38,57 @@
     align-items: flex-start;
     justify-content: flex-start;
   }
+}
+
+/* Legality rows are server markup. LegalityDisclosures sets data-expanded. */
+.legality-row {
+  @apply min-w-0 scroll-mt-24;
+}
+.legality-row[data-variant="city"] {
+  @apply ps-4;
+}
+.legality-row[data-variant="country"] {
+  @apply -mx-2 rounded-card px-2;
+}
+.legality-row[data-variant="country"][data-expanded] {
+  @apply bg-dose-surface-muted/55;
+}
+.legality-row-head {
+  @apply relative isolate flex min-h-11 min-w-0 items-center gap-2 rounded-control py-1.5;
+}
+.legality-row[data-legality-row] > .legality-row-head {
+  @apply pe-12 transition-colors hover:bg-dose-surface-muted/40 motion-reduce:transition-none;
+}
+.legality-row:not([data-variant="country"])[data-expanded] > .legality-row-head {
+  @apply bg-dose-surface-muted/40;
+}
+.legality-row-text {
+  @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 wrap-anywhere;
+}
+.legality-row-name {
+  @apply min-w-0 text-xs font-medium;
+}
+.legality-row[data-variant="country"] > .legality-row-head .legality-row-name {
+  @apply text-sm;
+}
+.legality-row-status {
+  @apply inline-flex min-w-0 items-center gap-1.5;
+}
+.legality-row-status a {
+  @apply relative z-10;
+}
+.legality-row-dot {
+  @apply size-1 shrink-0 rounded-full bg-current;
+}
+.legality-row-toggle {
+  @apply absolute inset-0 flex w-full cursor-pointer items-center justify-end rounded-control pe-2 hover:text-dose-accent-strong;
+}
+.legality-row-details {
+  @apply min-w-0 wrap-anywhere;
+}
+.legality-row[data-expanded] > .legality-row-details {
+  @apply pb-2;
+}
+.legality-row[data-variant="country"][data-expanded] > .legality-row-details {
+  @apply pb-3 sm:ps-7;
 }

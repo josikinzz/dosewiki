@@ -2,8 +2,21 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { LegalityMapViewMarkup } from "./LegalitySectionView";
-import { LegalityRowView } from "./LegalitySectionView.client";
+import {
+  LegalityDisclosures,
+  LegalityRowView as Row,
+} from "./LegalitySectionView.client";
+
+// Rows are stateless. The section controller opens them.
+function LegalityRowView(props: ComponentProps<typeof Row>) {
+  return (
+    <LegalityDisclosures>
+      <Row {...props} />
+    </LegalityDisclosures>
+  );
+}
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));

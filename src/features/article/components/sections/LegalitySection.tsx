@@ -1,5 +1,4 @@
 import { memo, type ReactNode } from "react";
-import { AppImage } from "@/components/common/AppImage";
 import { msg } from "@/i18n/messages";
 import { stripCitationTokens } from "@/lib/citations/citationTokens";
 import type {
@@ -25,7 +24,10 @@ import {
   LegalitySectionView,
   ToneGroupHeading,
 } from "./articleSectionViews.editor";
-import { LegalityRowView } from "./LegalitySectionView.client";
+import {
+  LegalityDisclosures,
+  LegalityRowView,
+} from "./LegalitySectionView.client";
 import type { LegalityMapShape, LegalityTone } from "./LegalitySectionView";
 
 type LegalityEntry = CountryLegality | USStateLegality;
@@ -253,7 +255,7 @@ function Row({
   info,
   variant,
   pathParts,
-  flag,
+  flagSrc,
   footer,
   anchorId,
 }: {
@@ -262,7 +264,7 @@ function Row({
   info: LegalityEntry;
   variant: "country" | "state" | "city";
   pathParts?: readonly string[];
-  flag?: ReactNode;
+  flagSrc?: string;
   footer?: ReactNode;
   anchorId?: string;
 }) {
@@ -352,7 +354,7 @@ function Row({
       anchorId={anchorId}
       name={name}
       variant={variant}
-      flag={flag}
+      flagSrc={flagSrc}
       statusTone={resolved.tone}
       statusTitle={resolved.label}
       statusLabel={
@@ -427,19 +429,7 @@ function States({
               anchorId={
                 usAnchorId ? stateAnchorId(usAnchorId, name) : undefined
               }
-              flag={
-                file ? (
-                  <AppImage
-                    src={`/flags/us/${file}`}
-                    alt=""
-                    width={24}
-                    height={16}
-                    loading="lazy"
-                    unoptimized
-                    className="h-4 w-6 shrink-0 overflow-hidden rounded-sm object-cover object-center"
-                  />
-                ) : undefined
-              }
+              flagSrc={file ? `/flags/us/${file}` : undefined}
               pathParts={["legality", "usStates", name]}
             />
           );
@@ -485,7 +475,7 @@ export const LegalitySection = memo(function LegalitySection({
   })).filter((group) => group.entries.length);
   const countryGroups =
     countries.length || states.length ? (
-      <div className="space-y-6">
+      <LegalityDisclosures className="space-y-6">
         {groups.map((group) => (
           <section key={group.tone} className="min-w-0">
             <ToneGroupHeading
@@ -510,17 +500,7 @@ export const LegalitySection = memo(function LegalitySection({
                           variant="country"
                           anchorId={anchorIds.get(name)}
                           pathParts={["legality", "countries", name]}
-                          flag={
-                            code ? (
-                              <AppImage
-                                src={`/flags/${code}.svg`}
-                                alt=""
-                                width={24}
-                                height={24}
-                                className="theme-country-flag h-5 w-5 shrink-0"
-                              />
-                            ) : undefined
-                          }
+                          flagSrc={code ? `/flags/${code}.svg` : undefined}
                           footer={
                             name === "United States" && states.length ? (
                               <States
@@ -540,7 +520,7 @@ export const LegalitySection = memo(function LegalitySection({
             </div>
           </section>
         ))}
-      </div>
+      </LegalityDisclosures>
     ) : undefined;
   const map = mapShapes.length ? (
     <LegalityMapView

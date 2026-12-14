@@ -39,24 +39,32 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       const availableWidth = titleElement.clientWidth;
       if (!availableWidth) return;
 
-      const previousWhiteSpace = titleElement.style.whiteSpace;
-      const previousFontSize = titleElement.style.fontSize;
-      titleElement.style.whiteSpace = "nowrap";
-      titleElement.style.fontSize = "";
+      // One write, then reads: a single unwrapped line at the natural size.
+      const titleStyle = titleElement.style;
+      const previousWhiteSpace = titleStyle.whiteSpace;
+      const previousFontSize = titleStyle.fontSize;
+      titleStyle.whiteSpace = "nowrap";
+      titleStyle.fontSize = "";
       const naturalFontSize =
         Number.parseFloat(getComputedStyle(titleElement).fontSize) || 0;
       const titleRange = document.createRange();
       titleRange.selectNodeContents(titleElement);
-      const titleRect = titleRange.getBoundingClientRect();
-      titleElement.style.fontSize = "var(--type-size-section)";
-      const minFontSize =
-        Number.parseFloat(getComputedStyle(titleElement).fontSize) || 0;
-      titleElement.style.whiteSpace = previousWhiteSpace;
-      titleElement.style.fontSize = previousFontSize;
+      const titleWidth = titleRange.getBoundingClientRect().width;
+      const overflows = titleWidth > availableWidth && naturalFontSize > 0;
+      // The floor only matters for a title that overflows. It needs a style
+      // pass, not a layout.
+      let minFontSize = 0;
+      if (overflows) {
+        titleStyle.fontSize = "var(--type-size-section)";
+        minFontSize =
+          Number.parseFloat(getComputedStyle(titleElement).fontSize) || 0;
+      }
+      titleStyle.whiteSpace = previousWhiteSpace;
+      titleStyle.fontSize = previousFontSize;
 
       let nextTitleFitPx: number | null = null;
-      if (titleRect.width > availableWidth && naturalFontSize > 0) {
-        const fitted = naturalFontSize * ((availableWidth - 1) / titleRect.width);
+      if (overflows) {
+        const fitted = naturalFontSize * ((availableWidth - 1) / titleWidth);
         const fittedFloor = Math.floor(fitted * 4) / 4;
         // At enlarged reader sizes, let long names wrap before shrinking
         // them below the reader's selected section-heading size.
@@ -94,6 +102,9 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       typeof MutationObserver === "undefined"
         ? null
         : new MutationObserver((records) => {
+            const attributeChanged = records.some(
+              (record) => record.attributeName !== "style",
+            );
             const nextTextScale =
               rootStyle.getPropertyValue(TEXT_SIZE_PROPERTY);
             const nextTracking = rootStyle.getPropertyValue(
@@ -109,12 +120,7 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
             textScale = nextTextScale;
             tracking = nextTracking;
             leading = nextLeading;
-            if (
-              typographyChanged ||
-              records.some((record) => record.attributeName !== "style")
-            ) {
-              scheduleMeasurement();
-            }
+            if (typographyChanged || attributeChanged) scheduleMeasurement();
           });
     appearanceObserver?.observe(document.documentElement, {
       attributes: true,

@@ -59,13 +59,52 @@ function revealMarker(target: HTMLAnchorElement) {
   });
 }
 
+const CITATION_MARKER_SELECTOR = "a.theme-citation-marker[data-reference-id]";
+
+export function getCitationUseId(referenceId: string, occurrenceIndex: number) {
+  const stableReferenceId = referenceId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return `cite-use-${stableReferenceId || "reference"}-${occurrenceIndex + 1}`;
+}
+
+/**
+ * Gives every inline citation marker outside the reference list a stable id
+ * in document order, and returns how many uses each reference has. Called on
+ * demand, never on every DOM change.
+ */
+export function assignCitationUseIds(sourceSection = document.getElementById("sources")) {
+  const root =
+    sourceSection?.closest("main") ??
+    document.getElementById("main-content") ??
+    document.body;
+  const counts: Record<string, number> = Object.create(null);
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(CITATION_MARKER_SELECTOR)) {
+    if (sourceSection?.contains(link)) continue;
+    const referenceId = link.dataset.referenceId;
+    if (!referenceId) continue;
+    const occurrence = counts[referenceId] ?? 0;
+    counts[referenceId] = occurrence + 1;
+    if (link.id) continue;
+    let index = occurrence;
+    let id = getCitationUseId(referenceId, index);
+    while (document.getElementById(id)) id = getCitationUseId(referenceId, ++index);
+    link.id = id;
+  }
+  return counts;
+}
+
 export function scrollToReferenceUse(referenceId: string, occurrenceIndex: number, href: string) {
+  assignCitationUseIds();
   const linked = document.getElementById(href.slice(1));
   const target =
     linked instanceof HTMLAnchorElement && linked.dataset.referenceId === referenceId
       ? linked
       : Array.from(document.querySelectorAll<HTMLAnchorElement>(
-          "a.theme-citation-marker[data-reference-id]",
+          CITATION_MARKER_SELECTOR,
         )).filter((marker) => marker.dataset.referenceId === referenceId)[occurrenceIndex];
   if (!target?.id) return;
 
@@ -237,6 +276,7 @@ export function ReferenceCitationList({
     const followMarkerHash = () => {
       const id = window.location.hash.slice(1);
       if (!id.startsWith("cite-use-")) return;
+      if (!document.getElementById(id)) assignCitationUseIds();
       const marker = document.getElementById(id);
       if (marker instanceof HTMLAnchorElement && marker.dataset.referenceId) revealMarker(marker);
     };

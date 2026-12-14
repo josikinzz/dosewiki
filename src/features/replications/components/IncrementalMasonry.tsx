@@ -13,7 +13,7 @@ import { prefersReducedMotion } from "@/utils/navigation";
 const MASONRY_CLASS =
   "columns-2 gap-1.5 sm:columns-3 sm:gap-3 lg:columns-4 [column-fill:_balance]";
 const MASONRY_TILE_CLASS = "mb-1.5 w-full break-inside-avoid sm:mb-3";
-const MASONRY_PAGE = 60;
+const MASONRY_PAGE = 24;
 
 interface IncrementalMasonryProps {
   items: PublicGalleryReplicationPreview[];
@@ -62,16 +62,20 @@ export function IncrementalMasonry({
     const seen = seenRef.current!;
     const reduceMotion = prefersReducedMotion();
     const nodes = gridRef.current?.children;
+    const added: Element[] = [];
     visible.forEach((item, index) => {
       if (seen.has(item._id)) return;
       seen.add(item._id);
       const node = nodes?.[index];
-      if (!node || reduceMotion) return;
-      const rect = node.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom > 0) {
-        node.classList.add("theme-reveal-enter");
-      }
+      if (node && !reduceMotion) added.push(node);
     });
+    // Read every position before the first class change, so one layout serves all.
+    const viewportHeight = window.innerHeight;
+    const onScreen = added.filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.top < viewportHeight && rect.bottom > 0;
+    });
+    for (const node of onScreen) node.classList.add("theme-reveal-enter");
   }, [visible]);
 
   useEffect(() => {
@@ -84,7 +88,7 @@ export function IncrementalMasonry({
           setVisibleCount((count) => count + MASONRY_PAGE);
         }
       },
-      { rootMargin: "1200px 0px" },
+      { rootMargin: "600px 0px" },
     );
     observer.observe(node);
     return () => observer.disconnect();
