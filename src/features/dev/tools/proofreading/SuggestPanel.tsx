@@ -1,159 +1,224 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { EditorField, EditorPanel, EditorSelect, EditorStatusPill, LoadErrorState, Notice, type NoticeMessage } from "@/features/dev/components";
-import type { TranslationRecordKind } from "@lib/translation/liveTranslation";
-import { ArticlePicker, PAGE_KINDS } from "../glossary/NarrativeReview";
+import { EditorPanel, EditorStatusPill, LoadErrorState, Notice, useUnsavedWork, type NoticeMessage } from "@/features/dev/components";
+import { readableFieldLabel } from "../glossary/fieldLabels";
 import { languageLabel } from "../glossary/glossaryModel";
-import { createSuggestion, fetchProofreadPage, withdrawSuggestion, type ProofreadPage, type ProofreadRow } from "./proofreadingModel";
+import { TranslationRequestError } from "../glossary/TranslationHistory";
+import { RowSkeletons } from "../glossary/workbenchParts";
+import { PagePicker, type PageSelection } from "./PagePicker";
+import { createSuggestion, fetchProofreadPage, withdrawSuggestion, KIND_LABEL, type ProofreadPage, type ProofreadRow } from "./proofreadingModel";
+import { SuggestForm, type Wording } from "./SuggestForm";
 
-const limitOf = (source: string) => Math.min(30000, source.length * 2 + 80);
+type Draft = Wording & PageSelection & { sourceVersion: string; field: string };
+const draftKey = (page: ProofreadPage, row: ProofreadRow) =>
+  JSON.stringify([page.locale, page.kind, page.slug, page.sourceVersion, row.id]);
 
-export function SuggestPanel({ locales, onChanged }: { locales: readonly string[]; onChanged: () => void }) {
-  const id = useId();
-  const [locale, setLocale] = useState(locales[0] ?? "");
-  const [kind, setKind] = useState<TranslationRecordKind>("article");
-  const [slug, setSlug] = useState("");
+export function SuggestPanel({ active, locales, onChanged }: {
+  active: boolean;
+  locales: readonly string[];
+  onChanged: () => void;
+}) {
+  const [selection, setSelection] = useState<PageSelection>({ locale: locales[0], kind: "article", slug: "" });
   const [page, setPage] = useState<ProofreadPage | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<NoticeMessage | null>(null);
+  const [notice, setNotice] = useState<(NoticeMessage & { rowId: string }) | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState(new Map<string, Draft>());
+  const [saving, setSaving] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const returnFocus = useRef<string | null>(null);
+  const focusEditor = useRef(false);
+  const busy = saving !== null || loading;
 
-  const open = async (nextSlug = slug, nextLocale = locale, nextKind = kind) => {
-    if (!nextSlug.trim()) return;
+  useUnsavedWork({
+    id: "proofreading",
+    label: `${drafts.size} unsent proofreading ${drafts.size === 1 ? "draft" : "drafts"}`,
+    dirty: drafts.size > 0,
+    kind: "discard-only",
+    because: "Return to Suggest to finish your wording and notes. Leaving clears them.",
+    discard: () => setDrafts(new Map()),
+  });
+
+  const assigned = locales.includes(selection.locale);
+  const firstLocale = locales[0];
+  useEffect(() => {
+    if (!assigned) {
+      setSelection({ locale: firstLocale, kind: selection.kind, slug: "" });
+      setEditing(null);
+      setNotice(null);
+      setError(null);
+      setPage(null);
+      return;
+    }
+    if (!active || !selection.slug) {
+      setPage(null);
+      setLoading(false);
+      return;
+    }
+    let current = true;
+    const { locale, kind, slug } = selection;
     setLoading(true);
     setError(null);
+    void fetchProofreadPage(locale, kind, slug).then((result) => {
+      if (!current) return;
+      if (result.locale !== locale || result.kind !== kind || result.slug.toLowerCase() !== slug.toLowerCase() ||
+          !result.sourceVersion || !Array.isArray(result.rows) || !result.mine) {
+        throw new Error("The response did not match the requested page and language.");
+      }
+      setPage(result);
+    }).catch((cause) => {
+      if (current) setError(cause instanceof Error ? cause.message : "Unable to open that page.");
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [active, assigned, firstLocale, selection]);
+
+  function open(next: PageSelection) {
+    setPage(null);
+    setEditing(null);
+    setNotice(null);
+    setError(null);
+    setSelection(next);
+  }
+
+  function refresh() {
+    setLoading(true);
+    setSelection((selected) => ({ ...selected }));
+  }
+
+  function updateDraft(key: string, draft?: Draft) {
+    setDrafts((previous) => {
+      const next = new Map(previous);
+      if (draft) next.set(key, draft);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  async function save(row: ProofreadRow, wording?: Wording) {
+    if (!page || busy || error) return;
+    const { locale, kind, slug, sourceVersion } = page;
+    setSaving(row.id);
     setNotice(null);
     try {
-      setPage(await fetchProofreadPage(nextLocale, nextKind, nextSlug.trim()));
-      setEditing(null);
-    } catch (cause) {
-      setPage(null);
-      setError(cause instanceof Error ? cause.message : "Unable to open that page.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const withdraw = async (row: ProofreadRow) => {
-    if (!page) return;
-    const pending = page.mine[row.id];
-    if (!pending) return;
-    try {
-      await withdrawSuggestion(page.locale, pending);
-      setNotice({ tone: "success", message: "Withdrawn." });
+      if (wording) {
+        await createSuggestion({ locale, kind, slug, id: row.id, sourceVersion, ...wording });
+        updateDraft(draftKey(page, row));
+        setEditing(null);
+      } else {
+        await withdrawSuggestion(locale, page.mine[row.id]);
+      }
+      setNotice({ rowId: row.id, tone: "success", message: wording
+        ? "Suggestion sent. Follow its review in My suggestions."
+        : "Suggestion withdrawn. You can check its status in My suggestions." });
       onChanged();
-      await open(page.slug, page.locale, page.kind);
+      refresh();
     } catch (cause) {
-      setNotice({ tone: "danger", message: cause instanceof Error ? cause.message : "Unable to withdraw." });
+      if (cause instanceof TranslationRequestError && cause.code === "SUGGESTION_SOURCE_CHANGED") refresh();
+      setNotice({ rowId: row.id, tone: "danger", message: cause instanceof Error ? cause.message : "Unable to update your suggestion." });
+    } finally {
+      setSaving(null);
     }
-  };
+  }
+
+  if (!active || !assigned) return null;
+  const otherDrafts = [...drafts].filter(([key]) =>
+    !page?.rows.some((row) => !page.mine[row.id] && key === draftKey(page, row))
+  );
+  const feedback = notice ? <Notice placement="inline" tone={notice.tone} message={notice.message} dismiss={() => setNotice(null)} autoClearMs={null} /> : null;
 
   return (
     <div className="space-y-4">
-      <EditorPanel className="space-y-3 p-4 sm:p-5">
-        <p className="theme-text-muted max-w-[65ch] text-sm">
-          Open any translated page in your language and suggest a better wording for a paragraph. Nothing you suggest reaches readers until a translator of the language accepts it.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,14rem)_minmax(0,1fr)] sm:items-end">
-          <EditorField label="Language" htmlFor={`${id}-locale`}>
-            <EditorSelect id={`${id}-locale`} selectSize="sm" value={locale} onChange={(event) => { setLocale(event.target.value); setPage(null); }} options={locales.map((code) => ({ value: code, label: languageLabel(code) }))} />
-          </EditorField>
-          <EditorField label="Kind of page" htmlFor={`${id}-kind`}>
-            <EditorSelect id={`${id}-kind`} selectSize="sm" value={kind} onChange={(event) => { setKind(event.target.value as TranslationRecordKind); setPage(null); }} options={PAGE_KINDS.map((entry) => ({ value: entry.value, label: entry.label }))} />
-          </EditorField>
-          <ArticlePicker locale={locale} kind={kind} disabled={loading} onChoose={(chosen) => { setSlug(chosen); void open(chosen); }} />
-        </div>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void open(); }}>
-          <EditorField label="Or the English slug" htmlFor={`${id}-slug`} className="min-w-0 flex-1">
-            <Input id={`${id}-slug`} inputSize="sm" value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="for example lsd" autoComplete="off" />
-          </EditorField>
-          <Button type="submit" variant="outline" size="sm" disabled={loading || !slug.trim()}>{loading ? "Opening" : "Open page"}</Button>
-        </form>
-      </EditorPanel>
-
-      {error ? <LoadErrorState message={error} what="this page" onRetry={() => void open()} busy={loading} /> : null}
-      {notice ? <Notice tone={notice.tone} message={notice.message} dismiss={() => setNotice(null)} /> : null}
-
+      <PagePicker locales={locales} selection={selection} disabled={saving !== null} onSelect={open} />
+      {otherDrafts.map(([key, draft]) => {
+        const here = draft.locale === page?.locale && draft.kind === page.kind && draft.slug === page.slug;
+        const outdated = here && draft.sourceVersion !== page.sourceVersion;
+        return (
+          <details key={key} className="theme-text-secondary space-y-2 break-words text-sm">
+            <summary className="theme-focus-ring cursor-pointer [@media(pointer:coarse)]:min-h-11">
+              {outdated ? "Page changed. View earlier draft" : "Unsent draft"} · {languageLabel(draft.locale)} · {KIND_LABEL[draft.kind]} {draft.slug} · {draft.field}
+            </summary>
+            {outdated ? <p>Check the new English before copying any of this wording into a new suggestion.</p> : null}
+            <p lang={draft.locale} dir="auto" className="whitespace-pre-wrap break-words">{draft.proposal}</p>
+            {draft.note ? <p className="break-words">Note for the translator: {draft.note}</p> : null}
+            {!here && locales.includes(draft.locale) ? <Button variant="outline" size="sm" disabled={busy} onClick={() => open({ locale: draft.locale, kind: draft.kind, slug: draft.slug })}>Return to page</Button> : null}
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => updateDraft(key)}>Discard draft</Button>
+          </details>
+        );
+      })}
+      {notice && !page?.rows.some((row) => row.id === notice.rowId) ? feedback : null}
+      {error ? <LoadErrorState message={error} what={page ? "the latest wording and suggestion status" : "this page"} onRetry={refresh} busy={loading} /> : null}
+      {loading && !page ? <RowSkeletons rows={3} label="paragraphs" /> : null}
       {page ? (
-        <ol className="space-y-3" aria-label={`Paragraphs on ${page.slug}`}>
-          {page.rows.map((row) => (
-            <li key={row.id}>
-              <EditorPanel className="space-y-3 p-4 sm:p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="theme-text-muted text-xs">{row.field}</span>
-                  {row.safety ? <EditorStatusPill tone="warning" inline>Dosage, interaction or legality</EditorStatusPill> : null}
-                  {row.status === "approved" ? <EditorStatusPill tone="success" inline>Reviewed by a translator</EditorStatusPill> : null}
-                  {page.mine[row.id] ? <EditorStatusPill tone="info" inline>Your suggestion is waiting</EditorStatusPill> : null}
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="min-w-0 space-y-1">
-                    <p className="type-meta-label theme-text-muted">English</p>
-                    <p lang="en" className="theme-text-primary whitespace-pre-wrap break-words">{row.source}</p>
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <p className="type-meta-label theme-text-muted">Readers see</p>
-                    {row.shown ? <p lang={page.locale} dir="auto" className="theme-text-primary whitespace-pre-wrap break-words">{row.shown}</p> : <p className="theme-text-faint">English (not translated yet)</p>}
-                  </div>
-                </div>
-                {editing === row.id ? (
-                  <SuggestForm page={page} row={row} onCancel={() => setEditing(null)} onSaved={async () => { setNotice({ tone: "success", message: "Suggestion sent. A translator of this language will review it." }); onChanged(); await open(page.slug, page.locale, page.kind); }} />
-                ) : page.mine[row.id] ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => void withdraw(row)}>Withdraw my suggestion</Button>
-                ) : (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setEditing(row.id)}>Suggest a correction</Button>
-                )}
-              </EditorPanel>
-            </li>
-          ))}
-        </ol>
+        <>
+          <h3 className="theme-text-primary break-words text-base font-semibold">{KIND_LABEL[page.kind]} · {page.slug}</h3>
+          {page.rows.length === 0 ? <p className="theme-text-muted text-sm">This page has no paragraphs to proofread.</p> : null}
+          <ol className="space-y-3" aria-label={`Paragraphs on ${page.slug}`}>
+            {page.rows.map((row) => {
+              const key = draftKey(page, row);
+              const draft = drafts.get(key);
+              const field = readableFieldLabel(page.kind, row.field);
+              const pending = page.mine[row.id];
+              return (
+                <li key={key}>
+                  <EditorPanel className="space-y-3 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="theme-text-muted text-xs">{field}</span>
+                      {row.safety ? <EditorStatusPill tone="warning" inline>Dosage, interaction or legality</EditorStatusPill> : null}
+                      {row.status === "approved" ? <EditorStatusPill tone="success" inline>Reviewed by a translator</EditorStatusPill> : null}
+                      {pending && !loading && !error ? <EditorStatusPill tone="info" inline>Your suggestion is waiting</EditorStatusPill> : null}
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="min-w-0 space-y-1">
+                        <p className="type-meta-label theme-text-muted">English</p>
+                        <p lang="en" className="theme-text-primary whitespace-pre-wrap break-words">{row.source}</p>
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <p className="type-meta-label theme-text-muted">Readers see</p>
+                        {row.shown ? <p lang={page.locale} dir="auto" className="theme-text-primary whitespace-pre-wrap break-words">{row.shown}</p> : <p className="theme-text-faint">English (not translated yet)</p>}
+                      </div>
+                    </div>
+                    {notice?.rowId === row.id ? feedback : null}
+                    {error || loading ? null : pending ? (
+                      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void save(row)}>{saving === row.id ? "Withdrawing" : "Withdraw my suggestion"}</Button>
+                    ) : editing === key ? (
+                      <SuggestForm
+                        locale={page.locale} row={row} draft={draft} disabled={busy} sending={saving === row.id}
+                        onMount={(input) => {
+                          if (input && focusEditor.current) {
+                            input.focus();
+                            focusEditor.current = false;
+                          }
+                        }}
+                        onChange={(wording) => updateDraft(key, wording ? {
+                          ...wording, field, locale: page.locale, kind: page.kind, slug: page.slug, sourceVersion: page.sourceVersion,
+                        } : undefined)}
+                        onCancel={() => { returnFocus.current = key; setEditing(null); }}
+                        onSend={(wording) => void save(row, wording)}
+                      />
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" disabled={busy}
+                        ref={(button) => {
+                          if (button && returnFocus.current === key) {
+                            button.focus();
+                            returnFocus.current = null;
+                          }
+                        }}
+                        onClick={() => { focusEditor.current = true; setEditing(key); }}>
+                        {draft ? "Resume draft" : "Suggest a correction"}
+                      </Button>
+                    )}
+                  </EditorPanel>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       ) : null}
     </div>
-  );
-}
-
-function SuggestForm({ page, row, onCancel, onSaved }: { page: ProofreadPage; row: ProofreadRow; onCancel: () => void; onSaved: () => Promise<void> }) {
-  const id = useId();
-  const [proposal, setProposal] = useState(row.shown ?? "");
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const limit = limitOf(row.source);
-  const submit = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      await createSuggestion({ locale: page.locale, kind: page.kind, slug: page.slug, id: row.id, sourceVersion: page.sourceVersion, proposal, note });
-      await onSaved();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to send the suggestion.");
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <EditorField label="Your wording" htmlFor={`${id}-proposal`} counter={`${proposal.length} / ${limit}`} error={proposal.length > limit ? "Too long for this paragraph." : undefined}>
-        <Textarea id={`${id}-proposal`} lang={page.locale} dir="auto" value={proposal} onChange={(event) => setProposal(event.target.value)} rows={Math.min(12, Math.max(3, Math.ceil(proposal.length / 80)))} />
-      </EditorField>
-      <EditorField
-        label={row.safety ? "Note for the translator (required if you change a number or unit)" : "Note for the translator (optional)"}
-        htmlFor={`${id}-note`}
-        description="Why this is better, or a source. Up to 500 characters."
-      >
-        <Input id={`${id}-note`} inputSize="sm" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
-      </EditorField>
-      {error ? <Notice tone="danger" placement="inline" message={error} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="accent" size="sm" disabled={saving || !proposal.trim() || proposal.length > limit}>{saving ? "Sending" : "Send suggestion"}</Button>
-        <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={onCancel}>Cancel</Button>
-      </div>
-      <p className="theme-text-faint text-xs">Links, citation markers, numbers and formatting must match the English. Markup the paragraph does not use is removed.</p>
-    </form>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 
-import { ExpandButton } from "@/components/common/ExpandButton";
+import { ExpandButton, ExpandIndicator } from "@/components/common/ExpandButton";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { NormalizedUserProfile } from "@/data/userProfiles";
@@ -35,10 +35,12 @@ export function WritingFields({
   contextual = false,
   showStatus = false,
 }: WritingFieldsProps) {
-  const { kind, draft, readOnly, slugAvailability, dateError, coverError, updateTitle, updateSlug, updateDraft, setByline, setDateIncomplete } = controller;
+  const { kind, draft, readOnly, slugAvailability, dateError, coverError, teaserError, updateTitle, updateSlug, updateDraft, setByline, setDateIncomplete } = controller;
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
+  const postDetailsId = useId();
+  const [postOpen, setPostOpen] = useState(false);
   const emphasiseCover = kind === "blog";
   const slugLocked = !canApprove && controller.loadedRow !== null;
   const cover = draft.coverImageUrl.trim();
@@ -51,20 +53,22 @@ export function WritingFields({
   const bodyError = controller.parsedBody.error;
   const gap = contextual ? "space-y-4" : "space-y-6";
 
-  const words = (
-    <>
-      <EditorField label="Title">
-        {(control) => (
-          <Input
-            {...control}
-            value={draft.title}
-            disabled={readOnly}
-            className={contextual ? undefined : "font-semibold"}
-            onChange={(event) => updateTitle(event.target.value)}
-          />
-        )}
-      </EditorField>
+  const title = (
+    <EditorField label="Title">
+      {(control) => (
+        <Input
+          {...control}
+          value={draft.title}
+          disabled={readOnly}
+          className={contextual ? undefined : "font-semibold"}
+          onChange={(event) => updateTitle(event.target.value)}
+        />
+      )}
+    </EditorField>
+  );
 
+  const metadata = (
+    <>
       {emphasiseCover ? (
         <EditorField
           label="Cover image"
@@ -101,6 +105,7 @@ export function WritingFields({
 
       <EditorField
         label="Teaser"
+        error={teaserError}
         description={emphasiseCover ? "The standfirst under the title, and the blurb on the index card." : "One or two sentences, shown under the title and in listings."}
         counter={
           <span className={cn("tabular-nums", draft.teaser.length > TEASER_GUIDE && "theme-warning-text")}>
@@ -250,7 +255,8 @@ export function WritingFields({
   if (contextual) {
     return (
       <div className={gap}>
-        {words}
+        {title}
+        {metadata}
         <ExpandButton variant="inline" isExpanded={detailsOpen} onToggle={() => setDetailsOpen((value) => !value)} ariaControls={detailsId} ariaLabel="Publication details and attribution" label="Publication details and attribution" />
         <div id={detailsId} className={gap} hidden={!detailsOpen}>
           {publishing}
@@ -263,10 +269,35 @@ export function WritingFields({
 
   return (
     <div className="space-y-8">
-      <FieldGroup title="Words">
-        {words}
+      <div className="space-y-4">
+        {title}
         {body}
-      </FieldGroup>
+        {emphasiseCover ? (
+          <div className="theme-portal-rule space-y-3 border-t pt-3">
+            <button
+              type="button"
+              aria-expanded={postOpen}
+              aria-controls={postDetailsId}
+              onClick={() => setPostOpen((open) => !open)}
+              className="theme-focus-ring flex min-h-11 w-full items-center justify-between gap-3 rounded-control text-left"
+            >
+              <span className="min-w-0 space-y-1">
+                <span className="theme-text-primary block text-sm font-semibold">Post details</span>
+                <span className="theme-text-muted block text-xs">
+                  {cover ? "Cover image set" : "No cover image"} · {draft.teaser.trim() ? `Teaser (${draft.teaser.length} characters)` : "No teaser"}
+                </span>
+                {!postOpen && (coverError || teaserError) ? (
+                  <span className="theme-danger-text block text-xs">{[coverError, teaserError].filter(Boolean).join(" ")}</span>
+                ) : !postOpen && cover && failedCover === cover ? (
+                  <span className="theme-warning-text block text-xs">The cover image could not be loaded.</span>
+                ) : null}
+              </span>
+              <ExpandIndicator isExpanded={postOpen} />
+            </button>
+            <div id={postDetailsId} hidden={!postOpen} className="space-y-4">{metadata}</div>
+          </div>
+        ) : metadata}
+      </div>
       <FieldGroup title="Publishing">{publishing}</FieldGroup>
       <FieldGroup title="Byline and tags">{credits}</FieldGroup>
     </div>

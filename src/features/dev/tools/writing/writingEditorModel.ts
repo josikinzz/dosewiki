@@ -108,8 +108,13 @@ export function publicationDateError(value: string): string | null {
 
 export function coverImageUrlError(value: string): string | null {
   const url = value.trim();
+  if (url.length > 2000) return "Keep the cover image address to 2,000 characters or fewer.";
   if (!url || /^(https?:\/\/|\/(?!\/))/.test(url)) return null;
   return "Use a full https:// address or a site path starting with /.";
+}
+
+export function teaserLengthError(value: string): string | null {
+  return value.trim().length > 500 ? "Keep the teaser to 500 characters or fewer." : null;
 }
 
 export function writingTagOptions(entries: readonly WritingListEntry[]): Array<{ value: string; label: string; count: number }> {
@@ -266,6 +271,8 @@ export function writingSaveBlocker({
   if (slugAvailability.state === "taken") return `Address: ${slugAvailability.message} Pick another.`;
   if (bodyError) return "Fix the body markup before saving.";
   if (coverError) return `Cover image: ${coverError}`;
+  const teaserError = teaserLengthError(draft.teaser);
+  if (teaserError) return teaserError;
   if (dateError) return `Publication date: ${dateError}`;
   return null;
 }

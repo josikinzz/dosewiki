@@ -49,8 +49,9 @@ export function TranslationProgress({ data, starting, error, onRefresh, onRetryE
   const percent = jobs.total ? Math.round(settled / jobs.total * 100) : 0;
   const remaining = Math.max(0, jobs.total - settled);
   const running = starting || jobs.active > 0;
+  const incomplete = !running && remaining > 0;
   const clean = Math.max(0, jobs.completed - jobs.completedWithRejections);
-  const title = starting ? "Preparing your translation" : running ? "Translation in progress" : issues ? "Translation finished with items to review" : "Latest run complete";
+  const title = starting ? "Preparing your translation" : running ? "Translation in progress" : incomplete ? "Run status uncertain" : issues ? "Translation finished with items to review" : "Latest run complete";
   const number = (value: number) => value.toLocaleString();
   return (
     <Surface variant="subtle" padding="md" className="space-y-4" aria-label={`${languageLabel(data.locale)} translation progress`}>
@@ -58,8 +59,8 @@ export function TranslationProgress({ data, starting, error, onRefresh, onRetryE
         <div className="min-w-0 space-y-1">
           <p className="type-meta-label theme-text-muted">Latest run</p>
           <h3 className="flex items-center gap-2 text-base font-semibold" aria-live="polite">
-            <span key={running ? "working" : "finished"} className={!running && !issues ? styles.complete : ""}>
-              <Icon icon={running ? "lucide:languages" : issues ? "lucide:circle-alert" : "lucide:check-check"} size={20} />
+            <span key={running ? "working" : "finished"} className={!running && !incomplete && !issues ? styles.complete : ""}>
+              <Icon icon={running ? "lucide:languages" : issues || incomplete ? "lucide:circle-alert" : "lucide:check-check"} size={20} />
             </span>{title}
           </h3>
         </div>
@@ -85,8 +86,10 @@ export function TranslationProgress({ data, starting, error, onRefresh, onRetryE
       <p className="theme-text-muted text-xs">
         {starting ? "Gathering public pages and saving the run. This may take a moment." : running
           ? `${number(jobs.inFlight ?? 0)} pages being worked on${jobs.retrying ? ` · ${number(jobs.retrying)} retrying` : ""}. Progress refreshes every 5 seconds. You can close this page; translation continues on the server.`
+          : incomplete ? "The latest counts show pages remaining but no active jobs. Refresh to check progress."
           : "This run is saved. This is the latest saved run, not whole-site coverage; Coverage in Articles shows the whole site."}
       </p>
+      {incomplete && !error ? <Button type="button" variant="outline" size="sm" onClick={onRefresh}>Refresh progress</Button> : null}
       {data.spend ? <SpendSummary spend={data.spend} /> : null}
       <p className="theme-text-faint text-xs tabular-nums">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</p>
       {issues > 0 && <p className="text-xs text-[color:var(--theme-warning-text)]">{jobs.completedWithRejections > 0 ? `${jobs.completedWithRejections === 1 ? "1 page contains" : `${number(jobs.completedWithRejections)} pages contain`} segments that failed validation and retain their previous wording or fall back to English. ` : ""}{jobs.exhausted > 0 ? `${jobs.exhausted === 1 ? "1 page" : `${number(jobs.exhausted)} pages`} stopped after repeated failures. ` : ""}Saved translations are preserved. Review these results before running translation again.</p>}

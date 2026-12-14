@@ -88,7 +88,7 @@ export function LinkManager({
                     aria-label={`Link ${index + 1} label`}
                     aria-invalid={problem && !link.label.trim() ? true : undefined}
                     aria-describedby={problem ? problemId : undefined}
-                    className="col-span-2 text-[16px] sm:col-span-1 md:text-sm"
+                    className="col-span-2 sm:col-span-1"
                   />
                   <Input
                     type="url"
@@ -99,7 +99,6 @@ export function LinkManager({
                     aria-label={`Link ${index + 1} URL`}
                     aria-invalid={problem && link.label.trim() ? true : undefined}
                     aria-describedby={problem ? problemId : undefined}
-                    className="text-[16px] md:text-sm"
                   />
                   <span className="flex shrink-0 items-center gap-0.5 self-center">
                     {onMoveLink && links.length > 1 ? (

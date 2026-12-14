@@ -1,11 +1,12 @@
+import { useRef } from "react";
 import { HighlightedText } from "@/components/common/HighlightedText";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
-import { EditorListRow, EditorPanel, EditorStatusPill, SaveLine } from "@/features/dev/components";
+import { EditorList, EditorListRow, EditorPanel, EditorStatusPill, SaveLine } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 import { COPY_PUBLISH_SAVE_COPY } from "./CopyBlockPane";
-import { copyBlockFlavorLabel, type CopyStudioBlock } from "./copyStudioUtils";
+import { copyBlockFlavorLabel, copySearchExcerpt, type CopyStudioBlock } from "./copyStudioUtils";
 
 export function SectionChoices({
   sections,
@@ -46,32 +47,92 @@ export function SectionChoices({
   );
 }
 
-export function CopyBlockRowView({
+export function CopyStudioResults({
+  blocks, selectedKey, onSelect, dirty, isPending, query, editedOnly, placeOf, onClear,
+}: {
+  blocks: readonly CopyStudioBlock[];
+  selectedKey: string | null;
+  onSelect: (key: string, enter: boolean) => void;
+  dirty: boolean;
+  isPending: (key: string) => boolean;
+  query: string;
+  editedOnly: boolean;
+  placeOf?: (block: CopyStudioBlock) => string;
+  onClear: () => void;
+}) {
+  // EditorList sends both arrow navigation and clicks through the same callback.
+  const keyboard = useRef(false);
+  if (query && !blocks.length) {
+    return (
+      <p className="theme-text-muted wrap-anywhere text-sm">
+        No {editedOnly ? "edited " : ""}block matches “{query}”.{" "}
+        <Button type="button" variant="link" size="auto" className={cn("text-sm", TOUCH_HALO_Y)} onClick={onClear}>
+          Clear the search
+        </Button>
+      </p>
+    );
+  }
+  return (
+    <div
+      className="[&_[role=listbox]]:scroll-mt-24"
+      onClickCapture={() => { keyboard.current = false; }}
+      onKeyDownCapture={(event) => {
+        keyboard.current = true;
+        if (event.key === "Enter" && selectedKey && blocks.some((block) => block.key === selectedKey)) {
+          event.preventDefault();
+          onSelect(selectedKey, true);
+        }
+      }}
+    >
+      <EditorList
+        label="Copy blocks"
+        items={blocks}
+        getKey={(block) => block.key}
+        selectedKey={selectedKey}
+        onSelect={(key) => onSelect(key, !keyboard.current)}
+        estimateRowHeight={64}
+        maxHeight="clamp(12rem, 100dvh - 26rem, 640px)"
+        emptyText={editedOnly ? "No blocks have been edited yet." : "No copy blocks in this group."}
+        renderItem={(block, { selected }) => (
+          <CopyBlockRowView
+            block={block}
+            active={selected}
+            dirty={selected && dirty}
+            pending={isPending(block.key)}
+            query={query}
+            place={placeOf?.(block)}
+          />
+        )}
+      />
+    </div>
+  );
+}
+
+function CopyBlockRowView({
   block,
   active,
   dirty,
   pending,
   query,
   place,
-  defaultMatch,
 }: {
   block: CopyStudioBlock;
   active: boolean;
   dirty: boolean;
   pending: boolean;
   query: string;
-  place: string | null;
-  defaultMatch: boolean;
+  place?: string;
 }) {
   const flavor = copyBlockFlavorLabel(block.flavor);
+  const excerpt = query ? copySearchExcerpt(block, query) : null;
   return (
-    <EditorListRow active={active} className="h-[3.75rem] overflow-hidden py-2" data-copy-key={block.key}>
+    <EditorListRow active={active} className="min-h-[3.75rem] py-2" data-copy-key={block.key}>
       <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className={cn("min-w-0 truncate text-sm font-medium", active ? "theme-accent-heading" : "theme-text-primary")}>
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+          <span className={cn("min-w-0 wrap-anywhere text-sm font-medium", active ? "theme-accent-heading" : "theme-text-primary")}>
             {query ? <HighlightedText text={block.label} query={query} /> : block.label}
           </span>
-          <span className="flex shrink-0 items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1">
             {dirty ? (
               <span className="theme-text-muted flex items-center gap-1.5 text-xs">
                 <span className="sr-only">, </span>
@@ -99,12 +160,17 @@ export function CopyBlockRowView({
             ) : null}
           </span>
         </span>
-        <span className="theme-text-faint block truncate text-xs">
+        <span className={cn("theme-text-faint block text-xs", place ? "wrap-anywhere" : "truncate")}>
           <span className="sr-only">, </span>
           {place ? `${place} · ` : null}
-          <span className="font-mono">{query ? <HighlightedText text={block.key} query={query} /> : block.key}</span>
-          {defaultMatch ? " · matched its default wording" : null}
+          <span className="font-mono" title={block.key}>{query ? <HighlightedText text={block.key} query={query} /> : block.key}</span>
         </span>
+        {excerpt ? (
+          <span className="theme-text-secondary block wrap-anywhere pt-1 text-xs leading-relaxed">
+            {excerpt.defaultMatch ? <span className="theme-text-muted">Default wording · </span> : null}
+            {excerpt.before}<mark className="rounded-chip bg-[var(--theme-search-highlight-bg)] box-decoration-clone text-[var(--theme-search-highlight-text)]">{excerpt.match}</mark>{excerpt.after}
+          </span>
+        ) : null}
       </span>
     </EditorListRow>
   );
@@ -118,8 +184,7 @@ export function IdlePane({ canApprove }: { canApprove: boolean }) {
         Pick a block to edit
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">
-        Its words open here with a preview drawn the way the public page draws it, the change against what is live, and the
-        way back to its checked-in default. Search finds a block by the words you saw on the page.
+        Search for a phrase or key, then choose a block to preview your edits and compare them with the live wording.
       </p>
       <SaveLine model="record" destination={canApprove ? "live" : "proposal"} copy={canApprove ? COPY_PUBLISH_SAVE_COPY : undefined} />
     </EditorPanel>

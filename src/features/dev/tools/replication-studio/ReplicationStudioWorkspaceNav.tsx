@@ -76,7 +76,16 @@ export function ReplicationStudioWorkspaceNav({
       </nav>
 
       <div className="contents sm:ml-auto sm:flex sm:items-center sm:gap-2">
-        <SaveLine model={findDevTab("replications").saveModel} className="whitespace-nowrap max-sm:order-4" />
+        <SaveLine
+          model={findDevTab("replications").saveModel}
+          className="max-sm:order-4"
+          copy={activePanel === null ? {
+            label: "Saves update published works immediately.",
+            detail: "Uploads stay unpublished until you choose Publish. Saving or applying edits leaves each work’s publication status unchanged.",
+            tone: "warning",
+            icon: "lucide:zap",
+          } : undefined}
+        />
         <div className="flex items-center gap-2 max-sm:order-3 max-sm:ml-auto">
           <Button
             type="button"

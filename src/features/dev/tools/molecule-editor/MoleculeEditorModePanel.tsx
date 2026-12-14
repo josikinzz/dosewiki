@@ -18,6 +18,7 @@ export function MoleculeStartingPoints({
   saving,
   loadTimedOut,
   onImportStructure,
+  smilesError,
   pasteSmilesInput,
   onPasteSmilesInputChange,
   onImportSmiles,
@@ -32,6 +33,7 @@ export function MoleculeStartingPoints({
   saving: boolean;
   loadTimedOut: boolean;
   onImportStructure: () => void;
+  smilesError: string | null;
   pasteSmilesInput: string;
   onPasteSmilesInputChange: (smiles: string) => void;
   onImportSmiles: () => void;
@@ -44,7 +46,9 @@ export function MoleculeStartingPoints({
       <div className="space-y-1">
         <h4 id={headingId} className="theme-text-primary text-base font-semibold">Start from something else</h4>
         <p className="theme-text-muted max-w-[70ch] text-sm">
-          Each replaces the canvas and publishes nothing until you save. Unsaved edits are asked about first.
+          {mode === "templates"
+            ? "Replace the canvas, then save the template privately. Applying it to members is a separate step."
+            : "Replace the canvas, then review the drawing before publishing. You’ll be asked before discarding edits."}
         </p>
       </div>
       <div className={mode === "templates" ? "grid gap-5 md:grid-cols-2" : "grid gap-5 md:grid-cols-2 2xl:grid-cols-3"}>
@@ -105,7 +109,9 @@ export function MoleculeStartingPoints({
         <div className="space-y-2">
           <EditorField
             label="Pasted SMILES"
-            description="Automatic layout: a starting point to tidy, not a finished drawing."
+            description="Check the automatic layout and adjust it if needed."
+            error={smilesError}
+            errorLive
           >
             {(controlProps) => (
               <Input

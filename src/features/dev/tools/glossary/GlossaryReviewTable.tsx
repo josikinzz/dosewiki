@@ -8,7 +8,7 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { EditorCheckbox, EditorSelect, EditorStatusPill } from "@/features/dev/components";
+import { EditorCheckbox, EditorSelect, EditorStatusPill, Notice } from "@/features/dev/components";
 import { EMPTY_GLOSSARY_DETAILS, GLOSSARY_DETAIL_LIMITS, type GlossaryDetails } from "@server/translation/glossaryDetails";
 import { termIsExactCase } from "../../../../../scripts/translation/term-match.mjs";
 import type { GlossaryFamily } from "@/lib/glossary/glossaryApiTypes";
@@ -20,6 +20,7 @@ import {
   detailsPatch,
   detailsProblem,
   formVariants,
+  impactForTerm,
   impactSentence,
   isLiveUnchecked,
   kindLabel,
@@ -43,6 +44,27 @@ import type { ReviewReason } from "@server/translation/reviewReason";
 import { ApprovalActions, ReasonPicker, reasonFor, type ReasonDraft } from "./CorrectionReason";
 
 export type GlossaryEditDrafts = Map<string, { value: string; revision: string; reason?: ReasonDraft; details?: GlossaryDetailsForm }>;
+
+export const termDraftKey = (row: Pick<GlossaryRow, "locale" | "term">) => JSON.stringify([row.locale, row.term]);
+
+export type BulkReview = { terms: string[]; excluded: string[] };
+
+function bulkReview(rows: GlossaryRow[], edits: GlossaryEditDrafts): BulkReview {
+  const terms: string[] = [];
+  const excluded: string[] = [];
+  for (const row of rows) {
+    if (!row.target.trim() || edits.has(termDraftKey(row))) excluded.push(row.term);
+    else terms.push(row.term);
+  }
+  return { terms, excluded };
+}
+
+export function BulkExclusions({ terms }: { terms: string[] }) {
+  if (!terms.length) return null;
+  return <p className="theme-text-secondary max-h-24 overflow-y-auto text-xs wrap-anywhere">
+    Excluded from bulk review (unsaved or missing wording) — {terms.join(", ")}.
+  </p>;
+}
 
 const TERM_REASON: ReasonDraft = { kind: "terminology", note: "" };
 
@@ -69,14 +91,15 @@ export type GlossaryGroupSectionProps = {
   writingTerm: string | null;
   glosses: Readonly<Record<string, string>>;
   usages: GlossaryUsageMap;
-  impacts?: GlossaryImpactMap;
+  impacts: GlossaryImpactMap | null;
+  onRetryImpact?: () => void;
   families?: Readonly<Record<string, GlossaryFamily>>;
   canDefine: boolean;
   headingLevel?: "h3" | "h4";
   headingId?: string;
   lead?: ReactNode;
-  onApproveAll: () => void;
-  onConfirmAll: () => void;
+  onApproveAll: (batch: BulkReview) => void;
+  onConfirmAll: (batch: BulkReview) => void;
   onApprove: (row: GlossaryRow) => void;
   onConfirm: (row: GlossaryRow) => void;
   onSave: GlossarySave;
@@ -87,9 +110,12 @@ export type GlossaryGroupSectionProps = {
   rowNotice: GlossaryRowNotice | null;
 };
 
-export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writingTerm, glosses, usages, impacts, families, canDefine, headingLevel: Heading = "h3", headingId, lead, onApproveAll, onConfirmAll, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, rowNotice }: GlossaryGroupSectionProps) {
+export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writingTerm, glosses, usages, impacts, onRetryImpact, families, canDefine, headingLevel: Heading = "h3", headingId, lead, onApproveAll, onConfirmAll, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, rowNotice }: GlossaryGroupSectionProps) {
   const familyId = useId();
   const { category, rows, draftCount, uncheckedCount } = group;
+  const drafts = rows.filter((row) => row.status === "draft");
+  const approval = bulkReview(drafts, editDrafts);
+  const confirmation = bulkReview(rows.filter(isLiveUnchecked), editDrafts);
   const open = standingLabel({ drafts: totals.draft, unchecked: totals.unchecked });
   const standing = open ? `${open} · ${count(totals.total, "term")}` : count(totals.total, "term");
   const familyGroups = families ? groupByFamily(rows, families) : null;
@@ -101,7 +127,7 @@ export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writ
       row={row}
       gloss={glosses[row.term]}
       usage={usages[row.term]}
-      impact={impacts?.[row.term]}
+      impact={impactForTerm(impacts, row.term)}
       canDefine={canDefine}
       disabled={disabled}
       writing={writingTerm === row.term}
@@ -121,14 +147,14 @@ export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writ
         {lead}
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="min-w-0 space-y-1.5">
-            <Heading id={headingId} tabIndex={-1} className="theme-accent-heading text-lg font-semibold leading-tight outline-none">
+            <Heading id={headingId} tabIndex={-1} className="theme-accent-heading scroll-mt-24 text-lg font-semibold leading-tight outline-none">
               {category.label}
             </Heading>
-            <p className="theme-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
+            <p className={`theme-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums${Heading === "h4" ? " max-lg:sr-only" : ""}`}>
               <span aria-hidden="true" className="flex h-1.5 w-20 shrink-0 overflow-hidden rounded-full theme-progress-track">
                 <span className="block h-full bg-[var(--theme-accent)]" style={{ width: `${reviewedShare(totals)}%` }} />
               </span>
-              <span>{standing}</span>
+              <span>{rows.length < totals.total ? `${rows.length} shown · Overall: ` : ""}{standing}</span>
               {!open ? <EditorStatusPill tone="success" inline>Reviewed</EditorStatusPill> : null}
             </p>
           </div>
@@ -139,13 +165,13 @@ export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writ
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={disabled || writingTerm !== null}
-                  aria-label={`Approve all ${count(draftCount, `${STATE_WORD.draft} term`)} in ${category.label}`}
-                  onClick={onApproveAll}
+                  disabled={disabled || writingTerm !== null || !approval.terms.length}
+                  aria-label={`Approve${approval.excluded.length ? "" : " all"} ${count(approval.terms.length, `${STATE_WORD.draft} term`)} in ${category.label}`}
+                  onClick={() => onApproveAll(approval)}
                 >
                   <Icon icon="lucide:check-check" size={14} />
-                  Approve all
-                  <span aria-hidden className="tabular-nums opacity-70">{draftCount}</span>
+                  Approve{approval.excluded.length ? "" : " all"}
+                  <span aria-hidden className="tabular-nums opacity-70">{approval.terms.length}</span>
                 </Button>
               ) : null}
               {uncheckedCount > 0 ? (
@@ -153,18 +179,26 @@ export function GlossaryGroupSection({ group, editDrafts, totals, disabled, writ
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={disabled || writingTerm !== null}
-                  aria-label={`Confirm all ${count(uncheckedCount, "live, never checked term")} in ${category.label}`}
-                  onClick={onConfirmAll}
+                  disabled={disabled || writingTerm !== null || !confirmation.terms.length}
+                  aria-label={`Confirm${confirmation.excluded.length ? "" : " all"} ${count(confirmation.terms.length, "live, never checked term")} in ${category.label}`}
+                  onClick={() => onConfirmAll(confirmation)}
                 >
                   <Icon icon="lucide:badge-check" size={14} />
-                  Confirm all
-                  <span aria-hidden className="tabular-nums opacity-70">{uncheckedCount}</span>
+                  Confirm{confirmation.excluded.length ? "" : " all"}
+                  <span aria-hidden className="tabular-nums opacity-70">{confirmation.terms.length}</span>
                 </Button>
               ) : null}
             </div>
           ) : null}
         </div>
+        <BulkExclusions terms={[...approval.excluded, ...confirmation.excluded]} />
+        {onRetryImpact ? impacts === null ? (
+          <Notice placement="inline" tone="loading">Estimating which paragraphs will be retranslated…</Notice>
+        ) : (
+          <Notice placement="inline" tone="warning" actions={
+            <Button type="button" variant="outline" size="sm" onClick={onRetryImpact}>Retry</Button>
+          }>Couldn’t estimate which paragraphs will be retranslated.</Notice>
+        ) : null}
       </header>
       {familyGroups ? (
         <div className="px-1.5 sm:px-2.5">
@@ -256,7 +290,8 @@ function liveDetailsNote(draft: GlossaryDetails, live: GlossaryDetails | null, l
 
 function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, disabled, writing, onApprove, onConfirm, onSave, onSaveAndApprove, onSaveDefinition, onRestored, onReload, notice }: GlossaryTermRowProps) {
   const fieldId = useId();
-  const draftKey = JSON.stringify([row.locale, row.term]);
+  const draftKey = termDraftKey(row);
+  const translationRef = useRef<HTMLInputElement>(null);
   const savedDetails = detailsOfRow(row);
   const [draft, setDraft] = useState(() => editDrafts.get(draftKey)?.value ?? row.target);
   const [form, setForm] = useState<GlossaryDetailsForm>(() => editDrafts.get(draftKey)?.details ?? detailsForm(savedDetails));
@@ -268,7 +303,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
   });
   useEffect(() => {
     const saved = editDrafts.get(draftKey);
-    if (saved && unchangedEntry(row, saved.value.trim(), saved.details ?? detailsForm(detailsOfRow(row)))) editDrafts.delete(draftKey);
+    if (saved && unchangedEntry(row, saved.value, saved.details ?? detailsForm(detailsOfRow(row)))) editDrafts.delete(draftKey);
     const kept = editDrafts.get(draftKey);
     setDraft(kept?.value ?? row.target);
     setForm(kept?.details ?? detailsForm(detailsOfRow(row)));
@@ -280,12 +315,13 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
   const target = draft.trim();
   const patch = detailsPatch(form, row, target || row.target);
   const detailsDirty = Object.keys(patch).length > 0;
-  const dirty = target.length > 0 && (target !== row.target || detailsDirty);
+  const dirty = draft !== row.target || detailsDirty;
+  const empty = !target;
   const problem = detailsDirty ? detailsProblem(form, target || row.target) : null;
   const held = disabled || writing;
   const unchecked = isLiveUnchecked(row);
   const canSave = target.length > 0 && (dirty || unchecked);
-  const blocked = dirty && (!reason.kind || problem !== null);
+  const blocked = empty || (dirty && (!reason.kind || problem !== null));
   const status = rowStatus(row);
   const sentDetails = () => (detailsDirty ? patch : undefined);
   const editedRow = () => ({ ...row, revision: editDrafts.get(draftKey)?.revision ?? row.revision });
@@ -295,7 +331,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
     else editDrafts.set(draftKey, { value, revision: editDrafts.get(draftKey)?.revision ?? row.revision, reason: nextReason, details: nextForm });
   };
   const save = () => {
-    if (canSave && !blocked) onSave(editedRow(), target, sentReason(), sentDetails());
+    if (!held && canSave && !blocked) onSave(editedRow(), target, sentReason(), sentDetails());
   };
   const editReason = (next: ReasonDraft) => {
     setReason(next);
@@ -311,9 +347,9 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
     if (dirty) save();
   };
   const runMainAction = () => {
-    if (held) return;
+    if (held || blocked) return;
     if (dirty) {
-      if (!blocked) onSaveAndApprove(editedRow(), target, sentReason(), sentDetails());
+      onSaveAndApprove(editedRow(), target, sentReason(), sentDetails());
     } else if (row.status === "draft") onApprove(row);
     else if (unchecked) onConfirm(row);
   };
@@ -368,7 +404,10 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
         </div>
         <Input
           inputSize="sm"
+          ref={translationRef}
           aria-label={`Translation for ${row.term}`}
+          aria-invalid={empty || undefined}
+          aria-describedby={empty ? `${fieldId}-empty` : undefined}
           lang={row.locale}
           dir="auto"
           aria-busy={writing || undefined}
@@ -382,6 +421,18 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
           }}
           onKeyDown={singleLineKeys}
         />
+        {empty || draft !== row.target ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {empty ? <span id={`${fieldId}-empty`} className="text-[color:var(--theme-danger-text)]">Enter a translation or restore the saved wording.</span> : null}
+            {draft !== row.target ? (
+              <Button type="button" variant="link" size="auto" className="text-xs" aria-label={`Restore saved wording for ${row.term}`} disabled={held} onClick={() => {
+                setDraft(row.target);
+                remember(row.target, form, reason);
+                translationRef.current?.focus();
+              }}>Restore saved wording</Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <ExpandButton variant="inline" className="theme-text-secondary -ml-1" isExpanded={detailsOpen} ariaLabel={`Term details for ${row.term}`} ariaControls={panelId} onToggle={() => setDetailsOpen(!detailsOpen)}>
             Term details
@@ -492,21 +543,23 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
           <p className="text-xs text-[color:var(--theme-danger-text)]">{problem}</p>
         ) : null}
         {unchecked && !dirty ? <p className="theme-text-muted text-xs">Readers already see this wording. Confirm it as it stands, or edit it and save a draft.</p> : null}
-        {row.status === "draft" && impact && form.labelOnly === savedDetails.labelOnly && form.matchCase === savedDetails.matchCase ? <p className="theme-text-muted text-xs">{impactSentence(impact)}</p> : null}
-        {dirty ? <ReasonPicker value={reason} onChange={editReason} disabled={held} needed noteAriaLabel={`Note for ${row.term}`} /> : null}
+        {row.status === "draft" && impact ? <p className="theme-text-muted text-xs">
+          {dirty ? "Estimate for the saved draft. Save your edits to update it. " : null}{impactSentence(impact)}
+        </p> : null}
+        {dirty && !empty ? <ReasonPicker value={reason} onChange={editReason} disabled={held} needed noteAriaLabel={`Note for ${row.term}`} /> : null}
         <ApprovalActions
           label={`Actions for ${row.term}`}
           changed={dirty}
           canSave={canSave}
-          approvable={row.status === "draft"}
+          approvable={row.status === "draft" && !empty}
           busy={held}
           blocked={blocked}
           quiet
           onSave={save}
-          onSaveAndApprove={() => onSaveAndApprove(editedRow(), target, sentReason(), sentDetails())}
-          onApprove={() => onApprove(row)}
-          extra={unchecked ? (
-            <Button type="button" variant="outline" size="sm" data-row-action="approve" disabled={held} onClick={() => onConfirm(row)}>
+          onSaveAndApprove={runMainAction}
+          onApprove={runMainAction}
+          extra={unchecked && !empty ? (
+            <Button type="button" variant="outline" size="sm" data-row-action="approve" disabled={held} onClick={runMainAction}>
               <Icon icon="lucide:badge-check" size={14} />
               Confirm
             </Button>
@@ -529,7 +582,7 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
         </div>
       </div>
       <div className="min-w-0 md:col-span-2 md:row-start-2">
-        <div className="flex flex-wrap items-start gap-x-5 [&>*:has([aria-expanded=true])]:basis-full">
+        <div className="flex flex-wrap items-start gap-x-5 gap-y-1 [&>*]:w-max [&>*]:max-w-full [&>*]:shrink-0 [&_button[aria-expanded]]:ml-0 [&_button[aria-expanded]]:w-max [&>*:has([aria-expanded=true])]:basis-full">
           <div className="min-w-0">
             <GlossaryUsageDisclosure key={row.kind ?? ""} term={row.term} kind={row.kind} initialData={usage} />
           </div>

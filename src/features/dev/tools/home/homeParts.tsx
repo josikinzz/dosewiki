@@ -5,9 +5,10 @@ import { useId, useState, type ReactNode } from "react";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
+import type { InboxTotal } from "@/features/dev/pages/useDevRailBadges";
 import { cn } from "@/lib/utils";
 
-import { HOME_LIST_CAP, describeDay, type HomeTotal } from "./homeModel";
+import { HOME_LIST_CAP, describeDay } from "./homeModel";
 
 export const LINK_LIST_CLASS = "theme-dev-link-list -mx-2.5";
 
@@ -16,13 +17,12 @@ type LinkRowProps = {
   children: ReactNode;
   trailing?: ReactNode;
   meta?: ReactNode;
-  leading?: ReactNode;
   className?: string;
   stackOnPhone?: boolean;
   label?: string;
 };
 
-export function LinkRow({ href, children, trailing, meta, leading, className, stackOnPhone = false, label }: LinkRowProps) {
+export function LinkRow({ href, children, trailing, meta, className, stackOnPhone = false, label }: LinkRowProps) {
   return (
     <a
       href={href}
@@ -32,7 +32,6 @@ export function LinkRow({ href, children, trailing, meta, leading, className, st
         className,
       )}
     >
-      {leading ? <span className="flex shrink-0 items-center">{leading}</span> : null}
       <span
         className={cn(
           "flex min-w-0 flex-1",
@@ -83,7 +82,7 @@ export function RowSkeletons({ rows = 2, label }: { rows?: number; label: string
   );
 }
 
-export function CountValue({ count, noun = "waiting" }: { count: HomeTotal; noun?: string }) {
+export function CountValue({ count, noun = "waiting" }: { count: InboxTotal; noun?: string }) {
   switch (count.kind) {
     case "loading":
       return <CountSkeleton />;
@@ -96,16 +95,10 @@ export function CountValue({ count, noun = "waiting" }: { count: HomeTotal; noun
         </span>
       );
     case "at-least":
-      return (
-        <span className="inline-flex items-baseline gap-1">
-          <span className="theme-text-muted text-xs">At least</span>{" "}
-          <span className="theme-text-primary font-semibold tabular-nums">{count.count}</span>
-          <span className="sr-only">{` ${noun}`}</span>
-        </span>
-      );
     case "known":
       return (
-        <span className="inline-flex items-baseline gap-1.5">
+        <span className="inline-flex flex-wrap items-baseline gap-1.5">
+          {count.kind === "at-least" ? <span className="theme-text-muted text-xs">At least</span> : null}
           <span
             data-zero={count.count === 0 ? "" : undefined}
             className="theme-dev-link-count theme-text-primary font-semibold tabular-nums"
@@ -113,7 +106,7 @@ export function CountValue({ count, noun = "waiting" }: { count: HomeTotal; noun
             {count.count}
           </span>
           {count.stale ? (
-            <span className="theme-text-muted text-xs" title="The latest refresh failed; this is the last count that loaded.">
+            <span className="theme-text-muted text-xs" title="The latest refresh failed. This is the last count that loaded.">
               last known
             </span>
           ) : (

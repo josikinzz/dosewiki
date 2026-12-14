@@ -353,7 +353,7 @@ export function groupPortalRows(
   }));
 }
 
-export type PortalStats = { reports: number; authors: number; substances: number };
+export type PortalStats = { records: number; authors: number; substances: number };
 
 export function portalStats(rows: readonly PortalRow[]): PortalStats {
   const authors = new Set<string>();
@@ -371,7 +371,7 @@ export function portalStats(rows: readonly PortalRow[]): PortalStats {
     }
   }
 
-  return { reports: rows.length, authors: authors.size, substances: substances.size };
+  return { records: rows.length, authors: authors.size, substances: substances.size };
 }
 
 export function bucketMatchCounts(
@@ -412,13 +412,13 @@ export function describePortalEmpty(
     const published = countBucket(rows, "published");
     return {
       kind: "bucket",
-      message: `All clear. No submission waits on a decision${published > 0 ? `; ${published} published ${published === 1 ? "report is" : "reports are"} under Published` : ""}.`,
+      message: `All clear. No submission waits on a decision.${published > 0 ? ` Published contains ${published} ${published === 1 ? "record" : "records"}.` : ""}`,
       elsewhere: rows.length,
     };
   }
   return {
     kind: "bucket",
-    message: `No ${bucketWord}reports. ${rows.length} ${rows.length === 1 ? "report is" : "reports are"} under other buckets.`,
+    message: `No ${bucketWord}records. ${rows.length} ${rows.length === 1 ? "record is" : "records are"} in other views.`,
     elsewhere: rows.length,
   };
 }

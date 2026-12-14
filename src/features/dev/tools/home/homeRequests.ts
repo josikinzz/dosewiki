@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { devFetch, UNREADABLE_RESPONSE } from "@/features/dev/tools/devFetch";
+import { sortSubmissions } from "@/features/dev/tools/my-reports/myReportsModel";
 import type { ProposalSummary } from "@/features/dev/tools/queue/queueModel";
 
 export type MyDraft = { slug: string; title: string; updatedAt: string };
@@ -13,24 +16,28 @@ export type HomeProfile = {
   avatarR2Key?: string | null;
 };
 
-async function requestRecord(url: string, fallback: string): Promise<Record<string, unknown>> {
-  let response: Response;
-  try {
-    response = await fetch(url, { cache: "no-store" });
-  } catch {
-    throw new Error(`Network error. ${fallback}`);
-  }
-  const payload: unknown = await response.json().catch(() => null);
-  const record = payload !== null && typeof payload === "object" && !Array.isArray(payload)
-    ? (payload as Record<string, unknown>)
-    : null;
-  if (!response.ok) {
-    throw new Error(typeof record?.error === "string" ? record.error : fallback);
-  }
-  if (!record) {
-    throw new Error("The server returned an unreadable response.");
-  }
-  return record;
+function requestRecord(url: string, fallback: string) {
+  return devFetch(url, {
+    cache: "no-store",
+    messages: { network: `Network error. ${fallback}`, failure: fallback },
+  });
+}
+
+const submissionPreviews = z.array(z.object({
+  id: z.string().min(1),
+  title: z.string(),
+  submitted_at: z.string().refine((date) => Number.isFinite(Date.parse(date))),
+  status: z.enum(["new", "reviewing", "accepted", "published", "rejected"]),
+}));
+
+export async function fetchHomeReports() {
+  const [history, owned] = await Promise.all([
+    requestRecord("/api/dev/trip-reports/mine/submissions", "Unable to load your submissions."),
+    requestRecord("/api/dev/trip-reports/mine", "Unable to load your published reports."),
+  ]);
+  const submissions = submissionPreviews.safeParse(history.submissions);
+  if (!submissions.success || !Array.isArray(owned.reports)) throw new Error(UNREADABLE_RESPONSE);
+  return { submissions: sortSubmissions(submissions.data), publishedCount: owned.reports.length };
 }
 
 export async function fetchMyWork(): Promise<MyWork> {

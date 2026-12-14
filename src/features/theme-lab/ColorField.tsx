@@ -23,7 +23,10 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(initial));
   const [alpha, setAlpha] = useState<number>(() => initial.a);
   const [hexDraft, setHexDraft] = useState<string>(() => rgbToHex(initial));
+  const hexStartAlpha = useRef(initial.a);
   const hexId = useId();
+  const hexHint = useId();
+  const invalidHex = !hexToRgba(hexDraft);
   const alphaId = useId();
 
   const onChangeRef = useRef(onChange);
@@ -113,8 +116,9 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
     const parsed = hexToRgba(value);
     if (!parsed) return;
     const cleaned = value.trim().replace(/^#/, "");
-    const nextAlpha = cleaned.length === 4 || cleaned.length === 8 ? parsed.a : alpha;
+    const nextAlpha = cleaned.length === 4 || cleaned.length === 8 ? parsed.a : hexStartAlpha.current;
     commit(rgbToHsv(parsed), nextAlpha);
+    setHexDraft(value);
   };
 
   const onHueKeyDown = (event: React.KeyboardEvent) => {
@@ -177,7 +181,6 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
           )}%`}
           style={{ left: `${svLeftPercent}%`, top: `${svTopPercent}%`, backgroundColor: solid }}
           onKeyDown={onSquareKeyDown}
-          onPointerDown={(event) => event.stopPropagation()}
         />
       </div>
 
@@ -199,7 +202,6 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
           aria-valuenow={Math.round(hsv.h)}
           style={{ left: `${huePercent}%`, backgroundColor: pureHue }}
           onKeyDown={onHueKeyDown}
-          onPointerDown={(event) => event.stopPropagation()}
         />
       </div>
 
@@ -216,13 +218,15 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
               id={hexId}
               type="text"
               spellCheck={false}
+              aria-describedby={hexHint}
+              aria-invalid={invalidHex}
               value={hexDraft}
+              onFocus={() => { hexStartAlpha.current = alpha; }}
               className="font-mono"
               onChange={(event) => {
                 setHexDraft(event.target.value);
                 applyHexDraft(event.target.value);
               }}
-              onBlur={(event) => setHexDraft(rgbToHex(hexToRgba(event.target.value) ?? rgb))}
             />
           </div>
           <div className={styles.alphaField}>
@@ -246,6 +250,9 @@ export function ColorField({ initial, onChange }: ColorFieldProps) {
           </div>
         </div>
       </div>
+      <p id={hexHint} className={invalidHex ? styles.importError : styles.editorHint}>
+        {invalidHex && "Invalid hex. "}Use 3 or 6 hex digits, or 4 or 8 with alpha. # is optional.
+      </p>
     </div>
   );
 }

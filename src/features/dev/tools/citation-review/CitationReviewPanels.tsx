@@ -3,16 +3,24 @@ import { Icon } from "@/components/common/Icon";
 import {
   formatCitationCount,
   type CitationReviewDecisionRecord,
+  type CitationRejectReason,
 } from "./citationReviewModels";
 
-export type CitationEvidenceDecisionHandlers = {
-  onApprove: (claimKeys: string[]) => void;
-  onReject: (claimKey: string, statusReason: string | undefined) => void;
-  onRowExpanded: (claimKey: string) => void;
-  onRowCollapsed?: (claimKey: string) => void;
+export type RejectionDraft = {
+  reason: CitationRejectReason;
+  detail: string;
+  revision: string;
+  error?: string;
 };
 
-export type CitationRejectRequest = { claimKey: string; nonce: number };
+export type CitationEvidenceDecisionHandlers = {
+  onApprove: (claimKey: string) => void;
+  onKeyHint: (hint: string | null) => void;
+  drafts: ReadonlyMap<string, RejectionDraft>;
+  onDraftChange: (claimKey: string, draft: RejectionDraft | null) => void;
+  onReject: (claimKey: string, draft: RejectionDraft) => void;
+  onRowExpanded: (claimKey: string) => void;
+};
 
 export type CitationUndoOffer = {
   decision: CitationReviewDecisionRecord;

@@ -109,6 +109,7 @@ export function summarizePlaylistChange({
   const stayed = before.slugs.filter((slug) => next.has(slug));
   const stayedInNewOrder = kept.filter((slug) => previous.has(slug));
   if (stayed.some((slug, index) => slug !== stayedInNewOrder[index])) lines.push("Changes the order.");
+  if (kept.length > 0 && kept[0] !== before.slugs[0]) lines.push(`First work: ${labelOf(kept[0])}.`);
   lines.push(
     kept.length === before.slugs.length
       ? `The playlist keeps ${works(kept.length)}.`
@@ -119,12 +120,27 @@ export function summarizePlaylistChange({
 
 const BASE_PATH = "/api/dev/replications/playlists";
 
+function isPlaylistSummary(row: unknown): row is OwnedPlaylistSummary {
+  if (!row || typeof row !== "object") return false;
+  const value = row as Record<string, unknown>;
+  return typeof value.key === "string" && value.key.trim() !== "" &&
+    typeof value.title === "string" && value.title.trim() !== "" &&
+    typeof value.work_count === "number" && Number.isSafeInteger(value.work_count) && value.work_count >= 0 &&
+    typeof value.updated_at === "string" && Number.isFinite(Date.parse(value.updated_at)) &&
+    (value.updated_by === null || typeof value.updated_by === "string") &&
+    (value.owner_email === null || typeof value.owner_email === "string") &&
+    typeof value.editable === "boolean";
+}
+
 export async function fetchPlaylists(): Promise<OwnedPlaylistSummary[]> {
   const payload = await requestJson(BASE_PATH, undefined, {
     network: "Network error while loading playlists.",
     failure: "Unable to load playlists.",
   });
-  return Array.isArray(payload.playlists) ? (payload.playlists as OwnedPlaylistSummary[]) : [];
+  if (!Array.isArray(payload.playlists) || !payload.playlists.every(isPlaylistSummary)) {
+    throw new Error("The server returned invalid playlist data.");
+  }
+  return payload.playlists;
 }
 export async function fetchPlaylist(key: string): Promise<OwnedPlaylist> {
   const payload = await requestJson(`${BASE_PATH}/${encodeURIComponent(key)}`, undefined, {

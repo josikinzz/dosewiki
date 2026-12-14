@@ -5,7 +5,6 @@ import type { ReactNode, RefObject } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { EditorList, EditorListRow, EditorSelect, EditorStatusPill, Notice } from "@/features/dev/components";
 import { describeDay } from "@/features/dev/tools/home/homeModel";
 import { formatReviewerIdentity } from "@/features/dev/tools/reviewerIdentity";
@@ -14,7 +13,8 @@ import { cn } from "@/lib/utils";
 import type { FeedbackImportance, FeedbackQueueFilter, FeedbackQueueItem } from "./FeedbackReviewQueue";
 import { FEEDBACK_PAGE_SIZE, totalFor, type QueueSort, type StatusCounts } from "./feedbackQueueModel";
 import {
-  FEEDBACK_FILTER_ORDER,
+  CLOSED_FILTERS,
+  OPEN_FILTERS,
   FEEDBACK_STATUS_LABELS,
   IMPORTANCE_PILL_TONE,
   IMPORTANCE_WORD,
@@ -28,7 +28,7 @@ import {
 export const SORT_LABELS: Record<QueueSort, string> = {
   oldest: "Oldest first",
   newest: "Newest first",
-  importance: "By importance",
+  importance: "Importance",
 };
 
 export function FeedbackStatusChoices({
@@ -40,36 +40,42 @@ export function FeedbackStatusChoices({
   counts: StatusCounts | null;
   onChange: (filter: FeedbackQueueFilter) => void;
 }) {
+  function choice(filter: FeedbackQueueFilter, quiet = false) {
+    const selected = filter === value;
+    return (
+      <Button
+        key={filter}
+        type="button"
+        variant={selected ? "pillActive" : quiet ? "ghost" : "ghostPill"}
+        size="sm"
+        aria-pressed={selected}
+        onClick={() => onChange(filter)}
+        className={cn(
+          "h-auto w-full min-w-0 rounded-control px-1 py-1 text-xs leading-tight whitespace-normal wrap-anywhere",
+          quiet ? "min-h-8 flex-wrap gap-x-1 gap-y-0" : "min-h-10 flex-col gap-0",
+        )}
+      >
+        <span>{FEEDBACK_STATUS_LABELS[filter]}</span>
+        {counts ? (
+          <span className={cn("tabular-nums", selected ? "opacity-80" : "theme-text-muted")}>
+            <span className="sr-only">,</span> {totalFor(counts, filter)}
+          </span>
+        ) : null}
+      </Button>
+    );
+  }
+
   return (
-    <div
-      role="group"
-      aria-label="Status"
-      className="grid grid-cols-4 gap-1 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] p-1"
-    >
-      {FEEDBACK_FILTER_ORDER.map((filter) => {
-        const selected = filter === value;
-        return (
-          <Button
-            key={filter}
-            type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
-            size="pill"
-            aria-pressed={selected}
-            onClick={() => onChange(filter)}
-            className={cn(
-              "h-auto min-h-9 w-full min-w-0 flex-col gap-0 rounded-control px-1 py-1 leading-tight [@media(pointer:coarse)]:min-h-11",
-              TOUCH_HALO_Y,
-            )}
-          >
-            <span className="max-w-full truncate text-xs font-medium">{FEEDBACK_STATUS_LABELS[filter]}</span>
-            {counts ? (
-              <span className={cn("text-xs tabular-nums", selected ? "opacity-80" : "theme-text-faint")}>
-                <span className="sr-only">,</span> {totalFor(counts, filter)}
-              </span>
-            ) : null}
-          </Button>
-        );
-      })}
+    <div role="group" aria-label="Status" className="space-y-1">
+      <div className="flex items-stretch gap-2">
+        <div role="group" aria-label="Unresolved feedback" className="grid min-w-0 flex-1 grid-cols-[1.25fr_0.8fr_1.2fr] gap-1">
+          {OPEN_FILTERS.map((filter) => choice(filter))}
+        </div>
+        <div className="theme-portal-rule flex w-1/5 max-w-20 border-l pl-2">{choice("all")}</div>
+      </div>
+      <div role="group" aria-label="Closed feedback" className="grid grid-cols-3 gap-1">
+        {CLOSED_FILTERS.map((filter) => choice(filter, true))}
+      </div>
     </div>
   );
 }
@@ -307,7 +313,8 @@ export function FeedbackQueueColumn<Item extends FeedbackQueueItem>(props: Feedb
       ) : null}
       <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
         <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move,{" "}
-        <kbd className="theme-dev-kbd">a</kbd> resolve, <kbd className="theme-dev-kbd">/</kbd> search,{" "}
+        {selectedId ? <><kbd className="theme-dev-kbd">a</kbd> resolve, </> : null}
+        <kbd className="theme-dev-kbd">n</kbd> note, <kbd className="theme-dev-kbd">/</kbd> search,{" "}
         <kbd className="theme-dev-kbd">?</kbd> every key
       </p>
     </section>

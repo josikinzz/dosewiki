@@ -16,7 +16,7 @@ interface ReviewQueueSettingsPanelProps {
   groupByCategory: boolean;
   unreviewedOnly: boolean;
   changedSinceReview: boolean;
-  changedSinceReviewCount: number;
+  changedSinceReviewCount: number | null;
   inlineEdit: boolean;
   articleLinks: boolean;
   viewMode: ReviewViewMode;
@@ -100,8 +100,10 @@ export function ReviewQueueSettingsPanel({
           containerClassName={CHECKBOX_ROW}
           checked={changedSinceReview}
           onChange={(event) => updateSettings({ changedSinceReview: event.target.checked })}
-          label={`Changed since review only (${changedSinceReviewCount})`}
-          description="Articles published after their sign-off. Open one to see what changed."
+          label={changedSinceReviewCount === null ? "Changed since review only" : `Changed since review only (${changedSinceReviewCount})`}
+          description={changedSinceReviewCount === null
+            ? "This filter waits for published revisions to load."
+            : "Articles published after their sign-off. Open one to see what changed."}
         />
         <EditorCheckbox
           containerClassName={CHECKBOX_ROW}

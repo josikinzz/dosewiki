@@ -86,10 +86,11 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
         ref={setActivatorNodeRef}
         type="button"
         className={cn(
-          "theme-focus-ring theme-text-faint flex h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control hover:text-dose-text active:cursor-grabbing",
-          "[@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/item:opacity-100 [@media(pointer:fine)]:group-focus-within/item:opacity-100",
+          "theme-focus-ring theme-text-muted flex h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control hover:text-dose-text active:cursor-grabbing",
+          "transition-colors group-hover/item:text-dose-text group-focus-within/item:text-dose-text",
           TOUCH_HALO,
         )}
+        title="Space to pick up or drop, arrows to move, Escape to cancel"
         aria-label={isTray ? `Drag ${item.name} into the index` : `Drag ${item.name}, ${index + 1} of ${count} in ${listLabel ?? "this list"}`}
         {...attributes}
         {...listeners}
@@ -157,10 +158,7 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
                   variant="ghost"
                   size="auto"
                   data-control="menu"
-                  className={cn(
-                    ROW_CONTROL_CLASS,
-                    "[@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:transition-opacity [@media(pointer:fine)]:group-hover/item:opacity-100 [@media(pointer:fine)]:group-focus-within/item:opacity-100 data-[state=open]:opacity-100",
-                  )}
+                  className={ROW_CONTROL_CLASS}
                   aria-label={`More actions for ${item.name}`}
                 >
                   <Icon icon="lucide:ellipsis" size={15} />

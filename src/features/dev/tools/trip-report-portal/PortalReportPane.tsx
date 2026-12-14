@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
@@ -8,14 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
 import {
-  EditorCheckbox,
   EditorField,
   EditorPanel,
   EditorStatusPill,
   Notice,
-  type SearchablePickerOption,
 } from "@/features/dev/components";
-import { SearchablePicker } from "@/features/dev/components/SearchablePicker";
+import { PortalAttribution } from "./PortalAttribution";
+import { jumpToPortalSection } from "./portalNavigation";
 import { cn } from "@/lib/utils";
 import { publicHref } from "@/utils/publicHref";
 import type { TripReportEditableFields } from "../../../../../server/lib/tripReportEditing";
@@ -36,6 +35,9 @@ export function PortalReportPane({
   draft,
   attribution,
   onAttributionChange,
+  bylineMatch,
+  attributionRef,
+  unresolved,
   contributors,
   dirty,
   pending,
@@ -61,6 +63,9 @@ export function PortalReportPane({
   draft: TripReportEditableFields;
   attribution: ReportAttribution;
   onAttributionChange: (next: ReportAttribution) => void;
+  bylineMatch: PortalContributorOption | null;
+  attributionRef: RefObject<HTMLFieldSetElement | null>;
+  unresolved: boolean;
   contributors: readonly PortalContributorOption[];
   dirty: boolean;
   pending: PortalPendingAction | null;
@@ -83,25 +88,11 @@ export function PortalReportPane({
 }) {
   const headingId = useId();
   const liveHref = row.publicSlug ? publicHref.report(row.publicSlug) : null;
-  const contributorOptions = useMemo<SearchablePickerOption[]>(() => {
-    const byKey = new Map<string, SearchablePickerOption>();
-    for (const contributor of contributors) {
-      if (!byKey.has(contributor.key)) {
-        byKey.set(contributor.key, { value: contributor.key, label: contributor.displayName, hint: contributor.key });
-      }
-    }
-    return [...byKey.values()];
-  }, [contributors]);
+  const bodyRef = useRef<HTMLFieldSetElement>(null);
+  const bodyId = useId();
   const nameOfProfile = (key: string | null) =>
     key ? contributors.find((contributor) => contributor.key === key)?.displayName ?? key : null;
   const profileValue = attribution.profileKey ?? row.profileKey ?? "";
-  const bylineMoved = draft.subject.name.trim().toLowerCase() !== saved.subject.name.trim().toLowerCase();
-  const bylineMatch = useMemo(() => {
-    const name = draft.subject.name.trim().toLowerCase();
-    return name ? contributors.find((contributor) => contributor.displayName.trim().toLowerCase() === name) ?? null : null;
-  }, [contributors, draft.subject.name]);
-  const claimAt = bylineMoved && bylineMatch && profileValue !== bylineMatch.key;
-
   function patch(next: Partial<TripReportEditableFields>) {
     onChange({ ...draft, ...next });
   }
@@ -189,6 +180,16 @@ export function PortalReportPane({
               <Icon icon="lucide:arrow-up-right" size={14} />
             </a>
           ) : null}
+          <a
+            href={`#${bodyId}`}
+            className="theme-focus-ring theme-accent-underline inline-flex min-h-11 items-center rounded-control font-medium text-dose-accent-strong underline-offset-4 hover:underline sm:min-h-0 [@media(pointer:coarse)]:min-h-11"
+            onClick={(event) => {
+              event.preventDefault();
+              jumpToPortalSection(bodyRef.current);
+            }}
+          >
+            Jump to report body
+          </a>
           {liveHref ? (
             <span aria-hidden className="theme-text-faint break-all text-xs">
               {liveHref}
@@ -212,7 +213,7 @@ export function PortalReportPane({
           />
         </EditorField>
 
-        <fieldset className="min-w-0 space-y-4">
+        <fieldset ref={attributionRef} tabIndex={-1} className="theme-focus-ring min-w-0 scroll-mt-28 space-y-4">
           <legend className="theme-accent-heading mb-3 text-sm font-semibold">Byline and attribution</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <EditorField
@@ -224,7 +225,10 @@ export function PortalReportPane({
                 id="portal-report-author"
                 list="portal-contributor-options"
                 value={draft.subject.name}
-                onChange={(event) => patch({ subject: { ...draft.subject, name: event.target.value } })}
+                onChange={(event) => {
+                  onAttributionChange({ ...attribution, confirmAuthorNameClaim: false });
+                  patch({ subject: { ...draft.subject, name: event.target.value } });
+                }}
               />
             </EditorField>
             <datalist id="portal-contributor-options">
@@ -232,48 +236,15 @@ export function PortalReportPane({
                 <option key={`${option.key}-${option.displayName}`} value={option.displayName} />
               ))}
             </datalist>
-            <EditorField
-              label="Contributor profile"
-              description="Links the report to a contributor's page. Empty means no attribution."
-            >
-              {(controlProps) => (
-                <SearchablePicker
-                  id={controlProps.id}
-                  ariaLabel="Contributor profile"
-                  options={contributorOptions}
-                  value={profileValue || null}
-                  placeholder="No contributor profile"
-                  emptyText="No contributor matches."
-                  onChange={(next) => onAttributionChange({ ...attribution, profileKey: next ?? "" })}
-                />
-              )}
-            </EditorField>
-          </div>
-          {claimAt && bylineMatch ? (
-            <div className="space-y-2 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] px-3 py-2.5">
-              <p className="theme-text-secondary max-w-[65ch] text-sm">
-                “{bylineMatch.displayName}” is a contributor’s name, so a save is refused until you choose: attribute
-                the report to them, or keep the byline without attribution.
-              </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onAttributionChange({ profileKey: bylineMatch.key, confirmAuthorNameClaim: false })}
-                >
-                  Attribute to {bylineMatch.displayName}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-          {bylineMoved ? (
-            <EditorCheckbox
-              checked={attribution.confirmAuthorNameClaim}
-              onChange={(event) => onAttributionChange({ ...attribution, confirmAuthorNameClaim: event.target.checked })}
-              label="Keep the byline without attribution, even though it matches a contributor"
+            <PortalAttribution
+              byline={draft.subject.name}
+              match={bylineMatch}
+              contributors={contributors}
+              value={{ ...attribution, profileKey: profileValue }}
+              disabled={busy}
+              onChange={onAttributionChange}
             />
-          ) : null}
+          </div>
         </fieldset>
 
         <fieldset className="min-w-0">
@@ -285,7 +256,7 @@ export function PortalReportPane({
 
         <SubstancesField substances={draft.substances} onChange={(substances) => patch({ substances })} />
 
-        <fieldset className="min-w-0 space-y-3">
+        <fieldset ref={bodyRef} id={bodyId} tabIndex={-1} className="theme-focus-ring min-w-0 scroll-mt-28 space-y-3">
           <legend className="theme-accent-heading text-sm font-semibold">Report body</legend>
           <p className="theme-text-muted -mt-1 text-sm">
             Introduction, the three timeline phases and the conclusion, in reading order. Empty parts are left out of the
@@ -336,7 +307,7 @@ export function PortalReportPane({
             aria-keyshortcuts="Meta+S Control+S"
             onClick={onSave}
           >
-            {pending === "save" ? "Publishing" : "Save"}
+            {pending === "save" ? "Publishing" : unresolved ? "Review attribution" : "Save"}
             <span aria-hidden className="[@media(pointer:coarse)]:hidden">
               <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
             </span>

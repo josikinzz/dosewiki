@@ -9,11 +9,12 @@ import {
   type SetStateAction,
 } from "react";
 
+import type { QueueStatus } from "./reviewStatusNames";
 import type { SubstanceArticle } from "@/schema";
 import {
+  editorialReviewSchema,
   isRecommendationStale,
   type ReviewRecommendation,
-  type ReviewState,
 } from "@/schema/substance/editorial";
 import type { ReviewStatus } from "../substance-editor/types";
 import { resolveEditorArticleSlug } from "../../context/devModeUtils";
@@ -22,11 +23,11 @@ import {
   type ReviewCelebration,
 } from "./reviewDelight";
 import type {
-  PublishedRevisions,
   ReviewQueueEntry,
   ReviewQueueGroup,
   ReviewStatusOverrides,
 } from "./reviewQueue";
+import { devPost } from "../devFetch";
 import { crossedMilestone } from "./reviewSettings";
 import { describeReviewRefusal, ReviewWriteRefusal, type ReviewRefusalKind } from "./reviewDockModel";
 
@@ -35,7 +36,22 @@ const MILESTONE_MS = 4000;
 const SECTION_CELEBRATION_MS = 4500;
 const GROUP_CELEBRATION_MS = 6000;
 
-function seenStatus(entry: ReviewQueueEntry): { status: ReviewState; revision?: string } {
+export function hasSignOff(status: QueueStatus): status is "completed" | "stale" | "unverified" {
+  return status === "completed" || status === "stale" || status === "unverified";
+}
+
+async function postReview(body: { slug: string; status: ReviewStatus; revision?: string } | { action: "recommend"; slug: string; revision: string; note: string }) {
+  const failure = "Unable to save this review. Try again.";
+  const payload = await devPost("/api/dev/editorial-review", body, {
+    messages: { failure, network: failure },
+    onError: (status, data) => new ReviewWriteRefusal(describeReviewRefusal(status, data, failure)),
+  });
+  const review = editorialReviewSchema.safeParse(payload.editorial_review);
+  if (payload.slug !== body.slug || !review.success) throw new Error("The server did not confirm this review. Reload the article to check its status.");
+  return review.data;
+}
+
+function seenStatus(entry: ReviewQueueEntry): { status: QueueStatus; revision?: string } {
   return {
     status: entry.status,
     ...(entry.reviewedRevision ? { revision: entry.reviewedRevision } : {}),
@@ -55,8 +71,9 @@ export function useReviewOverlays(): ReviewOverlays {
 interface ReviewLastTick {
   slug: string;
   name: string;
-  previous: ReviewState;
+  previous: QueueStatus;
   previousRevision?: string;
+  publishedRevision?: string;
   status: ReviewStatus;
 }
 
@@ -75,7 +92,8 @@ export interface ReviewStatusWrites {
   milestone: number | null;
   celebration: (ReviewCelebration & { id: number }) | null;
   toggleReviewed: () => void;
-  toggleFlagged: () => void;
+  toggleHold: (removeSignOff?: boolean) => void;
+  canUndo: boolean;
   undoLastTick: () => void;
   dismissCelebration: () => void;
 }
@@ -89,7 +107,8 @@ export function useReviewStatusWrites({
   canSignOff,
   canRecommend = false,
   currentHydrated,
-  publishedRevisions = null,
+  comparisonReady,
+  queue,
 }: {
   current: ReviewQueueEntry | null;
   typedArticles: SubstanceArticle[];
@@ -99,7 +118,8 @@ export function useReviewStatusWrites({
   canSignOff: boolean;
   canRecommend?: boolean;
   currentHydrated: boolean;
-  publishedRevisions?: PublishedRevisions | null;
+  comparisonReady: boolean;
+  queue: ReviewQueueEntry[];
 }): ReviewStatusWrites {
   const [isTicking, setIsTicking] = useState(false);
   const [tickError, setTickErrorText] = useState<string | null>(null);
@@ -139,37 +159,24 @@ export function useReviewStatusWrites({
       name: string,
       status: ReviewStatus,
       baseStatus: ReviewStatus,
-      previous: { status: ReviewState; revision?: string },
-      options?: { isUndo?: boolean; revision?: string },
+      previous: { status: QueueStatus; revision?: string },
+      options: { isUndo?: boolean; revision?: string; publishedRevision?: string } = {},
     ) => {
+      if (status === "completed" && (!canSignOff || !options.revision)) return;
       setIsTicking(true);
       setTickError(null);
       const previousReviewed = reviewedCount;
       try {
-        const response = await fetch("/api/dev/editorial-review", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug,
-            status,
-            ...(status === "completed" && options?.revision ? { revision: options.revision } : {}),
-          }),
+        const persistedReview = await postReview({
+          slug, status,
+          ...(status === "completed" ? { revision: options.revision } : {}),
         });
-        const payload = (await response.json().catch(() => null)) as {
-          error?: string;
-          editorial_review?: SubstanceArticle["editorial_review"];
-        } | null;
-        if (!response.ok) {
-          throw new ReviewWriteRefusal(describeReviewRefusal(
-            response.status,
-            payload,
-            "Unable to update the review status. Are you signed in as an editor?",
-          ));
+        if (persistedReview.status !== status || (status === "completed" && persistedReview.reviewed_revision !== options.revision)) {
+          throw new Error("The saved status could not be verified. Reload this article before deciding again.");
         }
-        const persistedReview = payload?.editorial_review;
         setOverrides((previous) => ({
           ...previous,
-          [slug]: { status, baseStatus, ...(persistedReview ? { review: persistedReview } : {}) },
+          [slug]: { status, baseStatus, review: persistedReview },
         }));
 
         if (options?.isUndo) {
@@ -179,6 +186,7 @@ export function useReviewStatusWrites({
             slug,
             name,
             previous: previous.status,
+            publishedRevision: options.publishedRevision,
             ...(previous.revision ? { previousRevision: previous.revision } : {}),
             status,
           });
@@ -231,7 +239,7 @@ export function useReviewStatusWrites({
         setIsTicking(false);
       }
     },
-    [queueGroups, reviewedCount, setOverrides, setTickError],
+    [canSignOff, queueGroups, reviewedCount, setOverrides, setTickError],
   );
 
   const articleStatus = useCallback((entrySlug: string): ReviewStatus => {
@@ -240,66 +248,56 @@ export function useReviewStatusWrites({
     return raw === "in_progress" || raw === "completed" ? raw : "needed";
   }, [typedArticles]);
 
+  const canDecide = currentHydrated && !isTicking && (current?.status !== "stale" || comparisonReady);
   const toggleReviewed = useCallback(() => {
-    if (!current || isTicking || !canSignOff || !currentHydrated) return;
+    if (!current?.publishedRevision || !canDecide || !canSignOff) return;
     const signing = current.status !== "completed";
-    const onScreen = publishedRevisions?.[current.slug];
     void setReviewStatus(
       current.slug,
       current.name,
       signing ? "completed" : "needed",
       articleStatus(current.slug),
       seenStatus(current),
-      signing && onScreen ? { revision: onScreen } : undefined,
+      { revision: current.publishedRevision, publishedRevision: current.publishedRevision },
     );
-  }, [articleStatus, canSignOff, current, currentHydrated, isTicking, publishedRevisions, setReviewStatus]);
+  }, [articleStatus, canDecide, canSignOff, current, setReviewStatus]);
 
-  const toggleFlagged = useCallback(() => {
-    if (!current || isTicking) return;
+  const toggleHold = useCallback((removeSignOff = false) => {
+    if (!current || isTicking || !(canSignOff || canRecommend)) return;
+    if (hasSignOff(current.status) !== removeSignOff) return;
     void setReviewStatus(
       current.slug,
       current.name,
       current.status === "in_progress" ? "needed" : "in_progress",
       articleStatus(current.slug),
       seenStatus(current),
+      { publishedRevision: current.publishedRevision },
     );
-  }, [articleStatus, current, isTicking, setReviewStatus]);
+  }, [articleStatus, canRecommend, canSignOff, current, isTicking, setReviewStatus]);
 
   const currentRecommendation = (() => {
-    if (!current) return null;
+    if (!current?.publishedRevision || current.status === "completed") return null;
     const record = typedArticles.find((candidate) => resolveEditorArticleSlug(candidate) === current.slug);
     const recommendation = recommendations[current.slug] ?? record?.editorial_review?.recommendation;
     if (!recommendation) return null;
-    const published = publishedRevisions?.[current.slug];
     return {
       recommendation,
-      stale: published ? isRecommendationStale(recommendation, published) : false,
+      stale: isRecommendationStale(recommendation, current.publishedRevision),
     };
   })();
 
   const recommendReviewed = useCallback(async (note: string) => {
-    if (!current || isTicking || !canRecommend || !currentHydrated) return;
+    if (!current?.publishedRevision || !canDecide || !canRecommend || current.status === "completed") return;
+    if (currentRecommendation && !currentRecommendation.stale) return;
     const { slug, name } = current;
     setIsTicking(true);
     setTickError(null);
     try {
-      const response = await fetch("/api/dev/editorial-review", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "recommend",
-          slug,
-          note: note.trim(),
-          ...(publishedRevisions?.[slug] ? { revision: publishedRevisions[slug] } : {}),
-        }),
+      const { recommendation } = await postReview({
+        action: "recommend", slug, note: note.trim(), revision: current.publishedRevision,
       });
-      const payload = (await response.json().catch(() => null)) as {
-        error?: string;
-        editorial_review?: SubstanceArticle["editorial_review"];
-      } | null;
-      const recommendation = payload?.editorial_review?.recommendation;
-      if (!response.ok || !recommendation) {
-        throw new ReviewWriteRefusal(describeReviewRefusal(response.status, payload, "Unable to record the recommendation. Are you signed in as an editor?"));
+      if (!recommendation || recommendation.revision !== current.publishedRevision) {
+        throw new Error("The recommendation could not be verified. Reload this article before recommending again.");
       }
       setRecommendations((previous) => ({ ...previous, [slug]: recommendation }));
       setLastRecommended(name);
@@ -313,7 +311,7 @@ export function useReviewStatusWrites({
     } finally {
       setIsTicking(false);
     }
-  }, [canRecommend, current, currentHydrated, isTicking, publishedRevisions, setTickError]);
+  }, [canDecide, canRecommend, current, currentRecommendation, setTickError]);
 
   const dismissCelebration = useCallback(() => {
     if (celebrationTimerRef.current !== null) {
@@ -323,21 +321,23 @@ export function useReviewStatusWrites({
     setCelebration(null);
   }, []);
 
+  const undoEntry = lastTick && queue.find((entry) => entry.slug === lastTick.slug);
+  const canUndo = Boolean(lastTick && undoEntry && undoEntry.status === lastTick.status &&
+    undoEntry.publishedRevision === lastTick.publishedRevision &&
+    (hasSignOff(lastTick.previous)
+      ? canSignOff && lastTick.previousRevision && lastTick.publishedRevision
+      : canSignOff || (canRecommend && lastTick.status !== "completed")));
   const undoLastTick = useCallback(() => {
-    if (!lastTick || isTicking) return;
-    const restoresSignOff = lastTick.previous === "completed" || lastTick.previous === "stale";
+    if (!canUndo || !lastTick || isTicking) return;
     void setReviewStatus(
       lastTick.slug,
       lastTick.name,
-      restoresSignOff ? "completed" : (lastTick.previous as ReviewStatus),
+      hasSignOff(lastTick.previous) ? "completed" : lastTick.previous,
       articleStatus(lastTick.slug),
       { status: lastTick.status },
-      {
-        isUndo: true,
-        ...(restoresSignOff && lastTick.previousRevision ? { revision: lastTick.previousRevision } : {}),
-      },
+      { isUndo: true, revision: lastTick.previousRevision },
     );
-  }, [articleStatus, isTicking, lastTick, setReviewStatus]);
+  }, [articleStatus, canUndo, isTicking, lastTick, setReviewStatus]);
 
   return {
     isTicking,
@@ -354,7 +354,8 @@ export function useReviewStatusWrites({
     milestone,
     celebration,
     toggleReviewed,
-    toggleFlagged,
+    toggleHold,
+    canUndo,
     undoLastTick,
     dismissCelebration,
   };

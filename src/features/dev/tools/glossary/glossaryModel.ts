@@ -323,6 +323,10 @@ export type GlossaryTermImpact = { segments: number; pages: number; linked: bool
 
 export type GlossaryImpactMap = Readonly<Record<string, GlossaryTermImpact>>;
 
+export function impactForTerm(impacts: GlossaryImpactMap | null, term: string): GlossaryTermImpact | undefined {
+  return impacts && Object.prototype.hasOwnProperty.call(impacts, term) ? impacts[term] : undefined;
+}
+
 export function impactSentence(impact: GlossaryTermImpact, lead = "Approving"): string {
   if (impact.segments === 0) return `${lead} retranslates no stored paragraphs.`;
   return `${lead} retranslates ${count(impact.segments, "stored paragraph")} on ${count(impact.pages, "page")}; every other paragraph keeps its translation.`;
@@ -343,6 +347,18 @@ export async function fetchGlossaryImpact(locale: string, terms?: readonly strin
     network: "Network error while estimating the retranslation.",
     failure: "Unable to estimate the retranslation.",
   });
+  const validCounts = (value: unknown) => {
+    if (!value || typeof value !== "object") return false;
+    const { segments, pages } = value as Record<string, unknown>;
+    return [segments, pages].every((n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0);
+  };
+  const estimates = payload.terms;
+  if (payload.locale !== locale || typeof payload.linked !== "boolean" || !validCounts(payload.total)
+    || !estimates || typeof estimates !== "object" || Array.isArray(estimates)
+    || !Object.values(estimates).every(validCounts)
+    || terms?.some((term) => !Object.prototype.hasOwnProperty.call(estimates, term))) {
+    throw new Error("Unable to estimate the retranslation.");
+  }
   return payload as unknown as GlossaryImpactResponse;
 }
 

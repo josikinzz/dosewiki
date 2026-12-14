@@ -13,12 +13,11 @@ import {
   EditorSegmentedControl,
   EditorStatusPill,
   LoadErrorState,
-  useConfirm,
+  ConfirmDialog,
+  type ConfirmRequest,
   type EditorStatusPillTone,
 } from "@/features/dev/components";
 import { useWriteFreeze } from "@/features/dev/components/writeFreeze";
-import { ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
-import { languageNames } from "@/features/language-glossary/languageGlossary";
 import { getRoleDisplayName, parseGlossaryLocaleGrant, parseProofreadLocaleGrant, roleMeetsFloor } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { LINK_LIST_CLASS, RelativeDay, RowSkeletons } from "../home/homeParts";
@@ -27,13 +26,13 @@ import {
   fetchInviteCodes,
   mintInviteCode,
   revokeInviteCode,
-  type InviteCodeRole,
   type InviteCodeStatus,
   type InviteCodeSummary,
   type MintedInvite,
 } from "./inviteCodeRequests";
-import { MemberPermissionFields } from "./MemberPermissionFields";
-import { composeInviteMessage } from "./inviteMessage";
+import { MemberPermissionFields, usePermissionDraft, type MemberPermissionChange, type ShowRoles } from "./MemberPermissionFields";
+import { formatLocaleNames } from "./membersModel";
+import { composeInviteMessage, formatInviteExpiry } from "./inviteMessage";
 
 type CopyTarget = "code" | "link" | "message";
 type HistoryFilter = "all" | "active";
@@ -58,27 +57,21 @@ const STATUS_LABEL: Record<InviteCodeStatus, string> = {
   revoked: "Revoked",
 };
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+const UNCOPIED_WARNING = "You haven’t copied the current code. Keep it to copy it now, or dismiss it permanently. Dismissing leaves it active. Use Revoke in Issued codes to stop it working.";
 
-export function describeInviteTerms(
-  role: InviteCodeRole,
-  glossaryLocales: readonly string[],
-  expiresInDays: string,
-  maxUses: string,
-  now: number = Date.now(),
-): string | null {
-  const days = Number(expiresInDays);
-  const uses = Number(maxUses);
+function inviteTerms({ role, glossaryLocales, proofreadLocales }: MemberPermissionChange, days: number, uses: number) {
   if (!Number.isInteger(days) || days < 1 || days > 365 || !Number.isInteger(uses) || uses < 1 || uses > 100) return null;
-  const closes = formatDate(new Date(now + days * 86_400_000).toISOString());
-  const languages = roleMeetsFloor(role, "translator") && glossaryLocales.length > 0 ? ` for ${languageNames([...glossaryLocales])}` : "";
-  const reach = uses === 1 ? "a single-use" : `a ${uses}-use`;
-  return `Creates ${reach} ${getRoleDisplayName(role)} invite${languages} that closes ${closes}.`;
+  const expiry = new Date(Date.now() + days * 86_400_000).toISOString();
+  return (
+    <>
+      <strong className="theme-text-primary block">{getRoleDisplayName(role)} · {countNoun(uses, "use")}</strong>
+      {roleMeetsFloor(role, "contributor") && role !== "contributor" ? <span className="block">Includes Contributor access.</span> : null}
+      <span className="block">Translation languages: {formatLocaleNames(glossaryLocales)}.</span>
+      <span className="block">Proofreading languages: {formatLocaleNames(proofreadLocales)}.</span>
+      <span className="block">Expires {countNoun(days, "day")} after creation (about {formatInviteExpiry(expiry)}).</span>
+      <span className="mt-1 block">Anyone with the code can redeem it. Only admins see the note.</span>
+    </>
+  );
 }
 
 type PanelNotice = { tone: "success" | "danger"; message: string };
@@ -102,19 +95,19 @@ export type InviteCodesPanelProps = {
   prefillNote?: { text: string; token: number } | null;
   onOpenMember?: (email: string) => boolean;
   nameOf?: (email: string) => string;
-  onActiveCountChange?: (count: number | null) => void;
+  onActiveCountChange?: (count: number | null, partial: boolean) => void;
+  onShowRoles?: ShowRoles;
 };
 
-export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillNote, onOpenMember }: InviteCodesPanelProps = {}) {
+export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillNote, onOpenMember, onShowRoles }: InviteCodesPanelProps = {}) {
   const [invites, setInvites] = useState<InviteCodeSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [continuationCursor, setContinuationCursor] = useState<string | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const loadGeneration = useRef(0);
-  const [role, setRole] = useState<InviteCodeRole>("contributor");
-  const [glossaryLocales, setGlossaryLocales] = useState<string[]>([]);
-  const [proofreadLocales, setProofreadLocales] = useState<string[]>([]);
+  const permissions = usePermissionDraft({ role: "contributor", glossaryLocales: [], proofreadLocales: [] });
+  const { role, glossaryLocales, proofreadLocales } = permissions.grant;
   const [note, setNote] = useState("");
   const [expiresInDays, setExpiresInDays] = useState("7");
   const [maxUses, setMaxUses] = useState("1");
@@ -123,14 +116,19 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
   const [minted, setMinted] = useState<MintedInvite | null>(null);
   const [copied, setCopied] = useState<CopyTarget | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
-  const [confirmingDismiss, setConfirmingDismiss] = useState(false);
+  const copyGeneration = useRef(0);
   const [anyCopied, setAnyCopied] = useState(false);
   const noteRef = useRef<HTMLInputElement | null>(null);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [listNotice, setListNotice] = useState<PanelNotice | null>(null);
   const { frozen } = useWriteFreeze();
-  const { confirm, dialog } = useConfirm();
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const confirm = (next: ConfirmRequest, target: HTMLElement | null = null) => {
+    returnFocus.current = target;
+    setRequest(next);
+  };
   const revealRef = useRef<HTMLHeadingElement | null>(null);
   const headingId = useId();
   const formHeadingId = useId();
@@ -171,6 +169,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
       setContinuationCursor(page.continuationCursor);
       setIsLoadingHistory(false);
     } catch (error) {
+      if (loadGeneration.current !== generation) return;
       const message =
         error instanceof Error ? error.message : "Unable to load invite codes.";
       if (preserveCurrent) {
@@ -191,8 +190,8 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
 
   const activeCount = invites === null ? null : invites.filter((invite) => invite.status === "active").length;
   useEffect(() => {
-    onActiveCountChange?.(loadError ? null : activeCount);
-  }, [activeCount, loadError, onActiveCountChange]);
+    onActiveCountChange?.(loadError ? null : activeCount, !!continuationCursor);
+  }, [activeCount, continuationCursor, loadError, onActiveCountChange]);
 
   useEffect(() => {
     if (!prefillNote) return;
@@ -201,21 +200,53 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
   }, [prefillNote]);
 
   useEffect(() => {
-    if (minted) revealRef.current?.focus({ preventScroll: false });
+    if (!minted) return;
+    returnFocus.current = revealRef.current;
+    revealRef.current?.focus();
   }, [minted]);
+
+  useEffect(() => {
+    if (!request) returnFocus.current?.scrollIntoView?.({ block: "nearest" });
+  }, [request]);
+
+  const terms = inviteTerms(permissions.grant, Number(expiresInDays), Number(maxUses));
+  const uncopied = !!minted && !anyCopied;
+  const dismiss = () => {
+    if (!uncopied) {
+      setMinted(null);
+      return;
+    }
+    confirm({
+      title: "Dismiss without copying?",
+      description: UNCOPIED_WARNING,
+      cancelLabel: "Keep code",
+      confirmLabel: "Dismiss code",
+      destructive: true,
+      onConfirm: () => setMinted(null),
+    });
+  };
 
   const handleMint = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (role === "contributor") {
+    if (isMinting || permissions.hint || !terms) return;
+    if (!uncopied && role === "contributor" && !proofreadLocales.length && Number(maxUses) === 1) {
       void mint();
       return;
     }
     confirm({
-      title: `Create ${getRoleDisplayName(role)} invite code?`,
-      description: `${describeInviteTerms(role, glossaryLocales, expiresInDays, maxUses) ?? `Creates a ${getRoleDisplayName(role)} invite.`} Whoever redeems it gets ${getRoleDisplayName(role)} access${note.trim() ? ` (note: ${note.trim()})` : ""}.`,
-      confirmLabel: "Create invite code",
-      onConfirm: () => mint(),
-    });
+      title: uncopied ? "Replace the uncopied code?" : `Create ${getRoleDisplayName(role)} invite code?`,
+      description: (
+        <>
+          {uncopied ? <span className="theme-warning-text-strong mb-3 block">{UNCOPIED_WARNING}</span> : null}
+          {terms}
+          {note.trim() ? <span className="mt-1 block wrap-anywhere">Private note: {note.trim()}</span> : null}
+        </>
+      ),
+      cancelLabel: uncopied ? "Keep code" : "Cancel",
+      confirmLabel: uncopied ? "Dismiss and create invite code" : "Create invite code",
+      destructive: uncopied,
+      onConfirm: mint,
+    }, uncopied ? revealRef.current : null);
   };
 
   const mint = async () => {
@@ -234,11 +265,12 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
       setCopied(null);
       setCopyFailed(false);
       setAnyCopied(false);
-      setConfirmingDismiss(false);
+      copyGeneration.current += 1;
       setNote("");
       setInvites((current) => [result.invite, ...(current ?? [])]);
       void reload(true);
     } catch (error) {
+      returnFocus.current = null;
       const message = error instanceof Error ? error.message : "Unable to create an invite code.";
       setMintNotice({ tone: "danger", message: isFrozenMessage(message) || frozen ? FROZEN_WRITE : message });
     } finally {
@@ -255,13 +287,16 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
     : "";
 
   const copy = async (kind: CopyTarget) => {
+    const generation = ++copyGeneration.current;
     const text = kind === "code" ? (minted?.code ?? "") : kind === "link" ? inviteUrl : inviteMessage;
     try {
       await navigator.clipboard.writeText(text);
+      if (generation !== copyGeneration.current) return;
       setCopied(kind);
       setAnyCopied(true);
       setCopyFailed(false);
     } catch {
+      if (generation !== copyGeneration.current) return;
       setCopied(null);
       setCopyFailed(true);
     }
@@ -274,6 +309,12 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
     </Button>
   );
 
+  const historyOption = (value: HistoryFilter, label: string, count: number | null) => ({
+    value,
+    label: count === null ? label : <>{label}<span className="sr-only">{`, ${count}${continuationCursor ? " loaded" : ""}`}</span></>,
+    badge: count === null ? undefined : <span aria-hidden>{count}</span>,
+  });
+
   const visibleInvites =
     invites && historyFilter === "active"
       ? invites.filter((invite) => invite.status === "active")
@@ -284,6 +325,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
     setRevokingId(invite.id);
     try {
       await revokeInviteCode(invite.id);
+      setMinted((current) => current?.invite.id === invite.id ? null : current);
       const revokedAt = new Date().toISOString();
       setInvites((current) =>
         (current ?? []).map((row) =>
@@ -303,18 +345,19 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
     }
   };
 
-  const missingLanguages = (roleMeetsFloor(role, "translator") && glossaryLocales.length === 0) || (role === "proofreader" && proofreadLocales.length === 0);
-  const terms = describeInviteTerms(role, glossaryLocales, expiresInDays, maxUses);
-
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
-      <div className="space-y-4 lg:sticky lg:top-24">
+      <div className="min-w-0 space-y-4">
         {minted ? (
           <EditorPanel className="overflow-visible" role="region" aria-label="New invite code">
             <div className="space-y-4 px-4 py-4 sm:px-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <h3 ref={revealRef} tabIndex={-1} className="theme-accent-heading text-base font-semibold outline-none">
+                  <h3
+                    ref={revealRef}
+                    tabIndex={-1}
+                    className="theme-focus-ring theme-accent-heading scroll-mt-24 text-base font-semibold"
+                  >
                     {`${getRoleDisplayName(minted.invite.role)} invite ready`}
                   </h3>
                   <p className="theme-warning-text-strong flex items-start gap-1.5 text-sm font-medium">
@@ -322,29 +365,10 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                     Copy this now. It will not be shown again.
                   </p>
                 </div>
-                {confirmingDismiss ? null : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="-mr-2 shrink-0"
-                    onClick={() => (anyCopied ? setMinted(null) : setConfirmingDismiss(true))}
-                  >
-                    Dismiss
-                  </Button>
-                )}
+                <Button type="button" variant="ghost" size="sm" className="-mr-2 shrink-0" onClick={dismiss}>
+                  Dismiss
+                </Button>
               </div>
-              {confirmingDismiss ? (
-                <div role="group" aria-label="Close without copying" className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="theme-text-secondary">Close without copying? The code cannot be shown again.</span>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setMinted(null)}>
-                    Close it
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmingDismiss(false)}>
-                    Keep it
-                  </Button>
-                </div>
-              ) : null}
               <div className="space-y-2">
                 <pre
                   aria-label="Message to send"
@@ -384,11 +408,11 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
               ) : null}
               <p className="theme-text-faint text-xs">
                 {getRoleDisplayName(minted.invite.role)}{" "}
-                invite, expires {formatDate(minted.invite.expiresAt)},{" "}
+                invite, expires {formatInviteExpiry(minted.invite.expiresAt)},{" "}
                 {minted.invite.maxUses}{" "}
                 {minted.invite.maxUses === 1 ? "use" : "uses"}.
-                {roleMeetsFloor(minted.invite.role, "translator") && ` Translation languages: ${languageNames(minted.invite.glossaryLocales) || "none"}.`}
-                {minted.invite.proofreadLocales?.length ? ` Proofreading languages: ${languageNames(minted.invite.proofreadLocales)}.` : null}
+                {roleMeetsFloor(minted.invite.role, "translator") && ` Translation languages: ${formatLocaleNames(minted.invite.glossaryLocales ?? [])}.`}
+                {minted.invite.proofreadLocales?.length ? ` Proofreading languages: ${formatLocaleNames(minted.invite.proofreadLocales)}.` : null}
               </p>
             </div>
           </EditorPanel>
@@ -401,30 +425,18 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                 <span className="sr-only">Mint an invite code: </span>
                 New invite code
               </h3>
-              <p className="theme-text-muted text-sm">The only way an account is created. Each code grants the roles you tick.</p>
             </div>
             <div className="space-y-5 px-4 py-4 sm:px-5">
-              <div className="space-y-2">
-                <MemberPermissionFields
-                  label="Invite permissions"
-                  role={role}
-                  glossaryLocales={glossaryLocales}
-                  proofreadLocales={proofreadLocales}
-                  disabled={isMinting}
-                  onChange={(next) => {
-                    setRole(next.role);
-                    setGlossaryLocales(next.glossaryLocales);
-                    setProofreadLocales(next.proofreadLocales);
-                  }}
-                />
-                <p className="theme-text-muted text-xs">
-                  <span className="theme-text-secondary font-medium">{getRoleDisplayName(role)}: </span>
-                  {ROLE_DESCRIPTIONS[role].summary}
-                </p>
-              </div>
-              <EditorField label="Note" htmlFor="invite-note" description="Who it is for. Only admins see it.">
+              <MemberPermissionFields
+                label="Invite permissions"
+                permissions={permissions}
+                disabled={isMinting}
+                onShowRoles={onShowRoles}
+              />
+              <EditorField label="Note" htmlFor="invite-note" description="A private reminder of who the invite is for.">
                 <Input
                   ref={noteRef}
+                  disabled={isMinting}
                   id="invite-note"
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
@@ -436,6 +448,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
               <div className="grid grid-cols-2 gap-3">
                 <EditorField label="Expires in (days)" htmlFor="invite-expiry">
                   <Input
+                    disabled={isMinting}
                     id="invite-expiry"
                     type="number"
                     inputMode="numeric"
@@ -450,6 +463,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                 </EditorField>
                 <EditorField label="Uses" htmlFor="invite-uses">
                   <Input
+                    disabled={isMinting}
                     id="invite-uses"
                     type="number"
                     inputMode="numeric"
@@ -463,7 +477,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                   />
                 </EditorField>
               </div>
-              <p className="theme-text-muted text-xs" aria-live="polite">
+              <p className="theme-text-secondary text-sm leading-relaxed" aria-live="polite" aria-atomic="true">
                 {terms ?? "Expiry takes 1 to 365 days and uses 1 to 100."}
               </p>
             </div>
@@ -478,14 +492,14 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                   type="submit"
                   variant="accent"
                   size="sm"
-                  disabled={isMinting || missingLanguages}
+                  disabled={isMinting || !!permissions.hint || !terms}
                   aria-busy={isMinting || undefined}
                 >
                   <Icon icon="lucide:ticket-plus" size={14} />
                   {isMinting ? "Creating" : "Create invite code"}
                 </Button>
-                <p className="theme-text-faint min-w-0 flex-1 text-xs">
-                  {missingLanguages ? "Choose at least one language for a translator first." : "The code is shown once, right here."}
+                <p role="status" className={cn("min-w-0 flex-1 text-xs", permissions.hint ? "theme-warning-text-strong" : "theme-text-faint")}>
+                  {permissions.hint ?? "The code is shown once, right here."}
                 </p>
               </div>
             </div>
@@ -504,8 +518,8 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
               value={historyFilter}
               onChange={(value) => setHistoryFilter(value as HistoryFilter)}
               options={[
-                { value: "all", label: "All", ...(invites ? { badge: String(invites.length) } : {}) },
-                { value: "active", label: "Active", ...(activeCount !== null ? { badge: String(activeCount) } : {}) },
+                historyOption("all", "All", invites?.length ?? null),
+                historyOption("active", "Active", activeCount),
               ]}
             />
             <Button
@@ -523,6 +537,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
             </Button>
           </div>
         </div>
+        {continuationCursor ? <p className="theme-text-muted text-xs">Counts include loaded codes only.</p> : null}
         {listNotice ? (
           <Notice placement="inline" tone={listNotice.tone} dismiss={() => setListNotice(null)}>
             {listNotice.message}
@@ -558,10 +573,10 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                     ) : null}
                   </div>
                   {roleMeetsFloor(invite.role, "translator") ? (
-                    <p className="theme-text-muted text-xs">Translation languages: {languageNames(invite.glossaryLocales) || "none"}</p>
+                    <p className="theme-text-muted text-xs">Translation languages: {formatLocaleNames(invite.glossaryLocales ?? [])}</p>
                   ) : null}
                   {invite.proofreadLocales?.length ? (
-                    <p className="theme-text-muted text-xs">Proofreading languages: {languageNames(invite.proofreadLocales)}</p>
+                    <p className="theme-text-muted text-xs">Proofreading languages: {formatLocaleNames(invite.proofreadLocales)}</p>
                   ) : null}
                   <p className="theme-text-faint flex flex-wrap items-center gap-x-1.5 text-xs">
                     <span className="tabular-nums">{`${invite.redemptions.length} of ${invite.maxUses} used`}</span>
@@ -573,7 +588,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
                     {invite.status === "revoked" && invite.revokedAt ? (
                       <RelativeDay iso={invite.revokedAt} prefix="Revoked" />
                     ) : (
-                      <RelativeDay iso={invite.expiresAt} prefix={invite.status === "active" ? "Closes" : "Closed"} />
+                      <time dateTime={invite.expiresAt}>{invite.status === "active" ? "Closes" : "Closed"} {formatInviteExpiry(invite.expiresAt)}</time>
                     )}
                   </p>
                   {invite.redemptions.length > 0 ? (
@@ -663,7 +678,7 @@ export default function InviteCodesPanel({ nameOf, onActiveCountChange, prefillN
           />
         ) : null}
       </section>
-      {dialog}
+      <ConfirmDialog request={request} onClose={() => setRequest(null)} returnFocus={returnFocus} />
     </div>
   );
 }

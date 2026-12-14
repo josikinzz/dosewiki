@@ -88,11 +88,17 @@ export function depictionLabel(state: DepictionState, mode: EditorMode): string 
   }
 }
 
+export function removalOutcome(mode: EditorMode): string {
+  return mode === "classes"
+    ? "The class page returns to its generic layout."
+    : "The article shows no structure until a new depiction is saved. Any automatic layout appears only in the editor.";
+}
+
 export function depictionSentence(state: DepictionState, mode: EditorMode): string {
   if (mode === "templates") {
     return state === "none"
       ? "No template is saved for this class yet. Templates stay private: saving one changes no public page."
-      : "Templates stay private: saving one changes no public page until you apply it to the class.";
+      : "Saving a template is private. Apply to class lets you review member changes before publishing.";
   }
   const page = mode === "classes" ? "The class page" : "The article";
   switch (state) {

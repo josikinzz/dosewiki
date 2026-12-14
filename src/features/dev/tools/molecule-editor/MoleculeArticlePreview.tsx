@@ -41,33 +41,38 @@ export function MoleculeArticlePreview({
         />
       </div>
       <div id={regionId} hidden={!open}>
+        {open && !svg ? (
+          <p role="status" className="theme-text-muted text-sm">Waiting for the current drawing.</p>
+        ) : null}
         {open ? (
-          <ErrorBoundary
-            key={attempt}
-            name="molecule-article-preview"
-            fallback={() => (
-              <div role="alert" className="theme-danger-panel space-y-2 rounded-card border p-4">
-                <p className="theme-danger-text flex items-center gap-2 text-sm font-semibold">
-                  <Icon icon="lucide:circle-alert" size={15} />
-                  The article could not be drawn
-                </p>
-                <p className="theme-text-secondary text-sm">
-                  The preview page failed to render. Your drawing and its unsaved edits are untouched; the brand preview beside the canvas is the image Save publishes.
-                </p>
-                <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
-                  <Icon icon="lucide:rotate-cw" size={14} />
-                  Try again
-                </Button>
-              </div>
-            )}
-          >
-            <ArticlePreviewFrame
-              label="Molecule preview"
-              slug={slug}
-              draft={svg ? { moleculeSvg: svg } : undefined}
-              defaultWidth={narrow ? "phone" : "desktop"}
-            />
-          </ErrorBoundary>
+          <div hidden={!svg}>
+            <ErrorBoundary
+              key={attempt}
+              name="molecule-article-preview"
+              fallback={() => (
+                <div role="alert" className="theme-danger-panel space-y-2 rounded-card border p-4">
+                  <p className="theme-danger-text flex items-center gap-2 text-sm font-semibold">
+                    <Icon icon="lucide:circle-alert" size={15} />
+                    The article could not be drawn
+                  </p>
+                  <p className="theme-text-secondary text-sm">
+                    The preview page failed to render. Your edits are safe. The preview beside the canvas shows the drawing in dark mode.
+                  </p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
+                    <Icon icon="lucide:rotate-cw" size={14} />
+                    Try again
+                  </Button>
+                </div>
+              )}
+            >
+              <ArticlePreviewFrame
+                label="Molecule preview"
+                slug={slug}
+                draft={{ moleculeSvg: svg }}
+                defaultWidth={narrow ? "phone" : "desktop"}
+              />
+            </ErrorBoundary>
+          </div>
         ) : null}
       </div>
     </section>

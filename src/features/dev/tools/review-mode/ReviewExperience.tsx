@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { TOUCH_PILL } from "@/components/ui/touchTargets";
 import { useLightweightData } from "@/data/LightweightDataProvider";
 import { moleculeOverrideImageUrl } from "@/data/mappings/moleculeOverrideUrl";
-import { EditorField, EditorStatusPill, Notice, useConfirm, useDirtyGuard, useWriteFreeze } from "@/features/dev/components";
+import { ConfirmDialog, EditorField, EditorStatusPill, Notice, useDirtyGuard, useWriteFreeze } from "@/features/dev/components";
 import { RelativeDay } from "@/features/dev/tools/home/homeParts";
 import { Input } from "@/components/ui/input";
 import type { DraftNavigationGuard } from "@/features/contextual-editing/context";
@@ -24,12 +24,12 @@ import { useDevMode } from "../../context/DevModeContext";
 import type { SubstanceEditorTabProps } from "../substance-editor/types";
 import { applyReviewArticleOverlay } from "./reviewArticleOverlay";
 import { ReviewArticleView } from "./ReviewArticleView";
-import { ReviewChangesSinceReview } from "./ReviewChangesSinceReview";
+import { ReviewChangesSinceReview, type ComparisonControl, type ComparisonPhase } from "./ReviewChangesSinceReview";
 import { Kbd, MarkReviewedControl } from "./ReviewBarChrome";
 import { ReviewClassCelebration } from "./ReviewClassCelebration";
 import { ReviewCommandBar } from "./ReviewCommandBar";
 import { ReviewDock } from "./ReviewDock";
-import { describeReviewRole, describeStatusChange } from "./reviewDockModel";
+import { describeReviewRole, describeStatusChange, reviewAction, type RecommendationState } from "./reviewDockModel";
 import { isEmptyNotesDraft, NOTES_PANEL_ID, ReviewNotesPanel, type NotesDraft } from "./ReviewNotesPanel";
 import { resolveOverriddenEditorialReview, signOffCredit } from "./reviewQueue";
 import { STATUS_DOT } from "./ReviewSubstancePicker";
@@ -37,6 +37,7 @@ import { useReviewQueue } from "./useReviewQueue";
 import { usePublishedRevisions } from "./useReviewRevisions";
 import { useReviewNavigation, useReviewSettings } from "./useReviewSettings";
 import {
+  hasSignOff,
   useReviewOverlays,
   useReviewStatusWrites,
 } from "./useReviewWrites";
@@ -98,13 +99,13 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const overlays = useReviewOverlays();
   const [flagOverrides, setFlagOverrides] = useState<Record<string, ReviewFlag[]>>({});
-  const publishedRevisions = usePublishedRevisions();
+  const revisions = usePublishedRevisions();
   const queueState = useReviewQueue({
     typedArticles,
     layout,
     overrides: overlays.overrides,
     flagOverrides,
-    publishedRevisions,
+    publishedRevisions: revisions.revisions,
     settings,
   });
   const {
@@ -144,7 +145,8 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const [moleculePanelOpen, setMoleculePanelOpen] = useState(false);
   const [citationPanelOpen, setCitationPanelOpen] = useState(false);
-  const [notesPanelOpen, setNotesPanelOpen] = useState(false);
+  const [notesMode, setNotesMode] = useState<"list" | "add" | null>(null);
+  const notesPanelOpen = notesMode !== null;
   const [helpOpen, setHelpOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, NotesDraft>>({});
@@ -168,6 +170,20 @@ export const ReviewExperience = memo(function ReviewExperience({
   const moleculeOverrideUrl =
     current && moleculeMeta ? moleculeOverrideImageUrl(current.slug, moleculeMeta.updatedAt) : null;
 
+  const decisionKey = JSON.stringify([current?.slug, current?.status, current?.reviewedRevision, current?.publishedRevision]);
+  const comparisonRef = useRef<ComparisonControl>(null);
+  const [comparison, setComparison] = useState<{ key: string; phase: ComparisonPhase } | null>(null);
+  const phase = comparison?.key === decisionKey ? comparison.phase : "idle";
+  const reportComparison = useCallback((next: ComparisonPhase) => {
+    setComparison({ key: decisionKey, phase: next });
+  }, [decisionKey]);
+  const [prompt, setPrompt] = useState<{ key: string; type: "hold" | "recommend" } | null>(null);
+  const decision = prompt?.key === decisionKey ? prompt.type : null;
+  useEffect(() => {
+    setComparison(null);
+    setPrompt(null);
+  }, [decisionKey]);
+
   const status = useReviewStatusWrites({
     current,
     typedArticles,
@@ -176,56 +192,42 @@ export const ReviewExperience = memo(function ReviewExperience({
     setOverrides: overlays.setOverrides,
     canSignOff,
     canRecommend,
-    currentHydrated: currentReadable,
-    publishedRevisions,
+    currentHydrated: currentReadable && !articlesRefreshConflict,
+    comparisonReady: phase === "ready",
+    queue,
   });
-  const { lastTick, lastRecommended, milestone, celebration, toggleReviewed, toggleFlagged, undoLastTick, isTicking } =
+  const { lastTick, lastRecommended, milestone, celebration, toggleReviewed, toggleHold, undoLastTick, canUndo, isTicking } =
     status;
   const { frozen } = useWriteFreeze();
 
-  const { confirm: confirmRecommend, dialog: recommendDialog } = useConfirm();
   const recommendNoteRef = useRef<HTMLInputElement | null>(null);
   const { currentRecommendation, recommendReviewed } = status;
-  const requestRecommendation = useCallback(() => {
-    if (!current || !canRecommend || !currentReadable || isTicking) return;
-    if (current.status === "completed") return;
-    if (currentRecommendation && !currentRecommendation.stale) return;
-    confirmRecommend({
-      title: `Recommend ${current.name} as reviewed?`,
-      description:
-        "An admin approves recommendations in Change Review. Yours covers the version you are reading; if the article is published again first, it needs another review.",
-      body: (
-        <EditorField label="Note for the admin (optional)" htmlFor="review-recommendation-note" description="What you checked, or anything the admin should look at first.">
-          <Input id="review-recommendation-note" ref={recommendNoteRef} maxLength={1000} autoComplete="off" className="text-[16px] md:text-sm" />
-        </EditorField>
-      ),
-      confirmLabel: "Recommend reviewed",
-      onConfirm: () => recommendReviewed(recommendNoteRef.current?.value ?? ""),
-    });
-  }, [canRecommend, confirmRecommend, current, currentReadable, currentRecommendation, isTicking, recommendReviewed]);
-  const [changesSeenSlug, setChangesSeenSlug] = useState<string | null>(null);
-  const [changesOpenSignal, setChangesOpenSignal] = useState(0);
-  const staleGateApplies =
-    (canSignOff || canRecommend) && current !== null && current.status === "stale" && Boolean(current.reviewedRevision);
-  const staleGateClosed = staleGateApplies && changesSeenSlug !== current?.slug;
-  const staleChangesShown = staleGateApplies && changesSeenSlug === current?.slug;
-  const recommendationWaiting = Boolean(currentRecommendation && !currentRecommendation.stale);
-  const markChangesSeen = useCallback(() => {
-    setChangesSeenSlug(currentSlugRef.current);
-  }, [currentSlugRef]);
-  const openChangesFirst = useCallback(() => {
-    if (!currentReadable || isTicking) return;
-    setChangesOpenSignal((value) => value + 1);
-  }, [currentReadable, isTicking]);
-  const signOff = useCallback(() => {
-    if (staleGateClosed) return openChangesFirst();
-    toggleReviewed();
-  }, [openChangesFirst, staleGateClosed, toggleReviewed]);
-  const recommend = useCallback(() => {
-    if (staleGateClosed && !recommendationWaiting) return openChangesFirst();
-    requestRecommendation();
-  }, [openChangesFirst, recommendationWaiting, requestRecommendation, staleGateClosed]);
-  const pressReviewed = canSignOff ? signOff : recommend;
+  const signed = current && hasSignOff(current.status);
+  const isHeld = current?.status === "in_progress";
+  const canHold = currentArticleHydrated && !articlesRefreshConflict && !isTicking && (canSignOff || canRecommend);
+  const holdLabel = isHeld ? "Release hold" : signed ? "Hold and remove sign-off" : "Hold";
+  const recommendationState: RecommendationState = canRecommend && current?.publishedRevision && current.status !== "completed"
+    ? currentRecommendation ? currentRecommendation.stale ? "stale" : "pending" : "none"
+    : null;
+  const action = reviewAction({
+    status: current?.status,
+    canSignOff,
+    recommendation: recommendationState,
+    comparison: phase,
+    available: Boolean(current?.publishedRevision && status.currentHydrated),
+    saving: isTicking,
+  });
+  const pressReviewed = useCallback(() => {
+    if (action.disabled) return;
+    if (action.kind === "compare") comparisonRef.current?.show();
+    else if (action.kind === "recommend") setPrompt({ key: decisionKey, type: "recommend" });
+    else toggleReviewed();
+  }, [action.disabled, action.kind, decisionKey, toggleReviewed]);
+  const requestHold = useCallback(() => {
+    if (!canHold) return;
+    if (signed) setPrompt({ key: decisionKey, type: "hold" });
+    else toggleHold();
+  }, [canHold, decisionKey, signed, toggleHold]);
 
   const [articleDirty, setArticleDirty] = useState(false);
   const [operationLocked, setOperationLocked] = useState(false);
@@ -274,10 +276,10 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const toggleNotesPanel = useCallback(() => {
     if (!currentSlugRef.current) return;
-    setNotesPanelOpen((open) => !open);
+    setNotesMode((mode) => mode ? null : "list");
   }, [currentSlugRef]);
   const closeNotesPanel = useCallback(() => {
-    setNotesPanelOpen(false);
+    setNotesMode(null);
     window.requestAnimationFrame(() => notesButtonRef.current?.focus({ preventScroll: true }));
   }, []);
   const recordNoteDraft = useCallback((slug: string, draft: NotesDraft) => {
@@ -305,7 +307,7 @@ export const ReviewExperience = memo(function ReviewExperience({
   const toggleInlineEdit = useCallback(() => {
     if (viewModeRef.current !== "webpage" || !canEditArticle) return;
     articleNavigation.guard(() => updateSettings({ inlineEdit: !inlineEdit }));
-  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef, articleNavigation.guard]);
+  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef, articleNavigation]);
 
   const blockArticleLinks = useCallback((event: React.MouseEvent) => {
     if (!(event.target instanceof Element)) return;
@@ -318,13 +320,12 @@ export const ReviewExperience = memo(function ReviewExperience({
   useEffect(() => {
     setMoleculePanelOpen(false);
     setCitationPanelOpen(false);
-    setNotesPanelOpen(false);
-    setChangesSeenSlug(null);
+    setNotesMode(null);
   }, [currentSlug]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || decision || (event.repeat && /^[rhu]$/i.test(event.key))) return;
       if (isTypingTarget(event.target) || isWidgetTarget(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -342,7 +343,7 @@ export const ReviewExperience = memo(function ReviewExperience({
         undoLastTick();
       } else if (key === "h") {
         event.preventDefault();
-        toggleFlagged();
+        requestHold();
       } else if (key === "m") {
         event.preventDefault();
         toggleMoleculePanel();
@@ -374,7 +375,8 @@ export const ReviewExperience = memo(function ReviewExperience({
     goPrev,
     pressReviewed,
     toggleCitationPanel,
-    toggleFlagged,
+    requestHold,
+    decision,
     toggleInlineEdit,
     toggleMoleculePanel,
     toggleNotesPanel,
@@ -409,34 +411,35 @@ export const ReviewExperience = memo(function ReviewExperience({
   }
 
   const dot = current ? STATUS_DOT[current.status] : null;
-  const recommendationState = canRecommend
-    ? (currentRecommendation ? (currentRecommendation.stale ? "stale" : "pending") : "none") as "none" | "pending" | "stale"
-    : null;
-  const credit = current?.status === "completed" ? signOffCredit(current) : null;
+  const credit = current && (current.status === "completed" || current.status === "unverified") ? signOffCredit(current) : null;
   const flagCount = (current ? flagOverrides[current.slug] ?? article?.editorial_review?.flags ?? [] : []).length;
-  const isHeld = current?.status === "in_progress";
-
-  const tickReason = !current
-    ? null
-    : currentDrawFailed
-      ? "This article could not be drawn, so it cannot be marked reviewed here. Fix it in the Substances editor first."
-      : currentArticleFailed
-        ? "The article did not load, so it cannot be marked reviewed yet."
-        : !currentArticleHydrated
-          ? "Marking reviewed waits until the article has loaded."
-          : staleChangesShown && !(canRecommend && recommendationWaiting)
-            ? "Changes since the last review are shown above."
-            : staleGateClosed && !(canRecommend && recommendationWaiting)
-              ? `It changed since its last review, so ${
-                  canSignOff ? "Mark as reviewed" : recommendationState === "stale" ? "Recommend again" : "Recommend as reviewed"
-                } first opens the changes.`
-              : null;
-  const roleSentence = describeReviewRole({ canSignOff, canRecommend, recommendation: recommendationState });
-  const roleLine = roleSentence || tickReason || (isHeld && flagCount === 0) ? (
+  const missingRevision = revisions.state === "ready" && queueState.missingRevisions;
+  const revisionNotice = revisions.state === "checking" ? (
+    <Notice tone="loading" placement="inline" message="Checking published revisions…" />
+  ) : revisions.state === "failed" || missingRevision ? (
+    <Notice
+      tone="danger"
+      placement="inline"
+      message={revisions.state === "failed"
+        ? "Could not check published revisions. Sign-offs are unverified."
+        : "Some published revisions are missing. Only verified reviews count."}
+      actions={<Button variant="outline" size="sm" onClick={revisions.retry}>Retry revisions</Button>}
+    />
+  ) : null;
+  const tickReason = !current ? null
+    : currentDrawFailed ? "This article could not be drawn. Open it in the Substances editor."
+    : currentArticleFailed ? "Load the article before reviewing it."
+    : !currentArticleHydrated ? "Waiting for the article to load."
+    : articlesRefreshConflict ? "Reload the current article before reviewing it."
+    : !current.publishedRevision ? null
+    : current.status === "unverified" ? "The earlier sign-off has no recorded version. Review the full article."
+    : action.kind === "compare" && phase === "failed" ? "The comparison failed. Retry to see what changed."
+    : action.kind === "compare" ? "Check the changes since sign-off before deciding."
+    : describeReviewRole(recommendationState, currentRecommendation?.recommendation.recommended_by, session.data?.user?.email);
+  const roleLine = tickReason || (isHeld && flagCount === 0) ? (
     <>
-      {roleSentence}
-      {tickReason ? <>{roleSentence ? " " : null}{tickReason}</> : null}
-      {isHeld && flagCount === 0 ? <>{roleSentence || tickReason ? " " : null}Nothing says why it is on hold yet; add a flag under Notes.</> : null}
+      {tickReason}
+      {isHeld && flagCount === 0 ? " Add a flag under Notes to explain the hold." : null}
       {recommendationState === "pending" ? (
         <>
           {" "}
@@ -479,10 +482,21 @@ export const ReviewExperience = memo(function ReviewExperience({
           {describeStatusChange(lastTick.status, lastTick.name)}
         </span>
       </EditorStatusPill>
-      <Button type="button" variant="outline" size="sm" onClick={undoLastTick} disabled={isTicking} aria-keyshortcuts="u" className="gap-2">
-        Undo
-        <Kbd>U</Kbd>
-      </Button>
+      {canUndo ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={undoLastTick}
+          disabled={isTicking}
+          aria-keyshortcuts={isTicking ? undefined : "u"}
+          title={hasSignOff(lastTick.previous) ? "Sign the previous revision again under your name" : undefined}
+          className="gap-2"
+        >
+          Undo
+          {!isTicking ? <Kbd>U</Kbd> : null}
+        </Button>
+      ) : null}
       {lastTick.status === "completed" && nextWaiting && lastTick.slug === current?.slug ? (
         <Button type="button" variant="link" size="quiet" className="h-auto gap-2 p-0" onClick={goNextWaiting} aria-keyshortcuts="n">
           <span className="max-sm:hidden">Next waiting:</span><span className="sm:hidden">Next:</span> {nextWaiting.name}
@@ -507,16 +521,17 @@ export const ReviewExperience = memo(function ReviewExperience({
         type="button"
         variant={isHeld ? "iconWarning" : "outline"}
         className={cn("gap-2 max-sm:px-3", TOUCH_PILL)}
-        onClick={toggleFlagged}
-        disabled={isTicking}
+        onClick={requestHold}
+        disabled={!canHold}
         aria-pressed={isHeld}
-        aria-label="Hold"
-        aria-keyshortcuts="h"
-        title={isHeld ? "On hold. Press to release it (H)" : "Hold this article if you cannot finish it now (H)"}
+        aria-label={holdLabel}
+        aria-keyshortcuts={canHold ? "h" : undefined}
+        aria-haspopup={signed ? "dialog" : undefined}
+        title={canHold ? `${holdLabel} (H)` : undefined}
       >
         <Icon icon="lucide:hand" size={15} />
-        Hold
-        <Kbd className="max-sm:hidden">H</Kbd>
+        {signed ? "Hold…" : "Hold"}
+        {canHold ? <Kbd className="max-sm:hidden">H</Kbd> : null}
       </Button>
       <Button
         ref={notesButtonRef}
@@ -544,13 +559,8 @@ export const ReviewExperience = memo(function ReviewExperience({
         <Kbd className="max-sm:hidden">F</Kbd>
       </Button>
       <MarkReviewedControl
-        isCurrentReviewed={current.status === "completed"}
+        action={action}
         justTicked={lastTick?.status === "completed" && lastTick.slug === current.slug}
-        hasCurrent={currentReadable}
-        isTicking={isTicking}
-        canSignOff={canSignOff}
-        recommendation={recommendationState}
-        confirm={canSignOff && staleChangesShown}
         toggleReviewed={pressReviewed}
       />
     </>
@@ -568,6 +578,11 @@ export const ReviewExperience = memo(function ReviewExperience({
         settings={{ ...settings, changeViewMode: (view) => articleNavigation.guard(() => settings.changeViewMode(view)) }}
         queue={queueState}
         status={status}
+        hints={{
+          R: action.disabled ? undefined : action.label,
+          H: canHold ? holdLabel : undefined,
+          U: canUndo && !isTicking ? `Undo the last status change for ${lastTick?.name}` : undefined,
+        }}
         navigateTo={navigateTo}
         goPrev={goPrev}
         goNext={goNext}
@@ -587,20 +602,48 @@ export const ReviewExperience = memo(function ReviewExperience({
       />
 
       {articleNavigation.dialog}
-      {recommendDialog}
+      <ConfirmDialog
+        onClose={() => setPrompt(null)}
+        request={current && decision === "hold" && signed && canHold ? {
+          title: `Put ${current.name} on hold?`,
+          description: "This removes the public review sign-off. Only an admin can sign off again. To record a concern and keep the sign-off, add a flag instead.",
+          body: (
+            <Button variant="outline" onClick={() => {
+              setPrompt(null);
+              setNotesMode("add");
+            }}>
+              Add flag
+            </Button>
+          ),
+          destructive: true,
+          confirmLabel: "Remove sign-off and hold",
+          onConfirm: () => toggleHold(true),
+        } : current && decision === "recommend" && action.kind === "recommend" ? {
+          title: `Recommend ${current.name} as reviewed?`,
+          description: "An admin approves recommendations in Change Review. Yours covers this version. If the article is published again first, it needs another review.",
+          body: (
+            <EditorField label="Note for the admin (optional)" htmlFor="review-recommendation-note" description="What you checked, or anything the admin should look at first.">
+              <Input id="review-recommendation-note" ref={recommendNoteRef} maxLength={1000} autoComplete="off" className="text-[16px] md:text-sm" />
+            </EditorField>
+          ),
+          confirmLabel: "Recommend reviewed",
+          onConfirm: () => recommendReviewed(recommendNoteRef.current?.value ?? ""),
+        } : null}
+      />
       <div className="flex-1">
-        {current?.status === "stale" && current.reviewedRevision ? (
+        {current?.status === "stale" && current.reviewedRevision && current.publishedRevision ? (
           <div className="mx-auto w-full max-w-[1500px] px-4 pt-4 sm:px-6">
             <ReviewChangesSinceReview
-              key={`${current.slug}:${current.reviewedRevision}`}
+              key={decisionKey}
+              ref={comparisonRef}
               slug={current.slug}
               name={current.name}
               reviewedRevision={current.reviewedRevision}
               reviewedBy={current.reviewedBy}
               reviewedAt={current.reviewedAt}
               recommendedBy={current.recommendedBy}
-              openSignal={changesOpenSignal}
-              onOpened={markChangesSeen}
+              publishedRevision={current.publishedRevision}
+              onPhaseChange={reportComparison}
             />
           </div>
         ) : null}
@@ -637,14 +680,14 @@ export const ReviewExperience = memo(function ReviewExperience({
         state={current?.status ?? null}
         credit={credit ? (
           <span className={cn("theme-text-secondary", result ? "max-sm:hidden" : undefined)}>
-            <span data-testid="review-signoff-credit">{credit}.</span>
+            <span data-testid="review-signoff-credit">{current?.status === "unverified" ? "Past sign-off. " : null}{credit}.</span>
             {current?.reviewedAt ? <span className="theme-text-muted"> <RelativeDay iso={current.reviewedAt} prefix="Signed off" />.</span> : null}
           </span>
         ) : null}
         roleLine={roleLine}
         reviewed={reviewedCount}
         total={queue.length}
-        result={result}
+        result={<>{revisionNotice}{result}</>}
         frozen={frozen && !status.tickError}
         notes={notesPanelOpen && current ? (
           <ReviewNotesPanel
@@ -654,6 +697,7 @@ export const ReviewExperience = memo(function ReviewExperience({
             flags={flagOverrides[current.slug] ?? article?.editorial_review?.flags ?? []}
             onFlagsChange={recordFlags}
             onClose={closeNotesPanel}
+            startAdding={notesMode === "add"}
             draft={noteDrafts[current.slug]}
             onDraftChange={recordNoteDraft}
           />

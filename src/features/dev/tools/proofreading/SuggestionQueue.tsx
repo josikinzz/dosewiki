@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EditorCheckbox, EditorField, EditorPanel, EditorSelect, EditorStatusPill, LoadErrorState, Notice, type NoticeMessage } from "@/features/dev/components";
 import type { GlossaryRendering } from "@lib/translation/glossaryConflicts";
-import { narrativeSegmentHref } from "@lib/translation/reviewInboxTypes";
+import { narrativeSegmentHref } from "@server/translation/reviewInboxTypes";
 import { languageLabel } from "../glossary/glossaryModel";
 import { glossaryConflictsOf } from "../glossary/reviewInboxModel";
 import { TranslationRequestError } from "../glossary/TranslationHistory";
@@ -15,46 +15,55 @@ import { RowSkeletons } from "../glossary/workbenchParts";
 import { acceptSuggestion, declineSuggestion, fetchQueue, KIND_LABEL, type QueueResponse, type QueueSuggestion } from "./proofreadingModel";
 import { SuggestionDiff } from "./SuggestionDiff";
 
+type QueueRequest = { locale: string; offset: number; notice?: NoticeMessage };
+
 export function SuggestionQueue({ locales, onDecided }: { locales: readonly string[]; onDecided?: () => void }) {
   const id = useId();
-  const [locale, setLocale] = useState(locales[0] ?? "");
-  const [data, setData] = useState<QueueResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<NoticeMessage | null>(null);
+  const [request, setRequest] = useState<QueueRequest>({ locale: locales[0] ?? "", offset: 0 });
+  const [result, setResult] = useState<{
+    request: QueueRequest;
+    data?: QueueResponse;
+    error?: string;
+  } | null>(null);
+  const { locale, offset, notice } = request;
+  const data = result?.request === request ? result.data : undefined;
+  const error = result?.request === request ? result.error : undefined;
 
-  const load = useCallback(async (offset = 0) => {
-    if (!locale) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setData(await fetchQueue(locale, offset));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load suggestions.");
-    } finally {
-      setLoading(false);
-    }
-  }, [locale]);
-  useEffect(() => { void load(0); }, [load]);
+  useEffect(() => {
+    let current = true;
+    void fetchQueue(locale, offset).then((queue) => {
+      if (!current) return;
+      if (queue.locale !== locale || queue.offset !== offset || !queue.pages.every((page) =>
+        page.suggestions.every((item) => item.locale === locale && item.kind === page.kind && item.slug === page.slug)
+      )) throw new Error("The suggestions did not match the requested language and page.");
+      setResult({ request, data: queue });
+    }).catch((cause) => {
+      if (current) setResult({ request, error: cause instanceof Error ? cause.message : "Unable to load suggestions." });
+    });
+    return () => { current = false; };
+  }, [request, locale, offset]);
 
-  const decided = async (message: string) => {
-    setNotice({ tone: "success", message });
-    onDecided?.();
-    await load(data?.offset ?? 0);
+  const load = (nextLocale: string, nextOffset: number) => {
+    setRequest({ locale: nextLocale, offset: nextOffset });
+  };
+
+  const refresh = (message: string, tone: "success" | "warning") => {
+    setRequest((current) => current === request ? { ...current, notice: { tone, message } } : current);
+    if (tone === "success") onDecided?.();
   };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <EditorField label="Language" htmlFor={`${id}-locale`} className="w-full max-w-xs">
-          <EditorSelect id={`${id}-locale`} selectSize="sm" value={locale} onChange={(event) => setLocale(event.target.value)} options={locales.map((code) => ({ value: code, label: languageLabel(code) }))} />
+          <EditorSelect id={`${id}-locale`} selectSize="sm" value={locale} onChange={(event) => load(event.target.value, 0)} options={locales.map((code) => ({ value: code, label: languageLabel(code) }))} />
         </EditorField>
         {data ? <p className="theme-text-muted text-sm tabular-nums">{data.totalSuggestions} waiting on {data.totalPages} {data.totalPages === 1 ? "page" : "pages"}</p> : null}
       </div>
-      {notice ? <Notice tone={notice.tone} message={notice.message} dismiss={() => setNotice(null)} /> : null}
-      {error ? <LoadErrorState message={error} what="suggestions" onRetry={() => void load(data?.offset ?? 0)} busy={loading} /> : null}
-      {loading && !data ? <RowSkeletons rows={3} label="suggestions" /> : null}
-      {data && data.pages.length === 0 ? <p className="theme-text-muted text-sm">No suggestions are waiting for {languageLabel(locale)}.</p> : null}
+      {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
+      {error ? <LoadErrorState message={error} what="suggestions" onRetry={() => load(locale, offset)} /> : null}
+      {!error && !data ? <RowSkeletons rows={3} label="suggestions" /> : null}
+      {data && data.totalPages === 0 ? <p className="theme-text-muted text-sm">No suggestions are waiting for {languageLabel(locale)}.</p> : null}
       {data?.pages.map((page) => (
         <section key={`${page.kind}:${page.slug}`} className="space-y-3" aria-label={`${KIND_LABEL[page.kind]} ${page.slug}`}>
           <h3 className="theme-text-secondary text-sm font-semibold">
@@ -62,21 +71,21 @@ export function SuggestionQueue({ locales, onDecided }: { locales: readonly stri
             <span className="theme-text-faint font-normal"> · {page.suggestions.length} waiting</span>
           </h3>
           {page.suggestions.map((suggestion) => (
-            <SuggestionCard key={suggestion.id} locale={locale} suggestion={suggestion} onDecided={decided} onStale={() => void load(data.offset)} />
+            <SuggestionCard key={suggestion.id} locale={data.locale} suggestion={suggestion} onDecided={(message) => refresh(message, "success")} onStale={(message) => refresh(message, "warning")} />
           ))}
         </section>
       ))}
-      {data && data.totalPages > 20 ? (
+      {data && (data.totalPages > 20 || data.offset > 0) ? (
         <nav className="flex gap-2" aria-label="Suggestion pages">
-          <Button variant="outline" size="sm" disabled={data.offset === 0} onClick={() => void load(Math.max(0, data.offset - 20))}>Previous pages</Button>
-          <Button variant="outline" size="sm" disabled={data.offset + 20 >= data.totalPages} onClick={() => void load(data.offset + 20)}>Next pages</Button>
+          <Button variant="outline" size="sm" disabled={data.offset === 0} onClick={() => load(locale, Math.max(0, data.offset - 20))}>Previous pages</Button>
+          <Button variant="outline" size="sm" disabled={data.offset + 20 >= data.totalPages} onClick={() => load(locale, data.offset + 20)}>Next pages</Button>
         </nav>
       ) : null}
     </div>
   );
 }
 
-function SuggestionCard({ locale, suggestion, onDecided, onStale }: { locale: string; suggestion: QueueSuggestion; onDecided: (message: string) => Promise<void>; onStale: () => void }) {
+function SuggestionCard({ locale, suggestion, onDecided, onStale }: { locale: string; suggestion: QueueSuggestion; onDecided: (message: string) => void; onStale: (message: string) => void }) {
   const id = useId();
   const [mode, setMode] = useState<"view" | "edit" | "decline">("view");
   const [edited, setEdited] = useState(suggestion.proposal);
@@ -95,11 +104,11 @@ function SuggestionCard({ locale, suggestion, onDecided, onStale }: { locale: st
     try {
       const target = mode === "edit" ? edited : undefined;
       await acceptSuggestion({ locale, id: suggestion.id, ...(target ? { target } : {}), ...(needsConfirm && confirmed ? { confirmedVersion: current!.version } : {}), ...(glossaryExceptions.length ? { glossaryExceptions } : {}) });
-      await onDecided(mode === "edit" ? "Accepted with your edits. Readers see it after the page refreshes." : "Accepted. Readers see it after the page refreshes.");
+      onDecided(mode === "edit" ? "Accepted with your edits. Readers see it after the page refreshes." : "Accepted. Readers see it after the page refreshes.");
     } catch (cause) {
       const glossary = glossaryConflictsOf(cause);
       if (glossary) setConflicts(glossary);
-      else if (cause instanceof TranslationRequestError && cause.code === "SUGGESTION_STALE") onStale();
+      else if (cause instanceof TranslationRequestError && cause.code === "SUGGESTION_STALE") onStale(cause.message);
       setError(cause instanceof Error ? cause.message : "Unable to accept.");
     } finally {
       setBusy(false);
@@ -111,7 +120,7 @@ function SuggestionCard({ locale, suggestion, onDecided, onStale }: { locale: st
     setError(null);
     try {
       await declineSuggestion(locale, suggestion.id, reason);
-      await onDecided("Declined. The proofreader sees your reason.");
+      onDecided("Declined. The proofreader sees your reason.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to decline.");
     } finally {

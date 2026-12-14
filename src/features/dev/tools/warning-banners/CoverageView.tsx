@@ -12,8 +12,6 @@ import {
 } from "@/components/ui/safety-banner";
 import {
   presetAppliesToSlug,
-  resolveEnabledBanners,
-  resolveSuppressedBanners,
   searchWarningBannerTargets,
   warningBannerPresetState,
   MAX_BANNERS_PER_ARTICLE,
@@ -31,29 +29,34 @@ import {
 import { cn } from "@/lib/utils";
 import { LINK_LIST_CLASS } from "../home/homeParts";
 import { countNoun, presetReachLabel, presetStateLabel, STATE_PILL_TONE, TONE_LABEL } from "./bannerLabels";
+import { articleStack, compareStacks, type ArticleChecks } from "./bannerCoverage";
 import type { EnablementChange } from "./enablement";
 
 export type CoverageViewProps = {
   presets: WarningBannerPreset[];
   targets: WarningBannerTarget[];
   targetsLoaded?: boolean;
+  checks: ArticleChecks;
   iconSize: number;
   activeSlug: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   linkedSlug?: string;
   onActiveSlugChange: (slug: string) => void;
   saveState: EditorActionStatusState | "idle";
   notice?: NoticeMessage | null;
   onDismissNotice?: () => void;
   onRequestEnablement: (preset: WarningBannerPreset, change: EnablementChange) => void;
-  onEditPreset: (preset: WarningBannerPreset) => void;
+  onEditPreset: (preset: WarningBannerPreset, focus?: "scope") => void;
 };
 
 export function CoverageView({
   presets,
   targets,
   targetsLoaded = true,
+  checks,
   iconSize,
   activeSlug,
+  headingRef,
   linkedSlug,
   onActiveSlugChange,
   saveState,
@@ -65,7 +68,6 @@ export function CoverageView({
   const [filter, setFilter] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   useScrollToDetail(detailRef, activeSlug || null);
   const arrivedFromLink = useRef(false);
   useEffect(() => {
@@ -84,8 +86,9 @@ export function CoverageView({
   );
 
   const target = targets.find((entry) => entry.slug === activeSlug) ?? null;
-  const rendered = activeSlug ? resolveEnabledBanners(presets, activeSlug) : [];
-  const suppressed = activeSlug ? resolveSuppressedBanners(presets, activeSlug) : [];
+  const check = checks.get(activeSlug);
+  const { visible: rendered, hidden: suppressed, excluded, uncertain } = articleStack(presets, activeSlug, check);
+  const unverified = !target || check === null || uncertain;
   const notApplied = activeSlug
     ? presets.filter((preset) => !presetAppliesToSlug(preset, activeSlug))
     : [];
@@ -212,7 +215,7 @@ export function CoverageView({
                 <h3
                   ref={headingRef}
                   tabIndex={-1}
-                  className="theme-accent-heading min-w-0 break-words text-xl font-semibold leading-tight outline-none"
+                  className="theme-accent-heading scroll-mt-24 min-w-0 break-words text-xl font-semibold leading-tight outline-none"
                 >
                   {target?.title || activeSlug}
                 </h3>
@@ -220,9 +223,7 @@ export function CoverageView({
                   <span className="theme-text-faint font-mono text-xs">{activeSlug}</span>
                   <span aria-hidden className="theme-text-faint">·</span>
                   <span className="theme-text-secondary">
-                    {rendered.length === 0
-                      ? "No banner renders on this article."
-                      : `${countNoun(rendered.length, "banner")} ${rendered.length === 1 ? "renders" : "render"} here, in this order.`}
+                    {unverified ? "Unverified · estimated order" : countNoun(rendered.length, "visible banner")}
                   </span>
                 </p>
                 {target ? (
@@ -247,20 +248,17 @@ export function CoverageView({
               <div className="space-y-5 px-4 py-5 sm:px-5">
                 {notice ? <Notice {...notice} dismiss={onDismissNotice} className="text-sm" /> : null}
 
-                {!target && targets.length > 0 ? (
+                {unverified ? (
                   <Notice
                     tone="warning"
-                    message={
-                      <>
-                        <span className="font-mono">{activeSlug}</span>
-                        {" is not in the loaded substance list. Any banner below still renders, because enablement is by slug."}
-                      </>
-                    }
+                    message={uncertain
+                      ? "Citation status unverified. The estimate assumes no citation disclaimer. A disclaimer can replace citation warnings and change the order."
+                      : "Article data unavailable. The estimate uses saved assignments only."}
                   />
                 ) : null}
 
                 {rendered.length === 0 ? (
-                  <p className="theme-text-muted text-sm">Nothing is enabled on this substance.</p>
+                  <p className="theme-text-muted text-sm">No warnings in this stack.</p>
                 ) : (
                   <ol aria-label="Banners on this article" className="space-y-5">
                     {rendered.map((preset) => (
@@ -280,7 +278,7 @@ export function CoverageView({
                               : ` · on ${countNoun(preset.enabledSlugs.length, "substance")}`}
                           </span>
                           <span className="ml-auto flex flex-wrap items-center gap-x-1 gap-y-1">
-                            <Button type="button" variant="ghost" size="sm" onClick={() => onEditPreset(preset)}>
+                            <Button type="button" variant="ghost" size="sm" aria-label={`Edit words for ${preset.key}`} onClick={() => onEditPreset(preset)}>
                               <Icon icon="lucide:pencil" size={14} />
                               Edit words
                             </Button>
@@ -290,6 +288,7 @@ export function CoverageView({
                                 variant="ghostDestructive"
                                 size="sm"
                                 disabled={saving}
+                                aria-label={`Disable on ${target?.title || activeSlug} · ${preset.key}`}
                                 onClick={() =>
                                   onRequestEnablement(preset, { action: "disable", slugs: [activeSlug] })
                                 }
@@ -304,17 +303,21 @@ export function CoverageView({
                   </ol>
                 )}
 
+                {excluded.map((preset) => (
+                  <Notice key={preset.key} tone="info" message={`The article’s citation disclaimer replaces ${preset.key}.`}
+                    actions={<Button type="button" variant="outline" size="sm" onClick={() => onEditPreset(preset, "scope")}>Review scope for {preset.key}</Button>}
+                  />
+                ))}
                 {suppressed.map((preset) => (
                   <Notice
                     key={preset.key}
                     tone="warning"
-                    title={`Over the ${MAX_BANNERS_PER_ARTICLE}-banner cap`}
+                    title={`${unverified ? "Possibly over" : "Over"} the ${MAX_BANNERS_PER_ARTICLE}-banner cap`}
                     message={
                       <>
                         <span className="font-mono">{preset.key}</span>
-                        {" is enabled here but does not render, because an article shows at most "}
-                        {MAX_BANNERS_PER_ARTICLE}
-                        {". Disable one of the banners above, or this one."}
+                        {unverified ? " falls outside the estimated stack." : " falls below the visible warnings in priority order."}
+                        {preset.allSubstances && " Sitewide presets can only be changed in Presets."}
                       </>
                     }
                     actions={
@@ -328,37 +331,52 @@ export function CoverageView({
                         >
                           {`Disable ${preset.key} here`}
                         </Button>
-                      ) : undefined
+                      ) : (
+                        <Button type="button" variant="outline" size="sm" onClick={() => onEditPreset(preset, "scope")}>
+                          Review scope for {preset.key}
+                        </Button>
+                      )
                     }
                   />
                 ))}
 
                 <div className="theme-portal-rule space-y-2 border-t pt-5">
-                  <h4 className="theme-text-primary text-sm font-semibold">Not on this article</h4>
-                  <p className="theme-text-muted text-sm">Nothing here reaches the public site until you enable it.</p>
+                  <h4 className="theme-text-primary text-sm font-semibold">Other presets</h4>
+                  <p className="theme-text-muted text-sm">
+                    Adding to a list leaves the global Enabled switch unchanged. To activate an off
+                    preset, select Enabled in Presets and publish.
+                  </p>
                   {notApplied.length === 0 ? (
                     <p className="theme-text-faint text-sm">Every preset already applies to this substance.</p>
                   ) : (
                     <ul className={LINK_LIST_CLASS}>
                       {notApplied.map((preset) => {
                         const state = warningBannerPresetState(preset);
+                        const assigned = preset.allSubstances || preset.enabledSlugs.includes(activeSlug);
+                        const proposed = { ...preset, enabledSlugs: [...preset.enabledSlugs, activeSlug] };
+                        const stack = compareStacks(presets, proposed, activeSlug, check);
+                        const willShow = target && check !== null && !stack.uncertain && stack.visible.includes(preset.key);
                         return (
                           <li key={preset.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2.5">
-                            <span className="min-w-0 flex-1">
-                              <span className="theme-text-primary block truncate font-mono text-sm">{preset.key}</span>
+                            <span className="min-w-0 flex-[1_1_12rem]">
+                              <span className="theme-text-primary block break-words font-mono text-sm">{preset.key}</span>
                               <span className="theme-text-faint block truncate text-xs">
                                 {preset.headline || "No headline yet"}
                               </span>
                             </span>
-                            <EditorStatusPill tone={STATE_PILL_TONE[state]}>{presetStateLabel(preset)}</EditorStatusPill>
+                            <EditorStatusPill tone={STATE_PILL_TONE[state]}>
+                              {assigned ? "Assigned · Off" : presetStateLabel(preset)}
+                            </EditorStatusPill>
                             <Button
                               type="button"
                               variant="secondary"
                               size="sm"
-                              disabled={saving}
-                              onClick={() => onRequestEnablement(preset, { action: "enable", slugs: [activeSlug] })}
+                              disabled={saving || (!target && !assigned)}
+                              onClick={() => assigned
+                                ? onEditPreset(preset)
+                                : onRequestEnablement(preset, { action: "enable", slugs: [activeSlug] })}
                             >
-                              Enable here
+                              {assigned ? "Edit preset" : willShow ? "Enable here" : "Add to list"}
                               <span className="sr-only">{`: ${preset.key}`}</span>
                             </Button>
                           </li>
@@ -377,7 +395,7 @@ export function CoverageView({
             Rollout
           </h3>
           <p className="theme-text-muted max-w-[75ch] text-sm">
-            How far each preset reaches. A preset that is off reaches nobody, whatever its list says.
+            Configured scope. Off presets keep their assignments without appearing on articles.
           </p>
           {presets.length === 0 ? (
             <p className="theme-text-faint text-sm">No presets to roll out yet.</p>
@@ -396,7 +414,7 @@ export function CoverageView({
                       <span className="theme-text-primary min-w-0 flex-1 truncate font-mono">{preset.key}</span>
                       <span className="theme-text-muted text-xs">
                         <span className="sr-only">, </span>
-                        {`${TONE_LABEL[preset.tone]} · ${presetReachLabel(preset)}`}
+                        {`${TONE_LABEL[preset.tone]}${preset.enabled ? "" : " · " + presetReachLabel(preset)}`}
                       </span>
                       <span>
                         <span className="sr-only">, </span>

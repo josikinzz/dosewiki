@@ -17,6 +17,7 @@ import { OrderingPanel } from "@/features/dev/tools/contributors/OrderingPanel";
 import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
 
+import { SelectedWorks } from "./SelectedWorks";
 import { IncomingTray } from "./IncomingTray";
 import { ApplyPlaylistToDrugsAction } from "./ApplyPlaylistToDrugsAction";
 import { KeyboardHints, REPLICATION_STUDIO_SHORTCUTS, ReplicationEditorDrawer } from "./ReplicationEditorDrawer";
@@ -122,7 +123,6 @@ export function ReplicationStudioTab({
   initialSubstanceSlug,
 }: { initialSubstanceSlug?: string } = {}) {
   const corpus = useReplicationCorpus();
-  useDevShortcuts(REPLICATION_STUDIO_SHORTCUTS);
   const { load, rows, effects, effectNames, artists, busy, feedback } = corpus;
   const library = useLibraryController({ rows, effectNames });
   const { query, group, visibleRows, filterCount } = library;
@@ -131,7 +131,6 @@ export function ReplicationStudioTab({
     visibleIds: library.visibleIds,
     setFeedback: corpus.setFeedback,
   });
-  useLibraryKeys(library, selection);
   const workspaces = useStudioWorkspaces({ initialSubstanceSlug, guardDraft: selection.guardDraft });
   const activePanel = workspaces.active;
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -151,9 +150,12 @@ export function ReplicationStudioTab({
   });
   const [groupMenuOpen, setGroupMenuOpen] = useState(false);
   const isLibrary = activePanel === null;
-  const hasSelection = selection.selection.size > 0;
+  const hasSelection = selection.selectedRows.length > 0;
   const layout = useLibraryLayout(hasSelection);
   const { railInColumn, drawerInColumn, inspectorColumn, railColumn } = layout;
+  const sheetOpen = isLibrary && !railInColumn && hasSelection;
+  useLibraryKeys(library, selection, isLibrary && !sheetOpen);
+  useDevShortcuts(REPLICATION_STUDIO_SHORTCUTS, isLibrary && !sheetOpen);
   const [frameRef, frameHeight] = useViewportFrame(isLibrary && load.status === "ready");
 
   const openInLibrary = (slug: string) => {
@@ -239,9 +241,15 @@ export function ReplicationStudioTab({
     </div>
   ) : null;
 
-  const inspector = (placement: "column" | "sheet") => (
+  // Reset drafts only when their targets change, never when crossing a breakpoint.
+  const inspector = (
     <ReplicationEditorDrawer
-      placement={placement}
+      key={JSON.stringify(selection.selectedRows.map((row) => row.id))}
+      placement={sheetOpen ? "sheet" : "column"}
+      hiddenIds={selection.hiddenIds}
+      onReturnFocus={() => library.gridRef.current?.focusRow(selection.anchor)}
+      feedback={feedback}
+      onDismissFeedback={() => corpus.setFeedback(null)}
       selected={selection.selectedRows}
       effects={effects}
       artists={artists}
@@ -286,14 +294,27 @@ export function ReplicationStudioTab({
   const libraryToolbar = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {railColumn ? null : filtersPopover}
-      <p className="theme-text-secondary shrink-0 text-xs tabular-nums" aria-live="polite">
-        {visibleRows.length === rows.length
-          ? `${rows.length} works`
-          : `${visibleRows.length} of ${rows.length} shown`}
-        {hasSelection ? (
-          <span className="theme-accent-emphasis"> · {selection.selection.size} selected</span>
-        ) : null}
-      </p>
+      {hasSelection || filterCount > 0 ? (
+        <p className="theme-text-secondary text-xs tabular-nums" aria-live="polite">
+          {filterCount > 0 ? `${visibleRows.length} of ${rows.length} shown` : `${rows.length} works`}
+          {hasSelection ? (
+            <span className="theme-accent-emphasis">
+              {" · "}{selection.selectedRows.length} selected
+              {selection.hiddenIds.size > 0 ? ` · ${selection.hiddenIds.size} hidden by filters` : null}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {selection.hiddenIds.size > 0 ? (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="secondary" size="sm">Show selected</Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" aria-label="Selected works">
+            <SelectedWorks rows={selection.selectedRows} hiddenIds={selection.hiddenIds} />
+          </PopoverContent>
+        </Popover>
+      ) : null}
       {activeFilters}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <Popover open={groupMenuOpen} onOpenChange={setGroupMenuOpen}>
@@ -386,7 +407,7 @@ export function ReplicationStudioTab({
         onFiles={incoming.addFiles}
       />
 
-      {feedback ? (
+      {feedback && !sheetOpen ? (
         <Notice placement="inline" tone={feedback.tone} dismiss={() => corpus.setFeedback(null)}>
           {feedback.message}
         </Notice>
@@ -423,7 +444,7 @@ export function ReplicationStudioTab({
             </div>
           </section>
 
-          {inspectorColumn ? inspector("column") : null}
+          {inspectorColumn || sheetOpen ? inspector : null}
         </div>
       ) : (
         <div className={cn("grid gap-4", railInColumn && "grid-cols-[15rem_minmax(0,1fr)]")}>
@@ -529,12 +550,6 @@ export function ReplicationStudioTab({
           </div>
         </div>
       )}
-
-      {isLibrary && !railInColumn && hasSelection ? (
-        <div className="theme-replication-sheet fixed inset-y-0 right-0 z-[60] w-full border-l sm:w-[26rem]">
-          {inspector("sheet")}
-        </div>
-      ) : null}
 
       <ReplicationStudioLeaveDialogs
         {...workspaces.leaveDialogs}

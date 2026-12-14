@@ -1,6 +1,9 @@
 import type { ReviewState } from "@/schema/substance/editorial";
 
-export const REVIEW_STATUS_NAMES: Record<ReviewState, string> = {
+export type QueueStatus = ReviewState | "unverified";
+
+export const REVIEW_STATUS_NAMES: Record<QueueStatus, string> = {
+  unverified: "Review unverified",
   needed: "Not reviewed",
   in_progress: "On hold",
   completed: "Reviewed",

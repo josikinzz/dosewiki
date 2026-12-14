@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -12,6 +13,7 @@ import {
   EditorPanel,
   EditorSelect,
   EditorStatusPill,
+  Notice,
   useConfirm,
   useUnsavedWork,
   type DevShortcut,
@@ -20,8 +22,10 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { isReplicationSourceUrl, replicationProvenanceGaps } from "@/types/replications";
 
+import { publicationSummary, SelectedWorks } from "./SelectedWorks";
+import type { StudioFeedback } from "./useReplicationCorpus";
 import { EffectTagInput } from "./EffectTagInput";
-import { ReplicationThumb } from "./ReplicationThumb";
+import { ReplicationMediaPreview, ReplicationThumb } from "./ReplicationThumb";
 import {
   NO_EFFECT_KEY,
   RIGHTS_STATUS_LABELS,
@@ -61,6 +65,10 @@ export type ReplicationEditorDrawerProps = {
   artists: readonly string[];
   busy: boolean;
   placement: "column" | "sheet";
+  hiddenIds: ReadonlySet<string>;
+  onReturnFocus: () => void;
+  feedback: StudioFeedback | null;
+  onDismissFeedback: () => void;
   onSaveSingle: (row: StudioRow, draft: SingleEditDraft) => void;
   onApplyBulk: (rows: readonly StudioRow[], edit: BulkEdit) => Promise<boolean> | void;
   onPublish?: (rows: readonly StudioRow[]) => Promise<boolean> | void;
@@ -342,15 +350,6 @@ function bulkChangeLines(edit: BulkEdit, effects: readonly StudioEffectOption[])
   return lines;
 }
 
-function useBulkDraft(selected: readonly StudioRow[]) {
-  const key = selected.length > 1 ? selected.map((row) => row.id).join("\n") : "";
-  const [state, setState] = useState<{ key: string; value: BulkState }>({ key, value: EMPTY_BULK });
-  const bulk = state.key === key ? state.value : EMPTY_BULK;
-  const setBulk = (value: BulkState) => setState({ key, value });
-  const dirty = Boolean(key) && bulkChangeLines(bulkEditOf(bulk), []).length > 0;
-  return { bulk, setBulk, resetBulk: () => setState({ key, value: EMPTY_BULK }), dirty };
-}
-
 function BulkFields({
   rows,
   effects,
@@ -416,6 +415,7 @@ function BulkFields({
 
       <EditorField
         label="Add effects shown to all"
+        htmlFor="studio-bulk-tags"
         description="Added, never replaced: the works in a selection rarely depict the same things."
       >
         <EffectTagInput
@@ -517,6 +517,10 @@ export function ReplicationEditorDrawer({
   artists,
   busy,
   placement,
+  hiddenIds,
+  onReturnFocus,
+  feedback,
+  onDismissFeedback,
   onSaveSingle,
   onApplyBulk,
   onPublish,
@@ -526,9 +530,11 @@ export function ReplicationEditorDrawer({
 }: ReplicationEditorDrawerProps) {
   const single = selected.length === 1 ? selected[0] : null;
   const { draft, setDraft, dirty } = useSingleDraft(single);
-  const [previewOpen, setPreviewOpen] = useState(placement === "column");
+  const [previewOpen, setPreviewOpen] = useState(placement === "column" || single?.type === "audio");
   const [hintsOpen, setHintsOpen] = useState(false);
-  const { bulk, setBulk, resetBulk, dirty: bulkDirty } = useBulkDraft(selected);
+  const [bulk, setBulk] = useState(EMPTY_BULK);
+  const resetBulk = () => setBulk(EMPTY_BULK);
+  const bulkDirty = selected.length > 1 && bulkChangeLines(bulkEditOf(bulk), []).length > 0;
   const { confirm, dialog } = useConfirm();
 
   const anyDirty = dirty || bulkDirty;
@@ -580,19 +586,20 @@ export function ReplicationEditorDrawer({
     const edit = bulkEditOf(bulk);
     const count = targets.length;
     confirm({
-      title: `Apply to ${count} replications?`,
+      title: `Apply to ${count} works?`,
       description: (
         <>
-          <span className="block">These changes go live on the public site for every selected work:</span>
+          <span className="block">{publicationSummary(targets)}</span>
+          {hiddenIds.size > 0 ? <span className="block">{hiddenIds.size} hidden by filters.</span> : null}
           {bulkChangeLines(edit, effects).map((line) => (
-            <span key={line} className="theme-text-primary block font-medium">
+            <span key={line} className="theme-text-primary block font-medium wrap-anywhere">
               {line}
             </span>
           ))}
         </>
       ),
       confirmLabel: `Apply to ${count}`,
-      affected: targets.map((row) => row.title || row.slug),
+      body: <SelectedWorks rows={targets} hiddenIds={hiddenIds} />,
       onConfirm: async () => {
         const applied = await onApplyBulk(targets, edit);
         if (applied) resetBulk();
@@ -604,10 +611,36 @@ export function ReplicationEditorDrawer({
     ? "Nothing selected"
     : single
       ? single.title || "Untitled"
-      : `${selected.length} replications selected`;
+      : `${selected.length} selected`;
 
-  return (
+  // The dialog portals its controls. Keep draft hooks above that boundary and
+  // transfer the active field (including its caret) when the controls move.
+  const panel = useRef<HTMLDivElement | null>(null);
+  const focus = useRef<{ selector: string; index: number; start?: number | null; end?: number | null } | null>(null);
+  const attachPanel = useCallback((node: HTMLDivElement | null) => {
+    const active = document.activeElement;
+    if (!node && active instanceof HTMLElement && panel.current?.contains(active)) {
+      const selector = active.id ? `#${CSS.escape(active.id)}` : active.tagName.toLowerCase();
+      const index = Array.from(panel.current.querySelectorAll(selector)).indexOf(active);
+      focus.current = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
+        ? { selector, index, start: active.selectionStart, end: active.selectionEnd }
+        : { selector, index };
+    }
+    panel.current = node;
+    if (node && focus.current) {
+      const { selector, index, start, end } = focus.current;
+      focus.current = null;
+      const target = node.querySelectorAll<HTMLElement>(selector)[index];
+      target?.focus();
+      if (start != null && end != null && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+        target.setSelectionRange(start, end);
+      }
+    }
+  }, []);
+
+  const editor = (
     <EditorPanel
+      ref={attachPanel}
       data-studio-inspector=""
       aria-label="Inspector"
       role="region"
@@ -643,9 +676,12 @@ export function ReplicationEditorDrawer({
               ) : null}
             </div>
           ) : selected.length === 0 ? (
-            <p className="theme-text-faint text-xs">Select a work to edit it. Drop files anywhere to upload.</p>
+            <p className="theme-text-faint text-xs">Select a work to edit it. Use Upload or drop files anywhere.</p>
           ) : (
-            <p className="theme-text-faint text-xs">Fields left unchanged keep each work&apos;s own value.</p>
+            <p className="theme-text-secondary text-xs">
+              {hiddenIds.size > 0 ? `${hiddenIds.size} hidden by filters. ` : null}
+              Blank fields leave existing values unchanged.
+            </p>
           )}
         </div>
         {selected.length > 0 ? (
@@ -654,6 +690,7 @@ export function ReplicationEditorDrawer({
             variant="iconClose"
             size="icon"
             className="-mr-1 size-8"
+            data-inspector-close=""
             aria-label={placement === "sheet" ? "Close the inspector" : "Clear the selection"}
             title="Esc"
             onClick={onDeselect}
@@ -663,6 +700,11 @@ export function ReplicationEditorDrawer({
         ) : null}
       </header>
 
+      {placement === "sheet" && feedback ? (
+        <div className="max-h-[25%] overflow-y-auto">
+          <Notice placement="inline" tone={feedback.tone} dismiss={onDismissFeedback}>{feedback.message}</Notice>
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {selected.length === 0 ? (
           <div className="space-y-3">
@@ -686,7 +728,7 @@ export function ReplicationEditorDrawer({
           </div>
         ) : single && draft ? (
           <div className="space-y-6">
-            {previewOpen ? <ReplicationThumb row={single} className="aspect-[4/3]" enableVideoPreview /> : null}
+            {previewOpen ? <ReplicationMediaPreview row={single} /> : null}
             <ReplicationSingleEditor
               row={single}
               effects={effects}
@@ -735,6 +777,12 @@ export function ReplicationEditorDrawer({
           </div>
         ) : (
           <div className="space-y-4">
+            <details className="text-sm">
+              <summary className="theme-focus-ring cursor-pointer">
+                Show selected works
+              </summary>
+              <SelectedWorks rows={selected} hiddenIds={hiddenIds} />
+            </details>
             <BulkFields rows={selected} effects={effects} artists={artists} value={bulk} onChange={setBulk} />
             {unpublished.length > 0 ? (
               <section aria-label="Publication" className="space-y-1 border-t border-[color:var(--editor-panel-border)] pt-4">
@@ -772,7 +820,7 @@ export function ReplicationEditorDrawer({
           </EditorStatusPill>
         </footer>
       ) : selected.length > 1 ? (
-        <footer className="flex items-center gap-2 border-t border-[color:var(--editor-panel-border)] px-4 py-3">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-[color:var(--editor-panel-border)] px-4 py-3">
           <Button
             type="button"
             variant="accent"
@@ -798,7 +846,38 @@ export function ReplicationEditorDrawer({
           </Button>
         </footer>
       ) : null}
-      {dialog}
     </EditorPanel>
+  );
+
+  return (
+    <>
+      {placement === "sheet" ? (
+        <Dialog open onOpenChange={(open) => { if (!open) onDeselect(); }}>
+          <DialogContent
+            showClose={false}
+            aria-describedby={undefined}
+            className="theme-replication-sheet inset-y-0 right-0 left-auto block h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-hidden rounded-none border-0 border-l p-0 sm:w-[26rem]"
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              panel.current?.querySelector<HTMLElement>("[data-inspector-close]")?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (!panel.current) onReturnFocus();
+            }}
+            onEscapeKeyDown={(event) => {
+              // Radix listens in capture, before the combobox can consume Escape.
+              if (event.target instanceof Element && event.target.matches('[role="combobox"][aria-expanded="true"]')) {
+                event.preventDefault();
+              }
+            }}
+          >
+            <DialogTitle className="sr-only">Inspector · {title}</DialogTitle>
+            {editor}
+          </DialogContent>
+        </Dialog>
+      ) : editor}
+      {dialog}
+    </>
   );
 }

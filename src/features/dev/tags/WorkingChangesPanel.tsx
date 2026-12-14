@@ -26,6 +26,29 @@ type WorkingChangesPanelProps = {
   headingRef?: RefObject<HTMLHeadingElement | null>;
 };
 
+function TagChangeSummary({ change }: { change: TagChange }) {
+  const merged = change.kind === "merged";
+  return (
+    <>
+      <span className="min-w-0 wrap-anywhere">
+        <span className={cn(change.kind === "gone" ? "theme-text-muted line-through decoration-1" : "theme-text-primary")}>
+          {merged ? describeTagChange(change) : change.tag}
+        </span>
+        <span className="theme-text-faint text-xs">
+          <span className="sr-only">, </span>
+          {` ${TAG_FIELD_LABELS[change.field]}`}
+        </span>
+      </span>
+      {!merged ? (
+        <span className="theme-text-muted text-xs tabular-nums wrap-anywhere">
+          <span className="sr-only">, </span>
+          {describeTagChange(change)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 export function TagChangeLead({ changes }: { changes: TagChange[] }) {
   if (changes.length === 0) return null;
   return (
@@ -34,14 +57,7 @@ export function TagChangeLead({ changes }: { changes: TagChange[] }) {
       <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
         {changes.map((change) => (
           <li key={`${change.field}:${change.key}`} className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="min-w-0">
-              <span className={cn("break-words", change.kind === "gone" ? "theme-text-muted line-through decoration-1" : "theme-text-primary")}>{change.tag}</span>
-              <span className="theme-text-faint text-xs">{` ${TAG_FIELD_LABELS[change.field]}`}</span>
-            </span>
-            <span className="theme-text-muted text-xs">
-              <span className="sr-only">, </span>
-              {describeTagChange(change)}
-            </span>
+            <TagChangeSummary change={change} />
           </li>
         ))}
       </ul>
@@ -60,12 +76,12 @@ export function WorkingChangesPanel(
       commit={commit}
       id="tag-working-changes"
       headingRef={headingRef}
-      idleSummary="Nothing waiting to commit. Renames, merges, moves and removals collect here."
+      idleSummary="No changes staged. Renames, merges, moves and removals collect here."
       pendingSummary={articlesScope
         ? `${articleWord(articlesScope.count)} changed, not live yet.`
         : "Changes from another tool wait here, not live yet."}
       summaryNote={otherScope.length > 0
-        ? `Also in this commit: ${otherScope.map((dataset) => `${dataset.label} (${dataset.countLabel})`).join(", ")}.`
+        ? `Also staged — ${otherScope.map((dataset) => `${dataset.label} (${dataset.countLabel})`).join(", ")}.`
         : undefined}
       saveKeyLabel={saveKeyLabel}
       onCommit={onCommit}
@@ -87,17 +103,7 @@ export function WorkingChangesPanel(
             noun="changed tags"
             renderItem={(change) => (
               <div className="flex min-h-10 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-2.5 py-2 text-sm">
-                <span className="min-w-0">
-                  <span className={cn("break-words", change.after === 0 ? "theme-text-muted line-through decoration-1" : "theme-text-primary")}>{change.tag}</span>
-                  <span className="theme-text-faint text-xs">
-                    <span className="sr-only">, </span>
-                    {` ${TAG_FIELD_LABELS[change.field]}`}
-                  </span>
-                </span>
-                <span className="theme-text-muted text-xs tabular-nums">
-                  <span className="sr-only">, </span>
-                  {describeTagChange(change)}
-                </span>
+                <TagChangeSummary change={change} />
               </div>
             )}
           />

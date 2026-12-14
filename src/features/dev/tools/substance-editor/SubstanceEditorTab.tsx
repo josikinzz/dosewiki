@@ -11,15 +11,15 @@ import {
   EditorPanel,
   EditorStatusPill,
   LoadErrorState,
-  SaveLine,
   isTextEntryTarget,
   useDevShortcuts,
   useDirtyGuard,
-  useScrollToDetail,
   useUnsavedWork,
 } from "@/features/dev/components";
 import { RowSkeletons } from "@/features/dev/tools/home/homeParts";
 import { fetchMyWork } from "@/features/dev/tools/home/homeRequests";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ARTICLE_SAVE_MODES, type ArticleSaveMode } from "@/features/article/editing/articleSessionModel";
 import { cn } from "@/lib/utils";
 import { viewToPath } from "@/utils/routing";
 import { resolveEditorArticleSlug } from "../../context/devModeUtils";
@@ -44,26 +44,25 @@ import {
 } from "./substanceListModel";
 import type { SubstanceEditorTabProps } from "./types";
 
-const SHORTCUTS = [
-  { keys: "/", label: "Find a substance" },
-  { keys: "Cmd+S", label: "Save your private draft" },
-] as const;
-
 const REVIEW_FALLBACK = getDefaultEditorialReview().status;
 
 function useArticleWork() {
   const [work, setWork] = useState<Map<string, ArticleWork> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const request = useRef(0);
   const load = useCallback(() => {
     const id = ++request.current;
-    setError(null);
+    setStatus("loading");
     fetchMyWork()
-      .then((answer) => { if (id === request.current) setWork(workBySlug(answer.drafts, answer.proposals)); })
-      .catch((failure: unknown) => { if (id === request.current) setError(failure instanceof Error ? failure.message : "Unable to load your drafts and proposals."); });
+      .then((answer) => {
+        if (id !== request.current) return;
+        setWork(workBySlug(answer.drafts, answer.proposals));
+        setStatus("ready");
+      })
+      .catch(() => { if (id === request.current) setStatus("error"); });
   }, []);
   useEffect(() => { load(); }, [load]);
-  return { work, error, reload: load };
+  return { work, status, reload: load };
 }
 
 export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug }: SubstanceEditorTabProps) {
@@ -105,6 +104,8 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
     setSelected(null);
   }, [selected, selectedRow]);
 
+  const [mode, setMode] = useState<ArticleSaveMode | null>(null);
+  const saving = mode && selectedRow ? ARTICLE_SAVE_MODES[mode] : null;
   const [dirty, setDirty] = useState(false);
   const [operationLocked, setOperationLocked] = useState(false);
   const draftGuardRef = useRef<DraftNavigationGuard | null>(null);
@@ -114,7 +115,9 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
   };
   const dirtyGuard = useDirtyGuard(dirty, {
     title: "Keep your article edits?",
-    description: "Save a private draft, discard local edits, or stay with this article. Nothing publishes automatically.",
+    description: operationLocked
+      ? "Finish the pending operation before leaving this article."
+      : saving?.leave ?? "Save a private draft or discard your unsaved edits.",
     onSave: operationLocked ? undefined : saveDraft,
     onDiscard: () => draftGuardRef.current?.discard(),
     canDiscard: !operationLocked,
@@ -125,7 +128,7 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
     label: `Substances: ${selectedRow?.name ?? "article"}`,
     dirty,
     ...(operationLocked
-      ? { kind: "discard-only" as const, because: "Confirm the pending private draft save before leaving." }
+      ? { kind: "discard-only" as const, because: "Finish the pending article operation before leaving." }
       : { kind: "save-unpublished" as const, saveDraft }),
     saveLabel: "Save draft",
     discard: () => draftGuardRef.current?.discard(),
@@ -143,31 +146,52 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
   useEffect(() => { if (selected && selectedRow) requestArticle(selected); }, [requestArticle, selected, selectedRow]);
   const article = ready ? corpus.find((candidate) => resolveEditorArticleSlug(candidate) === selected) ?? null : null;
 
-  const handleSelect = useCallback((slug: string) => {
-    setMissingSlug(null);
-    if (slug !== selected) dirtyGuard.guard(() => setSelected(slug));
-  }, [dirtyGuard, selected]);
-  const closeArticle = () => dirtyGuard.guard(() => setSelected(null));
-
+  const stacked = useMediaQuery("(width < 64rem)");
+  const [cursor, setCursor] = useState<string | null>(null);
   const paneRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useScrollToDetail(paneRef, selected);
+  const focusArticle = () => {
+    headingRef.current?.focus({ preventScroll: true });
+    paneRef.current?.scrollIntoView({ block: "start" });
+  };
   const deepLinked = useRef(!!initialSlug);
   useEffect(() => {
-    if (!deepLinked.current || !article) return;
+    if (!deepLinked.current || !article || !stacked) return;
     deepLinked.current = false;
-    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1023.98px)").matches) {
-      paneRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [article]);
+    focusArticle();
+  }, [article, stacked]);
   const backToList = () => {
-    listRef.current?.scrollIntoView({ block: "start" });
-    listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+    setCursor(selected);
+    requestAnimationFrame(() => {
+      const list = listRef.current?.querySelector<HTMLElement>('[role="listbox"]');
+      const option = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+      const target = option ? list : searchRef.current;
+      target?.focus({ preventScroll: true });
+      (option ?? target)?.scrollIntoView({ block: "center" });
+    });
   };
+  const handleSelect = (slug: string) => {
+    const open = () => {
+      deepLinked.current = false;
+      setMissingSlug(null);
+      setCursor(slug);
+      setSelected(slug);
+      if (stacked) requestAnimationFrame(focusArticle);
+    };
+    if (slug === selected) open();
+    else dirtyGuard.guard(open);
+  };
+  const closeArticle = () => dirtyGuard.guard(() => {
+    backToList();
+    setSelected(null);
+  });
 
-  useDevShortcuts(SHORTCUTS);
+  useDevShortcuts([
+    { keys: "/", label: "Find a substance" },
+    ...(saving ? [{ keys: "Cmd+S", label: saving.shortcut }] : []),
+  ]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -183,6 +207,7 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
   const header = selectedRow ? (
     <PaneHeader
       row={selectedRow}
+      mode={mode}
       headingRef={headingRef}
       onClose={closeArticle}
       onBackToList={backToList}
@@ -194,19 +219,19 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
       {dirtyGuard.dialog}
       <DevToolSection
         tool="articles"
-        description={canPublish
-          ? "Edit an article where readers see it. Save a private draft as you go; publishing sends it live after you review the changes."
-          : "Edit an article where readers see it. Save a private draft as you go; submitting sends it to an admin for review."}
+        description={saving?.detail ?? (canPublish
+          ? "Choose a substance to see how edits will be saved."
+          : ARTICLE_SAVE_MODES.proposal.detail)}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
-          <section ref={listRef} aria-label="Articles" className="scroll-mt-24 lg:sticky lg:top-24">
+          <section ref={listRef} aria-label="Articles" className="scroll-mt-24 lg:[@media(min-height:46rem)]:sticky lg:top-24">
             <SubstanceListColumn
               rows={shown}
               total={rows.length}
               viewCounts={viewCounts}
               reviewCounts={reviewCounts}
               workKnown={!!articleWork.work}
-              workError={articleWork.error}
+              workStatus={articleWork.status}
               onRetryWork={articleWork.reload}
               view={view}
               onViewChange={setView}
@@ -218,6 +243,9 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
               onQueryChange={setQuery}
               searchRef={searchRef}
               selected={selected}
+              stacked={stacked}
+              cursor={cursor}
+              onBrowse={setCursor}
               selectedName={selectedRow?.name ?? null}
               selectedShown={!!selected && shown.some((row) => row.slug === selected)}
               dirty={dirty}
@@ -230,17 +258,18 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
           <section
             ref={paneRef}
             aria-label={selectedRow ? `Article: ${selectedRow.name}` : "Article"}
-            className={cn("min-w-0 scroll-mt-24", !selected && "hidden lg:block")}
+            className={cn("min-w-0 scroll-mt-24 [@media(max-height:24rem)]:scroll-mt-12", !selected && "hidden lg:block")}
           >
             {article && selected ? (
               <EditorPanel className="overflow-visible" data-testid="substance-editor-pane">
+                {header}
                 <ArticleContextBridge
                   key={selected}
                   slug={selected}
                   article={article}
                   workbench
                   chrome="dock"
-                  header={header}
+                  onSaveModeChange={setMode}
                   workbenchRole={role}
                   workbenchEmail={session.data?.user?.email ?? null}
                   onDirtyChange={setDirty}
@@ -281,8 +310,9 @@ export const SubstanceEditorTab = memo(function SubstanceEditorTab({ initialSlug
   );
 });
 
-function PaneHeader({ row, headingRef, onClose, onBackToList }: {
+function PaneHeader({ row, mode, headingRef, onClose, onBackToList }: {
   row: SubstanceRow;
+  mode: ArticleSaveMode | null;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
   onBackToList: () => void;
@@ -308,14 +338,20 @@ function PaneHeader({ row, headingRef, onClose, onBackToList }: {
           Back to list
         </Button>
       </div>
-      <h3
-        ref={headingRef}
-        tabIndex={-1}
-        className="theme-accent-heading min-w-0 break-words pr-12 text-xl font-semibold leading-tight outline-none"
-      >
-        <span className="sr-only">Editing </span>
-        {row.name}
-      </h3>
+      <div className="flex flex-wrap items-center gap-2 pr-12">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          aria-label={`Editing ${row.name}`}
+          className="theme-accent-heading theme-focus-ring min-w-0 break-words text-xl font-semibold leading-tight"
+        >
+          {row.name}
+        </h3>
+        {mode ? <EditorStatusPill tone={ARTICLE_SAVE_MODES[mode].tone} icon={ARTICLE_SAVE_MODES[mode].icon}>
+          {ARTICLE_SAVE_MODES[mode].label}
+        </EditorStatusPill> : null}
+      </div>
+      {mode === "live" ? <p className="theme-text-secondary text-sm">{ARTICLE_SAVE_MODES.live.detail}</p> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
         <EditorStatusPill tone={status.tone} inline>{status.label}</EditorStatusPill>
         {row.directUrlOnly ? (
@@ -349,10 +385,9 @@ function IdlePane({ canPublish }: { canPublish: boolean }) {
       </p>
       <p className="theme-text-muted max-w-[62ch] text-sm">
         Its article opens here as readers see it. Click a value to change it in place, or use Edit a section for a whole
-        section such as doses, durations or interactions. Your edits stay in a private draft until you{" "}
-        {canPublish ? "publish them or submit them for review" : "submit them for review"}.
+        section such as doses, durations or interactions.{" "}
+        {canPublish ? "Check for Editing live or Private draft beside the article name before you start." : null}
       </p>
-      <SaveLine model="record" destination={canPublish ? "live" : "proposal"} />
     </EditorPanel>
   );
 }
