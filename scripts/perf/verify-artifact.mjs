@@ -108,6 +108,7 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
   let raw = 0;
   let gzip = 0;
   const sheets = [];
+  let largest = null;
   for (const href of hrefs) {
     if (/\/appearance-chroma-/.test(href) && flavor === "dosewiki") {
       failures.push(`/ links ${href} before first paint; default Fun dark readers must need no chroma sheet.`);
@@ -121,7 +122,9 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
     const sheetGz = gzipSync(body, { level: 9 }).length;
     raw += body.length;
     gzip += sheetGz;
-    sheets.push(`${path.basename(href.split("?")[0])}=${body.length}B`);
+    const name = path.basename(href.split("?")[0]);
+    sheets.push(`${name}=${body.length}B`);
+    if (!largest || body.length > largest.body.length) largest = { name, body };
   }
   const rawBudget = flavor === "effectindex"
     ? (budgets.css.effectIndexDefaultBlockingRawBytes ?? budgets.css.defaultBlockingRawBytes)
@@ -129,8 +132,19 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_
   const gzipBudget = flavor === "effectindex"
     ? (budgets.css.effectIndexDefaultBlockingGzipBytes ?? budgets.css.defaultBlockingGzipBytes)
     : budgets.css.defaultBlockingGzipBytes;
+  let diagnostic = "";
+  if ((raw > rawBudget || gzip > gzipBudget) && largest) {
+    const text = largest.body.toString("utf8");
+    const twBanners = (text.match(/tailwindcss/g) ?? []).length;
+    const utilLayers = (text.match(/@layer utilities/g) ?? []).length;
+    const hasMap = text.includes("sourceMappingURL");
+    const utilIdx = text.indexOf("@layer utilities");
+    const utilSample = utilIdx >= 0 ? text.slice(utilIdx, utilIdx + 180).replace(/\s+/g, " ") : "none";
+    const tailSample = text.slice(-180).replace(/\s+/g, " ");
+    diagnostic = ` [largest=${largest.name} tw=${twBanners} utilLayers=${utilLayers} sourceMap=${hasMap} util="${utilSample}" tail="${tailSample}"]`;
+  }
   if (raw > rawBudget) {
-    failures.push(`Blocking CSS on / (${source}: ${sheets.join(", ")}) is ${raw} bytes raw, over the ${rawBudget} byte budget.`);
+    failures.push(`Blocking CSS on / (${source}: ${sheets.join(", ")}) is ${raw} bytes raw, over the ${rawBudget} byte budget.${diagnostic}`);
   }
   if (gzip > gzipBudget) {
     failures.push(`Blocking CSS on / (${source}: ${sheets.join(", ")}) is ${gzip} bytes gzipped, over the ${gzipBudget} byte budget.`);
