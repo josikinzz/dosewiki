@@ -1,9 +1,11 @@
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { LEGACY_ACCENT_TO_HUE } from "./accents";
+import type { AppearancePolicy } from "./appearancePolicy";
 import { BASE_SURFACE_ID, LEGACY_SURFACE_TO_HUE } from "./surfaces";
 import {
   ACCENT_HUE_PROPERTY,
   ACCENT_LEVEL_PROPERTY,
+  CHROMA_DEFAULT_VALUE,
   CHROMA_STYLESHEET_ID_PREFIX,
   CHROMA_STYLESHEET_VERSION,
   CHROMA_SUPPORT_PROBE,
@@ -111,15 +113,7 @@ export function isFontPreference(value: string | null | undefined): value is Fon
   );
 }
 
-export type AppearancePolicy = {
-  readonly defaultColorScheme: ColorScheme;
-  readonly showColorSchemeToggle: boolean;
-  readonly defaultVisualStyle: VisualStyle;
-  readonly showVisualStyleToggle: boolean;
-  readonly showSurfacePicker: boolean;
-  readonly showAccentPicker: boolean;
-  readonly showFontToggle: boolean;
-};
+export type { AppearancePolicy } from "./appearancePolicy";
 
 export function getAppearanceMetaColor({
   colorScheme,
@@ -334,8 +328,18 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
   const chromaWrite =
     surfaceLocked && accentLocked
       ? ""
-      : `\n\n  if (typeof CSS !== "undefined" && CSS.supports("color", ${JSON.stringify(CHROMA_SUPPORT_PROBE)})) {
-    root.dataset.chroma = "";${
+      : `\n\n  if (typeof CSS !== "undefined" && CSS.supports("color", ${JSON.stringify(CHROMA_SUPPORT_PROBE)})) {${
+      surfaceLocked || accentLocked
+        ? `
+    const baked = false;`
+        : `
+    const FUN_DARK = DEFAULTS.fun.dark;
+    // Fun dark at its defaults is painted by the generated defaults block; no sheet.
+    const baked = style === "fun" && scheme === "dark" &&
+      chromaSurface === FUN_DARK.surfaceLevel && hueSurface === FUN_DARK.surfaceHue &&
+      chromaAccent === FUN_DARK.accentLevel && hueAccent === FUN_DARK.accentHue;`
+    }
+    root.dataset.chroma = baked ? ${JSON.stringify(CHROMA_DEFAULT_VALUE)} : "";${
       surfaceLocked
         ? ""
         : `
@@ -348,9 +352,9 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
     root.style.setProperty(${JSON.stringify(ACCENT_LEVEL_PROPERTY)}, "" + chromaAccent);
     root.style.setProperty(${JSON.stringify(ACCENT_HUE_PROPERTY)}, "" + hueAccent);`
     }
-    // The layout links the default look's sheet; any other look's blocks first paint the same way.
+    // Any look the generated defaults block does not paint blocks first paint on its sheet.
     const chromaId = ${JSON.stringify(CHROMA_STYLESHEET_ID_PREFIX)} + style + "-" + scheme;
-    addSheet(chromaId, "/" + chromaId + ".css?v=${CHROMA_STYLESHEET_VERSION}", "", true);
+    if (!baked) addSheet(chromaId, "/" + chromaId + ".css?v=${CHROMA_STYLESHEET_VERSION}", "", true);
   }`;
   const fontWrite = !policy.showFontToggle
     ? ""

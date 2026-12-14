@@ -2438,42 +2438,68 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   }
 }
 
+/* Interpolate the arm angle so a reversal keeps both tips joined. */
+@property --disclosure-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 45deg;
+}
+
+/* A 48x24 grid scaled to the glyph's height: three dots, then a chevron whose
+   arms keep their horizontal extent and stroke width at every angle. */
 .disclosure-glyph {
-  flex-shrink: 0;
-  fill: currentColor;
-}
-
-/* Each arm pivots about its own midpoint to keep the tips joined during a reversal. */
-[data-disclosure-chevron] {
+  --disclosure-unit: calc(var(--disclosure-size, 14px) / 24);
+  --disclosure-stroke: calc(var(--disclosure-unit) * 2.6);
+  --disclosure-dot: calc(var(--disclosure-unit) * 2.25);
   --disclosure-angle: 45deg;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: calc(var(--disclosure-size, 14px) * 2.6 / 24);
-  stroke-linecap: round;
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: calc(var(--disclosure-size, 14px) * 2);
+  height: var(--disclosure-size, 14px);
+  background-image:
+    radial-gradient(circle at calc(var(--disclosure-unit) * 4.5) 50%, currentColor calc(var(--disclosure-dot) - 0.5px), transparent calc(var(--disclosure-dot) + 0.45px)),
+    radial-gradient(circle at calc(var(--disclosure-unit) * 12) 50%, currentColor calc(var(--disclosure-dot) - 0.5px), transparent calc(var(--disclosure-dot) + 0.45px)),
+    radial-gradient(circle at calc(var(--disclosure-unit) * 19.5) 50%, currentColor calc(var(--disclosure-dot) - 0.5px), transparent calc(var(--disclosure-dot) + 0.45px));
+  background-repeat: no-repeat;
+  /* Painted with backgrounds, so opt out of forced-color and print stripping. */
+  forced-color-adjust: none;
+  print-color-adjust: exact;
 }
 
-svg[data-state="open"] > [data-disclosure-chevron],
-details[open] > summary svg:not([data-state]) > [data-disclosure-chevron] {
+/* Each arm is drawn at ten times its size and scaled down so pixel snapping
+   of its box cannot thicken or shift it. */
+.disclosure-glyph::before,
+.disclosure-glyph::after {
+  --disclosure-arm-x: 32.75;
+  --disclosure-arm-angle: var(--disclosure-angle);
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((var(--disclosure-unit) * 10.6066 + var(--disclosure-stroke)) * 10);
+  width: calc((var(--disclosure-unit) * 7.5 / cos(var(--disclosure-angle)) + var(--disclosure-stroke)) * 10);
+  height: calc(var(--disclosure-stroke) * 10);
+  border-radius: 9999px;
+  background-color: currentColor;
+  transform-origin: 0 0;
+  transform: translate(calc(var(--disclosure-unit) * var(--disclosure-arm-x)), calc(var(--disclosure-unit) * 12))
+    rotate(var(--disclosure-arm-angle)) scale(0.1) translate(-50%, -50%);
+}
+
+.disclosure-glyph::after {
+  --disclosure-arm-x: 40.25;
+  --disclosure-arm-angle: calc(-1 * var(--disclosure-angle));
+}
+
+.disclosure-glyph[data-state="open"],
+details[open] > summary .disclosure-glyph:not([data-state]) {
   --disclosure-angle: -45deg;
 }
 
-[data-disclosure-chevron] > path {
-  /* A horizontal path has a zero-height bounding box in Firefox. */
-  transform-box: view-box;
-  transform-origin: 32.75px 12px;
-  transform: skewY(var(--disclosure-angle));
-  transition-property: none;
-  vector-effect: non-scaling-stroke;
-}
-
-[data-disclosure-chevron] > path:last-child {
-  transform-origin: 40.25px 12px;
-  transform: skewY(calc(-1 * var(--disclosure-angle)));
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  [data-disclosure-chevron] > path {
-    transition: transform var(--motion-base) var(--ease-out);
+  .disclosure-glyph {
+    transition: --disclosure-angle var(--motion-base) var(--ease-out);
   }
 }
 
@@ -2758,7 +2784,8 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 }
 
 .theme-accent-icon,
-.theme-accent-icon-scope svg {
+.theme-accent-icon-scope svg,
+.theme-accent-icon-scope .disclosure-glyph {
   filter: var(--theme-accent-icon-filter);
   transition: filter var(--motion-fast) var(--ease-out);
 }

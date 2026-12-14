@@ -83,7 +83,11 @@ export function reviewerNames(index: ReviewerCreditIndex, sourceIds: readonly (s
   return [...names].sort((left, right) => left.localeCompare(right));
 }
 
-export async function pageReviewerNames(locale: string, sourceIds: readonly (string | null)[]): Promise<string[]> {
+export async function pageReviewerNames(
+  locale: string,
+  sourceIds: readonly (string | null)[],
+  credits?: Promise<ReviewerCreditIndex>,
+): Promise<string[]> {
   if (!sourceIds.some(Boolean)) return [];
-  return reviewerNames(await getPublicReviewerCredits(locale), sourceIds);
+  return reviewerNames(await (credits ?? getPublicReviewerCredits(locale)), sourceIds);
 }

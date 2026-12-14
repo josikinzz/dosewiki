@@ -156,3 +156,7 @@ public/_gt/
 /scripts/data/*-reports/
 # Plagiarism audit worklists and proposal bundles.
 /docs/audits/
+# Build-only public corpus snapshot and the molecule SVGs rendered from it
+# (scripts/build/snapshot-public-corpus.ts). Regenerated on every release build.
+/.build-cache/
+/public/molecules/

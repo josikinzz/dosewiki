@@ -4,7 +4,7 @@ import { ChemicalClassTreePage } from "@/features/chemical-classes/pages/Chemica
 import { t } from "@/i18n/server";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateMetadata() {
   const result = await loadChemicalClassTreeRoute();

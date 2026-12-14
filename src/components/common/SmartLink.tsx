@@ -157,14 +157,17 @@ export function SmartLink({
     [cancelDwell, onPointerLeave],
   );
 
+  // No prefetch here. The click follows within about 100 ms, before a
+  // prefetch could finish, and Next starts its own request for a route whose
+  // prefetch is still pending, so a pointerdown prefetch downloads the page
+  // twice.
   const handlePointerDown = useCallback(
     (event: PointerEvent<HTMLAnchorElement>) => {
       onPointerDown?.(event);
       cancelDwell();
-      prefetchOnIntent();
       setTracksPending(true);
     },
-    [cancelDwell, onPointerDown, prefetchOnIntent],
+    [cancelDwell, onPointerDown],
   );
 
   const handleClick = useCallback(
@@ -175,10 +178,12 @@ export function SmartLink({
     [onClick],
   );
 
+  // Only keyboard focus counts as intent. A press also focuses the link, and
+  // a prefetch started then has the same race as one on pointerdown.
   const handleFocus = useCallback(
     (event: FocusEvent<HTMLAnchorElement>) => {
       onFocus?.(event);
-      prefetchOnIntent();
+      if (event.currentTarget.matches(":focus-visible")) prefetchOnIntent();
     },
     [onFocus, prefetchOnIntent],
   );
@@ -188,6 +193,7 @@ export function SmartLink({
       {...rest}
       href={href}
       prefetch={false}
+      data-smart-link=""
       ref={setAnchor}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}

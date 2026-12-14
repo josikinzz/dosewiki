@@ -284,8 +284,26 @@ async function getGlossaryUsageIndex(sources?: GlossaryUsageReads): Promise<Glos
   return snapshot.value ?? snapshot.promise;
 }
 
+const GLOSSARY_USAGE_TAGS = [
+  PUBLIC_DATA_CACHE_TAGS.all,
+  PUBLIC_SUBSTANCE_CONTENT_TAG,
+  PUBLIC_DATA_CACHE_TAGS.effects,
+  PUBLIC_DATA_CACHE_TAGS.articles,
+  PUBLIC_DATA_CACHE_TAGS.replications,
+  PUBLIC_DATA_CACHE_TAGS.layouts,
+];
+
+// Building the index drains the whole corpus (about 14 s on a cold instance),
+// so each answered page is kept in the shared cache, not only in this instance.
+const readGlossaryUsagePage = publicDataCache(
+  async (term: string, offset: number, kind: string | null): Promise<GlossaryUsageResponse> =>
+    queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset, kind),
+  ["glossary-usage-page-v1"],
+  { revalidate: 300, tags: GLOSSARY_USAGE_TAGS },
+);
+
 export async function getGlossaryUsage(term: string, offset = 0, kind?: string | null): Promise<GlossaryUsageResponse> {
-  return queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset, kind);
+  return readGlossaryUsagePage(term, offset, kind ?? null);
 }
 
 export type GlossaryExampleCandidate = { hash: string; english: string; href: string };
@@ -315,17 +333,7 @@ const GLOSSARY_USAGE_CHUNK_TERMS = 100;
 const readGlossaryUsageChunk = publicDataCache(
   buildGlossaryUsages,
   ["glossary-usage-disclosures-v2"],
-  {
-    revalidate: 300,
-    tags: [
-      PUBLIC_DATA_CACHE_TAGS.all,
-      PUBLIC_SUBSTANCE_CONTENT_TAG,
-      PUBLIC_DATA_CACHE_TAGS.effects,
-      PUBLIC_DATA_CACHE_TAGS.articles,
-      PUBLIC_DATA_CACHE_TAGS.replications,
-      PUBLIC_DATA_CACHE_TAGS.layouts,
-    ],
-  },
+  { revalidate: 300, tags: GLOSSARY_USAGE_TAGS },
 );
 
 export async function getGlossaryUsages(terms: readonly GlossaryUsageTerm[]): Promise<GlossaryUsageMap> {

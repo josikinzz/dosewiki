@@ -1,7 +1,4 @@
-import "../../styles.css";
-import "../../styles/surface-tokens.generated.css";
-import "../../styles/accent-tokens.generated.css";
-import "../../styles/fun-flat-glow.css";
-import "../../styles/font-type.css";
-import "../../styles/article-density.css";
-import "../../styles/article-citations.css";
+// The Tailwind entry first, then the sheets: the order production has always
+// shipped, which their unlayered rules rely on.
+import "../../styles.public.css";
+import "./dosewiki-sheets";

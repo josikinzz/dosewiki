@@ -11,7 +11,7 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 export function generateStaticParams() {

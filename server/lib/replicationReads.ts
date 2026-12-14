@@ -53,7 +53,7 @@ async function resolveRows<Row extends ResolvableReplication>(
   );
 }
 
-const PUBLIC_SLUG_BATCH_LIMIT = 100;
+export const PUBLIC_SLUG_BATCH_LIMIT = 100;
 
 export async function getBySlugsHandler(
   ctx: QueryCtx,

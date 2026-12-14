@@ -11,7 +11,8 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useChromePathname } from "@/utils/chromePathname";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { RouteAnnouncer } from "@/components/common/RouteAnnouncer";
@@ -36,7 +37,7 @@ function getWindowSearchQuery() {
 }
 
 function useRouteChromeModel() {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const t = useT();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -166,7 +167,7 @@ export function isChromelessAddress(pathname: string): boolean {
 
 export function RouteChrome() {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const { model, setSearchQuery } = useSharedRouteChromeModel();
   const liveSearchOriginViewRef = useRef<Parameters<typeof viewToPath>[0] | null>(null);
   const [isProgrammaticNavigationPending, startProgrammaticNavigation] = useTransition();
@@ -260,7 +261,7 @@ export function RouteChrome() {
 }
 
 export function RouteFooter() {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const { model } = useSharedRouteChromeModel();
 
   const suppressHomeFooter = isHomePathname(pathname) && !isEffectIndex();

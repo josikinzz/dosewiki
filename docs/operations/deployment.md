@@ -122,18 +122,51 @@ Run one release build at a time: three in parallel exhausted the read-only
 role's database connections. The workflow's shared concurrency group queues
 them, and GitHub keeps only one queued run, so dispatch surfaces in turn.
 
+Before `next build`, public and Effect Index builds capture every public read
+into `.build-cache/public-corpus-snapshot.jsonl`
+(`scripts/build/snapshot-public-corpus.ts`), and `next build` then prerenders
+without a database connection. The capture holds 4 connections
+(`DOSEWIKI_CORPUS_SNAPSHOT_CONNECTIONS`, 1–32) for its length. The first
+exports a `REPEATABLE READ READ ONLY` snapshot and the others import it, so
+all of them read the same rows. A connection that cannot import the snapshot
+is dropped rather than read from. Because every statement sees the same rows,
+`lib/postgres/runtime/snapshotStatements.ts` answers a repeated statement from
+memory, merges per-record reads waiting for a connection into one LATERAL
+read, and reads the remaining pages of a keyset chain in one batch once the
+chain shows itself. The snapshot it writes matches the one-connection
+sequential capture entry for entry. Capture timing and size land in
+`build-timing.json` beside Next's phase timings.
+
 A `target: preview` deployment runs with the project's preview environment,
 which holds no database URL, so pages rendered on demand fail there. Use it
 for the artifact audit and timing only; a release uses `target: production`.
 
 The build must use webpack and produce the surface-specific artifact audit. A public build is acceptable only when the audit reports no protected editorial browser modules. Do not set `NEXT_PUBLIC_EDITOR_BUILD` directly and do not treat dead-code elimination as artifact separation.
 
-The webpack filesystem cache version includes the resolved Next deployment ID.
-Keep this dimension when changing cache configuration: Next font stylesheets
-embed deployment-qualified URLs, and reusing compiled CSS across deployment IDs
-can make its font URLs disagree with HTML preloads, downloading the same font
-twice. Verify consecutive cached builds with different IDs. Do not clear
-`.next/cache` or disable preload/skew protection to hide the mismatch.
+The webpack filesystem cache survives deploys. Its version carries the build
+surface, site flavor and a digest of the public/editor boundary loader, not
+the deployment ID. Stylesheets are the only compiled output that
+embeds the deployment ID (next/font `src: url(...?dpl=)` and css-loader asset
+URLs, passed as loader options webpack's cache does not compare), so
+`next.config.ts` writes the ID to `<distDir>/cache/deployment-id`, rewriting it
+only when it changes, and `scripts/build/deployment-id-dependency.mjs` adds a
+pass-through loader to every `.css` module that makes it depend on that file.
+A plugin adds that loader, not a module rule, because Next turns its built-in
+CSS support off when a user rule matches `.css` files. A new ID rebuilds the stylesheets;
+JavaScript modules stay cached, and webpack's DefinePlugin already invalidates
+the ones that read `process.env.NEXT_DEPLOYMENT_ID`. If font URLs and HTML
+preloads disagree, two downloads of the same font follow, so verify any cache
+change with two consecutive cached builds under different IDs: every `?dpl=`
+in the HTML and in the CSS must carry only the second ID. Do not clear
+`.next/cache` or disable preload/skew protection to hide a mismatch.
+
+`tsconfig.json` lists `.next-editor/types` beside `.next/types`, so an editor
+build does not rewrite it and discard `<distDir>/cache/.tsbuildinfo`.
+`experimental.webpackBuildWorker`, `parallelServerCompiles` and
+`parallelServerBuildTraces` stay off. In a public build measured on
+2026-12-14 (4,173 pages) they made the warm compile slower (28.4 s against
+22.9 s) and the cold compile slower too (47.6 s against 42.1 s), with the same
+total time and peak memory (about 4 GB).
 
 Static generation concurrency defaults to four workers rendering one page
 each (`lib/next/buildConcurrency.ts`). `DOSEWIKI_BUILD_WORKERS` and

@@ -21,6 +21,14 @@ interface HeroTitleFitOptions {
   infobox: boolean;
 }
 
+function lineCount(range: Range): number {
+  const tops = new Set<number>();
+  for (const rect of range.getClientRects()) {
+    if (rect.width > 0) tops.add(Math.round(rect.top));
+  }
+  return tops.size;
+}
+
 export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOptions) {
   const [titleFitPx, setTitleFitPx] = useState<number | null>(null);
 
@@ -32,12 +40,20 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
     }
 
     let frameId: number | null = null;
+    let fitted = false;
     const measurePlacement = () => {
       frameId = null;
       // Use the title's own track. On tablets it shares a row with the
       // structure, and on wide screens the floated sheet narrows the lead.
       const availableWidth = titleElement.clientWidth;
       if (!availableWidth) return;
+
+      const titleRange = document.createRange();
+      titleRange.selectNodeContents(titleElement);
+      // A title already on one line at its natural size needs no fit, and
+      // reading its line boxes needs no style write, so most titles never
+      // force a second layout.
+      if (!fitted && lineCount(titleRange) <= 1) return;
 
       // One write, then reads: a single unwrapped line at the natural size.
       const titleStyle = titleElement.style;
@@ -47,8 +63,6 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       titleStyle.fontSize = "";
       const naturalFontSize =
         Number.parseFloat(getComputedStyle(titleElement).fontSize) || 0;
-      const titleRange = document.createRange();
-      titleRange.selectNodeContents(titleElement);
       const titleWidth = titleRange.getBoundingClientRect().width;
       const overflows = titleWidth > availableWidth && naturalFontSize > 0;
       // The floor only matters for a title that overflows. It needs a style
@@ -64,12 +78,13 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
 
       let nextTitleFitPx: number | null = null;
       if (overflows) {
-        const fitted = naturalFontSize * ((availableWidth - 1) / titleWidth);
-        const fittedFloor = Math.floor(fitted * 4) / 4;
+        const fittedSize = naturalFontSize * ((availableWidth - 1) / titleWidth);
+        const fittedFloor = Math.floor(fittedSize * 4) / 4;
         // At enlarged reader sizes, let long names wrap before shrinking
         // them below the reader's selected section-heading size.
         nextTitleFitPx = Math.min(naturalFontSize, Math.max(minFontSize, fittedFloor));
       }
+      fitted = nextTitleFitPx !== null;
       setTitleFitPx((current) =>
         current === nextTitleFitPx ? current : nextTitleFitPx,
       );
@@ -80,9 +95,11 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
       }
     };
 
-    measurePlacement();
-
-    let lastWidth = titleElement.clientWidth;
+    // No measurement here: during hydration the page has not been laid out
+    // yet, so any layout read would force a synchronous layout of the whole
+    // document. The observer's first callback runs after the browser's own
+    // layout, where these reads are already up to date.
+    let lastWidth = -1;
     const resizeObserver =
       typeof ResizeObserver === "undefined"
         ? null
@@ -90,9 +107,11 @@ export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOption
             const width = entries[0]?.contentRect.width;
             if (width === undefined || width === lastWidth) return;
             lastWidth = width;
-            scheduleMeasurement();
+            if (frameId !== null) window.cancelAnimationFrame(frameId);
+            measurePlacement();
           });
-    resizeObserver?.observe(titleElement);
+    if (resizeObserver) resizeObserver.observe(titleElement);
+    else scheduleMeasurement();
 
     const rootStyle = document.documentElement.style;
     let textScale = rootStyle.getPropertyValue(TEXT_SIZE_PROPERTY);

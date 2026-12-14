@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 import {
@@ -10,7 +12,12 @@ import {
   resolveBuildSurface,
   resolvePrebuiltDeploymentId,
 } from "./scripts/build/build-surface.mjs";
+import {
+  DeploymentIdStylesheetDependency,
+  writeDeploymentIdFile,
+} from "./scripts/build/deployment-id-dependency.mjs";
 import { resolveBuildConcurrency } from "./lib/next/buildConcurrency";
+import { OPTIMIZED_REMOTE_IMAGE_PATTERNS } from "./lib/next/remoteImagePolicy";
 import { effectIndexLegacyRedirects } from "./lib/next/effectIndexLegacyRedirects";
 import { substanceRouteAliases } from "./lib/next/substanceRouteAliases";
 
@@ -74,6 +81,31 @@ const effectCategoryRouteAliases = {
 
 const prebuiltDeploymentId = resolvePrebuiltDeploymentId();
 
+// scripts/build/snapshot-public-corpus.ts renders override molecules into
+// public/molecules/ before a public build. Pages link those files only for
+// the override versions listed here and use /api/molecules otherwise.
+function readStaticMoleculeManifest(): string {
+  if (editorBuild) return "{}";
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(process.cwd(), "public", "molecules", "manifest.json"), "utf8"),
+    ) as { version?: unknown; molecules?: unknown };
+    return manifest.version === 1 && manifest.molecules && typeof manifest.molecules === "object"
+      ? JSON.stringify(manifest.molecules)
+      : "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+const PUBLIC_EDITOR_BOUNDARY_LOADER = path.resolve(process.cwd(), "scripts/build/public-editor-boundary.mjs");
+
+// Webpack tracks next.config.ts and what it imports, but not a loader it only
+// names by path, and the loader's source changes what cached modules compile to.
+function boundaryLoaderDigest(): string {
+  return createHash("sha256").update(readFileSync(PUBLIC_EDITOR_BOUNDARY_LOADER)).digest("hex").slice(0, 16);
+}
+
 const nextConfig: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
@@ -82,6 +114,10 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   outputFileTracingIncludes: {
     "/api/cron/translation-refresh": ["./scripts/translation/**/*.json"],
+  },
+  // The build-only corpus snapshot must never ship inside a function bundle.
+  outputFileTracingExcludes: {
+    "/*": ["./.build-cache/**"],
   },
   experimental: {
     ...resolveBuildConcurrency(),
@@ -112,11 +148,12 @@ const nextConfig: NextConfig = {
       { pathname: "/api/molecules/**" },
       { pathname: "/**", search: "" },
     ],
-    remotePatterns: [],
+    remotePatterns: OPTIMIZED_REMOTE_IMAGE_PATTERNS.map((pattern) => ({ ...pattern })),
     maximumRedirects: 0,
   },
   env: {
     NEXT_PUBLIC_EDITOR_BUILD: String(editorBuild),
+    DOSEWIKI_STATIC_MOLECULES: readStaticMoleculeManifest(),
   },
   turbopack: {
     resolveAlias: {
@@ -131,8 +168,18 @@ const nextConfig: NextConfig = {
     },
   },
   webpack(config, { isServer, dev, config: resolvedConfig }) {
-    if (!dev && config.cache && config.cache.type === "filesystem") {
-      config.cache.version = `${config.cache.version ?? ""}|deploymentId:${resolvedConfig.deploymentId ?? ""}`;
+    if (!dev) {
+      // Stylesheets embed the deployment ID (see deployment-id-dependency.mjs);
+      // a file dependency rebuilds only them when it changes, so the rest of
+      // the cache survives every deploy.
+      const idFile = writeDeploymentIdFile(
+        path.resolve(process.cwd(), resolvedConfig.distDir ?? buildDirectory),
+        resolvedConfig.deploymentId ?? "",
+      );
+      config.plugins.push(new DeploymentIdStylesheetDependency(idFile));
+      if (config.cache && config.cache.type === "filesystem") {
+        config.cache.version = `${config.cache.version ?? ""}|surface:${buildSurface}|flavor:${siteFlavor}|boundary:${boundaryLoaderDigest()}`;
+      }
     }
     if (!dev && !editorBuild) {
       config.module.rules.unshift({
@@ -254,6 +301,16 @@ const nextConfig: NextConfig = {
             headers: immutable,
           })),
           { source: "/icons/josie.:hash([0-9a-f]{8,}).svg", headers: immutable },
+          {
+            // Content-hashed build output; the sandbox matches /api/molecules
+            // so a molecule SVG opened directly can never run script.
+            source: "/molecules/:path*",
+            headers: [
+              ...immutable,
+              { key: "Content-Security-Policy", value: "sandbox" },
+              { key: "X-Content-Type-Options", value: "nosniff" },
+            ],
+          },
         ];
     return [
       ...publicAssetCaching,

@@ -29,8 +29,15 @@ const initialAppearance = getInitialAppearance();
 const initialThemeMetaColor = getAppearanceMetaColor(initialAppearance);
 const initialStyleSheet = VISUAL_STYLE_STYLESHEETS[initialAppearance.visualStyle];
 const themeBootstrap = buildThemeBootstrapScript();
+// Default Fun dark readers are painted by the generated defaults block; the
+// bootstrap links any other reader's sheet before first paint.
+const bakesInitialChroma =
+  SITE_FLAVOR_CONFIG.showSurfacePicker &&
+  SITE_FLAVOR_CONFIG.showAccentPicker &&
+  initialAppearance.visualStyle === "fun" &&
+  initialAppearance.colorScheme === "dark";
 const rendersChromaStylesheet =
-  SITE_FLAVOR_CONFIG.showSurfacePicker || SITE_FLAVOR_CONFIG.showAccentPicker;
+  (SITE_FLAVOR_CONFIG.showSurfacePicker || SITE_FLAVOR_CONFIG.showAccentPicker) && !bakesInitialChroma;
 const zodJitlessBootstrap = buildZodJitlessBootstrapScript();
 const rootFontClassName = [
   siteFont.variable,

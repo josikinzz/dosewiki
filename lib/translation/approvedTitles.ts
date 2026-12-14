@@ -29,7 +29,7 @@ function titleFieldOf(context: string): string | null {
   }
 }
 
-async function readTitleEntries(locale: string, kind: TitledKind): Promise<TitleEntry[]> {
+export async function readApprovedTitleEntries(locale: string, kind: TitledKind): Promise<TitleEntry[]> {
   const prefix = narrativePageKey(kind, "").slice(0, -2);
   const rows = await getPostgresClient().sql<{ source_id: string; approved: ReviewSnapshot | null }>(
     `SELECT "source_id", "approved" FROM "translationReviewEntries"
@@ -45,7 +45,7 @@ async function readTitleEntries(locale: string, kind: TitledKind): Promise<Title
   });
 }
 
-const cachedTitleEntries = publicDataCache(readTitleEntries, ["public-approved-titles-v1"], {
+const cachedTitleEntries = publicDataCache(readApprovedTitleEntries, ["public-approved-titles-v1"], {
   revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
   tags: (_locale: string, kind: TitledKind) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_TRANSLATIONS_TAG, KIND_TAG[kind]],
 });

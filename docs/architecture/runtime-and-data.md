@@ -394,8 +394,15 @@ feedback, with independent ownership for overlapping transitions.
   not guarantee early HTTP streaming.
 - Use `SmartLink` for internal public links, including header and homepage
   navigation. It never prefetches on viewport entry; it prefetches after an
-  80ms hover dwell, on keyboard focus or on pointer down, and skips Save-Data
-  connections. Public builds also emit speculation rules in the root layout.
+  80ms hover dwell or on keyboard focus, and skips Save-Data connections. It
+  does not prefetch on pointer down or on the focus a press gives: the click
+  follows before that prefetch finishes, and Next fetches a route with a
+  pending prefetch again, so a tap would download the page twice. Public
+  builds also emit document speculation rules in the root layout; they skip
+  anchors marked `data-smart-link`, whose clicks the client router handles.
+- Public and Effect Index stylesheets use `src/styles.public.css`, which keeps
+  Tailwind from scanning editor-only source. The editor imports
+  `src/styles.css`, which scans everything.
 - Keep `AppearancePanel` behind the settings popover's dynamic import and Theme
   Lab styles with the lazy lab component. Opening controls must remain usable
   after their code arrives.

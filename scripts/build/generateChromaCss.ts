@@ -4,7 +4,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { argv, cwd, exit, stderr, stdout } from "node:process";
 import {
+  CHROMA_DEFAULTS_STYLESHEET_PATH,
   CHROMA_SHEET_KEYS,
+  buildChromaDefaultsStylesheet,
   buildChromaLevels,
   buildChromaStylesheets,
   chromaStylesheetPath,
@@ -55,6 +57,7 @@ let stale = false;
 for (const [path, next] of [
   ...CHROMA_SHEET_KEYS.map((key) => [chromaStylesheetPath(key), sheets[key]] as const),
   [CHROMA_MANIFEST_PATH, manifest] as const,
+  [CHROMA_DEFAULTS_STYLESHEET_PATH, buildChromaDefaultsStylesheet()] as const,
 ]) {
   let current: string | null = null;
   try {

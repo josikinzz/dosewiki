@@ -5,7 +5,7 @@ import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { NotFoundBody } from "../../../_components/NotFoundBody";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
 

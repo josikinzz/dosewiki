@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { getManagedImageCandidates } from "../../../lib/next/r2ImagePolicy";
+import { isOptimizedRemoteImage } from "../../../lib/next/remoteImagePolicy";
 
 type AppImageProps = {
   src: string | StaticImageData;
@@ -37,7 +38,7 @@ export function AppImage({
   style,
   title,
 }: AppImageProps) {
-  if (isLocalImage(src)) {
+  if (isLocalImage(src) || (!unoptimized && typeof src === "string" && isOptimizedRemoteImage(src))) {
     return (
       <Image
         src={src}

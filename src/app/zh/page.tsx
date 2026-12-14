@@ -14,7 +14,7 @@ import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publi
 import { interfacePageIndexing } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 

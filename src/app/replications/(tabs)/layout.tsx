@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ReplicationsSectionTitle } from "./_components/ReplicationsSectionTitle";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export default function ReplicationsSectionLayout({
   children,

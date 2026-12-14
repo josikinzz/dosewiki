@@ -1,7 +1,7 @@
 import type { Nodes } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import type { IconName } from "@/components/common/Icon";
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/publicTableOfContentsItem";
 import {
   createVCodeHeadingIdAssigner,
   extractMarkdownHeadings,

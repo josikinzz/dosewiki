@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeSiteFlavor, resolveBuildDirectory, resolveBuildSurface } from "../build/build-surface.mjs";
@@ -10,7 +10,20 @@ import { BUILD_TIMING_FILE } from "../build/prerender-census.lib.mjs";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const APP_BUILD_COMMAND = "bun run build";
+const CORPUS_SNAPSHOT_SCRIPT = "scripts/build/snapshot-public-corpus.ts";
+const CORPUS_SNAPSHOT_PATH = path.join(REPO_ROOT, ".build-cache", "public-corpus-snapshot.jsonl");
+const CORPUS_SNAPSHOT_ENV = "DOSEWIKI_BUILD_CORPUS_SNAPSHOT";
 
+
+export function corpusSnapshotPlan(env = process.env) {
+  if (env.DATA_BACKEND !== "postgres" || !env.POSTGRES_POOLED_URL?.trim()) {
+    return { capture: false, reason: "no DATA_BACKEND=postgres with POSTGRES_POOLED_URL" };
+  }
+  if (resolveBuildSurface(env) === "editor") {
+    return { capture: false, reason: "editor builds prerender nothing from the corpus" };
+  }
+  return { capture: true, reason: "public build" };
+}
 
 function run(command, args, { env = process.env } = {}) {
   const result = spawnSync(command, args, {
@@ -34,18 +47,83 @@ function banner(lines) {
   console.log(`${rule}\n`);
 }
 
-function writeBuildTiming({ startedAt, endedAt, exitStatus }) {
-  let buildDirectory;
+const seconds = (milliseconds) => Math.round(milliseconds / 100) / 10;
+
+function resolvedBuildDirectory() {
   try {
-    buildDirectory = path.resolve(REPO_ROOT, resolveBuildDirectory(process.env));
-  } catch (error) {
-    console.error(`[vercel-build] Not recording build timing: ${error.message}`);
+    return path.resolve(REPO_ROOT, resolveBuildDirectory(process.env));
+  } catch {
+    return null;
+  }
+}
+
+// Next's own build trace: one line per top-level phase, durations in µs.
+const TRACE_PHASES = {
+  "run-webpack": "compile",
+  "run-typescript": "typecheck",
+  "static-check": "pageData",
+  "static-generation": "staticGeneration",
+  "collect-build-traces": "traces",
+};
+
+export function readTracePhases(buildDirectory) {
+  let events;
+  try {
+    events = JSON.parse(readFileSync(path.join(buildDirectory, "trace-build"), "utf8"));
+  } catch {
+    return null;
+  }
+  // Parallel compilers each record their own run-webpack span, so a phase is
+  // the wall-clock span from its first start to its last end.
+  const spans = {};
+  for (const event of Array.isArray(events) ? events : []) {
+    const phase = TRACE_PHASES[event?.name];
+    if (!phase || !Number.isFinite(event.timestamp) || !Number.isFinite(event.duration)) continue;
+    const span = (spans[phase] ??= { start: event.timestamp, end: event.timestamp + event.duration });
+    span.start = Math.min(span.start, event.timestamp);
+    span.end = Math.max(span.end, event.timestamp + event.duration);
+  }
+  const phases = Object.fromEntries(Object.entries(spans).map(([phase, span]) => [phase, seconds((span.end - span.start) / 1000)]));
+  try {
+    const audit = JSON.parse(readFileSync(path.join(buildDirectory, "editor-artifact-audit.json"), "utf8"));
+    if (Number.isFinite(audit.elapsedMs)) phases.audit = seconds(audit.elapsedMs);
+  } catch {
+    // No audit file means webpack failed first; the exit status says so.
+  }
+  return phases;
+}
+
+// A snapshot build prerenders from the captured corpus, so a fetch-cache entry
+// Vercel restored from an earlier deploy could only serve stale data. The
+// webpack cache and .tsbuildinfo stay warm.
+export function clearRestoredFetchCache(buildDirectory, env = process.env) {
+  if (!env[CORPUS_SNAPSHOT_ENV] || !buildDirectory) return false;
+  const fetchCache = path.join(buildDirectory, "cache", "fetch-cache");
+  if (!existsSync(fetchCache)) return false;
+  rmSync(fetchCache, { recursive: true, force: true });
+  return true;
+}
+
+// Vercel restores <distDir>/cache between deploys; these say whether it did.
+function describeBuildCache(buildDirectory) {
+  if (!buildDirectory) return { tsBuildInfo: false, webpack: false };
+  return {
+    tsBuildInfo: existsSync(path.join(buildDirectory, "cache", ".tsbuildinfo")),
+    webpack: existsSync(path.join(buildDirectory, "cache", "webpack")),
+  };
+}
+
+function writeBuildTiming({ wrapperStartedAt, startedAt, endedAt, exitStatus, snapshot, cache }) {
+  const buildDirectory = resolvedBuildDirectory();
+  if (!buildDirectory) {
+    console.error("[vercel-build] Not recording build timing: the build directory does not resolve.");
     return;
   }
   if (!existsSync(buildDirectory)) {
     console.error(`[vercel-build] Not recording build timing: ${buildDirectory} does not exist.`);
     return;
   }
+  const phases = readTracePhases(buildDirectory);
   const record = {
     command: APP_BUILD_COMMAND,
     surface: resolveBuildSurface(process.env),
@@ -53,11 +131,56 @@ function writeBuildTiming({ startedAt, endedAt, exitStatus }) {
     buildDirectory: path.relative(REPO_ROOT, buildDirectory),
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
-    elapsedSeconds: Math.round((endedAt.getTime() - startedAt.getTime()) / 100) / 10,
+    elapsedSeconds: seconds(endedAt.getTime() - startedAt.getTime()),
+    totalSeconds: seconds(endedAt.getTime() - wrapperStartedAt.getTime()),
+    snapshot,
+    cacheRestored: cache,
+    phases,
     exitStatus,
   };
   writeFileSync(path.join(buildDirectory, BUILD_TIMING_FILE), `${JSON.stringify(record, null, 2)}\n`);
-  console.log(`[vercel-build] Build ran ${record.elapsedSeconds}s; timing recorded in ${record.buildDirectory}/${BUILD_TIMING_FILE}`);
+  const phaseText = phases
+    ? Object.entries(phases).map(([name, value]) => `${name} ${value}s`).join(", ")
+    : "no trace-build";
+  const snapshotText = snapshot.captured
+    ? `snapshot ${snapshot.seconds}s (${snapshot.megabytes} MB)`
+    : "no snapshot";
+  console.log(
+    `[vercel-build] Total ${record.totalSeconds}s: ${snapshotText}, next build ${record.elapsedSeconds}s (${phaseText}); ` +
+      `timing recorded in ${record.buildDirectory}/${BUILD_TIMING_FILE}`,
+  );
+}
+
+// One REPEATABLE READ READ ONLY transaction captures every public read, so
+// next build prerenders from memory and opens no database connection.
+function captureCorpusSnapshot() {
+  const plan = corpusSnapshotPlan();
+  if (!plan.capture) {
+    console.log(`[vercel-build] Skipping the public corpus snapshot: ${plan.reason}.`);
+    return { status: 0, env: process.env, timing: { captured: false } };
+  }
+  console.log("[vercel-build] Capturing the public corpus in one read-only snapshot...");
+  const startedAt = performance.now();
+  const status = run(
+    "bun",
+    ["--preload", "./scripts/postgres/preload-server-only.ts", CORPUS_SNAPSHOT_SCRIPT, "--out", CORPUS_SNAPSHOT_PATH],
+    { env: { ...process.env, DATA_WRITES_FROZEN: "1" } },
+  );
+  let bytes = null;
+  try {
+    bytes = statSync(CORPUS_SNAPSHOT_PATH).size;
+  } catch {
+    bytes = null;
+  }
+  return {
+    status,
+    env: { ...process.env, [CORPUS_SNAPSHOT_ENV]: CORPUS_SNAPSHOT_PATH },
+    timing: {
+      captured: status === 0,
+      seconds: seconds(performance.now() - startedAt),
+      megabytes: bytes === null ? null : Math.round(bytes / 104_857.6) / 10,
+    },
+  };
 }
 
 function checkCallsitesResolve() {
@@ -67,10 +190,12 @@ function checkCallsitesResolve() {
 
 function main() {
   const planOnly = process.argv.includes("--plan");
+  const wrapperStartedAt = new Date();
 
   banner([
     "Postgres application verification and build only",
-    "No database or provider deployment is performed, regardless of credentials.",
+    "The public corpus is read once in a read-only transaction; nothing is written",
+    "to the database and no provider deployment is performed.",
   ]);
 
   if (planOnly) return;
@@ -88,10 +213,33 @@ function main() {
     "[vercel-build] Checkout-internal function reference integrity was enforced; " +
       "no deployment was read or mutated.",
   );
+  const snapshot = captureCorpusSnapshot();
+  if (snapshot.status !== 0) {
+    console.error(
+      `[vercel-build] The public corpus snapshot exited ${snapshot.status}. ` +
+        "Refusing to prerender every public page against the live database instead.",
+    );
+    process.exit(snapshot.status);
+  }
+
+  const buildDirectory = resolvedBuildDirectory();
+  if (clearRestoredFetchCache(buildDirectory, snapshot.env)) {
+    console.log("[vercel-build] Cleared the restored fetch-cache; the corpus snapshot is the only data source.");
+  }
+  const cache = describeBuildCache(buildDirectory);
+  console.log(
+    `[vercel-build] Restored build cache: .tsbuildinfo ${cache.tsBuildInfo ? "present" : "absent"}, ` +
+      `webpack ${cache.webpack ? "present" : "absent"}.`,
+  );
   console.log(`[vercel-build] ${APP_BUILD_COMMAND}`);
   const startedAt = new Date();
-  const status = run("bun", ["run", "build"]);
-  writeBuildTiming({ startedAt, endedAt: new Date(), exitStatus: status });
+  let status;
+  try {
+    status = run("bun", ["run", "build"], { env: snapshot.env });
+  } finally {
+    rmSync(CORPUS_SNAPSHOT_PATH, { force: true });
+  }
+  writeBuildTiming({ wrapperStartedAt, startedAt, endedAt: new Date(), exitStatus: status, snapshot: snapshot.timing, cache });
   if (status === 0) {
     const censusStatus = run("node", ["scripts/build/prerender-census.mjs"]);
     if (censusStatus !== 0) {
@@ -100,6 +248,14 @@ function main() {
           "The census only reports; the build succeeded and still deploys. " +
           "Run bun run build:census -- <build directory> before recording this release.",
       );
+    }
+    const artifactStatus = run("node", ["scripts/perf/verify-artifact.mjs"]);
+    if (artifactStatus !== 0) {
+      console.error(
+        `[vercel-build] The performance artifact check exited ${artifactStatus}. ` +
+          "Refusing to ship a build that breaks a budget in scripts/perf/budgets.json.",
+      );
+      process.exit(artifactStatus);
     }
   }
   process.exit(status);

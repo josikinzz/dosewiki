@@ -1,4 +1,4 @@
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/publicTableOfContentsItem";
 import type { SubstanceArticle } from "@/schema";
 import {
   ALWAYS_RENDERED_PUBLIC_SECTION_IDS,

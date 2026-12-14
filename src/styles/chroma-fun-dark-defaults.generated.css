@@ -1,0 +1,248 @@
+/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   Fun dark at its default surface and accent coordinates, resolved to plain
+   colours so a default reader needs no chroma sheet before first paint. */
+
+html[data-chroma="default"]:not([data-surface])[data-theme="dark"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"])) {
+  --theme-body-bg: oklch(0.1506 0 312.979);
+  --theme-page-start: oklch(0.45022 0 307.277);
+  --theme-page-mid: oklch(13.2% 0 318);
+  --theme-page-end: oklch(8% 0 318);
+  --theme-page-halo-top: oklch(46% 0 318 / 0.06);
+  --theme-page-halo-left: oklch(46% 0 326 / 0.035);
+  --theme-page-halo-right: oklch(46% 0 290 / 0.03);
+  --theme-text-secondary: color-mix(in srgb, rgb(255 255 255) 86%, oklch(0.1506 0 312.979));
+  --theme-text-muted: color-mix(in srgb, rgb(255 255 255) 72%, oklch(0.1506 0 312.979));
+  --theme-text-faint: color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0 312.979));
+  --theme-text-ghost: color-mix(in srgb, rgb(255 255 255) 42%, oklch(0.1506 0 312.979));
+  --theme-card-border: oklch(0.83303 0 321.434 / 0.16);
+  --theme-card-border-strong: oklch(0.83303 0 321.434 / 0.24);
+  --theme-elevation-accent-lift: 0 22px 45px -28px color-mix(in srgb, oklch(0.83303 0 321.434) 60%, transparent);
+  --theme-elevation-accent-ring: 0 0 0 1px oklch(0.83303 0 321.434);
+  --theme-elevation-danger: 0 14px 36px -22px oklch(0.64503 0 16.439 / 0.24);
+  --theme-elevation-danger-hover: 0 18px 46px -25px oklch(0.64503 0 16.439 / 0.24);
+  --theme-elevation-icon-tile: 0 10px 15px -3px oklch(66.7% 0 326 / 0.08), 0 4px 6px -4px oklch(66.7% 0 326 / 0.08);
+  --theme-elevation-inner-accent: inset 0 2px 4px 0 color-mix(in srgb, oklch(0.83303 0 321.434) 22%, transparent);
+  --theme-elevation-mark-hairline: inset 0 0 0 1px oklch(72.5% 0 326 / 0.18);
+  --theme-surface-soft: color-mix(in srgb, oklch(0.22782 0 296.037) 72%, oklch(0.1506 0 312.979));
+  --theme-surface-muted: oklch(0.10767 0 299.425);
+  --theme-surface-strong: color-mix(in srgb, oklch(0.19184 0 294.974) 96%, oklch(0.1506 0 312.979));
+  --theme-surface-deep: color-mix(in srgb, oklch(13% 0 318) 90%, oklch(0.1506 0 312.979));
+  --theme-chrome-surface: color-mix(in srgb, oklch(30.8% 0 318) 72%, oklch(0.1506 0 312.979));
+  --theme-chrome-surface-strong: color-mix(in srgb, oklch(33.6% 0 318) 82%, oklch(0.1506 0 312.979));
+  --theme-chrome-border: oklch(0.83303 0 321.434 / 0.22);
+  --theme-chrome-rail-base: oklch(15.5% 0 318);
+  --theme-chrome-rail-highlight: oklch(0.205 0 318);
+  --theme-chrome-rail-primary: oklch(15.5% 0 318);
+  --theme-chrome-rail-secondary: oklch(0.195 0 318);
+  --theme-chrome-rail-bg: radial-gradient(circle at 12% 0%, oklch(0.205 0 318), oklch(15.5% 0 318) 38%),
+    linear-gradient(135deg, oklch(15.5% 0 318), oklch(0.195 0 318));
+  --theme-menu-surface: color-mix(in srgb, oklch(0.21391 0 293.558) 96%, oklch(0.1506 0 312.979));
+  --theme-field-surface: oklch(20.3% 0 318);
+  --theme-field-surface-alt: color-mix(in srgb, oklch(16% 0 318) 72%, oklch(0.1506 0 312.979));
+  --theme-field-on-chrome-surface: oklch(24.5% 0 318);
+  --theme-field-on-panel-surface: oklch(16% 0 318);
+  --theme-field-on-panel-surface-alt: oklch(14% 0 318);
+  --theme-article-neutral-panel-border: oklch(72% 0 318 / 0.16);
+  --theme-article-neutral-panel-base: oklch(22.9% 0 318);
+  --theme-article-neutral-panel-highlight: color-mix(in srgb, oklch(0.729 0 318) 10%, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979)));
+  --theme-article-neutral-panel-primary: color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979));
+  --theme-article-neutral-panel-secondary: color-mix(in srgb, oklch(0.149 0 318) 94%, oklch(0.1506 0 312.979));
+  --theme-article-neutral-panel-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(0.729 0 318) 10%, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979))), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(0.149 0 318) 94%, oklch(0.1506 0 312.979)));
+  --theme-json-string: oklch(77% 0 160);
+  --theme-json-number: oklch(76% 0 232);
+  --theme-json-boolean: oklch(78% 0 82);
+  --theme-json-null: oklch(73% 0 18);
+  --theme-json-window-danger: oklch(68% 0 18);
+  --theme-json-window-warning: oklch(78% 0 82);
+  --theme-json-window-success: oklch(72% 0 160);
+  --theme-panel-base: oklch(0.18534 0 317.387);
+  --theme-frosted-panel-border: oklch(0.83303 0 321.434 / 0.16);
+  --theme-frosted-panel-highlight: oklch(0.21934 0 317.387);
+  --theme-frosted-panel-primary: oklch(0.18534 0 317.387);
+  --theme-frosted-panel-secondary: oklch(0.12334 0 293.387);
+  --theme-frosted-panel-bg: radial-gradient(circle at 12% 0%, oklch(0.21934 0 317.387), oklch(0.18534 0 317.387) 38%),
+    linear-gradient(135deg, oklch(0.18534 0 317.387), oklch(0.12334 0 293.387));
+  --theme-frosted-panel-hover-border: oklch(0.83303 0 321.434 / 0.24);
+  --theme-frosted-panel-hover-bg: radial-gradient(circle at 12% 0%, oklch(0.24834 0 317.387), oklch(0.20834 0 317.387) 38%),
+      linear-gradient(135deg, oklch(0.20834 0 317.387), oklch(0.13934 0 293.387));
+  --theme-control-base: oklch(0.20511 0 316.151);
+  --theme-frosted-control-border: oklch(0.83303 0 321.434 / 0.18);
+  --theme-frosted-control-highlight: oklch(0.23311 0 316.151);
+  --theme-frosted-control-primary: oklch(0.20511 0 316.151);
+  --theme-frosted-control-secondary: oklch(0.15311 0 294.151);
+  --theme-frosted-control-bg: radial-gradient(circle at 12% 0%, oklch(0.23311 0 316.151), oklch(0.20511 0 316.151) 36%),
+    linear-gradient(135deg, oklch(0.20511 0 316.151), oklch(0.15311 0 294.151));
+  --theme-frosted-control-shadow: 0 0 0 1px oklch(0.83303 0 321.434 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.075);
+  --theme-frosted-control-hover-border: oklch(0.83303 0 321.434 / 0.3);
+  --theme-frosted-control-hover-bg: radial-gradient(circle at 12% 0%, oklch(0.27311 0 316.151), oklch(0.23611 0 316.151) 36%),
+      linear-gradient(135deg, oklch(0.23611 0 316.151), oklch(0.18711 0 297.151));
+  --theme-frosted-control-hover-shadow: 0 0 0 1px oklch(0.83303 0 321.434 / 0.3),
+    0 10px 22px -20px oklch(0.83303 0 321.434 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --theme-frosted-control-on-panel-bg: radial-gradient(circle at 12% 0%, oklch(17% 0 318), oklch(12% 0 318) 38%),
+    linear-gradient(135deg, oklch(12% 0 318), oklch(16% 0 318));
+  --theme-frosted-control-on-panel-hover-border: oklch(0.83303 0 321.434 / 0.3);
+  --theme-frosted-control-on-panel-hover-bg: radial-gradient(circle at 12% 0%, oklch(19% 0 318), oklch(13% 0 318) 38%),
+    linear-gradient(135deg, oklch(13% 0 318), oklch(19% 0 318));
+  --theme-frosted-control-on-panel-hover-shadow: 0 0 0 1px oklch(0.83303 0 321.434 / 0.3),
+    0 10px 22px -20px oklch(0.83303 0 321.434 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.11);
+  --theme-scroll-track: color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979));
+  --theme-scroll-track-bg: linear-gradient(135deg, color-mix(in srgb, oklch(34% 0 318) 42%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(25% 0 318) 20%, oklch(0.1506 0 312.979)));
+  --theme-scroll-thumb: color-mix(in srgb, oklch(0.83303 0 321.434) 50%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979)));
+  --theme-scroll-thumb-hover: color-mix(in srgb, oklch(0.83303 0 321.434) 70%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979)));
+  --theme-scroll-thumb-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(76% 0 326) 66%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))), color-mix(in srgb, oklch(62% 0 326) 50%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))) 42%), linear-gradient(135deg, color-mix(in srgb, oklch(62% 0 326) 50%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))), color-mix(in srgb, oklch(50% 0 318) 40%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))));
+  --theme-scroll-thumb-hover-bg: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(82% 0 326) 82%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))), color-mix(in srgb, oklch(68% 0 326) 64%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))) 42%), linear-gradient(135deg, color-mix(in srgb, oklch(68% 0 326) 64%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))), color-mix(in srgb, oklch(56% 0 318) 52%, color-mix(in srgb, oklch(30% 0 318) 50%, oklch(0.1506 0 312.979))));
+  --theme-scroll-thumb-glow: oklch(70% 0 326 / 0.42);
+  --theme-status-badge-shadow: 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 8px 18px -18px oklch(38% 0 316 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --theme-report-substance-text: oklch(0.90298 0 319.62);
+  --theme-report-metadata-text: color-mix(in srgb, rgb(255 255 255) 72%, oklch(0.1506 0 312.979));
+  --theme-report-featured-text: oklch(0.92428 0 95.746);
+  --theme-review-progress-track-bg: oklch(8% 0 318);
+  --theme-review-progress-fill-gradient: linear-gradient(
+    to right,
+    oklch(0.59597 0 163.225),
+    oklch(0.69587 0 162.48) 55%,
+    oklch(0.77294 0 163.223)
+  );
+  --theme-review-status-completed-dot: oklch(0.77294 0 163.223);
+  --theme-doc-domain-blue: oklch(74% 0 235);
+  --theme-doc-domain-gold: oklch(72% 0 326);
+  --theme-doc-domain-green: oklch(74% 0 165);
+  --theme-doc-domain-orange: oklch(74% 0 54);
+  --theme-doc-domain-plum: oklch(74% 0 350);
+  --theme-name-chip-bg: color-mix(in srgb, rgb(255 255 255) 3%, oklch(0.1506 0 312.979));
+  --theme-name-chip-bg-hover: color-mix(in srgb, rgb(255 255 255) 10%, oklch(0.1506 0 312.979));
+  --theme-name-chip-text: color-mix(in srgb, rgb(255 255 255) 85%, oklch(0.1506 0 312.979));
+  --theme-name-chip-text-hover: oklch(0.90298 0 319.62);
+  --theme-name-chip-ring-hover: oklch(0.83303 0 321.434 / 0.3);
+  --theme-skip-link-bg: oklch(0.51802 0 323.949);
+  --theme-autofill-bg: color-mix(in srgb, rgb(255 255 255) 8%, oklch(0.1506 0 312.979));
+  --theme-backdrop-safe: oklch(14.9% 0 290 / 0.9);
+  --theme-scrim: oklch(14.9% 0 290 / 0.66);
+  --theme-table-row-alt: color-mix(in srgb, rgb(255 255 255) 4%, oklch(0.1506 0 312.979));
+  --theme-flag-ring: oklch(0.83303 0 321.434 / 0.25);
+  --theme-profile-markdown-quote-bg: color-mix(in srgb, oklch(0.83303 0 321.434) 8%, oklch(0.1506 0 312.979));
+  --theme-profile-markdown-quote-border: oklch(0.83303 0 321.434 / 0.18);
+  --theme-home-glow-top: oklch(0.49552 0 301.924 / 0.129412);
+  --theme-home-glow-bottom: oklch(0.66676 0 322.15 / 0.058824);
+  --theme-avatar-gradient-from: color-mix(in srgb, oklch(0.83303 0 321.434) 20%, oklch(0.10767 0 299.425));
+  --theme-avatar-gradient-to: color-mix(in srgb, oklch(0.60563 0 292.717) 25%, oklch(0.10767 0 299.425));
+  --theme-construction-banner-text: oklch(0.83686 0 84.429);
+  --theme-home-nav-card-border: oklch(0.66676 0 322.15 / 0.180392);
+  --theme-search-overlay-bg: oklch(0.21691 0 301.749);
+  --theme-toggle-pill-bg: oklch(14% 0 318);
+  --theme-search-page-card-background: radial-gradient(circle at 12% 0%, oklch(17% 0 318), oklch(12% 0 318) 38%),
+    linear-gradient(135deg, oklch(12% 0 318), oklch(16% 0 318));
+  --theme-search-page-chip-background: radial-gradient(circle at 12% 0%, oklch(32% 0 318), oklch(27% 0 318) 38%), linear-gradient(135deg, oklch(27% 0 318), oklch(24% 0 318));
+  --theme-toggle-pill-active-box-shadow: 0 0 0 1px oklch(0.83303 0 321.434 / 0.3),
+    0 10px 22px -20px oklch(0.83303 0 321.434 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.11);
+  --theme-toggle-pill-active-tw-ring-color: oklch(0.83303 0 321.434 / 0.3);
+  --theme-article-side-panel-border-color: oklch(72% 0 318 / 0.16);
+  --theme-article-side-panel-background: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(0.729 0 318) 10%, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979))), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(0.149 0 318) 94%, oklch(0.1506 0 312.979)));
+  --theme-home-nav-icon-search-background: color-mix(in srgb, color-mix(in srgb, oklch(0.19184 0 294.974) 96%, oklch(0.1506 0 312.979)) 78%, oklch(0.1506 0 312.979));
+  --theme-home-nav-icon-search-box-shadow: 0 14px 34px -26px rgb(0 0 0 / 0.62), inset 0 1px 0 color-mix(in srgb, oklch(0.10767 0 299.425) 56%, transparent);
+  --theme-index-card-dim-border-color: oklch(72% 0 318 / 0.16);
+  --theme-index-card-dim-background: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(0.729 0 318) 10%, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979))), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(0.149 0 318) 94%, oklch(0.1506 0 312.979)));
+  --theme-external-source-pill-faint-color: color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0 312.979));
+  --theme-index-card-title-accent-color: oklch(0.90298 0 319.62);
+  --theme-index-card-icon-background: radial-gradient(circle at 12% 0%, oklch(17% 0 318), oklch(12% 0 318) 38%),
+    linear-gradient(135deg, oklch(12% 0 318), oklch(16% 0 318));
+  --theme-toc-strip-bar-background: radial-gradient(circle at 12% 0%, color-mix(in srgb, oklch(0.729 0 318) 10%, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979))), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, oklch(22.9% 0 318) 84%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(0.149 0 318) 94%, oklch(0.1506 0 312.979)));
+  --theme-toc-strip-bar-border-color: oklch(72% 0 318 / 0.16);
+  --theme-article-toc-panel-heading-color: color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0 312.979));
+  --theme-metabolite-status-badge-inactive-color: color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0 312.979));
+  --theme-reagent-results-panel-background: radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.055), transparent 38%), linear-gradient(135deg, color-mix(in srgb, oklch(0.21033 0 285.885) 96%, oklch(0.1506 0 312.979)), color-mix(in srgb, oklch(0.16516 0 285.697) 98%, oklch(0.1506 0 312.979)));
+  --theme-molecule-panel-background-color: color-mix(in srgb, oklch(0.16486 0 291.979) 80%, oklch(0.1506 0 312.979));
+  --theme-index-card-link-hover-tw-ring-color: oklch(0.83303 0 321.434 / 0.3);
+  --theme-index-card-toggle-color: color-mix(in srgb, color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0 312.979)) 78%, oklch(0.1506 0 312.979));
+  --theme-duration-stage-row-background: color-mix(in srgb, oklch(16% 0 318) 88%, #ffffff 2%);
+  --theme-author-avatar-placeholder-background: radial-gradient(circle at 12% 0%, oklch(0.23311 0 316.151), oklch(0.20511 0 316.151) 36%),
+    linear-gradient(135deg, oklch(0.20511 0 316.151), oklch(0.15311 0 294.151));
+  --theme-author-avatar-placeholder-box-shadow: 0 0 0 1px oklch(0.83303 0 321.434 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.075);
+  --theme-author-avatar-placeholder-tw-ring-color: oklch(0.83303 0 321.434 / 0.18);
+  --theme-dosage-row-background: color-mix(in srgb, oklch(16% 0 318) 88%, #ffffff 2%);
+  --theme-plateau-row-background: color-mix(in srgb, oklch(16% 0 318) 88%, #ffffff 2%);
+  --theme-duration-stage-row-even-background: color-mix(in srgb, oklch(14% 0 318) 82%, oklch(72% 0 318 / 0.16));
+  --theme-metabolite-status-badge-active-color: oklch(88% 0 160);
+  --theme-home-ambient-background: radial-gradient(circle at 50% 28%, oklch(0.49552 0 301.924 / 0.129412), transparent 42%), radial-gradient(circle at 50% 62%, oklch(0.66676 0 322.15 / 0.058824), transparent 46%), linear-gradient(180deg, oklch(0.11504 0 290.156 / 0.301961), oklch(0.11504 0 290.156 / 0.541176));
+  --theme-home-logo-filter: drop-shadow(0 0 30px oklch(0.83303 0 321.434 / 0.44));
+  --theme-home-logo-frame-hover-home-logo-main-filter: drop-shadow(0 0 34px oklch(0.83303 0 321.434 / 0.5)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.16));
+  --theme-home-intro-color: color-mix(in srgb, rgb(255 255 255) 72%, oklch(0.1506 0 312.979));
+  --theme-home-nav-icon-background: radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.055), transparent 32%), linear-gradient(135deg, color-mix(in srgb, oklch(0.48928 0 340.277 / 0.64) 34%, oklch(0.21391 0 293.558 / 0.64)), oklch(0.21391 0 293.558 / 0.82));
+  --theme-home-nav-icon-color: oklch(0.79203 0 321.434);
+  --theme-home-nav-link-hover-home-nav-icon-border-color: oklch(0.83303 0 321.434 / 0.28);
+  --theme-home-nav-link-hover-home-nav-icon-background: radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.075), transparent 32%), linear-gradient(135deg, color-mix(in srgb, oklch(0.83303 0 321.434) 18%, color-mix(in srgb, oklch(0.48928 0 340.277 / 0.68) 34%, oklch(0.21391 0 293.558 / 0.68))), color-mix(in srgb, oklch(0.21391 0 293.558) 88%, oklch(0.1506 0 312.979)));
+  --theme-home-nav-svg-color: oklch(0.79203 0 321.434);
+  --theme-home-search-input-background-color: oklch(20.3% 0 318);
+  --theme-home-search-input-box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px color-mix(in srgb, oklch(0.83303 0 321.434) 16%, transparent), 0 24px 58px -34px color-mix(in srgb, oklch(0.83303 0 321.434) 88%, transparent);
+  --theme-home-search-input-hover-border-color: color-mix(in srgb, oklch(0.83303 0 321.434) 64%, rgb(255 255 255 / 0.18));
+  --theme-home-search-input-hover-background-color: color-mix(in srgb, oklch(20.3% 0 318) 72%, oklch(0.10767 0 299.425));
+  --theme-home-search-input-focus-background-color: oklch(20.3% 0 318);
+  --theme-toggle-pill-focus-visible-background: radial-gradient(circle at 12% 0%, oklch(19% 0 318), oklch(13% 0 318) 38%),
+    linear-gradient(135deg, oklch(13% 0 318), oklch(19% 0 318));
+  --theme-toggle-pill-hover-background: radial-gradient(circle at 12% 0%, oklch(19% 0 318), oklch(13% 0 318) 38%),
+    linear-gradient(135deg, oklch(13% 0 318), oklch(19% 0 318));
+  --theme-cutout-glow-filter: drop-shadow(0 0 6px color-mix(in srgb, oklch(0.79203 0 321.434) 22%, transparent)) drop-shadow(0 0 1.5px color-mix(in srgb, #ffffff 18%, transparent));
+  --theme-accent-strong: oklch(0.79203 0.1817 313.434);
+  --theme-accent: oklch(0.83303 0.13459 313.434);
+  --theme-accent-soft: oklch(0.90298 0.07457 311.62);
+  --theme-accent-muted: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 72%, oklch(0.1506 0.04046 304.979));
+  --theme-logo-fill: linear-gradient(118deg, oklch(0.83303 0.13459 313.434) 0%, oklch(0.75303 0.15478 313.434) 32%, oklch(0.67303 0.17497 313.434) 64%, oklch(0.59303 0.18843 313.434) 100%);
+  --theme-logo-shadow: oklch(0.83303 0.13459 313.434 / 0.44);
+  --theme-logo-shadow-hover: oklch(0.83303 0.13459 313.434 / 0.5);
+  --theme-elevation-control-active: 0 10px 30px -12px color-mix(in srgb, oklch(0.83303 0.13459 313.434) 55%, transparent);
+  --theme-elevation-control-primary: 0 18px 40px -24px color-mix(in srgb, oklch(0.83303 0.13459 313.434) 50%, transparent);
+  --theme-selected-control-base: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 16%, oklch(0.20511 0.06401 308.151));
+  --theme-selected-control-primary: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 16%, oklch(0.20511 0.06401 308.151));
+  --theme-selected-control-secondary: color-mix(in srgb, color-mix(in srgb, oklch(0.83303 0.13459 313.434) 72%, oklch(0.1506 0.04046 304.979)) 7%, oklch(0.1506 0.04046 304.979));
+  --theme-selected-control-bg: radial-gradient(circle at 12% 0%, rgb(255 255 255 / 0.1), transparent 48%),
+    linear-gradient(135deg, color-mix(in srgb, oklch(0.83303 0.13459 313.434) 16%, oklch(0.20511 0.06401 308.151)), color-mix(in srgb, color-mix(in srgb, oklch(0.83303 0.13459 313.434) 72%, oklch(0.1506 0.04046 304.979)) 7%, oklch(0.1506 0.04046 304.979)));
+  --theme-selected-control-text: oklch(0.83303 0.13459 313.434);
+  --theme-selected-control-shadow: 0 12px 28px -18px color-mix(in srgb, oklch(0.83303 0.13459 313.434) 42%, transparent),
+    0 0 26px -8px color-mix(in srgb, oklch(0.83303 0.13459 313.434) 30%, transparent),
+    inset 0 3px 8px -4px color-mix(in srgb, #ffffff 12%, transparent),
+    inset 0 -10px 18px -14px color-mix(in srgb, oklch(0.79203 0.1817 313.434) 28%, transparent);
+  --theme-selected-control-focus: oklch(0.83303 0.13459 313.434);
+  --theme-selected-control-glow: linear-gradient(90deg, color-mix(in srgb, oklch(0.83303 0.13459 313.434) 10%, transparent), color-mix(in srgb, oklch(0.90298 0.07457 311.62) 12%, transparent), color-mix(in srgb, oklch(0.83303 0.13459 313.434) 10%, transparent));
+  --theme-inline-reference-border: color-mix(in srgb, oklch(0.79203 0.1817 313.434) 38%, transparent);
+  --theme-inline-reference-bg: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 13%, oklch(0.1506 0.04046 304.979));
+  --theme-inline-reference-text: oklch(0.83303 0.13459 313.434);
+  --theme-inline-reference-hover-border: color-mix(in srgb, oklch(0.90298 0.07457 311.62) 58%, transparent);
+  --theme-inline-reference-hover-bg: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 20%, oklch(0.1506 0.04046 304.979));
+  --theme-inline-reference-hover-text: oklch(0.90298 0.07457 311.62);
+  --theme-inline-reference-focus: oklch(0.83303 0.13459 313.434);
+  --theme-selection: oklch(0.83303 0.13459 313.434 / 0.3);
+  --theme-section-heading: oklch(0.79203 0.1817 313.434);
+  --theme-plum-chip-bg: radial-gradient(circle at 12% 0%, oklch(32% 0.04073 310), oklch(27% 0.03462 310) 38%), linear-gradient(135deg, oklch(27% 0.03462 310), oklch(24% 0.03054 310));
+  --theme-index-card-count-bg: radial-gradient(circle at 12% 0%, oklch(32% 0.04073 310), oklch(27% 0.03462 310) 38%), linear-gradient(135deg, oklch(27% 0.03462 310), oklch(24% 0.03054 310));
+  --theme-state-card-sheen: linear-gradient(135deg, oklch(0.72527 0.17841 341.761 / 0.078431), transparent 40%, oklch(0.60563 0.22289 284.717 / 0.078431));
+  --theme-search-highlight-bg: color-mix(in srgb, oklch(0.74772 0.21073 314.16) 15%, oklch(0.1506 0.04046 304.979));
+  --theme-search-highlight-text: oklch(0.95204 0.03662 310.852);
+  --theme-search-suggestion-highlighted-background: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 14%, oklch(0.10767 0.0587 291.425));
+  --theme-search-suggestion-hover-border-color: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 18%, rgb(255 255 255 / 0.1));
+  --theme-search-suggestion-hover-background: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 9%, oklch(0.10767 0.0587 291.425));
+  --theme-search-suggestion-icon-color: oklch(0.79203 0.1817 313.434);
+  --theme-search-best-match-border-color: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 26%, rgb(255 255 255 / 0.1));
+  --theme-search-best-match-background: color-mix(in srgb, oklch(0.83303 0.13459 313.434) 12%, oklch(0.1506 0.04046 304.979));
+  --theme-search-best-match-color: oklch(0.79203 0.1817 313.434);
+  --theme-selected-control-icon-rest-color: color-mix(in srgb, rgb(255 255 255) 86%, oklch(0.1506 0.04046 304.979));
+  --theme-ld50-table-head-background: oklch(14% 0.06822 310);
+  --theme-ld50-table-row-nth-child-even-background: color-mix(in srgb, oklch(14% 0.06822 310) 82%, oklch(72% 0.01222 310 / 0.16));
+  --theme-dose-detail-expanded-background: oklch(14% 0.06822 310);
+  --theme-search-suggestion-aliases-color: color-mix(in srgb, color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0.04046 304.979)) 92%, color-mix(in srgb, rgb(255 255 255) 86%, oklch(0.1506 0.04046 304.979)));
+  --theme-search-suggestion-secondary-color: color-mix(in srgb, color-mix(in srgb, rgb(255 255 255) 72%, oklch(0.1506 0.04046 304.979)) 88%, color-mix(in srgb, rgb(255 255 255) 56%, oklch(0.1506 0.04046 304.979)));
+  --theme-search-suggestion-highlighted-true-border-color: oklch(0.83303 0.13459 313.434 / 0.24);
+  --theme-search-suggestion-highlighted-true-box-shadow: inset 0 1px 0 color-mix(in srgb, oklch(0.10767 0.0587 291.425) 60%, transparent);
+}

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
+import { activeBuildCorpusSnapshot } from "@server/postgres/runtime/buildCorpusSnapshot";
+import type { PostgresRuntimeClient } from "@server/postgres/runtime/client";
 import { LOCALES } from "../../scripts/translation/locales.mjs";
 import { termFragments } from "../../scripts/translation/term-match.mjs";
 import { assertDataWritesNotFrozen } from "../runtime/dataWriteFreeze";
@@ -46,11 +48,30 @@ const WORKER_RUN_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export async function readTranslations(locale: string, hashes: readonly string[]): Promise<Map<string, string>> {
   if (hashes.length === 0) return new Map();
+  const snapshot = activeBuildCorpusSnapshot();
+  if (snapshot) return snapshot.lookupTranslations(locale, hashes);
   const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
     'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
     [locale, [...hashes]],
   );
   return new Map(rows.map((row) => [row.hash, row.target]));
+}
+
+type SqlReader = Pick<PostgresRuntimeClient, "sql">;
+
+export async function readLocaleTranslationRows(locale: string, client: SqlReader = getPostgresClient()): Promise<Array<[hash: string, target: string]>> {
+  const rows = await client.sql<{ hash: string; target: string }>(
+    'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 ORDER BY "hash"',
+    [locale],
+  );
+  return rows.map((row) => [row.hash, row.target]);
+}
+
+export async function readRecordSegmentRows(client: SqlReader = getPostgresClient()): Promise<Array<[slug: string, hashes: string[]]>> {
+  const rows = await client.sql<{ slug: string; hashes: string[] }>(
+    'SELECT "slug", array_agg("hash" ORDER BY "hash") AS "hashes" FROM "translationRecordSegments" GROUP BY "slug" ORDER BY "slug"',
+  );
+  return rows.map((row) => [row.slug, row.hashes]);
 }
 
 export async function missingTranslationHashes(locale: string, hashes: readonly string[]): Promise<string[]> {

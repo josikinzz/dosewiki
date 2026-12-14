@@ -42,7 +42,8 @@ import {
   getPublicSubstanceSearchSummaries,
 } from "./publicData";
 import type { PublicationSource, PublicationTarget } from "../next/publicationWire";
-import { getPublicDerivedCacheIdentity } from "./publicData.cache";
+import { getPublicDerivedCacheIdentity, PUBLIC_SEARCH_SOURCE_TAGS, publicDataCache } from "./publicData.cache";
+import { PUBLIC_TRANSLATIONS_TAG } from "./publicData.cacheTags";
 import { buildSearchSourceSignature } from "./publicSearchSignature";
 import { projectArticleNormalization } from "../../src/data/builders/articleNormalization";
 import { buildCategorySystem, resolveSubstanceClassDetail } from "../../src/data/builders/libraryBuilderCategories";
@@ -351,9 +352,20 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
   return localizeSearchIndex(canonicalIndex, locale, localizedEntries);
 }
 
-export const getPublicSearchManifest = cache(
-  async (locale = "en"): Promise<SearchManifest> =>
+// A new serverless instance would otherwise rebuild the library and search
+// index (about 3.6 s) before it could answer its first search.
+const readPublicSearchManifest = publicDataCache(
+  async (locale: string): Promise<SearchManifest> =>
     createSearchManifest(await getPublicLocalizedSearchIndex(locale), locale),
+  ["public-search-manifest-v1"],
+  {
+    revalidate: LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS / 1000,
+    tags: (locale) => locale === "en" ? PUBLIC_SEARCH_SOURCE_TAGS : [...PUBLIC_SEARCH_SOURCE_TAGS, PUBLIC_TRANSLATIONS_TAG],
+  },
+);
+
+export const getPublicSearchManifest = cache(
+  async (locale = "en"): Promise<SearchManifest> => readPublicSearchManifest(locale),
 );
 
 export const getPublicSearchMatches = cache(async (query: string, limit = 20, locale = "en") => {

@@ -103,10 +103,12 @@ function projectLanguageGlossary(
 
 const readLanguageGlossaryExamples = publicDataCache(
   async (locale: string): Promise<Record<string, GlossaryExample>> => {
+    // The required terms and glosses come from their own shared entries, so
+    // a miss here drains the corpus once (for the usage index), not twice.
     const [rows, glosses, required] = await Promise.all([
       readPublicGlossaryRenderings([locale]).then((byLocale) => byLocale.get(locale) ?? []),
-      readGlosses(),
-      collectRequiredTerms(),
+      readPublicGlosses(),
+      readRequiredGlossaryTerms(),
     ]);
     if (!rows.length) return {};
     const labelOnly = new Set(

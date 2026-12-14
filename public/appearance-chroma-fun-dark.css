@@ -3,10 +3,11 @@
    Regenerate: npm run generate:chroma-css
 
    The saturation and hue appearance axes, one sheet per look and scheme.
-   Never imported by the application bundle: the root layout links the
-   default appearance's sheet and the pre-paint bootstrap adds the reader's
-   own on every page whose build leaves a colour axis unlocked, painting the
-   reader's saved values or the site defaults. Every block requires html[data-chroma]
+   Never imported by the application bundle: the pre-paint bootstrap adds the
+   reader's own on every page whose build leaves a colour axis unlocked,
+   painting the reader's saved values or the site defaults. Fun dark at its
+   defaults needs none: data-chroma="default" selects the resolved block in
+   src/styles/chroma-fun-dark-defaults.generated.css. Every block requires html[data-chroma]
    and computes one gain, level ÷ authored-level, applied to the chroma of
    every chromatic literal in the base palette's tokens through relative
    colour syntax, while each literal's hue slot gains + var(--dw-*-hue, 0),

@@ -1,0 +1,178 @@
+{
+  "$comment": [
+    "Performance ratchet for dose.wiki. Ceilings only move down and floors only move up.",
+    "When a change lands under a ceiling with room to spare, lower the ceiling to the new value plus a small margin in the same change.",
+    "Raising a ceiling or lowering a floor needs a reviewer to approve the regression and a note in the PR.",
+    "verify-guardrails.mjs checks the source-level entries on every verify run; verify-artifact.mjs checks the build-level entries after a public build."
+  ],
+  "version": 1,
+  "css": {
+    "$comment": "Blocking CSS for a default reader of /: every <link rel=stylesheet> in the prerendered home HTML. dose.wiki defaults to Fun dark (no chroma sheet); Effect Index defaults to Pro light (links theme-light-mode.css + pro-theme.css).",
+    "defaultBlockingRawBytes": 446000,
+    "defaultBlockingGzipBytes": 63000,
+    "effectIndexDefaultBlockingRawBytes": 512000,
+    "effectIndexDefaultBlockingGzipBytes": 71000,
+    "bakedChromaDefaultsRawBytes": 25000,
+    "defaultChromaSheetsInHead": 0,
+    "publicExcludedSources": ["./features/dev", "./app/dev", "./features/replications/viewer/editor", "./**/*.editor.*"]
+  },
+  "icons": {
+    "clientIconMapRawBytes": 52000,
+    "chromeSpriteSymbols": 32,
+    "chromeSpriteNodes": 115,
+    "coreSpriteSymbols": 150
+  },
+  "i18n": {
+    "$comment": "Raw bytes of the client message packs each mirror ships.",
+    "zh-Hans": {
+      "core": 62500,
+      "article": 28500
+    },
+    "ru": {
+      "core": 99000,
+      "article": 43000
+    }
+  },
+  "replications": {
+    "$comment": "Rails and previews the /replications browse page renders before the reader asks for more.",
+    "initialArtistRails": 4,
+    "railPreviewLimit": 8
+  },
+  "prerender": {
+    "$comment": "Minimum prerendered pages per route family in a public dose.wiki build. Provisional floors guard against a family collapsing to zero; raise each to about 90% of the next recorded census.",
+    "provisional": true,
+    "floors": {
+      "/[slug]": 515,
+      "/zh/[slug]": 515,
+      "/ru/[slug]": 515,
+      "/effects/[effectSlug]": 205,
+      "/zh/effects/[effectSlug]": 205,
+      "/ru/effects/[effectSlug]": 205,
+      "/chemical-classes/[classKey]": 67,
+      "/zh/chemical-classes/[classKey]": 67,
+      "/ru/chemical-classes/[classKey]": 67,
+      "/reports/[slug]": 245,
+      "/zh/reports/[slug]": 245,
+      "/ru/reports/[slug]": 245
+    }
+  },
+  "build": {
+    "$comment": "Wall-clock ceilings from build-timing.json written by scripts/deploy/vercel-build.mjs. Provisional until two recorded Vercel builds confirm them.",
+    "provisional": true,
+    "snapshotCaptureSeconds": 180,
+    "staticGenerationSeconds": 900
+  },
+  "smoke": {
+    "$comment": "bun run perf:smoke -- --base-url=<origin>. Hard checks (console errors, mount-time RSC prefetches, unresolved inline icons, the immutable icon sprite header) always fail. Metric ceilings warn while provisional; confirm them against production, then set provisional to false.",
+    "provisional": true,
+    "routes": {
+      "/": {
+        "domNodes": 450,
+        "svgElements": 60,
+        "fcpMs": 1800,
+        "lcpMs": 2500,
+        "tbtMs": 200,
+        "styleRecalcMs": 60
+      },
+      "/glossary": {
+        "domNodes": 9000,
+        "svgElements": 60,
+        "fcpMs": 1800,
+        "lcpMs": 2500,
+        "tbtMs": 300,
+        "styleRecalcMs": 250
+      },
+      "/substances": {
+        "domNodes": 6000,
+        "svgElements": 400,
+        "fcpMs": 1800,
+        "lcpMs": 2500,
+        "tbtMs": 300,
+        "styleRecalcMs": 200
+      },
+      "/lsd": {
+        "domNodes": 6000,
+        "svgElements": 400,
+        "fcpMs": 1800,
+        "lcpMs": 2500,
+        "tbtMs": 300,
+        "styleRecalcMs": 200
+      },
+      "/replications": {
+        "domNodes": 4000,
+        "svgElements": 300,
+        "fcpMs": 1800,
+        "lcpMs": 2500,
+        "tbtMs": 300,
+        "styleRecalcMs": 200
+      }
+    }
+  },
+  "allowlists": {
+    "emptyStaticParams": {
+      "$comment": "Public dynamic routes that may render on demand only. Every other public dynamic page must prerender its records.",
+      "routes": [
+        "src/app/contributors/[profileKey]/page.tsx",
+        "src/app/zh/contributors/[profileKey]/page.tsx",
+        "src/app/ru/contributors/[profileKey]/page.tsx",
+        "src/app/replications/(tabs)/viewer/[slug]/page.tsx",
+        "src/app/zh/replications/(tabs)/viewer/[slug]/page.tsx",
+        "src/app/ru/replications/(tabs)/viewer/[slug]/page.tsx",
+        "src/app/replications/[slug]/page.tsx",
+        "src/app/zh/replications/[slug]/page.tsx",
+        "src/app/ru/replications/[slug]/page.tsx",
+        "src/app/replications/artist/[key]/page.tsx",
+        "src/app/zh/replications/artist/[key]/page.tsx",
+        "src/app/ru/replications/artist/[key]/page.tsx",
+        "src/app/effect/[effectSlug]/page.tsx",
+        "src/app/blog/[slug]/page.tsx",
+        "src/app/glossary/[locale]/page.tsx",
+        "src/app/open-data/[locale]/[dataset]/route.ts"
+      ],
+      "prefixes": [
+        "src/app/dev/",
+        "src/app/review/",
+        "src/app/embed/",
+        "src/app/search/",
+        "src/app/api/"
+      ]
+    },
+    "eagerLinks": {
+      "$comment": "Editor, review and auth surfaces may use next/link with default prefetching.",
+      "prefixes": [
+        "src/app/dev/",
+        "src/app/review/",
+        "src/app/sign-in/",
+        "src/app/invite/",
+        "src/app/reset-password/",
+        "src/app/unauthorized/",
+        "src/features/dev/",
+        "src/features/article/editing/",
+        "src/features/reports/editing/",
+        "src/components/common/SmartLink.tsx"
+      ],
+      "suffixes": [
+        ".editor.tsx",
+        ".test.tsx",
+        ".story.tsx"
+      ]
+    },
+    "fullCatalogImports": {
+      "$comment": "Server-only modules that may import a full locale catalog or the full icon catalog.",
+      "files": [
+        "src/i18n/serverMessages.ts",
+        "src/utils/josieIconCatalog.ts"
+      ],
+      "prefixes": [
+        "src/features/dev/",
+        "src/app/dev/"
+      ],
+      "suffixes": [
+        ".editor.tsx",
+        ".editor.ts",
+        ".test.ts",
+        ".test.tsx"
+      ]
+    }
+  }
+}

@@ -5,6 +5,7 @@ import {
   ACCENT_HUE_PROPERTY,
   ACCENT_LEVEL_PROPERTY,
   CHROMA_ATTRIBUTE,
+  CHROMA_DEFAULT_VALUE,
   CHROMA_SUPPORT_PROBE,
   DEFAULT_APPEARANCE_COLORS,
   SURFACE_HUE_PROPERTY,
@@ -15,6 +16,7 @@ import {
   ACHROMATIC_CHROMA,
   authoredLevel,
   isChromaticLiteral,
+  parseOklchLiteral,
   proAccentRepresentativeSeed,
 } from "./chromaMath";
 import {
@@ -304,6 +306,109 @@ function wikiSurfaceBlock(theme: "dark" | "light"): string {
   return `${wikiSurfaceBlockSelector(theme)} {\n${declarations.join("\n")}\n}\n`;
 }
 
+/** Fun dark at its default coordinates, resolved at build time so default readers load no chroma sheet. */
+export const CHROMA_DEFAULTS_STYLESHEET_PATH = "src/styles/chroma-fun-dark-defaults.generated.css";
+
+function bakeChromaValue(value: string, gain: number, shift: number): { text: string; wrapped: number } {
+  const { text, wrapped } = rewriteChromaValue(value, {
+    chroma: (expression) => `calc(${expression} * ${gain})`,
+    shift: String(shift),
+    wrapsAchromatic: false,
+  });
+  if (wrapped === 0) return { text, wrapped };
+  // Bare oklch() literals keep their own channels, scaled by number-only calc()s.
+  const folded = resolveRelativeOklch(text).replace(
+    /calc\(\s*(-?[\d.]+)\s*([+*])\s*(-?[\d.]+)\s*\)/g,
+    (_, left: string, operator: string, right: string) =>
+      operator === "*"
+        ? fixed(Number(left) * Number(right), 5)
+        : fixed((((Number(left) + Number(right)) % 360) + 360) % 360, 3),
+  );
+  if (folded.includes("var(") && !value.includes("var(")) throw new Error(`Unresolved axis in ${value}`);
+  return { text: folded, wrapped };
+}
+
+const CHANNEL_EXPRESSION = /^[\d.\s+\-*/()lcha]*$/;
+
+function evaluateChannel(expression: string, channels: Record<"l" | "c" | "h" | "alpha", number>): number {
+  const arithmetic = expression.replace(/calc\(/g, "(");
+  if (!CHANNEL_EXPRESSION.test(arithmetic.replace(/alpha/g, "a"))) {
+    throw new Error(`Cannot resolve channel expression: ${expression}`);
+  }
+  const resolved = arithmetic
+    .replace(/\balpha\b/g, String(channels.alpha))
+    .replace(/\b[lch]\b/g, (name) => String(channels[name as "l" | "c" | "h"]));
+  if (!/^[\d.\s+\-*/()e]*$/.test(resolved)) throw new Error(`Cannot resolve channel expression: ${expression}`);
+  const result = Function(`"use strict"; return (${resolved});`)() as number;
+  if (!Number.isFinite(result)) throw new Error(`Channel expression is not finite: ${expression}`);
+  return result;
+}
+
+const fixed = (value: number, digits: number) => Number(value.toFixed(digits)).toString();
+
+function oklchLiteral(l: number, c: number, h: number, alpha: number): string {
+  const hue = ((h % 360) + 360) % 360;
+  const channels = `${fixed(l, 5)} ${fixed(Math.max(c, 0), 5)} ${fixed(hue, 3)}`;
+  return alpha >= 1 ? `oklch(${channels})` : `oklch(${channels} / ${fixed(alpha, 6)})`;
+}
+
+/** Replaces every relative oklch() whose origin is a literal, innermost first, with the colour it resolves to. */
+function resolveRelativeOklch(text: string): string {
+  let out = text;
+  for (;;) {
+    const start = out.lastIndexOf("oklch(from ");
+    if (start < 0) return out;
+    const close = matchingParen(out, start + "oklch".length);
+    const inner = out.slice(start + "oklch(from ".length, close);
+    const parts = splitTopLevel(inner.trim());
+    const origin = parseOklchLiteral(parts[0]!);
+    if (!origin || parts.length < 4) throw new Error(`Cannot resolve relative colour: ${out.slice(start, close + 1)}`);
+    // Browsers keep a hex or comma-separated rgba() colour's alpha in eight bits.
+    const legacy = parts[0]!.startsWith("#") || /^rgba?\([^/]*,/.test(parts[0]!);
+    const alpha = legacy ? Math.round(origin.alpha * 255) / 255 : origin.alpha;
+    const channels = { l: origin.l, c: origin.c, h: origin.h, alpha };
+    const alphaPart = parts.length > 4 ? parts.slice(4).join(" ").replace(/^\/\s*/, "") : null;
+    const literal = oklchLiteral(
+      evaluateChannel(parts[1]!, channels),
+      evaluateChannel(parts[2]!, channels),
+      evaluateChannel(parts[3]!, channels),
+      alphaPart === null ? alpha : evaluateChannel(alphaPart, channels),
+    );
+    out = `${out.slice(0, start)}${literal}${out.slice(close + 1)}`;
+  }
+}
+
+/**
+ * Every token the Fun dark chroma sheet rewrites, evaluated at Fun dark's
+ * default coordinates. Keyed on data-chroma="default", which the bootstrap
+ * and the provider write only at those coordinates, so the values match what
+ * the sheet would paint there.
+ */
+export function buildChromaDefaultsStylesheet(): string {
+  const defaults = DEFAULT_APPEARANCE_COLORS.fun.dark;
+  const surfaceTokens = (surfaceFunTokens as Record<string, ColourwayTokens>)[BASE_SURFACE_ID]!.dark;
+  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID]!.dark;
+  const axes = [
+    [surfaceTokens, defaults.surfaceLevel / Number(authoredLevel(BASE_SURFACE_TINT.dark).toFixed(4)), defaults.surfaceHue],
+    [accentTokens, defaults.accentLevel / Number(authoredLevel(BASE_ACCENT_SWATCH).toFixed(4)), defaults.accentHue],
+  ] as const;
+  const declarations: string[] = [];
+  for (const [tokens, gain, shift] of axes) {
+    for (const [token, value] of Object.entries(tokens)) {
+      const { text, wrapped } = bakeChromaValue(value, gain, shift);
+      if (wrapped > 0) declarations.push(`  ${token}: ${text};`);
+    }
+  }
+  const selector = `html[${CHROMA_ATTRIBUTE}="${CHROMA_DEFAULT_VALUE}"]:not([data-surface])[data-theme="dark"]${NOT_PRO}`;
+  return `/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   Fun dark at its default surface and accent coordinates, resolved to plain
+   colours so a default reader needs no chroma sheet before first paint. */
+
+${selector} {\n${declarations.join("\n")}\n}\n`;
+}
+
 export function buildChromaLevels(): {
   surfaces: Record<string, { dark: number; light: number }>;
   accents: Record<string, number>;
@@ -328,10 +433,11 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    Regenerate: npm run generate:chroma-css
 
    The saturation and hue appearance axes, one sheet per look and scheme.
-   Never imported by the application bundle: the root layout links the
-   default appearance's sheet and the pre-paint bootstrap adds the reader's
-   own on every page whose build leaves a colour axis unlocked, painting the
-   reader's saved values or the site defaults. Every block requires html[${CHROMA_ATTRIBUTE}]
+   Never imported by the application bundle: the pre-paint bootstrap adds the
+   reader's own on every page whose build leaves a colour axis unlocked,
+   painting the reader's saved values or the site defaults. Fun dark at its
+   defaults needs none: data-chroma="${CHROMA_DEFAULT_VALUE}" selects the resolved block in
+   src/styles/chroma-fun-dark-defaults.generated.css. Every block requires html[${CHROMA_ATTRIBUTE}]
    and computes one gain, level ÷ authored-level, applied to the chroma of
    every chromatic literal in the base palette's tokens through relative
    colour syntax, while each literal's hue slot gains + var(--dw-*-hue, 0),

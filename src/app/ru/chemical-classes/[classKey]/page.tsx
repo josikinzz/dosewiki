@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getStaticChemicalClassParams } from "@server/next/staticParams";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import {
   formatChemicalClassMetadataDescription,
@@ -9,7 +10,7 @@ import { ChemicalClassDetailPage } from "@/features/chemical-classes/pages/Chemi
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale, t } from "@/i18n/server";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
@@ -20,8 +21,8 @@ type LocalizedChemicalClassPageProps = {
   }>;
 };
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticChemicalClassParams(LOCALE.code);
 }
 
 export async function generateMetadata({ params }: LocalizedChemicalClassPageProps) {

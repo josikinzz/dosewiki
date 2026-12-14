@@ -31,7 +31,7 @@ function setRowExpanded(row: Element, expanded: boolean) {
     toggle.setAttribute("aria-label", nextLabel);
   }
   toggle
-    .querySelector("svg[data-state]")
+    .querySelector(".disclosure-glyph[data-state]")
     ?.setAttribute("data-state", expanded ? "open" : "closed");
   if (expanded) details.removeAttribute("hidden");
   else details.setAttribute("hidden", "until-found");

@@ -1,4 +1,4 @@
-import { SUBSTANCE_INDEX_ICON } from "@/components/pages/substanceIndexTabs";
+import { icons } from "@/utils/iconNames";
 import { roleMeetsFloor, type AppRole, type RoleFloor } from "@/lib/auth/roles";
 import { DEV_ROUTE_FILTERS, type DevRouteFilter } from "@/utils/devHref";
 
@@ -69,7 +69,7 @@ const REGISTRY = [
   {
     id: "articles",
     label: "Substances",
-    icon: SUBSTANCE_INDEX_ICON,
+    icon: icons.substanceIndex,
     group: "content",
     aliases: ["generator", "gen"],
     keywords: ["articles", "drugs"],
