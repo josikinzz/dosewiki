@@ -20,6 +20,7 @@ import type {
   DosageCategoryGroup,
 } from "../../data/builders/library";
 import { hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
+import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import {
   getDrugClassContent,
   type DrugClassContent,
@@ -311,7 +312,10 @@ export function CategoryPage({
   const substanceGroups: DosageCategoryGroup[] = detail.groups.map((group) => ({
     key: slugify(group.name),
     name: group.name,
-    icon: detail.definition.icon,
+    icon:
+      group.name === detail.definition.name
+        ? detail.definition.icon
+        : getSubstanceSectionIcon(group.name, detail.definition.icon),
     total: group.drugs.length,
     drugs: group.drugs,
   }));
@@ -380,7 +384,6 @@ export function CategoryPage({
               drugHrefPrefix={drugHrefPrefix ?? "/"}
               maxColumns={hasTableOfContents ? 2 : 3}
               substanceView={`class:${detail.definition.key}`}
-              hideCardIcons
             />
           ) : (
             <p className={BODY_COPY_CLASS}>
