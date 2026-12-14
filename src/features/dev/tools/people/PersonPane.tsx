@@ -16,7 +16,7 @@ import {
 } from "@/features/dev/components";
 import { SearchablePicker } from "@/features/dev/components/SearchablePicker";
 import { getRoleDisplayName } from "@/lib/auth/roles";
-import type { MemberPermissionChange } from "../members/MemberPermissionFields";
+import type { MemberPermissionChange, ShowRoles } from "../members/MemberPermissionFields";
 import { cn } from "@/lib/utils";
 
 import { ContributorProfileEditor } from "../contributors/ContributorProfileEditor";
@@ -36,7 +36,7 @@ type PersonPaneProps = {
   onMove: (step: 1 | -1) => void;
   onClose: () => void;
   onBackToList: () => void;
-  onShowRoles: () => void;
+  onShowRoles: ShowRoles;
   nameOf: (email: string) => string;
   onOpenPerson: (id: string) => void;
   onInvite: (note: string) => void;

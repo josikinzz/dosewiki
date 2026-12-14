@@ -140,8 +140,7 @@ export function FeedbackCorrectionPanel<Row extends { id: string }>({
           Correction
         </h4>
         <p className="theme-text-muted mt-0.5 max-w-prose text-xs">
-          Advisory. A linked change never gates its own review or publication, and this feedback&apos;s status stays
-          your decision.
+          Linking a change leaves this report open for your decision. Review and publication are separate.
         </p>
       </div>
 

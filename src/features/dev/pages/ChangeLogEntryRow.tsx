@@ -7,8 +7,7 @@ import { HighlightedText } from "@/components/common/HighlightedText";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { TOUCH_HALO_Y, TOUCH_ICON } from "@/components/ui/touchTargets";
-import { sliceArticleDiff } from "@/data/changelog/articleRecentChanges";
-import type { ChangeLogEntry } from "@/data/changelog/changeLog";
+import type { ChangeLogArticleSummary, ChangeLogEntry } from "@/data/changelog/changeLog";
 import { DiffPreview } from "@/features/dev/components/DiffPreview";
 import { EditorActionGroup, Notice } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,9 @@ import {
   articleNames,
   formatSaveMoment,
   formatSaveTime,
+  getSaveDiff,
   type EntrySummary,
+  type SaveDiff,
 } from "./changeLogModel";
 import type { ChangeLogController } from "./useDevModeChangeLog";
 
@@ -37,8 +38,8 @@ type ChangeLogEntryRowProps = {
   feedback: ChangeLogController["entryFeedback"];
   onClearFeedback: () => void;
   onFilterArticle: (slug: string) => void;
-  onCopy: (entry: ChangeLogEntry) => void;
-  onDownload: (entry: ChangeLogEntry) => void;
+  onCopy: (diff: SaveDiff) => void;
+  onDownload: (diff: SaveDiff) => void;
 };
 
 function LineCounts({ added, removed }: { added: number; removed: number }) {
@@ -69,18 +70,17 @@ function ChangeLogEntryRowComponent({
   onDownload,
 }: ChangeLogEntryRowProps) {
   const [allArticles, setAllArticles] = useState(false);
-  const [wholeSave, setWholeSave] = useState(false);
   const diffId = `change-log-diff-${entry.id}`;
   const headlineId = `change-log-entry-${entry.id}`;
   const timeId = `change-log-time-${entry.id}`;
 
   const filteredArticle = filterSlug ? entry.articles.find((article) => article.slug === filterSlug) ?? null : null;
-  const slice = filteredArticle && entry.articles.length > 1 ? sliceArticleDiff(entry.markdown, filteredArticle) : "";
-  const showSlice = Boolean(slice) && !wholeSave;
-  const diffText = showSlice ? slice : entry.markdown;
-  const shownArticles = allArticles ? entry.articles : entry.articles.slice(0, OPEN_ARTICLE_CAP);
+  const firstArticles = entry.articles.slice(0, OPEN_ARTICLE_CAP);
+  if (filteredArticle && !firstArticles.includes(filteredArticle)) {
+    firstArticles[OPEN_ARTICLE_CAP - 1] = filteredArticle;
+  }
+  const shownArticles = allArticles ? entry.articles : firstArticles;
   const hiddenArticles = entry.articles.length - shownArticles.length;
-  const editable = entry.articles.length === 1 ? entry.articles[0] : filteredArticle;
 
   return (
     <article aria-labelledby={`${timeId} ${headlineId}`} data-change-entry={entry.id} className="py-0.5">
@@ -134,9 +134,9 @@ function ChangeLogEntryRowComponent({
                 <span className="theme-text-muted min-w-0">{articleNames(entry.articles)}</span>
               ) : null}
               <LineCounts added={summary.linesAdded} removed={summary.linesRemoved} />
-              {submitter ? <span>{`by ${submitter}`}</span> : null}
+              <span>{submitter ? `by ${submitter}` : "Author not recorded"}</span>
               {archived ? (
-                <span title="Bundled with the site; the server history does not hold this save.">
+                <span title="From the site archive">
                   <span className="sr-only">, </span>Archive
                 </span>
               ) : null}
@@ -202,66 +202,114 @@ function ChangeLogEntryRowComponent({
             </div>
           ) : null}
 
-          <EditorActionGroup label="Save entry actions">
-            <Button type="button" variant="outline" size="sm" onClick={() => onCopy(entry)}>
-              <Icon icon="lucide:copy" size={15} />
-              Copy diff
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => onDownload(entry)}>
-              <Icon icon="lucide:download" size={15} />
-              Download .diff
-            </Button>
-            {editable ? (
-              <a
-                href={devHref({ type: "dev", tab: "articles", slug: editable.slug })}
-                className="theme-focus-ring theme-accent-underline inline-flex min-h-8 items-center gap-1.5 rounded-control px-1 text-sm font-medium text-dose-accent-strong underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11"
-              >
-                {`Open ${editable.title} in Substances`}
-                <Icon icon="lucide:arrow-right" size={14} />
-              </a>
-            ) : null}
-            {entry.commit?.url ? (
-              <a
-                href={entry.commit.url}
-                target="_blank"
-                rel="noreferrer"
-                title={entry.commit.message}
-                className="theme-focus-ring theme-text-muted inline-flex min-h-8 items-center gap-1.5 rounded-control px-1 text-sm underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11"
-              >
-                Commit
-                <span className="sr-only">{`: ${entry.commit.message}, opens in a new tab`}</span>
-                <Icon icon="lucide:external-link" size={13} />
-              </a>
-            ) : null}
-          </EditorActionGroup>
-          {feedback?.entryId === entry.id ? (
-            <Notice placement="inline" tone={feedback.tone} dismiss={onClearFeedback}>
-              {feedback.message}
-            </Notice>
-          ) : null}
-
-          {slice ? (
-            <p className="theme-text-muted flex flex-wrap items-center gap-x-2 text-xs">
-              <span>
-                {showSlice
-                  ? `Showing the ${filteredArticle?.title} part of this save.`
-                  : `Showing all ${entry.articles.length} articles in this save.`}
-              </span>
-              <Button
-                type="button"
-                variant="link"
-                size="auto"
-                className="h-auto p-0 text-xs"
-                onClick={() => setWholeSave((whole) => !whole)}
-              >
-                {showSlice ? "Show the whole save" : `Show only ${filteredArticle?.title}`}
-              </Button>
-            </p>
-          ) : null}
-          <DiffPreview diffText={diffText} maxHeight="min(60vh, 640px)" highlight={search} />
+          <EntryDiff
+            key={filterSlug}
+            entry={entry}
+            filteredArticle={filteredArticle}
+            search={search}
+            feedback={feedback}
+            onClearFeedback={onClearFeedback}
+            onCopy={onCopy}
+            onDownload={onDownload}
+          />
         </div>
       ) : null}
     </article>
+  );
+}
+
+type EntryDiffProps = Pick<
+  ChangeLogEntryRowProps,
+  "entry" | "search" | "feedback" | "onClearFeedback" | "onCopy" | "onDownload"
+> & { filteredArticle: ChangeLogArticleSummary | null };
+
+function EntryDiff({ entry, filteredArticle, search, feedback, onClearFeedback, onCopy, onDownload }: EntryDiffProps) {
+  const [wholeSave, setWholeSave] = useState(false);
+  const scopedArticle = entry.articles.length > 1 ? filteredArticle : null;
+  const diff = getSaveDiff(entry, wholeSave ? null : scopedArticle);
+  const editable = entry.articles.length === 1 ? entry.articles[0] : filteredArticle;
+
+  return (
+    <>
+      {scopedArticle ? (
+        <div className="theme-text-muted flex flex-wrap items-center gap-x-2 text-sm">
+          <span>
+            {wholeSave
+              ? `Showing all ${entry.articles.length} articles in this save.`
+              : diff
+                ? `Showing only ${scopedArticle.title}.`
+                : `This save has no separate diff for ${scopedArticle.title}.`}
+          </span>
+          <Button
+            type="button"
+            variant="link"
+            size="auto"
+            className="min-h-8 max-w-full whitespace-normal wrap-anywhere p-0 [@media(pointer:coarse)]:min-h-11"
+            onClick={() => {
+              if (feedback) onClearFeedback();
+              setWholeSave((whole) => !whole);
+            }}
+          >
+            {wholeSave ? `Show only ${scopedArticle.title}` : "Show the whole save"}
+          </Button>
+        </div>
+      ) : null}
+      <EditorActionGroup label="Save entry actions">
+        {diff ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
+              onClick={() => onCopy(diff)}
+            >
+              <Icon icon="lucide:copy" size={15} />
+              {`Copy ${diff.label}`}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere"
+              onClick={() => onDownload(diff)}
+            >
+              <Icon icon="lucide:download" size={15} />
+              {`Download ${diff.label}`}
+            </Button>
+          </>
+        ) : null}
+        {editable ? (
+          <a
+            href={devHref({ type: "dev", tab: "articles", slug: editable.slug })}
+            className="theme-focus-ring theme-accent-underline inline-flex min-h-8 items-center gap-1.5 rounded-control px-1 text-sm font-medium text-dose-accent-strong underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11"
+          >
+            {`Open ${editable.title} in Substances`}
+            <Icon icon="lucide:arrow-right" size={14} />
+          </a>
+        ) : null}
+        {entry.commit?.url ? (
+          <a
+            href={entry.commit.url}
+            target="_blank"
+            rel="noreferrer"
+            title={entry.commit.message}
+            className="theme-focus-ring theme-text-muted inline-flex min-h-8 items-center gap-1.5 rounded-control px-1 text-sm underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11"
+          >
+            Commit
+            <span className="sr-only">{`: ${entry.commit.message}, opens in a new tab`}</span>
+            <Icon icon="lucide:external-link" size={13} />
+          </a>
+        ) : null}
+      </EditorActionGroup>
+      {feedback && feedback.slug === diff?.slug ? (
+        <Notice placement="inline" tone={feedback.tone} dismiss={onClearFeedback}>
+          {feedback.message}
+        </Notice>
+      ) : null}
+
+      {diff ? <DiffPreview diffText={diff.text} maxHeight="min(60vh, 640px)" highlight={search} /> : null}
+    </>
   );
 }
 

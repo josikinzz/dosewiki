@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useState, type ReactNode, type RefObject } from "react";
 
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
@@ -18,8 +18,6 @@ import {
   LoadErrorState,
   Notice,
   SaveLine,
-  useConfirm,
-  useDevShortcuts,
   type NoticeMessage,
   type SaveLineCopy,
 } from "@/features/dev/components";
@@ -30,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { buildTextChangelog } from "@/data/changelog/diff";
 import { formatCheckpointTime } from "@/features/dev/recovery/draftRecovery";
 
-import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
+import { JumpToPreview, useWritingShortcut } from "./WritingControls";
 import { RelativeDay } from "../home/homeParts";
 import type { WritingWorkbenchController } from "./useWritingWorkbenchController";
 import { WritingFields } from "./WritingFields";
@@ -64,8 +62,6 @@ export const WRITING_ADMIN_SAVE_COPY: SaveLineCopy = {
 
 export const FREEZE_REFUSAL = "Writes are paused, so your changes were not published.";
 
-const SAVE_SHORTCUTS = [{ keys: "Cmd+S", label: "Save the open page (asks first)" }] as const;
-
 function wideScreen(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
   return window.matchMedia("(min-width: 1280px)").matches;
@@ -89,8 +85,7 @@ export function WritingPane({
   const { kind, draft, baseline, loadedRow, selection, isDirty, saveState, uncertain } = controller;
   const headingId = useId();
   const [view, setView] = useState<WritingView>(() => (wideScreen() ? "both" : "write"));
-  const { confirm, dialog } = useConfirm();
-  const saveKeyLabel = useModifierKeyLabel("S");
+  const previewId = useId();
   const frozen = useWriteFreeze().frozen;
   const isNew = selection.type === "new";
   const rowKind = loadedRow?.kind ?? kind;
@@ -112,7 +107,12 @@ export function WritingPane({
   const canPress = controller.canSave && isDirty && !uncertain && !renameRefused;
   const primaryLabel = canApprove ? action.label : "Submit for review";
 
-  const askSave = () => {
+  const review = <WritingChangesReview keys={changed} baseline={baseline} draft={draft} />;
+  const { confirm, dialog, hint } = useWritingShortcut({
+    canApprove, enabled: canPress, page: `“${draft.title.trim()}”`, review, onSave: askSave,
+  });
+
+  function askSave() {
     if (!canPress || saving) return;
     if (!canApprove) {
       void controller.submitForReview();
@@ -122,14 +122,14 @@ export function WritingPane({
     confirm({
       title: action.confirmTitle,
       description: `${describeWritingChanges(changed)} ${action.consequence}`.trim(),
-      body: <WritingChangesReview keys={changed} baseline={baseline} draft={draft} />,
+      body: review,
       confirmLabel: action.label,
       wide: true,
       onConfirm: () => {
         void controller.saveReviewed(command);
       },
     });
-  };
+  }
   const askDiscard = () => {
     if (!isDirty || uncertain || saving) return;
     confirm({
@@ -144,19 +144,6 @@ export function WritingPane({
     });
   };
 
-  const askSaveRef = useRef(askSave);
-  askSaveRef.current = askSave;
-  useDevShortcuts(SAVE_SHORTCUTS);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "s") return;
-      event.preventDefault();
-      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) askSaveRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const rowReady = isNew || (loadedRow !== null && selection.type === "row" && loadedRow.slug === selection.slug);
   const heading = isNew
     ? baseline.title || draft.title.trim() || `New ${noun}`
@@ -170,7 +157,7 @@ export function WritingPane({
   const showFields = view !== "preview";
 
   return (
-    <EditorPanel className="overflow-visible" data-testid="writing-pane" aria-labelledby={headingId} role="region">
+    <EditorPanel className="overflow-visible" data-testid="writing-pane" aria-labelledby={headingId} role="region" aria-keyshortcuts="Meta+S Control+S">
       <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
         <div className="lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -231,27 +218,28 @@ export function WritingPane({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <EditorSegmentedControl label="View" value={view} onChange={(value) => setView(value as WritingView)} options={VIEW_OPTIONS} />
+              {view === "both" ? <JumpToPreview id={previewId} /> : null}
               <p className="theme-text-faint min-w-0 flex-1 basis-56 text-xs">
                 {view === "write"
-                  ? "The preview is hidden. Switch to Preview or Both to see the page as readers will."
-                  : "The preview follows as you type. Nothing is published until you save."}
+                  ? "Choose Preview or Both to see the reader page."
+                  : canApprove
+                    ? "Preview updates as you type. Publish to update the live page."
+                    : "Preview updates as you type. An admin reviews submitted changes."}
               </p>
             </div>
 
             <div className={cn(view === "both" && "grid gap-8 xl:grid-cols-2 xl:items-start")}>
-              {showFields ? (
-                <div className="min-w-0">
-                  <WritingFields
-                    controller={controller}
-                    contributorProfiles={contributorProfiles}
-                    profilesLoading={profilesLoading}
-                    canApprove={canApprove}
-                    showStatus
-                  />
-                </div>
-              ) : null}
+              <div className="min-w-0" hidden={!showFields}>
+                <WritingFields
+                  controller={controller}
+                  contributorProfiles={contributorProfiles}
+                  profilesLoading={profilesLoading}
+                  canApprove={canApprove}
+                  showStatus
+                />
+              </div>
               {showPreview ? (
-                <WritingPreview controller={controller} contributorProfiles={contributorProfiles} sticky={view === "both"} />
+                <WritingPreview id={previewId} controller={controller} contributorProfiles={contributorProfiles} sticky={view === "both"} />
               ) : null}
             </div>
 
@@ -289,18 +277,15 @@ export function WritingPane({
             size="sm"
             disabled={!canPress || saving}
             aria-busy={saving || undefined}
-            aria-keyshortcuts="Meta+S Control+S"
             onClick={askSave}
           >
             <Icon icon={canApprove ? (draft.status === "published" ? "lucide:upload" : "lucide:save") : "lucide:send"} size={15} />
             {primaryLabel}
-            <span aria-hidden className="[@media(pointer:coarse)]:hidden">
-              <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
-            </span>
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={!isDirty || saving || uncertain || controller.readOnly} onClick={askDiscard}>
             Discard edits
           </Button>
+          {hint}
           <SaveState controller={controller} canApprove={canApprove} />
           <span className="min-w-0 sm:ml-auto">
             <SaveLine model="record" destination={canApprove ? "live" : "proposal"} copy={canApprove ? WRITING_ADMIN_SAVE_COPY : undefined} />
@@ -322,6 +307,7 @@ function SavedAt({ at }: { at: number }) {
 }
 
 function WritingPreview({
+  id,
   controller,
   contributorProfiles,
   sticky,
@@ -329,6 +315,7 @@ function WritingPreview({
 }: {
   controller: WritingWorkbenchController;
   contributorProfiles: NormalizedUserProfile[];
+  id: string;
   sticky: boolean;
   bylineAuthors?: ArticleBylineAuthor[];
 }) {
@@ -345,7 +332,7 @@ function WritingPreview({
     publicationDate: draft.publicationDate,
   };
   return (
-    <section aria-label="Preview" className={cn("min-w-0 space-y-3", sticky && "xl:sticky xl:top-24")}>
+    <section id={id} tabIndex={-1} aria-label="Preview" className={cn("theme-focus-ring min-w-0 scroll-mt-24 space-y-3", sticky && "xl:sticky xl:top-24")}>
       <p className="type-meta-label theme-text-muted">{`Preview, as ${rowKind === "blog" ? "a blog post" : "an article"}`}</p>
       <div className="theme-writing-preview-frame max-h-none overflow-hidden rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] px-4 py-5 sm:px-6 xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto">
         {parsedBody.error ? (
@@ -416,15 +403,8 @@ function HistoryList({ entries }: { entries: NarrativeHistoryEntry[] }) {
                   <ExpandIndicator isExpanded={expanded} />
                 </button>
               </h5>
-              <div id={regionId} hidden={!expanded} className="grid min-w-0 gap-3 px-2.5 pb-3 md:grid-cols-2">
-                <div className="min-w-0">
-                  <p className="type-meta-label theme-text-faint">Before</p>
-                  <pre className="theme-text-secondary max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(entry.before, null, 2)}</pre>
-                </div>
-                <div className="min-w-0">
-                  <p className="type-meta-label theme-text-faint">After</p>
-                  <pre className="theme-text-secondary max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(entry.after, null, 2)}</pre>
-                </div>
+              <div id={regionId} hidden={!expanded} className="min-w-0 space-y-3 px-2.5 pb-3">
+                {expanded ? <VersionChanges entry={entry} /> : null}
               </div>
             </li>
           );
@@ -434,7 +414,43 @@ function HistoryList({ entries }: { entries: NarrativeHistoryEntry[] }) {
   );
 }
 
-export function WritingChangesReview({ keys, baseline, draft }: { keys: readonly (keyof WritingDraft)[]; baseline: WritingDraft; draft: WritingDraft }) {
+type ReviewFields = Partial<Record<keyof WritingDraft, unknown>>;
+
+function VersionChanges({ entry }: { entry: NarrativeHistoryEntry }) {
+  // Revisions contain only changed fields, plus the destination slug and internal ID.
+  const before = typeof entry.before === "object" && entry.before ? entry.before as Record<string, unknown> : {};
+  const after = typeof entry.after === "object" && entry.after ? entry.after as Record<string, unknown> : {};
+  const baseline: ReviewFields = {};
+  const draft: ReviewFields = {};
+  const keys = (Object.keys(WRITING_FIELD_LABELS) as Array<keyof WritingDraft>).filter((key) => {
+    const field = key === "body" && "body_raw" in after ? "body_raw"
+      : key === "teaser" && !("teaser" in after) ? "shortDescription" : key;
+    if (entry.before && !(field in before)) return false;
+    baseline[key] = before[field];
+    draft[key] = after[field];
+    return JSON.stringify(before[field]) !== JSON.stringify(after[field]);
+  });
+  return (
+    <>
+      {keys.length ? <WritingChangesReview keys={keys} baseline={baseline} draft={draft} /> : (
+        <p className="theme-text-muted text-sm">See Details for the recorded changes.</p>
+      )}
+      <details>
+        <summary className="theme-focus-ring theme-text-muted cursor-pointer text-sm">Details</summary>
+        <div className="grid min-w-0 gap-3 md:grid-cols-2">
+          {(["before", "after"] as const).map((side) => (
+            <div key={side} className="min-w-0">
+              <p className="type-meta-label theme-text-faint">{side === "before" ? "Before" : "After"}</p>
+              <pre className="theme-text-secondary max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(entry[side], null, 2)}</pre>
+            </div>
+          ))}
+        </div>
+      </details>
+    </>
+  );
+}
+
+export function WritingChangesReview({ keys, baseline, draft }: { keys: readonly (keyof WritingDraft)[]; baseline: ReviewFields; draft: ReviewFields }) {
   if (keys.length === 0) return null;
   return (
     <div aria-label="Review document changes" className="max-h-[50vh] space-y-4 overflow-y-auto pr-1">
@@ -442,7 +458,7 @@ export function WritingChangesReview({ keys, baseline, draft }: { keys: readonly
         <div key={key} className="min-w-0 space-y-1.5">
           <p className="type-meta-label theme-text-muted">{WRITING_FIELD_LABELS[key]}</p>
           {key === "body" ? (
-            <DiffPreview diffText={buildTextChangelog("Body", baseline.body, draft.body).markdown.replace(/^# [^\n]*\n+/, "")} maxHeight={240} />
+            <DiffPreview diffText={buildTextChangelog("Body", String(baseline.body ?? ""), String(draft.body ?? "")).markdown.replace(/^# [^\n]*\n+/, "")} maxHeight={240} />
           ) : (
             <dl className="grid gap-1 text-sm">
               <div className="flex min-w-0 gap-2">
@@ -462,6 +478,7 @@ export function WritingChangesReview({ keys, baseline, draft }: { keys: readonly
 }
 
 function fieldText(value: unknown): string {
+  if (value == null) return "None";
   if (Array.isArray(value)) return value.length === 0 ? "None" : value.join(", ");
   if (value === "draft") return "Draft";
   if (value === "published") return "Published";

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   EditorPanel,
   LoadErrorState,
@@ -40,6 +41,7 @@ import {
   isDraftDirty,
   isWriteFreezeRefusal,
   playlistKeyOf,
+  saveBlocker,
   savePlaylist,
   sortPlaylists,
   summarizePlaylistChange,
@@ -74,13 +76,14 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
   const [open, setOpen] = useState<OpenPlaylist | null>(null);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [listNotice, setListNotice] = useState<NoticeMessage | null>(null);
-  const [paneNotice, setPaneNotice] = useState<NoticeMessage | null>(null);
+  const [paneNotice, setPaneNotice] = useState<NoticeMessage | "conflict" | null>(null);
   const [writing, setWriting] = useState<null | "save" | "other">(null);
   const [filter, setFilter] = useState("");
   const keyedRequest = useRef(0);
   const listRef = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const paneTitleRef = useRef<HTMLHeadingElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const focusPaneOnOpen = useRef(false);
@@ -90,6 +93,19 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
   const workCards = useWorkCards(open?.draft.slugs ?? [], open !== null);
   const roster = useMemberOptions(isAdmin);
   const busy = writing !== null;
+
+  const paneEditable = open !== null && open.mode !== "view";
+  const isDirty = paneEditable && isDraftDirty(open.draft, open.saved);
+  const blocker = paneEditable ? saveBlocker(open.draft) : null;
+  const canSave = isDirty && !busy && blocker === null;
+  const draftName = open?.draft.title.trim() || open?.saved?.title || "Untitled";
+  const { guard, dialog: dirtyDialog } = useDirtyGuard(isDirty, {
+    title: `Discard edits to “${draftName}”?`,
+    description: open?.saved
+      ? `This restores the saved version of “${open.saved.title}”, including its name, works and order.`
+      : "This clears the new draft, including its name, works and order. Nothing has been saved.",
+    warnOnUnload: false,
+  });
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -129,7 +145,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
         title: `Could not open "${target.title}".`,
         message,
         actions: (
-          <Button type="button" variant="outline" size="sm" onClick={() => void openPlaylist(target)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => guard(() => void openPlaylist(target))}>
             Try again
           </Button>
         ),
@@ -137,7 +153,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     } finally {
       if (request === keyedRequest.current) setOpeningKey(null);
     }
-  }, [show]);
+  }, [guard, show]);
 
   const urlKeyRef = useRef<string | null>(initialKey ?? null);
   const deepLinkPending = useRef(Boolean(initialKey));
@@ -186,18 +202,15 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     syncAddress(openKey);
   }, [openKey, syncAddress]);
 
-  const isDirty = open !== null && open.mode !== "view" && isDraftDirty(open.draft, open.saved);
-  const { guard, dialog: dirtyDialog } = useDirtyGuard(isDirty, {
-    description: "This playlist has changes that are not saved. Discarding drops them; the stored playlist is unchanged.",
-    warnOnUnload: false,
-  });
-  const discardDraft = () =>
+  const discardDraft = () => guard(() => {
+    setPaneNotice(null);
     setOpen((current) => (current ? { ...current, draft: current.saved ? draftOf(current.saved) : { ...EMPTY_DRAFT } } : current));
+  });
   useUnsavedWork({
     kind: "discard-only",
     because: "Review the changed parts and save this playlist from the tool.",
     id: "playlists",
-    label: `Playlists: “${open?.draft.title.trim() || "Untitled"}”`,
+    label: `Playlists: “${draftName}”`,
     dirty: isDirty,
     discard: () => setOpen((current) => (current?.saved ? { ...current, draft: draftOf(current.saved) } : null)),
   });
@@ -216,17 +229,48 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     return { tone: "danger", message };
   };
 
-  const askLoadLatest = (key: string) => {
+  const askLoadLatest = (draft: PlaylistDraft) => {
+    const { key, title, slugs } = draft;
+    const order = slugs.map((slug, index) => {
+      const label = workCards.get(slug)?.title;
+      return `${index + 1}. ${label ? `${label} (${slug})` : slug}`;
+    });
+    const previousDraft = (
+      <Textarea
+        readOnly
+        aria-label="Draft name and work order"
+        value={[title, ...order].join("\n")}
+        rows={Math.min(6, order.length + 1)}
+        onFocus={(event) => event.currentTarget.select()}
+      />
+    );
     confirm({
-      title: "Load the latest version?",
-      description: "Your edits here are dropped and the editor shows the playlist as it is stored now. Note anything you want to keep first.",
+      title: `Load the latest version of “${draftName}”?`,
+      description: "This replaces your edits. You can copy your draft name and order below before loading.",
+      body: previousDraft,
       confirmLabel: "Load latest",
       destructive: true,
       onConfirm: async () => {
         const playlist = await fetchPlaylist(key);
         setOpen({ mode: playlist.editable ? "edit" : "view", saved: playlist, draft: draftOf(playlist) });
         setRows((current) => current?.map((row) => (row.key === key ? summaryOf(playlist) : row)) ?? current);
-        setPaneNotice({ tone: "info", message: "Loaded the latest version. Apply your edits again, then save." });
+        setPaneNotice({
+          tone: "info",
+          message: playlist.editable
+            ? "Loaded the latest version. Apply your edits again, then save."
+            : "Loaded the latest version. You now have read-only access.",
+          actions: (
+            <Button type="button" variant="outline" size="sm" onClick={() => confirm({
+              title: "Previous draft",
+              description: "Copy the name and work order from before you loaded the latest version.",
+              body: previousDraft,
+              cancelLabel: "Close",
+              onConfirm: () => {},
+            })}>
+              View previous draft
+            </Button>
+          ),
+        });
       },
     });
   };
@@ -251,16 +295,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
       }
     } catch (error) {
       if (error instanceof PlaylistConflictError && !creating) {
-        setPaneNotice({
-          tone: "danger",
-          title: "Someone saved this playlist after you opened it.",
-          message: "Your edits are still here. Note what you changed, then load the latest version and apply them again.",
-          actions: (
-            <Button type="button" variant="outline" size="sm" onClick={() => askLoadLatest(draft.key)}>
-              Load the latest version
-            </Button>
-          ),
-        });
+        setPaneNotice("conflict");
       } else if (error instanceof PlaylistConflictError) {
         setPaneNotice({
           tone: "danger",
@@ -276,7 +311,10 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
   };
 
   const confirmSave = () => {
-    if (!open || open.mode === "view" || busy) return;
+    if (!open || !canSave) {
+      if (blocker && !busy) nameRef.current?.focus();
+      return;
+    }
     const { draft, saved } = open;
     const creating = open.mode === "new";
     const summary = summarizePlaylistChange({
@@ -306,18 +344,19 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     });
   };
 
-  const paneEditable = open !== null && open.mode !== "view";
-  useDevShortcuts(paneEditable ? PANE_SHORTCUTS : LIST_SHORTCUTS, rows !== null);
+  const showFilter = (rows?.length ?? 0) > FILTER_FROM;
+  const shortcutsEnabled = !loadError && (paneEditable || showFilter);
+  useDevShortcuts(paneEditable ? PANE_SHORTCUTS : LIST_SHORTCUTS, shortcutsEnabled);
   const confirmSaveRef = useRef(confirmSave);
   confirmSaveRef.current = confirmSave;
-  const canSave = paneEditable && isDirty && !busy;
   useEffect(() => {
+    if (!shortcutsEnabled) return;
     const onKey = (event: KeyboardEvent) => {
       const dialogOpen = Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'));
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "s") {
         if (!paneEditable) return;
         event.preventDefault();
-        if (canSave && !dialogOpen) confirmSaveRef.current();
+        if (!dialogOpen) confirmSaveRef.current();
         return;
       }
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || dialogOpen) return;
@@ -330,7 +369,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paneEditable, canSave]);
+  }, [paneEditable, shortcutsEnabled]);
 
   const focusRow = (key: string | undefined) => {
     if (!key) return;
@@ -438,7 +477,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
     });
   };
 
-  const words = filter.trim().toLowerCase();
+  const words = showFilter ? filter.trim().toLowerCase() : "";
   const visibleRows = rows?.filter((row) => !words || `${row.title} ${row.key}`.toLowerCase().includes(words)) ?? [];
   const hasRows = rows !== null && rows.length > 0;
   const showWorkspace = hasRows || open !== null;
@@ -505,14 +544,14 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
                 </div>
               </div>
               {listNotice ? <Notice {...listNotice} dismiss={() => setListNotice(null)} /> : null}
-              {(rows?.length ?? 0) > FILTER_FROM ? (
+              {showFilter ? (
                 <div className="relative">
                   <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     ref={filterRef}
                     type="search"
                     aria-label="Filter playlists"
-                    aria-keyshortcuts="/"
+                    aria-keyshortcuts={paneEditable ? undefined : "/"}
                     value={filter}
                     placeholder="Filter by name"
                     className="pl-9 text-[16px] md:text-sm"
@@ -580,10 +619,21 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
                   draft={open.draft}
                   saved={open.saved}
                   dirty={isDirty}
+                  canSave={canSave}
+                  blocker={blocker}
                   saving={writing === "save"}
                   busy={busy}
                   isAdmin={isAdmin}
-                  notice={paneNotice}
+                  notice={paneNotice === "conflict" ? {
+                    tone: "danger",
+                    title: "Someone saved this playlist after you opened it.",
+                    message: "Your edits are still here. Copy your draft when you load the latest version, then reapply your changes.",
+                    actions: (
+                      <Button type="button" variant="outline" size="sm" onClick={() => askLoadLatest(open.draft)}>
+                        Load the latest version
+                      </Button>
+                    ),
+                  } : paneNotice}
                   onDismissNotice={() => setPaneNotice(null)}
                   onChange={(draft) => setOpen((current) => (current ? { ...current, draft } : current))}
                   onSave={confirmSave}
@@ -594,6 +644,7 @@ export function PlaylistsTab({ isAdmin, initialKey }: PlaylistsTabProps) {
                   onCopy={copyIntoNew}
                   onAssign={(ownerEmail) => open.saved && assignOwner(open.saved, ownerEmail)}
                   titleRef={paneTitleRef}
+                  nameRef={nameRef}
                   searchRef={searchRef}
                   workCards={workCards}
                   memberOptions={roster.options}

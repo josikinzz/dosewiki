@@ -131,10 +131,14 @@ export function presetDraftIssues(draft: WarningBannerPreset): PresetDraftIssues
   };
 }
 
-export function publishBlocker(issues: PresetDraftIssues, iconValid: boolean, isNew: boolean): string | null {
-  if (isNew && !issues.keyValid) return "Give the preset a key before publishing.";
-  if (issues.contentInvalid) return "Fix the highlighted fields before publishing. Your changes are kept.";
-  if (!iconValid) return "Choose a local icon before publishing.";
-  if (issues.overSlugBudget) return `A preset holds at most ${WARNING_BANNER_LIMITS.maxEnabledSlugs} substances. Remove some, or switch on All substance articles.`;
+export function publishBlocker(issues: PresetDraftIssues, iconValid: boolean, isNew: boolean) {
+  if (isNew && !issues.keyValid) return { field: "key", message: "Enter a key starting with a lower-case letter or digit. Use only lower-case letters, digits and hyphens." };
+  if (issues.headlineError) return { field: "headline", message: issues.headlineError };
+  if (issues.pointsError) return { field: "points", message: issues.pointsError };
+  if (issues.severityError) return { field: "severity", message: issues.severityError };
+  if (!iconValid) return { field: "icon", message: "Choose a local icon before publishing." };
+  if (issues.overSlugBudget) return { field: "list", message: `Remove substances to meet the limit of ${WARNING_BANNER_LIMITS.maxEnabledSlugs} per preset.` };
   return null;
 }
+
+export type PublishBlocker = ReturnType<typeof publishBlocker>;

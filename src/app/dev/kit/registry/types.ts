@@ -16,11 +16,13 @@ export type IntentFamily =
 export interface StoryIntent {
   family: IntentFamily;
   need: string;
-  example?: number;
+  component?: string;
+  example?: number | string;
   policy?: string;
 }
 
 export interface StoryExample {
+  id?: string;
   label: string;
   note?: string;
   background?: "subtle" | "card" | "plain";

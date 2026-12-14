@@ -59,7 +59,10 @@ export type InboxItem = {
   status: IntakeStatus;
   urgency: InboxUrgency;
   receivedAt: string;
-  claimedBy: string | null;
+  // null is a verified vacancy. undefined means the claim lookup failed.
+  claimedBy: string | null | undefined;
+  blocksPublication?: boolean;
+  reportUnavailable?: boolean;
   expiredClaimBy?: string;
   href: string;
 };
@@ -183,13 +186,13 @@ export function describeLoadFailures(
   const consequences: string[] = [];
   if (everyQueueFailed) return { what: "the Inbox", message: messages.join(" ") };
   if (queues.length > 0) {
-    consequences.push(`Items from ${joinWords(queues.map((failure) => failure.source))} are missing from the list below; everything else loaded.`);
+    consequences.push(`Items from ${joinWords(queues.map((failure) => failure.source))} are missing from the list below.`);
   }
-  if (claimsFailed) consequences.push("Until claims load, every item shows as unclaimed.");
-  const what = everyQueueFailed
-    ? "the Inbox"
-    : queues.length > 0
-      ? joinWords([...queues.map((failure) => failure.source), ...(claimsFailed ? ["claims"] : [])])
-      : "who is working on what";
+  if (claimsFailed) {
+    consequences.push("Ownership is unknown for Citations and Change Review. These items appear only under Everyone. Report and feedback owners come from their own records.");
+  }
+  const what = queues.length > 0
+    ? joinWords([...queues.map((failure) => failure.source), ...(claimsFailed ? ["claims"] : [])])
+    : "claims";
   return { what, message: [...messages, ...consequences].join(" ") };
 }

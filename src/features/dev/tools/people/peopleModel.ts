@@ -1,15 +1,15 @@
-import { sortRoster, type MemberRow } from "../members/membersModel";
+import { z } from "zod";
+import { rosterSchema, sortRoster, type MemberRow } from "../members/membersModel";
 import { devFetch } from "@/features/dev/tools/devFetch";
 
-export type ProfileLink = { key: string; membershipEmail: string };
+const peopleSchema = rosterSchema.extend({
+  links: z.array(z.object({ key: z.string().trim().min(1), membershipEmail: z.string().trim().min(1) })),
+});
+
+export type PeopleData = z.infer<typeof peopleSchema>;
+export type ProfileLink = PeopleData["links"][number];
 
 export type PeopleProfile = { key: string; displayName: string };
-
-export type PeopleData = {
-  self: string;
-  members: MemberRow[];
-  links: ProfileLink[];
-};
 
 export type PersonFlag = "no-profile" | "unlinked-profile" | "no-account" | "shared-link";
 
@@ -147,11 +147,9 @@ export function isFrozenWriteMessage(message: string): boolean {
 
 export async function fetchPeople(): Promise<PeopleData> {
   const payload = await requestJson("/api/dev/people", undefined, "Unable to load people.");
-  return {
-    self: typeof payload.self === "string" ? payload.self : "",
-    members: Array.isArray(payload.members) ? (payload.members as MemberRow[]) : [],
-    links: Array.isArray(payload.links) ? (payload.links as ProfileLink[]) : [],
-  };
+  const result = peopleSchema.safeParse(payload);
+  if (!result.success) throw new Error("The server returned an incomplete directory or profile links.");
+  return result.data;
 }
 
 export async function setProfileAccount(key: string, email: string | null): Promise<void> {

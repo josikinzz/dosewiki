@@ -16,23 +16,26 @@ const bannerIcons = Object.entries(iconOptions).filter(([name]) => isWarningBann
 
 export type BannerIconFieldProps = {
   value: string;
+  showError?: boolean;
+  onBlur?: () => void;
   onChange: (icon: string) => void;
 };
 
-export function BannerIconField({ value, onChange }: BannerIconFieldProps) {
+export function BannerIconField({ value, onChange, showError = true, onBlur }: BannerIconFieldProps) {
   const listId = useId();
   const trimmed = value.trim();
-  const error = !trimmed
+  const issue = !trimmed
     ? "Choose an icon for this banner."
     : !isWarningBannerIcon(trimmed)
       ? "This name is missing from Josie Icons. Choose a local icon from the list."
       : null;
 
+  const error = showError ? issue : null;
   return (
     <EditorField
       label="Icon"
       description="Search Josie Icons or enter a saved icon name."
-      counter={error ? `${trimmed.length}/${WARNING_BANNER_LIMITS.iconMaxLength}` : "Available locally"}
+      counter={issue ? `${trimmed.length}/${WARNING_BANNER_LIMITS.iconMaxLength}` : "Available locally"}
       error={error}
       tone={error ? "danger" : "default"}
     >
@@ -40,6 +43,8 @@ export function BannerIconField({ value, onChange }: BannerIconFieldProps) {
         <div className="space-y-2">
           <Input
             {...controlProps}
+            data-banner-field="icon"
+            onBlur={onBlur}
             value={value}
             inputSize="sm"
             variant={error ? "error" : "default"}

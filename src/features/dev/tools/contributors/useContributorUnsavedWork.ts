@@ -13,11 +13,13 @@ export function useContributorUnsavedWork(
   const who = detail?.profile.displayName ?? "this contributor";
   useUnsavedWork({
     kind: "discard-only",
-    because: "This change would go live. Publish it from the tool; leaving here never publishes.",
+    because: controller.publicationUncertain
+      ? "The original save may already be live. Leaving drops local edits and the option to retry."
+      : "This change would go live. Publish it from the tool before leaving.",
     id: `${tab}:profile`,
     tab,
     label: `${toolLabel}: profile of ${who}`,
-    dirty: isProfileDirty,
+    dirty: isProfileDirty || controller.publicationUncertain,
     discard: discardProfile,
   });
   useUnsavedWork({

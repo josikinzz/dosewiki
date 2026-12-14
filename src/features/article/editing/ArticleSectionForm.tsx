@@ -23,14 +23,18 @@ import { LegalityFieldsRHF } from "@/features/dev/forms/LegalityFieldsRHF";
 import { ReferencesFieldsRHF } from "@/features/dev/forms/ReferencesFieldsRHF";
 import { ReagentPreviewFieldsRHF } from "@/features/dev/forms/ReagentPreviewFieldsRHF";
 import { ComparisonsFieldsRHF } from "@/features/dev/forms/ComparisonsFieldsRHF";
+import { dosageDurationRouteKey } from "@/schema/substance/dosageDurationProjection";
+import { DOSE_TIERS } from "@/features/dev/forms/doseRouteChecks";
+import type { AdvisoryTarget } from "./articleAdvisories";
 import type { ArticleEditorSection } from "./articleSections";
 
 export { ARTICLE_SECTION_LABELS, type ArticleEditorSection } from "./articleSections";
 export type SectionFormHandle = { collect: () => Promise<SubstanceArticle> };
 
-export function ArticleSectionForm({ section, article, slug, form, handleRef, published = null }: {
+export function ArticleSectionForm({ section, article, slug, form, handleRef, advisory, published = null }: {
   section: ArticleEditorSection; article: SubstanceArticle; slug: string;
   published?: SubstanceArticle | null;
+  advisory?: AdvisoryTarget | null;
   form: UseArticleFormReturn;
   handleRef: React.RefObject<SectionFormHandle | null>;
 }) {
@@ -40,6 +44,29 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, pu
   const options = useMemo(() => buildDevTagOptions([article]), [article]);
   const initial = useRef(article);
   const formElement = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!advisory) return;
+    const frame = requestAnimationFrame(() => {
+      const element = formElement.current;
+      if (!element) return;
+      let target: Element | RadioNodeList | null;
+      if (advisory.section === "dosage") {
+        const route = dosageDurationRouteKey(advisory.route);
+        const index = methods.getValues("dosage.routes").findIndex((item) => dosageDurationRouteKey(item.route) === route);
+        const path = DOSE_TIERS.some(([tier]) => tier === advisory.field)
+          ? `dosage.routes.${index}.dose_ranges.${advisory.field}`
+          : `duration.routes.${index}.stages.${advisory.field}`;
+        target = element.elements.namedItem(path);
+      } else {
+        target = element.querySelector(`button[aria-label="Edit ${advisory.tier} entry ${advisory.index + 1}"]`);
+      }
+      if (target instanceof HTMLElement) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [advisory, methods]);
   useEffect(() => {
     handleRef.current = { collect: async () => {
       const activeField = document.activeElement;

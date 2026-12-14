@@ -13,7 +13,7 @@ import type {
   EditorActionStatusState,
   NoticeMessage,
 } from "@/features/dev/components";
-import { useEditorDocument } from "@/features/dev/context/editorDocumentSession";
+import { isSameDocument, useEditorDocument } from "@/features/dev/context/editorDocumentSession";
 import { buildTextChangelog } from "@/data/changelog/diff";
 import { proposalSubmittedNotice, submitToolProposal } from "../proposalSubmission";
 import type { AboutCopyNotice } from "./aboutEditorUtils";
@@ -89,6 +89,9 @@ export interface AboutEditorController {
   draft: AboutDocument;
   original: AboutDocument;
   isDirty: boolean;
+  differsFromLive: boolean;
+  submitted: { draft: AboutDocument; proposalId: string } | null;
+  matchesSubmission: boolean;
   saveState: SaveState;
   notice: NoticeMessage | null;
   copyNotice: AboutCopyNotice | null;
@@ -144,7 +147,12 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
   const replaceOnNext = useRef<AboutConfigSource | null | false>(false);
   const [loadingLatest, setLoadingLatest] = useState(false);
 
-  const { draft, original, isDirty, applyDraftTransform, applyHydration } = document;
+  const { draft, original, applyDraftTransform, applyHydration } = document;
+  const [receipt, setReceipt] = useState<AboutEditorController["submitted"]>(null);
+  const submitted = canApprove ? null : receipt;
+  const matchesSubmission = submitted !== null && isSameDocument(submitted.draft, draft);
+  const isDirty = document.isDirty && !matchesSubmission;
+  const resetTarget = submitted?.draft ?? original;
 
   const markdownChangelog = useMemo(
     () => buildTextChangelog("About copy", original.markdown, draft.markdown),
@@ -180,17 +188,17 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
     [applyDraftTransform],
   );
   const resetMarkdown = useCallback(
-    () => applyDraftTransform((previous) => ({ ...previous, markdown: original.markdown })),
-    [applyDraftTransform, original.markdown],
+    () => applyDraftTransform((previous) => ({ ...previous, markdown: resetTarget.markdown })),
+    [applyDraftTransform, resetTarget.markdown],
   );
   const resetSubtitle = useCallback(
-    () => applyDraftTransform((previous) => ({ ...previous, subtitle: original.subtitle })),
-    [applyDraftTransform, original.subtitle],
+    () => applyDraftTransform((previous) => ({ ...previous, subtitle: resetTarget.subtitle })),
+    [applyDraftTransform, resetTarget.subtitle],
   );
   const resetFounderKeys = useCallback(
     () =>
-      applyDraftTransform((previous) => ({ ...previous, founderKeys: [...original.founderKeys] })),
-    [applyDraftTransform, original.founderKeys],
+      applyDraftTransform((previous) => ({ ...previous, founderKeys: [...resetTarget.founderKeys] })),
+    [applyDraftTransform, resetTarget.founderKeys],
   );
 
   const toggleFounderKey = useCallback(
@@ -256,8 +264,8 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
     [applyDraftTransform],
   );
   const resetTranslationCredits = useCallback(
-    () => applyDraftTransform((previous) => ({ ...previous, translationCredits: original.translationCredits })),
-    [applyDraftTransform, original.translationCredits],
+    () => applyDraftTransform((previous) => ({ ...previous, translationCredits: resetTarget.translationCredits })),
+    [applyDraftTransform, resetTarget.translationCredits],
   );
 
   const copyMarkdown = useCallback(
@@ -270,6 +278,7 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
   );
 
   const save = useCallback(async () => {
+    if (saveState === "saving" || (!canApprove && !isDirty)) return;
     setSaveState("saving");
     setNotice(null);
     setSaveFailure(null);
@@ -297,6 +306,7 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
             } : null,
           }],
         });
+        setReceipt({ draft: snapshot.draft, proposalId });
         setSaveState("saved");
         setNotice(proposalSubmittedNotice("The About page", proposalId));
         return;
@@ -340,16 +350,16 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
               : "The proposal could not be submitted.",
       });
     }
-  }, [applyHydration, canApprove, draft, original, publicationBody, acknowledge, publicationUncertain]);
+  }, [applyHydration, canApprove, draft, original, publicationBody, acknowledge, publicationUncertain, saveState, isDirty]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
   const discard = useCallback(() => {
     if (publicationUncertain) return;
-    applyDraftTransform(() => original);
+    applyDraftTransform(() => resetTarget);
     setNotice(null);
     setSaveFailure(null);
     setSaveState("idle");
-  }, [applyDraftTransform, original, publicationUncertain]);
+  }, [applyDraftTransform, resetTarget, publicationUncertain]);
   const loadLatest = useCallback(() => {
     if (publicationUncertain) return;
     replaceOnNext.current = aboutConfig ?? null;
@@ -368,6 +378,7 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
     replaceOnNext.current = false;
     setLoadingLatest(false);
     const latest = toAboutDocument(aboutConfig);
+    setReceipt(null);
     applyHydration(() => ({ draft: latest, original: latest }));
     setSaveFailure(null);
     setSaveState("idle");
@@ -388,6 +399,9 @@ export function useAboutEditorController({ canApprove, placeholderValues = {} }:
     draft,
     original,
     isDirty,
+    differsFromLive: document.isDirty,
+    submitted,
+    matchesSubmission,
     saveState,
     notice,
     copyNotice,

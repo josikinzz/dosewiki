@@ -30,18 +30,29 @@ export function WritingRecoveryPanels({
   if (offer) {
     const time = formatCheckpointTime(offer.checkpoint.savedAt);
     const pending = offer.checkpoint.pending !== undefined;
+    const legacy = offer.legacyKinds;
     return (
       <section aria-label="Recovered changes">
         <Notice
-          tone="warning" title={pending ? "Unconfirmed save found" : "Unsaved changes found"} message={pending
+          tone="warning" title={pending ? "Unconfirmed save found" : "Unsaved changes found"} message={legacy && !legacy.length
+              ? "This earlier save has no available destination. Check the other collection for a saved browser copy."
+              : legacy && !pending
+              ? `“${offer.checkpoint.draft.title || "Untitled"}” was saved in this browser at ${time} without a page type. Choose its destination once. Only destinations without another browser draft are available.`
+              : pending
               ? `A save was sent but never confirmed before this page closed (kept in this browser at ${time}). Restore it to confirm that exact save; it is never sent as a new one.`
               : offer.stale
                 ? `Unsaved changes from this browser, saved at ${time}. The saved version changed after this copy was made, so Review shows both side by side and overwrites nothing.`
                 : `Unsaved changes from this browser, saved at ${time}. Restore them, or discard them and keep the saved version.`} actions={(
-              <span className="flex gap-2">
-                <Button type="button" variant="accent" size="sm" onClick={controller.restoreRecovery}>
-                  {offer.stale && !pending ? "Review" : "Restore"}
-                </Button>
+              <span className="flex flex-wrap gap-2">
+                {legacy ? legacy.map((value) => (
+                  <Button key={value} type="button" variant="outline" size="sm" onClick={() => controller.restoreRecovery(value)}>
+                    {value === "blog" ? "Restore as blog post" : "Restore as article"}
+                  </Button>
+                )) : (
+                  <Button type="button" variant="accent" size="sm" onClick={() => controller.restoreRecovery()}>
+                    {offer.stale && !pending ? "Review" : "Restore"}
+                  </Button>
+                )}
                 <Button type="button" variant="ghost" size="sm" onClick={controller.discardRecovery}>
                   Discard
                 </Button>

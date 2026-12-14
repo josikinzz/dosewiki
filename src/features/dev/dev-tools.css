@@ -392,7 +392,7 @@
   }
 
   .theme-replication-media-badge {
-    background: var(--theme-shadow-strong);
+    background: rgb(var(--c-black) / 0.75);
     color: var(--theme-text-on-media);
   }
 

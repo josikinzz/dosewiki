@@ -3,7 +3,7 @@ import type { SubstanceRecord } from "@/data/builders/contentBuilder";
 import { orderIndexSections, sectionConventionRank } from "@/data/builders/indexSectionOrder";
 import { getCategoryIcon } from "@/data/config/categoryIcons";
 import { slugify } from "@/utils/slug";
-import type { LayoutSlot } from "./layoutOps";
+import { hasPlacement, slotsEqual, type LayoutSlot } from "./layoutOps";
 import { normalizeManual } from "./layoutModel";
 import type { ManualIndexConfig, SlugIssue } from "./types";
 
@@ -45,7 +45,7 @@ function describeItem(slug: string, library: ReadonlyMap<string, BoardRecord>): 
     return { slug, name: slug, issues: ["missing"], hiddenOnSite: true };
   }
   const hidden = record.isHidden || record.isDirectUrlOnly;
-  return { slug, name: record.name, issues: hidden ? ["hidden"] : [], hiddenOnSite: record.isDirectUrlOnly };
+  return { slug, name: record.name, issues: hidden ? ["hidden"] : [], hiddenOnSite: hidden };
 }
 
 export function buildBoard(
@@ -117,6 +117,11 @@ export function buildBoard(
       hiddenOnSite: visible.size === 0 && category.key !== "miscellaneous",
     };
   });
+}
+
+export function occupiedList(sections: readonly BoardSection[], slot: LayoutSlot, slug: string) {
+  const section = sections.find((entry) => slotsEqual(entry.slot, slot));
+  return section && hasPlacement(section.items.map((item) => item.slug), slug) ? section : undefined;
 }
 
 export type BoardDestination = { slot: LayoutSlot; categoryLabel: string; sectionLabel: string | null };

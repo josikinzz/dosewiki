@@ -11,7 +11,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { EditorStatusPill } from "@/features/dev/components";
+import { EditorField, EditorStatusPill } from "@/features/dev/components";
 import {
   groupMoleculePickerItems,
   type MoleculePickerItem,
@@ -24,6 +24,7 @@ const PUBLISHED_PILL_TITLE = "Article is publicly listed on the site";
 export function TemplateInitialization({
   onUseClassStructure,
   smiles,
+  smilesError,
   onSmilesChange,
   onUseSmiles,
   members,
@@ -37,6 +38,7 @@ export function TemplateInitialization({
 }: {
   onUseClassStructure: () => void;
   smiles: string;
+  smilesError: string | null;
   onSmilesChange: (value: string) => void;
   onUseSmiles: () => void;
   members: MoleculePickerItem[];
@@ -68,27 +70,31 @@ export function TemplateInitialization({
         </Button>
       </div>
       <div className="space-y-2">
-        <div>
-          <p className="theme-text-primary text-sm font-medium">Start from SMILES</p>
-          <p className="theme-text-muted text-xs">Paste a plain scaffold, then generate its editable layout.</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            value={smiles}
-            onChange={(event) => onSmilesChange(event.target.value)}
-            placeholder="Paste scaffold SMILES"
-            aria-label="Template scaffold SMILES"
-            autoComplete="off"
-            spellCheck={false}
-            inputSize="sm"
-            className="font-mono"
-            disabled={busy}
-          />
-          <Button variant="outline" onClick={onUseSmiles} disabled={busy || !smiles.trim()}>
-            <Icon icon={busy ? "lucide:loader-2" : "lucide:sparkles"} size={15} className={busy ? "animate-spin" : undefined} />
-            Use SMILES
-          </Button>
-        </div>
+        <EditorField
+          label="Start from SMILES"
+          description="Paste a plain scaffold to generate its editable layout."
+          error={smilesError}
+          errorLive
+        >
+          {(controlProps) => (
+            <Input
+              {...controlProps}
+              value={smiles}
+              onChange={(event) => onSmilesChange(event.target.value)}
+              placeholder="Paste scaffold SMILES"
+              aria-label="Template scaffold SMILES"
+              autoComplete="off"
+              spellCheck={false}
+              inputSize="sm"
+              className="font-mono"
+              disabled={busy}
+            />
+          )}
+        </EditorField>
+        <Button variant="outline" onClick={onUseSmiles} disabled={busy || !smiles.trim()}>
+          <Icon icon={busy ? "lucide:loader-2" : "lucide:sparkles"} size={15} className={busy ? "animate-spin" : undefined} />
+          Use SMILES
+        </Button>
       </div>
       <div className="space-y-2">
         <div>

@@ -47,18 +47,16 @@ export type InboxClaim = {
   source: InboxSourceId;
   item_id: string;
   claimed_by: string;
-  claimed_at: string;
   expired?: boolean;
 };
 
 export type InboxListContext = {
-  claims: ReadonlyMap<string, InboxClaim>;
+  claims: ReadonlyMap<string, InboxClaim> | null;
 };
 
 export type InboxSourceAdapter = {
   id: InboxSourceId;
   toolLabel: string;
-  detailHasHeading?: boolean;
   list: (context: InboxListContext) => Promise<InboxItem[]>;
   detail: (id: string) => ReactNode;
   actions: {
@@ -89,6 +87,19 @@ const INBOX_MESSAGES = {
 
 function requestJson(url: string, init?: RequestInit) {
   return devFetch(url, { ...init, messages: INBOX_MESSAGES });
+}
+
+export async function loadClaims(): Promise<Map<string, InboxClaim>> {
+  const { claims } = await requestJson("/api/dev/inbox/claims", { cache: "no-store" });
+  if (!Array.isArray(claims) || !claims.every((claim) =>
+    ["citations", "proposals", "review-recommendations"].includes(claim?.source) &&
+    typeof claim.item_id === "string" && claim.item_id.trim() &&
+    typeof claim.claimed_by === "string" && claim.claimed_by.trim() &&
+    (claim.expired === undefined || typeof claim.expired === "boolean")
+  )) {
+    throw new Error("The server did not return valid claims.");
+  }
+  return new Map(claims.map((claim: InboxClaim) => [inboxKey(claim.source, claim.item_id), claim]));
 }
 
 function postJson(url: string, body: unknown) {
@@ -187,6 +198,69 @@ const TRIP_DECISION_STATUS: Record<InboxDecision, TripReportSubmissionStatus> = 
 
 const NEEDS_REVIEW: readonly string[] = NEEDS_REVIEW_SUBMISSION_STATUSES;
 
+const REPORT_PHASES = ["onset", "peak", "offset"] as const;
+
+function hasNarrative(report: TripReportSubmissionRow["report"] | undefined) {
+  if (!report) return false;
+  const hasText = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+  return hasText(report.introduction) || hasText(report.conclusion) || REPORT_PHASES.some((phase) =>
+    Array.isArray(report[phase]) && report[phase].some((entry) => hasText(entry?.description)),
+  );
+}
+
+function ReportNarrative({ report }: { report: TripReportSubmissionRow["report"] }) {
+  const [open, setOpen] = useState(true);
+  const regionId = useId();
+  if (!hasNarrative(report)) {
+    return <p className="theme-warning-text-strong text-sm">Report text unavailable. Read it in Trip reports before accepting.</p>;
+  }
+  return (
+    <section className="space-y-3">
+      <ExpandButton
+        variant="card"
+        label="Report text"
+        ariaLabel={open ? "Collapse Report text" : "Expand Report text"}
+        ariaControls={regionId}
+        isExpanded={open}
+        onToggle={() => setOpen(!open)}
+      />
+      <div
+        id={regionId}
+        hidden={!open}
+        className="theme-text-primary max-w-prose space-y-4 whitespace-pre-line text-sm leading-6 wrap-anywhere"
+      >
+        {typeof report.introduction === "string" && report.introduction.trim() ? <p>{report.introduction}</p> : null}
+        {REPORT_PHASES.map((phase) => {
+          const entries = Array.isArray(report[phase]) ? report[phase].filter((entry) =>
+            typeof entry?.description === "string" && entry.description.trim()) : [];
+          if (!entries.length) return null;
+          return (
+            <div key={phase}>
+              <DetailHeading>{phase[0].toUpperCase() + phase.slice(1)}</DetailHeading>
+              <ol className="mt-1 space-y-2">
+                {entries.map((entry, index) => (
+                  <li key={index}>
+                    {typeof entry.time === "string" && entry.time ? (
+                      <span className="theme-text-muted mr-2 text-xs tabular-nums">{entry.time}</span>
+                    ) : null}
+                    {entry.description}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          );
+        })}
+        {typeof report.conclusion === "string" && report.conclusion.trim() ? (
+          <div>
+            <DetailHeading>Conclusion</DetailHeading>
+            <p>{report.conclusion}</p>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function tripReportsSource(): InboxSourceAdapter {
   const cache = rowCache<TripReportSubmissionRow>();
   const decided = new Map<string, { from: TripReportSubmissionStatus; to: TripReportSubmissionStatus }>();
@@ -202,6 +276,7 @@ function tripReportsSource(): InboxSourceAdapter {
       urgency: "normal",
       receivedAt: row.created_at,
       claimedBy: claimerFromLog(row, "submitted"),
+      reportUnavailable: !hasNarrative(row.report),
       href: devHref({ type: "dev", tab: "trip-report-submissions", slug: encodeURIComponent(row.id) }),
     };
   };
@@ -238,9 +313,14 @@ function tripReportsSource(): InboxSourceAdapter {
               { label: "Author", value: row.author_name || "Anonymous" },
               { label: "Substances", value: row.substance_names.join(", ") || "None named" },
               { label: "Received", value: formatFeedbackDate(row.created_at) ?? "Unknown" },
-              { label: "Consent to publish", value: row.publish_consent ? "Yes" : "No" },
+              { label: "Consent to publish", value: row.publish_consent ? "Yes" : <span className="theme-warning-text-strong">No</span> },
             ]}
           />
+          <p className="theme-text-secondary max-w-prose text-sm">
+            Accept marks the report as accepted and keeps it in the queue. Publishing is a separate step in Trip reports
+            and requires the author’s consent.
+          </p>
+          <ReportNarrative report={row.report} />
           <DecisionLogSection
             entries={decisionLogOf(row)}
             statusLabel={(status: TripReportSubmissionStatus) => INTAKE_STATUS_LABEL[TRIP_REPORT_INTAKE_STATUS[status]]}
@@ -256,6 +336,7 @@ function tripReportsSource(): InboxSourceAdapter {
         const row = cache.has(item.id) ? cache.get(item.id) : null;
         if (!row) return [];
         return (["accept", "reject", "spam"] as const).filter((decision) =>
+          (decision !== "accept" || !item.reportUnavailable) &&
           canTransitionTripReportSubmission(row.status, TRIP_DECISION_STATUS[decision]),
         );
       },
@@ -325,7 +406,6 @@ function feedbackSource<Item extends FeedbackQueueItem>(spec: FeedbackSourceSpec
   return {
     id: spec.id,
     toolLabel: spec.id === "glossary-feedback" ? "Glossary" : "Feedback",
-    detailHasHeading: false,
     async list() {
       return (await spec.loadPending()).filter((row) => PENDING_FEEDBACK.includes(row.status)).map(toItem);
     },
@@ -335,7 +415,9 @@ function feedbackSource<Item extends FeedbackQueueItem>(spec: FeedbackSourceSpec
       const adapter = spec.adapterFor(row);
       return (
         <div className="space-y-5">
-          {adapter.renderDetail(row)}
+          <div className="[&_dl>div:has(a[href^='mailto:'])]:col-span-full">
+            {adapter.renderDetail(row)}
+          </div>
           <section>
             <DetailHeading>Details</DetailHeading>
             <p className="theme-text-secondary mt-2 max-w-prose whitespace-pre-line text-sm leading-6">{row.details}</p>
@@ -435,6 +517,15 @@ async function writeClaim(source: ClaimTableSource, id: string, action: "claim" 
   return null;
 }
 
+export function claimFields(claims: InboxListContext["claims"], key: string) {
+  const claim = claims?.get(key);
+  return {
+    claimedBy: claims === null ? undefined : claim && !claim.expired ? claim.claimed_by : null,
+    expiredClaimBy: claim?.expired ? claim.claimed_by : undefined,
+    status: claim && !claim.expired ? "reviewing" : "new",
+  } as const;
+}
+
 function claimTableSource<Row>(spec: {
   id: ClaimTableSource;
   toolLabel: string;
@@ -444,51 +535,35 @@ function claimTableSource<Row>(spec: {
   detail: (row: Row) => ReactNode;
 }): InboxSourceAdapter {
   const cache = rowCache<Row>();
-  const claims = new Map<string, { by: string; expired: boolean } | null>();
-  const toItem = (row: Row): InboxItem => {
+  const toItem = (row: Row, ownership: Pick<InboxItem, "claimedBy" | "expiredClaimBy" | "status">): InboxItem => {
     const id = spec.idOf(row);
     cache.put(id, row);
-    const claim = claims.get(id) ?? null;
-    const claimedBy = claim && !claim.expired ? claim.by : null;
     return {
       ...spec.base(row),
       key: inboxKey(spec.id, id),
       source: spec.id,
       id,
-      status: claimedBy ? "reviewing" : "new",
-      claimedBy,
-      ...(claim?.expired ? { expiredClaimBy: claim.by } : {}),
+      ...ownership,
     };
   };
-  const hold = async (id: string, action: "claim" | "takeover") => {
-    const by = await writeClaim(spec.id, id, action);
-    claims.set(id, by ? { by, expired: false } : null);
-    return toItem(cache.get(id));
+  const update = async (id: string, action: "claim" | "takeover" | "release") => {
+    const claimedBy = await writeClaim(spec.id, id, action);
+    return toItem(cache.get(id), { claimedBy, status: claimedBy ? "reviewing" : "new" });
   };
   return {
     id: spec.id,
     toolLabel: spec.toolLabel,
-    async list({ claims: known }) {
+    async list({ claims }) {
       const rows = await spec.load();
-      claims.clear();
-      for (const row of rows) {
-        const id = spec.idOf(row);
-        const claim = known.get(inboxKey(spec.id, id));
-        claims.set(id, claim ? { by: claim.claimed_by, expired: claim.expired === true } : null);
-      }
-      return rows.map(toItem);
+      return rows.map((row) => toItem(row, claimFields(claims, inboxKey(spec.id, spec.idOf(row)))));
     },
     detail(id) {
       return cache.has(id) ? spec.detail(cache.get(id)) : <MissingDetail />;
     },
     actions: {
-      claim: (id) => hold(id, "claim"),
-      takeOver: (id) => hold(id, "takeover"),
-      async release(id) {
-        await writeClaim(spec.id, id, "release");
-        claims.set(id, null);
-        return toItem(cache.get(id));
-      },
+      claim: (id) => update(id, "claim"),
+      takeOver: (id) => update(id, "takeover"),
+      release: (id) => update(id, "release"),
       canRelease: () => true,
       decisions: () => [],
     },
@@ -521,7 +596,10 @@ function citationsSource() {
     idOf: (row) => row.slug,
     base: (row) => ({
       title: row.slug,
-      subtitle: `${row.totalRows - row.approvedCount} of ${row.totalRows} citations undecided`,
+      blocksPublication: row.blockingCount > 0,
+      subtitle: row.blockingCount > 0
+        ? `${row.blockingCount} ${row.blockingCount === 1 ? "citation blocks" : "citations block"} publication`
+        : `${row.totalRows - row.approvedCount} of ${row.totalRows} citations undecided`,
       urgency: row.blockingCount > 0 ? "high" : "normal",
       receivedAt: row.updatedAt ?? "",
       href: devHref({ type: "dev", tab: "citation-review", slug: row.slug }),

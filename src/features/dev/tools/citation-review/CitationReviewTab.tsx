@@ -10,6 +10,7 @@ import { Icon } from "@/components/common/Icon";
 import { SmartLink } from "@/components/common/SmartLink";
 import {
   LoadErrorState,
+  Notice,
   useConfirm,
   useDevShortcuts,
   useScrollToDetail,
@@ -17,6 +18,7 @@ import {
   useWriteFreeze,
   type NoticeMessage,
 } from "@/features/dev/components";
+import { getArticleCitationModel } from "@/lib/citations/referenceModel";
 import { useLibrary } from "@/data/SubstanceIndexProvider";
 import { DevRailBadgeFreshness } from "@/features/dev/pages/DevRailBadgeFreshness";
 import { proposalHoldOf } from "@/features/dev/tools/queue/queueModel";
@@ -29,7 +31,9 @@ import {
   CITATION_QUEUE_LOAD_CAUSE_LABEL,
   buildCitationReviewChecklist,
   buildCitationReviewCommands,
+  countCitationMarkerWarnings,
   formatCitationCount,
+  formatCitationRejectReason,
   formatCitationSectionLabel,
   groupCitationEvidenceBySection,
   type CitationEvidenceRow,
@@ -49,7 +53,7 @@ import { CitationEvidenceSection, type CitationOpenRequest } from "./CitationEvi
 import {
   CitationUndoBar,
   type CitationEvidenceDecisionHandlers,
-  type CitationRejectRequest,
+  type RejectionDraft,
   type CitationUndoOffer,
 } from "./CitationReviewPanels";
 import {
@@ -81,7 +85,7 @@ const SHORTCUTS = [
   { keys: "o", label: "Open the next unread ready row" },
 ];
 
-const OPEN_A_ROW_HINT = "Open an evidence row first: a approves it, r rejects it with a reason. o opens the next unread ready row.";
+const NO_DRAFTS = new Map<string, RejectionDraft>();
 
 type RowOrder = { slug: string; keys: string[] };
 
@@ -166,10 +170,8 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
     selectedSlug && isArticleHydrated(selectedSlug)
       ? articleBySlug.get(selectedSlug) ?? null
       : null;
-  const checklist = useMemo(
-    () => buildCitationReviewChecklist(selectedArticle, rows),
-    [rows, selectedArticle],
-  );
+  const references = selectedArticle ? getArticleCitationModel(selectedArticle).referencesById : undefined;
+  const markerWarnings = useMemo(() => selectedArticle ? countCitationMarkerWarnings(selectedArticle) : 0, [selectedArticle]);
 
   const [rowOrder, setRowOrder] = useState<RowOrder | null>(null);
   const baseGroups = useMemo(() => groupCitationEvidenceBySection(rows), [rows]);
@@ -191,9 +193,26 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
   }, [baseGroups, rowOrder, selectedSlug]);
   const orderedRows = useMemo(() => sectionGroups.flatMap((group) => group.rows), [sectionGroups]);
 
+  const checklist = useMemo(() => buildCitationReviewChecklist(orderedRows), [orderedRows]);
+  const [keyHint, setKeyHint] = useState<string | null>(null);
+  const [draftsBySlug, setDraftsBySlug] = useState(() => new Map<string, Map<string, RejectionDraft>>());
+  const drafts = (selectedSlug && draftsBySlug.get(selectedSlug)) || NO_DRAFTS;
+  const changeDraft = useCallback((claimKey: string, draft: RejectionDraft | null) => {
+    if (!selectedSlug) return;
+    setKeyHint(null);
+    setDraftsBySlug((current) => {
+      const next = new Map(current);
+      const articleDrafts = new Map(current.get(selectedSlug));
+      if (draft) articleDrafts.set(claimKey, draft);
+      else articleDrafts.delete(claimKey);
+      if (articleDrafts.size) next.set(selectedSlug, articleDrafts);
+      else next.delete(selectedSlug);
+      return next;
+    });
+  }, [selectedSlug]);
   const commands = useMemo(
-    () => buildCitationReviewCommands({ rows, pendingClaimKeys, isBulkUpdating }),
-    [isBulkUpdating, pendingClaimKeys, rows],
+    () => buildCitationReviewCommands({ rows, pendingClaimKeys, isBulkUpdating, drafts }),
+    [drafts, isBulkUpdating, pendingClaimKeys, rows],
   );
   const articleTitle = selectedSlug ? titleOf(selectedSlug) : null;
   const tally = selectedSlug && !isDetailLoading && !detailError ? tallyRows(rows) : null;
@@ -248,20 +267,16 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
         confirmLabel: `Approve ${formatCitationCount(claimKeys.length, "row")}`,
         affected,
         affectedLabel: `Sections, ${countBySection.size}`,
-        onConfirm: () => {
+        onConfirm: async () => {
           setBulkOrigin(origin);
-          return updateStatuses(claimKeys, "approved");
+          await updateStatuses(claimKeys, "approved");
         },
       });
     },
     [confirm, flaggedCount, rows, updateStatuses],
   );
 
-  const [activeClaim, setActiveClaim] = useState<{ slug: string | null; claimKey: string } | null>(null);
-  const activeClaimKey = activeClaim && activeClaim.slug === selectedSlug ? activeClaim.claimKey : null;
-  const [rejectRequest, setRejectRequest] = useState<CitationRejectRequest | null>(null);
   const [openRequest, setOpenRequest] = useState<CitationOpenRequest | null>(null);
-  const [keyHint, setKeyHint] = useState<string | null>(null);
 
   const approveRow = useCallback(
     (claimKey: string) => {
@@ -279,7 +294,7 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
               : `The checks flagged “${claim}”: ${errors.map((entry) => entry.message).join(" ")} `) +
             `Approving makes its quote part of ${articleTitle ?? "the article"}'s public evidence at once. You can undo until your next decision.`,
           confirmLabel: "Approve row",
-          onConfirm: () => updateStatuses([claimKey], "approved"),
+          onConfirm: async () => { await updateStatuses([claimKey], "approved"); },
         });
         return;
       }
@@ -290,15 +305,23 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
 
   const handlers = useMemo<CitationEvidenceDecisionHandlers>(
     () => ({
-      onApprove: (claimKeys) => {
-        if (claimKeys.length === 1) approveRow(claimKeys[0]);
-        else void updateStatuses(claimKeys, "approved");
-      },
-      onReject: (claimKey, statusReason) => {
-        void updateStatuses([claimKey], "rejected", statusReason);
+      onApprove: approveRow,
+      onKeyHint: setKeyHint,
+      drafts,
+      onDraftChange: changeDraft,
+      onReject: async (claimKey, draft) => {
+        const reason = formatCitationRejectReason(draft.reason, draft.detail);
+        const failure = await updateStatuses([claimKey], "rejected", reason);
+        if (!failure) {
+          changeDraft(claimKey, null);
+          return;
+        }
+        const error = failure.kind === "conflict"
+          ? "The evidence changed. Reread the updated row before retrying."
+          : failure.kind === "frozen" ? CITATION_FREEZE_COPY : failure.message;
+        changeDraft(claimKey, { ...draft, error });
       },
       onRowExpanded: (claimKey) => {
-        setActiveClaim({ slug: selectedSlug, claimKey });
         setKeyHint(null);
         if (!selectedSlug) return;
         setOpenedBySlug((current) => {
@@ -309,11 +332,8 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
           return new Map(current).set(selectedSlug, new Set([...base, claimKey]));
         });
       },
-      onRowCollapsed: (claimKey) => {
-        setActiveClaim((current) => (current?.claimKey === claimKey ? null : current));
-      },
     }),
-    [approveRow, selectedSlug, updateStatuses],
+    [approveRow, changeDraft, drafts, selectedSlug, updateStatuses],
   );
 
   const busy = pendingClaimKeys.length > 0;
@@ -406,14 +426,12 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
     if (selectedSlug) void refreshDetail(selectedSlug);
   };
 
+  const openRow = useCallback((claimKey: string) => {
+    setOpenRequest((current) => ({ claimKey, nonce: (current?.nonce ?? 0) + 1 }));
+  }, []);
   const openNextUnread = useMemo(
-    () =>
-      nextUnreadKey
-        ? () => {
-            setOpenRequest((current) => ({ claimKey: nextUnreadKey, nonce: (current?.nonce ?? 0) + 1 }));
-          }
-        : null,
-    [nextUnreadKey],
+    () => nextUnreadKey ? () => openRow(nextUnreadKey) : null,
+    [nextUnreadKey, openRow],
   );
 
   const [claimPending, setClaimPending] = useState<"claim" | "release" | null>(null);
@@ -438,45 +456,22 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
   };
   const holdOf = (slug: string) => proposalHoldOf(claims?.get(slug), actorEmail, claims !== null);
 
+  // Eligible rows handle a/r locally before the shared window shortcuts run.
+  const explainDecisionKeys = () => {
+    if (!drafts.size && !busy) setKeyHint("Focus an expanded evidence row to approve or reject it.");
+  };
   const { helpDialog } = useTriageShortcuts({
     enabled: !initialLoading && (queue.length > 0 || selectedSlug !== null),
     onMove: move,
-    onAccept: () => {
-      if (!activeClaimKey) {
-        setKeyHint(OPEN_A_ROW_HINT);
-        return;
-      }
-      const command = commands.rows[activeClaimKey];
-      if (command && !command.approveDisabled) {
-        setKeyHint(null);
-        handlers.onApprove([activeClaimKey]);
-      } else if (command && !command.isPending) {
-        setKeyHint(
-          command.canApprove
-            ? "The open row is already accepted."
-            : "The open row has no verified quote, so it cannot be approved. r rejects it with a reason.",
-        );
-      }
-    },
-    onReject: () => {
-      if (!activeClaimKey) {
-        setKeyHint(OPEN_A_ROW_HINT);
-        return;
-      }
-      if (commands.rows[activeClaimKey]?.rejectDisabled === false) {
-        setKeyHint(null);
-        setRejectRequest((current) => ({ claimKey: activeClaimKey, nonce: (current?.nonce ?? 0) + 1 }));
-      } else if (!commands.rows[activeClaimKey]?.isPending) {
-        setKeyHint("The open row is already rejected.");
-      }
-    },
+    onAccept: explainDecisionKeys,
+    onReject: explainDecisionKeys,
     onUndo: () => {
       if (undoOffer && !undoOffer.disabled) undoOffer.onUndo();
     },
     labels: {
       move: "Next and previous article",
-      accept: "Approve the open evidence row",
-      reject: "Reject the open evidence row",
+      accept: "Approve the focused open evidence row",
+      reject: "Reject the focused open evidence row",
     },
   });
   useDevShortcuts(SHORTCUTS, !initialLoading);
@@ -664,7 +659,6 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
     </div>
   ) : null;
 
-  const markerDetail = checklist.find((item) => item.id === "article-diagnostics")?.detail ?? "";
   const markerState: "loading" | "failed" | "ready" = selectedArticle
     ? "ready"
     : selectedSlug && failedSlugs?.has(selectedSlug)
@@ -680,9 +674,8 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
         handlers={handlers}
         openedClaimKeys={openedClaimKeys}
         rowUndo={rowUndo}
-        rejectRequest={rejectRequest}
+        references={references}
         openRequest={openRequest}
-        activeClaimKey={activeClaimKey}
         pendingStatus={pendingStatus}
         sectionUndo={setUndo && bulkOrigin === group.section ? setUndo : null}
         onApproveSection={(section, claimKeys) => {
@@ -714,6 +707,9 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
     paneBody = renderSections();
   }
 
+  const missingDrafts = tally
+    ? [...drafts].filter(([key]) => !rows.some((row) => row.claimKey === key))
+    : [];
   const paneVisible = selectedSlug !== null;
   const paneOnPhone = pickedSlug !== null && pickedSlug === selectedSlug;
 
@@ -721,7 +717,7 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
     <div className="space-y-6">
       <DevToolSection
         tool="citation-review"
-        description="Each evidence row pairs a claim in an article with a quote checked against its source. Approving a row makes that quote part of the article's public evidence at once; rejecting it keeps your reason for the next editor."
+        description="Compare each claim with its source. Some claims still need a source or a verified quote. Approval publishes the evidence immediately. Rejection saves your reason for the next editor."
       >
         <p className="theme-text-secondary text-sm" aria-live="polite">
           {initialLoading ? "Loading the queue." : queueError && queue.length === 0 ? "The queue did not load." : describeQueueTotals(queue, queueFilter)}
@@ -787,9 +783,10 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
               tally={tally}
               rowsState={detailError ? "failed" : "loading"}
               checklist={checklist}
+              onOpenRow={openRow}
               markers={{
                 state: markerState,
-                summary: markerDetail,
+                warnings: markerWarnings,
                 onRetry: () => requestArticle(selectedSlug),
                 panel: selectedArticle ? <EditorCitationDiagnosticsPanel article={selectedArticle} headingLevel="h5" /> : null,
               }}
@@ -811,6 +808,21 @@ export function CitationReviewTab({ initialSlug, actorEmail = null }: CitationRe
               undoSlot={dockUndo}
               nextWaiting={nextWaiting}
             >
+              {missingDrafts.map(([key, draft]) => (
+                <Notice
+                  key={key}
+                  placement="inline"
+                  tone="warning"
+                  title="The evidence row is no longer available"
+                  actions={(
+                    <Button type="button" size="sm" variant="outline" onClick={() => changeDraft(key, null)}>
+                      Discard draft
+                    </Button>
+                  )}
+                >
+                  Unsaved rejection for {key}. <span className="select-all">{formatCitationRejectReason(draft.reason, draft.detail)}</span>
+                </Notice>
+              ))}
               {paneBody}
             </CitationArticlePane>
           ) : queueLoaded ? (

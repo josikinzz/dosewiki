@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Input } from "@/components/ui";
 import { EditorField, EditorStatusPill } from "@/features/dev/components";
+import { MoleculeImage } from "./MoleculeImage";
 import { describeInchi } from "./chemistryDiff";
 import type { InchiComparison } from "./stereoGuard";
 import type { EditorMode } from "./moleculeEditorTypes";
@@ -9,20 +10,22 @@ import type { EditorMode } from "./moleculeEditorTypes";
 export function MoleculeGuardStatus({
   guard,
   hasReference,
+  checking,
   active,
   mode,
 }: {
   guard: InchiComparison | null;
   hasReference: boolean;
+  checking: boolean;
   active: boolean;
   mode: EditorMode;
 }) {
   const mismatch = guard != null && !guard.match;
   let pill = (
-    <EditorStatusPill tone="neutral" icon="lucide:loader-circle">{active ? "Checking" : "No molecule"}</EditorStatusPill>
+    <EditorStatusPill tone="neutral" icon="lucide:loader-circle" live>{active ? "Checking" : "No molecule"}</EditorStatusPill>
   );
   let sentence: string | null = active ? "Comparing the drawing with the original chemistry." : null;
-  if (active && !hasReference) {
+  if (active && !checking && !hasReference) {
     pill = <EditorStatusPill tone="neutral">No reference SMILES</EditorStatusPill>;
     sentence = "There is no SMILES to compare with, so a changed molecule cannot be caught.";
   } else if (guard) {
@@ -148,34 +151,39 @@ export function ChemistryChangePanel({
 }
 
 export function MoleculePreview({
+  mode,
   svg,
   ready,
   hasSelection,
   error,
 }: {
+  mode: EditorMode;
   svg: string | null;
   ready: boolean;
   hasSelection: boolean;
   error: boolean;
 }) {
   return (
-    <figure className="flex flex-col gap-1.5">
+    <figure className="flex min-w-0 flex-col gap-1.5">
       <figcaption className="type-meta-label theme-text-muted">Brand preview</figcaption>
-      <div className="grid aspect-square w-full max-w-[15rem] place-items-center rounded-card border border-dose-border bg-dose-surface-muted p-3">
+      <div className="grid aspect-square w-full max-w-60 min-h-0 lg:max-h-[max(8rem,calc(var(--drawing-space,50dvh)-5rem))] grid-rows-[minmax(0,1fr)] place-items-center rounded-card border border-dose-border bg-dose-surface-muted">
         {svg ? (
-          <div
-            className="h-full w-full [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain"
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
+          <MoleculeImage svg={svg} />
         ) : error ? (
-          <span className="theme-danger-text text-center text-xs leading-tight">Renderer unavailable</span>
+          <span className="theme-danger-text text-center text-xs leading-tight">Preview unavailable</span>
         ) : (
           <span className="theme-text-faint text-center text-xs leading-tight">
             {!hasSelection ? "No structure to draw" : !ready ? "Loading" : "Rendering"}
           </span>
         )}
       </div>
-      <p className="theme-text-faint text-xs">The same image Save publishes.</p>
+      <p className="theme-text-muted text-xs">
+        {mode === "templates"
+          ? "Private template preview. Apply to class lets you review changes to members."
+          : mode === "classes"
+            ? "How the class page will look in dark mode after publishing."
+            : "How the article will look in dark mode after publishing."}
+      </p>
     </figure>
   );
 }
@@ -210,14 +218,11 @@ function PublishFigure({ label, svg, empty }: { label: string; svg: string | nul
   return (
     <figure className="min-w-0 space-y-1.5">
       <figcaption className="type-meta-label theme-text-muted">{label}</figcaption>
-      <div className="grid aspect-[4/3] place-items-center rounded-card border border-dose-border bg-dose-surface-muted p-3">
+      <div className="grid aspect-[4/3] grid-rows-[minmax(0,1fr)] place-items-center rounded-card border border-dose-border bg-dose-surface-muted">
         {svg ? (
-          <div
-            className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
+          <MoleculeImage svg={svg} />
         ) : (
-          <span className="theme-text-faint text-center text-xs">{empty}</span>
+          <span className="theme-text-muted p-3 text-center text-xs">{empty}</span>
         )}
       </div>
     </figure>

@@ -1,13 +1,14 @@
 "use client";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 
+import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { EditorPanel, EditorStatusPill, useScrollToDetail, type NoticeMessage } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 
-import { GlossaryGroupSection, reviewedShare, type GlossaryEditDrafts, type GlossaryRowNotice, type GlossarySave } from "./GlossaryReviewTable";
-import { count, filterRows, standingLabel, STATE_WORD, type GlossaryFilters, type GlossaryGroup, type GlossaryImpactMap, type GlossaryRow, type GlossaryRowPatch, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
+import { GlossaryGroupSection, reviewedShare, type BulkReview, type GlossaryEditDrafts, type GlossaryRowNotice, type GlossarySave } from "./GlossaryReviewTable";
+import { count, filterRows, impactForTerm, standingLabel, STATE_WORD, type GlossaryFilters, type GlossaryGroup, type GlossaryImpactMap, type GlossaryRow, type GlossaryRowPatch, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
 import { TermsOverview, type NextCategory } from "./TermsOverview";
 import { BackToList, ChoiceGrid, PaneDock, ResultNotice, SearchField } from "./workbenchParts";
 import type { GlossaryUsageMap } from "@/lib/glossary/glossaryUsage";
@@ -37,7 +38,7 @@ export type TermsWorkspaceProps = {
   pendingCount: number;
   nothingTranslatedYet: boolean;
   locked: boolean;
-  onContinue: (id: string) => void;
+  onContinue: () => void;
   onOpenRuns?: () => void;
   actions: ReactNode;
   activity: string | null;
@@ -49,11 +50,12 @@ export type TermsWorkspaceProps = {
   writingTerm: string | null;
   glosses: Readonly<Record<string, string>>;
   usages: GlossaryUsageMap;
-  impacts: GlossaryImpactMap;
+  impacts: GlossaryImpactMap | null;
+  onRetryImpact: () => void;
   families: Readonly<Record<string, GlossaryFamily>>;
   rowNotice: GlossaryRowNotice | null;
-  onApproveAll: (group: GlossaryGroup) => void;
-  onConfirmAll: (group: GlossaryGroup) => void;
+  onApproveAll: (batch: BulkReview, category: string) => void;
+  onConfirmAll: (batch: BulkReview, category: string) => void;
   onApprove: (row: GlossaryRow) => void;
   onConfirm: (row: GlossaryRow) => void;
   onSave: GlossarySave;
@@ -80,13 +82,20 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
   useScrollToDetail(paneRef, category);
   const headingId = `${paneId}-heading`;
   const filterCount = groups.reduce((sum, group) => sum + group.rows.length, 0);
-  const openLeft = openCategory ? (totals[openCategory.category.id]?.draft ?? 0) + (totals[openCategory.category.id]?.unchecked ?? 0) : 0;
+  const openLeft = open ? open.draftCount + open.uncheckedCount : 0;
+  const [expandedSearch, setExpandedSearch] = useState<string | null>(null);
+  const expanded = expandedSearch === filters.search;
+  const categories = searching ? groups : allGroups;
+  const filtered = searching || filters.status !== "all";
 
   const backToList = () => {
     listRef.current?.scrollIntoView({ block: "start" });
     listRef.current?.querySelector<HTMLElement>(`[data-category="${category ?? ""}"]`)?.focus();
   };
 
+  const impactNoticeGroup = (searching ? groups : open ? [open] : []).find((group) =>
+    group.rows.some((row) => row.status === "draft" && !impactForTerm(props.impacts, row.term)),
+  );
   const groupProps = (group: GlossaryGroup) => ({
     group,
     editDrafts: props.editDrafts,
@@ -96,9 +105,10 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
     glosses: props.glosses,
     usages: props.usages,
     impacts: props.impacts,
+    onRetryImpact: group === impactNoticeGroup ? props.onRetryImpact : undefined,
     canDefine,
-    onApproveAll: () => props.onApproveAll(group),
-    onConfirmAll: () => props.onConfirmAll(group),
+    onApproveAll: (batch: BulkReview) => props.onApproveAll(batch, group.category.label),
+    onConfirmAll: (batch: BulkReview) => props.onConfirmAll(batch, group.category.label),
     onApprove: props.onApprove,
     onConfirm: props.onConfirm,
     onSave: props.onSave,
@@ -135,7 +145,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
         onOpenRuns={onOpenRuns}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)] lg:items-start xl:gap-8", searching && "max-lg:gap-3")}>
         <section ref={listRef} aria-labelledby={`${paneId}-list-heading`} className="scroll-mt-24 space-y-3 lg:sticky lg:top-24">
           <div className="flex items-center justify-between gap-3">
             <h3 id={`${paneId}-list-heading`} className="type-meta-label theme-text-muted">Categories</h3>
@@ -147,17 +157,30 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
           {activity && !paneShown ? <EditorStatusPill tone="info" loading live>{activity}</EditorStatusPill> : null}
           {paneShown ? null : <ResultNotice notice={notice} onDismiss={onDismissNotice} />}
           <SearchField ref={searchRef} label="Search words" value={filters.search} onChange={onSearch} placeholder="Search terms or translations" description="Matches the English term, its translation or an accepted variant, in every category. Interface text shares this search." />
+          <p className={cn("theme-text-muted text-xs [@media(pointer:coarse)]:hidden", searching && "max-lg:hidden")}>Enter saves a draft. Ctrl+Enter or ⌘+Enter runs the row’s main action.</p>
           <ChoiceGrid label="Status" choices={statusChoices} value={filters.status} onChange={onStatus} />
-          {searching || filters.status !== "all" ? (
+          {filtered ? (
             <p className="theme-text-muted text-xs" aria-live="polite">
-              {filterCount === 0 ? "No term matches." : `${count(filterCount, "term")} ${searching ? "match" : "shown"}${filters.status !== "all" ? `, ${STATUS_CHOICES.find((choice) => choice.value === filters.status)?.label.toLowerCase()} only` : ""}.`}
+              {filterCount === 0 ? "No term matches." : `${searching ? count(filterCount, "matching term") : `${count(filterCount, "term")} shown`}${filters.status !== "all" ? `, ${STATUS_CHOICES.find((choice) => choice.value === filters.status)?.label.toLowerCase()} only` : ""}.`}
               {" "}
-              <Button type="button" variant="link" size="auto" className="text-xs" onClick={() => { onSearch(""); onStatus("all"); }}>Show everything</Button>
+              <Button type="button" variant="link" size="auto" className="text-xs" onClick={() => {
+                onSearch("");
+                onStatus("all");
+                searchRef.current?.focus();
+              }}>{searching && filters.status === "all" ? "Clear search" : "Show everything"}</Button>
             </p>
           ) : null}
-          {allGroups.length === 0 ? null : (
-            <ul aria-label="Glossary categories" className="theme-dev-link-list -mx-2.5">
-              {allGroups.map((group) => {
+          {searching && categories.length > 0 ? (
+            <div className="lg:hidden">
+              <ExpandButton variant="inline" isExpanded={expanded} ariaControls={`${paneId}-categories`}
+                ariaLabel={`Matching categories (${categories.length})`} onToggle={() => setExpandedSearch(expanded ? null : filters.search)}>
+                Matching categories ({categories.length})
+              </ExpandButton>
+            </div>
+          ) : null}
+          {categories.length === 0 ? null : (
+            <ul id={`${paneId}-categories`} aria-label="Glossary categories" className={cn("theme-dev-link-list -mx-2.5", searching && !expanded && "max-lg:hidden")}>
+              {categories.map((group) => {
                 const id = group.category.id;
                 const categoryTotals = totals[id] ?? { total: group.rows.length, draft: group.draftCount, unchecked: group.uncheckedCount };
                 const openHere = standingLabel({ drafts: categoryTotals.draft, unchecked: categoryTotals.unchecked });
@@ -170,9 +193,9 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                     <button
                       type="button"
                       data-category={id}
-                      aria-expanded={current}
-                      aria-controls={paneId}
-                      aria-label={`${group.category.label}: ${standing}`}
+                      aria-expanded={searching ? undefined : current}
+                      aria-controls={searching ? `${paneId}-${id}` : paneId}
+                      aria-label={`${group.category.label}: ${filtered ? `${matches} shown, overall ` : ""}${standing}`}
                       onClick={() => onToggleCategory(id)}
                       className={cn("theme-dev-link-row flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors", current && "theme-dev-link-lead")}
                     >
@@ -180,14 +203,14 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="theme-text-primary min-w-0 text-sm font-medium">{group.category.label}</span>
                           <span className="theme-dev-link-count shrink-0 text-xs tabular-nums" data-zero={left === 0 || undefined}>
-                            {left === 0 ? <Icon icon="lucide:check" size={13} className="text-[color:var(--theme-success-text)]" /> : `${left} left`}
+                            {left === 0 ? <Icon icon="lucide:check" size={13} className="text-[color:var(--theme-success-text)]" /> : `${left} left${filtered ? " overall" : ""}`}
                           </span>
                         </span>
                         <span className="flex items-center gap-2">
                           <span aria-hidden className="flex h-1 w-full overflow-hidden rounded-full theme-progress-track">
                             <span className="block h-full bg-[var(--theme-accent)]" style={{ width: `${reviewedShare(categoryTotals)}%` }} />
                           </span>
-                          {searching || filters.status !== "all" ? (
+                          {filtered ? (
                             <span className="theme-text-faint shrink-0 text-xs tabular-nums">{matches} shown</span>
                           ) : (
                             <span className="theme-text-faint shrink-0 text-xs tabular-nums">{categoryTotals.total}</span>
@@ -201,8 +224,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
               })}
             </ul>
           )}
-          {canDefine ? <p className="theme-text-muted text-xs"><span>Click a definition to edit it.</span> Definitions are English and shared by every language.</p> : null}
-          <p className="theme-text-muted text-xs [@media(pointer:coarse)]:hidden">In a translation, Enter saves an edit as a draft; Ctrl+Enter (Command+Enter on a Mac) runs the row&apos;s main action.</p>
+          {canDefine ? <p className={cn("theme-text-muted text-xs", searching && "max-lg:hidden")}>Click a definition to edit it in English for every language.</p> : null}
         </section>
 
         <section
@@ -213,8 +235,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
         >
           {searching ? (
             <EditorPanel className="overflow-visible">
-              <header className="theme-portal-rule space-y-2 border-b px-4 py-3.5 sm:px-5">
-                <BackToList onBack={backToList} />
+              <header className="theme-portal-rule space-y-2 border-b px-4 py-3.5 max-lg:sr-only sm:px-5">
                 <h3 id={headingId} tabIndex={-1} className="theme-accent-heading text-lg font-semibold leading-tight outline-none">
                   Matches for “{filters.search.trim()}”
                 </h3>
@@ -268,7 +289,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                 notice={dockNotice}
                 onDismissNotice={onDismissNotice}
                 hasUnsaved={hasUnsaved}
-                next={openLeft === 0 && next && next.id !== openCategory.category.id ? next : null}
+                next={openLeft === 0 ? next : null}
                 onContinue={onContinue}
                 locked={locked}
               />
@@ -282,10 +303,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                   <p className="theme-text-secondary">Every category is reviewed. Open one to read or change its terms here.</p>
                 ) : <>
                   <p className="theme-text-secondary">Open a category to review its terms here.</p>
-                  <p className="mt-1">
-                    Or press <span className="theme-text-secondary">Continue reviewing</span> to open the next one with work left
-                    <span className="[@media(pointer:coarse)]:hidden">, and <kbd className="theme-dev-kbd">/</kbd> to search every category</span>.
-                  </p>
+                  <p className="mt-1">Choose <span className="theme-text-secondary">{next.otherStatuses ? "Review other statuses" : "Continue reviewing"}</span> to open the next term.</p>
                 </>
               )}
             </div>
@@ -302,7 +320,7 @@ function TermsDock({ activity, notice, onDismissNotice, hasUnsaved, next = null,
   onDismissNotice: () => void;
   hasUnsaved: boolean;
   next?: NextCategory | null;
-  onContinue?: (id: string) => void;
+  onContinue?: () => void;
   locked?: boolean;
 }) {
   if (!activity && !notice && !hasUnsaved && !next) return null;
@@ -320,9 +338,9 @@ function TermsDock({ activity, notice, onDismissNotice, hasUnsaved, next = null,
           ) : null}
         </div>
         {next && onContinue ? (
-          <Button type="button" variant="accent" size="sm" disabled={locked} onClick={() => onContinue(next.id)}>
-            Continue with {next.label}
-            <span className="tabular-nums opacity-80">{next.left} left</span>
+          <Button type="button" variant="accent" size="sm" className="h-auto min-h-8 max-w-full flex-wrap whitespace-normal" disabled={locked} onClick={onContinue}>
+            {next.otherStatuses ? "Review other statuses" : `Continue with ${next.label}`}
+            <span className="tabular-nums opacity-80">{next.remaining}</span>
             <Icon icon="lucide:arrow-right" size={14} />
           </Button>
         ) : null}

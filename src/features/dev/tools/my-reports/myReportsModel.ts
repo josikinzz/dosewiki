@@ -1,14 +1,28 @@
-import type { IntakeStatus } from "@/features/intake/intakeStatus";
+import { z } from "zod";
 import type { TripReportEditableFields } from "../../../../../server/lib/tripReportEditing";
-import { devFetch } from "@/features/dev/tools/devFetch";
+import { devFetch, UNREADABLE_RESPONSE } from "@/features/dev/tools/devFetch";
 
-export type OwnedReportRow = {
-  id: string;
-  slug: string;
-  title: string;
-  tripDate?: string;
-  createdAt: number;
-};
+const requiredText = z.string().regex(/\S/);
+const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
+const ownedReports = z.array(z.object({
+  id: requiredText,
+  slug: requiredText,
+  title: requiredText,
+  tripDate: z.string().optional(),
+  createdAt: z.number().refine((value) => Number.isFinite(new Date(value).getTime())),
+}));
+const memberSubmissions = z.array(z.object({
+  id: requiredText,
+  title: requiredText,
+  status: z.enum(["new", "reviewing", "accepted", "published", "rejected"]),
+  submitted_at: timestamp,
+  decided_at: timestamp.optional(),
+  public_reason: z.string().optional(),
+  report_slug: requiredText.optional(),
+}));
+
+export type OwnedReportRow = z.infer<typeof ownedReports>[number];
+export type MemberSubmission = z.infer<typeof memberSubmissions>[number];
 
 export type OwnedReportRecord = {
   id: string;
@@ -16,16 +30,6 @@ export type OwnedReportRecord = {
   ownerEmail?: string;
   fields: TripReportEditableFields;
   revision: string;
-};
-
-export type MemberSubmission = {
-  id: string;
-  title: string;
-  status: Exclude<IntakeStatus, "spam" | "resolved">;
-  submitted_at: string;
-  decided_at?: string;
-  public_reason?: string;
-  report_slug?: string;
 };
 
 const MINE_API = "/api/dev/trip-reports/mine";
@@ -37,7 +41,9 @@ export async function fetchMySubmissions(): Promise<MemberSubmission[]> {
     network: "Network error while loading your submissions.",
     failure: "Unable to load your submissions.",
   });
-  return Array.isArray(payload.submissions) ? (payload.submissions as MemberSubmission[]) : [];
+  const rows = memberSubmissions.safeParse(payload.submissions);
+  if (payload.ok === false || !rows.success) throw new Error(UNREADABLE_RESPONSE);
+  return rows.data;
 }
 
 export async function fetchOwnedReports(): Promise<OwnedReportRow[]> {
@@ -45,7 +51,9 @@ export async function fetchOwnedReports(): Promise<OwnedReportRow[]> {
     network: "Network error while loading your reports.",
     failure: "Unable to load your reports.",
   });
-  return Array.isArray(payload.reports) ? (payload.reports as OwnedReportRow[]) : [];
+  const rows = ownedReports.safeParse(payload.reports);
+  if (payload.ok === false || !rows.success) throw new Error(UNREADABLE_RESPONSE);
+  return rows.data;
 }
 
 export async function fetchOwnedRecord(id: string): Promise<OwnedReportRecord> {
@@ -163,7 +171,7 @@ function requestJson(
   init: RequestInit | undefined,
   messages: { network: string; failure: string },
 ) {
-  return devFetch(url, { ...init, messages, emptyBodyOk: true });
+  return devFetch(url, { ...init, messages });
 }
 
 const BODY_PARTS: { key: keyof TripReportEditableFields; label: string }[] = [
@@ -180,6 +188,20 @@ export function changedParts(saved: TripReportEditableFields, draft: TripReportE
   return BODY_PARTS.filter(({ key }) => JSON.stringify(saved[key] ?? null) !== JSON.stringify(draft[key] ?? null)).map(
     ({ label }) => label,
   );
+}
+
+export function formatReportEdits(draft: TripReportEditableFields): string {
+  const timeline = (entries: TripReportEditableFields["onset"]) =>
+    entries.map(({ time, description }) => time ? `${time} ${description}` : description).join("\n\n");
+  return [
+    `Title: ${draft.title}`,
+    `Tags: ${draft.tags.join(", ")}`,
+    `Introduction\n${draft.introduction ?? ""}`,
+    `Onset\n${timeline(draft.onset)}`,
+    `Peak\n${timeline(draft.peak)}`,
+    `Offset\n${timeline(draft.offset)}`,
+    `Conclusion\n${draft.conclusion ?? ""}`,
+  ].join("\n\n");
 }
 
 export function joinParts(parts: readonly string[]): string {

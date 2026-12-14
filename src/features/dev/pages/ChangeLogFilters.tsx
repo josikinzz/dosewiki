@@ -6,12 +6,12 @@ import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EditorField, EditorFieldRow } from "@/features/dev/components";
+import { EditorField, EditorFieldRow, EditorSelect } from "@/features/dev/components";
 import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { SearchablePicker, type SearchablePickerOption } from "@/features/dev/components/SearchablePicker";
 import { cn } from "@/lib/utils";
 
-import { countNoun, datePresetFor, type DatePreset } from "./changeLogModel";
+import { CHANGE_TYPE_LABELS, countNoun, datePresetFor, type DatePreset } from "./changeLogModel";
 import type { ChangeLogController } from "./useDevModeChangeLog";
 
 const DATE_OPTIONS: { value: DatePreset; label: string }[] = [
@@ -37,6 +37,8 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
     activeFilterCount,
     handleArticleSelect,
     handleSubmitterSelect,
+    handleTypeSelect,
+    pickCustomDate,
     handleSearchChange,
     handleDateChange,
     applyQuickDateRange,
@@ -44,9 +46,8 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
     clearFilters,
   } = controller;
   const [moreOpen, setMoreOpen] = useState(false);
-  const [customPicked, setCustomPicked] = useState(false);
 
-  const preset = customPicked ? "custom" : datePresetFor(filters.startDate, filters.endDate);
+  const preset = filters.customDate ? "custom" : datePresetFor(filters.startDate, filters.endDate);
   const reversed = Boolean(filters.startDate && filters.endDate && filters.startDate > filters.endDate);
   const foldedCount = activeFilterCount - (filters.searchQuery.trim() ? 1 : 0);
 
@@ -75,10 +76,9 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
 
   const pickDate = (value: string) => {
     if (value === "custom") {
-      setCustomPicked(true);
+      pickCustomDate();
       return;
     }
-    setCustomPicked(false);
     applyQuickDateRange(value === "any" ? null : Number(value));
   };
 
@@ -91,10 +91,7 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
             type="button"
             variant="ghost"
             size="xs"
-            onClick={() => {
-              setCustomPicked(false);
-              clearFilters();
-            }}
+            onClick={clearFilters}
           >
             Clear all
             <span className="sr-only">{` ${countNoun(activeFilterCount, "filter")}`}</span>
@@ -170,6 +167,20 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
             emptyText="No loaded save is stamped with that name."
             disabled={submitterPickerOptions.length === 0}
           />
+        </EditorField>
+
+        <EditorField label="Change type" htmlFor="change-log-type">
+          <EditorSelect
+            id="change-log-type"
+            selectSize="sm"
+            value={filters.changeType ?? ""}
+            onChange={(event) => handleTypeSelect((event.target.value || null) as typeof filters.changeType)}
+          >
+            <option value="">All changes</option>
+            {Object.entries(CHANGE_TYPE_LABELS).map(([kind, label]) => (
+              <option key={kind} value={kind}>{label}</option>
+            ))}
+          </EditorSelect>
         </EditorField>
 
         <fieldset className="space-y-2">

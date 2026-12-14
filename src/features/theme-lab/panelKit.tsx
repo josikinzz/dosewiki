@@ -4,8 +4,6 @@ import type { ReactNode } from "react";
 import { Badge, Button, Input, Textarea } from "@/components/ui";
 import { TOUCH_ICON, TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/common/Icon";
-import styles from "./ThemeLab.module.css";
 
 const ROUTE_TAB = "theme-selected-control border border-transparent";
 
@@ -38,7 +36,7 @@ export function PanelTab({ active, onClick, children, className, ...rest }: Togg
       className={cn(
         ROUTE_TAB,
         TOUCH_PILL,
-        "min-h-8 flex-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-semibold",
+        "min-h-8 min-w-0 flex-1 whitespace-normal rounded-control px-1.5 py-1.5 text-xs font-semibold",
         className,
       )}
       {...rest}
@@ -113,12 +111,13 @@ export function PanelRow({
       variant="ghost"
       size="auto"
       data-state={active ? "active" : "inactive"}
+      aria-expanded={active}
       onClick={onClick}
       className={cn(
         ROUTE_TAB,
         TOUCH_PILL,
         PANEL_ICON[10],
-        "w-full min-h-8 justify-start gap-2 rounded-lg px-1.5 py-1 text-left",
+        "w-full min-h-8 justify-start gap-2 rounded-control px-1.5 py-1 text-left whitespace-normal",
         inert && "opacity-60 hover:opacity-100",
       )}
     >
@@ -165,46 +164,6 @@ export function PanelTextarea({ className, ...props }: React.ComponentProps<type
       className={cn("resize-y font-mono text-xs leading-relaxed", className)}
       {...props}
     />
-  );
-}
-
-export function PanelDisclosure({
-  label,
-  hint,
-  open,
-  controls,
-  onToggle,
-}: {
-  label: string;
-  hint: string;
-  open: boolean;
-  controls: string;
-  onToggle: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="auto"
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={onToggle}
-      className={cn(
-        TOUCH_PILL,
-        PANEL_ICON[14],
-        "w-full min-h-8 justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left",
-      )}
-    >
-      <span className={styles.advancedToggleText}>
-        <span className={styles.advancedToggleLabel}>{label}</span>
-        <span className={styles.advancedToggleHint}>{hint}</span>
-      </span>
-      <Icon
-        icon="lucide:chevron-right"
-        size={14}
-        className={cn(styles.advancedCaret, open && styles.advancedCaretOpen)}
-      />
-    </Button>
   );
 }
 

@@ -14,13 +14,14 @@ import {
   EditorNavTabs,
   EditorPanel,
   LoadErrorState,
+  Notice,
   useDevShortcuts,
   useScrollToDetail,
   useUnsavedWorkRegistry,
   type NoticeMessage,
 } from "@/features/dev/components";
 import { useWriteFreeze } from "@/features/dev/components/writeFreeze";
-import { ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
+import { INVITABLE_ROLE_DESCRIPTIONS, ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
 import { getRoleDisplayName } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { devHref } from "@/utils/devHref";
@@ -87,7 +88,10 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkNotice, setLinkNotice] = useState<NoticeMessage | null>(null);
-  const [openInvites, setOpenInvites] = useState<number | null>(null);
+  const [openInvites, setOpenInvites] = useState<string | null>(null);
+  const reportOpenInvites = useCallback((count: number | null, partial: boolean) => {
+    setOpenInvites(count ? `${count}${partial ? " loaded" : ""}` : null);
+  }, []);
   const [inviteNote, setInviteNote] = useState<{ text: string; token: number } | null>(null);
   const registry = useUnsavedWorkRegistry();
   const { frozen } = useWriteFreeze();
@@ -119,6 +123,22 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
     const { pathname, search: query } = window.location;
     window.history.replaceState(window.history.state, "", `${pathname}${query}${next === "members" ? "" : `#${next}`}`);
   }, []);
+
+  const guideHeading = useRef<HTMLHeadingElement>(null);
+  const [guideOrigin, setGuideOrigin] = useState<{ section: PeopleSection; fieldset: HTMLFieldSetElement } | null>(null);
+  const showRoles = (fieldset: HTMLFieldSetElement) => {
+    setGuideOrigin({ section, fieldset });
+    changeSection("roles");
+  };
+  useEffect(() => {
+    if (!guideOrigin) return;
+    if (section === "roles") {
+      guideHeading.current?.focus();
+    } else {
+      if (section === guideOrigin.section) guideOrigin.fieldset.focus();
+      setGuideOrigin(null);
+    }
+  }, [guideOrigin, section]);
 
   const directoryReady = !(isDirectoryLoading && profiles.length === 0);
   const people = useMemo(() => (data ? pairPeople(data, profiles) : []), [data, profiles]);
@@ -184,6 +204,14 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
   );
 
   const selectedIndex = selected ? visible.findIndex((person) => person.id === selected.id) : -1;
+  const outsideResults = selected !== null && selectedIndex < 0;
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (restoreFocus.current && !outsideResults) {
+      restoreFocus.current = false;
+      titleRef.current?.focus();
+    }
+  }, [outsideResults]);
   const move = useCallback(
     (step: 1 | -1) => {
       if (visible.length === 0) return;
@@ -404,38 +432,56 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
               aria-label={selected ? `Person: ${personLabel(selected)}` : "Person"}
               className={cn("scroll-mt-24", !selected && "hidden lg:block")}
             >
-              {selected && data ? (
-                <PersonPane
-                  key={selected.id}
-                  person={selected}
-                  people={people}
-                  self={data.self}
-                  position={{ index: selectedIndex, total: visible.length }}
-                  onMove={move}
-                  onClose={() => pick(null)}
-                  onBackToList={backToList}
-                  onShowRoles={() => changeSection("roles")}
-                  nameOf={nameOf}
-                  onOpenPerson={(id) => pick(id)}
-                  onInvite={(note) => {
-                    setInviteNote((current) => ({ text: note, token: (current?.token ?? 0) + 1 }));
-                    changeSection("invites");
-                  }}
-                  titleRef={titleRef}
-                  accountNotices={actions.noticesFor(selected.account?.email ?? null)}
-                  pending={actions.pending?.email === selected.account?.email ? actions.pending?.kind ?? null : null}
-                  onChangeRole={actions.changeRole}
-                  onToggleBan={actions.toggleBan}
-                  onIssueReset={actions.issueReset}
-                  controller={controller}
-                  onLink={link}
-                  linkBusy={linkBusy}
-                  linkNotice={linkNotice}
-                  onDismissLinkNotice={() => setLinkNotice(null)}
+              {outsideResults ? (
+                <Notice
+                  tone="warning"
+                  title={`${personLabel(selected)} is outside the current results`}
+                  message="Editing is paused. Show this person again or select a result."
+                  actions={
+                    <Button type="button" variant="outline" size="sm" onClick={() => {
+                      restoreFocus.current = true;
+                      setSearch("");
+                      setView("all");
+                    }}>
+                      Show {personLabel(selected)}
+                    </Button>
+                  }
                 />
-              ) : (
-                <IdlePane loading={!known} />
-              )}
+              ) : null}
+              <fieldset disabled={outsideResults} hidden={outsideResults} inert={outsideResults} className="min-w-0">
+                {selected && data ? (
+                  <PersonPane
+                    key={selected.id}
+                    person={selected}
+                    people={people}
+                    self={data.self}
+                    position={{ index: selectedIndex, total: visible.length }}
+                    onMove={move}
+                    onClose={() => pick(null)}
+                    onBackToList={backToList}
+                    onShowRoles={showRoles}
+                    nameOf={nameOf}
+                    onOpenPerson={(id) => pick(id)}
+                    onInvite={(note) => {
+                      setInviteNote((current) => ({ text: note, token: (current?.token ?? 0) + 1 }));
+                      changeSection("invites");
+                    }}
+                    titleRef={titleRef}
+                    accountNotices={actions.noticesFor(selected.account?.email ?? null)}
+                    pending={actions.pending?.email === selected.account?.email ? actions.pending?.kind ?? null : null}
+                    onChangeRole={actions.changeRole}
+                    onToggleBan={actions.toggleBan}
+                    onIssueReset={actions.issueReset}
+                    controller={controller}
+                    onLink={link}
+                    linkBusy={linkBusy}
+                    linkNotice={linkNotice}
+                    onDismissLinkNotice={() => setLinkNotice(null)}
+                  />
+                ) : (
+                  <IdlePane loading={!known} />
+                )}
+              </fieldset>
             </section>
           </div>
         )}
@@ -444,7 +490,8 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
       <div id="people-invites" role="tabpanel" aria-label="Invites" hidden={section !== "invites"}>
         <InviteCodesPanel
           nameOf={nameOf}
-          onActiveCountChange={setOpenInvites}
+          onActiveCountChange={reportOpenInvites}
+          onShowRoles={showRoles}
           prefillNote={inviteNote}
           onOpenMember={
             known
@@ -466,20 +513,17 @@ export function PeopleTab({ profiles, isDirectoryLoading, sessionProfileKey, ini
 
       <div id="people-roles" role="tabpanel" aria-label="Roles" hidden={section !== "roles"} className="space-y-4">
         <div className="space-y-1">
-          <h3 className="theme-text-primary text-base font-semibold">What each role can do</h3>
+          <h3 ref={guideHeading} tabIndex={-1} className="theme-focus-ring theme-text-primary scroll-mt-24 text-base font-semibold">What each role can do</h3>
           <p className="theme-text-muted max-w-[75ch] text-sm">
-            The same words an invitee reads on the invite page. The server enforces every one of them, not just the interface.
+            Editor and Translator include Contributor access. Admin accounts are managed separately and cannot be granted here.
           </p>
+          {guideOrigin ? (
+            <Button type="button" variant="link" size="sm" onClick={() => changeSection(guideOrigin.section)}>
+              Return to {guideOrigin.section === "invites" ? "invite permissions" : "member permissions"}
+            </Button>
+          ) : null}
         </div>
-        <RoleGuide
-          roles={[
-            ROLE_DESCRIPTIONS.admin,
-            ROLE_DESCRIPTIONS.editor,
-            ROLE_DESCRIPTIONS.translator,
-            ROLE_DESCRIPTIONS.editor_translator,
-            ROLE_DESCRIPTIONS.contributor,
-          ]}
-        />
+        <RoleGuide roles={[...INVITABLE_ROLE_DESCRIPTIONS, ROLE_DESCRIPTIONS.admin]} />
       </div>
 
       {actions.dialog}

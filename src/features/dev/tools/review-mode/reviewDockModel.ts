@@ -1,6 +1,6 @@
-import type { ReviewState } from "@/schema/substance/editorial";
+import type { ComparisonPhase } from "./ReviewChangesSinceReview";
 import { WRITE_FREEZE_CODE } from "../../components/writeFreeze";
-import { REVIEW_STATUS_NAMES } from "./reviewStatusNames";
+import { REVIEW_STATUS_NAMES, type QueueStatus } from "./reviewStatusNames";
 
 export const REVIEW_FREEZE_COPY = "Writes are paused, so that was not saved.";
 
@@ -32,14 +32,15 @@ export class ReviewWriteRefusal extends Error {
   }
 }
 
-export const REVIEW_STATE_TONE: Record<ReviewState, "success" | "info" | "warning" | "neutral"> = {
+export const REVIEW_STATE_TONE: Record<QueueStatus, "success" | "info" | "warning" | "neutral"> = {
+  unverified: "neutral",
   completed: "success",
   stale: "info",
   in_progress: "warning",
   needed: "neutral",
 };
 
-export function reviewStateLabel(state: ReviewState): string {
+export function reviewStateLabel(state: QueueStatus): string {
   return REVIEW_STATUS_NAMES[state];
 }
 
@@ -48,20 +49,48 @@ export function describeProgress(reviewed: number, total: number): string {
   return `${reviewed.toLocaleString()} of ${total.toLocaleString()} reviewed, ${(total - reviewed).toLocaleString()} to go`;
 }
 
-export function describeReviewRole({
-  canSignOff,
-  canRecommend,
-  recommendation,
+export type RecommendationState = "none" | "pending" | "stale" | null;
+
+export interface ReviewAction {
+  kind: "compare" | "recommend" | "sign" | "reviewed" | "pending" | "saving" | "unavailable";
+  label: string;
+  compact?: string;
+  disabled?: boolean;
+}
+
+export function reviewAction({
+  status, canSignOff, recommendation, comparison, available, saving,
 }: {
+  status: QueueStatus | undefined;
   canSignOff: boolean;
-  canRecommend: boolean;
-  recommendation: "none" | "pending" | "stale" | null;
-}): string | null {
-  if (canSignOff) return null;
-  if (!canRecommend) return "Only admins can sign off a review.";
-  if (recommendation === "pending") return "Only admins can sign off a review. You recommended it; an admin approves it in Change Review.";
-  if (recommendation === "stale") return "Only admins can sign off a review. The article changed after your recommendation, so read it again and recommend it again.";
-  return "Only admins can sign off a review. Recommend reviewed asks an admin to approve it.";
+  recommendation: RecommendationState;
+  comparison: ComparisonPhase;
+  available: boolean;
+  saving: boolean;
+}): ReviewAction {
+  if (status === "completed") {
+    const enabled = canSignOff && available && !saving;
+    return { kind: "reviewed", label: enabled ? "Reviewed. Mark not reviewed" : "Reviewed", disabled: !enabled };
+  }
+  if (recommendation === "pending") return { kind: "pending", label: "Recommended", disabled: true };
+  if (saving) return { kind: "saving", label: "Saving", disabled: true };
+  if (!available || (!canSignOff && !recommendation)) return { kind: "unavailable", label: "Review unavailable", disabled: true };
+  if (status === "stale" && comparison !== "ready") {
+    if (comparison === "loading") return { kind: "compare", label: "Loading changes", disabled: true };
+    return { kind: "compare", label: comparison === "failed" ? "Retry comparison" : "Show changes" };
+  }
+  if (canSignOff) return { kind: "sign", label: status === "stale" ? "Confirm reviewed" : "Mark as reviewed" };
+  return { kind: "recommend", label: recommendation === "stale" ? "Recommend again" : "Recommend as reviewed", compact: "Recommend" };
+}
+
+export function describeReviewRole(recommendation: RecommendationState, author?: string, email?: string | null): string | null {
+  if (!recommendation) return null;
+  if (recommendation === "pending") {
+    const mine = email?.trim() && author?.trim().toLowerCase() === email.trim().toLowerCase();
+    return mine ? "You recommended this version. Awaiting admin approval." : "Awaiting admin approval.";
+  }
+  if (recommendation === "stale") return "The article changed after the last recommendation. Check this version before recommending again.";
+  return "An admin approves recommendations in Change Review.";
 }
 
 export function describeStatusChange(status: "completed" | "needed" | "in_progress", name: string): string {

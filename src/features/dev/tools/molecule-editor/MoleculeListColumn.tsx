@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useMemo, type RefObject } from "react";
+import { forwardRef, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,20 @@ export const MoleculeListColumn = forwardRef<HTMLElement, MoleculeListColumnProp
   const openRow = rows?.find((row) => row.slug === selected);
   const noun = MODE_NOUN[mode];
   const labels = FILTER_LABEL[mode];
+  const selectionVisible = !!openRow && groups.some((group) => group.items.includes(openRow));
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!selectionVisible) return;
+    const list = scrollRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !current) return;
+    const bounds = list.getBoundingClientRect();
+    const row = current.getBoundingClientRect();
+    // scrollIntoView would also scroll the page away from the editor.
+    if (row.top < bounds.top || row.bottom > bounds.bottom) {
+      list.scrollTop += row.top - bounds.top - (bounds.height - row.height) / 2;
+    }
+  }, [selected, selectionVisible]);
 
   return (
     <section
@@ -181,6 +195,7 @@ export const MoleculeListColumn = forwardRef<HTMLElement, MoleculeListColumnProp
         </div>
       ) : (
         <div
+          ref={scrollRef}
           className="-mx-1 overflow-y-auto overscroll-contain px-1 max-lg:max-h-[min(60dvh,32rem)] lg:max-h-[min(calc(100dvh-24rem),720px)]"
           tabIndex={-1}
         >
@@ -214,7 +229,7 @@ export const MoleculeListColumn = forwardRef<HTMLElement, MoleculeListColumnProp
         <p role="status" className="theme-text-muted text-xs">
           “{selected}” is not in this list. It may have been renamed or removed.
         </p>
-      ) : selected && openRow && (query || filter !== "all") && !groups.some((group) => group.items.includes(openRow)) ? (
+      ) : selected && openRow && (query || filter !== "all") && !selectionVisible ? (
         <p className="theme-text-muted text-xs">
           Your {query ? "search" : "filter"} hides {openRow.title} from the list.{" "}
           <Button

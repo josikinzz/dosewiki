@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useEditorRead, useInvalidateEditorReads } from "@/hooks/useEditorRead";
 import {
   Notice,
@@ -53,7 +53,7 @@ import { MoleculeLoadNotices, MoleculeStartingPoints } from "./MoleculeEditorMod
 import { TemplateInitialization } from "./MoleculeEditorPickers";
 import { MoleculeEditorWorkbench, MoleculeIdlePane, type MoleculePaneRecord } from "./MoleculeEditorWorkbench";
 import { MoleculePublishReview } from "./MoleculeEditorWorkbenchStatus";
-import { depictionStateOf } from "./moleculeListModel";
+import { depictionStateOf, removalOutcome } from "./moleculeListModel";
 import type {
   EditorMode,
   MoleculeClassTemplate,
@@ -61,6 +61,7 @@ import type {
   SaveResult,
 } from "./moleculeEditorTypes";
 
+const SMILES_ERROR = "Couldn’t read this SMILES. Check atom symbols, paired brackets and ring numbers, then try again.";
 const SAVE_API = "/api/dev/molecule-override";
 const TEMPLATE_API = "/api/dev/molecule-class-template";
 
@@ -113,7 +114,7 @@ export function MoleculeEditorSession({
   overrideSet,
 }: MoleculeEditorSessionProps) {
   const [variant, setVariant] = useState<"saved" | "auto" | "imported">("saved");
-  const [importedMolblock, setImportedMolblock] = useState<string | null>(null);
+  const [smilesError, setSmilesError] = useState<string | null>(null);
   const [importSlug, setImportSlug] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [pasteSmilesInput, setPasteSmilesInput] = useState("");
@@ -127,14 +128,13 @@ export function MoleculeEditorSession({
   const [selectedBondCount, setSelectedBondCount] = useState(0);
   const [bondPickActive, setBondPickActive] = useState(false);
   const [boldBonds, setBoldBonds] = useState<number[]>([]);
-  const [boldBaseline, setBoldBaseline] = useState<number[]>([]);
   const [boldToggleActive, setBoldToggleActive] = useState(false);
   const [computing, setComputing] = useState(false);
   const [noStructure, setNoStructure] = useState(false);
 
-  const [previewSvg, setPreviewSvg] = useState<string | null>(null);
-  const [guard, setGuard] = useState<InchiComparison | null>(null);
-  const [confirmName, setConfirmName] = useState("");
+  // Invalidate even before React commits an OpenChemLib event. A keyboard
+  // shortcut in the same turn must never see the preceding review.
+  const eligibleReview = useRef<typeof checked>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveResult, setSaveResult] = useState<SaveResult | null>(null);
@@ -150,7 +150,6 @@ export function MoleculeEditorSession({
   const templateDoc = knownDepiction(templateRead);
   const overrideDoc = knownDepiction(overrideRead);
   const snapshotStatus = (mode === "templates" ? templateRead : overrideRead).status;
-  const forceNextLoad = useRef(false);
   const freeze = useWriteFreeze();
   const saveKeyLabel = useModifierKeyLabel("S");
   const tracing = useTracingLayer();
@@ -181,22 +180,17 @@ export function MoleculeEditorSession({
     (molblock: string | null, options?: { force?: boolean; boldBonds?: number[] }) => {
       const normalized = molblock === null ? null : normalizeForComparison(molblock);
       if (!options?.force && sourceRef.current === normalized) return;
+      eligibleReview.current = null;
       sourceRef.current = normalized;
       setSource(normalized);
       setEdited(normalized);
       setEmissionLabels(null);
       const bold = options?.boldBonds ?? [];
       setBoldBonds(bold);
-      setBoldBaseline(bold);
       setSourceEpoch((epoch) => epoch + 1);
     },
     [normalizeForComparison],
   );
-
-  const markSourceSaved = useCallback((molblock: string) => {
-    sourceRef.current = molblock;
-    setSource(molblock);
-  }, []);
 
   const templateMemberOverride = useEditorRead(
     "moleculeOverrides:getBySlug",
@@ -216,9 +210,13 @@ export function MoleculeEditorSession({
     [selected],
   );
   const smiles = mode === "classes" ? selectedClass?.smiles ?? "" : moleculeSource?.smiles ?? "";
-  const hasOverride = mode === "templates" ? !!templateDoc : !!overrideDoc;
-  const loadedFromOverride =
-    mode === "templates" ? !!templateDoc : variant === "saved" && hasOverride;
+  const savedDoc = mode === "templates" ? templateDoc : overrideDoc;
+  const hasOverride = !!savedDoc;
+  const loadedFromOverride = variant === "saved" && hasOverride;
+  const savedDrawing = useMemo(
+    () => savedDoc ? normalizeForComparison(savedDoc.molblock) : null,
+    [normalizeForComparison, savedDoc],
+  );
   const templateMemberItems = useMemo<MoleculePickerItem[]>(
     () =>
       mode === "templates" && selected
@@ -247,11 +245,16 @@ export function MoleculeEditorSession({
     ocl,
   });
   const templateMemberReady = !!templateMemberSlug && !!templateMemberOverride;
+  // Replacing the canvas changes its source (including R-group indices),
+  // but only a successful save changes the persisted comparison.
+  const baselineBonds = savedDoc?.boldBonds ?? [];
   const boldDirty =
-    boldBonds.length !== boldBaseline.length ||
-    boldBonds.some((bond, index) => bond !== boldBaseline[index]);
-  const hasUnsavedChanges =
-    edited !== source || boldDirty || (mode === "templates" && !!edited && !templateDoc);
+    boldBonds.length !== baselineBonds.length ||
+    boldBonds.some((bond, index) => bond !== baselineBonds[index]);
+  const drawingDirty = savedDoc
+    ? edited !== savedDrawing
+    : variant === "imported" || mode === "templates" || edited !== source;
+  const dirty = edited !== null && (drawingDirty || boldDirty);
 
   const generateClassMolblock = useCallback(
     (item: ClassStructureItem): string | null => {
@@ -269,6 +272,12 @@ export function MoleculeEditorSession({
     [rdkit],
   );
 
+  const genericClassDrawing = useMemo(
+    () => mode === "classes" && selectedClass && (!savedDoc || variant === "auto")
+      ? generateClassMolblock(selectedClass)
+      : null,
+    [generateClassMolblock, mode, selectedClass, savedDoc, variant],
+  );
   const classDummies = useMemo(
     () => (mode === "classes" && source ? parseClassDummies(source) : []),
     [mode, source],
@@ -283,6 +292,7 @@ export function MoleculeEditorSession({
   const previewAtomLabels = emissionLabels ?? classLabels;
   const handleEditorChange = useCallback(
     (molblock: string, displayedAtomLabels?: Record<number, string>) => {
+      eligibleReview.current = null;
       if (mode !== "classes" || !source) {
         setEmissionLabels(displayedAtomLabels ?? null);
         setEdited(molblock);
@@ -358,12 +368,7 @@ export function MoleculeEditorSession({
       setComputing(false);
       return;
     }
-    if (variant === "imported" && importedMolblock) {
-      loadSource(importedMolblock);
-      setNoStructure(false);
-      setComputing(false);
-      return;
-    }
+    if (variant === "imported") return;
     if (mode === "templates") {
       if (templateDoc === undefined) {
         loadSource(null);
@@ -386,9 +391,7 @@ export function MoleculeEditorSession({
       return;
     }
     if (variant === "saved" && overrideDoc) {
-      const force = forceNextLoad.current;
-      forceNextLoad.current = false;
-      loadSource(overrideDoc.molblock, { force, boldBonds: overrideDoc.boldBonds ?? [] });
+      loadSource(overrideDoc.molblock, { boldBonds: overrideDoc.boldBonds ?? [] });
       setNoStructure(false);
       setComputing(false);
       return;
@@ -404,7 +407,7 @@ export function MoleculeEditorSession({
         setComputing(false);
         return;
       }
-      const molblock = generateClassMolblock(selectedClass);
+      const molblock = genericClassDrawing;
       if (molblock) {
         loadSource(molblock);
         setNoStructure(false);
@@ -444,7 +447,6 @@ export function MoleculeEditorSession({
   }, [
     selected,
     variant,
-    importedMolblock,
     overrideDoc,
     articleLoading,
     smiles,
@@ -452,7 +454,7 @@ export function MoleculeEditorSession({
     ocl,
     rdkit,
     selectedClass,
-    generateClassMolblock,
+    genericClassDrawing,
     templateDoc,
     snapshotStatus,
     loadSource,
@@ -464,11 +466,12 @@ export function MoleculeEditorSession({
     setSaveResult(null);
     const molblock = await smilesToMolblock(templateSmilesInput);
     if (!molblock) {
-      setSaveResult({ tone: "danger", message: "That SMILES could not be parsed." });
+      setSmilesError(SMILES_ERROR);
       setInitializingTemplate(false);
       return;
     }
     const plainMolblock = await stripDummyAtoms(molblock);
+    setSmilesError(null);
     loadSource(plainMolblock, { force: true });
     setNoStructure(false);
     setInitializingTemplate(false);
@@ -488,6 +491,7 @@ export function MoleculeEditorSession({
       return;
     }
     const plainMolblock = await stripDummyAtoms(molblock);
+    setSmilesError(null);
     loadSource(plainMolblock, { force: true });
     setNoStructure(false);
     setInitializingTemplate(false);
@@ -509,10 +513,26 @@ export function MoleculeEditorSession({
     }
 
     const plainMolblock = await stripDummyAtoms(molblock);
+    setSmilesError(null);
     loadSource(plainMolblock, { force: true });
     setNoStructure(false);
     setInitializingTemplate(false);
   }, [generateClassMolblock, loadSource, mode, overrideDoc, selectedClass]);
+
+  const loadImport = useCallback((molblock: string) => {
+    loadSource(molblock, { force: true });
+    setVariant("imported");
+    setNoStructure(false);
+    setComputing(false);
+    setSmilesError(null);
+    setSaveResult({
+      tone: "success",
+      title: "Structure loaded",
+      message: mode === "templates"
+        ? "Check the scaffold before saving this private template."
+        : "Check the drawing and chemistry before publishing.",
+    });
+  }, [loadSource, mode]);
 
   const importFromSubstance = useCallback(async () => {
     if (!selected || !importSlug) return;
@@ -532,16 +552,7 @@ export function MoleculeEditorSession({
         if (mode === "templates") {
           molblock = await stripDummyAtoms(molblock);
         }
-        setImportedMolblock(molblock);
-        setVariant("imported");
-        setSaveResult({
-          tone: "success",
-          title: "Structure imported",
-          message:
-            mode === "substances"
-              ? "The canvas now shows the imported structure. Edit it into this substance's molecule, then save."
-              : "The canvas now shows the imported structure. Edit it into shape, then save.",
-        });
+        loadImport(molblock);
       } catch (err) {
         setSaveResult({
           tone: "danger",
@@ -552,7 +563,7 @@ export function MoleculeEditorSession({
         setImporting(false);
       }
     };
-    if (hasUnsavedChanges) {
+    if (dirty) {
       requestConfirm({
         title: "Replace the canvas?",
         description:
@@ -564,7 +575,7 @@ export function MoleculeEditorSession({
     } else {
       await run();
     }
-  }, [mode, selected, importSlug, hasUnsavedChanges, requestConfirm]);
+  }, [mode, selected, importSlug, dirty, requestConfirm, loadImport]);
 
   const importFromSmiles = useCallback(async () => {
     if (!selected || !pasteSmilesInput.trim()) return;
@@ -573,28 +584,17 @@ export function MoleculeEditorSession({
       setSaveResult(null);
       let molblock = await smilesToMolblock(pasteSmilesInput);
       if (!molblock) {
-        setSaveResult({
-          tone: "danger",
-          title: "Couldn't use SMILES",
-          message: "That SMILES could not be parsed.",
-        });
+        setSmilesError(SMILES_ERROR);
         setImporting(false);
         return;
       }
       if (mode === "templates") {
         molblock = await stripDummyAtoms(molblock);
       }
-      setImportedMolblock(molblock);
-      setVariant("imported");
-      setSaveResult({
-        tone: "success",
-        title: "Structure loaded from SMILES",
-        message:
-          "Automatic layout only. Expect to tidy the drawing before saving.",
-      });
+      loadImport(molblock);
       setImporting(false);
     };
-    if (hasUnsavedChanges) {
+    if (dirty) {
       requestConfirm({
         title: "Replace the canvas?",
         description:
@@ -606,30 +606,39 @@ export function MoleculeEditorSession({
     } else {
       await run();
     }
-  }, [mode, selected, pasteSmilesInput, hasUnsavedChanges, requestConfirm]);
+  }, [mode, selected, pasteSmilesInput, dirty, requestConfirm, loadImport]);
 
+  const reference = mode === "substances"
+    ? smiles || savedDrawing
+    : savedDrawing ?? (mode === "classes" ? genericClassDrawing : source);
+  const revision = useMemo(
+    () => ({ sourceEpoch, ocl, rdkit, edited, reference, mode, previewAtomLabels, boldBonds }),
+    [sourceEpoch, ocl, rdkit, edited, reference, mode, previewAtomLabels, boldBonds],
+  );
+  const [checked, setChecked] = useState<{
+    revision: typeof revision;
+    svg: string | null;
+    guard: InchiComparison | null;
+    confirmName: string;
+  } | null>(null);
+  const review = checked?.revision === revision ? checked : null;
+  const previewSvg = review?.svg ?? null;
+  const guard = review?.guard ?? null;
+  const confirmName = review?.confirmName ?? "";
   useEffect(() => {
-    if (!ocl || !edited) {
-      setPreviewSvg(null);
-      setGuard(null);
-      return;
-    }
+    const { ocl, rdkit, edited, reference, mode, previewAtomLabels, boldBonds } = revision;
+    if (!ocl || !rdkit || !edited) return;
     const id = setTimeout(() => {
-      setPreviewSvg(renderMoleculeSvg(ocl, edited, previewAtomLabels, boldBonds));
-      setGuard(
-        !rdkit
-          ? null
-          : mode === "classes" || mode === "templates"
-            ? source
-              ? compareCanonicalSmiles(rdkit, source, edited)
-              : null
-            : smiles
-              ? compareInchi(rdkit, smiles, edited)
-              : null,
-      );
+      const compare = mode === "substances" ? compareInchi : compareCanonicalSmiles;
+      setChecked({
+        revision,
+        svg: renderMoleculeSvg(ocl, edited, previewAtomLabels, boldBonds),
+        guard: reference ? compare(rdkit, reference, edited) : null,
+        confirmName: "",
+      });
     }, 120);
     return () => clearTimeout(id);
-  }, [ocl, rdkit, edited, smiles, mode, source, previewAtomLabels, boldBonds]);
+  }, [revision]);
 
   useEffect(() => {
     if (saveResult?.tone !== "success") return;
@@ -637,7 +646,6 @@ export function MoleculeEditorSession({
     return () => clearTimeout(id);
   }, [saveResult]);
 
-  const dirty = hasUnsavedChanges;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const renderBlocked = !!oclError || !!rdkitError || !!canvasError;
@@ -648,32 +656,53 @@ export function MoleculeEditorSession({
       : mode === "classes"
         ? selectedClass?.label ?? selected
         : null;
+  const discardChanges = useCallback(() => {
+    if (saving) return;
+    setSaveResult(null);
+    setVariant("saved");
+    if (savedDoc) {
+      loadSource(savedDoc.molblock, { force: true, boldBonds: savedDoc.boldBonds });
+    } else if (mode === "templates") {
+      loadSource(null, { force: true });
+      setNoStructure(true);
+    } else if (variant === "imported") {
+      loadSource(null, { force: true });
+    } else {
+      loadSource(source, { force: true });
+    }
+  }, [loadSource, mode, savedDoc, saving, source, variant]);
   useUnsavedWork({
     kind: "discard-only",
     because: mode === "templates" ? "Review the chemistry checks and save this template from the tool." : "This change would go live. Publish it from the tool; leaving here never publishes.",
     id: "molecule-editor",
     label: `Molecules: ${publishName ?? selected ?? "open depiction"}`,
     dirty,
-    discard: () => {
-      if (!saving) loadSource(source, { force: true, boldBonds: boldBaseline });
-    },
+    discard: discardChanges,
   });
   const chemistryChanged = guard != null && !guard.match;
   const chemistryConfirmed =
     !chemistryChanged || !publishName || matchesTypedName(confirmName, publishName);
   const snapshotLoaded = snapshotStatus === "loaded";
+  const awaitingSource = mode === "substances" && moleculeSource === undefined;
+  const busy = saving || importing || computing || initializingTemplate;
   const canSave =
+    !busy &&
+    !awaitingSource &&
+    (mode !== "classes" || !!reference) &&
     snapshotLoaded &&
     enginesReady &&
     dirty &&
     !!edited &&
     !!previewSvg &&
-    !saving &&
     !noStructure &&
     !renderBlocked &&
     chemistryConfirmed;
+  useLayoutEffect(() => {
+    eligibleReview.current = canSave ? review : null;
+    return () => { eligibleReview.current = null; };
+  }, [canSave, review]);
   const canTransform =
-    snapshotLoaded && enginesReady && !!edited && !saving && !noStructure && !renderBlocked;
+    snapshotLoaded && enginesReady && !!edited && !busy && !noStructure && !renderBlocked;
 
   useEffect(() => {
     if (!canTransform) {
@@ -692,8 +721,8 @@ export function MoleculeEditorSession({
           title: "Aligned",
           message:
             outcome.kind === "bond-vertical"
-              ? `Rotated ${amount}. The bond is now vertical. Save to publish.`
-              : `Rotated ${amount} onto the standard 30° drawing grid. Save to publish.`,
+              ? `Rotated ${amount}. The bond is now vertical. Review the result before saving.`
+              : `Rotated ${amount} onto the standard 30° drawing grid. Review the result before saving.`,
         });
         return;
       }
@@ -757,19 +786,13 @@ export function MoleculeEditorSession({
   );
 
   const save = useCallback(async () => {
-    if (!selected || !edited || !ocl || !snapshotLoaded) return;
+    if (!selected || !review?.svg || !review.revision.edited || eligibleReview.current !== review) {
+      throw new Error("The drawing or its checks changed. Cancel and review the latest drawing.");
+    }
+    eligibleReview.current = null;
+    const { svg, revision: { edited, boldBonds } } = review;
     setSaving(true);
     setSaveResult(null);
-    const svg = renderMoleculeSvg(ocl, edited, previewAtomLabels, boldBonds);
-    if (!svg) {
-      setSaving(false);
-      setSaveResult({
-        tone: "danger",
-        message: "The edited structure couldn't be rendered, so nothing was saved.",
-      });
-      return;
-    }
-    setPreviewSvg(svg);
     if (mode === "templates") {
       try {
         const res = await fetch(TEMPLATE_API, {
@@ -799,8 +822,8 @@ export function MoleculeEditorSession({
           updatedBy: body.updatedBy,
         };
         setTemplateRead(depictionLoaded(savedTemplate));
-        markSourceSaved(edited);
-        setBoldBaseline(boldBonds);
+        setVariant("saved");
+        loadSource(edited, { force: true, boldBonds });
         setSaveResult({
           tone: "success",
           title: "Template saved",
@@ -865,8 +888,7 @@ export function MoleculeEditorSession({
           ...(body.updatedBy ? { updatedBy: body.updatedBy } : {}),
         }),
       );
-      setBoldBaseline(boldBonds);
-      setConfirmName("");
+      loadSource(edited, { force: true, boldBonds });
       setVariant("saved");
       void invalidateEditorReads([...OVERRIDE_READS]);
       setSaveResult({
@@ -887,21 +909,22 @@ export function MoleculeEditorSession({
     }
   }, [
     selected,
-    edited,
-    ocl,
-    snapshotLoaded,
+    review,
     smiles,
     mode,
-    previewAtomLabels,
-    boldBonds,
     overrideDoc,
     invalidateEditorReads,
     freeze.frozen,
-    markSourceSaved,
+    loadSource,
   ]);
 
   const revertToAuto = useCallback(() => {
     const run = () => {
+      if (variant === "auto" || (variant === "saved" && !hasOverride)) {
+        loadSource(source, { force: true });
+      } else {
+        loadSource(null, { force: true });
+      }
       setVariant("auto");
       setSaveResult(null);
     };
@@ -916,34 +939,24 @@ export function MoleculeEditorSession({
     } else {
       run();
     }
-  }, [dirty, requestConfirm]);
+  }, [dirty, requestConfirm, variant, hasOverride, loadSource, source]);
 
-  const canRevertToSaved =
-    !!selected && !noStructure && (dirty || (variant !== "saved" && (hasOverride || variant === "imported")));
+  const canRevertToSaved = !busy && !noStructure && (dirty || variant === "imported" || (variant === "auto" && hasOverride));
   const revertToSaved = useCallback(() => {
-    const run = () => {
-      setSaveResult(null);
-      setConfirmName("");
-      setImportedMolblock(null);
-      setVariant("saved");
-      if (mode !== "templates" && overrideDoc) {
-        loadSource(overrideDoc.molblock, { force: true, boldBonds: overrideDoc.boldBonds ?? [] });
-      } else if (variant !== "imported") {
-        loadSource(source, { force: true, boldBonds: boldBaseline });
-      }
-    };
-    if (dirty) {
-      requestConfirm({
-        title: "Discard unsaved edits?",
-        description: "Reverting to the saved depiction will discard your unsaved changes.",
-        confirmLabel: "Discard and revert",
-        destructive: true,
-        onConfirm: run,
-      });
-    } else {
-      run();
+    if (!dirty) {
+      discardChanges();
+      return;
     }
-  }, [boldBaseline, dirty, loadSource, mode, overrideDoc, requestConfirm, source, variant]);
+    requestConfirm({
+      title: "Discard unsaved edits?",
+      description: hasOverride
+        ? "This reloads the saved drawing and discards your unsaved changes."
+        : "This discards the unsaved drawing and returns to the original starting point.",
+      confirmLabel: "Discard and revert",
+      destructive: true,
+      onConfirm: discardChanges,
+    });
+  }, [dirty, discardChanges, hasOverride, requestConfirm]);
 
   const performRemove = useCallback(async () => {
     if (!selected) return;
@@ -958,13 +971,14 @@ export function MoleculeEditorSession({
         return;
       }
       if (!res.ok) throw new Error(body.error ?? `Remove failed (${res.status})`);
+      loadSource(null, { force: true });
       setOverrideRead(depictionLoaded(null));
       setVariant("auto");
       void invalidateEditorReads([...OVERRIDE_READS]);
       setSaveResult({
         tone: "success",
         title: "Removed",
-        message: "Override removed. Reverted to the automatic layout.",
+        message: `${publishName ?? selected} depiction removed. ${removalOutcome(mode)}`,
       });
     } catch (err) {
       setSaveResult({
@@ -974,33 +988,31 @@ export function MoleculeEditorSession({
     } finally {
       setSaving(false);
     }
-  }, [selected, mode, invalidateEditorReads, freeze.frozen]);
+  }, [selected, mode, invalidateEditorReads, freeze.frozen, loadSource, publishName]);
 
   const requestRemove = useCallback(() => {
     if (!selected || !hasOverride) return;
     const name = publishName ?? selected;
     requestConfirm({
       title: `Remove the ${name} depiction?`,
-      description: dirty
-        ? "This deletes the saved override and discards your unsaved edits, returning the molecule to the automatic layout. There is no undo."
-        : "This deletes the saved override and returns the molecule to the automatic layout. There is no undo.",
+      description: `This deletes the saved depiction${dirty ? " and discards your unsaved edits" : ""}. ${removalOutcome(mode)} There is no undo.`,
       confirmLabel: "Remove override",
       destructive: true,
       onConfirm: () => {
         void performRemove();
       },
     });
-  }, [selected, hasOverride, dirty, performRemove, requestConfirm, publishName]);
+  }, [selected, hasOverride, dirty, performRemove, requestConfirm, publishName, mode]);
 
   const liveNow = mode === "templates" ? null : overrideDoc?.svg ?? null;
   const changedParts = useMemo(() => {
     const parts: string[] = [];
-    if (edited !== source) parts.push("the drawing");
+    if (drawingDirty) parts.push("the drawing");
     if (boldDirty) parts.push("the bold bonds");
     return parts;
-  }, [edited, source, boldDirty]);
+  }, [drawingDirty, boldDirty]);
   const requestSave = useCallback(() => {
-    if (!canSave) return;
+    if (!canSave || !review || eligibleReview.current !== review) return;
     if (mode === "templates") {
       void save();
       return;
@@ -1026,7 +1038,7 @@ export function MoleculeEditorSession({
           before={liveNow}
           after={previewSvg}
           chemistryChanged={chemistryChanged}
-          beforeEmpty={mode === "classes" ? "No saved class depiction yet" : "No depiction yet: the article shows none"}
+          beforeEmpty={mode === "classes" ? "The class page uses its generic layout" : "The article shows no structure"}
         />
       ),
       confirmLabel: chemistryChanged ? "Publish changed chemistry" : mode === "classes" ? "Publish class depiction" : "Publish depiction",
@@ -1034,7 +1046,7 @@ export function MoleculeEditorSession({
       wide: true,
       onConfirm: () => save(),
     });
-  }, [canSave, mode, save, publishName, selected, requestConfirm, chemistryChanged, changedParts, variant, liveNow, previewSvg]);
+  }, [canSave, review, mode, save, publishName, selected, requestConfirm, chemistryChanged, changedParts, variant, liveNow, previewSvg]);
 
   useDevShortcuts(SAVE_SHORTCUTS, !!selected);
   useEffect(() => {
@@ -1051,27 +1063,30 @@ export function MoleculeEditorSession({
 
   const loadLatest = useCallback(() => {
     const run = () => {
-      forceNextLoad.current = true;
+      setOverrideRead(DEPICTION_LOADING);
+      loadSource(null, { force: true });
       setSaveResult(null);
-      setConfirmName("");
-      setImportedMolblock(null);
       setVariant("saved");
       setOverrideReload((key) => key + 1);
     };
     requestConfirm(loadLatestConfirm(run));
-  }, [requestConfirm]);
+  }, [requestConfirm, loadSource]);
 
-  const saveBlocker = useMemo(() => {
+  function saveBlocker(): string | null {
     if (saving || !selected || noStructure) return null;
-    if (!dirty && !chemistryChanged) return null;
+    if (awaitingSource) return moleculeSourceRead.error ? "Retry the SMILES read before publishing." : "Loading reference SMILES.";
+    if (busy || !snapshotLoaded) return null;
+    if (!dirty) return null;
     if (renderBlocked) return "The renderer or the structure editor failed to load, so saving is off. Reload the page.";
     if (!enginesReady) return "Waiting for the drawing engine to load.";
+    if (mode === "classes" && !reference) return "The class reference is unavailable. Reload before publishing.";
+    if (!review) return null;
     if (chemistryChanged && !chemistryConfirmed && publishName) {
       return `This is a different molecule now. Type ${publishName} under Changed chemistry to publish it.`;
     }
-    if (!previewSvg) return "Rendering the preview.";
+    if (!previewSvg) return "The preview couldn’t be drawn. Check the structure before saving.";
     return null;
-  }, [saving, selected, noStructure, dirty, chemistryChanged, renderBlocked, enginesReady, chemistryConfirmed, publishName, previewSvg]);
+  }
 
   if (!selected) {
     return (
@@ -1091,30 +1106,32 @@ export function MoleculeEditorSession({
     publiclyListed: listRecord?.publiclyListed,
     ...(mode === "templates"
       ? {
-          depiction: templateDoc ? "saved" : templateDoc === null ? "none" : listRecord?.depiction ?? "none",
+          depiction: templateDoc ? "saved" : templateDoc === null ? "none" : listRecord?.depiction ?? null,
           savedAt: templateDoc?.updatedAt ?? listRecord?.savedAt ?? null,
           savedBy: templateDoc?.updatedBy ?? null,
         }
       : overrideDoc === undefined
-        ? { depiction: listRecord?.depiction ?? "none", savedAt: listRecord?.savedAt ?? null, savedBy: null }
+        ? { depiction: listRecord?.depiction ?? null, savedAt: listRecord?.savedAt ?? null, savedBy: null }
         : {
             depiction: overrideDoc ? depictionStateOf({ source: overrideDoc.source }, true) : "none",
             savedAt: overrideDoc?.updatedAt ?? null,
             savedBy: overrideDoc?.updatedBy ?? null,
           }),
   };
-  const canvasSource =
-    variant === "imported"
-      ? "Imported structure, not saved"
-      : loadedFromOverride
-        ? mode === "templates"
-          ? "Saved template"
-          : mode === "classes"
-            ? "Saved class depiction"
-            : "Saved depiction"
-        : mode === "templates"
-          ? "New template, not saved"
-          : "Automatic layout, not saved";
+  let canvasSource = "Automatic layout, not saved";
+  if (!snapshotLoaded || computing || importing) {
+    canvasSource = "Loading the structure";
+  } else if (variant === "imported") {
+    canvasSource = dirty ? "Imported structure, unsaved" : "Matches the saved drawing";
+  } else if (loadedFromOverride && dirty) {
+    canvasSource = mode === "templates" ? "Started from the saved template" : "Started from the saved depiction";
+  } else if (mode === "templates") {
+    canvasSource = loadedFromOverride ? "Saved template" : "New template, not saved";
+  } else if (loadedFromOverride) {
+    canvasSource = mode === "classes" ? "Saved class depiction" : "Saved depiction";
+  } else if (hasOverride && !dirty) {
+    canvasSource = "Automatic layout matches the saved drawing";
+  }
 
   return (
     <>
@@ -1150,7 +1167,11 @@ export function MoleculeEditorSession({
               <TemplateInitialization
                 onUseClassStructure={() => void initializeTemplateFromClassStructure()}
                 smiles={templateSmilesInput}
-                onSmilesChange={setTemplateSmilesInput}
+                smilesError={smilesError}
+                onSmilesChange={(value) => {
+                  setSmilesError(null);
+                  setTemplateSmilesInput(value);
+                }}
                 onUseSmiles={() => void initializeTemplateFromSmiles()}
                 members={templateMemberItems}
                 membersLoading={classMembershipInput === undefined && !classMembershipRead.error}
@@ -1171,14 +1192,18 @@ export function MoleculeEditorSession({
             importSlug={importSlug}
             onImportSlugChange={setImportSlug}
             importing={importing}
-            saving={saving}
+            saving={saving || computing || !snapshotLoaded}
             loadTimedOut={loadTimedOut}
             onImportStructure={() => void importFromSubstance()}
             pasteSmilesInput={pasteSmilesInput}
-            onPasteSmilesInputChange={setPasteSmilesInput}
+            smilesError={smilesError}
+            onPasteSmilesInputChange={(value) => {
+              setSmilesError(null);
+              setPasteSmilesInput(value);
+            }}
             onImportSmiles={() => void importFromSmiles()}
             onRevertToAuto={revertToAuto}
-            canRevertToAuto={!noStructure && !saving && !!smiles}
+            canRevertToAuto={!noStructure && !busy && !!smiles}
           />
         }
         noStructure={noStructure}
@@ -1205,24 +1230,28 @@ export function MoleculeEditorSession({
         onBondPickActiveChange={setBondPickActive}
         onBondPickComplete={onBondPickComplete}
         boldBonds={boldBonds}
-        onBoldBondsChange={setBoldBonds}
+        onBoldBondsChange={(bonds) => {
+          eligibleReview.current = null;
+          setBoldBonds(bonds);
+        }}
         boldToggleActive={boldToggleActive}
         onBoldToggleActiveChange={setBoldToggleActive}
         tracing={tracing}
-        computing={computing}
+        computing={computing || importing}
         previewSvg={previewSvg}
-        guard={guard}
-        smiles={smiles}
+        guard={awaitingSource ? null : guard}
+        hasReference={!!reference || awaitingSource}
+        checking={!review || awaitingSource}
         saving={saving}
         dirty={dirty}
         renderBlocked={renderBlocked}
         canTransform={canTransform}
         canSave={canSave}
-        saveBlocker={saveBlocker}
+        saveBlocker={saveBlocker()}
         hasOverride={hasOverride}
         templateDoc={templateDoc}
         templatePreparing={templateApplication.preparing}
-        canPrepareTemplate={!dirty && !saving && !!rdkit && !!ocl && !templateApplication.preparing}
+        canPrepareTemplate={!dirty && !busy && !!rdkit && !!ocl && !templateApplication.preparing}
         onPrepareTemplate={() => void templateApplication.prepare()}
         onRevertToSaved={revertToSaved}
         canRevertToSaved={canRevertToSaved}
@@ -1231,7 +1260,9 @@ export function MoleculeEditorSession({
         saveKeyLabel={saveKeyLabel}
         publishName={publishName}
         confirmName={confirmName}
-        onConfirmNameChange={setConfirmName}
+        onConfirmNameChange={(confirmName) => {
+          if (review) setChecked({ ...review, confirmName });
+        }}
         saveResult={saveResult}
         onDismissSaveResult={() => setSaveResult(null)}
         onLoadLatest={loadLatest}

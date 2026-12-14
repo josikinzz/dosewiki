@@ -43,7 +43,7 @@ const STACKED_QUERY = "(max-width: 1023px)";
 type RegistryFetchState =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; entries: TagRegistryEntry[] };
+  | { status: "ready"; entries: TagRegistryEntry[]; reload: TagReloadState };
 
 const TAG_REGISTRY_ENDPOINT = "/api/dev/editor-library?scope=tag-registry";
 
@@ -93,30 +93,35 @@ function rebaseTagMutation({
   };
 }
 
-type RevertedTagMutation = { articles: SubstanceArticle[]; restoredCount: number };
+type RevertedTagMutation = { articles: SubstanceArticle[]; restoredCount: number; skipped: string[] };
 
 function revertTagMutation(previous: SubstanceArticle[], undo: TagUndo): RevertedTagMutation {
-  const bySlug = new Map<string, { before: SubstanceArticle; after: SubstanceArticle }>();
+  const bySlug = new Map<string, number>();
   for (const index of undo.changedIndexes) {
     const after = undo.after[index];
     const before = undo.before[index];
     const slug = after ? resolveEditorArticleSlug(after) : null;
     if (slug && before) {
-      bySlug.set(slug, { before, after });
+      bySlug.set(slug, index);
     }
   }
 
-  let restoredCount = 0;
+  const skipped = new Set(undo.changedIndexes);
   const articles = previous.map((row) => {
     const slug = resolveEditorArticleSlug(row);
-    const entry = slug ? bySlug.get(slug) : undefined;
-    if (!entry || row !== entry.after) {
+    const index = slug ? bySlug.get(slug) : undefined;
+    if (index === undefined || row !== undo.after[index]) {
       return row;
     }
-    restoredCount += 1;
-    return entry.before;
+    skipped.delete(index);
+    return undo.before[index];
   });
-  return { articles: restoredCount === 0 ? previous : articles, restoredCount };
+  const restoredCount = undo.changedIndexes.length - skipped.size;
+  return {
+    articles: restoredCount === 0 ? previous : articles,
+    restoredCount,
+    skipped: [...skipped].map((index) => undo.before[index]?.title?.trim() || `Article ${index + 1}`),
+  };
 }
 
 async function fetchTagRegistryEntries(): Promise<TagRegistryEntry[]> {
@@ -143,25 +148,6 @@ export function TagEditorTab({
   const [registryFetch, setRegistryFetch] = useState<RegistryFetchState>({ status: "loading" });
   const [registryRetry, setRegistryRetry] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchTagRegistryEntries()
-      .then((entries) => {
-        if (!cancelled) {
-          setRegistryFetch({ status: "ready", entries });
-        }
-      })
-      .catch((error: unknown) => {
-        console.error("Unable to load the tag registry.", error);
-        if (!cancelled) {
-          setRegistryFetch({ status: "error" });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [registryRetry]);
-
   const registryEntries = registryFetch.status === "ready" ? registryFetch.entries : null;
   const baseline = useMemo(() => getOriginalArticles(), [getOriginalArticles]);
   const projectRegistry = useCallback(
@@ -175,49 +161,33 @@ export function TagEditorTab({
   );
 
   const baselineSignature = useMemo(() => baselineTagSignature(baseline), [baseline]);
-  const fetchedForSignature = useRef(baselineSignature);
+  const handleReload = useCallback(() => setRegistryRetry((attempt) => attempt + 1), []);
   useEffect(() => {
-    if (fetchedForSignature.current === baselineSignature) {
-      return;
-    }
-    fetchedForSignature.current = baselineSignature;
     let cancelled = false;
-    fetchTagRegistryEntries()
+    setRegistryFetch((previous) => previous.status === "ready" ? { ...previous, reload: "busy" } : { status: "loading" });
+    void fetchTagRegistryEntries()
       .then((entries) => {
-        if (!cancelled) {
-          setRegistryFetch({ status: "ready", entries });
-        }
+        if (cancelled) return;
+        setRegistryFetch({ status: "ready", entries, reload: "idle" });
       })
       .catch((error: unknown) => {
-        console.error("Unable to refresh the tag registry after the baseline moved.", error);
+        if (cancelled) return;
+        console.error("Unable to load the tag registry.", error);
+        setRegistryFetch((previous) => previous.status === "ready" ? { ...previous, reload: "failed" } : { status: "error" });
       });
     return () => {
       cancelled = true;
     };
-  }, [baselineSignature]);
-
-  const [reload, setReload] = useState<TagReloadState>("idle");
-  const handleReload = useCallback(() => {
-    setReload("busy");
-    void fetchTagRegistryEntries()
-      .then((entries) => {
-        setRegistryFetch({ status: "ready", entries });
-        setReload("idle");
-      })
-      .catch((error: unknown) => {
-        console.error("Unable to refresh the tag registry.", error);
-        setReload("failed");
-      });
-  }, []);
+  }, [baselineSignature, registryRetry]);
 
   const [state, dispatch] = useReducer(tagEditorReducer, articles, createTagEditorState);
   const handledEffectIds = useRef(new Set<number>());
 
   useEffect(() => {
     if (registryEntries) {
-      dispatch({ type: "articlesChanged", registry });
+      dispatch({ type: "articlesChanged", registry, saved: articles === baseline });
     }
-  }, [registry, registryEntries]);
+  }, [articles, baseline, registry, registryEntries]);
 
   const filteredTags = useMemo(() => getFilteredTags(state), [state]);
   const selectedUsage = useMemo(() => getSelectedUsage(state), [state]);
@@ -312,33 +282,37 @@ export function TagEditorTab({
     }
 
     if (effect.kind === "undoMutation") {
-      try {
-        const outcome: { reverted: RevertedTagMutation | null } = { reverted: null };
-        flushSync(() => {
-          applyArticlesTransform((previous) => {
-            const reverted = revertTagMutation(previous, effect.undo);
-            outcome.reverted = reverted;
-            return reverted.articles;
+      // React cannot flush a transform from inside the effect itself.
+      queueMicrotask(() => {
+        try {
+          const outcome: { reverted: RevertedTagMutation | null } = { reverted: null };
+          flushSync(() => {
+            applyArticlesTransform((previous) => {
+              const reverted = revertTagMutation(previous, effect.undo);
+              outcome.reverted = reverted;
+              return reverted.articles;
+            });
           });
-        });
-        if (!outcome.reverted) {
-          throw new Error("The restore could not be added to your working changes.");
+          if (!outcome.reverted) {
+            throw new Error("The restore could not be added to your working changes.");
+          }
+          dispatch({
+            type: "undoSucceeded",
+            effectId: effect.id,
+            articles: outcome.reverted.articles,
+            registry: projectRegistry(outcome.reverted.articles),
+            restoredCount: outcome.reverted.restoredCount,
+            skipped: outcome.reverted.skipped,
+          });
+        } catch (error) {
+          console.error("Tag undo failed", error);
+          dispatch({
+            type: "undoFailed",
+            effectId: effect.id,
+            message: error instanceof Error ? error.message : "The change could not be put back. Try again.",
+          });
         }
-        dispatch({
-          type: "undoSucceeded",
-          effectId: effect.id,
-          articles: outcome.reverted.articles,
-          registry: projectRegistry(outcome.reverted.articles),
-          restoredCount: outcome.reverted.restoredCount,
-        });
-      } catch (error) {
-        console.error("Tag undo failed", error);
-        dispatch({
-          type: "undoFailed",
-          effectId: effect.id,
-          message: error instanceof Error ? error.message : "The change could not be put back. Try again.",
-        });
-      }
+      });
       return;
     }
 
@@ -386,8 +360,8 @@ export function TagEditorTab({
 
   const serverRegistry = useMemo(() => buildTagRegistry(registryEntries ?? []), [registryEntries]);
   const changes = useMemo(
-    () => (registryEntries ? tagChanges(serverRegistry, state.registry) : []),
-    [registryEntries, serverRegistry, state.registry],
+    () => (registryEntries ? tagChanges(serverRegistry, state.registry, state.merges) : []),
+    [registryEntries, serverRegistry, state.registry, state.merges],
   );
   const changedKeys = useMemo(() => new Set(changes.map((change) => `${change.field}:${change.key}`)), [changes]);
   const fieldCounts = useMemo(
@@ -419,8 +393,10 @@ export function TagEditorTab({
   const backToList = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
-    list.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    list.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+    const listbox = list.querySelector<HTMLElement>('[role="listbox"]');
+    (listbox ?? list).scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    listbox?.focus({ preventScroll: true });
+    setPickedTagKey(null);
   }, []);
 
   const reviewChanges = useCallback(() => {
@@ -442,12 +418,19 @@ export function TagEditorTab({
   }, [removed, state.isApplying, state.notice]);
   const showRemoved = removed?.notice != null && state.notice === removed.notice;
 
+  const production = commit?.destination === "production";
+  const saveGuidance = production
+    ? "It goes live when you commit to production."
+    : commit?.destination === "proposal"
+      ? "Submit your changes for review. An administrator must approve them before they go live."
+      : "It stays in your working changes until saved.";
+
   const requestRemove = useCallback(() => {
     if (!selectedUsage) return;
     const count = articleWord(selectedUsage.count);
     confirm({
       title: `Remove “${selectedUsage.tag}” from ${count}?`,
-      description: `It comes off every article below in ${TAG_FIELD_LABELS[selectedUsage.field]}; their other tags stay. You can undo it until your next change here, and nothing goes live until you commit.`,
+      description: `This removes the tag from ${TAG_FIELD_LABELS[selectedUsage.field]} on every article listed below. Other tags stay. You can undo this until your next tag change. ${saveGuidance}`,
       affected: selectedUsage.articleRefs.map((ref) => ref.title?.trim() || `Article ${ref.index + 1}`),
       affectedLabel: `On ${count}`,
       confirmLabel: `Remove from ${count}`,
@@ -458,9 +441,8 @@ export function TagEditorTab({
         dispatch({ type: "deleteSubmitted" });
       },
     });
-  }, [confirm, selectedUsage]);
+  }, [confirm, saveGuidance, selectedUsage]);
 
-  const production = commit?.destination !== "proposal";
   useDevShortcuts([
     { keys: "/", label: "Search tags" },
     ...(commit ? [{ keys: "Cmd+S", label: production ? "Commit your working changes (asks first)" : "Submit your working changes for review" }] : []),
@@ -527,10 +509,7 @@ export function TagEditorTab({
         <LoadErrorState
           what="tags"
           message="Nothing can be listed or changed here until they load."
-          onRetry={() => {
-            setRegistryFetch({ status: "loading" });
-            setRegistryRetry((attempt) => attempt + 1);
-          }}
+          onRetry={handleReload}
         />
       </div>
     );
@@ -593,15 +572,15 @@ export function TagEditorTab({
             }}
             changedKeys={changedKeys}
             otherFieldMatches={otherFieldMatches}
-            reload={reload}
+            reload={registryFetch.reload}
             onReload={handleReload}
-            onDismissReloadFailure={() => setReload("idle")}
+            onDismissReloadFailure={() => setRegistryFetch({ ...registryFetch, reload: "idle" })}
           />
 
           <section
             ref={detailRef}
             aria-label={selectedUsage ? `Tag: ${selectedUsage.tag}` : "Tag"}
-            className={cn("min-w-0 scroll-mt-24", !selectedUsage && !carried && "hidden lg:block")}
+            className={cn("min-w-0 scroll-mt-24", !selectedUsage && !carried && !state.undo && "hidden lg:block")}
           >
             {showRemoved && removed ? (
               <EditorPanel className="overflow-visible">
@@ -612,7 +591,7 @@ export function TagEditorTab({
                     {removed.tag}
                   </h3>
                   <p className="theme-text-muted max-w-[60ch] text-sm">
-                    {`Taken off ${articleWord(removed.count)}. It is in your working changes, so nothing is live until you commit. Pick another tag to keep going.`}
+                    {`Taken off ${articleWord(removed.count)}. ${saveGuidance} Pick another tag to keep going.`}
                   </p>
                 </header>
                 <TagDock
@@ -646,6 +625,7 @@ export function TagEditorTab({
                 onKeepSourceCopyChange={(keepSourceCopy) => dispatch({ type: "sourceCopyChanged", keepSourceCopy })}
                 onMove={handleMove}
                 onRequestRemove={requestRemove}
+                saveGuidance={saveGuidance}
                 isApplying={state.isApplying}
                 applying={applying}
                 notice={state.notice}
