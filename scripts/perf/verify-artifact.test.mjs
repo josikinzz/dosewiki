@@ -128,3 +128,40 @@ test("an effectindex build uses its Pro-light blocking CSS budget", () => {
   assert.equal(fail.failures.length, 1, fail.failures.join("\n"));
   assert.match(fail.failures[0], /bytes raw, over the/);
 });
+
+test("finds prerendered home HTML relocated by Vercel onBuildComplete adapter", () => {
+  const root = buildFixture({
+    ".vercel/output/functions/index.prerender-fallback.html": homeHtml(
+      '<link rel="stylesheet" href="/_next/static/css/app.css"/>',
+    ),
+    ".vercel/output/static/_next/static/css/app.css": "body{color:green}",
+    ".next/static/chunks/app.js": 'self.x={"messages":{"Search":"搜索"}}',
+    ".next/server/app/page.js.nft.json": JSON.stringify({ version: 1, files: [] }),
+    ".next/prerender-manifest.json": JSON.stringify({ routes: fullFloors }),
+  });
+  try {
+    const { failures, lines } = verifyArtifact({
+      buildDirectory: path.join(root, ".next"),
+      budgets,
+      surface: "public",
+      flavor: "dosewiki",
+      root,
+    });
+    assert.deepEqual(failures, []);
+    assert.match(lines.join("\n"), /blocking CSS on \/: 1 sheets/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("falls back to page_client-reference-manifest when Vercel adapter removes index.html", () => {
+  const { failures, lines } = run({
+    "static/css/app.css": "body{color:blue}",
+    "static/chunks/app.js": 'self.x={"messages":{"Search":"搜索"}}',
+    "server/app/page_client-reference-manifest.js": 'globalThis.__RSC_MANIFEST={"/page":{"entryCSSFiles":{"/":["static/css/app.css"]}}}',
+    "server/app/page.js.nft.json": JSON.stringify({ version: 1, files: [] }),
+    "prerender-manifest.json": JSON.stringify({ routes: { "/": { srcRoute: "/" }, ...fullFloors } }),
+  });
+  assert.deepEqual(failures, []);
+  assert.match(lines.join("\n"), /blocking CSS on \/: 1 sheets/);
+});

@@ -29,29 +29,72 @@ function walk(directory, predicate, out = []) {
   return out;
 }
 
+function resolveHomeHtmlPath(buildDirectory, root) {
+  const candidates = [
+    path.join(buildDirectory, "server", "app", "index.html"),
+    path.join(root, ".vercel", "output", "functions", "index.prerender-fallback.html"),
+    path.join(root, ".vercel", "output", "static", "index.html"),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
+function resolveStylesheetPath(href, buildDirectory, root) {
+  const cleanHref = decodeURIComponent(href.split("?")[0]);
+  const candidates = href.startsWith("/_next/")
+    ? [
+        path.join(buildDirectory, cleanHref.slice("/_next/".length)),
+        path.join(root, ".vercel", "output", "static", cleanHref.replace(/^\/+/, "")),
+      ]
+    : [
+        path.join(root, "public", cleanHref.replace(/^\/+/, "")),
+        path.join(root, ".vercel", "output", "static", cleanHref.replace(/^\/+/, "")),
+      ];
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
+function fallbackHomeCssHrefs(buildDirectory) {
+  const prerenderManifestPath = path.join(buildDirectory, "prerender-manifest.json");
+  if (!existsSync(prerenderManifestPath)) return null;
+  const routes = JSON.parse(readFileSync(prerenderManifestPath, "utf8")).routes ?? {};
+  if (!routes["/"]) return null;
+  const clientManifestPath = path.join(buildDirectory, "server", "app", "page_client-reference-manifest.js");
+  if (!existsSync(clientManifestPath)) return null;
+  const manifest = readFileSync(clientManifestPath, "utf8");
+  return [...new Set((manifest.match(/static\/css\/[^"'\\]+\.css/g) ?? []).map((file) => `/_next/${file}`))];
+}
+
 /** Every stylesheet the prerendered home page links before first paint. */
-export function checkBlockingCss(buildDirectory, budgets, { flavor }) {
-  const htmlPath = path.join(buildDirectory, "server", "app", "index.html");
-  if (!existsSync(htmlPath)) {
-    return { failures: [`${path.relative(REPO_ROOT, htmlPath)} is missing; the home page was not prerendered.`], report: null };
+export function checkBlockingCss(buildDirectory, budgets, { flavor, root = REPO_ROOT }) {
+  const htmlPath = resolveHomeHtmlPath(buildDirectory, root);
+  let hrefs = [];
+  if (htmlPath) {
+    const html = readFileSync(htmlPath, "utf8");
+    const head = html.slice(0, Math.max(html.indexOf("</head>"), 0)) || html;
+    for (const match of head.matchAll(/<link\b[^>]*>/g)) {
+      const tag = match[0];
+      if (!/\brel="stylesheet"/.test(tag)) continue;
+      hrefs.push(/\bhref="([^"]+)"/.exec(tag)?.[1] ?? "");
+    }
+  } else {
+    const manifestHrefs = fallbackHomeCssHrefs(buildDirectory);
+    if (!manifestHrefs) {
+      return {
+        failures: [`${path.relative(root, path.join(buildDirectory, "server", "app", "index.html"))} is missing; the home page was not prerendered.`],
+        report: null,
+      };
+    }
+    hrefs = manifestHrefs;
   }
-  const html = readFileSync(htmlPath, "utf8");
-  const head = html.slice(0, Math.max(html.indexOf("</head>"), 0)) || html;
   const failures = [];
   let raw = 0;
   let gzip = 0;
   const sheets = [];
-  for (const match of head.matchAll(/<link\b[^>]*>/g)) {
-    const tag = match[0];
-    if (!/\brel="stylesheet"/.test(tag)) continue;
-    const href = /\bhref="([^"]+)"/.exec(tag)?.[1] ?? "";
+  for (const href of hrefs) {
     if (/\/appearance-chroma-/.test(href) && flavor === "dosewiki") {
       failures.push(`/ links ${href} before first paint; default Fun dark readers must need no chroma sheet.`);
     }
-    const local = href.startsWith("/_next/")
-      ? path.join(buildDirectory, decodeURIComponent(href.slice("/_next/".length).split("?")[0]))
-      : path.join(REPO_ROOT, "public", decodeURIComponent(href.split("?")[0]));
-    if (!existsSync(local)) {
+    const local = resolveStylesheetPath(href, buildDirectory, root);
+    if (!local) {
       failures.push(`/ links ${href}, which the build does not contain.`);
       continue;
     }
@@ -190,7 +233,7 @@ export function verifyArtifact({ buildDirectory, budgets, surface, flavor, root 
     const clientChunks = checkClientChunks(buildDirectory, root);
     failures.push(...clientChunks.failures);
     lines.push(`client chunks scanned: ${clientChunks.report.chunks}`);
-    const css = checkBlockingCss(buildDirectory, budgets, { flavor });
+    const css = checkBlockingCss(buildDirectory, budgets, { flavor, root });
     failures.push(...css.failures);
     if (css.report) lines.push(`blocking CSS on /: ${css.report.sheets} sheets, ${css.report.raw} B raw, ${css.report.gzip} B gzip`);
     if (flavor === "dosewiki") {
