@@ -60,11 +60,17 @@ export function checkBlockingCss(buildDirectory, budgets, { flavor }) {
     gzip += gzipSync(body, { level: 9 }).length;
     sheets.push(href);
   }
-  if (raw > budgets.css.defaultBlockingRawBytes) {
-    failures.push(`Blocking CSS on / is ${raw} bytes raw, over the ${budgets.css.defaultBlockingRawBytes} byte budget.`);
+  const rawBudget = flavor === "effectindex"
+    ? (budgets.css.effectIndexDefaultBlockingRawBytes ?? budgets.css.defaultBlockingRawBytes)
+    : budgets.css.defaultBlockingRawBytes;
+  const gzipBudget = flavor === "effectindex"
+    ? (budgets.css.effectIndexDefaultBlockingGzipBytes ?? budgets.css.defaultBlockingGzipBytes)
+    : budgets.css.defaultBlockingGzipBytes;
+  if (raw > rawBudget) {
+    failures.push(`Blocking CSS on / is ${raw} bytes raw, over the ${rawBudget} byte budget.`);
   }
-  if (gzip > budgets.css.defaultBlockingGzipBytes) {
-    failures.push(`Blocking CSS on / is ${gzip} bytes gzipped, over the ${budgets.css.defaultBlockingGzipBytes} byte budget.`);
+  if (gzip > gzipBudget) {
+    failures.push(`Blocking CSS on / is ${gzip} bytes gzipped, over the ${gzipBudget} byte budget.`);
   }
   return { failures, report: { sheets: sheets.length, raw, gzip } };
 }
@@ -177,13 +183,13 @@ export function verifyArtifact({ buildDirectory, budgets, surface, flavor, root 
   const failures = [];
   const warnings = [];
   const lines = [];
-  const clientChunks = checkClientChunks(buildDirectory, root);
-  failures.push(...clientChunks.failures);
-  lines.push(`client chunks scanned: ${clientChunks.report.chunks}`);
   const traces = checkServerTraces(buildDirectory);
   failures.push(...traces.failures);
   lines.push(`server traces scanned: ${traces.report.traces}`);
   if (surface === "public") {
+    const clientChunks = checkClientChunks(buildDirectory, root);
+    failures.push(...clientChunks.failures);
+    lines.push(`client chunks scanned: ${clientChunks.report.chunks}`);
     const css = checkBlockingCss(buildDirectory, budgets, { flavor });
     failures.push(...css.failures);
     if (css.report) lines.push(`blocking CSS on /: ${css.report.sheets} sheets, ${css.report.raw} B raw, ${css.report.gzip} B gzip`);

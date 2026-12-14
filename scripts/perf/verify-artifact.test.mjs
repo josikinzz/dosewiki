@@ -86,7 +86,7 @@ test("provisional prerender floors and build ceilings warn, and fail once final"
   };
   const provisional = run(files);
   assert.deepEqual(provisional.failures, []);
-  assert.match(provisional.warnings.join("\n"), /\/\[slug\] prerendered 1 pages, under its floor of 400/);
+  assert.match(provisional.warnings.join("\n"), new RegExp(`\\/\\[slug\\] prerendered 1 pages, under its floor of ${budgets.prerender.floors["/[slug]"]}`));
   assert.match(provisional.warnings.join("\n"), /corpus snapshot took 9999s/);
   const final = structuredClone(budgets);
   final.prerender.provisional = false;
@@ -100,7 +100,31 @@ test("provisional prerender floors and build ceilings warn, and fail once final"
   }
 });
 
-test("an editor build skips the public page checks", () => {
-  const { failures } = run({ "static/chunks/app.js": "" }, { surface: "editor" });
+test("an editor build skips the public page and client-catalog checks", () => {
+  const icons = readFileSync(path.join(repoRoot, "src/components/common/iconData.generated.json"), "utf8");
+  const { failures } = run({ "static/chunks/icons.js": `self.i=${JSON.stringify(JSON.parse(icons))}` }, { surface: "editor" });
   assert.deepEqual(failures, []);
+});
+
+test("an effectindex build uses its Pro-light blocking CSS budget", () => {
+  const betweenBudgets = "a".repeat(budgets.css.defaultBlockingRawBytes + 5000);
+  const ok = run(
+    {
+      ...healthy,
+      "static/css/app.css": betweenBudgets,
+    },
+    { surface: "public", flavor: "effectindex" },
+  );
+  assert.deepEqual(ok.failures, []);
+
+  const tooBig = "a".repeat(budgets.css.effectIndexDefaultBlockingRawBytes + 1);
+  const fail = run(
+    {
+      ...healthy,
+      "static/css/app.css": tooBig,
+    },
+    { surface: "public", flavor: "effectindex" },
+  );
+  assert.equal(fail.failures.length, 1, fail.failures.join("\n"));
+  assert.match(fail.failures[0], /bytes raw, over the/);
 });

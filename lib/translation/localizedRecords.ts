@@ -58,14 +58,20 @@ export async function getLocalizedLeaves(
 const LEAVES_REVISION_TTL_MS = 60_000;
 const leavesRevisions = new Map<string, { expiresAt: number; revision: Promise<string> }>();
 
+export function computeLocalizedLeavesRevision(entries: Iterable<readonly [hash: string, target: string]>): string {
+  const sorted = [...entries].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+  if (sorted.length === 0) return "empty";
+  const payload = sorted.map(([hash, target]) => `${hash}\x1f${target}`).join("\x1e");
+  return createHash("md5").update(payload, "utf8").digest("hex");
+}
+
 async function readLocalizedLeavesRevision(locale: string, hashes: readonly string[]): Promise<string> {
   const snapshot = activeBuildCorpusSnapshot();
   if (snapshot) {
-    const found = [...snapshot.lookupTranslations(locale, hashes)].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-    return found.length ? `snapshot:${createHash("md5").update(JSON.stringify(found)).digest("hex")}` : "empty";
+    return computeLocalizedLeavesRevision(snapshot.lookupTranslations(locale, hashes));
   }
   const rows = await getPostgresClient().sql<{ revision: string | null }>(
-    'SELECT md5(jsonb_agg(jsonb_build_array("hash", "target") ORDER BY "hash")::text) AS revision FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+    `SELECT md5(string_agg("hash" || E'\\x1f' || "target", E'\\x1e' ORDER BY "hash" COLLATE "C")) AS revision FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])`,
     [locale, hashes],
   );
   return rows[0]?.revision ?? "empty";

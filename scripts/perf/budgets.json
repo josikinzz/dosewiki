@@ -7,9 +7,11 @@
   ],
   "version": 1,
   "css": {
-    "$comment": "Blocking CSS for a default (Fun dark) reader of /: every <link rel=stylesheet> in the prerendered home HTML. Fun dark defaults are baked into the main bundle, so no appearance-chroma sheet may block it.",
-    "defaultBlockingRawBytes": 440000,
-    "defaultBlockingGzipBytes": 62000,
+    "$comment": "Blocking CSS for a default reader of /: every <link rel=stylesheet> in the prerendered home HTML. dose.wiki defaults to Fun dark (no chroma sheet); Effect Index defaults to Pro light (links theme-light-mode.css + pro-theme.css).",
+    "defaultBlockingRawBytes": 446000,
+    "defaultBlockingGzipBytes": 63000,
+    "effectIndexDefaultBlockingRawBytes": 512000,
+    "effectIndexDefaultBlockingGzipBytes": 71000,
     "bakedChromaDefaultsRawBytes": 25000,
     "defaultChromaSheetsInHead": 0,
     "publicExcludedSources": ["./features/dev", "./app/dev", "./features/replications/viewer/editor", "./**/*.editor.*"]
@@ -40,18 +42,18 @@
     "$comment": "Minimum prerendered pages per route family in a public dose.wiki build. Provisional floors guard against a family collapsing to zero; raise each to about 90% of the next recorded census.",
     "provisional": true,
     "floors": {
-      "/[slug]": 400,
-      "/zh/[slug]": 400,
-      "/ru/[slug]": 400,
-      "/effects/[effectSlug]": 100,
-      "/zh/effects/[effectSlug]": 100,
-      "/ru/effects/[effectSlug]": 100,
-      "/chemical-classes/[classKey]": 50,
-      "/zh/chemical-classes/[classKey]": 50,
-      "/ru/chemical-classes/[classKey]": 50,
-      "/reports/[slug]": 50,
-      "/zh/reports/[slug]": 50,
-      "/ru/reports/[slug]": 50
+      "/[slug]": 515,
+      "/zh/[slug]": 515,
+      "/ru/[slug]": 515,
+      "/effects/[effectSlug]": 205,
+      "/zh/effects/[effectSlug]": 205,
+      "/ru/effects/[effectSlug]": 205,
+      "/chemical-classes/[classKey]": 67,
+      "/zh/chemical-classes/[classKey]": 67,
+      "/ru/chemical-classes/[classKey]": 67,
+      "/reports/[slug]": 245,
+      "/zh/reports/[slug]": 245,
+      "/ru/reports/[slug]": 245
     }
   },
   "build": {

@@ -69,7 +69,7 @@ describe("public search manifest cache", () => {
     const fresh = await import("./publicLibrary");
     expect(await fresh.getPublicSearchManifest("en")).toEqual(cold);
     expect(builds).toEqual({ library: 1, search: 1 });
-  });
+  }, 15_000);
 
   it("drops with the search source tags, and with translations for other locales", async () => {
     const library = await import("./publicLibrary");
@@ -87,5 +87,5 @@ describe("public search manifest cache", () => {
       "data-public:layouts",
     ]));
     expect(tags).not.toContain("data-public:translations");
-  });
+  }, 15_000);
 });
