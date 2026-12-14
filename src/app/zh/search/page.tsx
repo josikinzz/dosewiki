@@ -7,7 +7,7 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { getPublicSearchSuggestions } from "@server/data/publicLibrary";
 import { getSearchIndexMetadata, searchQueryFromParam } from "../../search/_components/searchIndexMetadata";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 

@@ -1,5 +1,7 @@
 import "server-only";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
+import { activeBuildCorpusSnapshot } from "@server/postgres/runtime/buildCorpusSnapshot";
+import type { PostgresRuntimeClient } from "@server/postgres/runtime/client";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { resolveLocale } from "../../scripts/translation/locales.mjs";
 import { BLOCKING_DEFECTS, DEFECT_CODES, hasChinese, validateSegment } from "../../scripts/translation/validate.mjs";
@@ -145,13 +147,25 @@ export async function translatorNoteHistory(locale: string, slug: string, sectio
   return readReviewHistory(locale, "note", translatorNoteId(slug, section));
 }
 
+export async function readApprovedTranslatorNoteRows(
+  locale: string,
+  client: Pick<PostgresRuntimeClient, "sql"> = getPostgresClient(),
+): Promise<Array<{ source_id: string; approved: ReviewSnapshot }>> {
+  return client.sql<{ source_id: string; approved: ReviewSnapshot }>(
+    'SELECT "source_id","approved" FROM "translationReviewEntries" WHERE "locale"=$1 AND "scope"=\'note\' AND "approved" IS NOT NULL ORDER BY "source_id"', [locale]);
+}
+
 export async function readApprovedTranslatorNotes(locale: string, slug: string, article: object): Promise<ApprovedTranslatorNotes> {
   if (locale === "en") return {};
   const present = [...presentTranslatorNoteSections(article)];
   if (!present.length) return {};
   const ids = present.map((section) => translatorNoteId(slug, section));
-  const rows = await getPostgresClient().sql<{ source_id: string; approved: ReviewSnapshot | null }>(
-    'SELECT "source_id","approved" FROM "translationReviewEntries" WHERE "locale"=$1 AND "scope"=\'note\' AND "source_id"=ANY($2::text[]) AND "approved" IS NOT NULL', [locale, ids]);
+  const snapshot = activeBuildCorpusSnapshot();
+  const wanted = new Set(ids);
+  const rows = snapshot
+    ? (snapshot.approvedTranslatorNotes(locale) as Array<{ source_id: string; approved: ReviewSnapshot | null }>).filter((row) => wanted.has(row.source_id))
+    : await getPostgresClient().sql<{ source_id: string; approved: ReviewSnapshot | null }>(
+      'SELECT "source_id","approved" FROM "translationReviewEntries" WHERE "locale"=$1 AND "scope"=\'note\' AND "source_id"=ANY($2::text[]) AND "approved" IS NOT NULL', [locale, ids]);
   const byId = new Map(rows.map((row) => [row.source_id, row.approved?.target]));
   const notes: ApprovedTranslatorNotes = {};
   for (const section of present) {

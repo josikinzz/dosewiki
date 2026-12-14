@@ -6,10 +6,12 @@ import { resolveSiteFlavor } from "../../src/config/siteFlavor";
 import type { LocaleCode } from "../../src/i18n/localeRegistry.mjs";
 import { getPublicSubstanceLookup } from "../data/publicData";
 import {
+  prerendersLocale,
   resolvePrerenderPolicy,
   type PrerenderBuild,
   type SubstancePrerenderPriority,
 } from "./prerenderPolicy";
+import { getPublicChemicalClassKeys } from "../data/publicChemicalClassIndex";
 import {
   getPublicRouteParams,
   getPublicRoutePlan,
@@ -22,30 +24,36 @@ const getStaticParamsFor = (family: PublicRouteFamily) =>
 
 export const getStaticEffectCategoryParams =
   getStaticParamsFor("effectCategories");
-export const getStaticReportParams = getStaticParamsFor("reports");
 
 function currentPrerenderBuild(): PrerenderBuild {
   return { surface: resolveBuildSurface(), flavor: resolveSiteFlavor() };
 }
 
+// Public knowledge pages are prebuilt in every locale the build prerenders.
+// Contributor profiles, search results and individual replication viewers
+// stay on demand.
 const getPublicPrerenderParamsFor = <Family extends PublicRouteFamily>(family: Family) =>
-  cache(async () => {
-    if (resolvePrerenderPolicy("en", currentPrerenderBuild()).length === 0) return [];
+  cache(async (locale: LocaleCode = "en") => {
+    if (!prerendersLocale(locale, currentPrerenderBuild())) return [];
     return getPublicRouteParams(await getPublicRoutePlan(), family);
   });
 
+export const getStaticReportParams = getPublicPrerenderParamsFor("reports");
+export const getStaticEffectParams = getPublicPrerenderParamsFor("effects");
 export const getStaticCategoryParams = getPublicPrerenderParamsFor("categories");
 export const getStaticMechanismParams = getPublicPrerenderParamsFor("mechanisms");
+export const getStaticMechanismQualifierParams = getPublicPrerenderParamsFor("mechanismQualifiers");
 export const getStaticPsychoactiveSummaryParams = getPublicPrerenderParamsFor("psychoactiveSummaries");
 export const getStaticArticleParams = getPublicPrerenderParamsFor("articles");
-const getPublicContributorParams = getPublicPrerenderParamsFor("contributors");
-export const getStaticContributorParams = cache(async () =>
-  (await getPublicContributorParams()).filter(({ profileKey }) => !profileKey.includes("%")),
-);
+
+export const getStaticChemicalClassParams = cache(async (locale: LocaleCode = "en") =>
+  prerendersLocale(locale, currentPrerenderBuild())
+    ? getPublicChemicalClassKeys().map((classKey) => ({ classKey }))
+    : []);
 
 export type { SubstancePrerenderPriority } from "./prerenderPolicy";
 
-export const PRERENDERED_SUBSTANCE_PRIORITIES: readonly SubstancePrerenderPriority[] =
+const PRERENDERED_SUBSTANCE_PRIORITIES: readonly SubstancePrerenderPriority[] =
   resolvePrerenderPolicy("en", { surface: "public", flavor: "dosewiki" });
 
 export type SubstancePrerenderCandidate = {

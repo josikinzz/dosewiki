@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getStaticEffectParams } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { localeUrlForCode } from "@server/public-api/locales";
@@ -11,11 +12,11 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticEffectParams(LOCALE.code);
 }
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];

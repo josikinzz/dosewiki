@@ -122,31 +122,54 @@ export function resolveClassificationDetail(
   };
 }
 
-export function resolveArticleClassCategory(key: string, records: SubstanceRecord[]): CategoryDetail | null {
-  const match = /^(chemical|psychoactive)-([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(key);
+const ARTICLE_CLASS_CATEGORY_KEY = /^(chemical|psychoactive)-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+type ArticleClassCategoryEntry = { name: string; drugs: ReturnType<typeof createDrugEntry>[] };
+
+const articleClassCategoryIndexes = new WeakMap<readonly SubstanceRecord[], ReadonlyMap<string, ArticleClassCategoryEntry>>();
+
+// One pass over the corpus answers every article-only class category route,
+// instead of scanning and sorting every substance once per requested key.
+function articleClassCategoryIndex(records: readonly SubstanceRecord[]): ReadonlyMap<string, ArticleClassCategoryEntry> {
+  const cached = articleClassCategoryIndexes.get(records);
+  if (cached) return cached;
+  const building = new Map<string, { name: string; members: SubstanceRecord[] }>();
+  for (const record of records) {
+    for (const type of ["chemical", "psychoactive"] as const) {
+      const labels = type === "chemical" ? record.chemicalClasses : record.psychoactiveClasses;
+      const seen = new Set<string>();
+      for (const entry of labels) {
+        const key = `${type}-${normalizeKey(entry)}`;
+        if (seen.has(key) || !ARTICLE_CLASS_CATEGORY_KEY.test(key)) continue;
+        if (publicHref.classification(type, entry, record) !== publicHref.category(key)) continue;
+        seen.add(key);
+        const bucket = building.get(key);
+        if (bucket) bucket.members.push(record);
+        else building.set(key, { name: entry.trim(), members: [record] });
+      }
+    }
+  }
+  const index = new Map([...building].map(([key, bucket]) => [
+    key,
+    { name: bucket.name, drugs: sortRecordsAlphabetically(bucket.members).map(createDrugEntry) },
+  ]));
+  articleClassCategoryIndexes.set(records, index);
+  return index;
+}
+
+export function resolveArticleClassCategory(key: string, records: readonly SubstanceRecord[]): CategoryDetail | null {
+  const match = ARTICLE_CLASS_CATEGORY_KEY.exec(key);
   if (!match) return null;
+  const entry = articleClassCategoryIndex(records).get(key);
+  if (!entry) return null;
 
   const type = match[1] === "chemical" ? "chemical" : "psychoactive";
-  const href = publicHref.category(key);
-  const members: SubstanceRecord[] = [];
-  let name: string | undefined;
-  for (const record of records) {
-    const labels = type === "chemical" ? record.chemicalClasses : record.psychoactiveClasses;
-    const label = labels.find((entry) =>
-      normalizeKey(entry) === match[2] && publicHref.classification(type, entry, record) === href,
-    );
-    if (!label) continue;
-    name ??= label.trim();
-    members.push(record);
-  }
-  if (!name) return null;
-
-  const icon = type === "chemical" ? getChemicalClassIcon(name) ?? icons.hexagon : getCategoryIcon(name);
+  const icon = type === "chemical" ? getChemicalClassIcon(entry.name) ?? icons.hexagon : getCategoryIcon(entry.name);
   return {
-    definition: { key, name, icon },
+    definition: { key, name: entry.name, icon },
     classification: type,
-    total: members.length,
-    groups: [{ name: "Substances", drugs: sortRecordsAlphabetically(members).map(createDrugEntry) }],
+    total: entry.drugs.length,
+    groups: [{ name: "Substances", drugs: entry.drugs.map((drug) => ({ ...drug })) }],
   };
 }
 

@@ -23,6 +23,14 @@ function getPostgresCacheTarget(): string {
   return postgresTargetIdentity;
 }
 
+let bypassForCorpusCapture = false;
+
+// The corpus snapshot script runs these readers outside Next, where
+// unstable_cache has no incremental cache to write to.
+export function setPublicDataCacheBypassForCorpusCapture(enabled: boolean): void {
+  bypassForCorpusCapture = enabled;
+}
+
 type PublicCachedValue<Result> =
   | { cacheable: true; value: Result }
   | { cacheable: false };
@@ -39,6 +47,7 @@ export function publicDataCache<Args extends unknown[], Result>(
   const callbackKey = callback.toString();
   const { awaitRefresh, ...cacheOptions } = options;
   return async (...args) => {
+    if (bypassForCorpusCapture) return callback(...args);
     const target = getPostgresCacheTarget();
     const tags = typeof options.tags === "function" ? options.tags(...args) : options.tags;
     let currentRead: Promise<Result> | undefined;

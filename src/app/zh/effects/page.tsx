@@ -7,7 +7,7 @@ import {
   getEffectsIndexMetadata,
 } from "../../effects/_components/EffectsIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 

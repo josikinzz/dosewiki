@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { formatFileSize } from "@/utils/fileSize";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const SHOWS_DOWNLOADS = SITE_FLAVOR_CONFIG.about.showOpenData;
 

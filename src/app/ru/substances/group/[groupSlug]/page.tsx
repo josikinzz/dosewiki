@@ -13,7 +13,7 @@ import {
   SubstancesIndexRoute,
 } from "../../../../substances/_components/SubstancesIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = false;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];

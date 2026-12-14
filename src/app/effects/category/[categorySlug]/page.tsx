@@ -15,7 +15,7 @@ import {
   getEffectCategoryDescriptions,
 } from "@server/next/effectCategoryCopy";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = false;
 
 const EFFECT_CATEGORY_COPY_KEYS = getCopyKeysByPrefix("effects-category-");

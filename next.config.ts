@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 import {
@@ -74,6 +75,23 @@ const effectCategoryRouteAliases = {
 
 const prebuiltDeploymentId = resolvePrebuiltDeploymentId();
 
+// scripts/build/snapshot-public-corpus.ts renders override molecules into
+// public/molecules/ before a public build. Pages link those files only for
+// the override versions listed here and use /api/molecules otherwise.
+function readStaticMoleculeManifest(): string {
+  if (editorBuild) return "{}";
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(process.cwd(), "public", "molecules", "manifest.json"), "utf8"),
+    ) as { version?: unknown; molecules?: unknown };
+    return manifest.version === 1 && manifest.molecules && typeof manifest.molecules === "object"
+      ? JSON.stringify(manifest.molecules)
+      : "{}";
+  } catch {
+    return "{}";
+  }
+}
+
 const nextConfig: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
@@ -82,6 +100,10 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   outputFileTracingIncludes: {
     "/api/cron/translation-refresh": ["./scripts/translation/**/*.json"],
+  },
+  // The build-only corpus snapshot must never ship inside a function bundle.
+  outputFileTracingExcludes: {
+    "/*": ["./.build-cache/**"],
   },
   experimental: {
     ...resolveBuildConcurrency(),
@@ -117,6 +139,7 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_EDITOR_BUILD: String(editorBuild),
+    DOSEWIKI_STATIC_MOLECULES: readStaticMoleculeManifest(),
   },
   turbopack: {
     resolveAlias: {
@@ -254,6 +277,16 @@ const nextConfig: NextConfig = {
             headers: immutable,
           })),
           { source: "/icons/josie.:hash([0-9a-f]{8,}).svg", headers: immutable },
+          {
+            // Content-hashed build output; the sandbox matches /api/molecules
+            // so a molecule SVG opened directly can never run script.
+            source: "/molecules/:path*",
+            headers: [
+              ...immutable,
+              { key: "Content-Security-Policy", value: "sandbox" },
+              { key: "X-Content-Type-Options", value: "nosniff" },
+            ],
+          },
         ];
     return [
       ...publicAssetCaching,

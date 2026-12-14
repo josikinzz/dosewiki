@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getStaticEffectParams } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
@@ -23,11 +24,11 @@ async function EffectEditorAction({ effectSlug, pageProps }: { effectSlug: strin
   }} />;
 }
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticEffectParams("en");
 }
 
 type EffectPageProps = {

@@ -10,7 +10,7 @@ import { WritingBlogPostPage } from "@/features/blog/pages/WritingBlogPostPage";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export function generateStaticParams() {

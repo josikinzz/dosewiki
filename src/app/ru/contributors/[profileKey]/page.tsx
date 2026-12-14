@@ -7,7 +7,7 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contributors";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];

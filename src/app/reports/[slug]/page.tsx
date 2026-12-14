@@ -7,10 +7,10 @@ import { buildReportSubstanceLinks } from "@server/next/reportSubstanceLinks";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
-  return await getStaticReportParams();
+  return await getStaticReportParams("en");
 }
 
 type ReportPageProps = {

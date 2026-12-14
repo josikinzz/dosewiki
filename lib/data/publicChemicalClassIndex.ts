@@ -43,6 +43,10 @@ const MANUAL_CLASSES = chemicalIndexManual.classes as ManualChemicalClass[];
 const MANUAL_CLASS_BY_KEY = new Map(MANUAL_CLASSES.map((cls) => [cls.key, cls]));
 const CHEMICAL_CLASS_TREE = buildChemicalClassTree(MANUAL_CLASSES);
 
+export function getPublicChemicalClassKeys(): string[] {
+  return [...MANUAL_CLASS_BY_KEY.keys()];
+}
+
 const PSYCHOACTIVE_PANEL_DROP = new Set(["hallucinogen", "entheogen", "not-psychoactive"]);
 
 const PSYCHOACTIVE_PANEL_CANON: Record<string, { key: string; label: string }> = {

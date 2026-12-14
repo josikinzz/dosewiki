@@ -31,6 +31,8 @@ dist-inline/
 /coverage/
 .generated/
 data/.lineage/
+# Build-only public corpus snapshot; the release build writes a fresh one.
+/.build-cache/
 
 # Local deployment and editor state
 .git/

@@ -9,7 +9,7 @@ import { CoverageTable } from "@/features/coverage/CoverageTable";
 import { getCoverageColumns } from "@/features/coverage/coverageModel";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateMetadata() {
   const copy = await getCopyByKeys([flavoredCopyKey("seo-about-coverage-description")]);

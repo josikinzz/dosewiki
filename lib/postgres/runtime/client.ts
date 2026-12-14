@@ -1,8 +1,9 @@
 import { getFunctionName, type ArgsAndOptions, type FunctionReference, type FunctionReturnType, type OptionalRestArgs, type HttpMutationOptions, type FunctionKind } from "./api";
 import type { RegisteredFunction, QueryCtx, MutationCtx } from "./server";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { assertDeploymentEnv } from "./deploymentEnv";
+import { assertLiveDatabaseAllowed } from "./buildSnapshotMode";
 import { loadIdTableMap, taggedIdTable, PostgresDatabaseReader, PostgresDatabaseWriter, serialExecutor, type IdTableMap, type SqlExecutor } from "./db";
 import { validateValue, validateReturn } from "./validate";
 import { RUNTIME_POOL_OPTIONS, beginWithTimeouts } from "../transactionTimeouts";
@@ -96,6 +97,10 @@ function poolTargetIdentity(pool: Pool): string | undefined {
   return parsePostgresTarget(`postgres://${host}/${encodeURIComponent(options.database)}`).identity;
 }
 
+export type PostgresRuntimeClient = Pick<PostgresClient, "query" | "mutation" | "action" | "sql" | "sqlTransaction" | "end">;
+
+export type PostgresReadSnapshotSession = Pick<PostgresClient, "query" | "sql" | "sqlTransaction">;
+
 export class PostgresClient {
   private readonly targetIdentity: string | undefined;
 
@@ -134,11 +139,57 @@ export class PostgresClient {
   }
 
   static fromUrl(connectionString: string, max = 4): PostgresClient {
+    assertLiveDatabaseAllowed();
     max = Math.min(max, RUNTIME_MAX_CONNECTIONS);
     assertDeploymentEnv();
     const pool = new Pool({ connectionString, max, application_name: postgresApplicationName(), ...RUNTIME_POOL_OPTIONS });
     if (process.env.NEXT_RUNTIME) attachDatabasePool(pool);
     return new PostgresClient(pool);
+  }
+
+  static async readSnapshot<T>(
+    connectionString: string,
+    operation: (session: PostgresReadSnapshotSession) => Promise<T>,
+  ): Promise<T> {
+    assertLiveDatabaseAllowed();
+    const pool = new Pool({ connectionString, max: 1, application_name: postgresApplicationName(), ...RUNTIME_POOL_OPTIONS });
+    const reader = new PostgresClient(pool);
+    try {
+      const client = await pool.connect();
+      try {
+        await beginWithTimeouts(client, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+        try {
+          const result = await operation(reader.snapshotSession(client));
+          await client.query("COMMIT");
+          return result;
+        } catch (error) {
+          await client.query("ROLLBACK").catch(() => {});
+          throw error;
+        }
+      } finally {
+        client.release();
+      }
+    } finally {
+      await pool.end();
+    }
+  }
+
+  private snapshotSession(client: PoolClient): PostgresReadSnapshotSession {
+    const query = async (reference: FunctionReference<"query">, args: Record<string, unknown> = {}): Promise<unknown> => {
+      const { name, fn } = await resolveFunction(reference);
+      if (!fn.isQuery) throw new Error(`${name} is not a query`);
+      validateValue(fn.args, args, `${name} args`);
+      const executor = serialExecutor(client, queryTag(name));
+      const idMap = await this.prepareArguments(executor, name, fn, args);
+      return this.runQueryOn(executor, idMap, name, fn, args);
+    };
+    return {
+      query: ((reference: FunctionReference<"query">, ...rest: unknown[]) =>
+        query(reference, rest[0] as Record<string, unknown> | undefined)) as PostgresClient["query"],
+      sql: (async (text: string, values: unknown[] = []) =>
+        (await client.query(`${text} ${queryTag("sql")}`, values)).rows) as PostgresClient["sql"],
+      sqlTransaction: ((operation: (sqlClient: SqlClient) => Promise<unknown>) => operation(client)) as PostgresClient["sqlTransaction"],
+    };
   }
 
   async end(): Promise<void> {

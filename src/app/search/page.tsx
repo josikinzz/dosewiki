@@ -3,7 +3,7 @@ import { LiveSearchResultsPage } from "@/components/pages/LiveSearchResultsPage"
 import { getSearchIndexMetadata, searchQueryFromParam } from "./_components/searchIndexMetadata";
 import { getPublicSearchSuggestions } from "@server/data/publicLibrary";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type SearchIndexPageProps = {
   searchParams?: Promise<{

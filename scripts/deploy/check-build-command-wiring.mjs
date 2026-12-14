@@ -43,6 +43,8 @@ const WRAPPER_EXECUTION_CHAIN = [
   "scripts/build/build-surface.mjs",
   "scripts/build/prerender-census.lib.mjs",
   "scripts/build/check-function-references.mjs",
+  "scripts/build/snapshot-public-corpus.ts",
+  "scripts/postgres/preload-server-only.ts",
   "scripts/lib/data-drift-report.mjs",
   "scripts/lib/data-app-callsites.mjs",
   "scripts/lib/data-function-inventory.mjs",

@@ -15,7 +15,7 @@ import { getRateLimitPolicy } from "../../lib/http/rateLimitPolicy";
 import { documentHash } from "../../lib/postgres/documentCodec";
 import { insertDocument } from "../../lib/postgres/documentStore";
 import { getDataBackend, getPostgresClient } from "../../lib/postgres/runtime/backend";
-import type { PostgresClient } from "../../lib/postgres/runtime/client";
+import type { PostgresRuntimeClient } from "../../lib/postgres/runtime/client";
 import { functionModules } from "../../lib/postgres/runtime/functions.generated";
 import { POST as intakePost } from "../../src/app/api/trip-report-submissions/route";
 import { createSubmissionForIntake } from "../../src/features/reports/submissions/dataTripReportSubmissionStore";
@@ -146,7 +146,7 @@ async function main() {
   const adminKey = process.env.DATA_ADMIN_KEY;
   if (!adminKey) throw new Error("DATA_ADMIN_KEY is required (source .env.local)");
   const pool = new Pool({ connectionString: target, max: 4 });
-  const clients: PostgresClient[] = [];
+  const clients: PostgresRuntimeClient[] = [];
   const client = getPostgresClient();
   clients.push(client);
 

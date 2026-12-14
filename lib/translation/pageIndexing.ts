@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getPostgresClient } from "@server/postgres/runtime/backend";
+import { activeBuildCorpusSnapshot, type BuildCorpusSnapshot } from "@server/postgres/runtime/buildCorpusSnapshot";
 import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
 import { isPublishableReplication } from "../../src/types/replications";
@@ -80,10 +81,47 @@ function titleHashOf(candidate: Pick<IndexCandidate, "title">): string {
   return candidate.title ? segmentHash(candidate.title) : "";
 }
 
+export function coverageFromSnapshot(
+  snapshot: Pick<BuildCorpusSnapshot, "recordSegments" | "segments">,
+  jobSlugs: readonly string[],
+  titleHashes: readonly string[],
+  locales: readonly string[],
+): PageTranslationCoverage[] {
+  const recordSegments = snapshot.recordSegments();
+  const rowsBySlug = new Map<string, Array<{ hash: string; titleHash: string }>>();
+  jobSlugs.forEach((jobSlug, index) => {
+    const hashes = recordSegments.get(jobSlug);
+    if (!hashes?.length) return;
+    const rows = rowsBySlug.get(jobSlug) ?? [];
+    for (const hash of hashes) rows.push({ hash, titleHash: titleHashes[index] ?? "" });
+    rowsBySlug.set(jobSlug, rows);
+  });
+  return locales.flatMap((locale) => {
+    const segments = snapshot.segments(locale);
+    return [...rowsBySlug].map(([jobSlug, rows]) => {
+      let total = 0;
+      let translated = 0;
+      let titleMissing = false;
+      for (const row of rows) {
+        const stored = segments.has(row.hash);
+        if (rows.length === 1 || row.hash !== row.titleHash) {
+          total += 1;
+          if (stored) translated += 1;
+        }
+        if (row.hash === row.titleHash && !stored) titleMissing = true;
+      }
+      return { locale, jobSlug, total, translated, titleMissing };
+    });
+  });
+}
+
 async function readServedRows(jobSlugs: readonly string[], titleHashes: readonly string[]): Promise<PageTranslationCoverage[]> {
   const locales = PUBLIC_LOCALES.map((locale) => locale.code);
   if (jobSlugs.length === 0) return [];
-  const coverage = await getPostgresClient().sql<PageTranslationCoverage>(COVERAGE_SQL, [[...jobSlugs], [...titleHashes], locales]);
+  const snapshot = activeBuildCorpusSnapshot();
+  const coverage = snapshot
+    ? coverageFromSnapshot(snapshot, jobSlugs, titleHashes, locales)
+    : await getPostgresClient().sql<PageTranslationCoverage>(COVERAGE_SQL, [[...jobSlugs], [...titleHashes], locales]);
   return coverage.filter(isServedInLocale);
 }
 

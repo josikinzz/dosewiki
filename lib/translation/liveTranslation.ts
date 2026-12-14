@@ -26,10 +26,27 @@ import {
 import { createSegmentStamper, isSegmentCurrent, type SegmentStamper } from "./segmentStamp";
 import type { PublicDataReadAdapter } from "../data/publicData.reads";
 import { LIBRARY_TRANSLATION_CORPUS } from "./publicationIndexProjection";
-import { approvedNarrativeOverlay, humanCoveredHashes, readPageApprovals, type NarrativeOverlayDecision } from "./narrativeOverlay";
+import {
+  applyNarrativeOverlay,
+  humanCoveredHashes,
+  narrativeOverlayApplicable,
+  readPageApprovals,
+  withoutNarrativeOverlay,
+  type NarrativeOverlayDecision,
+} from "./narrativeOverlay";
 import { readPageLock } from "./pageReviewStore";
 import { isFullyReviewed, pageReviewState, type PageReviewState } from "./pageReview";
-import { pageReviewerNames } from "./reviewerCredits";
+import { getPublicReviewerCredits, pageReviewerNames } from "./reviewerCredits";
+import { publicDataCache, PUBLIC_DATA_CACHE_REVALIDATE_SECONDS } from "../data/publicData.cache";
+import {
+  PUBLIC_DATA_CACHE_TAGS,
+  PUBLIC_TRANSLATIONS_TAG,
+  publicEffectTag,
+  publicReplicationTranslationTag,
+  publicSubstanceTag,
+  publicSubstanceTranslationTag,
+} from "../data/publicData.cacheTags";
+import { isBuildCorpusSnapshotMode } from "../postgres/runtime/buildSnapshotMode";
 import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
@@ -306,22 +323,65 @@ export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecor
 
 export type LocalizedRecord<T> = { record: T; applied: number; missing: number; review: PageReviewState };
 
-export async function localizeRecord<T extends { slug: string }>(
+// Machine translations and the page's approved narratives are independent
+// reads, so they run together; the overlay needs both.
+async function readReviewedTranslations(localeCode: string, kind: TranslationRecordKind, segments: readonly Segment[]) {
+  const hashes = [...new Set<string>(segments.map((segment) => segment.hash))];
+  const overlay = narrativeOverlayApplicable(localeCode, segments);
+  const [translations, approvals] = await Promise.all([
+    readTranslations(localeCode, hashes),
+    overlay ? readPageApprovals(localeCode, kind, segments) : null,
+  ]);
+  return {
+    translations,
+    reviewed: approvals ? applyNarrativeOverlay(kind, segments, translations, approvals) : withoutNarrativeOverlay(segments, translations),
+  };
+}
+
+const KIND_DATA_TAG: Record<TranslationRecordKind, (slug: string) => string> = {
+  article: (slug) => (slug ? publicSubstanceTag(slug) : PUBLIC_DATA_CACHE_TAGS.substances),
+  effect: (slug) => (slug ? publicEffectTag(slug) : PUBLIC_DATA_CACHE_TAGS.effects),
+  report: () => PUBLIC_DATA_CACHE_TAGS.reports,
+  library: () => PUBLIC_DATA_CACHE_TAGS.articles,
+  replication: () => PUBLIC_DATA_CACHE_TAGS.replications,
+  profile: () => PUBLIC_DATA_CACHE_TAGS.contributors,
+};
+
+// Substance and replication translations publish per-record tags; every
+// other kind refreshes on the mirror page's own revalidation window.
+const PER_RECORD_TRANSLATION_TAG: Partial<Record<TranslationRecordKind, (locale: string, slug: string) => string>> = {
+  article: publicSubstanceTranslationTag,
+  replication: publicReplicationTranslationTag,
+};
+
+// Only Next's server runtime has the data cache; scripts and tests read
+// directly, and the build snapshot is already in memory.
+function shouldCacheLocalization(localeCode: string): boolean {
+  return localeCode !== "en" && Boolean(process.env.NEXT_RUNTIME) && !isBuildCorpusSnapshotMode();
+}
+
+function localizedRecordTags(localeCode: string, kind: TranslationRecordKind, slug: string): string[] {
+  const translationTag = PER_RECORD_TRANSLATION_TAG[kind]?.(localeCode, slug);
+  return [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_TRANSLATIONS_TAG, KIND_DATA_TAG[kind](slug), ...(translationTag ? [translationTag] : [])];
+}
+
+async function localizeRecordUncached<T extends { slug: string }>(
   record: T,
   localeCode: string,
-  kind: TranslationRecordKind = "article",
+  kind: TranslationRecordKind,
 ): Promise<LocalizedRecord<T>> {
   const corpus = LIVE_CORPORA[kind];
   const segments = segmentsOf(record, kind);
-  const translations = await readTranslations(localeCode, [...new Set(segments.map((segment) => segment.hash))]);
-  const reviewed = await approvedNarrativeOverlay(localeCode, kind, segments, translations);
+  const credits = localeCode === "en" ? null : getPublicReviewerCredits(localeCode);
+  void credits?.catch(() => undefined);
+  const { translations, reviewed } = await readReviewedTranslations(localeCode, kind, segments);
   const assembled = assembleLocaleDataset({ items: [record] }, reviewed.segments, reviewed.translations, {
     locale: localeCode,
     corpus,
     parse: CORPUS_PARSE[kind] ?? null,
   });
   const review = pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash)));
-  const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds) : [];
+  const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds, credits ?? undefined) : [];
   return {
     record: assembled.dataset.items[0],
     applied: assembled.applied,
@@ -330,16 +390,38 @@ export async function localizeRecord<T extends { slug: string }>(
   };
 }
 
-export async function localizeRecords<T extends { slug: string }>(
+// The source record is part of the cache key, so an English edit can never
+// serve an older localization; translation tags let publication drop entries.
+const localizeRecordCached = publicDataCache(
+  (record: { slug: string }, localeCode: string, kind: TranslationRecordKind) =>
+    localizeRecordUncached(record, localeCode, kind),
+  ["public-localized-record-v1"],
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: (record, localeCode, kind) => localizedRecordTags(localeCode, kind, record.slug),
+  },
+);
+
+export async function localizeRecord<T extends { slug: string }>(
+  record: T,
+  localeCode: string,
+  kind: TranslationRecordKind = "article",
+): Promise<LocalizedRecord<T>> {
+  if (!shouldCacheLocalization(localeCode)) return localizeRecordUncached(record, localeCode, kind);
+  return await localizeRecordCached(record, localeCode, kind) as LocalizedRecord<T>;
+}
+
+type LocalizedRecords<T> = { records: T[]; applied: number; missing: number; reviews: Map<string, PageReviewState> };
+
+async function localizeRecordsUncached<T extends { slug: string }>(
   records: readonly T[],
   localeCode: string,
   kind: TranslationRecordKind,
-): Promise<{ records: T[]; applied: number; missing: number; reviews: Map<string, PageReviewState> }> {
+): Promise<LocalizedRecords<T>> {
   const corpus = LIVE_CORPORA[kind];
   const items = records as unknown as Record<string, unknown>[];
   const segments: Segment[] = extractSegments({ items }, corpus).segments;
-  const translations = await readTranslations(localeCode, [...new Set<string>(segments.map((segment: Segment) => segment.hash))]);
-  const reviewed = await approvedNarrativeOverlay(localeCode, kind, segments, translations);
+  const { translations, reviewed } = await readReviewedTranslations(localeCode, kind, segments);
   const assembled = assembleLocaleDataset({ items }, reviewed.segments, reviewed.translations, {
     locale: localeCode,
     corpus,
@@ -351,6 +433,30 @@ export async function localizeRecords<T extends { slug: string }>(
     missing: assembled.missing,
     reviews: reviewsBySlug(segments, reviewed.decisions, reviewed.approvedAt, translations),
   };
+}
+
+const localizeRecordsCached = publicDataCache(
+  async (records: readonly { slug: string }[], localeCode: string, kind: TranslationRecordKind) => {
+    const localized = await localizeRecordsUncached(records, localeCode, kind);
+    return { ...localized, reviews: [...localized.reviews] };
+  },
+  ["public-localized-records-v1"],
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: (_records, _localeCode, kind) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_TRANSLATIONS_TAG, KIND_DATA_TAG[kind]("")],
+  },
+);
+
+export async function localizeRecords<T extends { slug: string }>(
+  records: readonly T[],
+  localeCode: string,
+  kind: TranslationRecordKind,
+): Promise<LocalizedRecords<T>> {
+  if (!shouldCacheLocalization(localeCode) || PER_RECORD_TRANSLATION_TAG[kind]) {
+    return localizeRecordsUncached(records, localeCode, kind);
+  }
+  const cached = await localizeRecordsCached(records, localeCode, kind);
+  return { ...cached, records: cached.records as T[], reviews: new Map(cached.reviews) };
 }
 
 function reviewsBySlug(

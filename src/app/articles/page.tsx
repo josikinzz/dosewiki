@@ -13,7 +13,7 @@ import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { getCopyByKeys, getCopyKeysByPrefix } from "@server/next/copyBlocks";
 import { resolveEmptyStateCopy } from "@server/next/emptyStateCopy";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 const ARTICLE_EMPTY_COPY_KEYS = getCopyKeysByPrefix("empty-articles-");
 
 export async function generateMetadata() {

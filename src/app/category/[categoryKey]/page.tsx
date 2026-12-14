@@ -9,7 +9,7 @@ import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryP
 import { serializeJsonLd } from "@/utils/seo/structuredData";
 import { getStaticCategoryParams } from "@server/next/staticParams";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

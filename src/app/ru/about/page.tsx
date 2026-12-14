@@ -26,7 +26,7 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
 import { TranslationCredits } from "@/features/language-glossary/TranslationCredits";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
 const ABOUT_COPY_KEYS = getCopyKeysByPrefix("about-");
