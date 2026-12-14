@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { clearRestoredFetchCache } from "./vercel-build.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const scriptPath = path.join(repoRoot, "scripts/deploy/vercel-build.mjs");
@@ -101,5 +103,28 @@ test("the executable wrapper cannot invoke a deploy child for any deploy-key cla
     }
   } finally {
     await rm(binDir, { recursive: true, force: true });
+  }
+});
+
+test("a snapshot build drops the restored fetch-cache and keeps the compile caches warm", async () => {
+  const buildDirectory = await mkdtemp(path.join(os.tmpdir(), "dosewiki fetch cache "));
+  const cache = path.join(buildDirectory, "cache");
+  try {
+    await mkdir(path.join(cache, "fetch-cache"), { recursive: true });
+    await mkdir(path.join(cache, "webpack", "server-production"), { recursive: true });
+    await writeFile(path.join(cache, "fetch-cache", "entry"), "stale");
+    await writeFile(path.join(cache, ".tsbuildinfo"), "{}");
+
+    assert.equal(clearRestoredFetchCache(buildDirectory, {}), false);
+    assert.ok(existsSync(path.join(cache, "fetch-cache", "entry")));
+
+    const snapshotEnv = { DOSEWIKI_BUILD_CORPUS_SNAPSHOT: "/tmp/snapshot.jsonl" };
+    assert.equal(clearRestoredFetchCache(buildDirectory, snapshotEnv), true);
+    assert.ok(!existsSync(path.join(cache, "fetch-cache")));
+    assert.ok(existsSync(path.join(cache, "webpack", "server-production")));
+    assert.ok(existsSync(path.join(cache, ".tsbuildinfo")));
+    assert.equal(clearRestoredFetchCache(buildDirectory, snapshotEnv), false);
+  } finally {
+    await rm(buildDirectory, { recursive: true, force: true });
   }
 });

@@ -42,6 +42,8 @@ const WRAPPER_EXECUTION_CHAIN = [
   WRAPPER,
   "scripts/build/build-surface.mjs",
   "scripts/build/prerender-census.lib.mjs",
+  "scripts/perf/verify-artifact.mjs",
+  "scripts/perf/budgets.json",
   "scripts/build/check-function-references.mjs",
   "scripts/build/snapshot-public-corpus.ts",
   "scripts/postgres/preload-server-only.ts",

@@ -11,21 +11,17 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import { Icon, type IconName } from "@/components/common/Icon";
+import { Icon } from "@/components/common/Icon";
 import { msg, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import type { PublicTableOfContentsItem } from "./publicTableOfContentsItem";
 import { useTocNavigation } from "./useTocNavigation";
 
 export function useActiveSection(ids: string[]): string | null {
   return useTocNavigation(ids).activeId;
 }
 
-export interface PublicTableOfContentsItem {
-  id: string;
-  label: string;
-  icon: IconName;
-  tone?: "default" | "accent" | "warning";
-}
+export type { PublicTableOfContentsItem } from "./publicTableOfContentsItem";
 
 interface PublicTableOfContentsProps {
   items: PublicTableOfContentsItem[];

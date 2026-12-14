@@ -57,6 +57,29 @@ function oklabToLinear(l: number, a: number, b: number): Rgb {
   ];
 }
 
+/** sRGB or bare oklch() literal to oklch channels (l in 0..1) plus alpha. */
+export function parseOklchLiteral(literal: string): (Oklch & { readonly alpha: number }) | null {
+  const trimmed = literal.trim();
+  const bare = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/.exec(trimmed);
+  if (bare) {
+    const alpha = bare[5] === undefined ? 1 : Number(bare[5]) / (bare[6] ? 100 : 1);
+    return { l: Number(bare[1]) / (bare[2] ? 100 : 1), c: Number(bare[3]), h: Number(bare[4]), alpha };
+  }
+  const oklch = toOklch(trimmed);
+  if (!oklch) return null;
+  let alpha = 1;
+  if (trimmed.startsWith("#")) {
+    const hex = trimmed.slice(1);
+    if (hex.length === 4) alpha = parseInt(hex[3]! + hex[3]!, 16) / 255;
+    if (hex.length === 8) alpha = parseInt(hex.slice(6), 16) / 255;
+  } else {
+    const parts = trimmed.slice(trimmed.indexOf("(") + 1, -1).split(/\s*[,/]\s*|\s+/).filter(Boolean);
+    if (parts.length === 4) alpha = parts[3]!.endsWith("%") ? Number(parts[3]!.slice(0, -1)) / 100 : Number(parts[3]);
+    if (!Number.isFinite(alpha)) return null;
+  }
+  return { ...oklch, alpha };
+}
+
 export function toOklch(literal: string): Oklch | null {
   const rgb = parseColorLiteral(literal);
   if (!rgb) return null;

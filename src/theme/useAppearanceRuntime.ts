@@ -26,7 +26,12 @@ import {
   ensureVisualStyleStylesheet,
   whenStylesheetLoaded,
 } from "@/theme/appearanceSheets";
-import { applyChromaToDocument, ensureChromaStylesheet } from "@/theme/appearanceChroma";
+import {
+  applyChromaToDocument,
+  CHROMA_DEFAULT_VALUE,
+  ensureChromaStylesheet,
+  isBakedChromaDefault,
+} from "@/theme/appearanceChroma";
 import { applyReaderTypeToDocument } from "@/theme/appearanceTypography";
 import {
   EMPTY_CHROMA_SLOTS,
@@ -58,16 +63,25 @@ function withTransitionsSuppressed(mutate: () => void) {
   });
 }
 
-function flipAppearanceAttributes({
-  colorScheme,
-  visualStyle,
-}: Pick<Appearance, "colorScheme" | "visualStyle">) {
+type AppearanceTarget = Pick<Appearance, "colorScheme" | "visualStyle"> & {
+  /** The target look sits at the coordinates the generated defaults block paints. */
+  chromaBaked: boolean;
+};
+
+function flipAppearanceAttributes({ colorScheme, visualStyle, chromaBaked }: AppearanceTarget) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  if (root.dataset.theme !== colorScheme || root.dataset.visualStyle !== visualStyle) {
+  const engaged = root.dataset.chroma !== undefined;
+  const chroma = !engaged ? undefined : chromaBaked ? CHROMA_DEFAULT_VALUE : "";
+  if (
+    root.dataset.theme !== colorScheme ||
+    root.dataset.visualStyle !== visualStyle ||
+    root.dataset.chroma !== chroma
+  ) {
     withTransitionsSuppressed(() => {
       root.dataset.theme = colorScheme;
       root.dataset.visualStyle = visualStyle;
+      if (chroma !== undefined) root.dataset.chroma = chroma;
     });
   }
   root.style.colorScheme = colorScheme;
@@ -79,24 +93,31 @@ function flipAppearanceAttributes({
   }
 }
 
-function applyAppearanceToDocument({
-  colorScheme,
-  visualStyle,
-}: Pick<Appearance, "colorScheme" | "visualStyle">) {
+function applyAppearanceToDocument(target: AppearanceTarget) {
   if (typeof document === "undefined") return;
+  const { colorScheme, visualStyle, chromaBaked } = target;
   const sequence = ++applyAppearanceSequence;
   const pendingSheets = [
     ensureColorSchemeStylesheet(colorScheme),
     ensureVisualStyleStylesheet(visualStyle),
-    ensureChromaStylesheet(visualStyle, colorScheme),
+    chromaBaked ? null : ensureChromaStylesheet(visualStyle, colorScheme),
   ].filter((link): link is HTMLLinkElement => link !== null && link.sheet === null);
   if (pendingSheets.length > 0) {
     void Promise.all(pendingSheets.map(whenStylesheetLoaded)).then(() => {
-      if (sequence === applyAppearanceSequence) flipAppearanceAttributes({ colorScheme, visualStyle });
+      if (sequence === applyAppearanceSequence) flipAppearanceAttributes(target);
     });
     return;
   }
-  flipAppearanceAttributes({ colorScheme, visualStyle });
+  flipAppearanceAttributes(target);
+}
+
+function chromaCoordinates(options: RuntimeOptions) {
+  return [
+    options.isSurfaceLocked ? null : options.surfaceChroma,
+    options.isAccentLocked ? null : options.accentChroma,
+    options.isSurfaceLocked ? null : options.effectiveSurfaceHue,
+    options.isAccentLocked ? null : options.effectiveAccentHue,
+  ] as const;
 }
 
 export function useSystemColorScheme(setSystemColorScheme: Dispatch<SetStateAction<ColorScheme>>) {
@@ -138,16 +159,30 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
   const paintCostRef = useRef(0);
   const delayTimerRef = useRef<number | null>(null);
 
+  const [surfaceLevel, accentLevel, surfaceHue, accentHue] = chromaCoordinates(options);
+  const chromaBaked = isBakedChromaDefault(
+    options.visualStyle,
+    options.colorScheme,
+    surfaceLevel,
+    accentLevel,
+    surfaceHue,
+    accentHue,
+  );
+
   useEffect(() => {
     if (!options.hydrated) return;
-    applyAppearanceToDocument(options);
+    applyAppearanceToDocument({
+      colorScheme: options.colorScheme,
+      visualStyle: options.visualStyle,
+      chromaBaked,
+    });
     if (options.isColorSchemePersistent) {
       persistPreference(COLOR_SCHEME_STORAGE_KEY, options.colorSchemePreference);
     }
     if (!options.isVisualStyleLocked) {
       persistPreference(VISUAL_STYLE_STORAGE_KEY, options.visualStyle);
     }
-  }, [options.hydrated, options.colorScheme, options.colorSchemePreference, options.visualStyle, options.isVisualStyleLocked, options.isColorSchemePersistent]);
+  }, [options.hydrated, options.colorScheme, options.colorSchemePreference, options.visualStyle, options.isVisualStyleLocked, options.isColorSchemePersistent, chromaBaked]);
 
   useEffect(() => {
     if (!options.hydrated || options.isFontLocked) return;
@@ -166,12 +201,10 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
   useEffect(() => {
     if (!options.hydrated) return;
     const write = () => {
-      applyChromaToDocument(
-        options.isSurfaceLocked ? null : options.surfaceChroma,
-        options.isAccentLocked ? null : options.accentChroma,
-        options.isSurfaceLocked ? null : options.effectiveSurfaceHue,
-        options.isAccentLocked ? null : options.effectiveAccentHue,
-      );
+      applyChromaToDocument(surfaceLevel, accentLevel, surfaceHue, accentHue, {
+        visualStyle: options.visualStyle,
+        colorScheme: options.colorScheme,
+      });
       applyReaderTypeToDocument({
         textSize: options.isFontLocked ? null : options.savedTextSize,
         letterSpacing: options.isFontLocked ? null : options.savedLetterSpacing,
@@ -214,7 +247,7 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
         frameRef.current = null;
       }
     };
-  }, [options.hydrated, options.surfaceChroma, options.accentChroma, options.effectiveSurfaceHue, options.effectiveAccentHue, options.savedTextSize, options.savedLetterSpacing, options.savedLineHeight, options.isSurfaceLocked, options.isAccentLocked, options.isFontLocked]);
+  }, [options.hydrated, surfaceLevel, accentLevel, surfaceHue, accentHue, options.visualStyle, options.colorScheme, options.savedTextSize, options.savedLetterSpacing, options.savedLineHeight, options.isFontLocked]);
 
   useEffect(() => {
     if (!options.hydrated || (options.isSurfaceLocked && options.isAccentLocked && options.isFontLocked)) return;

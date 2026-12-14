@@ -132,9 +132,34 @@ function* walkSources(dir: string): Generator<string> {
 
 const referenced = new Set<string>();
 const coreNames = new Set<string>(["lucide:circle-help"]);
+const chromeNames = new Set<string>(["lucide:circle-help"]);
 const missing = new Set<string>();
 const isCoreSource = (path: string) =>
-  path === join("src", "utils", "iconNames.ts") || path.startsWith(join("src", "components") + "/");
+  path === join("src", "utils", "iconNames.ts") ||
+  path.startsWith(join("src", "components") + "/") ||
+  path.startsWith(join("src", "app", "_components") + "/");
+// Home renders only the header, footer, menus, search, appearance controls and
+// these sources, so its document inlines just their core symbols. Every other
+// route also mounts the rest of the core sprite.
+const CHROME_SOURCES = [
+  "src/app/_components/",
+  "src/components/layout/Footer.tsx",
+  "src/components/layout/Header.tsx",
+  "src/features/appearance/",
+  "src/features/effect-index/home/",
+  "src/components/common/GlobalSearch",
+  "src/components/common/SiteLicenceNotice.tsx",
+  "src/components/ui/dialog.tsx",
+  "src/components/ui/dropdown-menu.tsx",
+  "src/components/ui/select.tsx",
+  "src/config/siteFlavor.ts",
+  "src/utils/routeChromeIcons.ts",
+];
+const isChromeSource = (path: string) =>
+  CHROME_SOURCES.some((prefix) => path.startsWith(prefix)) && !path.startsWith("src/app/_components/public-routes/");
+const NAMED_ICONS = new Map(
+  [...read(join("src", "utils", "iconNames.ts")).matchAll(/^\s*(\w+):\s*"([^"]+)"/gm)].map(([, key, name]) => [key, name]),
+);
 for (const path of [...walkSources("src"), ...walkSources("lib"), ...EXTRA_SOURCES]) {
   const content = read(path);
   for (const match of content.matchAll(LITERAL_PATTERN)) {
@@ -145,9 +170,15 @@ for (const path of [...walkSources("src"), ...walkSources("lib"), ...EXTRA_SOURC
     if (Object.hasOwn(catalog.names, key) || (prefix === "josie" && symbols.has(name))) {
       referenced.add(key);
       if (isCoreSource(path)) coreNames.add(key);
+      if (isChromeSource(path)) chromeNames.add(key);
     } else if (explicit || iconPrefixes.has(prefix)) {
       missing.add(`${key} in ${path}`);
     }
+  }
+  if (!isChromeSource(path)) continue;
+  for (const [, key] of content.matchAll(/\bicons\.(\w+)\b/g)) {
+    const name = NAMED_ICONS.get(key);
+    if (name) chromeNames.add(name);
   }
 }
 if (missing.size) throw new Error(`Missing local icons:\n${[...missing].join("\n")}`);
@@ -166,9 +197,13 @@ for (const [key, slug] of Object.entries(catalog.names)) {
   (clientNames[prefix] ??= {})[name] = encoded;
 }
 const core = [...new Set([...coreNames].map(slugOf))].sort();
+const chrome = [...new Set([...chromeNames].map(slugOf))].filter((slug) => core.includes(slug)).sort();
 const clientData = { hash: catalog.hash, fallback: slugOf("lucide:circle-help"), core, names: clientNames };
+const symbolMarkup = (slugs: string[]) =>
+  slugs.map((slug) => `<symbol id="dw-icon-${slug}" viewBox="0 0 24 24">${SYMBOL_GROUP}${bodies.get(slug)}</g></symbol>`).join("");
 const coreSprite = {
-  markup: core.map((slug) => `<symbol id="dw-icon-${slug}" viewBox="0 0 24 24">${SYMBOL_GROUP}${bodies.get(slug)}</g></symbol>`).join(""),
+  chrome: symbolMarkup(chrome),
+  rest: symbolMarkup(core.filter((slug) => !chrome.includes(slug))),
 };
 
 const outputs: [string, string][] = [
@@ -195,5 +230,5 @@ const staleSprites = readdirSync(SPRITE_DIR).filter(
 if (staleSprites.length && checkOnly) throw new Error(`Stale Josie Icons sprite: ${staleSprites.join(", ")}`);
 for (const name of staleSprites) unlinkSync(join(SPRITE_DIR, name));
 console.log(
-  `Josie Icons ${catalog.version}: ${symbols.size} local drawings, ${referenced.size} static icon names verified, ${core.length} core symbols inlined.`,
+  `Josie Icons ${catalog.version}: ${symbols.size} local drawings, ${referenced.size} static icon names verified, ${core.length} core symbols inlined (${chrome.length} on every route).`,
 );

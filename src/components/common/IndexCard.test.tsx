@@ -22,7 +22,7 @@ it("separates title, icon and disclosure actions, keeping hidden rows out of key
     </IndexCard>,
   );
   const toggle = screen.getByRole("button", { name: "Expand Effects" });
-  expect(toggle.querySelector("[data-disclosure-chevron]")).toBeInTheDocument();
+  expect(toggle.querySelector(".disclosure-glyph")).toBeInTheDocument();
   const panel = document.getElementById("effect-list");
   expect(toggle).toHaveAttribute("aria-controls", "effect-list");
   await user.click(screen.getByRole("button", { name: "Copy effects" }));
@@ -80,8 +80,8 @@ it("folds from the substance heading, independently of viewing the guide and cop
   expect(heading).toHaveAttribute("tabindex", "-1");
   const toggle = screen.getByRole("button", { name: "Collapse Psychedelic", expanded: true });
   const indicator = toggle.querySelector("[data-expand-indicator]");
-  expect(indicator?.querySelectorAll("circle")).toHaveLength(3);
-  expect(indicator?.querySelector("svg")).toHaveAttribute("data-state", "open");
+  expect(indicator?.querySelector("svg")).toBeNull();
+  expect(indicator?.querySelector(".disclosure-glyph")).toHaveAttribute("data-state", "open");
   expect(toggle).toHaveAccessibleDescription("70 substances");
   expect(toggle).toHaveAttribute("aria-controls", "psychedelic-list");
   const actions = screen.getByRole("button", { name: /Psychedelic.*Class guide/ });
@@ -90,7 +90,7 @@ it("folds from the substance heading, independently of viewing the guide and cop
   expect(screen.getByRole("heading", { name: "Common 8", level: 3 })).toBeVisible();
   await user.click(screen.getByText("Psychedelic"));
   expect(toggle.querySelector("[data-expand-indicator]")).toBe(indicator);
-  expect(indicator?.querySelector("svg")).toHaveAttribute("data-state", "closed");
+  expect(indicator?.querySelector(".disclosure-glyph")).toHaveAttribute("data-state", "closed");
   expect(toggle).toHaveFocus();
   expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(panel).toHaveAttribute("inert");
@@ -112,7 +112,7 @@ it("folds from the substance heading, independently of viewing the guide and cop
   expect(actions).toHaveFocus();
   expect(panel).toHaveAttribute("inert");
   await user.click(screen.getByText("70"));
-  expect(indicator?.querySelector("svg")).toHaveAttribute("data-state", "open");
+  expect(indicator?.querySelector(".disclosure-glyph")).toHaveAttribute("data-state", "open");
   expect(toggle).toHaveFocus();
   expect(panel).not.toHaveAttribute("inert");
   await user.keyboard("{Enter}");

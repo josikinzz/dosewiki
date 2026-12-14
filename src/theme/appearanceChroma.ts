@@ -5,6 +5,13 @@ export const CHROMA_SUPPORT_PROBE = "oklch(from red l c calc(h + 1))";
 
 export const CHROMA_ATTRIBUTE = "data-chroma";
 
+/**
+ * data-chroma="default": Fun dark at its default coordinates, painted by the
+ * build-time block in chroma-fun-dark-defaults.generated.css with no chroma
+ * sheet. Any other engaged state is data-chroma="" plus the look's sheet.
+ */
+export const CHROMA_DEFAULT_VALUE = "default";
+
 export const SURFACE_LEVEL_PROPERTY = "--dw-surface-level";
 export const ACCENT_LEVEL_PROPERTY = "--dw-accent-level";
 
@@ -83,11 +90,33 @@ export function ensureChromaStylesheet(
   return link;
 }
 
+/** True where the generated defaults block already paints these coordinates. */
+export function isBakedChromaDefault(
+  visualStyle: string | undefined,
+  colorScheme: string | undefined,
+  surfaceLevel: number | null,
+  accentLevel: number | null,
+  surfaceHue: number | null,
+  accentHue: number | null,
+): boolean {
+  if (visualStyle !== "fun" || colorScheme !== "dark") return false;
+  const defaults = DEFAULT_APPEARANCE_COLORS.fun.dark;
+  return (
+    surfaceLevel === defaults.surfaceLevel &&
+    accentLevel === defaults.accentLevel &&
+    surfaceHue === defaults.surfaceHue &&
+    accentHue === defaults.accentHue
+  );
+}
+
+let chromaWriteSequence = 0;
+
 export function applyChromaToDocument(
   surfaceLevel: number | null,
   accentLevel: number | null,
   surfaceHue: number | null,
   accentHue: number | null,
+  look?: { readonly visualStyle: VisualStyle; readonly colorScheme: ColorScheme },
 ): void {
   const root = document.documentElement;
   const properties: readonly [property: string, value: string | null][] = [
@@ -105,16 +134,33 @@ export function applyChromaToDocument(
     for (const [property] of properties) root.style.removeProperty(property);
     return;
   }
-  root.dataset.chroma = "";
+  const sequence = ++chromaWriteSequence;
   for (const [property, value] of properties) {
     if (value === null) root.style.removeProperty(property);
     else root.style.setProperty(property, value);
   }
-  const { visualStyle, theme } = root.dataset;
-  if (
+  const visualStyle = look?.visualStyle ?? root.dataset.visualStyle;
+  const theme = look?.colorScheme ?? root.dataset.theme;
+  if (isBakedChromaDefault(visualStyle, theme, surfaceLevel, accentLevel, surfaceHue, accentHue)) {
+    root.dataset.chroma = CHROMA_DEFAULT_VALUE;
+    return;
+  }
+  const wasBaked = root.dataset.chroma === CHROMA_DEFAULT_VALUE;
+  if (!wasBaked) root.dataset.chroma = "";
+  const link =
     (visualStyle === "fun" || visualStyle === "pro" || visualStyle === "wiki") &&
     (theme === "dark" || theme === "light")
-  ) {
-    ensureChromaStylesheet(visualStyle, theme);
+      ? ensureChromaStylesheet(visualStyle, theme)
+      : null;
+  if (!wasBaked) return;
+  // Keep the baked defaults until the sheet that paints the new coordinates arrives.
+  const engage = () => {
+    if (sequence === chromaWriteSequence) root.dataset.chroma = "";
+  };
+  if (!link || link.sheet) {
+    engage();
+    return;
   }
+  link.addEventListener("load", engage, { once: true });
+  link.addEventListener("error", engage, { once: true });
 }

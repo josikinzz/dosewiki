@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/common/Icon";
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/publicTableOfContentsItem";
 import type { EffectDetail } from "@/data/builders/library";
 import type { AudioReplicationMetadata } from "@/types/replications";
 import { icons } from "@/utils/iconNames";

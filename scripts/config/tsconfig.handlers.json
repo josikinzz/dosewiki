@@ -27,6 +27,6 @@
       "@server/*": ["./lib/*"]
     }
   },
-  "include": ["../../server/**/*.ts", "../../lib/postgres/runtime/**/*.ts"],
+  "include": ["../../server/**/*.ts", "../../lib/postgres/runtime/**/*.ts", "../../src/types/raw-modules.d.ts"],
   "exclude": ["../../node_modules"]
 }

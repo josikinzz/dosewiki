@@ -104,7 +104,7 @@ One row per directory that ships in the repository. Every script keeps its input
 | `scripts/migrate/` | Effect Index and legacy-shape migrations into Postgres, prompt sync, citation restructuring. |
 | `scripts/parsers/` | Source-document parsers behind `parse:sources`. |
 | `scripts/postgres/` | Local database, migrations, snapshot import, derived-table rebuilds, and rehearsal suites. |
-| `scripts/perf/` | Cold-load and build bundle measurements. |
+| `scripts/perf/` | Cold-load and bundle measurements, and the performance ratchet: `budgets.json` (down-only ceilings), `verify-guardrails.mjs` (`perf:guardrails`, part of `verify:checkout`), `verify-artifact.mjs` (`perf:artifact`, run by the Vercel build) and `smoke-check.mjs` (`perf:smoke -- --base-url=<origin>`). |
 | `scripts/prepopulate/` | Source-citation prepopulation from legacy articles. |
 | `scripts/reports/` | Trip report timeline formatting. |
 | `scripts/research/` | PsychonautWiki 2015 subjective-effects collection. |

@@ -42,7 +42,7 @@ function BackButton({
 
   return (
     <Button variant="ghostPill" size="pill" asChild className="w-fit">
-      <Link href={backTarget.href}>
+      <Link href={backTarget.href} prefetch={false}>
         <Icon icon="lucide:arrow-left" size={16} />
         {backTarget.label}
       </Link>

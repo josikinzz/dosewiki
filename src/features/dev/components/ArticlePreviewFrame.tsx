@@ -432,7 +432,7 @@ export function ArticlePreviewFrame({
         {body
           ? createPortal(
               <div onClickCapture={blockNavigation} onSubmitCapture={blockNavigation}>
-                <CoreIconSprite />
+                <CoreIconSprite complete />
                 {content}
               </div>,
               body,

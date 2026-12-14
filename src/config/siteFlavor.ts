@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { AppearancePolicy } from "@/theme";
+import type { AppearancePolicy } from "@/theme/appearancePolicy";
 import { effectIndexViewPath } from "@/utils/indexViewRoutes";
 import { msg } from "@/i18n/messages";
 import effectIndexMissionMarkdown from "@content/about/effect-index-mission.md?raw";

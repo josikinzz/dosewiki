@@ -1,7 +1,7 @@
 "use client";
 
 import { SmartLink } from "@/components/common/SmartLink";
-import { usePathname } from "next/navigation";
+import { useChromePathname } from "@/utils/chromePathname";
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -30,7 +30,7 @@ export function ReplicationsTabNav({
   className?: string;
   trailing?: ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const t = useT();
 
   return (

@@ -93,6 +93,17 @@ export function readTracePhases(buildDirectory) {
   return phases;
 }
 
+// A snapshot build prerenders from the captured corpus, so a fetch-cache entry
+// Vercel restored from an earlier deploy could only serve stale data. The
+// webpack cache and .tsbuildinfo stay warm.
+export function clearRestoredFetchCache(buildDirectory, env = process.env) {
+  if (!env[CORPUS_SNAPSHOT_ENV] || !buildDirectory) return false;
+  const fetchCache = path.join(buildDirectory, "cache", "fetch-cache");
+  if (!existsSync(fetchCache)) return false;
+  rmSync(fetchCache, { recursive: true, force: true });
+  return true;
+}
+
 // Vercel restores <distDir>/cache between deploys; these say whether it did.
 function describeBuildCache(buildDirectory) {
   if (!buildDirectory) return { tsBuildInfo: false, webpack: false };
@@ -211,7 +222,11 @@ function main() {
     process.exit(snapshot.status);
   }
 
-  const cache = describeBuildCache(resolvedBuildDirectory());
+  const buildDirectory = resolvedBuildDirectory();
+  if (clearRestoredFetchCache(buildDirectory, snapshot.env)) {
+    console.log("[vercel-build] Cleared the restored fetch-cache; the corpus snapshot is the only data source.");
+  }
+  const cache = describeBuildCache(buildDirectory);
   console.log(
     `[vercel-build] Restored build cache: .tsbuildinfo ${cache.tsBuildInfo ? "present" : "absent"}, ` +
       `webpack ${cache.webpack ? "present" : "absent"}.`,
@@ -233,6 +248,14 @@ function main() {
           "The census only reports; the build succeeded and still deploys. " +
           "Run bun run build:census -- <build directory> before recording this release.",
       );
+    }
+    const artifactStatus = run("node", ["scripts/perf/verify-artifact.mjs"]);
+    if (artifactStatus !== 0) {
+      console.error(
+        `[vercel-build] The performance artifact check exited ${artifactStatus}. ` +
+          "Refusing to ship a build that breaks a budget in scripts/perf/budgets.json.",
+      );
+      process.exit(artifactStatus);
     }
   }
   process.exit(status);
