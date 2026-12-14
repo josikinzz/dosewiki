@@ -355,7 +355,7 @@ export function WritingTab({
                         isOpen
                         isDirty={isDirty}
                         title={draft.title.trim() || `Untitled ${openNoun}`}
-                        icon={hiddenRow ? "lucide:file" : "lucide:file-plus"}
+                        icon={hiddenRow ? "lucide:file-text" : "lucide:file-plus"}
                         meta={hiddenRow ? `Open ${openNoun} · ${writingAddress(kind, selectedSlug)}` : `New ${openNoun}, not saved yet`}
                         onOpen={() => paneTitleRef.current?.focus()}
                       />
