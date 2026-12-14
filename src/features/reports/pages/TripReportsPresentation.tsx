@@ -7,10 +7,14 @@ import { useT, useUiLocale } from "@/i18n/client";
 import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
 import { cn } from "@/lib/utils";
 import type { ReportCardModel } from "@/types/tripReport";
+import { substanceIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { COMPACT_TRIP_REPORT_CARD_CLASS } from "../components/TripReportCard";
 import type { TripReportGroup } from "../domain/tripReportIndex";
+
+const REPORTS_STICKY_SCROLL_MARGIN =
+  "scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+var(--reports-controls-height,3.25rem)+0.75rem)]";
 
 export function SubmitReportTile() {
   const t = useT();
@@ -43,18 +47,31 @@ export function ReportShelf({
 }) {
   const t = useT();
   const authorProfileKey = group.kind === "author" ? group.reports[0]?.subject.profile_key : undefined;
+  const title = t(group.kind === "substance" ? substanceNameMessageId(group.name) : group.name);
+  const showIcon = group.kind === "substance" || group.kind === "mixed";
+  const icon = (group.kind === "substance" ? substanceIconName(group.name) : undefined) ?? "lucide:flask-conical";
   return (
-    <div id={group.anchor} className="scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+3.75rem)]">
+    <div id={group.anchor} className={REPORTS_STICKY_SCROLL_MARGIN}>
       <IndexCard
-        title={t(group.kind === "substance" ? substanceNameMessageId(group.name) : group.name)}
-        icon="lucide:flask-conical"
-        hideIcon
-        count={group.reportCount ?? group.reports.length}
+        title={title}
+        icon={icon}
+        hideIcon={!showIcon}
+        unifiedDisclosureHeader
+        count={group.reports.length}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
         contentId={`shelf-${group.anchor}`}
-        titleHref={authorProfileKey ? publicHref.contributor(authorProfileKey) : undefined}
       >
+        {authorProfileKey ? (
+          <SmartLink
+            href={publicHref.contributor(authorProfileKey)}
+            aria-label={t("Profile · {{name}}", { name: title })}
+            className="theme-link-muted theme-focus-ring mb-1 ms-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-control text-sm font-medium underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11"
+          >
+            <Icon icon="lucide:user" size={14} aria-hidden />
+            {t("Profile")}
+          </SmartLink>
+        ) : null}
         <ul>
           {group.reports.map((report) => (
             <ReportIndexRow key={report.slug} report={report} href={reportHref(report.slug)} groupKind={group.kind} />
@@ -91,7 +108,7 @@ function ReportIndexRow({
 
   return (
     <li className="theme-report-index-row" data-report-slug={report.slug}>
-      <SmartLink href={href} className="theme-report-index-link group flex min-h-11 flex-col gap-0.5 rounded-lg px-2.5 py-2 transition-[background-color,scale] duration-160 active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100">
+      <SmartLink href={href} className="theme-report-index-link group scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+var(--reports-controls-height,3.25rem)+1rem)] flex min-h-11 flex-col gap-0.5 rounded-lg px-2.5 py-2 transition-[background-color,scale] duration-160 active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100">
         <span className="flex items-start gap-1.5">
           <span className="theme-accent-heading text-sm font-medium leading-snug transition group-hover:opacity-90">
             {report.title}

@@ -4,6 +4,7 @@ import {
   ALWAYS_RENDERED_PUBLIC_SECTION_IDS,
   getPublicTocSectionEntries,
 } from "@/schema/substance/sectionManifest";
+import { substanceIconName } from "@/utils/josieIcons";
 
 export interface ArticleTocPresence {
   hasExternalReagentData?: boolean;
@@ -32,7 +33,11 @@ export function buildArticleTableOfContentsItems(
     }));
 
   return [
-    { id: "introduction", label: t("Introduction"), icon: "lucide:file-text" },
+    {
+      id: "introduction",
+      label: t("Introduction"),
+      icon: substanceIconName(article.title) ?? "lucide:file-text",
+    },
     ...articleItems,
     {
       id: "article-status",

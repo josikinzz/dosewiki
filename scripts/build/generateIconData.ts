@@ -16,7 +16,6 @@ const source = argv.find((arg) => arg.startsWith("--from="))?.slice("--from=".le
 const checkOnly = argv.includes("--check");
 const read = (path: string) => readFileSync(path, "utf8");
 const digest = (sprite: string) => createHash("sha256").update(sprite).digest("hex").slice(0, 16);
-const isGalleryOnly = (slug: string) => slug.startsWith("dose-substance-");
 
 type Catalog = { version: string; hash: string; names: Record<string, string> };
 type Drawing = {
@@ -32,7 +31,7 @@ function importCollection(dir: string) {
   const symbols: string[] = [];
   const options = new Map<string, string>();
   for (const { slug, label, dosewiki } of icons) {
-    if (!dosewiki || isGalleryOnly(slug)) continue;
+    if (!dosewiki) continue;
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`Invalid slug: ${slug}`);
     const option = dosewiki.effect ? `effect:${dosewiki.effect.id}` : `josie:${slug}`;
     options.set(option, dosewiki.effect?.label ?? label);
@@ -81,7 +80,6 @@ for (const line of lines) {
   if (match) match[2] = match[2].slice(SYMBOL_GROUP.length, -"</g>".length);
   if (!match || symbols.has(match[1])) throw new Error("Invalid or duplicate symbol");
   const [, slug, body] = match;
-  if (isGalleryOnly(slug)) throw new Error(`Gallery-only drawing in DoseWiki sprite: ${slug}`);
   if (body.replace(/<(?:path|circle|rect|ellipse)(?: (?:d|cx|cy|r|rx|ry|x|y|width|height)="[a-zA-Z0-9 ,.-]+")+\s*\/>/g, "")) {
     throw new Error(`Unexpected SVG markup in ${slug}`);
   }
@@ -155,7 +153,7 @@ if (missing.size) throw new Error(`Missing local icons:\n${[...missing].join("\n
 const slugOf = (name: string) => (name.startsWith("josie:") ? name.slice(6) : catalog.names[name]);
 
 // Names that code builds from data at runtime, beyond the literal names scanned above.
-const CLIENT_FAMILIES = new Set(["effect", "category", "class", "chemical-class", "organ", "pharmacology"]);
+const CLIENT_FAMILIES = new Set(["effect", "category", "class", "chemical-class", "organ", "pharmacology", "substance"]);
 const clientNames: Record<string, Record<string, string>> = {};
 for (const [key, slug] of Object.entries(catalog.names)) {
   const [prefix, name] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];

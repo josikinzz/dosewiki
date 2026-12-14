@@ -14,7 +14,8 @@ export const DEFAULT_SORT_ID = "name-asc";
 
 export interface ReportBrowsePage {
   groups: TripReportGroup<ReportCardModel>[];
-  groupFacets: { name: string; anchor: string; count: number }[];
+  /** Title view adds `startCursor`, which loads a page beginning at that letter (null: from the start). */
+  groupFacets: { name: string; anchor: string; count: number; startCursor?: string | null }[];
   nextCursor: string | null;
   total: number;
   filteredTotal: number;

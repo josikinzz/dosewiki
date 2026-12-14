@@ -79,6 +79,7 @@ import {
   type GalleryTypeFilter,
   type GalleryTaxonomyFilterState,
   type GalleryYearFilter,
+  RAIL_PREVIEW_LIMIT,
 } from "@/features/effects/gallery/galleryTypes";
 import { findContributorProfileByAuthorName } from "@server/contributorProfileIdentity";
 import { useGalleryViewerHost } from "./components/GalleryViewerHost";
@@ -104,6 +105,7 @@ import {
 import {
   buildGalleryBrowseUrl,
   buildGalleryFocusUrl,
+  buildGalleryViewAllUrl,
   buildReplicationViewerUrl,
   closeReplicationViewerUrl,
   GALLERY_BROWSE_DEFAULTS,
@@ -116,6 +118,7 @@ import {
   type GalleryFocus,
 } from "./galleryUrlState";
 import { useGalleryPagination } from "./useGalleryPagination";
+import { viewerGroupsFromGalleryRows } from "./viewerRows";
 import type { GalleryPageState } from "./galleryPage";
 
 interface EffectSummary {
@@ -562,6 +565,8 @@ function GalleryExplorer({
   const query = focus ? "" : browse.query;
   const searching = query.trim().length > 0;
   const singleYear = !focus && !searching && yearFilter !== "all";
+  const singleEffect =
+    !focus && !searching && !singleYear && mode === "effect" && browse.effect !== "all";
 
   const filtered = useMemo(
     () =>
@@ -617,6 +622,14 @@ function GalleryExplorer({
     order,
   ]);
 
+  const singleEffectItems = useMemo(
+    () =>
+      singleEffect
+        ? (groups.find((group) => group.key === browse.effect)?.items ?? filtered)
+        : [],
+    [browse.effect, filtered, groups, singleEffect],
+  );
+
   const { rails, pool } = useMemo<{
     rails: GalleryGroup[];
     pool: GalleryGroup[];
@@ -660,7 +673,6 @@ function GalleryExplorer({
     });
   }, [activeGroupSummaries, digestActive, filtered, rails]);
 
-  const statsComplete = !galleryPageUrl || pagedTotal !== null;
   const corpusTotal = pagedTotal ?? archiveTotal;
 
   const [visibleRailCount, setVisibleRailCount] = useState(ARTIST_RAIL_INITIAL);
@@ -718,6 +730,24 @@ function GalleryExplorer({
     [focusedGroup, typeFilter],
   );
 
+  const railViewAllHref = useCallback(
+    (group: GalleryGroup) =>
+      buildGalleryViewAllUrl(
+        mode,
+        mode === "year" ? group.key : galleryGroupUrlKey(mode, group),
+        browse,
+      ),
+    [browse, mode],
+  );
+  const rowViewerSlug =
+    viewerSlugParam &&
+    !displayRails.some((group) =>
+      group.items.slice(0, RAIL_PREVIEW_LIMIT).some((item) => item.slug === viewerSlugParam),
+    ) &&
+    !pooledItems.some((item) => item.slug === viewerSlugParam)
+      ? viewerSlugParam
+      : null;
+  const pooledRowLabel = t("More effects");
   const viewerGroups = useMemo(() => {
     if (focus && focusedGroup) {
       return [
@@ -728,8 +758,37 @@ function GalleryExplorer({
         },
       ];
     }
-    return groups;
-  }, [focus, focusedGroup, focusedItems, groups]);
+    if (singleEffect) {
+      const effectGroup = groups.find((group) => group.key === browse.effect);
+      return effectGroup
+        ? [{ ...effectGroup, items: singleEffectItems, count: singleEffectItems.length }]
+        : groups;
+    }
+    if (searching || singleYear) return groups;
+    return viewerGroupsFromGalleryRows({
+      rows: displayRails,
+      pooledItems,
+      pooledLabel: pooledRowLabel,
+      allGroups: groups,
+      pinnedSlug: rowViewerSlug,
+      viewAllHrefFor: railViewAllHref,
+    });
+  }, [
+    browse.effect,
+    displayRails,
+    focus,
+    focusedGroup,
+    focusedItems,
+    groups,
+    pooledItems,
+    pooledRowLabel,
+    railViewAllHref,
+    rowViewerSlug,
+    searching,
+    singleEffect,
+    singleEffectItems,
+    singleYear,
+  ]);
   const viewerSourcePath = focus
     ? buildGalleryFocusUrl(focus, { type: typeFilter })
     : buildGalleryBrowseUrl({
@@ -893,6 +952,10 @@ function GalleryExplorer({
       return;
     }
     event.preventDefault();
+    // Safari does not focus a clicked link; the viewer returns focus to whatever held it.
+    if (event.currentTarget instanceof HTMLElement) {
+      event.currentTarget.focus({ preventScroll: true });
+    }
     launchViewer(replication.slug);
   };
 
@@ -910,14 +973,26 @@ function GalleryExplorer({
   const compactBar = useMediaQuery("(max-width: 767px)");
   const narrowing = searching || hasRemovableFilters;
   const corpusLoading = pageLoadState === "loading";
-  const resultSummary = statsComplete
-    ? t("{{shown}} of {{total}} works", {
-        shown: shown.length.toLocaleString("en-US"),
-        total: corpusTotal.toLocaleString("en-US"),
-      })
-    : t("{{shown}} works so far", {
-        shown: shown.length.toLocaleString("en-US"),
-      });
+  const matchingTotal = galleryPageUrl ? pagedTotal : shown.length;
+  const resultSummary =
+    matchingTotal === null
+      ? t("{{shown}} works so far", {
+          shown: shown.length.toLocaleString("en-US"),
+        })
+      : searching
+        ? t(matchingTotal === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”", {
+            count: matchingTotal.toLocaleString("en-US"),
+            query: query.trim(),
+          })
+        : galleryPageUrl
+          ? t(matchingTotal === 1 ? "{{count}} work" : "{{count}} works", {
+              count: matchingTotal.toLocaleString("en-US"),
+            })
+          : t("{{shown}} of {{total}} works", {
+              shown: shown.length.toLocaleString("en-US"),
+              total: corpusTotal.toLocaleString("en-US"),
+            });
+  const summaryActive = narrowing || corpusLoading;
   const settledSummaryRef = useRef(resultSummary);
   useLayoutEffect(() => {
     if (!resultsPending) settledSummaryRef.current = resultSummary;
@@ -1218,7 +1293,13 @@ function GalleryExplorer({
 
             {chrome === "full" ? (
               <div
-                className="mt-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-1"
+                data-testid="gallery-result-summary"
+                className={cn(
+                  "px-1",
+                  summaryActive
+                    ? "mt-3 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+                    : "sr-only",
+                )}
               >
                 <p
                   role="status"
@@ -1380,17 +1461,6 @@ function GalleryExplorer({
             ) : searching ? (
               filtered.length > 0 ? (
                 <div className="mt-4 space-y-3">
-                  <p className="theme-text-faint px-1 text-xs tabular-nums">
-                    {(pagedTotal ?? filtered.length) === 1
-                      ? t("{{count}} result for “{{query}}”", {
-                          count: pagedTotal ?? filtered.length,
-                          query: query.trim(),
-                        })
-                      : t("{{count}} results for “{{query}}”", {
-                          count: pagedTotal ?? filtered.length,
-                          query: query.trim(),
-                        })}
-                  </p>
                   <IncrementalMasonry
                     items={searchResults}
                     onOpen={openViewerAt}
@@ -1407,6 +1477,15 @@ function GalleryExplorer({
                   })}
                 />
               )
+            ) : singleEffect && singleEffectItems.length > 0 ? (
+              <div className="mt-4 space-y-3">
+                <IncrementalMasonry
+                  items={singleEffectItems}
+                  priorityTiles={4}
+                  onOpen={openViewerAt}
+                  viewerSourcePath={viewerSourcePath}
+                />
+              </div>
             ) : singleYear && filtered.length > 0 ? (
               <div className="mt-4 space-y-3">
                 <IncrementalMasonry
@@ -1440,18 +1519,7 @@ function GalleryExplorer({
                     group={group}
                     priorityTiles={railIndex === 0 ? 4 : 0}
                     countIsComplete={digestActive || !hasMore}
-                    viewAllHref={
-                      mode === "year"
-                        ? buildGalleryBrowseUrl({
-                            ...browse,
-                            view: "year",
-                            year: group.key,
-                          })
-                        : buildGalleryFocusUrl(
-                            { kind: mode, key: galleryGroupUrlKey(mode, group) },
-                            mode === "artist" ? { type: typeFilter } : {},
-                          )
-                    }
+                    viewAllHref={railViewAllHref(group)}
                     tileBylines={mode !== "artist"}
                     avatarUrl={
                       mode === "artist" && group.key !== UNATTRIBUTED_KEY
@@ -1525,7 +1593,7 @@ function GalleryExplorer({
                 ) : null}
               </div>
             )}
-            {(focus || searching || singleYear) && hasMore ? (
+            {(focus || searching || singleYear || singleEffect) && hasMore ? (
               <div className="mt-5 flex justify-center">
                 <Button
                   type="button"

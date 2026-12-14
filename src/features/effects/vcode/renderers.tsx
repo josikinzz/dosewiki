@@ -16,6 +16,7 @@ import { TableOfContents } from "./components/TableOfContents";
 import { Bold, Italic, Strikethrough, Underline } from "./components/TextFormatting";
 import { flattenVCodeHeadingText, formatHeaderedTextboxTitle } from "./headings";
 import { extractVCodePanelSections } from "./panelModel";
+import { REFERENCE_RUN_NODE, groupAdjacentReferences } from "./referenceRuns";
 import type { VCodeNode } from "./types";
 import { cn } from "@/lib/utils";
 import {
@@ -234,7 +235,7 @@ function renderParagraphNode(
   index: number,
   context: VCodeRendererContext,
 ): ReactNode {
-  const children = node.children ?? [];
+  const children = groupAdjacentReferences(node.children ?? []);
   const chunks: ReactNode[] = [];
   let inlineRun: (string | VCodeNode)[] = [];
   let chunkIndex = 0;
@@ -393,6 +394,15 @@ export const vcodeRenderers: Record<string, VCodeNodeRenderer> = {
   ),
   ref: (node, index, context) => (
     <Reference key={index} to={node.properties.to} citations={context.citations} />
+  ),
+  [REFERENCE_RUN_NODE]: (node, index, context) => (
+    <Reference
+      key={index}
+      to={(node.children ?? []).flatMap((child) =>
+        typeof child === "string" || !child.properties.to ? [] : [child.properties.to],
+      )}
+      citations={context.citations}
+    />
   ),
   "int-link": (node, index, context) => (
     <IntLink key={index} to={node.properties.to}>

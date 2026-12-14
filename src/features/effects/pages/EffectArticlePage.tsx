@@ -46,6 +46,10 @@ interface EffectArticlePageProps {
   renderArtistCredit?: (artist: string) => ReactNode;
 }
 
+// Prose keeps a reading measure; figures, comparisons and collections stay full width.
+const RICH_SECTION_BODY_CLASS_NAME = "article-narrative-body theme-text-secondary prose prose-fuchsia mt-6 max-w-none";
+const OVERVIEW_BODY_CLASS_NAME = "article-narrative-body theme-text-secondary prose prose-fuchsia type-supporting-copy max-w-none overflow-hidden";
+
 interface EffectArticleRichSectionProps {
   section: EffectArticleRichSectionModel;
   content: VCodeContent;
@@ -79,7 +83,7 @@ function EffectArticleRichSection({
       spacing="effect"
       className={className}
     >
-      <div className={contentClassName ?? "theme-text-secondary prose prose-fuchsia mt-6 max-w-none"}>
+      <div className={contentClassName ?? RICH_SECTION_BODY_CLASS_NAME}>
         <VCodeRenderer
           content={content}
           citations={section.citations}
@@ -165,7 +169,7 @@ export function EffectArticlePage({
           </h1>
           {headingActions}
         </div>
-        {article.hero.summary ? <p className="theme-text-secondary type-reading-measure text-[1.0625rem] leading-7">{article.hero.summary}</p> : null}
+        {article.hero.lead ? <p className="theme-text-secondary type-lead type-reading-measure">{article.hero.lead}</p> : null}
 
         {article.sections.map((section) => {
           if (sectionOverrides && section.kind in sectionOverrides) {
@@ -175,7 +179,7 @@ export function EffectArticlePage({
             case "overview":
               return (
                 <section key={section.id} id={section.id} className="scroll-mt-24">
-                  <div className="theme-text-secondary prose prose-fuchsia max-w-none overflow-hidden text-[1.0625rem] leading-7">
+                  <div className={OVERVIEW_BODY_CLASS_NAME}>
                     <VCodeRenderer
                       content={section.content}
                       citations={section.citations}
@@ -194,6 +198,7 @@ export function EffectArticlePage({
                 </section>
               );
 
+            case "levels":
             case "analysis":
             case "styleVariations":
               return (
@@ -286,7 +291,6 @@ export function EffectArticlePage({
                   <div className="mt-6">
                     <RelatedSubstancesSection
                       groups={section.groups}
-                      total={section.total}
                       drugHrefPrefix={drugHrefPrefix}
                       linkableSubstanceSlugs={linkableSubstanceSlugs}
                       categoryHrefPrefix={categoryHrefPrefix}

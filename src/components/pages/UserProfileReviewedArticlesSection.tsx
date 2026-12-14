@@ -1,11 +1,13 @@
 "use client";
 
 import { ExpandableList } from "@/components/common/ArticleExpandable";
+import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
 import { PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
 import { focusRingClassName } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import { icons } from "@/utils/iconNames";
+import { substanceIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import type { ContributorReviewedArticle } from "@/types/reviewedArticles";
 import { useT } from "@/i18n/client";
@@ -26,21 +28,25 @@ function ReviewedArticleTags({
 }) {
   return (
     <ul aria-label={ariaLabel} className="flex list-none flex-wrap gap-1.5">
-      {reviewedArticles.map((article) => (
-        <li key={article.slug} className="min-w-0">
-          <PublicPill
-            as="a"
-            href={publicHref.substance(article.slug)}
-            size="sm"
-            className={cn(
-              "max-w-full cursor-pointer transition-opacity hover:opacity-90",
-              focusRingClassName,
-            )}
-          >
-            <span className="truncate">{article.title}</span>
-          </PublicPill>
-        </li>
-      ))}
+      {reviewedArticles.map((article) => {
+        const icon = substanceIconName(article.slug);
+        return (
+          <li key={article.slug} className="min-w-0">
+            <PublicPill
+              as="a"
+              href={publicHref.substance(article.slug)}
+              size="sm"
+              className={cn(
+                "max-w-full cursor-pointer transition-opacity hover:opacity-90",
+                focusRingClassName,
+              )}
+            >
+              {icon && <Icon icon={icon} size={14} className="theme-icon-accent shrink-0" />}
+              <span className="truncate">{article.title}</span>
+            </PublicPill>
+          </li>
+        );
+      })}
     </ul>
   );
 }

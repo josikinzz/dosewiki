@@ -19,9 +19,55 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { msg, useT } from "@/i18n/client";
+import { focusRingClassName } from "@/components/ui/surface";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { SORT_OPTIONS } from "../domain/reportBrowsePage";
+import { substanceIconName } from "@/utils/josieIcons";
+import { SORT_OPTIONS, type ReportBrowsePage } from "../domain/reportBrowsePage";
+
+/*
+ * The toolbar's parent is an @container. Search moves to its own first row before it
+ * drops under about 15rem: icon-only controls (below md) need about 34rem in one row,
+ * labelled ones about 51rem. Container rem units follow the reader's root text size.
+ */
+export const REPORTS_TOOLBAR_CLASS =
+  "theme-frosted-control-bar flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-3xl p-1.5 backdrop-blur-md md:gap-2 md:p-2";
+export const REPORTS_TOOLBAR_SEARCH_CLASS =
+  "relative min-w-0 flex-[1_1_15rem] @max-[34rem]:order-first @max-[34rem]:basis-full md:@max-[51rem]:order-first md:@max-[51rem]:basis-full";
+
+export function ReportLetterJump({
+  groups,
+  onJump,
+}: {
+  groups: ReportBrowsePage["groupFacets"];
+  onJump: (anchor: string) => void;
+}) {
+  const t = useT();
+  return (
+    <nav aria-label={t("Jump to a title letter")} className="mx-auto mb-5 w-full max-w-4xl px-1">
+      <ul className="flex flex-wrap gap-1">
+        {groups.map((group) => (
+          <li key={group.anchor}>
+            <button
+              type="button"
+              onClick={() => onJump(group.anchor)}
+              aria-label={t("{{letter}}, {{count}} reports", { letter: group.name, count: group.count })}
+              title={t("{{letter}}, {{count}} reports", { letter: group.name, count: group.count })}
+              className={cn(
+                focusRingClassName,
+                "theme-accent-heading inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums transition-colors duration-160 hover:bg-dose-surface-muted motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
+              )}
+            >
+              {group.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+const substanceIcon = (name: string) => substanceIconName(name) ?? "lucide:flask-conical";
 
 export function SortMenu({
   activeId,
@@ -107,7 +153,7 @@ export function SubstanceFilterControl({
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex min-w-0 shrink-0 items-center gap-1">
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Button
@@ -115,12 +161,20 @@ export function SubstanceFilterControl({
             type="button"
             variant={active !== null ? "pillActive" : "pill"}
             size="auto"
-            className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-160 data-[state=open]:[background:var(--theme-surface-muted)] motion-reduce:transition-none md:w-[10.5rem] md:[@media(pointer:coarse)]:w-[10.5rem]")}
+            className={cn(
+              CONTROL_TRIGGER_CLASS,
+              "group/report-control transition-colors duration-160 data-[state=open]:[background:var(--theme-surface-muted)] motion-reduce:transition-none md:w-[10.5rem] md:[@media(pointer:coarse)]:w-[10.5rem]",
+              active !== null && "@max-[34rem]:w-auto @max-[34rem]:max-w-[min(14rem,60cqw)] @max-[34rem]:px-3",
+            )}
             aria-label={active !== null ? t("Substance filter, {{substance}} active", { substance: active }) : t("Filter by substance")}
             title={active !== null ? t("Substance filter, {{substance}} active", { substance: active }) : t("Filter by substance")}
           >
-            <Icon icon="lucide:list-filter" className="h-4 w-4 shrink-0" aria-hidden />
-            <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate")}>
+            {active !== null ? (
+              <Icon icon={substanceIcon(active)} size={14} className="theme-icon-accent shrink-0" aria-hidden />
+            ) : (
+              <Icon icon="lucide:list-filter" className="h-4 w-4 shrink-0" aria-hidden />
+            )}
+            <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate", active !== null && "@max-[34rem]:inline")}>
               {active ?? t("Filter")}
             </span>
             <Icon icon="lucide:chevron-down" className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-160 group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")} aria-hidden />
@@ -175,6 +229,7 @@ export function SubstanceFilterControl({
                   option.name === active ? "text-dose-accent-strong font-semibold" : "theme-text-secondary",
                 )}
               >
+                <Icon icon={substanceIcon(option.name)} size={14} className="theme-icon-accent shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
                 <span className="theme-text-faint shrink-0 text-xs tabular-nums">{option.count}</span>
                 <Icon icon="lucide:check" className={cn("h-4 w-4 shrink-0 text-dose-accent-strong transition-opacity duration-160 motion-reduce:transition-none", option.name === active ? "opacity-100" : "opacity-0")} aria-hidden />
@@ -186,7 +241,7 @@ export function SubstanceFilterControl({
           ) : null}
         </PopoverContent>
       </Popover>
-      <div className={cn("h-10 w-10 shrink-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 md:block md:h-9 md:w-9", active === null && "hidden")}>
+      <div className={cn("h-10 w-10 shrink-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 md:block md:h-9 md:w-9 @max-[34rem]:size-11", active === null && "hidden")}>
       {active !== null ? (
         <Button
           type="button"

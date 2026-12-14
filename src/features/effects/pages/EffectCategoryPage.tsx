@@ -164,7 +164,11 @@ export function EffectCategoryPage({
         ) : groups.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:gap-6">
             {groups.map((group) => (
-              <div key={group.id} id={group.id} className="scroll-mt-24">
+              <div
+                key={group.id}
+                id={group.id}
+                className="scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap,0px)+3.75rem)]"
+              >
                 <IndexCard
                   title={group.title}
                   icon={group.icon}

@@ -6,6 +6,7 @@ import { ArticleSection } from "@/components/common/ArticleSection";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { memo, useState, type ReactNode } from "react";
 import { msg, useT } from "@/i18n/client";
+import { substanceIconName } from "@/utils/josieIcons";
 
 const SOURCE = {
   href: "https://combo.tripsit.me/",
@@ -55,6 +56,7 @@ function InteractionBadge({
         onSelectInteraction ? () => onSelectInteraction(substance) : undefined
       }
       expanded={expanded}
+      expandedIcon={expanded ? substanceIconName(substance) : undefined}
       onToggle={() => setExpanded((value) => !value)}
       toggleLabel={
         expanded

@@ -58,5 +58,29 @@ export function splitAboutMarkdown(content: string): AboutSections {
     if (overrides.length) sections[key] = `${overrides.join("\n")}\n\n${sections[key]}`;
     if (missing.length) sections[key] += `\n\n${missing.join("\n")}`;
   }
+  if (!sections.history && sections.sources) {
+    // Legacy persisted About markdown places the multi-paragraph LLM rationale
+    // between the review summary and the beta/Article Status qualification.
+    // Separate that verbatim rationale into Project history when no explicit
+    // Project history section exists yet so readers see Article Status beside
+    // the review summary without modifying database records.
+    const blocks = sections.sources.split(/\n{2,}/);
+    const rationaleStart = blocks.findIndex((b) =>
+      /^So,\s+why did we use LLMs\b/i.test(b.trim()),
+    );
+    const betaIndex = blocks.findIndex((b) =>
+      /^\*\*dose\.wiki is in beta\.\*\*/i.test(b.trim()),
+    );
+    if (rationaleStart > 0 && betaIndex > rationaleStart) {
+      const rationaleBlocks = blocks.slice(rationaleStart, betaIndex);
+      const remainingSources = [
+        ...blocks.slice(0, rationaleStart),
+        ...blocks.slice(betaIndex),
+      ];
+      sections.sources = remainingSources.join("\n\n").trim();
+      sections.history = rationaleBlocks.join("\n\n").trim();
+    }
+  }
+
   return sections;
 }

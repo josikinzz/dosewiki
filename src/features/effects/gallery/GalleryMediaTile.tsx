@@ -13,6 +13,7 @@ import type { PublicGalleryReplicationPreview } from "@/types/replications";
 import { getCreatorByline } from "../components/replicationCredit";
 import { useMotionAllowed } from "./inViewPlayback";
 import { workDateMs } from "./galleryOrdering";
+import { decodeWorkTitle } from "./workTitle";
 
 function formatMediaDuration(seconds: number | undefined): string | null {
   if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0)
@@ -96,6 +97,7 @@ export function GalleryMediaTile({
         ? replication.thumbnail_url
         : (replication.thumbnail_url ?? replication.url);
   const byline = getCreatorByline(replication, t);
+  const title = decodeWorkTitle(replication.title);
   const fallbackRatio = isAudio ? "3 / 2" : "4 / 3";
   const ratio =
     replication.width && replication.height
@@ -149,133 +151,140 @@ export function GalleryMediaTile({
       <SmartLink
         ref={frameRef}
         href={viewerHref}
+        data-replication-tile={replication.slug}
         onClick={onOpen ? (event) => onOpen(event, replication) : undefined}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        style={frameAspect === "natural" ? { aspectRatio: ratio } : undefined}
-        className={cn(
-          "group/frame relative block overflow-hidden rounded-xl border",
-          "border-[color:var(--theme-border-subtle)] bg-[var(--theme-surface-strong)]",
-          "transition duration-300 hover:border-[color:var(--theme-card-border-strong)]",
-          "hover:-translate-y-0.5 hover:shadow-[var(--theme-elevation-tile-hover)]",
-          "theme-focus-ring",
-          "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-          frameClassName,
-        )}
+        className="group/frame block min-w-0 rounded-xl theme-focus-ring"
       >
-        {isAudio ? (
-          <span
-            aria-hidden
-            className="theme-replication-media-well absolute inset-0 flex items-end justify-center gap-[3px] px-4 py-6"
-          >
-            {audioWaveformBars(replication.slug || replication.title).map(
-              (height, index) => (
-                <span
-                  key={index}
-                  className="theme-replication-waveform-bar w-[3px] flex-none rounded-full opacity-70"
-                  style={{ height: `${height.toFixed(0)}%` }}
-                />
-              ),
-            )}
-          </span>
-        ) : thumbnailUrl && poster !== "failed" ? (
-          <>
-            {poster === "pending" ? (
-              <span
-                aria-hidden
-                className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0 animate-pulse motion-reduce:animate-none"
-              />
-            ) : null}
-            <AppImage
-              src={thumbnailUrl}
-              alt={replication.title}
-              width={replication.width ?? 800}
-              height={replication.height ?? 800}
-              sizes={sizes}
-              maxWidth={GALLERY_TILE_MAX_RENDITION_WIDTH}
-              priority={priority}
-              className={cn(
-                "absolute inset-0 h-full w-full object-cover text-transparent transition duration-[180ms]",
-                "group-hover/frame:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/frame:scale-100",
-                poster === "ready" && !(showPreview && previewReady) ? "opacity-100" : "opacity-0",
-              )}
-            />
-          </>
-        ) : (
-          <MediaPlaceholder
-            icon={isVideo ? "lucide:play" : "lucide:image"}
-            title={replication.title}
-          />
-        )}
-
-        {showPreview ? (
-          <video
-            ref={attachPreview}
-            src={previewSource}
-            poster={thumbnailUrl}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            onLoadedData={(event) => {
-              if (event.currentTarget.readyState >= 2) setPreviewReady(true);
-            }}
-            onError={() => setPreviewReady(false)}
-            className={cn(
-              "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-[180ms] motion-reduce:transition-none",
-              previewReady ? "opacity-100" : "opacity-0",
-            )}
-          />
-        ) : null}
-
-        <span
+        <div
+          style={frameAspect === "natural" ? { aspectRatio: ratio } : undefined}
           className={cn(
-            "pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1 rounded-full",
-            "bg-black/75 px-2 py-1",
-            "theme-media-tile-title text-[11px] font-medium leading-none tabular-nums",
+            "relative isolate block overflow-hidden rounded-xl border",
+            "border-[color:var(--theme-border-subtle)] bg-[var(--theme-surface-strong)]",
+            "transition duration-300 group-hover/frame:border-[color:var(--theme-card-border-strong)]",
+            "group-hover/frame:-translate-y-0.5 group-hover/frame:shadow-[var(--theme-elevation-tile-hover)]",
+            "motion-reduce:transition-none motion-reduce:group-hover/frame:translate-y-0",
+            frameClassName,
           )}
         >
-          {isVideo ? (
-            <Icon
-              icon="lucide:play"
-              className="h-3 w-3 fill-current"
+          {isAudio ? (
+            <span
               aria-hidden
-            />
-          ) : isAudio ? (
-            <Icon icon="lucide:audio-lines" className="h-3 w-3" aria-hidden />
-          ) : gifLike ? (
-            <span aria-hidden className="text-[10px] font-semibold tracking-wide">
-              GIF
+              className="theme-replication-media-well absolute inset-0 flex items-end justify-center gap-[3px] px-4 py-6"
+            >
+              {audioWaveformBars(replication.slug || replication.title).map(
+                (height, index) => (
+                  <span
+                    key={index}
+                    className="theme-replication-waveform-bar w-[3px] flex-none rounded-full opacity-70"
+                    style={{ height: `${height.toFixed(0)}%` }}
+                  />
+                ),
+              )}
             </span>
+          ) : thumbnailUrl && poster !== "failed" ? (
+            <>
+              {poster === "pending" ? (
+                <span
+                  aria-hidden
+                  className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0 animate-pulse motion-reduce:animate-none"
+                />
+              ) : null}
+              <AppImage
+                src={thumbnailUrl}
+                alt={title}
+                width={replication.width ?? 800}
+                height={replication.height ?? 800}
+                sizes={sizes}
+                maxWidth={GALLERY_TILE_MAX_RENDITION_WIDTH}
+                priority={priority}
+                className={cn(
+                  "absolute inset-0 h-full w-full object-cover text-transparent transition duration-[180ms]",
+                  "group-hover/frame:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/frame:scale-100",
+                  poster === "ready" && !(showPreview && previewReady) ? "opacity-100" : "opacity-0",
+                )}
+              />
+            </>
           ) : (
-            <Icon icon="lucide:image" className="h-3 w-3" aria-hidden />
+            <MediaPlaceholder
+              icon={isVideo ? "lucide:play" : "lucide:image"}
+              title={title}
+            />
           )}
-          {durationLabel ? <span aria-hidden>{durationLabel}</span> : null}
-          {durationLabel && workYear ? <span aria-hidden>·</span> : null}
-          {workYear ? <span aria-hidden>{workYear}</span> : null}
-          <span className="sr-only">
-            {`, ${mediumLabel}`}
-            {durationLabel ? `, ${durationLabel}` : ""}
-            {workYear ? `, ${workYear}` : ""}
-          </span>
-        </span>
-      </SmartLink>
 
-      <figcaption
-        className={cn(
-          "mt-1 w-0 min-w-full px-0.5",
-          mobileCompact && "max-md:px-0",
-        )}
-      >
-        <p className="theme-text-secondary truncate text-sm font-medium">
-          {replication.title}
-        </p>
-        {showByline ? (
-          <p className="theme-text-faint truncate text-xs">{byline}</p>
-        ) : null}
-      </figcaption>
+          {showPreview ? (
+            <video
+              ref={attachPreview}
+              src={previewSource}
+              poster={thumbnailUrl}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              onLoadedData={(event) => {
+                if (event.currentTarget.readyState >= 2) setPreviewReady(true);
+              }}
+              onError={() => setPreviewReady(false)}
+              className={cn(
+                "pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-[180ms] motion-reduce:transition-none",
+                previewReady ? "opacity-100" : "opacity-0",
+              )}
+            />
+          ) : null}
+
+          <span
+            className={cn(
+              "pointer-events-none absolute right-2 top-2 z-[2] flex items-center gap-1 rounded-full",
+              "bg-black/75 px-2 py-1",
+              "theme-media-tile-title text-[11px] font-medium leading-none tabular-nums",
+            )}
+          >
+            {isVideo ? (
+              <Icon
+                icon="lucide:play"
+                className="h-3 w-3 fill-current"
+                aria-hidden
+              />
+            ) : isAudio ? (
+              <Icon icon="lucide:audio-lines" className="h-3 w-3" aria-hidden />
+            ) : gifLike ? (
+              <span aria-hidden className="text-[10px] font-semibold tracking-wide">
+                GIF
+              </span>
+            ) : (
+              <Icon icon="lucide:image" className="h-3 w-3" aria-hidden />
+            )}
+            {durationLabel ? <span aria-hidden>{durationLabel}</span> : null}
+            {durationLabel && workYear ? <span aria-hidden>·</span> : null}
+            {workYear ? <span aria-hidden>{workYear}</span> : null}
+            <span className="sr-only">
+              {`, ${mediumLabel}`}
+              {durationLabel ? `, ${durationLabel}` : ""}
+              {workYear ? `, ${workYear}` : ""}
+            </span>
+          </span>
+        </div>
+
+        <div
+          className={cn(
+            "mt-1 block w-0 min-w-full px-0.5",
+            mobileCompact && "max-md:px-0",
+          )}
+        >
+          <span
+            aria-hidden={!isAudio || undefined}
+            className="theme-text-secondary line-clamp-2 block break-words text-sm font-medium md:line-clamp-1"
+          >
+            {title}
+          </span>
+          {showByline ? (
+            <span className="theme-text-faint block truncate text-xs">{byline}</span>
+          ) : null}
+        </div>
+      </SmartLink>
     </figure>
   );
 }

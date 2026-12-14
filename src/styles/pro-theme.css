@@ -1017,14 +1017,16 @@ html[data-visual-style="pro"] h4.theme-accent-heading {
   text-transform: uppercase;
 }
 
+/* Titles follow the reader text size so they stay at least as large as the
+   rows beneath them. */
 html[data-visual-style="pro"] .theme-index-card-title,
 html[data-visual-style="pro"] .theme-index-card-title-accent {
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem * var(--dw-reader-text-scale, 1));
   font-weight: 600;
-
-  letter-spacing: 0.08em;
-  line-height: 1.5;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 html[data-visual-style="pro"] span.theme-accent-heading {

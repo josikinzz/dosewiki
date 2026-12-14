@@ -1,22 +1,21 @@
-import { SmartLink } from "@/components/common/SmartLink";
 import { memo, type ReactNode } from "react";
 import { msg, type Translate } from "@/i18n/messages";
-import { Icon, type IconName } from "@/components/common/Icon";
+import type { IconName } from "@/components/common/Icon";
 import {
   PublicTableOfContents,
   type PublicTableOfContentsItem,
 } from "@/components/common/PublicTableOfContents";
 import { PublicTocStrip } from "@/components/common/PublicTocStrip";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
-import { Button } from "@/components/ui/button";
-import { publicHref } from "@/utils/publicHref";
 import { ReportDossier } from "../components/ReportDossier";
 import { TimelineSection } from "../components/TimelineSection";
 import { TextSection } from "../components/TextSection";
 import { ReportHeroSection } from "../components/ReportHeroSection";
 import type { TripReport } from "@/types/tripReport";
-import { ReportBackLink } from "../components/ReportBackLink";
+import { ReportBackLink, ReportFooterActions } from "../components/ReportBackLink";
 import { type SubstanceLookupRecord } from "../domain/tripReportIndex";
+
+const SECTION_SCROLL_CLASS = "scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)]";
 
 const INTRODUCTION_SECTION = {
   title: "Introduction",
@@ -75,7 +74,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
       <StickyTocLayout toc={tocNode} contentClassName="gap-6" className="theme-toc-strip-scope">
         {tocNode ? <PublicTocStrip items={tocItems} /> : null}
 
-        {!preview ? <ReportBackLink substances={report.substances} substanceBySlug={substanceBySlug} /> : null}
+        {!preview ? <ReportBackLink substanceBySlug={substanceBySlug} /> : null}
         {editor}
 
         <ReportHeroSection
@@ -83,6 +82,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           featured={report.featured}
           tags={report.tags}
           license={report.license}
+          substances={report.substances}
           subject={{
             name: report.subject.name,
             avatar_url: report.subject.avatar_url,
@@ -91,7 +91,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           }}
         />
 
-        <div id={preview ? undefined : "report-context"} className="scroll-mt-24">
+        <div id={preview ? undefined : "report-context"} className={SECTION_SCROLL_CLASS}>
           <ReportDossier
             subject={report.subject}
             substances={report.substances}
@@ -100,9 +100,9 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           />
         </div>
 
-        <article className="max-w-[70ch] space-y-10 pt-2">
+        <article data-report-body className="flex max-w-[32em] flex-col gap-10 pt-2 text-[length:var(--type-size-body)]">
           {report.introduction ? (
-            <div id={preview ? undefined : "report-introduction"} className="scroll-mt-24">
+            <div id={preview ? undefined : "report-introduction"} className={SECTION_SCROLL_CLASS}>
               <TextSection
                 title={t(INTRODUCTION_SECTION.title)}
                 icon={INTRODUCTION_SECTION.icon}
@@ -112,7 +112,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           ) : null}
 
           {hasTimeline ? (
-            <div className="theme-report-rail relative space-y-10 pl-8">
+            <div className="theme-report-rail relative flex flex-col gap-10 pl-8">
               {report.onset.length > 0 ? (
                 <TimelineSection id={preview ? undefined : "report-onset"} phase="onset" entries={report.onset} t={t} />
               ) : null}
@@ -126,7 +126,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           ) : null}
 
           {report.conclusion ? (
-            <div id={preview ? undefined : "report-conclusion"} className="scroll-mt-24">
+            <div id={preview ? undefined : "report-conclusion"} className={SECTION_SCROLL_CLASS}>
               <TextSection
                 title={t(CONCLUSION_SECTION.title)}
                 icon={CONCLUSION_SECTION.icon}
@@ -136,35 +136,8 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           ) : null}
         </article>
 
-        {!preview ? <ReportFooterActions t={t} /> : null}
+        {!preview ? <ReportFooterActions substanceBySlug={substanceBySlug} /> : null}
       </StickyTocLayout>
     </main>
   );
 });
-
-function ReportFooterActions({ t }: { t: Translate }) {
-  return (
-    <footer className="theme-report-dossier mt-2 flex flex-col gap-4 rounded-2xl px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="space-y-1">
-        <p className="theme-text-primary text-base font-semibold">{t("Lived through something similar?")}</p>
-        <p className="theme-text-muted text-sm">
-          {t("Share your own experience, or keep reading from the collection.")}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Button variant="accent" size="pill" asChild className="w-fit rounded-full">
-          <SmartLink href={publicHref.reportSubmission()}>
-            <Icon icon="lucide:pencil-line" size={16} />
-            {t("Submit your report")}
-          </SmartLink>
-        </Button>
-        <Button variant="ghostPill" size="pill" asChild className="w-fit">
-          <SmartLink href={publicHref.reports()}>
-            <Icon icon="lucide:library" size={16} />
-            {t("Browse more reports")}
-          </SmartLink>
-        </Button>
-      </div>
-    </footer>
-  );
-}

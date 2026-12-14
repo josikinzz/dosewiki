@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 
 import { AppImage } from "@/components/common/AppImage";
@@ -19,6 +20,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { focusRingClassName } from "@/components/ui/surface";
+import { DisclosureGlyph } from "@/components/common/DisclosureGlyph";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { EditorLauncherOutlet } from "@/features/editor-launcher/EditorLauncherOutlet";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import {
@@ -111,6 +114,30 @@ const GROUP_UNIT_COPY = {
 } as const;
 
 
+const SETTINGS_ITEM_SELECTOR = '[role="menuitemradio"], [role="menuitem"]';
+
+function tileForSlug(slug: string | null): HTMLElement | null {
+  if (!slug || typeof document === "undefined") return null;
+  const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(slug) : slug;
+  return document.querySelector<HTMLElement>(`[data-replication-tile="${escaped}"]`);
+}
+
+/** The control that opened the viewer, its remounted tile, then the collection heading. */
+export function resolveViewerReturnFocus(
+  opener: HTMLElement | null,
+  originSlug: string | null,
+  rememberedHeading: HTMLElement | null,
+): HTMLElement | null {
+  if (opener?.isConnected && !opener.closest('[role="dialog"]')) return opener;
+  const tile = tileForSlug(originSlug);
+  if (tile) return tile;
+  if (rememberedHeading?.isConnected) return rememberedHeading;
+  return (
+    document.querySelector<HTMLElement>("[data-replication-collection-heading]") ??
+    document.querySelector<HTMLElement>("#replications h2, #replications h3, main h1")
+  );
+}
+
 interface PublicReplicationDetails {
   slug: string;
   format: string;
@@ -182,6 +209,8 @@ export function ReplicationViewerOverlay({
   const [entryMotion, setEntryMotion] = useState<EntryMotion | null>(null);
   const [gestureHint, setGestureHint] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const coarsePointer = useMediaQuery("(pointer: coarse)");
   const [editorOpen, setEditorOpen] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
   const [editorPanelHost, setEditorPanelHost] = useState<HTMLElement | null>(
@@ -195,10 +224,12 @@ export function ReplicationViewerOverlay({
   const contentRef = useRef<HTMLDivElement>(null);
   const pausedBackgroundVideosRef = useRef<HTMLVideoElement[]>([]);
   const openerRef = useRef<HTMLElement | null>(null);
+  const originSlugRef = useRef<string | null>(null);
   const sourceFocusTargetRef = useRef<HTMLElement | null>(null);
   const infoOpenerRef = useRef<HTMLElement | null>(null);
   const infoCloseRef = useRef<HTMLButtonElement | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const infoPanelId = useId();
   const infoHeadingId = useId();
@@ -366,6 +397,58 @@ export function ReplicationViewerOverlay({
     [],
   );
 
+  useLayoutEffect(() => {
+    if (!settingsOpen) {
+      setShortcutsOpen(false);
+      return;
+    }
+    const menu = settingsMenuRef.current;
+    const selected =
+      menu?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ??
+      menu?.querySelector<HTMLElement>(SETTINGS_ITEM_SELECTOR);
+    selected?.focus({ preventScroll: true });
+  }, [settingsOpen]);
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+    settingsButtonRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const onSettingsKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      const items = Array.from(
+        settingsMenuRef.current?.querySelectorAll<HTMLElement>(SETTINGS_ITEM_SELECTOR) ?? [],
+      );
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSettings();
+        return;
+      }
+      if (event.key === "Tab") {
+        setSettingsOpen(false);
+        return;
+      }
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const next =
+        event.key === "ArrowDown"
+          ? (index + 1) % items.length
+          : event.key === "ArrowUp"
+            ? (index - 1 + items.length) % items.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? items.length - 1
+                : null;
+      if (event.key.startsWith("Arrow") || next !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (next !== null && items.length > 0) items[next]?.focus({ preventScroll: true });
+    },
+    [closeSettings],
+  );
+
   useEffect(() => {
     if (!settingsOpen) return;
     const closeFromOutside = (event: PointerEvent) => {
@@ -495,7 +578,11 @@ export function ReplicationViewerOverlay({
   const openInfo = useCallback(() => {
     const activeElement = document.activeElement;
     infoOpenerRef.current =
-      activeElement instanceof HTMLElement ? activeElement : null;
+      activeElement instanceof HTMLElement &&
+      activeElement.matches("[data-viewer-info-button]")
+        ? activeElement
+        : (contentRef.current?.querySelector<HTMLElement>("[data-viewer-info-button]") ??
+          null);
     setInfoOpen(true);
   }, []);
 
@@ -510,7 +597,11 @@ export function ReplicationViewerOverlay({
     }
     const opener = infoOpenerRef.current;
     infoOpenerRef.current = null;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    if (!opener) return;
+    const target = opener.isConnected && opener !== contentRef.current
+      ? opener
+      : contentRef.current?.querySelector<HTMLElement>("[data-viewer-info-button]");
+    target?.focus({ preventScroll: true });
   }, [infoOpen]);
 
   const previousWork =
@@ -648,12 +739,14 @@ export function ReplicationViewerOverlay({
 
   useEffect(() => {
     if (!open) return;
-    if (infoOpen) return;
+    if (infoOpen || settingsOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
+      if (event.defaultPrevented) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target && (editorPanelHost?.contains(target) || editorRailHost?.contains(target))) return;
+      if (target?.closest("[role='slider'], [role='menu']")) return;
       if (
         target?.isContentEditable ||
         (target && /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))
@@ -720,6 +813,7 @@ export function ReplicationViewerOverlay({
     open,
     previousGroup,
     requestFullscreen,
+    settingsOpen,
     slideWork,
   ]);
 
@@ -778,6 +872,8 @@ export function ReplicationViewerOverlay({
     ];
 
 
+  const groupTotal = group.total ?? group.items.length;
+  const previewScope = groupTotal > group.items.length;
   const showRail = !collectionPending && group.items.length > 1 && !reorderMode;
   const positionKey = `${group.key}|${active.replication.slug}`;
 
@@ -815,6 +911,7 @@ export function ReplicationViewerOverlay({
             document.querySelector<HTMLElement>(
               "#replications h2, #replications h3, main h1",
             );
+          originSlugRef.current = activeSlugRef.current;
           const activeElement = document.activeElement;
           openerRef.current =
             activeElement instanceof HTMLElement &&
@@ -834,8 +931,7 @@ export function ReplicationViewerOverlay({
           }
           if (settingsOpen) {
             event.preventDefault();
-            setSettingsOpen(false);
-            settingsButtonRef.current?.focus();
+            closeSettings();
             return;
           }
           if (infoOpen) {
@@ -850,29 +946,27 @@ export function ReplicationViewerOverlay({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          const opener = openerRef.current;
+          const target = resolveViewerReturnFocus(
+            openerRef.current,
+            originSlugRef.current,
+            sourceFocusTargetRef.current,
+          );
           openerRef.current = null;
-          if (opener?.isConnected) {
-            opener.focus({ preventScroll: true });
+          originSlugRef.current = null;
+          sourceFocusTargetRef.current = null;
+          if (!target) return;
+          if (!target.matches("a[href], button, input, select, textarea, [tabindex]")) {
+            target.setAttribute("tabindex", "-1");
+          }
+          target.focus({ preventScroll: true });
+        }}
+        onPointerDownCapture={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("[data-viewer-gesture-hint]")
+          ) {
             return;
           }
-          const rememberedTarget = sourceFocusTargetRef.current;
-          sourceFocusTargetRef.current = null;
-          const heading = rememberedTarget?.isConnected
-            ? rememberedTarget
-            : (document.querySelector<HTMLElement>(
-                "[data-replication-collection-heading]",
-              ) ??
-              document.querySelector<HTMLElement>(
-                "#replications h2, #replications h3, main h1",
-              ));
-          if (!heading) return;
-          if (!heading.hasAttribute("tabindex")) {
-            heading.setAttribute("tabindex", "-1");
-          }
-          heading.focus({ preventScroll: true });
-        }}
-        onPointerDownCapture={() => {
           setGestureHint(false);
         }}
         tabIndex={-1}
@@ -894,6 +988,7 @@ export function ReplicationViewerOverlay({
               )}
         </DialogDescription>
         <header
+          data-viewer-dark-surface="true"
           inert={infoOpen || chromeHidden || undefined}
           aria-hidden={infoOpen || chromeHidden || undefined}
           className={cn(
@@ -932,44 +1027,62 @@ export function ReplicationViewerOverlay({
               <p className="theme-media-tile-creator truncate text-xs">
                 {active.replication.title}
               </p>
-            <p
-              aria-hidden="true"
-              className="theme-media-tile-creator flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[11px] tabular-nums sm:text-xs"
-            >
-              {collection.grouping === "effect" ? (
-                <>
-                  <span className="max-w-[9rem] truncate sm:max-w-[16rem]">
-                    {group.label}
-                  </span>
-                  <span aria-hidden>·</span>
-                </>
-              ) : null}
-              {collectionPending ? (
-                <span className="shrink-0">
-                  {t("Loading gallery results…")}
-                </span>
-              ) : (
-                <>
-                  <span className="shrink-0">
-                    {t("Work {{position}}/{{total}}", {
-                      position: position.itemIndex + 1,
-                      total: group.items.length,
-                    })}
-                  </span>
-                  {collection.groups.length > 1 ? (
+            <div className="flex min-w-0 items-center gap-2">
+              <p
+                aria-hidden="true"
+                data-viewer-counters
+                className="theme-media-tile-creator flex h-[1lh] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden text-[11px] tabular-nums sm:text-xs"
+              >
+                <span className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap">
+                  {collection.grouping === "effect" ? (
                     <>
-                      <span aria-hidden>·</span>
-                      <span className="shrink-0">
-                        {t(groupUnit.counter, {
-                          position: position.groupIndex + 1,
-                          total: collection.groups.length,
-                        })}
+                      <span className="min-w-0 max-w-[9rem] truncate sm:max-w-[16rem]">
+                        {group.label}
                       </span>
+                      <span aria-hidden>·</span>
                     </>
                   ) : null}
-                </>
-              )}
-            </p>
+                  <span className="shrink-0 whitespace-nowrap">
+                    {collectionPending
+                      ? t("Loading gallery results…")
+                      : previewScope
+                        ? t("Preview {{position}}/{{shown}} of {{total}}", {
+                            position: position.itemIndex + 1,
+                            shown: group.items.length,
+                            total: groupTotal,
+                          })
+                        : t("Work {{position}}/{{total}}", {
+                            position: position.itemIndex + 1,
+                            total: group.items.length,
+                          })}
+                  </span>
+                </span>
+                {!collectionPending && collection.groups.length > 1 ? (
+                  <span
+                    data-viewer-group-counter
+                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span aria-hidden>·</span>
+                    {t(groupUnit.counter, {
+                      position: position.groupIndex + 1,
+                      total: collection.groups.length,
+                    })}
+                  </span>
+                ) : null}
+              </p>
+              {previewScope && group.viewAllHref && !collectionPending ? (
+                <SmartLink
+                  href={group.viewAllHref}
+                  onClick={() => onOpenChange(false)}
+                  className={cn(
+                    "theme-media-tile-title shrink-0 whitespace-nowrap rounded text-[11px] font-semibold underline decoration-current/40 underline-offset-2 sm:text-xs",
+                    focusRingClassName,
+                  )}
+                >
+                  {t("View all {{count}}", { count: groupTotal })}
+                </SmartLink>
+              ) : null}
+            </div>
             </div>
           </div>
           {collection.groups.length > 1 ? (
@@ -1026,6 +1139,12 @@ export function ReplicationViewerOverlay({
                 aria-haspopup="menu"
                 aria-expanded={settingsOpen}
                 onClick={() => setSettingsOpen((current) => !current)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setSettingsOpen(true);
+                }}
                 className={cn(
                   "theme-media-tile-title theme-media-control-raised grid size-11 place-items-center rounded-lg",
                   focusRingClassName,
@@ -1037,17 +1156,13 @@ export function ReplicationViewerOverlay({
               </button>
               {settingsOpen ? (
                 <div
+                  ref={settingsMenuRef}
                   role="menu"
+                  tabIndex={-1}
                   aria-label={t("Viewer settings")}
-                  className={cn(
-                    "absolute right-0 top-full z-[80] mt-2 min-w-36 origin-top-right overflow-y-auto transition-transform duration-200 motion-reduce:transition-none",
-                    rotated
-                      ? "max-h-[calc(100vw-6rem)]"
-                      : "max-h-[calc(100dvh-6rem)]",
-                  )}
-                  style={{
-                    transform: rotated ? "rotate(90deg) translateX(100%)" : "none",
-                  }}
+                  data-viewer-dark-surface="true"
+                  onKeyDown={onSettingsKeyDown}
+                  className="absolute right-0 top-full z-[80] mt-2 w-max min-w-44 max-w-[calc(100vw-1rem)] origin-top-right overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)]"
                 >
                   <div className="theme-reveal-enter theme-media-settings-menu theme-media-tile-title rounded-xl border p-1">
                   <p className="px-2 py-1.5 text-xs font-semibold">{t("Sort by")}</p>
@@ -1057,24 +1172,26 @@ export function ReplicationViewerOverlay({
                       type="button"
                       role="menuitemradio"
                       aria-checked={collection.grouping === grouping}
+                      tabIndex={-1}
                       onClick={() => {
-                        setSettingsOpen(false);
+                        closeSettings();
                         if (grouping !== collection.grouping) {
                           session.regroup(grouping, active.replication.slug);
                           onRegroup(grouping, active.replication.slug);
                         }
                       }}
                       className={cn(
-                        "theme-media-settings-item flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm focus:outline-none",
+                        "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm focus:outline-none",
                         focusRingClassName,
                       )}
                     >
                       <span
                         aria-hidden
-                        className="grid size-2 place-items-center rounded-full border border-current"
+                        data-viewer-settings-dot
+                        className="grid size-3.5 shrink-0 place-items-center rounded-full border-2 border-current"
                       >
                         {collection.grouping === grouping ? (
-                          <span className="size-1 rounded-full bg-current" />
+                          <span className="size-1.5 rounded-full bg-current" />
                         ) : null}
                       </span>
                       {grouping === "artist" ? t("Artist") : t("Effect")}
@@ -1084,10 +1201,37 @@ export function ReplicationViewerOverlay({
                     aria-hidden
                     className="theme-media-thumbnail-border mx-1 my-1 border-t"
                   />
-                  <p className="px-2 py-1.5 text-xs font-semibold">
-                    {t("Shortcuts")}
-                  </p>
-                  <dl className="theme-media-tile-creator grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 px-2 pb-2 text-xs">
+                  {coarsePointer ? (
+                    <>
+                      <p className="theme-media-tile-creator max-w-56 px-2 py-1.5 text-xs">
+                        {t("Swipe sideways for works, up or down for {{groups}}.", {
+                          groups: t(groupUnit.plural).toLocaleLowerCase(),
+                        })}
+                      </p>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        aria-expanded={shortcutsOpen}
+                        onClick={() => setShortcutsOpen((current) => !current)}
+                        className={cn(
+                          "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs font-semibold focus:outline-none",
+                          focusRingClassName,
+                        )}
+                      >
+                        {t("Keyboard shortcuts")}
+                        <DisclosureGlyph isExpanded={shortcutsOpen} size={12} />
+                      </button>
+                    </>
+                  ) : (
+                    <p className="px-2 py-1.5 text-xs font-semibold">
+                      {t("Shortcuts")}
+                    </p>
+                  )}
+                  <dl
+                    hidden={coarsePointer && !shortcutsOpen}
+                    className="theme-media-tile-creator grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 px-2 pb-2 text-xs"
+                  >
                     {(
                       [
                         ["← →", t("Works")],
@@ -1277,8 +1421,10 @@ export function ReplicationViewerOverlay({
                 </div>
               ) : null}
               {gestureHint ? (
-                <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
-                  <div className="theme-media-tile-title pointer-events-auto flex flex-col items-center gap-3 rounded-2xl bg-black/65 px-6 py-4 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none">
+                <div className="pointer-events-none absolute inset-x-0 top-[calc(max(0.375rem,env(safe-area-inset-top))+4rem)] z-30 flex justify-center px-3 sm:top-24">
+                  <div
+                    data-viewer-gesture-hint
+                    className="theme-media-tile-title pointer-events-auto flex flex-col items-center gap-3 rounded-2xl bg-black/65 px-6 py-4 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none">
                     <div aria-hidden className="flex items-end gap-8">
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2">
@@ -1326,7 +1472,11 @@ export function ReplicationViewerOverlay({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setGestureHint(false)}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setGestureHint(false);
+                      }}
                       className={cn(
                         "theme-media-control-raised w-full rounded-full px-4 py-2 text-xs font-semibold",
                         focusRingClassName,
@@ -1372,22 +1522,28 @@ export function ReplicationViewerOverlay({
             role="dialog"
             aria-modal="true"
             aria-labelledby={infoHeadingId}
-            className="theme-overlay-enter theme-media-tile-title theme-media-thumbnail-border theme-media-overlay-shadow absolute bottom-0 right-0 top-14 z-20 w-full max-w-md overflow-y-auto border-l bg-black/95 p-5 text-sm sm:top-20 sm:w-[26rem]"
+            data-viewer-dark-surface="true"
+            className="theme-overlay-enter theme-media-tile-title theme-media-thumbnail-border theme-media-overlay-shadow absolute inset-0 z-[60] w-full overflow-y-auto overscroll-contain bg-black p-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-sm sm:inset-auto sm:bottom-0 sm:right-0 sm:top-20 sm:z-40 sm:w-[26rem] sm:max-w-md sm:border-l sm:bg-black/95"
           >
-            <div className="flex items-center justify-between gap-3">
-              <h2
-                id={infoHeadingId}
-                className="theme-media-tile-title font-display text-lg font-semibold"
-              >
-                {t("Information")}
-              </h2>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2
+                  id={infoHeadingId}
+                  className="theme-media-tile-title font-display text-lg font-semibold"
+                >
+                  {t("Information")}
+                </h2>
+                <p className="theme-media-tile-creator mt-1 break-words text-sm [overflow-wrap:anywhere]">
+                  {active.replication.title}
+                </p>
+              </div>
               <button
                 type="button"
                 ref={infoCloseRef}
                 aria-label={t("Close information")}
                 onClick={closeInfo}
                 className={cn(
-                  "theme-media-control-soft grid size-11 place-items-center rounded-lg",
+                  "theme-media-control-soft grid size-11 shrink-0 place-items-center rounded-lg",
                   focusRingClassName,
                 )}
               >

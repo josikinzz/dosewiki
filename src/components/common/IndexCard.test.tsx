@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { IndexCard, IndexCardList, IndexCardListItem, IndexCardSection } from "./IndexCard";
 
-it("separates title, icon and disclosure actions, keeping hidden rows out of keyboard navigation", async () => {
+it("separates title, glyph menu and disclosure actions, keeping hidden rows out of keyboard navigation", async () => {
   const user = userEvent.setup();
   const onTitle = vi.fn();
   const onIcon = vi.fn();
@@ -25,10 +25,13 @@ it("separates title, icon and disclosure actions, keeping hidden rows out of key
   expect(toggle.querySelector("[data-disclosure-chevron]")).toBeInTheDocument();
   const panel = document.getElementById("effect-list");
   expect(toggle).toHaveAttribute("aria-controls", "effect-list");
-  await user.click(screen.getByRole("button", { name: "Copy effects" }));
-  await user.click(screen.getByRole("button", { name: /^Effects/ }));
-  expect(onTitle).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole("button", { name: "Effects · Copy list" }));
+  expect(onIcon).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: /Copy list.*Effects/ }));
   expect(onIcon).toHaveBeenCalledOnce();
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByText("Effects"));
+  expect(onTitle).toHaveBeenCalledOnce();
   expect(panel).toHaveAttribute("inert");
   await user.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -38,6 +41,41 @@ it("separates title, icon and disclosure actions, keeping hidden rows out of key
   expect(onSelect).toHaveBeenCalledWith("wakefulness");
   await user.click(screen.getByRole("button", { name: "Collapse Effects" }));
   expect(panel).toHaveAttribute("aria-hidden", "true");
+});
+
+it("folds a unified header from the title or chevron and keeps the link and copy in the glyph menu", async () => {
+  const user = userEvent.setup();
+  const onCopy = vi.fn();
+  render(
+    <IndexCard
+      title="Uncomfortable Bodily Effects" count={12} icon="lucide:frown"
+      contentId="bodily-list" titleHref="/effects/category/bodily" titleLinkLabel="Category page"
+      onIconClick={onCopy} unifiedDisclosureHeader
+    >
+      <IndexCardSection title="Amplifications" parentTitle="Physical" count={3} titleHref="/effects/category/physical-amplifications" showDivider>
+        <IndexCardList>
+          <IndexCardListItem label="Nausea" href="/nausea" />
+        </IndexCardList>
+      </IndexCardSection>
+    </IndexCard>,
+  );
+  const toggle = screen.getByRole("button", { name: "Collapse Uncomfortable Bodily Effects", expanded: true });
+  expect(toggle).toHaveAccessibleDescription("12 items");
+  expect(screen.getByText("Effects")).toHaveClass("whitespace-nowrap");
+  expect(screen.queryByRole("link", { name: /Uncomfortable/ })).toBeNull();
+  const section = screen.getByRole("heading", { level: 3, name: /Amplifications/ });
+  expect(screen.getByRole("link", { name: "Physical — Amplifications 3 items" }).closest("h3")).toBe(section);
+  await user.click(screen.getByText("Effects"));
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await user.click(toggle.querySelector("[data-expand-indicator]")!);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(onCopy).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: /Uncomfortable Bodily Effects · Category page · Copy list/ }));
+  expect(screen.getByRole("link", { name: /Category page.*Uncomfortable/ })).toHaveAttribute("href", "/effects/category/bodily");
+  await user.click(screen.getByRole("button", { name: /Copy list.*Uncomfortable/ }));
+  expect(onCopy).toHaveBeenCalledOnce();
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
 
 it("leaves controlled expansion to the caller", async () => {

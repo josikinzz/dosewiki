@@ -23,6 +23,8 @@ export interface ArtistIdentityHeaderProps {
   bio?: ReactNode;
   links: readonly { label: string; url: string }[];
   counts: { count: number; imageCount: number; videoCount: number };
+  /** Linked totals for non-art contributions listed below the showcase. */
+  contributionCounts?: ReactNode;
 }
 
 export function ArtistIdentityHeader({
@@ -36,6 +38,7 @@ export function ArtistIdentityHeader({
   bio,
   links,
   counts,
+  contributionCounts,
 }: ArtistIdentityHeaderProps) {
   const t = useT();
   const storedRole = role?.trim() ?? "";
@@ -73,11 +76,11 @@ export function ArtistIdentityHeader({
             lifted
           />
         ) : null}
-        <div className="min-w-0">
-          <h1 className="theme-accent-heading font-display break-words text-3xl font-bold tracking-tight sm:text-4xl">
+        <div className="min-w-0 max-w-full">
+          <h1 className="theme-accent-heading font-display break-words [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">
             {name}
           </h1>
-          <p className="theme-text-muted mt-1.5 text-sm font-medium tabular-nums">
+          <p className="theme-text-muted mt-1.5 break-words text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
             {trimmedRole ? (
               <>
                 <span data-testid="contributor-role">{trimmedRole}</span>
@@ -88,6 +91,7 @@ export function ArtistIdentityHeader({
             ) : null}
             {formatArtistWorksLine(counts, t)}
           </p>
+          {contributionCounts}
           {approvedReplicator || verifiedReplicator ? (
             <div className="mt-2 flex flex-wrap gap-2">
               {approvedReplicator ? (

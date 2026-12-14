@@ -17,7 +17,7 @@ interface EffectCategoryCardProps {
   contentId?: string;
   titleHref?: string;
   onIconClick?: () => void;
-  iconActiveState?: boolean;
+  copyState?: "idle" | "copied" | "error";
   iconActionLabel?: string;
   toggleLabel?: string;
   deferOffscreen?: boolean;
@@ -34,7 +34,7 @@ export function EffectCategoryCard({
   contentId,
   titleHref,
   onIconClick,
-  iconActiveState,
+  copyState,
   iconActionLabel,
   toggleLabel,
   deferOffscreen = false,
@@ -67,7 +67,8 @@ export function EffectCategoryCard({
       contentId={contentId}
       titleHref={titleHref}
       onIconClick={onIconClick}
-      iconActiveState={iconActiveState}
+      copyState={copyState}
+      unifiedDisclosureHeader
       iconActionLabel={iconActionLabel}
       toggleLabel={toggleLabel}
     >

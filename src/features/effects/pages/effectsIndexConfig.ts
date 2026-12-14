@@ -17,6 +17,8 @@ export interface SubcategoryConfig {
   key: string;
   title?: string;
   tags: string[];
+  /** Section id on the parent category page, for subcategories without a page of their own. */
+  anchor?: string;
 }
 
 export interface ParentCategoryConfig {
@@ -37,6 +39,7 @@ export interface FlatCategoryConfig {
   icon: IconName;
   tags: string[];
   tab: TabId;
+  anchor?: string;
 }
 
 export const TABS: TabConfig[] = [
@@ -118,8 +121,8 @@ export const PARENT_CATEGORIES: ParentCategoryConfig[] = [
     columns: { "1": 0, "2": 0, "3": 0, "4": 1, "5": 1, "6": 1 },
     tab: "sensory",
     subcategories: [
-      { key: "gustatory", title: msg("Gustatory Effects"), tags: ["gustatory"] },
-      { key: "olfactory", title: msg("Olfactory Effects"), tags: ["olfactory"] },
+      { key: "gustatory", title: msg("Taste (Gustatory Effects)"), tags: ["gustatory"], anchor: "taste" },
+      { key: "olfactory", title: msg("Smell (Olfactory Effects)"), tags: ["olfactory"], anchor: "smell" },
     ],
   },
   {
@@ -175,8 +178,8 @@ export const FLAT_CATEGORIES: FlatCategoryConfig[] = [
   { key: "hallucinatory-states", routeSlug: "hallucinatory-states", title: msg("Hallucinatory States"), icon: "custom:elf", tags: ["visual", "hallucinatory state"], tab: "sensory" },
   { key: "auditory", routeSlug: "auditory-effects", title: msg("Auditory Effects"), icon: "lucide:ear", tags: ["auditory"], tab: "sensory" },
   { key: "tactile", routeSlug: "tactile-effects", title: msg("Tactile Effects"), icon: "lucide:hand", tags: ["tactile"], tab: "sensory" },
-  { key: "gustatory", routeSlug: "smell-and-taste-effects", title: msg("Gustatory Effects"), icon: "lucide:cookie", tags: ["gustatory"], tab: "sensory" },
-  { key: "olfactory", routeSlug: "smell-and-taste-effects", title: msg("Olfactory Effects"), icon: "lucide:flower-2", tags: ["olfactory"], tab: "sensory" },
+  { key: "gustatory", routeSlug: "smell-and-taste-effects", anchor: "taste", title: msg("Taste (Gustatory Effects)"), icon: "lucide:cookie", tags: ["gustatory"], tab: "sensory" },
+  { key: "olfactory", routeSlug: "smell-and-taste-effects", anchor: "smell", title: msg("Smell (Olfactory Effects)"), icon: "lucide:flower-2", tags: ["olfactory"], tab: "sensory" },
   { key: "multisensory", routeSlug: "multisensory-effects", title: msg("Multisensory Effects"), icon: "lucide:cog", tags: ["multisensory"], tab: "sensory" },
   { key: "cognitive-amplifications", routeSlug: "cognitive-amplifications", title: msg("Amplifications"), icon: "lucide:arrow-up", tags: ["cognitive", "amplification"], tab: "cognitive" },
   { key: "cognitive-suppressions", routeSlug: "cognitive-suppressions", title: msg("Suppressions"), icon: "lucide:arrow-down", tags: ["cognitive", "suppression"], tab: "cognitive" },
@@ -190,6 +193,47 @@ export const FLAT_CATEGORIES: FlatCategoryConfig[] = [
   { key: "cardiovascular", routeSlug: "cardiovascular-effects", title: msg("Cardiovascular Effects"), icon: "lucide:heart-pulse", tags: ["uncomfortable", "cardiovascular"], tab: "physical" },
   { key: "neurological", routeSlug: "neurological-effects", title: msg("Neurological Effects"), icon: "fluent:thinking-24-regular", tags: ["uncomfortable", "neurological"], tab: "physical" },
 ];
+
+export const UNCATEGORIZED_CATEGORY = {
+  key: "uncategorized",
+  title: msg("Other effects"),
+  icon: "lucide:shapes",
+} as const satisfies { key: string; title: string; icon: IconName };
+
+const NON_EFFECT_SLUG = /(?:^|-)script$/;
+
+interface IndexEffectCandidate {
+  slug: string;
+  tags: string[];
+}
+
+function lowerTagSet(tags: string[]): Set<string> {
+  return new Set(tags.map((tag) => tag.toLowerCase()));
+}
+
+function inAnyParentCategory(tags: Set<string>): boolean {
+  return PARENT_CATEGORIES.some((category) =>
+    category.subcategories.some((subcategory) =>
+      subcategory.tags.every((tag) => tags.has(tag.toLowerCase())),
+    ),
+  );
+}
+
+/**
+ * The effects the index lists and counts. Narration and video scripts share the
+ * effect table but are not effects. Effects outside every parent category stay
+ * listed under UNCATEGORIZED_CATEGORY so the total matches what readers can open.
+ */
+export function selectIndexEffects<T extends IndexEffectCandidate>(effects: T[]): {
+  effects: T[];
+  uncategorized: T[];
+} {
+  const eligible = effects.filter((effect) => !NON_EFFECT_SLUG.test(effect.slug));
+  return {
+    effects: eligible,
+    uncategorized: eligible.filter((effect) => !inAnyParentCategory(lowerTagSet(effect.tags))),
+  };
+}
 
 function normalizeCategoryLabel(label: string): string {
   return label.trim().toLowerCase().replace(/&/g, "and").replace(/[-\s]+/g, " ");

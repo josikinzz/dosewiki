@@ -34,24 +34,36 @@ interface IndexCardProps {
   tone?: "default" | "dim";
   hideIcon?: boolean;
   actions?: ReactNode;
+  /**
+   * Title, count and chevron form one disclosure button. A `titleHref` moves into
+   * the glyph menu; with `hideIcon`, render any link inside the card body instead.
+   * Implied when a non-substance card has both `titleHref` and `onIconClick`.
+   */
+  unifiedDisclosureHeader?: boolean;
+  /** Label for the `titleHref` row in the glyph menu of a non-substance card. */
+  titleLinkLabel?: string;
 }
 
 export function IndexCardCountBadge({
   count,
   size = "md",
+  id,
 }: {
   count: number;
   size?: "sm" | "md";
+  id?: string;
 }) {
+  const label = `${count} item${count === 1 ? "" : "s"}`;
   return (
     <span
       className={cn(
         "theme-index-card-count inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-chip px-1.5 align-middle text-xs font-semibold leading-tight tabular-nums tracking-normal",
         size === "sm" && "theme-index-card-count-sm",
       )}
-      aria-label={`${count} item${count === 1 ? "" : "s"}`}
+      aria-label={label}
     >
       <span className="block [text-box:trim-both_cap_alphabetic]">{count}</span>
+      {id ? <span id={id} className="sr-only">{label}</span> : null}
     </span>
   );
 }
@@ -63,6 +75,108 @@ type CardHeaderProps = IndexCardProps & {
   resolvedToggleLabel: string;
   handleToggle: () => void;
 };
+
+function CardGlyphMenu({
+  title,
+  icon,
+  iconSize,
+  triggerClassName,
+  linkHref,
+  linkLabel,
+  linkIcon,
+  onCopy,
+  copyLabel,
+  copyState = "idle",
+}: {
+  title: string;
+  icon: IconName;
+  iconSize: number;
+  triggerClassName?: string;
+  linkHref?: string;
+  linkLabel: string;
+  linkIcon: IconName;
+  onCopy?: () => void;
+  copyLabel?: string;
+  copyState?: "idle" | "copied" | "error";
+}) {
+  const t = useT();
+  const firstItemRef = useRef<HTMLElement | null>(null);
+  const menuLabel = [title, linkHref && linkLabel, onCopy && t("Copy list")].filter(Boolean).join(" · ");
+  const copied = copyState === "copied";
+  const failed = copyState === "error";
+  const feedback = copied ? t("Copied") : failed ? t("Copy failed") : "";
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "theme-focus-ring inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control [@media(pointer:coarse)]:size-11",
+            triggerClassName,
+          )}
+          title={menuLabel}
+          aria-label={menuLabel}
+        >
+          <Icon icon={icon} size={iconSize} className="theme-index-card-icon-glyph" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={title}
+        className="w-fit min-w-40 p-1"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          firstItemRef.current?.focus({ preventScroll: true });
+        }}
+      >
+        {linkHref ? (
+          <SmartLink
+            ref={(node: HTMLAnchorElement | null) => {
+              firstItemRef.current = node;
+            }}
+            href={linkHref}
+            aria-label={`${linkLabel} · ${title}`}
+            className="theme-focus-ring theme-menu-row flex items-center gap-1.5 rounded-control px-2 text-sm"
+          >
+            <Icon icon={linkIcon} size={16} />
+            {linkLabel}
+          </SmartLink>
+        ) : null}
+        {onCopy ? (
+          <button
+            ref={(node) => {
+              if (!linkHref) firstItemRef.current = node;
+            }}
+            type="button"
+            onClick={onCopy}
+            aria-label={`${t("Copy list")} · ${title}`}
+            title={copyLabel ?? t("Copy {{category}} list to clipboard", { category: title })}
+            data-copy-state={copyState}
+            className="substance-card-copy theme-focus-ring theme-menu-row flex w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm"
+          >
+            <Icon icon={copied ? "lucide:check" : failed ? "lucide:triangle-alert" : "lucide:copy"} size={16} />
+            <span role="status">{feedback || t("Copy list")}</span>
+          </button>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Keeps the count on the same line as the title's last word. */
+function TitleWithCount({ title, count, countId }: { title: string; count: number; countId?: string }) {
+  const split = title.lastIndexOf(" ") + 1;
+  return (
+    <span data-index-card-title-text className="min-w-0 [overflow-wrap:break-word]">
+      {title.slice(0, split)}
+      <span className="whitespace-nowrap">
+        {title.slice(split)}
+        {"\u00a0"}
+        <IndexCardCountBadge count={count} id={countId} />
+      </span>
+    </span>
+  );
+}
 
 function SubstanceCardHeader({
   title,
@@ -97,61 +211,23 @@ function SubstanceCardHeader({
     </>
   );
 
-  const classLinkRef = useRef<HTMLAnchorElement>(null);
   const classLinkLabel = hasGuide ? t("Class guide") : t("Class list");
-  const menuLabel = [title, classLinkLabel, onIconClick && count > 0 && t("Copy list")].filter(Boolean).join(" · ");
-  const copied = copyState === "copied";
-  const failed = copyState === "error";
-  const feedback = copied ? t("Copied") : failed ? t("Copy failed") : "";
-  const copyLabel = iconActionLabel ?? t("Copy {{category}} list to clipboard", { category: title });
   return (
     <header>
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         {titleHref ? (
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="substance-class-actions theme-focus-ring inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control [@media(pointer:coarse)]:size-11"
-                title={menuLabel}
-                aria-label={menuLabel}
-              >
-                <Icon icon={icon} size={26} className="theme-index-card-icon-glyph" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              aria-label={title}
-              className="w-fit min-w-40 p-1"
-              onOpenAutoFocus={(event) => {
-                event.preventDefault();
-                classLinkRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <SmartLink
-                ref={classLinkRef}
-                href={titleHref}
-                aria-label={`${classLinkLabel} · ${title}`}
-                className="theme-focus-ring theme-menu-row flex items-center gap-1.5 rounded-control px-2 text-sm"
-              >
-                <Icon icon={hasGuide ? "lucide:book-open" : "lucide:list"} size={16} />
-                {classLinkLabel}
-              </SmartLink>
-              {onIconClick && count > 0 && (
-                <button
-                  type="button"
-                  onClick={onIconClick}
-                  aria-label={`${t("Copy list")} · ${title}`}
-                  title={copyLabel}
-                  data-copy-state={copyState}
-                  className="substance-card-copy theme-focus-ring theme-menu-row flex w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm"
-                >
-                  <Icon icon={copied ? "lucide:check" : failed ? "lucide:triangle-alert" : "lucide:copy"} size={16} />
-                  <span role="status">{feedback || t("Copy list")}</span>
-                </button>
-              )}
-            </PopoverContent>
-          </Popover>
+          <CardGlyphMenu
+            title={title}
+            icon={icon}
+            iconSize={26}
+            triggerClassName="substance-class-actions"
+            linkHref={titleHref}
+            linkLabel={classLinkLabel}
+            linkIcon={hasGuide ? "lucide:book-open" : "lucide:list"}
+            onCopy={count > 0 ? onIconClick : undefined}
+            copyLabel={iconActionLabel}
+            copyState={copyState}
+          />
         ) : !hideIcon && <Icon icon={icon} size={26} className="theme-index-card-icon-glyph shrink-0" />}
         <h2
           id={`${resolvedContentId}-heading`}
@@ -197,55 +273,93 @@ function DefaultCardHeader({
   onIconClick,
   iconActionLabel,
   iconActiveState = false,
+  copyState = "idle",
   hideIcon,
   actions,
+  unifiedDisclosureHeader,
+  titleLinkLabel,
   isExpanded,
   resolvedContentId,
   resolvedToggleLabel,
   handleToggle,
 }: CardHeaderProps) {
-  const iconContent = (
+  const t = useT();
+  const unified = unifiedDisclosureHeader || Boolean(titleHref && onIconClick && !hideIcon);
+  const menuHref = unified ? titleHref : undefined;
+  const countId = `${resolvedContentId}-count`;
+  const glyph = (
     <Icon
       icon={iconActiveState ? "lucide:check" : icon}
       size={28}
-      className={
-        iconActiveState
-          ? "text-dose-success"
-          : "theme-index-card-icon-glyph transition-colors"
-      }
+      className={iconActiveState ? "text-dose-success" : "theme-index-card-icon-glyph transition-colors"}
     />
   );
 
-  const iconElement = onIconClick ? (
-    <button
-      type="button"
-      className={cn(
-        "theme-index-card-icon theme-focus-ring flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control transition-colors hover:[background:var(--theme-frosted-control-on-panel-hover-bg)] motion-reduce:transition-none",
-        TOUCH_HALO,
-      )}
-      onClick={onIconClick}
-      aria-label={iconActionLabel ?? `${title} action`}
-    >
-      {iconContent}
-    </button>
+  const iconElement = hideIcon ? null : onIconClick || menuHref ? (
+    <CardGlyphMenu
+      title={title}
+      icon={iconActiveState ? "lucide:check" : icon}
+      iconSize={28}
+      triggerClassName="theme-index-card-icon transition-colors hover:[background:var(--theme-frosted-control-on-panel-hover-bg)] motion-reduce:transition-none"
+      linkHref={menuHref}
+      linkLabel={titleLinkLabel ?? t("Category page")}
+      linkIcon="lucide:list"
+      onCopy={onIconClick}
+      copyLabel={iconActionLabel}
+      copyState={iconActiveState && copyState === "idle" ? "copied" : copyState}
+    />
   ) : (
-    <div className="flex size-8 shrink-0 items-center justify-center">{iconContent}</div>
+    <div className="flex size-8 shrink-0 items-center justify-center">{glyph}</div>
   );
 
-  const titleElement = (
-    <>
-      <span>{title}</span>{"\u00a0"}
-      <span className="ms-1"><IndexCardCountBadge count={count} /></span>
-    </>
-  );
+  if (unified) {
+    return (
+      <header>
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          {iconElement}
+          <h2
+            id={`${resolvedContentId}-heading`}
+            className="theme-index-card-title min-w-0 flex-1 text-start text-base font-semibold leading-snug tracking-tight sm:text-lg"
+          >
+            <button
+              type="button"
+              onClick={handleToggle}
+              aria-expanded={isExpanded}
+              aria-controls={resolvedContentId}
+              aria-label={resolvedToggleLabel}
+              aria-describedby={countId}
+              data-index-card-disclosure=""
+              className={cn(
+                "theme-focus-ring flex min-h-10 w-full cursor-pointer items-start gap-2 rounded-control py-1.5 text-start transition-colors hover:[background:var(--theme-frosted-control-on-panel-hover-bg)] motion-reduce:transition-none",
+                TOUCH_PILL,
+              )}
+            >
+              <span className="min-w-0 flex-1 text-pretty">
+                <TitleWithCount title={title} count={count} countId={countId} />
+              </span>
+              <span className="theme-index-card-toggle flex h-lh min-w-8 shrink-0 items-center justify-center">
+                <ExpandIndicator isExpanded={isExpanded} iconSize={16} />
+              </span>
+            </button>
+          </h2>
+          {actions ? <div data-index-card-actions className="contents">{actions}</div> : null}
+        </div>
+        {description ? (
+          <p className="theme-text-muted mt-1 text-pretty text-xs leading-normal">{description}</p>
+        ) : null}
+      </header>
+    );
+  }
+
+  const titleElement = <TitleWithCount title={title} count={count} />;
   const titleActionClass = cn(
-    "theme-focus-ring block max-w-full cursor-pointer rounded-chip text-start underline-offset-4 hover:[&>span:first-child]:underline",
+    "theme-focus-ring block max-w-full cursor-pointer rounded-chip text-start underline-offset-4 hover:[&_[data-index-card-title-text]]:underline",
     TOUCH_HALO_Y,
   );
 
   return (
     <header className="flex min-w-0 items-center gap-2.5">
-      {hideIcon ? null : iconElement}
+      {iconElement}
       <div className="min-w-0 flex-1">
         <h2 className="theme-index-card-title theme-index-card-title-accent text-pretty text-start text-base font-semibold leading-snug tracking-tight sm:text-lg">
           {titleHref ? (
@@ -319,7 +433,7 @@ export const IndexCard = memo(function IndexCard(props: IndexCardProps) {
       variant={tone === "dim" ? "indexDim" : "index"}
       padding="sm"
       radius="index"
-      className={cn("group w-full [overflow-wrap:anywhere]", substance && "substance-card")}
+      className={cn("group w-full [overflow-wrap:break-word]", substance && "substance-card")}
     >
       <section>
         <Header
@@ -360,6 +474,8 @@ interface IndexCardSectionProps {
   showDivider?: boolean;
   substance?: boolean;
   titleHref?: string;
+  /** Prefixed to the link's accessible name, so repeated labels stay distinct. */
+  parentTitle?: string;
 }
 
 export const IndexCardSection = memo(function IndexCardSection({
@@ -371,44 +487,66 @@ export const IndexCardSection = memo(function IndexCardSection({
   showDivider = false,
   substance,
   titleHref,
+  parentTitle,
 }: IndexCardSectionProps) {
-  const Heading = substance ? "h3" : "p";
+  const linked = Boolean(titleHref) && !substance;
+  const countBadge = count === undefined ? null : substance ? (
+    <>
+      {" "}
+      <span className="theme-text-muted shrink-0 font-medium tracking-normal tabular-nums">{count}</span>
+    </>
+  ) : (
+    <IndexCardCountBadge count={count} size="sm" />
+  );
+  const label = (
+    <>
+      {icon && <Icon icon={icon} size={16} className="theme-icon-accent shrink-0" />}
+      <span data-section-title className="min-w-0 text-pretty">
+        {parentTitle && linked ? <><span className="sr-only">{`${parentTitle} —`}</span>{" "}</> : null}
+        {title}
+      </span>
+      {" "}
+      {countBadge}
+    </>
+  );
   return (
     <div
       id={id}
       className={cn(
         showDivider && !substance &&
-          "relative pt-6 before:absolute before:left-0 before:right-0 before:top-0 before:h-px before:bg-[image:var(--theme-horizontal-divider-image)] before:content-['']",
+          cn(
+            "relative before:absolute before:left-0 before:right-0 before:top-0 before:h-px before:bg-[image:var(--theme-horizontal-divider-image)] before:content-['']",
+            linked ? "pt-3" : "pt-6",
+          ),
         id && "scroll-mt-24",
       )}
     >
       {title && (
-        <Heading className={cn(
-          "theme-index-card-section-label type-meta-label flex min-w-0 items-center gap-x-2 px-1",
-          substance ? "mb-1 min-h-5" : "mb-1.5 flex-wrap gap-y-1",
+        <h3 className={cn(
+          "theme-index-card-section-label type-meta-label flex min-w-0 items-center gap-x-2",
+          substance ? "mb-1 min-h-5 px-1" : linked ? "mb-0.5" : "mb-1.5 flex-wrap gap-y-1 px-1",
         )}>
-          {icon && (
-            <Icon icon={icon} size={16} className="theme-icon-accent" />
-          )}
-          {titleHref ? (
+          {linked && titleHref ? (
+            <SmartLink
+              href={titleHref}
+              className={cn(
+                "theme-focus-ring flex min-h-8 min-w-0 flex-1 items-center gap-x-2 rounded-chip px-1 py-1.5 underline-offset-4 hover:[&_[data-section-title]]:underline",
+                TOUCH_PILL,
+              )}
+            >
+              {label}
+            </SmartLink>
+          ) : substance && titleHref ? (
             <SmartLink
               href={titleHref}
               className="theme-focus-ring min-w-0 rounded-chip underline-offset-4 hover:underline"
             >
-              {title}
+              {label}
             </SmartLink>
           ) : (
-            substance ? <span className="min-w-0 text-pretty">{title}</span> : title
+            label
           )}
-          {count !== undefined && (substance ? (
-            <>
-              {" "}
-              <span className="theme-text-muted shrink-0 font-medium tracking-normal tabular-nums">{count}</span>
-            </>
-          ) : (
-            <IndexCardCountBadge count={count} size="sm" />
-          ))}
-        </Heading>
+        </h3>
       )}
       {children}
     </div>

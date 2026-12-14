@@ -3,6 +3,7 @@ import { msg, type Translate } from "@/i18n/messages";
 import { SmartLink } from "@/components/common/SmartLink";
 import { Icon, type IconName } from "@/components/common/Icon";
 import type { TripReportSubject, TripReportSubstance } from "@/types/tripReport";
+import { substanceIconName } from "@/utils/josieIcons";
 
 interface ReportDossierProps {
   subject: TripReportSubject;
@@ -47,24 +48,28 @@ export const ReportDossier = memo(function ReportDossier({
     <section className="theme-report-dossier rounded-2xl px-4 py-3.5 sm:px-5">
       <div className="flex flex-col gap-3">
         {hasSubstances ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {substances.map((substance, index) => {
               const href = substanceLinks?.[substance.name];
+              const substanceIcon =
+                (href ? substanceIconName(href) : undefined) ?? substanceIconName(substance.name) ?? "lucide:beaker";
               const inner: ReactNode = (
                 <>
-                  <Icon icon="lucide:beaker" size={14} className="theme-icon-accent shrink-0" />
-                  <span className="theme-text-primary font-semibold">{substance.name}</span>
-                  {substance.dose ? (
-                    <span className="theme-text-secondary font-mono text-xs">{substance.dose}</span>
-                  ) : null}
-                  {substance.roa ? (
-                    <span className="theme-text-muted text-xs">{substance.roa}</span>
-                  ) : null}
+                  <Icon icon={substanceIcon} size={15} className="theme-icon-accent mt-[0.15em] shrink-0" aria-hidden />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                    <span className="theme-text-primary min-w-0 font-semibold [overflow-wrap:anywhere]">{substance.name}</span>
+                    {substance.dose ? (
+                      <span className="theme-text-secondary font-mono text-xs">{substance.dose}</span>
+                    ) : null}
+                    {substance.roa ? (
+                      <span className="theme-text-muted text-xs">{substance.roa}</span>
+                    ) : null}
+                  </span>
                 </>
               );
 
               const baseClass =
-                "theme-report-dossier-substance inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm";
+                "theme-report-dossier-substance inline-flex min-w-0 max-w-full items-start gap-2 rounded-[1.25rem] px-3 py-1 text-sm";
 
               return href ? (
                 <SmartLink
@@ -77,7 +82,7 @@ export const ReportDossier = memo(function ReportDossier({
                   <Icon
                     icon="lucide:arrow-up-right"
                     size={13}
-                    className="theme-icon-accent shrink-0 opacity-70"
+                    className="theme-icon-accent mt-[0.2em] shrink-0 opacity-70"
                   />
                 </SmartLink>
               ) : (

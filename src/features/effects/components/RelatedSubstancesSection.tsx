@@ -3,9 +3,29 @@ import { formatMessage, type Translate } from "@/i18n/messages";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import type { DosageCategoryGroup } from "@/data/builders/library";
 
+/**
+ * Counts the distinct substances a reader can open from the groups. A
+ * substance listed under several categories counts once, and rows without a
+ * public page are not counted.
+ */
+export function countRelatedSubstances(
+  groups: readonly DosageCategoryGroup[],
+  linkableSubstanceSlugs?: readonly string[],
+): number {
+  const linkable = linkableSubstanceSlugs ? new Set(linkableSubstanceSlugs) : null;
+  const slugs = new Set<string>();
+  for (const group of groups) {
+    const sections = (group.sections ?? []).filter((section) => section.drugs.length > 0);
+    const drugs = sections.length > 0 ? sections.flatMap((section) => section.drugs) : group.drugs;
+    for (const drug of drugs) {
+      if (!linkable || linkable.has(drug.slug)) slugs.add(drug.slug);
+    }
+  }
+  return slugs.size;
+}
+
 interface RelatedSubstancesSectionProps {
   groups: DosageCategoryGroup[];
-  total: number;
   drugHrefPrefix?: string;
   categoryHrefPrefix?: string;
   linkableSubstanceSlugs: readonly string[];
@@ -15,7 +35,6 @@ interface RelatedSubstancesSectionProps {
 
 export function RelatedSubstancesSection({ 
   groups,
-  total,
   drugHrefPrefix,
   categoryHrefPrefix,
   linkableSubstanceSlugs,
@@ -25,6 +44,7 @@ export function RelatedSubstancesSection({
   if (groups.length === 0) {
     return null;
   }
+  const total = countRelatedSubstances(groups, drugHrefPrefix ? linkableSubstanceSlugs : undefined);
 
   return (
     <div>

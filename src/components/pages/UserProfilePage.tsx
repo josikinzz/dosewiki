@@ -23,6 +23,11 @@ import {
   UserContributionsSection,
   UserTripReportsSection,
 } from "./UserProfileExpandableSections";
+import {
+  PROFILE_SECTION_ANCHOR_CLASS,
+  PROFILE_SECTION_IDS,
+  ProfileContributionCounts,
+} from "./ProfileContributionCounts";
 
 export interface UserProfileEditorNote {
   content: ReactNode;
@@ -44,6 +49,9 @@ interface UserProfilePageProps {
   children?: ReactNode;
   sectionsOnly?: boolean;
   hideBio?: boolean;
+  /** Replaces the counts computed from this render's props, e.g. a streamed slot. */
+  contributionCounts?: ReactNode;
+  showEmptyState?: boolean;
 }
 
 export function UserProfilePage({
@@ -60,6 +68,8 @@ export function UserProfilePage({
   children,
   sectionsOnly = false,
   hideBio = false,
+  contributionCounts,
+  showEmptyState = true,
 }: UserProfilePageProps) {
   const hasLinks = profile.links.length > 0;
   const hasBio = profile.hasCustomBio && !hideBio;
@@ -67,21 +77,21 @@ export function UserProfilePage({
   const hasReplications = replications.length > 0;
   const hasEffectArticles = effectArticles.length > 0;
   const hasReviewedArticles = reviewedArticles.length > 0;
-  const hasProfileSections =
-    profile.hasCustomBio ||
-    editorNote !== null ||
+  const hasHistory = history.length > 0;
+  const hasPublishedWork =
     hasReplications ||
     hasEffectArticles ||
     hasReviewedArticles ||
     hasTripReports ||
-    history.length > 0;
+    hasHistory;
+  const hasProfileSections = hasBio || editorNote !== null || hasPublishedWork;
   const profileHandle = `@${profile.key.toLowerCase()}`;
   const role = t(profile.role?.trim() ?? "");
 
   const content = (
     <>
       {!sectionsOnly ? (
-      <header className="relative flex flex-col items-center gap-8 overflow-hidden py-6 text-center sm:py-10">
+      <header className="relative flex min-w-0 flex-col items-center gap-5 py-6 text-center sm:gap-6 sm:py-8">
         <ContributorAvatar
           imageUrl={profile.avatarUrl}
           name={profile.displayName || profile.key}
@@ -90,20 +100,34 @@ export function UserProfilePage({
           className="group"
         />
 
-        <div className="flex flex-col items-center gap-6">
-          <div>
+        <div className="flex min-w-0 max-w-full flex-col items-center gap-4">
+          <div className="min-w-0 max-w-full">
             <h1 className="theme-accent-heading font-display break-words text-4xl font-bold tracking-tight sm:text-5xl">
               {profile.displayName}
             </h1>
-            <p className="theme-text-muted mt-2 text-lg font-medium">
+            <p className="theme-text-muted mt-2 min-w-0 max-w-full break-words text-base font-medium [overflow-wrap:anywhere]">
               {role ? (
                 <>
                   <span data-testid="contributor-role">{role}</span>
                   <span aria-hidden="true" className="opacity-60">{" · "}</span>
                 </>
               ) : null}
-              {profileHandle}
+              <span data-testid="profile-handle">{profileHandle}</span>
             </p>
+            {contributionCounts ?? (
+              <ProfileContributionCounts
+                name={profile.displayName}
+                align="center"
+                className="mt-2"
+                totals={{
+                  tripReports: tripReports.length,
+                  effectArticles: effectArticles.length,
+                  replications: replications.length,
+                  reviewedArticles: reviewedArticles.length,
+                  history: history.length,
+                }}
+              />
+            )}
           </div>
 
           {profile.archival === true ? (
@@ -153,79 +177,95 @@ export function UserProfilePage({
       </header>
       ) : null}
 
-      {children ?? (hasProfileSections ? (
-        <div className="mt-12 space-y-10 sm:mt-14 sm:space-y-12">
-          {hasBio ? <UserProfileBio>{bioContent}</UserProfileBio> : null}
+      {children ?? (
+        <>
+          {hasProfileSections ? (
+            <div className="mt-6 space-y-10 sm:mt-8 sm:space-y-12">
+              {hasBio ? <UserProfileBio>{bioContent}</UserProfileBio> : null}
 
-          {editorNote ? (
-            <section className="space-y-5" data-testid="editor-note">
-              <PublicSectionHeading icon="lucide:message-circle" title={t("Editor's note")} />
+              {editorNote ? (
+                <section className="space-y-5" data-testid="editor-note">
+                  <PublicSectionHeading icon="lucide:message-circle" title={t("Editor's note")} />
 
-              <div className="max-w-[72ch] px-1 sm:px-4">
-                <div className="theme-profile-markdown-quote relative rounded-2xl px-5 py-4 italic sm:px-6">
-                  {editorNote.content}
-                  <span
-                    aria-hidden
-                    className="theme-profile-markdown-quote-tail absolute -bottom-[7px] right-24 h-3.5 w-3.5 rotate-45 rounded-br-[2px] border-b border-r"
+                  <div className="max-w-[72ch] px-1 sm:px-4">
+                    <div className="theme-profile-markdown-quote relative rounded-2xl px-5 py-4 italic sm:px-6">
+                      {editorNote.content}
+                      <span
+                        aria-hidden
+                        className="theme-profile-markdown-quote-tail absolute -bottom-[7px] right-24 h-3.5 w-3.5 rotate-45 rounded-br-[2px] border-b border-r"
+                      />
+                    </div>
+
+                    <PublicAttributionSection
+                      className="mt-4 pr-4"
+                      avatarSrc={editorNote.avatarUrl}
+                      avatarAlt={editorNote.attribution}
+                      avatarHref={editorNote.avatarHref ?? undefined}
+                    >
+                      <span className="theme-accent-heading font-semibold">
+                        {editorNote.attribution}
+                      </span>
+                    </PublicAttributionSection>
+                  </div>
+                </section>
+              ) : null}
+
+              {hasReplications ? (
+                <div id={PROFILE_SECTION_IDS.replications} className={PROFILE_SECTION_ANCHOR_CLASS}>
+                  <ContributorWorksCarousel
+                    works={replications}
+                    contributorName={profile.displayName}
                   />
                 </div>
+              ) : null}
 
-                <PublicAttributionSection
-                  className="mt-4 pr-4"
-                  avatarSrc={editorNote.avatarUrl}
-                  avatarAlt={editorNote.attribution}
-                  avatarHref={editorNote.avatarHref ?? undefined}
-                >
-                  <span className="theme-accent-heading font-semibold">
-                    {editorNote.attribution}
-                  </span>
-                </PublicAttributionSection>
-              </div>
-            </section>
+              {hasEffectArticles ? (
+                <div id={PROFILE_SECTION_IDS.effectArticles} className={PROFILE_SECTION_ANCHOR_CLASS}>
+                  <UserProfileEffectCreditsSection
+                    credits={effectArticles}
+                    contributorName={profile.displayName}
+                  />
+                </div>
+              ) : null}
+
+              {hasReviewedArticles ? (
+                <div id={PROFILE_SECTION_IDS.reviewedArticles} className={PROFILE_SECTION_ANCHOR_CLASS}>
+                  <UserProfileReviewedArticlesSection
+                    reviewedArticles={reviewedArticles}
+                    contributorName={profile.displayName}
+                  />
+                </div>
+              ) : null}
+
+              {hasTripReports ? (
+                <div id={PROFILE_SECTION_IDS.tripReports} className={PROFILE_SECTION_ANCHOR_CLASS}>
+                  <UserTripReportsSection
+                    profileKey={profile.key}
+                    tripReports={tripReports}
+                    reportOrder={profile.reportOrder}
+                    reportHrefPrefix={reportHrefPrefix}
+                  />
+                </div>
+              ) : null}
+
+              {hasHistory ? (
+                <div id={PROFILE_SECTION_IDS.history} className={PROFILE_SECTION_ANCHOR_CLASS}>
+                  <UserContributionsSection profileKey={profile.key} history={history} />
+                </div>
+              ) : null}
+            </div>
           ) : null}
-
-          {hasReplications ? (
-            <ContributorWorksCarousel
-              works={replications}
-              contributorName={profile.displayName}
-            />
+          {showEmptyState && !hasPublishedWork ? (
+            <div className="mt-8 sm:mt-10" data-testid="profile-empty-state">
+              <StateCard
+                tone="neutral"
+                icon={icons.fileSignature}
+                title={t("No public contributions are listed for this profile.")}
+              />
+            </div>
           ) : null}
-
-          {hasEffectArticles ? (
-            <UserProfileEffectCreditsSection
-              credits={effectArticles}
-              contributorName={profile.displayName}
-            />
-          ) : null}
-
-          {hasReviewedArticles ? (
-            <UserProfileReviewedArticlesSection
-              reviewedArticles={reviewedArticles}
-              contributorName={profile.displayName}
-            />
-          ) : null}
-
-          {hasTripReports ? (
-            <UserTripReportsSection
-              profileKey={profile.key}
-              tripReports={tripReports}
-              reportOrder={profile.reportOrder}
-              reportHrefPrefix={reportHrefPrefix}
-            />
-          ) : null}
-
-          <UserContributionsSection profileKey={profile.key} history={history} />
-        </div>
-      ) : (
-        <div className="mt-12 sm:mt-14">
-          <StateCard
-            tone="neutral"
-            icon={icons.fileSignature}
-            title={t("No public contributions yet")}
-            description={t("{{name}} doesn't have a bio or published work on the wiki yet. Check back once they've added a profile or contributed an article or trip report.", { name: profile.displayName })}
-          />
-        </div>
-      ))}
+        </>
+      )}
     </>
   );
   return sectionsOnly ? content : (
