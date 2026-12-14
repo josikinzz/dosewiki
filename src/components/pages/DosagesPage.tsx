@@ -66,14 +66,18 @@ function buildGroupsFromLayout(
 }
 
 function splitGroupBySections(group: DosageCategoryGroup): DosageCategoryGroup[] {
-  if (!group.sections?.length) return [group];
-  return group.sections.map((section) => ({
-    key: `${group.key}-${slugify(section.name)}`,
-    name: section.name,
-    icon: getSubstanceSectionIcon(section.name, group.icon),
-    total: section.drugs.length,
-    drugs: section.drugs,
-  }));
+  if (!group.sections?.length) return [{ ...group, hideIcon: true }];
+  return group.sections.map((section) => {
+    const sectionIcon = getSubstanceSectionIcon(section.name);
+    return {
+      key: `${group.key}-${slugify(section.name)}`,
+      name: section.name,
+      icon: sectionIcon ?? group.icon,
+      hideIcon: !sectionIcon,
+      total: section.drugs.length,
+      drugs: section.drugs,
+    };
+  });
 }
 
 function jumpTo(element: HTMLElement | null) {

@@ -82,7 +82,7 @@ describe("Substance Index", () => {
     expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
   });
 
-  it("renders chemical class icons on single-class panels and the class icon on Common", async () => {
+  it("renders chemical class icons on single-class panels and omits icons on Common and catch-all panels", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     history.replaceState(null, "", "/substances/group/psychedelic");
@@ -98,15 +98,15 @@ describe("Substance Index", () => {
       ]),
     );
 
-    expect(cardIcons.get("Common")).toBe(iconHref("class:psychedelic"));
+    expect(cardIcons.get("Common")).toBeNull();
     expect(cardIcons.get("Tryptamine")).toBe(iconHref("chemical-class:tryptamine"));
     expect(cardIcons.get("Lysergamide")).toBe(iconHref("chemical-class:lysergamide"));
-    expect(cardIcons.get("Other psychedelics")).toBeTruthy();
+    expect(cardIcons.get("Other psychedelics")).toBeNull();
 
     await user.click(screen.getByRole("tab", { name: "Opioid" }));
     const opioidPanel = screen.getByRole("tabpanel", { name: "Opioid" });
     const opioidIcon = opioidPanel.querySelector("section.substance-card header svg.theme-index-card-icon-glyph use");
-    expect(opioidIcon?.getAttribute("href")).toBe(iconHref("class:opioid"));
+    expect(opioidIcon).toBeNull();
   });
 
   it("keeps warnings outside collapsed explanations, including warning-only introductions", async () => {

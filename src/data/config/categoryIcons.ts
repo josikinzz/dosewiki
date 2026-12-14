@@ -51,11 +51,15 @@ export function getCategoryIcon(key: string, categoryKey?: string): IconName {
   return resolveCategoryIcon(key, categoryKey) ?? DEFAULT_CATEGORY_ICON;
 }
 
-export function getSubstanceSectionIcon(sectionName: string, classIcon: IconName): IconName {
-  const fallback = classIcon || DEFAULT_CATEGORY_ICON;
+export function getSubstanceSectionIcon(sectionName: string): IconName | undefined {
   const normalized = sectionName.trim().toLowerCase();
-  if (normalized === "common" || normalized === "general") {
-    return fallback;
+  if (
+    normalized === "common" ||
+    normalized === "general" ||
+    normalized === "miscellaneous" ||
+    normalized.startsWith("other ")
+  ) {
+    return undefined;
   }
-  return getChemicalClassIcon(sectionName) ?? resolveCategoryIcon(sectionName) ?? fallback;
+  return getChemicalClassIcon(sectionName);
 }
