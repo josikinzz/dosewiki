@@ -9,6 +9,7 @@ import { SchemeToggle } from "@/features/appearance/SchemeToggle";
 import { StylePicker } from "@/features/appearance/StylePicker";
 import { EditorBackLink } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
+import { iconSlug } from "@/utils/josieIcons";
 
 import { iconFamilyOf, type IconDrawing, type IconFamilyId, type IconLibraryData } from "./iconFamilies";
 import { zipTextFiles } from "./iconZip";
@@ -72,7 +73,7 @@ function DownloadAllButton({ data }: { data: IconLibraryData }) {
   );
 }
 
-function CopyRow({ value }: { value: string }) {
+function CopyRow({ value, note }: { value: string; note?: string }) {
   const [state, setState] = useState<"" | "Copied" | "Copy failed">("");
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -95,7 +96,10 @@ function CopyRow({ value }: { value: string }) {
       title="Copy"
       className="theme-focus-ring theme-text-secondary flex w-full min-w-0 items-center gap-2 rounded-control bg-dose-surface-muted px-2 py-1 text-left text-xs hover:text-dose-accent-strong [@media(pointer:coarse)]:py-2.5"
     >
-      <code className="min-w-0 flex-1 wrap-anywhere">{value}</code>
+      <span className="min-w-0 flex-1">
+        <code className="wrap-anywhere">{value}</code>
+        {note ? <span className="theme-text-muted block">{note}</span> : null}
+      </span>
       <span role="status" className="shrink-0">
         {state || <Icon icon="lucide:copy" size={14} />}
       </span>
@@ -104,10 +108,16 @@ function CopyRow({ value }: { value: string }) {
 }
 
 function Details({ drawing, onClose }: { drawing: IconDrawing; onClose: () => void }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  const browserKey = drawing.keys.find((key) => iconSlug(key) === drawing.slug);
+  const catalogOnly = drawing.keys.some((key) => iconSlug(key) !== drawing.slug);
   return (
     <section
+      ref={panel}
+      tabIndex={-1}
       aria-label="Selected icon"
-      className="theme-text-primary fixed inset-x-0 bottom-0 z-20 flex max-h-[55dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-card border border-[var(--theme-border-subtle)] bg-[var(--theme-body-bg)] p-4 shadow-lg lg:static lg:max-h-none lg:min-h-0 lg:rounded-card lg:p-3 lg:shadow-none"
+      className="theme-text-primary outline-none fixed inset-x-0 bottom-0 z-20 flex max-h-[55dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-card border border-[var(--theme-border-subtle)] bg-[var(--theme-body-bg)] p-4 shadow-lg lg:static lg:max-h-none lg:min-h-0 lg:rounded-card lg:p-3 lg:shadow-none"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -128,10 +138,18 @@ function Details({ drawing, onClose }: { drawing: IconDrawing; onClose: () => vo
         <h3 className="type-meta-label theme-text-muted">
           {drawing.keys.length === 1 ? "Key" : `${drawing.keys.length} keys`}
         </h3>
-        {drawing.keys.map((key) => <CopyRow key={key} value={key} />)}
+        {drawing.keys.map((key) => (
+          <CopyRow key={key} value={key} note={iconSlug(key) === drawing.slug ? undefined : "Catalog only"} />
+        ))}
+        {catalogOnly ? (
+          <p className="theme-text-muted text-xs leading-relaxed">
+            Catalog-only keys resolve on the server. In the browser and in editor icon fields, use the direct
+            reference.
+          </p>
+        ) : null}
         <h3 className="type-meta-label theme-text-muted mt-2">Direct reference</h3>
         <CopyRow value={`josie:${drawing.slug}`} />
-        <CopyRow value={`<Icon icon="${drawing.keys[0]}" />`} />
+        <CopyRow value={`<Icon icon="${browserKey ?? `josie:${drawing.slug}`}" />`} />
       </div>
     </section>
   );
@@ -164,6 +182,12 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
   );
   const shown = groups.filter((group) => (family === "all" || group.id === family) && group.drawings.length > 0);
   const count = shown.reduce((total, group) => total + group.drawings.length, 0);
+
+  function closeDetails() {
+    const slug = selected?.slug;
+    setSelected(null);
+    if (slug) document.querySelector<HTMLElement>(`[data-icon-slug="${slug}"]`)?.focus();
+  }
 
   function clearFilter() {
     setQuery("");
@@ -219,7 +243,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
             <StylePicker />
             <SchemeToggle />
           </div>
-          {selected ? <Details drawing={selected} onClose={() => setSelected(null)} /> : (
+          {selected ? <Details key={selected.slug} drawing={selected} onClose={closeDetails} /> : (
             <p className="theme-text-muted hidden text-xs leading-relaxed lg:block">
               Select an icon to see its keys and sizes.
             </p>
@@ -259,6 +283,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
                   <li key={drawing.slug} className="[contain-intrinsic-size:auto_5.5rem] [content-visibility:auto]">
                     <button
                       type="button"
+                      data-icon-slug={drawing.slug}
                       aria-pressed={selected?.slug === drawing.slug}
                       onClick={() => setSelected(selected?.slug === drawing.slug ? null : drawing)}
                       className="theme-focus-ring theme-text-secondary flex h-full w-full flex-col items-center gap-2 rounded-control px-1.5 py-3 text-center hover:bg-dose-surface-muted hover:text-dose-accent-strong aria-pressed:bg-dose-surface-muted aria-pressed:text-dose-accent-strong"
