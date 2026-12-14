@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 
@@ -151,10 +150,10 @@ export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps
     <PublicContentShell width="wide" focusTarget className="max-w-none 2xl:px-8">
       <div className="mx-auto max-w-3xl md:max-w-4xl">
         <Button variant="ghostPill" size="pill" asChild className="mb-6">
-          <Link href="/chemical-classes">
+          <SmartLink href="/chemical-classes">
             <Icon icon={icons.arrowLeft} size={16} />
             {t("Back to Class Tree")}
-          </Link>
+          </SmartLink>
         </Button>
 
         <PageHeader

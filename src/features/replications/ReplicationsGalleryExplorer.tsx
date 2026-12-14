@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { useSearchParams } from "next/navigation";
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -1269,7 +1269,7 @@ function GalleryExplorer({
               <div className="mt-4 space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3 px-1">
                   <div className="min-w-0">
-                    <Link
+                    <SmartLink
                       href={browseAllUrl}
                       className="theme-text-muted group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring motion-reduce:transition-none"
                     >
@@ -1278,7 +1278,7 @@ function GalleryExplorer({
                         className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
                       />
                       {mode === "artist" ? t("All artists") : t("All effects")}
-                    </Link>
+                    </SmartLink>
                     <h2 className="theme-text-primary font-display mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight">
                       <span className="min-w-0 break-words">{t(focusedGroup.label)}</span>
                       {focusedGroup.approvedReplicator ? (
@@ -1286,7 +1286,7 @@ function GalleryExplorer({
                       ) : null}
                     </h2>
                     {mode === "effect" && focusedGroup.href ? (
-                      <Link
+                      <SmartLink
                         href={focusedGroup.href}
                         className={cn(
                           "theme-text-muted group/profile mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] motion-reduce:transition-none",
@@ -1298,7 +1298,7 @@ function GalleryExplorer({
                           icon="lucide:arrow-right"
                           className="h-4 w-4 transition group-hover/profile:translate-x-0.5 motion-reduce:transition-none"
                         />
-                      </Link>
+                      </SmartLink>
                     ) : null}
                     {mode === "artist" && focusedGroup.externalUrl ? (
                       <a
@@ -1525,12 +1525,12 @@ function GalleryExplorer({
             {rightsFootnote ? (
               <p className="theme-text-muted mx-auto mt-10 max-w-3xl px-1 text-center text-xs leading-5">
                 {t("Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the")}{" "}
-                <Link
+                <SmartLink
                   href="/docs/license#replication-media-terms"
                   className={proseLinkClassName}
                 >
                   {t("licensing terms")}
-                </Link>{" "}
+                </SmartLink>{" "}
                 {t("to correct a credit or request removal.")}
               </p>
             ) : null}

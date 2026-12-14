@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
@@ -30,12 +30,12 @@ export function BlogPostPage({ post }: BlogPostPageProps) {
       </article>
 
       <p className="mt-12">
-        <Link
+        <SmartLink
           href={getPublicRoutePath({ family: "blog" })}
           className="theme-link-muted text-sm font-medium transition hover:underline hover:underline-offset-2"
         >
           ← All posts
-        </Link>
+        </SmartLink>
       </p>
     </PublicContentShell>
   );

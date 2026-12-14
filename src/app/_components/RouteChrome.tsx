@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { RouteAnnouncer } from "@/components/common/RouteAnnouncer";
+import { LiveSearchQueryContext } from "@/components/common/LiveSearchQuery";
 import { NavigationProgress } from "./NavigationProgress";
 import {
   beginPendingNavigation,
@@ -64,7 +65,13 @@ const RouteChromeModelContext = createContext<RouteChromeModelState | null>(null
 
 export function RouteChromeModelProvider({ children }: { children: ReactNode }) {
   const value = useRouteChromeModel();
-  return <RouteChromeModelContext.Provider value={value}>{children}</RouteChromeModelContext.Provider>;
+  const { currentView } = value.model;
+  const liveSearchQuery = currentView.type === "search" && currentView.query ? currentView.query : null;
+  return (
+    <RouteChromeModelContext.Provider value={value}>
+      <LiveSearchQueryContext.Provider value={liveSearchQuery}>{children}</LiveSearchQueryContext.Provider>
+    </RouteChromeModelContext.Provider>
+  );
 }
 
 function useSharedRouteChromeModel(): RouteChromeModelState {
@@ -88,14 +95,9 @@ const READER_TAKEOVER_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"]
 function schedulePostNavigationScrollReset() {
   resetDocumentScroll();
 
-  const timeoutIds = [0, 50, 150].map((delay) => window.setTimeout(resetDocumentScroll, delay));
-  const frameId = window.requestAnimationFrame?.(() => {
-    resetDocumentScroll();
-  });
+  const frameId = window.requestAnimationFrame?.(resetDocumentScroll);
 
   const stopResetting = () => {
-    timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
-
     if (frameId !== undefined) {
       window.cancelAnimationFrame?.(frameId);
     }

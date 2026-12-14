@@ -9,7 +9,7 @@ export const smartLinkStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Drop-in next/link replacement for high-cardinality public surfaces: prefetches the route on navigation intent (pointer enter / focus) instead of on viewport entry, and surfaces in-flight navigations the moment they start: the clicked anchor dims with a progress cursor (index entries shimmer instead) and the route chrome's NavigationProgress bar runs until the route commits.",
+    "Drop-in next/link replacement for high-cardinality public surfaces: prefetches the route on navigation intent (an 80ms hover dwell, keyboard focus or pointer down) instead of on viewport entry, and surfaces in-flight navigations the moment they start: the clicked anchor dims with a progress cursor (index entries shimmer instead) and the route chrome's NavigationProgress bar runs until the route commits.",
   source: "src/components/common/SmartLink.tsx",
   importLine: 'import { SmartLink } from "@/components/common/SmartLink";',
   exports: ["SmartLink", "useNavigationPending"],
@@ -49,17 +49,11 @@ export const smartLinkStory: StoryDef = {
       description:
         "Every next/link prop except prefetch, which SmartLink owns (viewport prefetch off, intent prefetch on).",
     },
-    {
-      name: "eager",
-      type: "boolean",
-      description:
-        "Keep next/link's viewport prefetching as well. For the few always-visible, high-value links (header nav, homepage tiles) whose count is small and fixed.",
-    },
   ],
   whenToUse: [
     "Public links in dense surfaces (index cards, article cross-references, report lists) where default viewport prefetching would speculatively fetch hundreds of routes.",
     "Anywhere that previously wrote <Link prefetch={false}>.",
-    "Always-visible hero navigation, with eager: viewport prefetch is worth paying there, and the pending feedback is what makes the click feel answered.",
+    "Always-visible hero navigation too: intent prefetch plus the browser's speculation rules cover it without a viewport prefetch on every page load.",
   ],
   whenNotToUse: [
     "External URLs or in-page anchors: plain <a> is enough; SmartLink only intent-prefetches internal paths.",

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { useT } from "@/i18n/client";
 import {
@@ -39,9 +39,9 @@ export function SiteLicenceNotice({
           {t(linkLabel)}
         </a>
       ) : (
-        <Link href={linkHref} scroll={false} className={LINK_CLASS_NAME}>
+        <SmartLink href={linkHref} scroll={false} className={LINK_CLASS_NAME}>
           {t(linkLabel)}
-        </Link>
+        </SmartLink>
       )}
       {/^[,.;:!?)]/.test(trailing) ? null : " "}
       {t(trailing)}

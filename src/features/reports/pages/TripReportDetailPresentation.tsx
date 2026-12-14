@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { memo, type ReactNode } from "react";
 import { msg, type Translate } from "@/i18n/messages";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -153,16 +153,16 @@ function ReportFooterActions({ t }: { t: Translate }) {
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <Button variant="accent" size="pill" asChild className="w-fit rounded-full">
-          <Link href={publicHref.reportSubmission()}>
+          <SmartLink href={publicHref.reportSubmission()}>
             <Icon icon="lucide:pencil-line" size={16} />
             {t("Submit your report")}
-          </Link>
+          </SmartLink>
         </Button>
         <Button variant="ghostPill" size="pill" asChild className="w-fit">
-          <Link href={publicHref.reports()}>
+          <SmartLink href={publicHref.reports()}>
             <Icon icon="lucide:library" size={16} />
             {t("Browse more reports")}
-          </Link>
+          </SmartLink>
         </Button>
       </div>
     </footer>

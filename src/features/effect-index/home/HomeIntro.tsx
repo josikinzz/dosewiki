@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { Button } from "@/components/ui/button";
 import { ExpandIndicator } from "@/components/common/ExpandButton";
@@ -58,7 +58,7 @@ export function HomeIntro({
         </Button>
 
         <Button asChild variant="secondary" size="sm" className={BUTTON_CLASS}>
-          <Link href="/about">About Us</Link>
+          <SmartLink href="/about">About Us</SmartLink>
         </Button>
       </div>
     </section>

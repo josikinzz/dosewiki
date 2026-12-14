@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import {
   memo,
   type FormEvent,
@@ -90,10 +90,10 @@ const SubmissionHero = memo(function SubmissionHero() {
   return (
     <header className="space-y-4">
       <Button variant="glass" size="pill" asChild className={cn("w-fit", touchTargetClassName)}>
-        <Link href={publicHref.reports()}>
+        <SmartLink href={publicHref.reports()}>
           <Icon icon="lucide:arrow-left" size={16} />
           Trip reports
-        </Link>
+        </SmartLink>
       </Button>
 
       <div className="space-y-3">
@@ -127,12 +127,12 @@ function PiruPromoLine() {
       <Icon icon="lucide:notebook-pen" className="mt-0.5 shrink-0" size={16} />
       <span>
         {before}
-        <Link
+        <SmartLink
           href="/about#collaboration-piru"
           className="theme-accent-emphasis theme-accent-underline theme-focus-ring font-medium underline decoration-dotted underline-offset-[0.18em] hover:decoration-solid"
         >
           Piru
-        </Link>
+        </SmartLink>
         {after}
       </span>
     </p>

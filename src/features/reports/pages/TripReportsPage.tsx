@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 
 import { Icon } from "@/components/common/Icon";
@@ -60,10 +60,10 @@ export function TripReportsPage({
           data-nosnippet
         >
           <Button variant="pill" size="pill" asChild>
-            <Link href={publicHref.reportSubmission()}>
+            <SmartLink href={publicHref.reportSubmission()}>
               <Icon icon="lucide:file-pen-line" size={16} />
               {t("Submit a report")}
-            </Link>
+            </SmartLink>
           </Button>
           <Button variant="quiet" size="quiet" asChild>
             <a href="#main-content">

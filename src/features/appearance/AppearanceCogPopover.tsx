@@ -126,15 +126,7 @@ export function AppearanceCogPopover({
   }, [handleOpenChange]);
 
   useEffect(() => {
-    if (loadedAppearancePanel) {
-      return;
-    }
-    if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(preloadPanel, { timeout: 4000 });
-      return () => window.cancelIdleCallback(handle);
-    }
-    const handle = window.setTimeout(preloadPanel, 1500);
-    return () => window.clearTimeout(handle);
+    if (!loadedAppearancePanel) preloadPanel();
   }, [preloadPanel]);
 
   useEffect(() => {

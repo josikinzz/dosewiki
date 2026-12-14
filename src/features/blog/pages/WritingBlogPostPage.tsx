@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
@@ -37,9 +37,9 @@ export function WritingBlogPostPage({ post, embedded = false }: WritingBlogPostP
           {post.bylineAuthors.map((author, index) => (
             <span key={author.key}>
               {index > 0 ? <span aria-hidden>, </span> : null}
-              <Link href={author.href} className="theme-text-secondary underline-offset-2 hover:underline">
+              <SmartLink href={author.href} className="theme-text-secondary underline-offset-2 hover:underline">
                 {author.name}
-              </Link>
+              </SmartLink>
             </span>
           ))}
         </p>
@@ -58,12 +58,12 @@ export function WritingBlogPostPage({ post, embedded = false }: WritingBlogPostP
       </article>
 
       <p className="mt-12">
-        <Link
+        <SmartLink
           href={getPublicRoutePath({ family: "blog" })}
           className="theme-link-muted text-sm font-medium transition hover:underline hover:underline-offset-2"
         >
           ← All posts
-        </Link>
+        </SmartLink>
       </p>
     </PublicContentShell>
   );

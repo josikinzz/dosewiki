@@ -236,7 +236,27 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+    const revalidatingDay = [
+      { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+    ];
+    const versionedAssetDirectories = ["icons", "maps", "flags", "favicons"];
+    // Editor hosts keep the private, no-store asset headers from middleware.
+    const publicAssetCaching = editorBuild
+      ? []
+      : [
+          ...["/favicon.svg", ...[...versionedAssetDirectories, "fonts"].map((dir) => `/${dir}/:path*`)].map(
+            (source) => ({ source, headers: revalidatingDay }),
+          ),
+          ...versionedAssetDirectories.map((dir) => ({
+            source: `/${dir}/:path*`,
+            has: [{ type: "query" as const, key: "v" }],
+            headers: immutable,
+          })),
+          { source: "/icons/josie.:hash([0-9a-f]{8,}).svg", headers: immutable },
+        ];
     return [
+      ...publicAssetCaching,
       {
         source: "/appearance-chroma.css",
         headers: [

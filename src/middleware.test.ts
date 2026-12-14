@@ -172,6 +172,7 @@ describe("middleware role policy adapter", () => {
       "@/features/reading-layout/readingLayoutBootstrap"
     );
     const { SITE_FLAVOR_CONFIGS } = await import("@/config/siteFlavor");
+    const { PUBLIC_SPECULATION_RULES_SCRIPT } = await import("@server/next/speculationRules");
     const scriptHash = (script: string) =>
       `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
     const scriptPolicy = csp.split(";").map((directive) => directive.trim())
@@ -182,6 +183,7 @@ describe("middleware role policy adapter", () => {
       expect.stringMatching(/^'nonce-[A-Za-z0-9+/_-]+'$/),
       scriptHash(buildZodJitlessBootstrapScript()),
       scriptHash(readingLayoutBootstrapScript),
+      scriptHash(PUBLIC_SPECULATION_RULES_SCRIPT),
       scriptHash(buildThemeBootstrapScript(SITE_FLAVOR_CONFIGS.dosewiki)),
       scriptHash(themeLabBootstrap.script),
       "'wasm-unsafe-eval'",

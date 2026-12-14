@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { AppImage } from "@/components/common/AppImage";
 import {
@@ -93,14 +93,14 @@ export function ReplicationDetailPage({
 
   return (
     <PublicContentShell focusTarget>
-      <Link href={publicHref.replications()} className={proseLinkClassName}>
+      <SmartLink href={publicHref.replications()} className={proseLinkClassName}>
         <Icon
           icon="lucide:arrow-left"
           className="mr-1 inline-block h-4 w-4"
           aria-hidden
         />
         {t("Replications")}
-      </Link>
+      </SmartLink>
 
       <header className="mt-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
@@ -109,16 +109,16 @@ export function ReplicationDetailPage({
           </h1>
           <p className="theme-text-muted mt-1.5 text-sm">
             {artistProfileHref ? (
-              <Link href={artistProfileHref} className={proseLinkClassName}>
+              <SmartLink href={artistProfileHref} className={proseLinkClassName}>
                 {artistName}
-              </Link>
+              </SmartLink>
             ) : (
               artistName
             )}
           </p>
         </div>
         <Button asChild className="shrink-0">
-          <Link href={viewerHref}>
+          <SmartLink href={viewerHref}>
             <Icon
               icon={isVideo || isAudio ? "lucide:play" : "lucide:maximize-2"}
               className="h-4 w-4"
@@ -127,7 +127,7 @@ export function ReplicationDetailPage({
             {effectName
               ? t("Open in {{name}} replications", { name: effectName })
               : t("Open in viewer")}
-          </Link>
+          </SmartLink>
         </Button>
       </header>
 
@@ -159,7 +159,7 @@ export function ReplicationDetailPage({
             />
           </Surface>
         ) : previewSource ? (
-          <Link
+          <SmartLink
             href={viewerHref}
             aria-hidden
             tabIndex={-1}
@@ -186,7 +186,7 @@ export function ReplicationDetailPage({
                 </span>
               </span>
             ) : null}
-          </Link>
+          </SmartLink>
         ) : (
           <MediaPlaceholder
             kind="empty"
@@ -237,12 +237,12 @@ export function ReplicationDetailPage({
           </PublicOverline>
 
           <p className="mt-2">
-            <Link
+            <SmartLink
               href={publicHref.effect(effectSlug)}
               className="theme-accent-heading font-display text-xl font-semibold tracking-tight transition-colors hover:text-dose-accent-strong theme-focus-ring"
             >
               {effectName}
-            </Link>
+            </SmartLink>
           </p>
 
           {effectCategories.length > 0 ? (
@@ -253,7 +253,7 @@ export function ReplicationDetailPage({
               {effectCategories.map((category) => (
                 <li key={category.slug}>
                   <PublicNameChip
-                    as={Link}
+                    as={SmartLink}
                     href={publicHref.effectCategory(category.slug)}
                     icon={category.icon}
                     interactive
@@ -311,9 +311,9 @@ export function ReplicationDetailPage({
               bodyClassName={bodyClassName}
             >
               {artistProfileHref ? (
-                <Link href={artistProfileHref} className={proseLinkClassName}>
+                <SmartLink href={artistProfileHref} className={proseLinkClassName}>
                   {identityAttribution.creator.display_name}
-                </Link>
+                </SmartLink>
               ) : (
                 identityAttribution.creator.display_name
               )}
@@ -392,12 +392,12 @@ export function ReplicationDetailPage({
 
         <p className="theme-text-faint mt-4 text-xs leading-5">
           {correctionBefore}
-          <Link
+          <SmartLink
             href="/docs/license#replication-media-terms"
             className={proseLinkClassName}
           >
             {t("licensing terms")}
-          </Link>
+          </SmartLink>
           {correctionAfter}
         </p>
       </ContentCard>

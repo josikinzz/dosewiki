@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { formatMessage, type Translate } from "@/i18n/messages";
 import { Icon } from "@/components/common/Icon";
 import { PublicAttributionSection } from "@/components/layout/PublicContentPrimitives";
@@ -32,12 +32,12 @@ export function EffectContributorsSection({
         return (
           <span key={contributor} className="inline">
             {href ? (
-              <Link
+              <SmartLink
                 href={href}
                 className="theme-accent-heading theme-focus-ring rounded-sm transition hover:opacity-90"
               >
                 {contributor}
-              </Link>
+              </SmartLink>
             ) : (
               <span className="theme-text-secondary">{contributor}</span>
             )}

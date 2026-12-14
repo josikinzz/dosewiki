@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { DoseWikiLogo } from "../common/DoseWikiLogo";
 import { SITE_FLAVOR_CONFIG, isEffectIndex } from "@/config/siteFlavor";
@@ -334,13 +334,13 @@ export const AboutPage = memo(function AboutPage({
                   padding="md"
                   className="group flex h-full flex-col gap-2"
                 >
-                  <Link href={doc.href} scroll={false}>
+                  <SmartLink href={doc.href} scroll={false}>
                     <span className="theme-accent-heading flex items-center gap-2 font-medium">
                       <Icon icon={doc.icon} size={18} />
                       {t(doc.title)}
                     </span>
                     <span className="theme-text-faint text-sm leading-6">{t(docBlurbs?.[index] ?? doc.description)}</span>
-                  </Link>
+                  </SmartLink>
                 </InteractiveContentCard>
               </li>
             ))}
@@ -402,10 +402,10 @@ export const AboutPage = memo(function AboutPage({
                 href={`mailto:${ABOUT_CONFIG.contact.email}`}
               />
               <Button asChild variant="glass" size="pill">
-                <Link href={ABOUT_CONFIG.contact.feedbackHref}>
+                <SmartLink href={ABOUT_CONFIG.contact.feedbackHref}>
                   <Icon icon="lucide:message-circle" size={16} />
                   {t("Open the feedback form")}
-                </Link>
+                </SmartLink>
               </Button>
             </div>
           </section>

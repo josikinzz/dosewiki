@@ -392,9 +392,10 @@ feedback, with independent ownership for overlapping transitions.
   editor builds retain resolved enrichment for mutable draft previews. ISR routes
   still await the complete render on a cold miss, so these boundaries alone do
   not guarantee early HTTP streaming.
-- Use `SmartLink` for secondary navigation and documentation links. Its default
-  prefetch is driven by hover or focus, not viewport visibility. Reserve eager
-  prefetch for deliberate high-intent destinations.
+- Use `SmartLink` for internal public links, including header and homepage
+  navigation. It never prefetches on viewport entry; it prefetches after an
+  80ms hover dwell, on keyboard focus or on pointer down, and skips Save-Data
+  connections. Public builds also emit speculation rules in the root layout.
 - Keep `AppearancePanel` behind the settings popover's dynamic import and Theme
   Lab styles with the lazy lab component. Opening controls must remain usable
   after their code arrives.

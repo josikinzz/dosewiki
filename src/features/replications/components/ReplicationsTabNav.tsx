@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -49,7 +49,7 @@ export function ReplicationsTabNav({
             const isActive = pathname === tab.href;
 
             return (
-              <Link
+              <SmartLink
                 key={tab.href}
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
@@ -69,7 +69,7 @@ export function ReplicationsTabNav({
                   <Icon icon={tab.icon} size={17} />
                 </span>
                 {t(tab.label)}
-              </Link>
+              </SmartLink>
             );
           })}
 

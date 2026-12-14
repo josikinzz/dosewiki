@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { msg, type Translate } from "@/i18n/messages";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { Icon, type IconName } from "@/components/common/Icon";
 import type { TripReportSubject, TripReportSubstance } from "@/types/tripReport";
 
@@ -67,7 +67,7 @@ export const ReportDossier = memo(function ReportDossier({
                 "theme-report-dossier-substance inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm";
 
               return href ? (
-                <Link
+                <SmartLink
                   key={`${substance.name}-${index}`}
                   href={href}
                   title={t("Read the {{substance}} article", { substance: substance.name })}
@@ -79,7 +79,7 @@ export const ReportDossier = memo(function ReportDossier({
                     size={13}
                     className="theme-icon-accent shrink-0 opacity-70"
                   />
-                </Link>
+                </SmartLink>
               ) : (
                 <span key={`${substance.name}-${index}`} className={baseClass}>
                   {inner}

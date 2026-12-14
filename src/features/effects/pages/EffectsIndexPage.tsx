@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 import { AppImage } from "@/components/common/AppImage";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -46,7 +46,7 @@ export function EffectsIndexPage({
         />
 
         <div className="-mt-14 mb-12 flex flex-col items-center gap-2 relative z-10">
-          <Link
+          <SmartLink
             href="/contributors/josie"
             className="group inline-flex items-center gap-2 py-1 transition-colors"
           >
@@ -64,7 +64,7 @@ export function EffectsIndexPage({
               </span>
               {t(", 2011")}
             </span>
-          </Link>
+          </SmartLink>
           <SEIRoadmapNotice shimmer className="text-center" />
         </div>
       </div>

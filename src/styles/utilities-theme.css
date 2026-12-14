@@ -237,7 +237,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-nav-progress[data-phase="done"] {
-  animation: theme-nav-progress-finish var(--motion-base) var(--ease-out) forwards;
+  animation: theme-nav-progress-finish 150ms var(--ease-out) forwards;
 }
 
 @keyframes theme-nav-progress-advance {

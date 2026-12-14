@@ -4,6 +4,7 @@ import { readingLayoutBootstrapScript } from "@/features/reading-layout/readingL
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
 import { SITE_FLAVOR, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { buildZodJitlessBootstrapScript } from "@server/next/zodBrowserPolicy";
+import { PUBLIC_SPECULATION_RULES_SCRIPT } from "@server/next/speculationRules";
 import {
   THEME_META_ID,
   buildThemeBootstrapScript,
@@ -22,7 +23,7 @@ import {
 } from "@/theme/appearanceSheets";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
 import { LocaleHtml } from "./_components/LocaleHtml";
-import { bodyFont, bodyItalicFace, dyslexicFont, proFont, siteFont } from "./fonts";
+import { bodyFont, bodyItalicFont, dyslexicFont, proFont, siteFont } from "./fonts";
 import "@site-styles";
 import themeLabBootstrap from "@/features/theme-lab/themeLabBootstrap.generated.json";
 
@@ -36,6 +37,7 @@ const zodJitlessBootstrap = buildZodJitlessBootstrapScript();
 const rootFontClassName = [
   siteFont.variable,
   bodyFont?.variable,
+  bodyItalicFont?.variable,
   proFont.variable,
   dyslexicFont?.variable,
 ]
@@ -80,7 +82,8 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  if (process.env.NEXT_PUBLIC_EDITOR_BUILD === "true") await connection();
+  const editorBuild = process.env.NEXT_PUBLIC_EDITOR_BUILD === "true";
+  if (editorBuild) await connection();
   return (
     <LocaleHtml
       data-site={SITE_FLAVOR}
@@ -91,7 +94,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <meta id={THEME_META_ID} name="theme-color" content={initialThemeMetaColor} />
-        {bodyItalicFace ? <style data-body-italic-face>{bodyItalicFace}</style> : null}
         {initialAppearance.colorScheme === "light" && LIGHT_MODE_STYLESHEET_REQUIRED ? (
           <link
             id={LIGHT_MODE_STYLESHEET_LINK_ID}
@@ -108,6 +110,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         <script id="reading-layout-bootstrap" dangerouslySetInnerHTML={{ __html: readingLayoutBootstrapScript }} />
         <script id="zod-jitless-bootstrap" dangerouslySetInnerHTML={{ __html: zodJitlessBootstrap }} />
+        {editorBuild ? null : (
+          <script
+            type="speculationrules"
+            dangerouslySetInnerHTML={{ __html: PUBLIC_SPECULATION_RULES_SCRIPT }}
+          />
+        )}
         {SITE_FLAVOR === "dosewiki" ? (
           <script id="theme-lab-bootstrap" dangerouslySetInnerHTML={{ __html: themeLabBootstrap.script }} />
         ) : null}

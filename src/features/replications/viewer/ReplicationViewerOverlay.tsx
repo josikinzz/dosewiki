@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import {
   useCallback,
   useEffect,
@@ -917,7 +917,7 @@ export function ReplicationViewerOverlay({
             <div className="min-w-0 flex-1">
               <DialogTitle className="theme-media-tile-title truncate text-sm font-semibold sm:text-base">
                 {artistProfileHref ? (
-                  <Link
+                  <SmartLink
                     href={artistProfileHref}
                     className={cn(
                       "underline decoration-current/40 underline-offset-2 transition-opacity hover:opacity-80",
@@ -925,7 +925,7 @@ export function ReplicationViewerOverlay({
                     )}
                   >
                     {artistLabel}
-                  </Link>
+                  </SmartLink>
                 ) : artistLabel}
                 <span className="sr-only">, {active.replication.title}</span>
               </DialogTitle>

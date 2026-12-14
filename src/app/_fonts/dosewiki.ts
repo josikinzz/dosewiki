@@ -20,6 +20,7 @@ export const siteFont = localFont({
 export const bodyFont = localFont({
   variable: "--font-body",
   display: "swap",
+  declarations: [{ prop: "font-family", value: "bodyFont" }],
   src: [
     {
       path: "../../../public/fonts/inter/inter-variable-normal-latin.woff2",
@@ -29,7 +30,22 @@ export const bodyFont = localFont({
   ],
 });
 
-export const bodyItalicFace = `@font-face{font-family:${bodyFont.style.fontFamily.split(",")[0]};src:url("/fonts/inter/inter-variable-italic-latin.woff2") format("woff2");font-style:italic;font-weight:100 900;font-display:swap;}`;
+// Joins the bodyFont family by name so italic text uses Inter's real italic
+// face, served from a hashed /_next/static/media URL but never preloaded.
+export const bodyItalicFont = localFont({
+  variable: "--font-body-italic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "font-family", value: "bodyFont" }],
+  src: [
+    {
+      path: "../../../public/fonts/inter/inter-variable-italic-latin.woff2",
+      weight: "100 900",
+      style: "italic",
+    },
+  ],
+});
 
 export const proFont = localFont({
   variable: "--font-pro",
