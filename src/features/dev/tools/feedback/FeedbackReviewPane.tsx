@@ -85,6 +85,8 @@ export type FeedbackReviewPaneProps = {
   onBackToList: () => void;
   onCopyLink?: () => void;
   hiddenByList?: ReactNode;
+  claimed?: { showReviewing?: () => void; nextNew?: () => void };
+  sectionCounts?: { corrections: number; decisions: number };
   facts: ReactNode;
   details: string;
   correction: ReactNode;
@@ -123,6 +125,7 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
     onBackToList,
     onCopyLink,
     hiddenByList,
+    sectionCounts,
     facts,
     details,
     correction,
@@ -146,6 +149,8 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
   const decided = isDecided(status);
   const can = (target: FeedbackQueueStatus) => !busy && validTargets.includes(target);
   const received = describeDay(receivedAt);
+  const correctionId = `${headingId}-correction`;
+  const historyId = `${headingId}-history`;
 
   const pager = position ? (
     <div className="flex items-center gap-1">
@@ -224,6 +229,12 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
           ) : null}
           {importance ? <FeedbackImportancePillInline importance={importance} /> : null}
           <FeedbackStatusPillInline status={status} />
+          {sectionCounts ? (
+            <nav aria-label="Report sections" className="flex flex-wrap items-center gap-x-3">
+              <SectionLink target={correctionId} label="Correction" count={sectionCounts.corrections} />
+              <SectionLink target={historyId} label="Decision log" count={sectionCounts.decisions} />
+            </nav>
+          ) : null}
         </div>
         {hiddenByList ? <div className="theme-text-muted text-sm">{hiddenByList}</div> : null}
       </header>
@@ -240,14 +251,22 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
           </div>
         </section>
 
-        {correction}
-
-        {history}
+        {sectionCounts ? (
+          <>
+            <div id={correctionId} role="group" aria-label="Correction" tabIndex={-1} className="theme-focus-ring scroll-mt-28 scroll-mb-48 rounded-control">
+              {correction}
+            </div>
+            <div id={historyId} role="group" aria-label="Decision log" tabIndex={-1} className="theme-focus-ring scroll-mt-28 scroll-mb-48 rounded-control">
+              {history}
+            </div>
+          </>
+        ) : <>{correction}{history}</>}
 
         <EditorField htmlFor={noteId} label="Review note" description={noteDescription}>
           <Textarea
             ref={noteRef}
             id={noteId}
+            aria-describedby={`${noteId}-description`}
             textareaSize="sm"
             value={note}
             disabled={busy}
@@ -324,6 +343,25 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
   );
 }
 
+function SectionLink({ target, label, count }: { target: string; label: string; count: number }) {
+  return (
+    <Button asChild variant="link" size="sm" className="px-0 text-xs">
+      <a
+        href={`#${target}`}
+        onClick={(event) => {
+          const section = document.getElementById(target);
+          if (!section) return;
+          event.preventDefault();
+          section.focus({ preventScroll: true });
+          section.scrollIntoView({ block: "start" });
+        }}
+      >
+        {label} ({count})
+      </a>
+    </Button>
+  );
+}
+
 function OutcomeMenu({
   pending,
   can,
@@ -362,7 +400,7 @@ function OutcomeMenu({
   );
 }
 
-function HoldLine({ hold, status, validTargets, busy, pending, onClaim, onRelease, onReopen }: FeedbackReviewPaneProps) {
+function HoldLine({ title, claimed, hold, status, validTargets, busy, pending, onClaim, onRelease, onReopen }: FeedbackReviewPaneProps) {
   let icon = "lucide:user-round";
   let iconClass = "theme-text-faint";
   let sentence: ReactNode;
@@ -381,7 +419,7 @@ function HoldLine({ hold, status, validTargets, busy, pending, onClaim, onReleas
 
   switch (hold.kind) {
     case "open":
-      sentence = "Nobody is reviewing this yet.";
+      sentence = "Unclaimed. Claim also saves your review note.";
       action = { label: "Claim", kind: "claim", onClick: onClaim, target: "reviewing" };
       break;
     case "mine":
@@ -416,9 +454,28 @@ function HoldLine({ hold, status, validTargets, busy, pending, onClaim, onReleas
   return (
     <div className="theme-portal-rule flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b pb-2.5 last:border-b-0 last:pb-0">
       <Icon icon={icon} size={16} className={cn("shrink-0", iconClass)} />
-      <p className={cn("min-w-0 flex-1 text-sm", hold.kind === "mine" ? "theme-text-primary font-medium" : "theme-text-secondary")}>
-        {sentence}
-      </p>
+      <div className="min-w-0 flex-1 text-sm">
+        <p
+          role="status"
+          className={cn("wrap-anywhere", claimed || hold.kind === "mine" ? "theme-text-primary font-medium" : "theme-text-secondary")}
+        >
+          {claimed ? `You claimed ${title}. It’s now in Reviewing.` : sentence}
+        </p>
+        {claimed ? (
+          <div className="flex flex-wrap gap-x-3">
+            {claimed.showReviewing ? (
+              <Button type="button" variant="link" size="sm" className="px-0" disabled={busy} onClick={claimed.showReviewing}>
+                Show in Reviewing
+              </Button>
+            ) : null}
+            {claimed.nextNew ? (
+              <Button type="button" variant="link" size="sm" className="px-0" disabled={busy} onClick={claimed.nextNew}>
+                Next new
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {action && allowed ? (
         <Button
           type="button"

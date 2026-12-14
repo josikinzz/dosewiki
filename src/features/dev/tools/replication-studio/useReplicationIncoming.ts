@@ -74,7 +74,7 @@ export function useReplicationIncoming({
     const stamp = Date.now();
     const added = files.map((file, index): IncomingFile => {
       const type = inferMediaType(file);
-      const previewUrl = type === "audio" ? null : URL.createObjectURL(file);
+      const previewUrl = URL.createObjectURL?.(file) ?? null;
       if (previewUrl) objectUrls.current.add(previewUrl);
       return {
         id: `incoming-${stamp}-${index}`,
@@ -105,28 +105,21 @@ export function useReplicationIncoming({
     }
   }, [patchIncoming]);
 
+  // Revoke after removal commits, keeping state updaters free of side effects.
+  useEffect(() => {
+    const retained = new Set(incoming.map((item) => item.previewUrl));
+    for (const url of objectUrls.current) {
+      if (retained.has(url)) continue;
+      URL.revokeObjectURL(url);
+      objectUrls.current.delete(url);
+    }
+  }, [incoming]);
+
   const discardIncoming = useCallback((id: string) => {
-    setIncoming((current) => {
-      const item = current.find((entry) => entry.id === id);
-      if (item?.previewUrl) {
-        URL.revokeObjectURL(item.previewUrl);
-        objectUrls.current.delete(item.previewUrl);
-      }
-      return current.filter((entry) => entry.id !== id);
-    });
+    setIncoming((current) => current.filter((entry) => entry.id !== id));
   }, []);
 
-  const clearIncoming = useCallback(() => {
-    setIncoming((current) => {
-      for (const item of current) {
-        if (item.previewUrl) {
-          URL.revokeObjectURL(item.previewUrl);
-          objectUrls.current.delete(item.previewUrl);
-        }
-      }
-      return [];
-    });
-  }, []);
+  const clearIncoming = useCallback(() => setIncoming([]), []);
 
   const duplicates = useMemo(() => {
     const bySha = new Map<string, string[]>();

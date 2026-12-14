@@ -3,9 +3,31 @@
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
-import { count, STATE_WORD, type ReviewCounts } from "./glossaryModel";
+import { count, STATE_WORD, type GlossaryGroup, type GlossaryStatusFilter, type ReviewCounts } from "./glossaryModel";
 
-export type NextCategory = { id: string; label: string; left: number };
+export type NextCategory = {
+  id: string;
+  label: string;
+  remaining: string;
+  status: GlossaryStatusFilter;
+  otherStatuses: boolean;
+};
+
+export function nextReviewCategory(groups: GlossaryGroup[], status: GlossaryStatusFilter): NextCategory | null {
+  const remaining = (group: GlossaryGroup) => {
+    if (status === "draft") return group.draftCount;
+    if (status === "unchecked") return group.uncheckedCount;
+    if (status === "approved") return 0;
+    return group.draftCount + group.uncheckedCount;
+  };
+  const next = groups.find((group) => remaining(group) > 0);
+  if (!next) {
+    const fallback = status === "all" ? null : nextReviewCategory(groups, "all");
+    return fallback && { ...fallback, otherStatuses: true };
+  }
+  const unit = status === "draft" ? STATE_WORD.draft : status === "unchecked" ? "live, never checked" : "left";
+  return { id: next.category.id, label: next.category.label, remaining: `${remaining(next)} ${unit}`, status, otherStatuses: false };
+}
 
 type TermsOverviewProps = {
   counts: ReviewCounts;
@@ -14,7 +36,7 @@ type TermsOverviewProps = {
   pendingCount: number;
   nothingTranslatedYet: boolean;
   locked: boolean;
-  onContinue: (categoryId: string) => void;
+  onContinue: () => void;
   onOpenRuns?: () => void;
 };
 
@@ -53,9 +75,9 @@ export function TermsOverview({ counts, next, canAdmin, pendingCount, nothingTra
         </div>
         {next ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="theme-text-muted order-last text-xs sm:order-first">Next: {next.label}, {next.left} left</span>
-            <Button type="button" variant="accent" size="sm" disabled={locked} onClick={() => onContinue(next.id)}>
-              Continue reviewing
+            <span className="theme-text-muted order-last text-xs sm:order-first">Next: {next.label}, {next.remaining}</span>
+            <Button type="button" variant="accent" size="sm" disabled={locked} onClick={onContinue}>
+              {next.otherStatuses ? "Review other statuses" : "Continue reviewing"}
               <Icon icon="lucide:arrow-right" size={14} />
             </Button>
           </div>

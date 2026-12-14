@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import {
   compareWarningBanners,
   clampSafetyBannerIconSize,
-  MAX_BANNERS_PER_ARTICLE,
   isWarningBannerTone,
   normalizeEnabledSlugs,
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
@@ -35,7 +34,9 @@ import {
   WarningBannersStudioView,
   type WarningBannersStudioViewMode,
 } from "./WarningBannersStudioView";
-import { slugsHiddenByCap, summarizeBannerCoverage, summarizeCapSuppression } from "./bannerCoverage";
+import { summarizeBannerCoverage, summarizeCapSuppression } from "./bannerCoverage";
+import { StackReview } from "./StackReview";
+import { useArticleChecks } from "./useArticleChecks";
 import { planEnablementChange, type EnablementChange } from "./enablement";
 import {
   applyDraftChange,
@@ -44,6 +45,8 @@ import {
   editorFor,
   isCopyDirty,
   isScopeDirty,
+  presetDraftIssues,
+  publishBlocker,
   substanceTitles,
   type PresetEditor,
 } from "./presetDrafts";
@@ -172,6 +175,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   );
   const [coverageSlug, setCoverageSlug] = useState(initialSubstanceSlug ?? "");
   const [editor, setEditor] = useState<PresetEditor | null>(null);
+  const [invalidAttempts, setInvalidAttempts] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [notice, setNotice] = useState<BannerNotice | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -180,19 +184,30 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   const listRef = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const paneTitleRef = useRef<HTMLHeadingElement>(null);
-  const focusPaneOnOpen = useRef(false);
+  const [focusPaneOnOpen, setFocusPaneOnOpen] = useState<"title" | "key" | "scope" | null>(null);
+  const coverageTitleRef = useRef<HTMLHeadingElement>(null);
 
   const isDirty = editor ? isCopyDirty(editor) || isScopeDirty(editor) : false;
   const draft = useMemo(() => (editor ? composeDraft(editor) : null), [editor]);
   const { guard: guardDraft, dialog: dirtyGuardDialog } = useDirtyGuard(isDirty, { warnOnUnload: false });
 
-  const openIdentity = editor ? (editor.origin?.key ?? "new") : null;
-  useScrollToDetail(paneRef, view === "presets" ? openIdentity : null);
+  const paneOpen = editor !== null && view === "presets";
+  const iconValid = draft !== null && isKnownWarningBannerIcon(draft.icon.trim());
+  const blocker = draft ? publishBlocker(presetDraftIssues(draft), iconValid, !editor?.origin) : null;
+  const openIdentity = editor ? (editor.origin?.key ?? "new:") : null;
+  useScrollToDetail(paneRef, paneOpen ? openIdentity : null, focusPaneOnOpen === "scope" ? "not all" : undefined);
   useEffect(() => {
-    if (openIdentity === null || !focusPaneOnOpen.current) return;
-    focusPaneOnOpen.current = false;
-    paneTitleRef.current?.focus({ preventScroll: true });
-  }, [openIdentity]);
+    const focus = focusPaneOnOpen;
+    if (!paneOpen || !focus) return;
+    setFocusPaneOnOpen(null);
+    if (focus === "title") {
+      paneTitleRef.current?.focus({ preventScroll: true });
+    } else {
+      const input = paneRef.current?.querySelector<HTMLInputElement>(`[data-banner-field="${focus}"]`);
+      input?.focus();
+      if (focus === "scope") input?.scrollIntoView?.({ block: "center" });
+    }
+  }, [focusPaneOnOpen, paneOpen]);
 
   const displayRead = useEditorReadState("siteConfig:getBannerDisplay", {}, "list");
   const display = displayRead.data;
@@ -236,9 +251,10 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   }, [initialSubstanceSlug]);
 
   const coverage = useMemo(() => summarizeBannerCoverage(presets), [presets]);
+  const checks = useArticleChecks(view === "coverage" ? coverageSlug : null);
   const capped = useMemo(
-    () => summarizeCapSuppression(presets, targets.map((target) => target.slug)),
-    [presets, targets],
+    () => summarizeCapSuppression(presets, targets.map((target) => target.slug), checks),
+    [presets, targets, checks],
   );
 
   const loadLatest = useCallback(async (key: string) => {
@@ -375,31 +391,20 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   }
 
   function requestEnablement(preset: WarningBannerPreset, change: EnablementChange) {
-    if (editor && editor.origin === null) {
-      const { nextSlugs } = planEnablementChange(
-        { ...preset, enabledSlugs: editor.scopeDraft.enabledSlugs },
-        change,
-        targets,
-        { dirty: false },
-      );
-      setEditor({ ...editor, scopeDraft: { ...editor.scopeDraft, enabledSlugs: nextSlugs } });
-      return;
-    }
-    const open = editor?.origin?.key === preset.key ? editor : null;
-    const saved = open?.origin ?? preset;
-    const dirty = open !== null && isCopyDirty(open);
-    const plan = planEnablementChange(saved, change, targets, { dirty });
-    const hidden = change.action === "enable" && saved.enabled
-      ? slugsHiddenByCap(presets, saved, plan.nextSlugs, change.slugs)
-      : [];
-    const capNote = hidden.length === 0
-      ? ""
-      : change.slugs.length === 1
-        ? ` ${substanceTitles(hidden, targets)[0]} already shows ${MAX_BANNERS_PER_ARTICLE} banners that come first, so this one will not render there.`
-        : ` It will not render on ${hidden.length} of them (${substanceTitles(hidden, targets).join(", ")}): they already show ${MAX_BANNERS_PER_ARTICLE} banners that come first.`;
+    const saved = presets.find(({ key }) => key === preset.key);
+    if (!saved || saveState === "saving") return;
+    const plan = planEnablementChange(saved, change, targets, { dirty: isDirty });
     confirm({
       ...plan.request,
-      description: `${plan.request.description}${capNote}`,
+      body: (
+        <StackReview
+          presets={presets}
+          proposed={{ ...saved, enabledSlugs: plan.nextSlugs }}
+          targets={targets}
+          checks={checks}
+          slugs={change.slugs}
+        />
+      ),
       onConfirm: () => commitEnabledSlugs(saved, plan.nextSlugs, plan.summary),
     });
   }
@@ -417,7 +422,10 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
           const result = await retryPendingWarning(key);
           const adopted = result.preset ? { ...result.preset, baseHash: result.baseHash } : null;
           setRows((current) => [...(current ?? []).filter((row) => row.key !== key), ...(adopted ? [adopted] : [])]);
-          setEditor(adopted ? editorFor(adopted, BLANK_PRESET) : null);
+          setEditor((current) => {
+            if (current && (current.origin?.key ?? current.copyDraft.key.trim()) !== key) return current;
+            return adopted ? editorFor(adopted, BLANK_PRESET) : null;
+          });
           setSaveState("saved");
           setNotice({ tone: "info", message: `Confirmed the original change for ${key}.` });
         } catch (error) {
@@ -428,8 +436,9 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
     });
   }
 
-  const openPreset = useCallback((preset: WarningBannerPreset | null) => {
-    focusPaneOnOpen.current = preset !== null;
+  const openPreset = useCallback((preset: WarningBannerPreset | null, focus: "title" | "scope" = "title") => {
+    setInvalidAttempts(0);
+    setFocusPaneOnOpen(preset ? focus : null);
     setEditor(preset ? editorFor(preset, BLANK_PRESET) : null);
     setSaveState("idle");
     setNotice(preset && pendingWarning(preset.key) ? {
@@ -449,16 +458,23 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
     guardDraft(() => openPreset(preset));
   }, [guardDraft, initialPresetKey, openPreset, presets, rows]);
 
-  const handleSave = useCallback(() => {
-    if (!editor) return;
-    const submitted = composeDraft(editor);
+  function handleSave() {
+    if (!paneOpen || !editor || !draft || !isDirty || saveState === "saving") return;
+    if (blocker) {
+      setInvalidAttempts((count) => count + 1);
+      const field = paneRef.current?.querySelector<HTMLElement>(`[data-banner-field="${blocker.field}"]`);
+      field?.focus();
+      field?.scrollIntoView?.({ block: "center" });
+      return;
+    }
+    const submitted = { ...draft, key: draft.key.trim() };
     const changes = describeCopyChanges(editor.origin, editor.copyDraft);
     const titles = substanceTitles(submitted.enabledSlugs, targets);
     const reach = submitted.allSubstances
-      ? "It shows on every substance article, including ones published later."
+      ? "Scope includes all current and future substance articles."
       : titles.length === 0
-        ? "It is on no substance's list yet."
-        : `It shows on ${titles.length} substance article${titles.length === 1 ? "" : "s"}.`;
+        ? "No articles are assigned."
+        : `Assigned to ${titles.length} substance article${titles.length === 1 ? "" : "s"}.`;
     const switches = editor.origin
       ? [
           editor.origin.enabled !== submitted.enabled
@@ -474,8 +490,8 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
       description: (
         <>
           <span className="block">
-            This changes shared warning copy on dose.wiki and Effect Index. {reach}
-            {submitted.enabled ? "" : " The preset stays switched off."}
+            This saves a shared preset on dose.wiki and Effect Index. {reach}
+            {submitted.enabled ? "" : " The preset will be off."}
             {switches ? ` ${switches}` : ""}
           </span>
           {changes.length > 0 ? (
@@ -493,22 +509,23 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
               ))}
             </span>
           ) : (
-            <span className="mt-2 block">The words are unchanged; only where it shows changes.</span>
+            <span className="mt-2 block">The words are unchanged.</span>
           )}
         </>
       ),
+      body: <StackReview presets={presets} proposed={submitted} targets={targets} checks={checks} />,
       affected: submitted.allSubstances ? undefined : titles,
-      affectedLabel: `Shows on ${titles.length} substance${titles.length === 1 ? "" : "s"}`,
+      affectedLabel: `Assigned to ${titles.length} substance${titles.length === 1 ? "" : "s"}`,
       confirmLabel: "Publish preset",
       onConfirm: async () => {
         const adopted = await submitPreset(submitted);
         if (adopted) {
           setEditor(editorFor(adopted, BLANK_PRESET));
-          setNotice((current) => current ?? { tone: "success", message: `Published ${adopted.key}. Readers see it now wherever it renders.` });
+          setNotice((current) => current ?? { tone: "success", message: `Published ${adopted.key}.` });
         }
       },
     });
-  }, [editor, submitPreset, confirm, targets]);
+  }
 
   const deletePreset = useCallback(async (preset: EditableWarningPreset) => {
     setSaveState("saving");
@@ -537,13 +554,14 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
         : `${preset.enabledSlugs.length} substance${preset.enabledSlugs.length === 1 ? "" : "s"}`;
       confirm({
         title: `Delete ${preset.key}?`,
-        description: `${preset.key} is enabled on ${reach}. Deleting destroys its headline and points, and it stops rendering everywhere. To stop it showing but keep the words, cancel, untick Enabled and publish instead.`,
+        body: <StackReview presets={presets} proposed={{ ...preset, enabled: false }} targets={targets} checks={checks} />,
+        description: `${preset.key} is configured for ${reach}. Deleting destroys its headline and points, and it stops rendering everywhere. To stop it showing but keep the words, cancel, untick Enabled and publish instead.`,
         confirmLabel: "Delete preset",
         destructive: true,
         onConfirm: () => deletePreset(preset),
       });
     },
-    [confirm, deletePreset],
+    [confirm, deletePreset, presets, targets, checks],
   );
 
   const iconSizeText = iconSizeDraft ?? String(storedIconSize);
@@ -620,12 +638,9 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
     },
   });
 
-  const paneOpen = editor !== null && view === "presets";
   useDevShortcuts(paneOpen ? EDITOR_SHORTCUTS : VIEW_SHORTCUTS, rows !== undefined);
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
-  const iconValid = draft !== null && isKnownWarningBannerIcon(draft.icon.trim());
-  const canPublish = paneOpen && iconValid && isDirty && saveState !== "saving";
   useEffect(() => {
     if (rows === undefined) return;
     const onKey = (event: KeyboardEvent) => {
@@ -633,7 +648,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "s") {
         if (!paneOpen) return;
         event.preventDefault();
-        if (canPublish && !dialogOpen) handleSaveRef.current();
+        if (!dialogOpen) handleSaveRef.current();
         return;
       }
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || dialogOpen) return;
@@ -647,7 +662,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [rows, paneOpen, canPublish]);
+  }, [rows, paneOpen]);
 
   const closeEditor = () =>
     guardDraft(() => {
@@ -751,6 +766,8 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
         saved: editor?.origin ?? null,
         isDirty,
         saveState,
+        blocker,
+        invalidAttempts,
         iconValid,
         notice: shownNotice,
         onDismissNotice: dismissNotice,
@@ -765,7 +782,8 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
         onOpen: (preset) => guardDraft(() => openPreset(preset)),
         onCreate: () =>
           guardDraft(() => {
-            focusPaneOnOpen.current = true;
+            setInvalidAttempts(0);
+            setFocusPaneOnOpen("key");
             setEditor(editorFor(null, BLANK_PRESET));
             setSaveState("idle");
             setNotice(null);
@@ -777,28 +795,38 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
           ),
         onClose: closeEditor,
         onBackToList: backToList,
-        onRequestEnablement: requestEnablement,
+        onRequestEnablement: (preset, change) => {
+          if (editor?.origin || !editor) return requestEnablement(preset, change);
+          const { nextSlugs } = planEnablementChange(preset, change, targets, { dirty: false });
+          setEditor(applyDraftChange(editor, { ...preset, enabledSlugs: nextSlugs }));
+        },
         onRequestDelete: requestDelete,
         onInspectCoverage: (slug) => {
           setCoverageSlug(slug);
           setView("coverage");
+          requestAnimationFrame(() => {
+            coverageTitleRef.current?.focus({ preventScroll: true });
+            coverageTitleRef.current?.scrollIntoView?.({ block: "start" });
+          });
         },
       }}
       coverageProps={{
         presets,
         targets,
         targetsLoaded,
+        checks,
         iconSize,
         activeSlug: coverageSlug,
+        headingRef: coverageTitleRef,
         linkedSlug: initialSubstanceSlug,
         onActiveSlugChange: setCoverageSlug,
         saveState,
         notice: shownNotice,
         onDismissNotice: dismissNotice,
         onRequestEnablement: requestEnablement,
-        onEditPreset: (preset) =>
+        onEditPreset: (preset, focus) =>
           guardDraft(() => {
-            openPreset(preset);
+            openPreset(preset, focus);
             setView("presets");
           }),
       }}

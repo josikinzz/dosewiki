@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -49,49 +49,23 @@ const PENDING_WORDS: Record<CitationPendingAction, string> = {
   release: "Releasing",
 };
 
-const CHECK_ICON: Record<CitationReviewChecklistItem["tone"], { icon: IconName; className: string }> = {
-  complete: { icon: "lucide:circle-check", className: "theme-success-text-strong" },
-  pending: { icon: "lucide:clock-3", className: "theme-text-faint" },
-  attention: { icon: "lucide:triangle-alert", className: "theme-danger-text-strong" },
-};
-
-function WhereItStands({ checklist }: { checklist: CitationReviewChecklistItem[] }) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className="space-y-2">
-      <h4 id={headingId} className="theme-accent-heading text-sm font-semibold">
-        Where it stands
-      </h4>
-      <ul className="space-y-1.5 text-sm">
-        {checklist.map((item) => {
-          const glyph = CHECK_ICON[item.tone];
-          return (
-            <li key={item.id} className="flex gap-2.5">
-              <Icon icon={glyph.icon} size={15} className={cn("mt-0.5 shrink-0", glyph.className)} />
-              <span className="min-w-0">
-                <span className="theme-text-primary font-medium">{item.label}.</span>{" "}
-                <span className="theme-text-secondary">{item.detail}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function MarkerCheck({
+  toggleRef,
+  open,
+  onToggle,
   state,
   summary,
   onRetry,
   children,
 }: {
+  toggleRef: RefObject<HTMLButtonElement | null>;
+  open: boolean;
+  onToggle: () => void;
   state: "loading" | "failed" | "ready";
   summary: string;
   onRetry: () => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const regionId = useId();
   return (
     <section className="space-y-2">
@@ -101,7 +75,8 @@ function MarkerCheck({
           aria-expanded={open}
           aria-controls={regionId}
           disabled={state !== "ready"}
-          onClick={() => setOpen((value) => !value)}
+          ref={toggleRef}
+          onClick={onToggle}
           className={cn(
             "theme-dev-link-row -mx-2.5 flex min-h-11 w-[calc(100%+1.25rem)] items-center gap-3 rounded-control px-2.5 py-2 text-left disabled:cursor-default",
             open && "theme-dev-link-lead",
@@ -141,7 +116,8 @@ export type CitationArticlePaneProps = {
   tally: CitationTally | null;
   rowsState?: "loading" | "failed";
   checklist: CitationReviewChecklistItem[];
-  markers: { state: "loading" | "failed" | "ready"; summary: string; onRetry: () => void; panel: ReactNode };
+  onOpenRow: (claimKey: string) => void;
+  markers: { state: "loading" | "failed" | "ready"; warnings: number; onRetry: () => void; panel: ReactNode };
   children: ReactNode;
   busy: boolean;
   pending: CitationPendingAction | null;
@@ -179,6 +155,8 @@ export function CitationArticlePane(props: CitationArticlePaneProps) {
     busy,
   } = props;
 
+  const markerRef = useRef<HTMLButtonElement>(null);
+  const [markersOpen, setMarkersOpen] = useState(false);
   const pager = position ? (
     <div className="flex items-center gap-1">
       <span className="theme-text-muted px-1 text-xs tabular-nums">
@@ -254,9 +232,42 @@ export function CitationArticlePane(props: CitationArticlePaneProps) {
       </header>
 
       <div className="space-y-7 px-4 py-5 sm:px-5 [overflow-wrap:anywhere] [&_:is(input,button,textarea,select,a)]:scroll-mb-48 [&_:is(input,button,textarea,select,a)]:scroll-mt-28">
-        {tally ? <WhereItStands checklist={checklist} /> : null}
+        {tally && (checklist.length > 0 || markers.state === "ready") ? (
+          <nav aria-label="Jump to evidence" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="theme-text-muted">Jump to</span>
+            {checklist.map(({ label, claimKey }) => (
+              <Button key={label} type="button" variant="link" size="auto" onClick={() => props.onOpenRow(claimKey)}>
+                {label}
+              </Button>
+            ))}
+            {markers.state === "ready" ? (
+              <Button
+                type="button"
+                variant="link"
+                size="auto"
+                onClick={() => {
+                  setMarkersOpen(true);
+                  markerRef.current?.focus({ preventScroll: true });
+                  markerRef.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {markers.warnings > 0 ? (
+                  <Icon icon="lucide:triangle-alert" size={14} className="theme-warning-text-strong" />
+                ) : null}
+                {markers.warnings ? formatCitationCount(markers.warnings, "marker warning") : "Article markers"}
+              </Button>
+            ) : null}
+          </nav>
+        ) : null}
         {children}
-        <MarkerCheck state={markers.state} summary={markers.summary} onRetry={markers.onRetry}>
+        <MarkerCheck
+          toggleRef={markerRef}
+          open={markersOpen}
+          onToggle={() => setMarkersOpen((value) => !value)}
+          state={markers.state}
+          summary={markers.warnings ? formatCitationCount(markers.warnings, "marker warning") : "No marker warnings"}
+          onRetry={markers.onRetry}
+        >
           {markers.panel}
         </MarkerCheck>
       </div>
@@ -325,7 +336,7 @@ function CitationDock({
 
       {bulk && readyCount > 0 ? (
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap" role="group" aria-label="Decide">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decide">
             <Button
               type="button"
               size="sm"
@@ -344,13 +355,13 @@ function CitationDock({
                 variant="outline"
                 size="sm"
                 disabled={busy}
-                aria-label="Open the next unread row"
+                aria-label="Next unread ready row"
                 aria-keyshortcuts="o"
                 onClick={onOpenNextUnread}
               >
                 <Icon icon="lucide:book-open" size={14} className="max-sm:hidden" />
-                <span className="sm:hidden">Next unread</span>
-                <span className="hidden sm:inline">Open the next unread row</span>
+                <span className="sm:hidden">Next ready</span>
+                <span className="hidden sm:inline">Next unread ready row</span>
                 <KeyCap>o</KeyCap>
               </Button>
             ) : null}
@@ -358,7 +369,9 @@ function CitationDock({
           <p id={reasonId} className="theme-text-muted text-xs">
             {locked
               ? `Open each ready row before approving the set (${openedReadyCount} of ${readyCount} opened).`
-              : "Asks first, listing the sections it touches."}
+              : bulk.disabled && !busy
+                ? "Resolve any rejection drafts before approving these rows together."
+                : "Asks first, listing the sections it touches."}
           </p>
         </div>
       ) : bulk ? (

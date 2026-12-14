@@ -73,6 +73,34 @@ export function joinProfileParts(parts: readonly string[]): string {
   return named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
 }
 
+export function profileSaveSummary(
+  profile: EditorContributorProfile,
+  form: ContributorFormState,
+  avatar: { picked: boolean; removed: boolean },
+) {
+  return {
+    key: profile.key,
+    name: form.displayName.trim() || profile.displayName,
+    changes: joinProfileParts(changedProfileParts(profile, form, avatar)),
+    flags: trustFlagChanges(profile, form),
+  };
+}
+
+// The server can normalize fields on save. Only overlay fields edited after confirmation.
+export function retainLaterEdits(
+  saved: ContributorFormState,
+  confirmed: ContributorFormState,
+  current: ContributorFormState,
+): ContributorFormState {
+  const next = { ...saved };
+  for (const [key] of PART_LABELS) {
+    if (JSON.stringify(confirmed[key]) !== JSON.stringify(current[key])) {
+      Object.assign(next, { [key]: current[key] });
+    }
+  }
+  return next;
+}
+
 export function canWriteContributorProfile({
   canApprove,
   viewerEmail,

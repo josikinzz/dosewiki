@@ -1,22 +1,25 @@
-"use client";
-
-import { Surface } from "@/components/ui/surface";
-
+import { TOUCH_PILL } from "@/components/ui/touchTargets";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { stories } from "../registry";
 import type { IntentFamily, StoryDef, StoryIntent } from "../registry/types";
+import { KitLink } from "./KitLink";
 
-const FAMILIES: { id: IntentFamily; label: string; question: string }[] = [
-  { id: "chips", label: "Chips", question: "It names something" },
-  { id: "badges", label: "Badges", question: "It reports a status or a count" },
-  { id: "pills", label: "Pills", question: "It carries metadata or attribution" },
-  { id: "expand", label: "Expand affordances", question: "It reveals more" },
-  { id: "dividers", label: "Dividers", question: "It separates" },
-  { id: "cards", label: "Cards", question: "It groups content under a title" },
-  { id: "surfaces", label: "Surfaces", question: "It needs a themed background before anything else" },
+const FAMILIES: { id: IntentFamily; label: string }[] = [
+  { id: "chips", label: "Chips" },
+  { id: "badges", label: "Badges" },
+  { id: "pills", label: "Pills" },
+  { id: "expand", label: "Disclosures" },
+  { id: "dividers", label: "Dividers" },
+  { id: "cards", label: "Cards" },
+  { id: "surfaces", label: "Surfaces" },
 ];
 
 const POLICY_DOC = "https://github.com/josikinzz/dosewiki/blob/main/docs/design/ui-kit.md";
-
+const policies = new Map([
+  ["#name-chips-and-pills", "Name chips and pills guide"],
+  ["#disclosure", "Disclosure guide"],
+  ["#dividers", "Dividers guide"],
+]);
 type GuideRow = { story: StoryDef; intent: StoryIntent };
 
 export function intentRows(family: IntentFamily): GuideRow[] {
@@ -29,53 +32,37 @@ export function intentRows(family: IntentFamily): GuideRow[] {
 
 export function IntentGuide() {
   return (
-    <Surface id="which-one" variant="card" padding="lg" radius="xl" className="scroll-mt-24 flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-[var(--theme-text-primary)]">Which one?</h2>
-        <p className="max-w-[70ch] text-sm text-[var(--theme-text-secondary)]">
-          Start from what the UI has to do. Each row names the component that answers it, renders it, and links the
-          policy that separates it from its look-alikes.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {FAMILIES.map((family) => {
-          const rows = intentRows(family.id);
-          if (rows.length === 0) return null;
+    <section id="which-one" tabIndex={-1} className="min-w-0 scroll-mt-[calc(var(--site-header-height)+4.5rem)] lg:scroll-mt-24">
+      <h2 className="mb-4 text-lg font-semibold">Component guide</h2>
+      <Tabs defaultValue="chips">
+        <TabsList aria-label="Component family" className="flex-wrap justify-start rounded-card">
+          {FAMILIES.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id} className="rounded-control">{label}</TabsTrigger>
+          ))}
+        </TabsList>
+        {FAMILIES.map(({ id }) => {
+          const rows = intentRows(id);
+          const guides = new Set(rows.flatMap(({ intent }) => intent.policy ? [intent.policy] : []));
           return (
-            <section key={family.id} className="flex flex-col gap-2">
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-sm font-semibold text-[var(--theme-text-primary)]">{family.label}</h3>
-                <span className="text-xs text-[var(--theme-text-muted)]">{family.question}</span>
-              </div>
-              <ul className="flex flex-col gap-2">
+            <TabsContent key={id} value={id} className="mt-5">
+              <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 sm:gap-y-3">
                 {rows.map(({ story, intent }) => {
-                  const picked = story.examples[intent.example ?? 0];
-                  const example = picked?.full ? undefined : picked;
+                  const example = typeof intent.example === "number"
+                    ? story.examples[intent.example]
+                    : typeof intent.example === "string"
+                      ? story.examples.find(({ id }) => id === intent.example)
+                      : story.examples[0];
                   return (
-                    <li
-                      key={`${story.id}-${intent.need}`}
-                      className="theme-card-surface flex flex-col gap-2 rounded-control border p-3"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <span className="text-sm text-[var(--theme-text-secondary)]">{intent.need}</span>
-                        <span className="flex items-center gap-2 text-xs">
-                          <a href={`#${story.id}`} className="font-medium text-[var(--theme-accent-strong)] hover:underline">
-                            {story.name}
-                          </a>
-                          {intent.policy ? (
-                            <a
-                              href={`${POLICY_DOC}${intent.policy}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[var(--theme-text-muted)] hover:text-[var(--theme-accent-strong)] hover:underline"
-                            >
-                              policy
-                            </a>
-                          ) : null}
-                        </span>
-                      </div>
-                      {example ? (
-                        <div className="theme-text-primary flex min-w-0 flex-wrap items-center gap-2 overflow-hidden text-sm">
+                    <li key={story.id + intent.need} className="flex min-w-0 flex-col items-start gap-2 sm:row-span-3 sm:grid sm:grid-rows-subgrid">
+                      <KitLink
+                        href={`#${example?.id ?? story.id}`}
+                        className={`theme-focus-ring inline-flex items-center justify-self-start rounded-control text-sm font-semibold text-dose-accent-strong hover:underline [@media(pointer:coarse)]:min-w-11 ${TOUCH_PILL}`}
+                      >
+                        {intent.component ?? story.name}
+                      </KitLink>
+                      <p className="theme-text-secondary text-sm">{intent.need}</p>
+                      {example && (!example.full || intent.component) ? (
+                        <div className="flex max-w-full flex-wrap items-center gap-2 self-start text-sm">
                           {example.render()}
                         </div>
                       ) : null}
@@ -83,10 +70,21 @@ export function IntentGuide() {
                   );
                 })}
               </ul>
-            </section>
+              {Array.from(guides, (policy) => (
+                <a
+                  key={policy}
+                  href={POLICY_DOC + policy}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`theme-focus-ring theme-text-muted mt-3 inline-flex items-center rounded-control text-xs underline underline-offset-2 ${TOUCH_PILL}`}
+                >
+                  {policies.get(policy) ?? "UI kit guide"}
+                </a>
+              ))}
+            </TabsContent>
           );
         })}
-      </div>
-    </Surface>
+      </Tabs>
+    </section>
   );
 }

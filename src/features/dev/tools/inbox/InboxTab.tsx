@@ -1,7 +1,7 @@
 "use client";
 
 import { DevToolSection } from "@/features/dev/pages/DevToolSection";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   EditorListRow,
   EditorPanel,
   EditorSegmentedControl,
+  EditorSelect,
   EditorStatusPill,
   LoadErrorState,
   Notice,
@@ -28,6 +29,7 @@ import { describeDay } from "@/features/dev/tools/home/homeModel";
 import { formatReviewerIdentity } from "@/features/dev/tools/reviewerIdentity";
 import { INTAKE_STATUS_LABEL, INTAKE_STATUS_TONE } from "@/features/intake/intakeStatus";
 import { useLibraryIfPresent } from "@/data/SubstanceIndexProvider";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 import {
@@ -53,7 +55,9 @@ import {
 import { readInboxNotes, writeInboxNotes, type InboxNotes } from "./inboxNotes";
 import {
   BADGE_OF_SOURCE,
+  claimFields,
   createInboxSources,
+  loadClaims,
   type InboxClaim,
   type InboxDecision,
   type InboxSourceAdapter,
@@ -70,17 +74,6 @@ type InboxNotice = {
 type LastDecision = { key: string; source: InboxSourceId; id: string; title: string; label: string };
 
 const ALL_CHIPS = "all";
-
-async function loadClaims(): Promise<Map<string, InboxClaim>> {
-  const response = await fetch("/api/dev/inbox/claims", { cache: "no-store" });
-  const payload = (await response.json().catch(() => null)) as { claims?: unknown; error?: unknown } | null;
-  if (!response.ok || !payload || !Array.isArray(payload.claims)) {
-    throw new Error(
-      typeof payload?.error === "string" ? payload.error : "Could not load who is working on what.",
-    );
-  }
-  return new Map((payload.claims as InboxClaim[]).map((claim) => [`${claim.source}:${claim.item_id}`, claim]));
-}
 
 function claimerName(value: string, actorEmail: string | null): string {
   return sameActor(value, actorEmail) ? "You" : formatReviewerIdentity(value) ?? value;
@@ -106,7 +99,8 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
   const [loading, setLoading] = useState(true);
   const [chip, setChip] = useState<InboxChip | null>(null);
   const [assignment, setAssignment] = useState<InboxAssignment>("everyone");
-  const [hideCitations, setHideCitations] = useState(true);
+  const [hideCitations, setHideCitations] = useState(false);
+  const compactFilters = useMediaQuery("(pointer: coarse), (max-width: 1199px)");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [notes, setNotes] = useState<InboxNotes>(() => readInboxNotes(actorEmail));
   const [notesKept, setNotesKept] = useState(true);
@@ -126,12 +120,13 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     const version = ++loadVersion.current;
     setLoading(true);
     const failures: InboxLoadFailure[] = [];
-    let claims = new Map<string, InboxClaim>();
+    let claims: Map<string, InboxClaim> | null = null;
     try {
       claims = await loadClaims();
     } catch (error) {
       failures.push({ source: "Claims", message: error instanceof Error ? error.message : "Could not load claims." });
     }
+    if (version !== loadVersion.current) return;
     const results = await Promise.allSettled(sources.map((source) => source.list({ claims })));
     if (version !== loadVersion.current) return;
     const loaded: InboxItem[] = [];
@@ -150,10 +145,29 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     setLoading(false);
   }, [sources]);
 
+  const retryClaims = async () => {
+    const version = ++loadVersion.current;
+    setLoading(true);
+    try {
+      const claims = await loadClaims();
+      if (version !== loadVersion.current) return;
+      setItems((current) => current?.map((item) =>
+        item.claimedBy === undefined ? { ...item, ...claimFields(claims, item.key) } : item,
+      ) ?? null);
+      setErrors((current) => current.filter((failure) => failure.source !== "Claims"));
+    } catch (error) {
+      if (version !== loadVersion.current) return;
+      const message = error instanceof Error ? error.message : "Could not load claims.";
+      setErrors((current) => current.map((failure) => failure.source === "Claims" ? { ...failure, message } : failure));
+    } finally {
+      if (version === loadVersion.current) setLoading(false);
+    }
+  };
+
   useEffect(() => {
     void load();
     return () => {
-      ++loadVersion.current;
+      loadVersion.current += 1;
     };
   }, [load]);
 
@@ -162,10 +176,11 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     () => filterInboxItems(sorted, { assignment, chip, actor: actorEmail, hideCitations }),
     [sorted, assignment, chip, actorEmail, hideCitations],
   );
-  const chipCounts = useMemo(
-    () => countByChip(filterInboxItems(sorted, { assignment, chip: null, actor: actorEmail })),
+  const assigned = useMemo(
+    () => filterInboxItems(sorted, { assignment, chip: null, actor: actorEmail }),
     [sorted, assignment, actorEmail],
   );
+  const chipCounts = useMemo(() => countByChip(assigned), [assigned]);
   const assignmentCounts = useMemo(
     () => countByAssignment(sorted, { chip, actor: actorEmail, hideCitations }),
     [sorted, chip, actorEmail, hideCitations],
@@ -187,7 +202,7 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     because: "These notes belong to the inbox decision. Finish it from the tool.",
     id: "inbox:notes",
     tab: "inbox",
-    label: `Inbox: ${typedNotes} review ${typedNotes === 1 ? "note" : "notes"}, sent only when you resolve, reject or mark as spam`,
+    label: `Inbox: ${typedNotes} review ${typedNotes === 1 ? "note" : "notes"}, sent only with a decision`,
     dirty: !notesKept && typedNotes > 0,
     discard: () => setNotes({}),
   });
@@ -241,7 +256,7 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
 
   const claim = (item: InboxItem) => {
     const source = sourceById.get(item.source);
-    if (!source) return;
+    if (!source || item.claimedBy !== null) return;
     void run(item, "claim", () => source.actions.claim(item.id), () => setAnnouncement(`You are reviewing "${item.title}".`));
   };
 
@@ -272,6 +287,10 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     const item = selected;
     const source = selectedSource;
     const label = DECISION_LABEL[item.source][decision];
+    if (item.reportUnavailable && decision === "accept") {
+      setNotice({ tone: "info", message: "Report text unavailable. Read it in Trip reports before accepting." });
+      return;
+    }
     if (!source.actions.decide || !source.actions.decisions(item).includes(decision)) {
       setNotice({
         tone: "info",
@@ -380,9 +399,15 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
     setHideCitations(false);
   };
 
+  const changeSource = (value: string) => {
+    setHideCitations(false);
+    setChip(value === ALL_CHIPS ? null : (value as InboxChip));
+  };
+
   const busy = pending !== null;
   const queueFailures = errors.filter((error) => error.source !== "Claims").length;
-  const loadFailure = describeLoadFailures(errors, queueFailures === sources.length);
+  const everyQueueFailed = queueFailures === sources.length;
+  const loadFailure = describeLoadFailures(errors, everyQueueFailed);
   const counted = items !== null && !loading;
   const failedChips = new Set(
     errors.flatMap((error) => {
@@ -390,9 +415,26 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
       return id ? [CHIP_OF_SOURCE[id]] : [];
     }),
   );
-  const totalsKnown = counted && failedChips.size === 0;
-  const citationsHidden = hideCitations && chip === null && chipCounts.citations > 0;
+  const citationsHidden = hideCitations && chip === null;
+  const unknownAssignments = assignment !== "everyone" && errors.some((error) => error.source === "Claims");
+  const citationCountUnknown = failedChips.has("citations") || unknownAssignments;
+  const blockedArticles = assigned.filter((item) => item.blocksPublication).length;
   const filtered = chip !== null || assignment !== "everyone" || citationsHidden;
+  let totalLabel = filtered ? `${visible.length} of ${sorted.length} shown` : `${sorted.length} waiting`;
+  if (items === null) totalLabel = "Loading";
+  else if (everyQueueFailed) totalLabel = "Count unavailable";
+  else if (queueFailures > 0) totalLabel = `${sorted.length} loaded · partial${filtered ? ` · ${visible.length} shown` : ""}`;
+  const sourceOptions = [
+    { value: ALL_CHIPS, label: "All", badge: counted && !failedChips.size && !unknownAssignments ? String(assigned.length) : "—" },
+    ...INBOX_CHIPS.map((option) => ({
+      ...option,
+      badge: counted && !failedChips.has(option.value) &&
+        !(unknownAssignments && (option.value === "citations" || option.value === "change-review"))
+        ? String(chipCounts[option.value])
+        : "—",
+    })),
+  ];
+  const sourceValue = citationsHidden ? "" : chip ?? ALL_CHIPS;
   const narrowedBy = [
     assignment !== "everyone" ? INBOX_ASSIGNMENTS.find((option) => option.value === assignment)!.label : null,
     chip ? INBOX_CHIPS.find((option) => option.value === chip)!.label : null,
@@ -404,57 +446,64 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
         tool="inbox"
         description="Everything waiting on an admin, most urgent first, then oldest. Claim an item so nobody else triages it."
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
           <EditorSegmentedControl
             label="Assigned to"
+            className={compactFilters
+              ? "w-full max-w-sm flex-wrap justify-between [&>button]:min-h-11 [&>button]:flex-auto [&>button]:px-2"
+              : "[&>button>span+span]:min-w-8"}
             options={INBOX_ASSIGNMENTS.map((option) => ({
               ...option,
-              ...(totalsKnown ? { badge: String(assignmentCounts[option.value]) } : {}),
+              badge: compactFilters ? undefined : counted && !failedChips.size ? String(assignmentCounts[option.value]) : "—",
             }))}
             value={assignment}
             onChange={(value) => setAssignment(value as InboxAssignment)}
           />
-          <EditorSegmentedControl
-            label="Source"
-            options={[
-              {
-                value: ALL_CHIPS,
-                label: "All",
-                ...(totalsKnown
-                  ? {
-                      badge: String(
-                        Object.values(chipCounts).reduce((sum, count) => sum + count, 0) -
-                          (hideCitations ? chipCounts.citations : 0),
-                      ),
-                    }
-                  : {}),
-              },
-              ...INBOX_CHIPS.map((option) => ({
-                ...option,
-                ...(counted && !failedChips.has(option.value) ? { badge: String(chipCounts[option.value]) } : {}),
-              })),
-            ]}
-            value={chip ?? ALL_CHIPS}
-            onChange={(value) => setChip(value === ALL_CHIPS ? null : (value as InboxChip))}
-          />
+          {compactFilters ? (
+            <div className="theme-text-secondary flex max-w-sm items-center gap-3 text-sm font-medium">
+              <label htmlFor={`${noteId}-source`}>Source</label>
+              <EditorSelect
+                id={`${noteId}-source`}
+                value={sourceValue}
+                placeholder={citationsHidden ? "All except citations" : undefined}
+                onChange={(event) => changeSource(event.target.value)}
+                options={sourceOptions.map(({ value, label, badge }) => ({ value, label: `${label} (${badge})` }))}
+              />
+            </div>
+          ) : (
+            <EditorSegmentedControl
+              label="Source"
+              className="[&>button>span+span]:min-w-8"
+              options={sourceOptions}
+              value={sourceValue}
+              onChange={changeSource}
+            />
+          )}
         </div>
         {citationsHidden ? (
-          <p className="theme-text-muted text-sm">
-            {`${chipCounts.citations} citation ${chipCounts.citations === 1 ? "review is" : "reviews are"} hidden from All. `}
-            <Button type="button" variant="link" size="auto" className="text-sm" onClick={() => setHideCitations(false)}>
-              Show them
+          <div className="theme-text-muted flex flex-wrap items-center gap-x-3 text-sm">
+            <span>
+              {citationCountUnknown
+                ? "Citation reviews hidden · count unavailable"
+                : `${chipCounts.citations} citation ${chipCounts.citations === 1 ? "review" : "reviews"} hidden · ${blockedArticles} ${blockedArticles === 1 ? "article" : "articles"} blocked`}
+            </span>
+            <Button type="button" variant="link" size="sm" onClick={() => changeSource("citations")}>
+              Review citations
             </Button>
-          </p>
-        ) : chip === null && !hideCitations && chipCounts.citations > 0 ? (
-          <p className="theme-text-muted text-sm">
-            <Button type="button" variant="link" size="auto" className="text-sm" onClick={() => setHideCitations(true)}>
-              Hide citation reviews
-            </Button>
-          </p>
+          </div>
+        ) : chip === null && chipCounts.citations > 0 ? (
+          <Button type="button" variant="link" size="sm" className="-ml-3" onClick={() => setHideCitations(true)}>
+            Hide citation reviews
+          </Button>
         ) : null}
         <RailCountFreshness />
         {loadFailure ? (
-          <LoadErrorState what={loadFailure.what} message={loadFailure.message} onRetry={() => void load()} busy={loading} />
+          <LoadErrorState
+            what={loadFailure.what}
+            message={loadFailure.message}
+            onRetry={queueFailures ? load : retryClaims}
+            busy={loading || busy}
+          />
         ) : null}
       </DevToolSection>
 
@@ -470,11 +519,7 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
             </h3>
             <div className="flex items-center gap-2">
               <p className="theme-text-muted text-xs tabular-nums" aria-live="polite">
-                {items === null
-                  ? "Loading"
-                  : filtered
-                    ? `${visible.length} of ${sorted.length} shown`
-                    : `${sorted.length} waiting`}
+                {totalLabel}
               </p>
               <Button
                 type="button"
@@ -502,9 +547,9 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
               emptyText={
                 sorted.length === 0
                   ? loadFailure
-                    ? "Nothing loaded."
+                    ? "No items loaded. Retry to check the queue."
                     : "All clear. Nothing is waiting on an admin."
-                  : "Nothing matches these filters."
+                  : loadFailure ? "No loaded items match these filters." : "Nothing matches these filters."
               }
               estimateRowHeight={76}
               maxHeight="min(calc(100dvh - 13rem), 720px)"
@@ -514,16 +559,18 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
           {items !== null && visible.length === 0 && sorted.length > 0 ? (
             <p className="theme-text-muted text-sm">
               {narrowedBy.length === 0
-                ? "Only citation reviews are waiting. "
+                ? "Only citation reviews loaded. "
                 : `${sorted.length} ${sorted.length === 1 ? "item waits" : "items wait"} outside ${joinWords(narrowedBy)}. `}
-              <Button type="button" variant="link" size="auto" className="text-sm" onClick={resetFilters}>
+              <Button type="button" variant="link" size="sm" onClick={resetFilters}>
                 Show everything
               </Button>
             </p>
           ) : null}
-          <TriageShortcutHint>
-            <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move, <kbd className="theme-dev-kbd">u</kbd> undo
-          </TriageShortcutHint>
+          {visible.length > 0 ? (
+            <TriageShortcutHint>
+              <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move, <kbd className="theme-dev-kbd">u</kbd> undo
+            </TriageShortcutHint>
+          ) : null}
         </section>
 
         <section
@@ -531,15 +578,17 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
           aria-label={selected ? `Review: ${selected.title}` : "Review"}
           className={cn(
             "scroll-mt-24",
-            !selected && !notice && (items === null || (sorted.length === 0 && loadFailure) ? "hidden" : "hidden lg:block"),
+            !selected && !notice && (visible.length ? "hidden lg:block" : "hidden"),
           )}
         >
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {selected ? `${selected.title}, ${selectedIndex + 1} of ${visible.length}` : ""}
+          </p>
           <p className="sr-only" role="status" aria-live="polite">
             {announcement}
           </p>
           {selected && selectedSource ? (
             <ReviewPane
-              key={selected.key}
               item={selected}
               source={selectedSource}
               actorEmail={actorEmail}
@@ -553,6 +602,8 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
               onDismissNotice={() => setNotice(null)}
               canUndo={canUndo}
               onUndo={undo}
+              onRetryClaims={() => void retryClaims()}
+              loading={loading}
               onClaim={() => claim(selected)}
               onTakeOver={() => takeOver(selected)}
               onRelease={() => release(selected)}
@@ -567,22 +618,15 @@ export function InboxTab({ actorEmail }: { actorEmail: string | null }) {
               {notice ? (
                 <InboxNoticeLine notice={notice} canUndo={canUndo} busy={busy} onUndo={undo} onDismiss={() => setNotice(null)} />
               ) : null}
-              <EmptyStateSurface padding="lg" radius="lg" className="theme-text-muted hidden text-sm lg:block">
-                {sorted.length === 0 && items !== null && !loadFailure ? (
-                  <span className="flex items-center gap-2">
-                    <Icon icon="lucide:circle-check" size={16} className="theme-icon-accent shrink-0" />
-                    Nothing to review. New reports, feedback and proposals land here.
+              {visible.length > 0 ? (
+                <EmptyStateSurface padding="lg" radius="lg" className="theme-text-muted hidden text-sm lg:block">
+                  Pick an item to review it here
+                  <span className="[@media(pointer:coarse)]:hidden">
+                    , or press <kbd className="theme-dev-kbd">j</kbd> to start at the top
                   </span>
-                ) : (
-                  <>
-                    Pick an item to review it here
-                    <span className="[@media(pointer:coarse)]:hidden">
-                      , or press <kbd className="theme-dev-kbd">j</kbd> to start at the top
-                    </span>
-                    .
-                  </>
-                )}
-              </EmptyStateSurface>
+                  .
+                </EmptyStateSurface>
+              ) : null}
             </div>
           )}
         </section>
@@ -652,6 +696,14 @@ function Age({ iso, className }: { iso: string; className?: string }) {
   );
 }
 
+function InboxStatus({ item }: { item: InboxItem }) {
+  return item.claimedBy === undefined ? (
+    <EditorStatusPill tone="caution">Owner unknown</EditorStatusPill>
+  ) : (
+    <EditorStatusPill tone={INTAKE_STATUS_TONE[item.status]}>{INTAKE_STATUS_LABEL[item.status]}</EditorStatusPill>
+  );
+}
+
 function InboxRow({ item, active, actorEmail }: { item: InboxItem; active: boolean; actorEmail: string | null }) {
   const tone = urgencyTone(item.urgency);
   const claimer = item.claimedBy ? claimerName(item.claimedBy, actorEmail) : null;
@@ -671,7 +723,7 @@ function InboxRow({ item, active, actorEmail }: { item: InboxItem; active: boole
             {tone && item.urgency !== "low" ? (
               <EditorStatusPill tone={tone}>{URGENCY_LABEL[item.urgency]}</EditorStatusPill>
             ) : null}
-            <EditorStatusPill tone={INTAKE_STATUS_TONE[item.status]}>{INTAKE_STATUS_LABEL[item.status]}</EditorStatusPill>
+            <InboxStatus item={item} />
           </span>
         </span>
         <span className="theme-text-muted block truncate text-xs">
@@ -744,6 +796,8 @@ type ReviewPaneProps = {
   onDismissNotice: () => void;
   canUndo: boolean;
   onUndo: () => void;
+  loading: boolean;
+  onRetryClaims: () => void;
   onClaim: () => void;
   onTakeOver: () => void;
   onRelease: () => void;
@@ -768,6 +822,8 @@ function ReviewPane({
   onDismissNotice,
   canUndo,
   onUndo,
+  loading,
+  onRetryClaims,
   onClaim,
   onTakeOver,
   onRelease,
@@ -779,10 +835,18 @@ function ReviewPane({
 }: ReviewPaneProps) {
   const decisions = source.actions.decisions(item);
   const decidesHere = Boolean(source.actions.decide);
+  const decisionButtons: InboxDecision[] = item.reportUnavailable ? ["reject", "spam"] : ["accept", "reject", "spam"];
   const tone = urgencyTone(item.urgency);
   const mine = sameActor(item.claimedBy, actorEmail);
   const labels = DECISION_LABEL[item.source];
   const pendingLabel = PENDING_LABEL[item.source];
+
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const pagingFrom = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (pagingFrom.current?.disabled) headingRef.current?.focus();
+    pagingFrom.current = null;
+  }, [item.key]);
 
   const openLink = (
     <a
@@ -795,7 +859,7 @@ function ReviewPane({
   );
 
   const pager = (
-    <div className="flex items-center gap-1">
+    <div className="ml-auto flex shrink-0 items-center gap-1">
       <span className="theme-text-muted px-1 text-xs tabular-nums">
         {position.index + 1} of {position.total}
       </span>
@@ -808,7 +872,10 @@ function ReviewPane({
         aria-keyshortcuts="k"
         title="Previous item (k)"
         disabled={position.index <= 0}
-        onClick={() => onMove(-1)}
+        onClick={(event) => {
+          pagingFrom.current = event.currentTarget;
+          onMove(-1);
+        }}
       >
         <Icon icon="lucide:chevron-up" size={16} />
       </Button>
@@ -821,7 +888,10 @@ function ReviewPane({
         aria-keyshortcuts="j"
         title="Next item (j)"
         disabled={position.index >= position.total - 1}
-        onClick={() => onMove(1)}
+        onClick={(event) => {
+          pagingFrom.current = event.currentTarget;
+          onMove(1);
+        }}
       >
         <Icon icon="lucide:chevron-down" size={16} />
       </Button>
@@ -831,17 +901,20 @@ function ReviewPane({
   return (
     <EditorPanel className="overflow-visible">
       <header className="theme-portal-rule space-y-3 border-b px-4 py-3.5 sm:px-5">
-        <div className="flex items-center justify-between gap-2 lg:hidden">
-          <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-nowrap">
+          <Button type="button" variant="ghost" size="sm" className="-ml-2 lg:hidden" onClick={onBackToList}>
             <Icon icon="lucide:arrow-left" size={14} />
             Back to list
           </Button>
+          <h3
+            ref={headingRef}
+            tabIndex={-1}
+            className="theme-accent-heading theme-focus-ring order-last min-w-0 basis-full scroll-mt-24 text-xl font-semibold leading-tight wrap-anywhere lg:order-none lg:basis-auto"
+          >
+            {item.title}
+          </h3>
           {pager}
         </div>
-
-        {source.detailHasHeading ? null : (
-          <h3 className="theme-accent-heading text-xl font-semibold leading-tight">{item.title}</h3>
-        )}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="theme-text-muted flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
@@ -855,28 +928,21 @@ function ReviewPane({
                 </span>
               </>
             ) : null}
-            {source.detailHasHeading ? null : (
-              <>
-                <EditorStatusPill tone={INTAKE_STATUS_TONE[item.status]}>{INTAKE_STATUS_LABEL[item.status]}</EditorStatusPill>
-                {tone ? <EditorStatusPill tone={tone}>{URGENCY_LABEL[item.urgency]}</EditorStatusPill> : null}
-              </>
-            )}
+            <InboxStatus item={item} />
+            {tone ? <EditorStatusPill tone={tone}>{URGENCY_LABEL[item.urgency]}</EditorStatusPill> : null}
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            {decidesHere ? openLink : null}
-            <span className="hidden lg:contents">{pager}</span>
-          </div>
+          {decidesHere && !item.reportUnavailable ? <div className="ml-auto">{openLink}</div> : null}
         </div>
       </header>
 
-      <div className="space-y-6 px-4 py-5 sm:px-5">
+      <div key={item.key} className="space-y-6 px-4 py-5 sm:px-5">
         {source.detail(item.id)}
 
         {decidesHere ? (
           <EditorField
             htmlFor={noteId}
             label="Review note"
-            description="Optional. Kept in this browser until you resolve, reject or mark as spam, then added to the decision log with that decision."
+            description={`Optional. Saved in this browser until you choose ${labels.accept}, Reject or Mark as spam, then added to the decision log.`}
           >
             <Textarea
               ref={noteRef}
@@ -912,13 +978,23 @@ function ReviewPane({
           pending={pending}
           canRelease={source.actions.canRelease(item)}
           canTakeOver={Boolean(source.actions.takeOver)}
+          loading={loading}
+          onRetryClaims={onRetryClaims}
           onClaim={onClaim}
           onTakeOver={onTakeOver}
           onRelease={onRelease}
         />
         {decidesHere ? (
           <div className="flex flex-wrap items-center gap-2">
-            {(["accept", "reject", "spam"] as const).map((decision) => (
+            {item.reportUnavailable ? (
+              <Button asChild variant="accent" size="sm">
+                <a href={item.href}>
+                  Read in Trip reports
+                  <Icon icon="lucide:arrow-up-right" size={14} />
+                </a>
+              </Button>
+            ) : null}
+            {decisionButtons.map((decision) => (
               <Button
                 key={decision}
                 type="button"
@@ -961,6 +1037,8 @@ function ClaimStrip({
   pending,
   canRelease,
   canTakeOver,
+  loading,
+  onRetryClaims,
   onClaim,
   onTakeOver,
   onRelease,
@@ -971,6 +1049,8 @@ function ClaimStrip({
   pending: PendingAction | null;
   canRelease: boolean;
   canTakeOver: boolean;
+  loading: boolean;
+  onRetryClaims: () => void;
   onClaim: () => void;
   onTakeOver: () => void;
   onRelease: () => void;
@@ -980,6 +1060,16 @@ function ClaimStrip({
   let sentence: string;
   let action: { label: string; pendingLabel: string; kind: PendingAction; onClick: () => void } | null = null;
 
+  if (item.claimedBy === undefined) {
+    return (
+      <div className="theme-portal-rule flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+        <p className="theme-warning-text-strong text-sm">Ownership unavailable.</p>
+        <Button type="button" size="sm" variant="outline" disabled={busy || loading} aria-busy={loading} onClick={onRetryClaims}>
+          Retry claims
+        </Button>
+      </div>
+    );
+  }
   if (item.claimedBy === null) {
     const lapsed = item.expiredClaimBy ? formatReviewerIdentity(item.expiredClaimBy) ?? item.expiredClaimBy : null;
     icon = lapsed ? "lucide:clock-alert" : "lucide:user-round";

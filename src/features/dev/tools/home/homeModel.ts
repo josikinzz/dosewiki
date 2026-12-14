@@ -14,17 +14,6 @@ export function homeCardSetsFor(role: AppRole | null): HomeCardSet[] {
   return sets;
 }
 
-export function homeSummaryFor(sets: readonly HomeCardSet[]): string {
-  const parts: string[] = [];
-  if (sets.includes("admin")) parts.push("the queues waiting on admins", "open invites");
-  if (sets.includes("editor")) parts.push("your drafts and proposals");
-  if (sets.includes("translator")) parts.push("the review inbox for each of your languages");
-  if (sets.includes("contributor")) parts.push("your profile and trip reports");
-  if (parts.length === 0) return "";
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
-  return `${list[0].toUpperCase()}${list.slice(1)}. Each row opens the tool that owns it.`;
-}
-
 export type HomeCount =
   | { kind: "loading" }
   | { kind: "unknown" }
@@ -35,23 +24,6 @@ export function readHomeCount(reading: DevRailBadgeReading, part?: string): Home
   const count = part === undefined ? reading.count : reading.parts?.[part];
   if (count === undefined) return { kind: "unknown" };
   return { kind: "known", count, stale: reading.failed };
-}
-
-export type HomeTotal = HomeCount | { kind: "at-least"; count: number };
-
-export function sumHomeCounts(counts: readonly HomeCount[]): HomeTotal {
-  if (counts.some((count) => count.kind === "loading")) return { kind: "loading" };
-  let sum = 0;
-  let stale = false;
-  for (const count of counts) {
-    if (count.kind !== "known") continue;
-    sum += count.count;
-    stale ||= count.stale;
-  }
-  if (counts.some((count) => count.kind === "unknown")) {
-    return sum > 0 ? { kind: "at-least", count: sum } : { kind: "unknown" };
-  }
-  return { kind: "known", count: sum, stale };
 }
 
 export type AdminWaitingRow = { label: string; badge: DevRailBadge; part?: string; href: string };
@@ -73,7 +45,11 @@ export const ADMIN_WAITING_ROWS: readonly AdminWaitingRow[] = [
   { label: "Glossary feedback", badge: "glossary-feedback", href: readerSuggestionsHref() },
   { label: "Citations", badge: "citations", href: devHref({ type: "dev", tab: "citation-review" }) },
   { label: "Proposals", badge: "proposals", href: devHref({ type: "dev", tab: "queue" }) },
-  { label: "Review recommendations", badge: "review-recommendations", href: devHref({ type: "dev", tab: "queue" }) },
+  {
+    label: "Review recommendations",
+    badge: "review-recommendations",
+    href: `${devHref({ type: "dev", tab: "queue" })}#recommendations`,
+  },
 ];
 
 export function glossaryInboxHref(locale?: string): string {

@@ -21,6 +21,11 @@ function readSlot(manual: ManualIndexConfig, slot: LayoutSlot): readonly string[
   return category.sections.find((section) => section.key === slot.sectionKey)?.drugs ?? null;
 }
 
+export function hasPlacement(slugs: readonly string[], slug: string): boolean {
+  const key = slugify(slug) || slug;
+  return slugs.some((entry) => (slugify(entry) || entry) === key);
+}
+
 function writeSlot(
   manual: ManualIndexConfig,
   slot: LayoutSlot,
@@ -81,9 +86,8 @@ export function moveSlug(
   }
 
   const destination = readSlot(manual, to);
-  if (!destination) return manual;
+  if (!destination || hasPlacement(destination, slug)) return manual;
   const removed = writeSlot(manual, from, source.filter((entry) => entry !== slug));
-  if (destination.includes(slug)) return removed;
   const nextDestination = [...destination];
   nextDestination.splice(Math.min(index ?? destination.length, destination.length), 0, slug);
   return writeSlot(removed, to, nextDestination);
@@ -95,11 +99,13 @@ export function removeSlug(manual: ManualIndexConfig, slot: LayoutSlot, slug: st
   return writeSlot(manual, slot, drugs.filter((entry) => entry !== slug));
 }
 
-export function addSlug(manual: ManualIndexConfig, slot: LayoutSlot, slug: string): ManualIndexConfig {
+export function addSlug(manual: ManualIndexConfig, slot: LayoutSlot, slug: string, index?: number): ManualIndexConfig {
   const normalized = slugify(slug);
   const drugs = readSlot(manual, slot);
-  if (!normalized || !drugs || drugs.includes(normalized)) return manual;
-  return writeSlot(manual, slot, [...drugs, normalized]);
+  if (!normalized || !drugs || hasPlacement(drugs, normalized)) return manual;
+  const next = [...drugs];
+  next.splice(index ?? drugs.length, 0, normalized);
+  return writeSlot(manual, slot, next);
 }
 
 export function sortSlot(

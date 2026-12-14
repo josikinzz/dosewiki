@@ -12,233 +12,168 @@ import "@/styles/article-flow.css";
 import "@/styles/article-safety.css";
 import "@/styles/article-pharmacology.css";
 import "@/styles/article-reading.css";
-import { EditorBackLink } from "@/features/dev/components";
-import { useMemo, useState } from "react";
+import { useMemo, useRef } from "react";
 
-import { AppearanceControls } from "@/features/appearance/AppearanceControls";
-import { Surface } from "@/components/ui/surface";
-import { cn } from "@/lib/utils";
+import { Icon } from "@/components/common/Icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { StylePicker } from "@/features/appearance/StylePicker";
+import { SchemeToggle } from "@/features/appearance/SchemeToggle";
+import { EditorBackLink, EditorSelect } from "@/features/dev/components";
 
 import { StoryCard } from "./components/CatalogPrimitives";
 import { IntentGuide } from "./components/IntentGuide";
-import { stories } from "./registry";
-import { KIT_TIERS } from "./registry/types";
+import { KitLink, KitNavigation } from "./components/KitLink";
+import { TokenShowcase } from "./components/TokenShowcase";
+import { storiesByTier } from "./registry";
+import { exactExport } from "./registry/imports";
+import { KIT_TIERS, type StoryDef } from "./registry/types";
+import { useKitNavigation } from "./useKitNavigation";
 
-const COLOR_TOKENS: { token: string; label: string }[] = [
-  { token: "--theme-body-bg", label: "body-bg" },
-  { token: "--theme-surface-muted", label: "surface-muted" },
-  { token: "--theme-surface-soft", label: "surface-soft" },
-  { token: "--theme-surface-strong", label: "surface-strong" },
-  { token: "--theme-accent", label: "accent" },
-  { token: "--theme-accent-strong", label: "accent-strong" },
-  { token: "--theme-text-primary", label: "text-primary" },
-  { token: "--theme-text-secondary", label: "text-secondary" },
-  { token: "--theme-text-muted", label: "text-muted" },
-  { token: "--theme-border-subtle", label: "border-subtle" },
-  { token: "--theme-danger-text", label: "danger-text" },
-  { token: "--theme-success-text", label: "success-text" },
-  { token: "--theme-warning-text", label: "warning-text" },
-];
-
-const RADIUS_SCALE: { label: string; cls: string }[] = [
-  { label: "chip", cls: "rounded-chip" },
-  { label: "control", cls: "rounded-control" },
-  { label: "card", cls: "rounded-card" },
-  { label: "panel", cls: "rounded-panel" },
-  { label: "pill", cls: "rounded-pill" },
-];
-const PADDING_SCALE = ["xs · p-3", "sm · p-4", "md · p-5", "lg · p-6", "xl · p-8"];
-
-function TokenShowcase() {
-  return (
-    <Surface id="tokens" variant="card" padding="lg" radius="xl" className="scroll-mt-24 flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-[var(--theme-text-primary)]">Tokens</h3>
-        <p className="max-w-[70ch] text-sm text-[var(--theme-text-secondary)]">
-          The token system is the source of truth. Consume <code>--theme-*</code> variables or the{" "}
-          <code>dose-*</code> Tailwind aliases, not raw hex or <code>fuchsia-*</code> utilities. Light mode
-          largely mirrors dark (reverso) as a guideline; toggle the theme to check both.
-        </p>
-      </header>
-
-      <div className="flex flex-col gap-2">
-        <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">
-          Color
-        </h4>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-          {COLOR_TOKENS.map(({ token, label }) => (
-            <div
-              key={token}
-              className="flex items-center gap-2 rounded-lg border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] p-2"
-            >
-              <span
-                aria-hidden
-                className="h-7 w-7 shrink-0 rounded-md border border-[var(--theme-border-subtle)]"
-                style={{ backgroundColor: `var(${token})` }}
-              />
-              <span className="overflow-hidden text-ellipsis text-[11px] text-[var(--theme-text-secondary)]">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">
-            Radius
-          </h4>
-          <div className="flex flex-wrap gap-2">
-            {RADIUS_SCALE.map((r) => (
-              <div
-                key={r.label}
-                className={cn(
-                  "flex h-12 w-12 items-center justify-center border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] text-[10px] text-[var(--theme-text-muted)]",
-                  r.cls,
-                )}
-              >
-                {r.label}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">
-            Padding scale
-          </h4>
-          <div className="flex flex-wrap gap-1.5">
-            {PADDING_SCALE.map((p) => (
-              <span
-                key={p}
-                className="rounded-md border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] px-2 py-1 text-[11px] text-[var(--theme-text-secondary)]"
-              >
-                {p}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Surface>
-  );
-}
+const groups = KIT_TIERS.map((tier) => ({ ...tier, stories: storiesByTier(tier.id) }));
+const linkStyle = "theme-focus-ring theme-text-secondary block rounded-control px-2 py-1.5 text-sm wrap-anywhere hover:bg-dose-surface-muted hover:text-dose-accent-strong aria-[current]:bg-dose-surface-muted aria-[current]:font-semibold aria-[current]:text-dose-accent-strong [@media(pointer:coarse)]:py-3";
 
 export function KitCatalog() {
-  const [query, setQuery] = useState("");
-
+  const { query, filter, target, jump, directory } = useKitNavigation();
+  const filterRef = useRef<HTMLInputElement>(null);
+  const term = query.trim().toLowerCase();
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return stories;
-    return stories.filter((story) =>
-      [story.name, story.summary, ...story.exports].join(" ").toLowerCase().includes(q),
-    );
-  }, [query]);
+    if (!term) return groups;
+    const rank = (story: StoryDef) => exactExport(story, term) ? 0 : 1;
+    return groups.map((group) => ({
+      ...group,
+      stories: group.stories.filter((story) =>
+        [story.name, story.summary, ...story.exports].join(" ").toLowerCase().includes(term),
+      ).sort((a, b) => rank(a) - rank(b)),
+    })).filter((group) => group.stories.length > 0)
+      .sort((a, b) => rank(a.stories[0]) - rank(b.stories[0]));
+  }, [term]);
+  const count = filtered.reduce((total, group) => total + group.stories.length, 0);
 
-  const filteredByTier = useMemo(
-    () => ({
-      primitive: filtered
-        .filter((story) => story.tier === "primitive")
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      common: filtered
-        .filter((story) => story.tier === "common")
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      layout: filtered
-        .filter((story) => story.tier === "layout")
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      editor: filtered
-        .filter((story) => story.tier === "editor")
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    }),
-    [filtered],
-  );
+  function clearFilter() {
+    filter("");
+    filterRef.current?.focus();
+  }
 
   return (
-    <div className="min-h-screen bg-[var(--theme-body-bg)] text-[var(--theme-text-primary)]">
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-8 lg:flex-row lg:gap-10 lg:px-8">
-        <aside className="lg:sticky lg:top-8 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto">
-          <nav className="flex flex-col gap-5 text-sm">
-            <EditorBackLink />
-            <a href="#which-one" className="font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-accent-strong)]">
-              Which one?
-            </a>
-            <a href="#tokens" className="font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-accent-strong)]">
-              Tokens
-            </a>
-            {KIT_TIERS.map((tier) => {
-              const tierStories = filteredByTier[tier.id];
-              if (tierStories.length === 0) return null;
-              return (
-                <div key={tier.id} className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">
-                    {tier.label}
-                  </span>
-                  {tierStories.map((story) => (
-                    <a
-                      key={story.id}
-                      href={`#${story.id}`}
-                      className="text-[var(--theme-text-secondary)] hover:text-[var(--theme-accent-strong)]"
-                    >
-                      {story.name}
-                    </a>
+    <KitNavigation.Provider value={jump}>
+      <div className="theme-text-primary min-h-dvh bg-[var(--theme-body-bg)]">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-4 sm:px-6 lg:flex-row lg:gap-10 lg:px-8 lg:py-8">
+          <aside id="kit-controls" tabIndex={-1} aria-label="Kit controls" className="flex min-w-0 scroll-mt-[calc(var(--site-header-height)+1rem)] flex-col gap-3 lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:h-[calc(100dvh-var(--site-header-height)-2rem)] lg:w-60 lg:shrink-0">
+            <EditorBackLink className="theme-focus-ring self-start rounded-control" />
+            <label className="type-control-label theme-text-secondary -mb-1" htmlFor="kit-filter">Filter components</label>
+            <div className="relative">
+              <Icon icon="lucide:search" size={16} className="theme-text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
+              <Input
+                ref={filterRef}
+                type="search"
+                inputSize="sm"
+                id="kit-filter"
+                placeholder="Name, export or summary…"
+                value={query}
+                onChange={(event) => filter(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && query) clearFilter();
+                }}
+                className="pr-11 pl-9"
+              />
+              {query ? (
+                <Button
+                  type="button"
+                  variant="iconClose"
+                  size="icon"
+                  aria-label="Clear filter"
+                  className="absolute top-0 right-0"
+                  onClick={clearFilter}
+                >
+                  <Icon icon="lucide:x" />
+                </Button>
+              ) : null}
+            </div>
+            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-3 sm:max-w-[22rem] lg:grid-cols-1 lg:gap-2">
+              <StylePicker />
+              <SchemeToggle />
+            </div>
+            <nav ref={directory} aria-label="Component directory" className="hidden min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain py-1 pr-3 pl-1 lg:flex">
+              {!term ? (
+                <div>
+                  <KitLink href="#which-one" aria-current={target === "which-one" ? "location" : undefined} className={linkStyle}>Component guide</KitLink>
+                  <KitLink href="#tokens" aria-current={target === "tokens" ? "location" : undefined} className={linkStyle}>Design tokens</KitLink>
+                </div>
+              ) : null}
+              {filtered.map((group) => (
+                <div key={group.id}>
+                  <div className="type-meta-label theme-text-muted mb-1 flex justify-between px-2">
+                    <span>{group.label}</span>
+                    <span className="tabular-nums tracking-normal">{group.stories.length}</span>
+                  </div>
+                  {group.stories.map((story) => (
+                    <KitLink key={story.id} href={`#${story.id}`} aria-current={target === story.id ? "location" : undefined} className={linkStyle}>{story.name}</KitLink>
                   ))}
                 </div>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className="flex min-w-0 flex-1 flex-col gap-6">
-          <header className="flex flex-col gap-4 border-b border-[var(--theme-border-subtle)] pb-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold text-[var(--theme-text-primary)]">UI Kit</h1>
-                <p className="max-w-[70ch] text-sm text-[var(--theme-text-secondary)]">
-                  The shared component catalog. Every primitive renders live here; use these before building new
-                  UI. Ownership rules live in <code>docs/design/ui-kit.md</code>.
-                </p>
-                <p className="max-w-[70ch] text-sm text-[var(--theme-text-muted)]">
-                  The appearance controls dress the whole document, so every story below is the parity harness for
-                  all six Vivid/Clinical/Wiki × day/night combinations. There is one kit: a story that only passes in one
-                  combination is a token or call-site defect, never a reason to fork the component.
-                </p>
-              </div>
-              <AppearanceControls />
+              ))}
+            </nav>
+          </aside>
+          <main id="main-content" className="flex min-w-0 flex-1 flex-col gap-7 pb-12 lg:gap-9">
+            <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h1 className="type-doc-title">UI kit</h1>
+              <span role="status" className="theme-text-muted text-sm tabular-nums">
+                {count} {count === 1 ? "story" : "stories"}
+              </span>
+            </header>
+            <div className="sticky top-[var(--site-header-height)] z-10 flex items-center gap-2 bg-[var(--theme-body-bg)] py-2 lg:hidden">
+              <EditorSelect
+                aria-label="Jump to component"
+                placeholder="Jump to component"
+                value=""
+                disabled={!count}
+                onChange={(event) => jump(event.currentTarget.value)}
+              >
+                {!term ? (
+                  <optgroup label="Overview">
+                    <option value="which-one">Component guide</option>
+                    <option value="tokens">Design tokens</option>
+                  </optgroup>
+                ) : null}
+                {filtered.map((group) => (
+                  <optgroup key={group.id} label={group.label}>
+                    {group.stories.map((story) => <option key={story.id} value={story.id}>{story.name}</option>)}
+                  </optgroup>
+                ))}
+              </EditorSelect>
+              <Button variant="ghost" size="sm" className="min-w-11 shrink-0" asChild>
+                <KitLink href="#kit-controls" title="Kit controls">
+                  <Icon icon="lucide:arrow-up" size={16} />
+                  <span className="max-[23rem]:sr-only">Kit controls</span>
+                </KitLink>
+              </Button>
             </div>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Filter components…"
-              className="w-full max-w-sm rounded-lg border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] px-3 py-2 text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)] theme-field-focus"
-            />
-          </header>
-
-          {!query ? <IntentGuide /> : null}
-          {!query ? <TokenShowcase /> : null}
-
-          {KIT_TIERS.map((tier) => {
-            const tierStories = filteredByTier[tier.id];
-            if (tierStories.length === 0) return null;
-            return (
-              <section key={tier.id} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="text-xl font-semibold text-[var(--theme-text-primary)]">{tier.label}</h2>
-                  <p className="text-xs text-[var(--theme-text-muted)]">{tier.blurb}</p>
-                </div>
-                {tierStories.map((story) => (
-                  <StoryCard key={story.id} story={story} activateExamples={query.trim() !== ""} />
+            {!term ? (
+              <>
+                <IntentGuide />
+                <TokenShowcase />
+              </>
+            ) : null}
+            {filtered.map((group) => (
+              <section key={group.id} className="flex min-w-0 flex-col gap-8">
+                <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <h2 className="type-doc-section-title theme-accent-heading">{group.label}</h2>
+                  <p className="theme-text-muted text-sm">{group.blurb}</p>
+                </header>
+                {group.stories.map((story) => (
+                  <StoryCard key={story.id} story={story} term={term} activateExamples={Boolean(term) || target === story.id} />
                 ))}
               </section>
-            );
-          })}
-
-          {filtered.length === 0 ? (
-            <Surface variant="subtle" padding="lg" radius="xl" className="theme-text-muted text-center text-sm">
-              No components match “{query}”.
-            </Surface>
-          ) : null}
-        </main>
+            ))}
+            {!count ? (
+              <div className="flex flex-col items-start gap-4 border-t border-[var(--theme-border-subtle)] py-6">
+                <p className="theme-text-secondary text-sm wrap-anywhere">No components match “{query}”.</p>
+                <Button variant="outline" size="sm" onClick={clearFilter}>Clear filter</Button>
+              </div>
+            ) : null}
+          </main>
+        </div>
       </div>
-    </div>
+    </KitNavigation.Provider>
   );
 }

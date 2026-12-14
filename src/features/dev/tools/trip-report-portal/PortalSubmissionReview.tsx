@@ -3,7 +3,6 @@
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type MutableRefObject,
@@ -17,15 +16,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
 import {
-  EditorCheckbox,
   EditorField,
   EditorPanel,
   EditorStatusPill,
   Notice,
   useConfirm,
-  type SearchablePickerOption,
 } from "@/features/dev/components";
-import { SearchablePicker } from "@/features/dev/components/SearchablePicker";
+import { matchingContributor, needsAttributionChoice, PortalAttribution, type AttributionChoice } from "./PortalAttribution";
+import { jumpToPortalSection } from "./portalNavigation";
 import { DecisionLogSection } from "@/features/dev/tools/DecisionLogSection";
 import { FeedbackFacts, type FeedbackFact } from "@/features/dev/tools/feedback/FeedbackFacts";
 import { describeDay } from "@/features/dev/tools/home/homeModel";
@@ -46,11 +44,6 @@ import { formatTripDate } from "../my-reports/myReportsModel";
 import { submissionStatusLabel, type SubmissionHold } from "./submissionReviewModel";
 import type { PortalContributorOption } from "./tripReportPortalModel";
 import type { PortalNotice, PortalPendingAction } from "./useTripReportPortalController";
-
-export type PromotionAttribution = {
-  profileKey: string;
-  confirmAuthorNameClaim: boolean;
-};
 
 export type SubmissionTriageActions = {
   accept: () => void;
@@ -85,6 +78,7 @@ export type SubmissionReviewPaneProps = {
   busy: boolean;
   frozen: boolean;
   contributors: readonly PortalContributorOption[];
+  loadingContributors: boolean;
   notice: PortalNotice | null;
   onDismissNotice: () => void;
   undo: { label: string; onUndo: () => void } | null;
@@ -98,15 +92,18 @@ export type SubmissionReviewPaneProps = {
   onClose: () => void;
   hiddenByList: ReactNode;
   promotionPayload: DataTripReportImportPayload | null;
+  onClearPreview: () => void;
+  claim: { name: string; key: string } | null;
+  note: string;
+  onNoteChange: (text: string) => void;
   triageRef?: MutableRefObject<SubmissionTriageActions | null>;
   onPromotion: (
     publish: boolean,
-    attribution: PromotionAttribution,
+    attribution: AttributionChoice,
     options?: { quiet?: boolean },
   ) => Promise<DataTripReportImportPayload | null>;
   onStatusChange: (
     status: TripReportSubmissionStatus,
-    notes?: string,
     publicReason?: string,
     action?: PortalPendingAction,
   ) => Promise<boolean>;
@@ -120,6 +117,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
     busy,
     frozen,
     contributors,
+    loadingContributors,
     notice,
     onDismissNotice,
     undo,
@@ -133,51 +131,44 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
     onClose,
     hiddenByList,
     promotionPayload,
+    onClearPreview,
+    claim,
+    note,
+    onNoteChange,
     triageRef,
     onPromotion,
-    onStatusChange,
+    onStatusChange: decide,
   } = props;
   const headingId = useId();
-  const [profileKey, setProfileKey] = useState("");
-  const [confirmAuthorNameClaim, setConfirmAuthorNameClaim] = useState(false);
-  const [note, setNote] = useState("");
+  const [attribution, setAttribution] = useState<AttributionChoice>({ profileKey: "", confirmAuthorNameClaim: false });
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const publishRef = useRef<HTMLElement>(null);
   const publicReasonRef = useRef("");
   const { confirm, dialog } = useConfirm();
-
-  const contributorOptions = useMemo<SearchablePickerOption[]>(() => {
-    const byKey = new Map<string, SearchablePickerOption>();
-    for (const contributor of contributors) {
-      if (!byKey.has(contributor.key)) {
-        byKey.set(contributor.key, { value: contributor.key, label: contributor.displayName, hint: contributor.key });
-      }
-    }
-    return [...byKey.values()];
-  }, [contributors]);
 
   const status = submission.status;
   const validTargets = TRIP_REPORT_SUBMISSION_TRANSITIONS[status] ?? [];
   const can = (target: TripReportSubmissionStatus) => !busy && validTargets.includes(target);
   const subject = submission.report.subject;
   const substanceNames = Array.from(new Set(submission.substance_names));
-  const byline = submission.author_name.trim() || subject.name?.trim() || "";
+  const byline = subject.name.trim() || submission.author_name.trim();
   const received = describeDay(submission.created_at);
   const waiting = status === "submitted" || status === "reviewing" || status === "accepted";
   const noteId = `trip-report-decision-note-${submission.id}`;
-  const bylineMatch = useMemo(() => {
-    const name = (subject.name ?? submission.author_name).trim().toLowerCase();
-    return name ? contributors.find((contributor) => contributor.displayName.trim().toLowerCase() === name) ?? null : null;
-  }, [contributors, subject.name, submission.author_name]);
+  const bylineMatch = matchingContributor(subject.name, contributors, claim);
+  const unresolved = needsAttributionChoice(bylineMatch, attribution);
   const consentMissing = !submission.publish_consent;
-  const showClaimChoice = Boolean(bylineMatch) || confirmAuthorNameClaim || notice?.kind === "claim";
-  const attribution: PromotionAttribution = { profileKey, confirmAuthorNameClaim };
+  const consentId = consentMissing ? `${headingId}-consent` : undefined;
+  const noteDirty = Boolean(note.trim());
+  const noteHelp = status === "accepted"
+    ? "Reject and Reopen record this note in the private decision log. Publish omits it."
+    : status === "rejected" || status === "spam"
+      ? "Reopen records this note in the private decision log."
+      : `Accept, Reject and Mark as spam record this note in the private decision log.${
+          hold.kind === "other" ? "" : ` ${hold.kind === "open" ? "Claim" : "Release"} also records it.`
+        }`;
+  const goToPublishing = () => jumpToPortalSection(publishRef.current);
   const label = (action: PortalPendingAction, idle: string) => (pending === action ? PENDING_LABEL[action] ?? idle : idle);
-
-  async function decide(target: TripReportSubmissionStatus, publicReason?: string, action?: PortalPendingAction) {
-    const done = await onStatusChange(target, note.trim() || undefined, publicReason, action ?? target);
-    if (done) setNote("");
-  }
 
   function confirmReject() {
     publicReasonRef.current = "";
@@ -212,7 +203,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
   }
 
   async function confirmPublish() {
-    if (busy || consentMissing) return;
+    if (busy || loadingContributors || consentMissing || unresolved || noteDirty) return;
     const payload = await onPromotion(false, attribution, { quiet: true });
     if (!payload) return;
     confirm({
@@ -380,57 +371,37 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
         <DecisionLogSection entries={decisionLogOf(submission)} statusLabel={submissionStatusLabel} />
 
         {status === "accepted" ? (
-          <section ref={publishRef} aria-labelledby={`${headingId}-publish`} className="space-y-4">
+          <section
+            ref={publishRef}
+            tabIndex={-1}
+            aria-labelledby={`${headingId}-publish`}
+            className="theme-focus-ring scroll-mt-28 space-y-4 rounded-control"
+          >
             <div className="space-y-1">
               <h4 id={`${headingId}-publish`} className="theme-accent-heading text-sm font-semibold">
                 Publishing
               </h4>
               <p className="theme-text-muted max-w-[65ch] text-sm">
-                Publish in the dock makes this a public trip report. Choose who it is attributed to first; Preview
-                shows what Publish will create and writes nothing public.
+                Preview shows the public report details. Publish checks them again before you confirm.
               </p>
             </div>
-            <EditorField
-              label="Attribute to a contributor"
-              description="Optional. Leave it empty to publish under the submitted byline."
-            >
-              {(controlProps) => (
-                <div className="max-w-sm">
-                  <SearchablePicker
-                    id={controlProps.id}
-                    ariaLabel="Contributor"
-                    options={contributorOptions}
-                    value={profileKey || null}
-                    placeholder="No contributor profile"
-                    emptyText="No contributor matches."
-                    disabled={busy}
-                    onChange={(next) => setProfileKey(next ?? "")}
-                  />
-                </div>
-              )}
-            </EditorField>
-            {showClaimChoice ? (
-              <div className="space-y-1.5">
-                {bylineMatch && !profileKey ? (
-                  <p className="theme-text-secondary max-w-[65ch] text-sm">
-                    “{bylineMatch.displayName}” is a contributor’s name, so the byline would link to their page.
-                    Attribute it to them, or publish without attribution.
-                  </p>
-                ) : null}
-                <EditorCheckbox
-                  checked={confirmAuthorNameClaim}
-                  disabled={busy}
-                  onChange={(event) => setConfirmAuthorNameClaim(event.target.checked)}
-                  label="Publish without attribution even though the byline matches a contributor"
-                />
-              </div>
-            ) : null}
+            <PortalAttribution
+              byline={subject.name}
+              match={bylineMatch}
+              contributors={contributors}
+              value={attribution}
+              disabled={busy}
+              onChange={(next) => {
+                onClearPreview();
+                setAttribution(next);
+              }}
+            />
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={busy}
+                disabled={busy || loadingContributors || unresolved}
                 aria-busy={pending === "preview" || undefined}
                 onClick={() => void onPromotion(false, attribution)}
               >
@@ -438,7 +409,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
                 {label("preview", "Preview publish")}
               </Button>
             </div>
-            {promotionPayload ? (
+            {promotionPayload && !unresolved ? (
               <section aria-labelledby="trip-report-publish-preview" className="space-y-2">
                 <h5 id="trip-report-publish-preview" className="theme-text-primary text-sm font-semibold">
                   Publish preview
@@ -485,19 +456,21 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
           <EditorField
             htmlFor={noteId}
             label="Decision note"
-            description="Private. Added to the decision log with your next decision; the author never sees it. Leave it empty to record only the outcome."
+            description={`${noteHelp} The author never sees it. Undo and bulk actions leave it unsaved.`}
           >
-            <Textarea
-              ref={noteRef}
-              id={noteId}
-              textareaSize="sm"
-              value={note}
-              disabled={busy}
-              aria-keyshortcuts="n"
-              className="[field-sizing:content] max-h-[40vh]"
-              placeholder="What you checked, or why you decided this way"
-              onChange={(event) => setNote(event.target.value)}
-            />
+            {(control) => (
+              <Textarea
+                {...control}
+                ref={noteRef}
+                textareaSize="sm"
+                value={note}
+                disabled={busy}
+                aria-keyshortcuts="n"
+                className="[field-sizing:content] max-h-[40vh]"
+                placeholder="What you checked, or why you decided this way"
+                onChange={(event) => onNoteChange(event.target.value)}
+              />
+            )}
           </EditorField>
         )}
       </div>
@@ -553,7 +526,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
                       variant="link"
                       size="auto"
                       className="text-sm"
-                      onClick={() => publishRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                      onClick={goToPublishing}
                     >
                       Go to Publishing
                     </Button>
@@ -580,8 +553,14 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
           onAct={(action) => void decide(HOLD_ACTION[action].target, undefined, action)}
         />
         {status === "submitted" || status === "reviewing" ? (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decide">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decide" aria-describedby={consentId}>
+            {consentMissing ? (
+              <p id={consentId} className="theme-warning-text-strong w-full text-sm">
+                No publication consent. Accept records an internal decision only.
+              </p>
+            ) : null}
             <DecisionButton
+              describedBy={consentId}
               label={label("accepted", "Accept")}
               keyCap="a"
               variant="accent"
@@ -608,18 +587,48 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
           </div>
         ) : status === "accepted" ? (
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decide">
-              <Button
-                type="button"
-                variant="accent"
-                size="sm"
-                disabled={busy || consentMissing}
-                aria-busy={pending === "publish" || pending === "preview" || undefined}
-                onClick={() => void confirmPublish()}
-              >
-                <Icon icon="lucide:globe" size={14} />
-                {pending === "publish" ? PENDING_LABEL.publish : pending === "preview" ? "Checking" : "Publish"}
-              </Button>
+            {noteDirty ? (
+              <p id={`${noteId}-warning`} className="theme-warning-text-strong text-sm">
+                Publish omits your private note. Reject and Reopen record it.{" "}
+                <Button type="button" variant="link" size="auto" disabled={busy} onClick={() => jumpToPortalSection(noteRef.current)}>
+                  Review note
+                </Button>{" "}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="auto"
+                  disabled={busy}
+                  onClick={() => confirm({
+                    title: `Discard your private note on “${submission.title}”?`,
+                    description: "The note will be removed without a decision log entry.",
+                    confirmLabel: "Discard note",
+                    destructive: true,
+                    onConfirm: () => onNoteChange(""),
+                  })}
+                >
+                  Discard note
+                </Button>
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decide" aria-describedby={consentId}>
+              {unresolved && !consentMissing ? (
+                <Button type="button" variant="accent" size="sm" disabled={busy} onClick={goToPublishing}>
+                  Review attribution
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="sm"
+                  disabled={busy || loadingContributors || consentMissing || noteDirty}
+                  aria-describedby={noteDirty ? `${noteId}-warning` : consentId}
+                  aria-busy={pending === "publish" || pending === "preview" || undefined}
+                  onClick={() => void confirmPublish()}
+                >
+                  <Icon icon="lucide:globe" size={14} />
+                  {pending === "publish" ? PENDING_LABEL.publish : pending === "preview" || loadingContributors ? "Checking" : "Publish"}
+                </Button>
+              )}
               <DecisionButton
                 label={label("rejected", "Reject")}
                 keyCap="r"
@@ -630,7 +639,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
               />
             </div>
             {consentMissing ? (
-              <p className="theme-warning-text-strong flex items-start gap-2 text-xs">
+              <p id={consentId} className="theme-warning-text-strong flex items-start gap-2 text-xs">
                 <Icon icon="lucide:shield-alert" size={13} className="mt-0.5 shrink-0" />
                 The author did not consent to publishing, so Publish is off. Reject it, or reopen it to decide again.
               </p>
@@ -643,6 +652,7 @@ export function PortalSubmissionReview(props: SubmissionReviewPaneProps) {
 }
 
 function DecisionButton({
+  describedBy,
   label,
   keyCap,
   variant,
@@ -651,6 +661,7 @@ function DecisionButton({
   onClick,
 }: {
   label: string;
+  describedBy?: string;
   keyCap: string;
   variant: "accent" | "outline";
   disabled: boolean;
@@ -663,6 +674,7 @@ function DecisionButton({
       size="sm"
       variant={variant}
       disabled={disabled}
+      aria-describedby={describedBy}
       aria-keyshortcuts={keyCap}
       aria-busy={busy || undefined}
       onClick={onClick}
@@ -735,12 +747,7 @@ function HoldLine({
             ? "lucide:ban"
             : "lucide:circle-x";
       const who = hold.mine ? "you" : hold.by ? name(hold.by) : null;
-      const tail =
-        hold.kind === "accepted"
-          ? " It waits for Publish."
-          : hold.kind === "published"
-            ? ""
-            : " Reopen it to decide again.";
+      const tail = hold.kind === "decided" ? " Reopen it to decide again." : "";
       sentence = (
         <>
           {submissionStatusLabel(status)}

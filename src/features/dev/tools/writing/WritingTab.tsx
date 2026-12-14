@@ -93,12 +93,13 @@ export function WritingTab({
     isDirty,
     listError,
     startNew,
-    selectKind,
+    filterKind,
+    setFilterKind,
     selectPinned,
     selectRow,
   } = controller;
 
-  const path = writingPath(selection, kind);
+  const path = writingPath(selection, filterKind);
   const urlPathRef = useRef<string | null>(null);
   useEffect(() => {
     if (urlPathRef.current === null) {
@@ -117,7 +118,9 @@ export function WritingTab({
   const openTitle = pinned ? "About" : draft.title.trim() || "Untitled";
   const { guard, dialog } = useDirtyGuard(unsaved, {
     title: `Discard changes to ${openTitle}?`,
-    description: "Nothing here is saved until you save it. Leaving now loses what you changed.",
+    description: canApprove
+      ? "Leaving now discards your unsaved changes."
+      : "Leaving now discards your unsent changes. Previous submissions stay in Change Review.",
     canDiscard: pinned ? aboutCanDiscard : !controller.uncertain && controller.saveState !== "saving",
     warnOnUnload: false,
   });
@@ -149,7 +152,7 @@ export function WritingTab({
   const paneTitleRef = useRef<HTMLHeadingElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
-  const selectionKey = selection.type === "row" ? `row:${selection.slug}` : selection.type;
+  const selectionKey = selection.type === "row" ? `row:${selection.slug}` : selection.type === "new" ? `new:${kind}` : "pinned";
   useScrollToDetail(paneRef, selectionKey);
   const focusPaneOnOpen = useRef(false);
   const titleReady = selection.type !== "row" || !controller.isLoadingRow;
@@ -210,7 +213,9 @@ export function WritingTab({
   const { drafts, live } = groupWritingEntries(shown);
   const articleCount = (entries ?? []).filter((entry) => entry.kind !== "blog").length;
   const blogCount = (entries ?? []).filter((entry) => entry.kind === "blog").length;
-  const noun = writingKindNoun(kind);
+  const noun = writingKindNoun(filterKind);
+  const openNoun = writingKindNoun(kind);
+  const hiddenRow = selectedSlug && controller.loadedRow && !shown.some((entry) => entry.slug === selectedSlug);
 
   const backToList = () => {
     listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -231,7 +236,25 @@ export function WritingTab({
     <div className="mx-auto w-full max-w-[100rem]">
       <DevToolSection
         tool="writing"
-        description="Articles, blog posts and the About page. Open one to edit it beside a live preview of the public page."
+        description={
+          <>
+            Edit articles, blog posts and the About page.{" "}
+            {canApprove ? (
+              <>
+                For subjective effects, open the{" "}
+                <a
+                  href={viewToPath({ type: "effects" })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="theme-focus-ring theme-accent-underline font-medium text-dose-accent-strong underline"
+                >
+                  effects index<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                , choose an effect and select Edit effect in edit mode.
+              </>
+            ) : "Ask an admin to edit subjective effects on their individual pages."}
+          </>
+        }
       >
         {dialog}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] lg:items-start xl:gap-8">
@@ -268,14 +291,13 @@ export function WritingTab({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 pb-3">
                   <EditorSegmentedControl
-                    label="Kind"
-                    value={kind}
+                    label="Filter writing list"
+                    value={filterKind}
                     onChange={(value) => {
                       const next = value as WritingKind;
-                      if (next === kind) return;
+                      if (next === filterKind) return;
                       setQuery("");
-                      if (selection.type === "row") guard(() => selectKind(next));
-                      else selectKind(next);
+                      setFilterKind(next);
                     }}
                     options={[
                       { value: "article", label: "Articles", badge: entries && !listError ? String(articleCount) : undefined },
@@ -326,15 +348,15 @@ export function WritingTab({
                   <RowSkeletons rows={3} label={`the ${noun === "article" ? "articles" : "blog posts"}`} />
                 ) : null}
 
-                {selection.type === "new" ? (
-                  <ul className={LINK_LIST_CLASS} aria-label="New">
+                {selection.type === "new" || hiddenRow ? (
+                  <ul className={LINK_LIST_CLASS} aria-label="Open document">
                     <li>
                       <EntryButton
                         isOpen
                         isDirty={isDirty}
-                        title={draft.title.trim() || `Untitled ${noun}`}
-                        icon="lucide:file-plus"
-                        meta="New, not saved yet"
+                        title={draft.title.trim() || `Untitled ${openNoun}`}
+                        icon={hiddenRow ? "lucide:file-text" : "lucide:file-plus"}
+                        meta={hiddenRow ? `Open ${openNoun} · ${writingAddress(kind, selectedSlug)}` : `New ${openNoun}, not saved yet`}
                         onOpen={() => paneTitleRef.current?.focus()}
                       />
                     </li>
@@ -347,7 +369,7 @@ export function WritingTab({
                       <span className="theme-text-secondary block font-medium">Nothing written here yet.</span>
                       {`No ${noun === "article" ? "articles" : "blog posts"} are saved, drafts included.`}
                     </p>
-                    {selection.type !== "new" ? (
+                    {selection.type !== "new" || kind !== filterKind ? (
                       <Button type="button" variant="link" size="auto" className="text-sm" onClick={() => open(startNew)}>
                         {`Write the first ${noun === "article" ? "article" : "post"}`}
                       </Button>
@@ -383,7 +405,7 @@ export function WritingTab({
               />
             ) : (
               <WritingPane
-                key={selection.type === "row" ? `row:${selection.slug}` : "new"}
+                key={selectionKey}
                 controller={controller}
                 contributorProfiles={contributorProfiles}
                 profilesLoading={profilesLoading}

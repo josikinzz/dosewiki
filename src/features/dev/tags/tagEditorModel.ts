@@ -6,6 +6,7 @@ import {
   type TagRegistry,
   type TagUsage,
 } from "@/data/tags/tagRegistry";
+import type { TagMerge } from "./types";
 
 export const usageKey = (usage: Pick<TagUsage, "field" | "key">): string => `${usage.field}:${usage.key}`;
 
@@ -65,15 +66,27 @@ export function similarTags(registry: TagRegistry, usage: TagUsage): TagUsage[] 
     .sort((left, right) => right.count - left.count || left.tag.localeCompare(right.tag));
 }
 
+export function describeMerge(from: readonly string[], into: string, changed: number, total: number): string {
+  return `Merged ${from.map((label) => `“${label}”`).join(", ")} into “${into}” · ${articleWord(changed)} changed · ${total} total`;
+}
+
+export function activeMerges(merges: readonly TagMerge[], registry: TagRegistry): TagMerge[] {
+  return merges.filter(({ field, fromTag, toTag }) =>
+    !registry.byKey[field].has(toTagKey(fromTag)) && registry.byKey[field].has(toTagKey(toTag)),
+  );
+}
+
 export type TagChange = {
   field: TagField;
   key: string;
   tag: string;
   before: number;
   after: number;
-  from?: string[];
-  kind: "new" | "gone" | "count" | "renamed" | "merged";
-};
+} & (
+  | { kind: "new" | "gone" | "count" }
+  | { kind: "renamed"; from: string }
+  | { kind: "merged"; from: string[]; affectedCount: number }
+);
 
 const refSet = (usage: TagUsage | undefined): Set<string> =>
   new Set(usage ? usage.articleRefs.map((ref) => ref.slug ?? `index:${ref.index}`) : []);
@@ -81,7 +94,7 @@ const refSet = (usage: TagUsage | undefined): Set<string> =>
 const sameSet = (left: Set<string>, right: Set<string>): boolean =>
   left.size === right.size && [...left].every((value) => right.has(value));
 
-export function tagChanges(server: TagRegistry, projected: TagRegistry): TagChange[] {
+export function tagChanges(server: TagRegistry, projected: TagRegistry, merges: readonly TagMerge[] = []): TagChange[] {
   const changes: TagChange[] = [];
   for (const field of TAG_FIELDS) {
     const keys = new Set([...server.byKey[field].keys(), ...projected.byKey[field].keys()]);
@@ -96,26 +109,42 @@ export function tagChanges(server: TagRegistry, projected: TagRegistry): TagChan
     const gone = raw.filter((entry) => entry.before && !entry.after);
     const claimed = new Set<string>();
     const fieldChanges: TagChange[] = [];
+    // A fully overlapping merge only removes a label in the net diff. Only
+    // claim that removal when the editor explicitly chose this destination.
+    const byDestination = new Map<string, TagMerge[]>();
+    for (const merge of merges) {
+      if (merge.field !== field) continue;
+      const source = toTagKey(merge.fromTag);
+      const destination = toTagKey(merge.toTag);
+      const before = server.byKey[field].get(source);
+      const after = projected.byKey[field].get(destination);
+      if (!before || !after || projected.byKey[field].has(source)) continue;
+      const afterRefs = refSet(after);
+      if (![...refSet(before)].every((ref) => afterRefs.has(ref))) continue;
+      claimed.add(source);
+      claimed.add(destination);
+      byDestination.set(destination, [...(byDestination.get(destination) ?? []), merge]);
+    }
+    for (const [key, group] of byDestination) {
+      const after = projected.byKey[field].get(key)!;
+      const changed = new Set(group.flatMap(({ fromTag }) => [...refSet(server.byKey[field].get(toTagKey(fromTag)))]));
+      fieldChanges.push({
+        field, key, kind: "merged", tag: after.tag, before: server.byKey[field].get(key)?.count ?? 0,
+        after: after.count, from: group.map((merge) => merge.fromTag),
+        affectedCount: group.length === 1 ? group[0].affectedCount : changed.size,
+      });
+    }
     for (const entry of raw) {
-      if (!entry.after) continue;
+      if (!entry.after || claimed.has(entry.key)) continue;
       const afterRefs = refSet(entry.after);
       if (!entry.before) {
         const twin = gone.find((candidate) => !claimed.has(candidate.key) && sameSet(refSet(candidate.before), afterRefs));
         if (twin) {
           claimed.add(twin.key);
-          fieldChanges.push({ field, key: entry.key, tag: entry.after.tag, before: 0, after: entry.after.count, from: [twin.before!.tag], kind: "renamed" });
+          fieldChanges.push({ field, key: entry.key, tag: entry.after.tag, before: 0, after: entry.after.count, from: twin.before!.tag, kind: "renamed" });
           continue;
         }
         fieldChanges.push({ field, key: entry.key, tag: entry.after.tag, before: 0, after: entry.after.count, kind: "new" });
-        continue;
-      }
-      const folded = gone.filter((candidate) => !claimed.has(candidate.key) && [...refSet(candidate.before)].every((ref) => afterRefs.has(ref)));
-      if (entry.after.count > entry.before.count && folded.length > 0) {
-        folded.forEach((candidate) => claimed.add(candidate.key));
-        fieldChanges.push({
-          field, key: entry.key, tag: entry.after.tag, before: entry.before.count, after: entry.after.count,
-          from: folded.map((candidate) => candidate.before!.tag), kind: "merged",
-        });
         continue;
       }
       fieldChanges.push({ field, key: entry.key, tag: entry.after.tag, before: entry.before.count, after: entry.after.count, kind: "count" });
@@ -131,12 +160,11 @@ export function tagChanges(server: TagRegistry, projected: TagRegistry): TagChan
 }
 
 export function describeTagChange(change: TagChange): string {
-  const from = (change.from ?? []).map((label) => `“${label}”`).join(", ");
   switch (change.kind) {
     case "renamed":
-      return `renamed from ${from}, on ${articleWord(change.after)}`;
+      return `renamed from “${change.from}”, on ${articleWord(change.after)}`;
     case "merged":
-      return `${from} merged in, now on ${articleWord(change.after)}, was ${change.before}`;
+      return describeMerge(change.from, change.tag, change.affectedCount, change.after);
     case "new":
       return `new, on ${articleWord(change.after)}`;
     case "gone":

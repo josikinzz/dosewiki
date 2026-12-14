@@ -27,10 +27,10 @@ export const PUBLIC_SPECULATION_RULES_SCRIPT = JSON.stringify({
         and: [
           { href_matches: "/*" },
           { not: { href_matches: EXCLUDED_PATH_PATTERNS } },
-          { not: { selector_matches: "[rel~=nofollow], [download], [target=_blank]" } },
+          { not: { selector_matches: '[rel~=nofollow], [download], [target=_blank], a[href*="viewer="]' } },
         ],
       },
-      eagerness: "moderate",
+      eagerness: "conservative",
     },
   ],
 });

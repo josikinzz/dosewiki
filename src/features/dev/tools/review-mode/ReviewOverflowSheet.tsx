@@ -22,6 +22,7 @@ import {
   MOLECULE_PANEL_ID,
   ProgressStrip,
   ReviewHelpPanel,
+  type ReviewDecisionHints,
   type ProgressFlourish,
 } from "./ReviewBarChrome";
 import type { ReviewQueueGroup } from "./reviewQueue";
@@ -44,8 +45,8 @@ interface ReviewOverflowSheetProps {
   queueGroups: ReviewQueueGroup[];
   settingsPanel: ReactNode;
   settingsChanged: boolean;
+  hints: ReviewDecisionHints;
   onLeave: (event: MouseEvent<HTMLAnchorElement>) => void;
-  recommend?: boolean;
 }
 
 function SheetSection({ title, children }: { title: string; children: ReactNode }) {
@@ -74,8 +75,8 @@ export function ReviewOverflowSheet({
   queueGroups,
   settingsPanel,
   settingsChanged,
+  hints,
   onLeave,
-  recommend = false,
 }: ReviewOverflowSheetProps) {
   const [open, setOpen] = useState(false);
   const row = cn("w-full justify-start gap-2", TOUCH_PILL);
@@ -172,7 +173,7 @@ export function ReviewOverflowSheet({
         </section>
 
         <section className="border-t border-dose-divider pt-4">
-          <ReviewHelpPanel recommend={recommend} />
+          <ReviewHelpPanel hints={hints} />
         </section>
 
         <section className="border-t border-dose-divider pt-4 sm:hidden">

@@ -1,6 +1,7 @@
 import {
   CITATION_QUEUE_FILTER_LABEL,
   formatCitationCount,
+  isReadyCitationEvidence,
   type CitationEvidenceRow,
   type CitationReviewDecisionRecord,
   type CitationReviewQueueFilter,
@@ -17,8 +18,6 @@ export type CitationTally = {
   diagnostics: number;
 };
 
-const GAP_STATUSES = new Set(["needs_source", "needs_review", "rejected"]);
-
 export function tallyRows(rows: readonly CitationEvidenceRow[]): CitationTally {
   let ready = 0;
   let blockingGaps = 0;
@@ -27,10 +26,10 @@ export function tallyRows(rows: readonly CitationEvidenceRow[]): CitationTally {
   let rejected = 0;
   let diagnostics = 0;
   for (const row of rows) {
-    if (row.status === "supported") ready += 1;
-    if (row.status === "approved") accepted += 1;
-    if (row.status === "rejected") rejected += 1;
-    if (GAP_STATUSES.has(row.status)) {
+    if (isReadyCitationEvidence(row)) ready += 1;
+    else if (row.status === "approved") accepted += 1;
+    else {
+      if (row.status === "rejected") rejected += 1;
       if (row.severity === "blocking") blockingGaps += 1;
       else otherGaps += 1;
     }
@@ -83,17 +82,18 @@ export function describeListCount(shown: number, total: number, searching: boole
 }
 
 export function describeTally(tally: CitationTally): string {
-  const parts: string[] = [];
-  if (tally.ready > 0) parts.push(`${tally.ready} ready to approve`);
-  if (tally.blockingGaps > 0) parts.push(formatCitationCount(tally.blockingGaps, "blocking gap"));
-  if (tally.otherGaps > 0) parts.push(`${tally.otherGaps} other ${tally.otherGaps === 1 ? "gap" : "gaps"}`);
-  if (tally.accepted > 0) parts.push(`${tally.accepted} accepted`);
-  if (tally.rejected > 0) parts.push(`${tally.rejected} rejected`);
-  const head = formatCitationCount(tally.total, "row");
-  return parts.length > 0 ? `${head}: ${parts.join(", ")}` : head;
+  const parts = [formatCitationCount(tally.total, "row")];
+  const gaps = tally.blockingGaps + tally.otherGaps;
+  if (tally.ready) parts.push(`${tally.ready} ready`);
+  if (gaps) {
+    const rejected = tally.rejected ? ` (${tally.rejected} rejected)` : "";
+    parts.push(formatCitationCount(gaps, "gap") + rejected);
+  }
+  if (tally.accepted) parts.push(`${tally.accepted} accepted`);
+  return parts.join(" · ");
 }
 
-function rowFingerprint(row: CitationEvidenceRow): string {
+export function rowFingerprint(row: CitationEvidenceRow): string {
   return `${row.status}\u0000${row.statusReason ?? ""}\u0000${row.updatedAt}`;
 }
 

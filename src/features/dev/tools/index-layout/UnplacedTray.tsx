@@ -58,8 +58,8 @@ export function UnplacedTray({ items, hiddenItems, onRequestMove, datasetLabel }
       variant="subtle"
       className={cn("overflow-visible transition-shadow", isOver && "ring-1 ring-dose-accent-strong")}
     >
-      <section ref={setNodeRef} aria-labelledby={headingId} className="space-y-3 px-4 py-3.5">
-        <h3 id={headingId} className="m-0">
+      <section ref={setNodeRef} aria-labelledby={headingId} className="space-y-3 px-3 py-1 xl:px-4 xl:py-3.5">
+        <h3 id={headingId} className={cn(!open && "mb-0 xl:mb-3")}>
           <span className="theme-text-primary hidden items-center gap-2 text-base font-semibold xl:flex">
             <Icon icon="lucide:inbox" size={16} className="theme-text-faint shrink-0" />
             Not in this index
@@ -84,7 +84,7 @@ export function UnplacedTray({ items, hiddenItems, onRequestMove, datasetLabel }
           </button>
         </h3>
 
-        <p className={cn("flex items-start gap-2 text-sm", gaps > 0 ? "theme-text-primary" : "theme-text-muted")}>
+        <p className={cn("hidden items-start gap-2 text-sm xl:flex", gaps > 0 ? "theme-text-primary" : "theme-text-muted")}>
           <Icon
             icon={gaps > 0 ? "lucide:circle-dashed" : "lucide:check"}
             size={14}

@@ -1,6 +1,7 @@
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 
+import { KitLink } from "../components/KitLink";
 import type { StoryDef } from "../registry/types";
 
 export const buttonStory: StoryDef = {
@@ -46,6 +47,9 @@ export const buttonStory: StoryDef = {
           <Button variant="ghost">Ghost</Button>
           <Button variant="outline">Outline</Button>
           <Button variant="link">Link</Button>
+          <Button variant="link" asChild>
+            <KitLink href="#tabs">View tabs</KitLink>
+          </Button>
         </>
       ),
     },

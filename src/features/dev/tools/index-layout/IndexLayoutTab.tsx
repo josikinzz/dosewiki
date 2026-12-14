@@ -19,7 +19,6 @@ import { useLibrary } from "@/data/SubstanceIndexProvider";
 import {
   EditorField,
   EditorSelect,
-  Notice,
   useConfirm,
   useDevShortcuts,
   type DevShortcut,
@@ -28,9 +27,8 @@ import { cn } from "@/lib/utils";
 import { slugify } from "@/utils/slug";
 import { useDevMode } from "../../context/DevModeContext";
 import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
-import { DevWorkingChangesPanel } from "../../pages/DevWorkingChangesPanel";
 import { CappedList } from "../home/homeParts";
-import { UNPLACED_SLOT, buildBoard, listDestinations, type BoardItem } from "./boardModel";
+import { UNPLACED_SLOT, buildBoard, listDestinations, occupiedList, type BoardItem } from "./boardModel";
 import { IndexLayoutBoard, type LayoutPanel } from "./IndexLayoutBoard";
 import type { BoardActions } from "./IndexLayoutCardMenus";
 import { createLayoutDataHelpers } from "./layoutDataUtils";
@@ -65,6 +63,7 @@ import {
   updateCategoryIdentity,
   type LayoutSlot,
 } from "./layoutOps";
+import { LayoutWorkingChanges } from "./LayoutWorkingChanges";
 import { UnplacedTray } from "./UnplacedTray";
 import { useLayoutConfirms } from "./useLayoutConfirms";
 import { useLayoutHistory } from "./useLayoutHistory";
@@ -127,7 +126,7 @@ function DatasetChoices({
               {dirty[key] ? (
                 <>
                   <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
-                  <span className="sr-only">, uncommitted changes</span>
+                  <span className="sr-only">, in draft</span>
                 </>
               ) : null}
             </span>
@@ -344,10 +343,11 @@ export function IndexLayoutTab({
   const [view, setView] = useState("all");
   const [newCategoryOpen, setNewCategoryOpen] = useState(false);
   const [moveRequest, setMoveRequest] = useState<LayoutMoveRequest | null>(null);
+  const [dropMessage, setDropMessage] = useState<string | null>(null);
   const [lastChange, setLastChange] = useState<string | null>(null);
   const [finderQuery, setFinderQuery] = useState("");
   const finderRef = useRef<HTMLInputElement | null>(null);
-  const [diffNotice, setDiffNotice] = useState<{ tone: "success" | "danger"; message: string } | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const changesHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
 
@@ -372,6 +372,7 @@ export function IndexLayoutTab({
   ]);
 
   const rawManual = datasets[dataset].manual;
+  useEffect(() => setDropMessage(null), [dataset, rawManual]);
   const manual = useMemo(() => normalizeManual(rawManual), [rawManual]);
   const replace =
     dataset === "psychoactive"
@@ -424,8 +425,11 @@ export function IndexLayoutTab({
     if (!pendingFocus) return;
     const frame = requestAnimationFrame(() => {
       const row = document.querySelector(`[data-row="${CSS.escape(pendingFocus)}"]`);
-      const target = row?.querySelector<HTMLElement>('[data-control="menu"]') ?? row?.querySelector<HTMLElement>("button");
-      target?.focus();
+      const collapsed = row?.closest<HTMLElement>("[inert]");
+      const target = collapsed
+        ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(collapsed.id)}"]`)
+        : row?.querySelector<HTMLElement>('[data-control="menu"]') ?? row?.querySelector<HTMLElement>("button");
+      (target ?? finderRef.current)?.focus();
       setPendingFocus(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -491,9 +495,17 @@ export function IndexLayoutTab({
     [allSubstancesBySlug, unplaced],
   );
 
+  const production = commit?.destination === "production";
+  const publishingNote = production
+    ? "The public index changes when you commit to production."
+    : commit?.destination === "proposal"
+      ? "Submit your proposal for review. An admin publishes approved changes."
+      : "Draft edits leave the public index unchanged.";
+
   const { confirm, dialog: confirmDialog } = useConfirm();
   const { requestRemoveCategory, requestRemoveSection, requestRevertDataset } = useLayoutConfirms({
     confirm,
+    publishingNote,
     datasetLabel: DATASET_LABELS[dataset],
     categories: manual.categories,
     substanceOptions,
@@ -535,7 +547,7 @@ export function IndexLayoutTab({
 
   const slotHolds = useCallback(
     (slot: LayoutSlot, slug: string) =>
-      allSections.find((section) => slotsEqual(section.slot, slot))?.items.some((item) => item.slug === slug) ?? false,
+      Boolean(occupiedList(allSections, slot, slug)),
     [allSections],
   );
 
@@ -617,15 +629,16 @@ export function IndexLayoutTab({
         return;
       }
       if (slotsEqual(from, UNPLACED_SLOT)) {
-        edit((current) => moveSlug(addSlug(current, to, slug), to, slug, to, index), `Placed ${name} in ${listName(to)}`);
+        edit((current) => addSlug(current, to, slug, index), `Placed ${name} in ${listName(to)}`);
         return;
       }
+      const count = allSections.find((section) => slotsEqual(section.slot, to))?.items.length ?? 0;
       edit(
         (current) => moveSlug(current, from, slug, to, index),
-        slotsEqual(from, to) ? `Moved ${name} to position ${index + 1} in ${listName(to)}` : `Moved ${name} to ${listName(to)}`,
+        slotsEqual(from, to) ? `Moved ${name} to position ${Math.min(index + 1, count)} in ${listName(to)}` : `Moved ${name} to ${listName(to)}`,
       );
     },
-    [edit, listName, resolveName],
+    [allSections, edit, listName, resolveName],
   );
 
   const tabItems = useMemo<PublicSegmentedTabItem[]>(() => {
@@ -695,16 +708,19 @@ export function IndexLayoutTab({
     return hits;
   }, [allSections, finderQuery, listName, unplaced]);
 
+  const revealRow = (slot: LayoutSlot, slug: string) => {
+    // A category's General list mounts with its first placement.
+    if (!panels.some((panel) => panel.category.key === slot.categoryKey)) setView("all");
+    setPendingFocus(rowId(slot, slug));
+  };
+
   const pickHit = (hit: FinderHit) => {
     setFinderQuery("");
     if (!hit.slot) {
       setMoveRequest({ from: UNPLACED_SLOT, slug: hit.slug, name: hit.name, fromLabel: null });
       return;
     }
-    const slot = hit.slot;
-    const visible = panels.some((panel) => panel.sections.some((section) => slotsEqual(section.slot, slot)));
-    if (!visible) setView("all");
-    setPendingFocus(rowId(slot, hit.slug));
+    revealRow(hit.slot, hit.slug);
   };
 
   const undo = useCallback(() => {
@@ -729,7 +745,6 @@ export function IndexLayoutTab({
     commit?.requestCommit(changeGroups.length > 0 ? <LayoutChangeList groups={changeGroups} compact /> : undefined);
   }, [changeGroups, commit]);
 
-  const production = commit?.destination !== "proposal";
   useDevShortcuts(useMemo<DevShortcut[]>(
     () => [
       ...HISTORY_SHORTCUTS,
@@ -812,61 +827,41 @@ export function IndexLayoutTab({
   const redoKey = undoKey.startsWith("⌘") ? "⇧⌘Z" : "Ctrl Shift Z";
   const saveKeyLabel = useModifierKeyLabel("S");
   const placedCount = placed.size;
-  const layoutScope = commit?.scope.filter((entry) => entry.id !== "articles") ?? [];
-  const otherScope = commit?.scope.filter((entry) => layoutScope.every((layout) => layout.id !== entry.id)) ?? [];
+  const pendingCount = changeGroups.reduce((sum, group) => sum + group.changes.length, 0)
+    + (commit?.scope.find((entry) => entry.id === "articles")?.count ?? 0);
+  const reviewing = reviewOpen && Boolean(commit?.hasPendingChanges);
+  useEffect(() => {
+    if (!commit?.hasPendingChanges) setReviewOpen(false);
+  }, [commit?.hasPendingChanges]);
 
-  const pendingSummary = changedDatasets.length > 0
-    ? `${changedDatasets.length === 1 ? `The ${DATASET_LABELS[changedDatasets[0]]} layout` : `${changedDatasets.length} layouts`} changed, not live yet.`
-    : "Changes from another tool wait here, not live yet.";
-
-  const reviewAndCommit = () => {
-    const panel = document.getElementById(WORKING_CHANGES_ID);
-    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const focusReview = useCallback(() => {
+    document.getElementById(WORKING_CHANGES_ID)?.scrollIntoView({ block: "start" });
     changesHeadingRef.current?.focus({ preventScroll: true });
-  };
+  }, []);
+  useEffect(() => {
+    if (reviewing) focusReview();
+  }, [focusReview, reviewing]);
 
   const workingChanges = commit ? (
-    <DevWorkingChangesPanel
+    <LayoutWorkingChanges
       commit={commit}
       id={WORKING_CHANGES_ID}
       headingRef={changesHeadingRef}
-      idleSummary="Nothing waiting to commit. Moves, new lists and removals collect here."
-      pendingSummary={pendingSummary}
-      summaryNote={otherScope.length > 0
-        ? `Also in this commit: ${otherScope.map((entry) => `${entry.label} (${entry.countLabel})`).join(", ")}.`
-        : undefined}
-      describeFailure={(message) =>
-        isLayoutConflictMessage(message)
-          ? {
-              message: "Someone published a newer index layout after you started, so nothing was committed. Your changes are still here.",
-              actions: changedDatasets.length > 0 ? (
-                <Button type="button" variant="outline" size="xs" onClick={loadLatest}>
-                  Load the latest layout
-                </Button>
-              ) : undefined,
-            }
-          : null}
+      expanded={reviewing}
+      onCollapse={() => setReviewOpen(false)}
+      pendingSummary={pendingCount ? countNoun(pendingCount, "pending change") : "Pending changes"}
+      publishingNote={publishingNote}
+      conflict={conflictNotice}
+      onLoadLatest={changedDatasets.length > 0 ? loadLatest : undefined}
       saveKeyLabel={saveKeyLabel}
       onCommit={requestCommit}
-      changes={changeGroups.length > 0 ? <LayoutChangeList groups={changeGroups} /> : null}
-      diff={onCopyDatasetMarkdown && onDownloadDatasetMarkdown ? {
-        markdown: datasetMarkdown,
-        hasChanges: hasDatasetChanges,
-        onCopy: () => {
-          onCopyDatasetMarkdown()
-            .then(() => setDiffNotice({ tone: "success", message: "Copied the diff." }))
-            .catch(() => setDiffNotice({ tone: "danger", message: "Could not copy the diff. Download it instead." }));
-        },
-        onDownload: () => {
-          onDownloadDatasetMarkdown();
-          setDiffNotice({ tone: "success", message: "Downloaded the diff." });
-        },
-        disabled: commit.isSaving,
-        feedback: diffNotice ? (
-          <Notice placement="inline" tone={diffNotice.tone} dismiss={() => setDiffNotice(null)}>{diffNotice.message}</Notice>
-        ) : undefined,
-      } : undefined}
-    />
+      datasetMarkdown={datasetMarkdown}
+      hasDatasetChanges={hasDatasetChanges}
+      onCopyDatasetMarkdown={onCopyDatasetMarkdown}
+      onDownloadDatasetMarkdown={onDownloadDatasetMarkdown}
+    >
+      {changeGroups.length > 0 ? <LayoutChangeList groups={changeGroups} /> : null}
+    </LayoutWorkingChanges>
   ) : commitPanel ? <div>{commitPanel}</div> : null;
 
   const emptyView = view === "all" ? (
@@ -888,16 +883,16 @@ export function IndexLayoutTab({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6">
       {workingChanges}
       {confirmDialog}
 
       <DevToolSection
         tool="index-layout"
-        description="The public Substance Index as readers see it. Drag a substance by its handle, or use its menu; changes wait in your working changes until you commit."
+        description="Drag a grip or use the row menu."
       >
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-2 sm:space-y-4">
+          <div className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="w-full lg:max-w-2xl">
               <DatasetChoices
                 value={dataset}
@@ -923,28 +918,30 @@ export function IndexLayoutTab({
               </Button>
             </div>
           </div>
-          <p className="theme-text-muted text-sm tabular-nums" aria-live="polite">
-            <span className="theme-text-primary font-medium">{DATASET_LABELS[dataset]}</span>
-            {`: ${countNoun(board.length, "category", "categories")}, ${countNoun(placedCount, "substance")} placed, `}
-            {unplaced.publicGaps.length === 0
-              ? "every public substance in place. "
-              : `${countNoun(unplaced.publicGaps.length, "public substance")} left out. `}
+          <p className="theme-text-muted flex flex-wrap items-center gap-x-2 text-sm tabular-nums" aria-live="polite">
+            <span className="theme-text-primary hidden font-medium sm:inline">{DATASET_LABELS[dataset]} ·</span>
+            <span>{`${countNoun(placedCount, "substance")} placed`}</span>
+            <span className="hidden sm:inline">
+              · {unplaced.publicGaps.length === 0
+                ? "All public substances placed"
+                : `${countNoun(unplaced.publicGaps.length, "public substance")} left out`}
+            </span>
             {isDirty ? (
               <span className="theme-text-primary inline-flex items-center gap-1.5">
                 <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 rounded-full" />
-                Changed, not committed.
+                In draft
               </span>
             ) : submittedDatasets.includes(dataset) ? (
-              <span>Submitted for review; not live until an admin applies it.</span>
+              <span>Submitted for review. An admin publishes approved changes.</span>
             ) : (
-              <span>Same as the live index.</span>
+              <span>· Live layout</span>
             )}
           </p>
           <BoardFinder hits={finderHits} query={finderQuery} onQueryChange={setFinderQuery} onPick={pickHit} inputRef={finderRef} />
         </div>
       </DevToolSection>
 
-      <div className="space-y-6">
+      <div className="space-y-3 sm:space-y-5">
         <div data-nosnippet className="hidden md:block">
           <PublicSegmentedTabs
             ariaLabel="Edit a tab of the public index"
@@ -954,16 +951,15 @@ export function IndexLayoutTab({
             listClassName="justify-center"
           />
         </div>
-        <div className="md:hidden">
-          <EditorField label="Tab of the public index" htmlFor="index-layout-view">
-            <EditorSelect
-              id="index-layout-view"
-              selectSize="sm"
-              value={view}
-              onChange={(event) => setView(event.target.value)}
-              options={tabItems.map((item) => ({ value: item.id, label: item.label }))}
-            />
-          </EditorField>
+        <div className="flex items-center gap-3 md:hidden">
+          <label className="theme-text-muted shrink-0 text-sm" htmlFor="index-layout-view">Index tab</label>
+          <EditorSelect
+            id="index-layout-view"
+            selectSize="sm"
+            value={view}
+            onChange={(event) => setView(event.target.value)}
+            options={tabItems.map((item) => ({ value: item.id, label: item.label }))}
+          />
         </div>
 
         <IndexLayoutBoard
@@ -972,6 +968,7 @@ export function IndexLayoutTab({
           actions={actions}
           sections={allSections}
           onDrop={handleDrop}
+          onRejectedDrop={setDropMessage}
           resolveName={resolveName}
           emptyMessage={emptyView}
           tray={
@@ -1021,13 +1018,30 @@ export function IndexLayoutTab({
               </span>
             </Button>
           </div>
-          <p aria-live="polite" className="theme-text-muted order-last w-full min-w-0 text-sm sm:order-none sm:w-auto sm:flex-1">
-            {lastChange ?? (history.undoLabel ? `Last change: ${history.undoLabel}.` : "No changes yet in this session.")}
-          </p>
+          <div className="theme-text-muted order-last w-full min-w-0 text-sm sm:order-none sm:w-auto sm:flex-1">
+            {dropMessage ? (
+              <div className="theme-warning-text flex items-center gap-2">
+                {/* The drag sensor announces the rejection. Leave the last edit in its own live region. */}
+                <span>{dropMessage}</span>
+                <Button type="button" size="xs" variant="ghost" onClick={() => setDropMessage(null)}>Dismiss</Button>
+              </div>
+            ) : null}
+            <p aria-live="polite">
+              {lastChange ?? (history.undoLabel ? `Last change: ${history.undoLabel}.` : "No changes yet in this session.")}
+            </p>
+          </div>
           {commit && commit.hasPendingChanges ? (
-            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={reviewAndCommit}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              aria-expanded={reviewing}
+              aria-controls={WORKING_CHANGES_ID}
+              onClick={() => reviewing ? focusReview() : setReviewOpen(true)}
+            >
               <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 rounded-full" />
-              Review and commit
+              Review changes
             </Button>
           ) : null}
         </div>
@@ -1037,11 +1051,12 @@ export function IndexLayoutTab({
         request={moveRequest}
         destinations={destinations}
         holds={slotHolds}
+        publishingNote={publishingNote}
         onClose={() => setMoveRequest(null)}
         onMove={(request, to) => {
           setMoveRequest(null);
           actions.onMove(request.from, request.slug, to);
-          setPendingFocus(rowId(to, slugify(request.slug) || request.slug));
+          revealRow(to, slotsEqual(request.from, UNPLACED_SLOT) ? slugify(request.slug) : request.slug);
         }}
         onCloseAutoFocus={(event) => {
           if (pendingFocus) event.preventDefault();

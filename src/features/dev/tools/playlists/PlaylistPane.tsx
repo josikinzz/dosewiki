@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { RelativeDay } from "../home/homeParts";
 import { PlaylistOwnership } from "./PlaylistOwnership";
 import { PlaylistWorks } from "./PlaylistWorks";
-import { playlistKeyOf, saveBlocker, type OwnedPlaylist, type PlaylistDraft } from "./playlistsModel";
+import { playlistKeyOf, type OwnedPlaylist, type PlaylistDraft } from "./playlistsModel";
 import type { WorkCards } from "./useWorkCards";
 
 export const PLAYLIST_SAVE_COPY: SaveLineCopy = {
@@ -38,6 +38,8 @@ export function PlaylistPane({
   draft,
   saved,
   dirty,
+  canSave,
+  blocker,
   saving,
   busy,
   isAdmin,
@@ -52,6 +54,7 @@ export function PlaylistPane({
   onCopy,
   onAssign,
   titleRef,
+  nameRef,
   searchRef,
   workCards,
   memberOptions,
@@ -64,6 +67,8 @@ export function PlaylistPane({
   draft: PlaylistDraft;
   saved: OwnedPlaylist | null;
   dirty: boolean;
+  canSave: boolean;
+  blocker: string | null;
   saving: boolean;
   busy: boolean;
   isAdmin: boolean;
@@ -78,6 +83,7 @@ export function PlaylistPane({
   onCopy: () => void;
   onAssign: (ownerEmail: string | null) => void;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  nameRef: RefObject<HTMLInputElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
   workCards: WorkCards;
   memberOptions: readonly SearchablePickerOption[];
@@ -89,7 +95,6 @@ export function PlaylistPane({
   const headingId = useId();
   const readOnly = mode === "view";
   const isNew = mode === "new";
-  const blocker = readOnly ? null : saveBlocker(draft);
   const heading = isNew ? "New playlist" : saved?.title || draft.key;
 
   return (
@@ -115,10 +120,10 @@ export function PlaylistPane({
         <h3
           id={headingId}
           ref={titleRef}
+          aria-label={`${readOnly ? "Viewing" : "Editing"} ${heading}`}
           tabIndex={-1}
           className="theme-accent-heading min-w-0 break-words text-xl font-semibold leading-tight outline-none lg:pr-12"
         >
-          <span className="sr-only">{readOnly ? "Viewing " : "Editing "}</span>
           {heading}
         </h3>
         <p className="theme-text-faint flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -160,16 +165,18 @@ export function PlaylistPane({
       </header>
 
       <div className="space-y-6 px-4 py-5 sm:px-5 [&_:is(input,button)]:scroll-mb-40 [&_:is(input,button)]:scroll-mt-28">
+        {readOnly && notice ? <Notice {...notice} dismiss={onDismissNotice} className="text-sm" /> : null}
         {readOnly ? null : (
           <EditorField
             label="Name"
             required
+            error={dirty ? blocker : null}
             description={
               isNew ? (
                 draft.key ? (
                   <>Its key, <code className="font-mono">{draft.key}</code>, comes from the name and stays fixed after the first save.</>
                 ) : (
-                  "The key comes from the name and stays fixed after the first save."
+                  <>{!dirty && blocker ? `${blocker} ` : ""}The key comes from the name and stays fixed after the first save.</>
                 )
               ) : (
                 <>A rename keeps the key <code className="font-mono">{draft.key}</code>, so links and galleries still find it.</>
@@ -179,6 +186,8 @@ export function PlaylistPane({
             {(control) => (
               <Input
                 {...control}
+                ref={nameRef}
+                required
                 value={draft.title}
                 placeholder="Classic psychedelic opener"
                 maxLength={120}
@@ -254,7 +263,7 @@ export function PlaylistPane({
           className="theme-portal-rule sticky bottom-0 z-10 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 backdrop-blur sm:px-5"
         >
           {notice ? <Notice {...notice} dismiss={onDismissNotice} className="text-sm" /> : null}
-          {blocker && (dirty || isNew) ? (
+          {blocker && dirty ? (
             <p className="theme-text-muted flex items-center gap-2 text-xs">
               <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
               {blocker}
@@ -265,7 +274,7 @@ export function PlaylistPane({
               type="button"
               variant="accent"
               size="sm"
-              disabled={busy || !dirty || blocker !== null}
+              disabled={!canSave}
               aria-busy={saving || undefined}
               aria-keyshortcuts="Meta+S Control+S"
               onClick={onSave}
@@ -278,10 +287,12 @@ export function PlaylistPane({
             <Button type="button" variant="ghost" size="sm" disabled={busy || !dirty} onClick={onDiscard}>
               Discard edits
             </Button>
-            <SaveState dirty={dirty} saving={saving} isNew={isNew} />
-            <span className="min-w-0 sm:ml-auto">
-              <SaveLine model="instant" copy={PLAYLIST_SAVE_COPY} />
-            </span>
+            <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:contents">
+              <SaveState dirty={dirty} saving={saving} isNew={isNew} />
+              <span className="min-w-0 sm:ml-auto">
+                <SaveLine model="instant" copy={PLAYLIST_SAVE_COPY} />
+              </span>
+            </div>
           </div>
         </footer>
       )}
@@ -297,7 +308,7 @@ function SaveState({ dirty, saving, isNew }: { dirty: boolean; saving: boolean; 
     content = (
       <>
         <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
-        Unsaved changes
+        <span>Unsaved<span className="max-sm:sr-only"> changes</span></span>
       </>
     );
   } else {

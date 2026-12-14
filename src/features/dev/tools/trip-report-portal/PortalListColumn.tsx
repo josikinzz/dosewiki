@@ -163,7 +163,7 @@ export function PortalListColumn(props: PortalListColumnProps) {
 
   const counts: Record<PortalBucket, number | null> = {
     needs: needsKnown ? countBucket(rows, "needs") : null,
-    published: publishedKnown ? countBucket(rows, "published") : null,
+    published: publishedKnown && needsKnown ? countBucket(rows, "published") : null,
     all: needsKnown && publishedKnown ? rows.length : null,
   };
 
@@ -179,7 +179,7 @@ export function PortalListColumn(props: PortalListColumnProps) {
           countFacet(bucketRows, kind).map((entry) => ({
             value: entry.value,
             label: entry.value,
-            hint: `${entry.count} ${entry.count === 1 ? "report" : "reports"}`,
+            hint: `${entry.count} ${entry.count === 1 ? "record" : "records"}`,
           })),
         ]),
       ) as Record<PortalFacetKind, { value: string; label: string; hint: string }[]>,
@@ -188,8 +188,7 @@ export function PortalListColumn(props: PortalListColumnProps) {
 
   const countLine = loading
     ? "Loading"
-    : `${visibleCount} ${bucket === "all" ? "in all" : `in ${PORTAL_BUCKET_LABELS[bucket]}`}`;
-  const showStatus = bucket !== "published";
+    : `${visibleCount} ${visibleCount === 1 ? "record" : "records"}`;
 
   return (
     <section ref={listRef} aria-labelledby={headingId} className="scroll-mt-24 space-y-3 lg:sticky lg:top-24">
@@ -368,16 +367,17 @@ export function PortalListColumn(props: PortalListColumnProps) {
           checkedIds={checkedIds}
           canCheck={canCheck}
           onToggleChecked={onToggleChecked}
-          showStatus={showStatus}
           maxHeight="min(calc(100dvh - 22rem), 720px)"
         />
       )}
 
-      <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
-        <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move,{" "}
-        <kbd className="theme-dev-kbd">a</kbd> accept, <kbd className="theme-dev-kbd">/</kbd> search,{" "}
-        <kbd className="theme-dev-kbd">?</kbd> every key
-      </p>
+      {visibleCount > 0 && !hideList ? (
+        <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
+          <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move,{" "}
+          {bucket !== "published" ? <><kbd className="theme-dev-kbd">a</kbd> accept, </> : null}
+          <kbd className="theme-dev-kbd">/</kbd> search, <kbd className="theme-dev-kbd">?</kbd> every key
+        </p>
+      ) : null}
     </section>
   );
 }

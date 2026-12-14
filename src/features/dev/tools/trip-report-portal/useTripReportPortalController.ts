@@ -13,7 +13,7 @@ import { canTransitionTripReportSubmission } from "@/features/reports/submission
 import { invalidateDevRailBadge } from "@/features/dev/pages/useDevRailBadges";
 import type { TripReportEditableFields } from "../../../../../server/lib/tripReportEditing";
 import type { EditorSaveRequest } from "./PortalReportEditor";
-import type { PromotionAttribution } from "./PortalSubmissionReview";
+import type { AttributionChoice } from "./PortalAttribution";
 import { assignReportOwner } from "../my-reports/myReportsModel";
 import { assignedNotice, publishedNotice } from "../my-reports/ownershipCopy";
 import {
@@ -97,6 +97,8 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
   const setBusy = (next: PortalPendingAction | false) => setPending(next === false ? null : next);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [promotionPayload, setPromotionPayload] = useState<DataTripReportImportPayload | null>(null);
+  const [claim, setClaim] = useState<{ name: string; key: string } | null>(null);
+  const [noteDraft, setNoteDraft] = useState<{ id: string; text: string } | null>(null);
   const [submissionDetail, setSubmissionDetail] = useState<TripReportSubmissionRow | null>(null);
   const [assignable, setAssignable] = useState<{ slug: string; email: string } | null>(null);
   const [lastDecision, setLastDecision] = useState<{
@@ -179,9 +181,8 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
     }
   }, []);
 
-  const loadCorpus = useCallback(async (preferredId?: string) => {
+  const loadCorpus = useCallback(async () => {
     await Promise.all([loadPublished(), loadSubmissionIndex()]);
-    if (preferredId) setSelectedId(preferredId);
   }, [loadPublished, loadSubmissionIndex]);
 
   useEffect(() => {
@@ -243,9 +244,21 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
     detail.id === selected.id &&
     (JSON.stringify(draft) !== JSON.stringify(detail.fields) || attributionDirty);
   const openTitle = selected?.title?.trim() || "this report";
-  const { guard, dialog: discardDialog } = useDirtyGuard(dirty, {
-    ...DISCARD_COPY,
-    title: `Discard your edits to “${openTitle}”?`,
+  const note = noteDraft?.id === selectedId ? noteDraft.text : "";
+  const noteDirty = Boolean(note.trim());
+  const changeNote = (text: string) => {
+    if (selectedSubmission) setNoteDraft(text ? { id: selectedSubmission.id, text } : null);
+  };
+  const discardNote = () => setNoteDraft(null);
+  const { guard, dialog: discardDialog } = useDirtyGuard(dirty || noteDirty, {
+    ...(noteDirty ? {
+      title: `Discard your private note on “${openTitle}”?`,
+      description: "This note has not been recorded in the decision log. Keep editing to finish your decision.",
+      onDiscard: discardNote,
+    } : {
+      ...DISCARD_COPY,
+      title: `Discard your edits to “${openTitle}”?`,
+    }),
     warnOnUnload: false,
   });
   useUnsavedWork({
@@ -260,9 +273,20 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
     },
   });
 
+  useUnsavedWork({
+    kind: "discard-only",
+    because: "Only a status change in this review records the private note.",
+    id: "trip-report-submissions:note",
+    tab: "trip-report-submissions",
+    label: `Private decision note on “${openTitle}”`,
+    dirty: noteDirty,
+    discard: discardNote,
+  });
+
   const openRow = useCallback(
     (row: PortalRow) => {
       setSelectedId(row.id);
+      setClaim(null);
       setFeedback(null);
       setPromotionPayload(null);
       setAssignable(null);
@@ -305,8 +329,8 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
       setBucket("all");
       setLinkedBucket("all");
     }
-    openRow(row);
-  }, [initialSubmissionId, rows, openRow, load.corpus.status, load.submissions.status]);
+    selectRow(row);
+  }, [initialSubmissionId, rows, selectRow, load.corpus.status, load.submissions.status]);
 
   const addressRef = useRef<string | null>(null);
   useEffect(() => {
@@ -389,8 +413,13 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
   }, [closeEditor]);
 
   function patchSubmission(submission: TripReportSubmissionRow) {
-    setSubmissionDetail(submission);
+    if (openReportRef.current === submission.id) setSubmissionDetail(submission);
     replaceSubmission(submission);
+  }
+
+  function rememberClaim(name: string, message: string) {
+    const key = /matches contributor profile "([^"]+)"/i.exec(message)?.[1];
+    if (key) setClaim({ name, key });
   }
 
   async function saveReport(request: EditorSaveRequest) {
@@ -418,7 +447,9 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
 
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setFeedback(saveRefusalNotice(classifyRefusal(response.status, payload, "Unable to save that report.")));
+        const refusal = classifyRefusal(response.status, payload, "Unable to save that report.");
+        if (refusal.kind === "claim") rememberClaim(request.updates.subject.name, refusal.message);
+        setFeedback(saveRefusalNotice(refusal));
         return false;
       }
 
@@ -521,7 +552,6 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
 
   async function changeSubmissionStatus(
     status: TripReportSubmissionStatus,
-    notes?: string,
     publicReason?: string,
     action: PortalPendingAction = status,
   ): Promise<boolean> {
@@ -533,13 +563,17 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
     setBusy(action);
     setFeedback(null);
     try {
-      const result = await postSubmissionStatus(selectedSubmission.id, status, notes, publicReason);
+      const result = await postSubmissionStatus(selectedSubmission.id, status, note.trim() || undefined, publicReason);
       if (!result.ok) {
-        setFeedback(decisionRefusalNotice(result.refusal));
+        if (openReportRef.current === selectedSubmission.id) setFeedback(decisionRefusalNotice(result.refusal));
         return false;
       }
       const updated = result.submission;
       patchSubmission(updated);
+      if (note) setNoteDraft((current) => current === noteDraft ? null : current);
+      invalidateDevRailBadge("trip-reports");
+      void loadSubmissionIndex();
+      if (openReportRef.current !== updated.id) return true;
       setLastDecision(
         updated.status !== previousStatus
           ? { id: updated.id, title: updated.title, from: previousStatus, to: updated.status }
@@ -547,8 +581,6 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
       );
       setFeedback({ tone: "success", kind: "decision", message: STATUS_FEEDBACK[updated.status](updated.title) });
       setPromotionPayload(null);
-      invalidateDevRailBadge("trip-reports");
-      void loadSubmissionIndex();
       return true;
     } finally {
       setBusy(false);
@@ -627,14 +659,15 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
 
   async function runPromotion(
     publish: boolean,
-    attribution: PromotionAttribution,
+    attribution: AttributionChoice,
     { quiet = false }: { quiet?: boolean } = {},
   ): Promise<DataTripReportImportPayload | null> {
-    if (!selectedSubmission) {
+    if (!selectedSubmission || busy || (publish && (noteDirty || !selectedSubmission.publish_consent))) {
       return null;
     }
 
     setBusy(publish ? "publish" : "preview");
+    setPromotionPayload(null);
     setFeedback(null);
     try {
       const response = await fetch(`/api/trip-report-submissions/${selectedSubmission.id}/promote`, {
@@ -648,15 +681,23 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
       });
 
       const payload = await response.json().catch(() => ({}));
+      if (openReportRef.current !== selectedSubmission.id) {
+        if (publish && response.ok) {
+          invalidateDevRailBadge("trip-reports");
+          void loadCorpus();
+        }
+        return null;
+      }
       if (!response.ok) {
         const refusal = classifyRefusal(response.status, payload, "Unable to promote submission.");
+        if (refusal.kind === "claim") rememberClaim(selectedSubmission.report.subject.name, refusal.message);
         setFeedback(
           refusal.kind === "claim"
             ? {
                 tone: "warning",
                 kind: "claim",
                 title: "The byline matches a contributor",
-                message: `${refusal.message.split(". ")[0]}. Pick that contributor under Publishing, or tick “Publish without attribution”, then publish again.`,
+                message: "Choose which profile to link or keep the submitted byline unlinked.",
               }
             : refusal.kind === "frozen"
               ? { tone: "danger", kind: "frozen", message: publish ? "Writes are paused, so nothing was published." : FREEZE_DECISION_COPY }
@@ -666,7 +707,7 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
       }
 
       const updated = payload.submission as TripReportSubmissionRow | undefined;
-      if (!updated) {
+      if (updated?.id !== selectedSubmission.id || !payload.payload) {
         setFeedback({ tone: "danger", message: "The promotion response was incomplete." });
         return null;
       }
@@ -694,6 +735,7 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
       }
       return (payload.payload as DataTripReportImportPayload | undefined) ?? null;
     } catch {
+      if (openReportRef.current !== selectedSubmission.id) return null;
       setFeedback({ tone: "danger", message: "Network error while promoting the submission." });
       return null;
     } finally {
@@ -724,6 +766,13 @@ export function useTripReportPortalController(initialSubmissionId?: string) {
 
   return {
     setAttributionDirty,
+    claim,
+    note,
+    changeNote,
+    clearPreview: () => {
+      setPromotionPayload(null);
+      if (feedback?.kind === "claim" || promotionPayload) setFeedback(null);
+    },
     linkedBucket,
     listNotice,
     loadLatest,
@@ -808,7 +857,7 @@ async function postSubmissionStatus(
       return { ok: false, refusal: classifyRefusal(response.status, payload, "Unable to update submission.") };
     }
     const updated = payload.submission as TripReportSubmissionRow | undefined;
-    return updated
+    return updated?.id === id && updated.status === status
       ? { ok: true, submission: updated }
       : { ok: false, refusal: { kind: "other", message: "The updated submission response was incomplete." } };
   } catch {
@@ -838,7 +887,7 @@ function saveRefusalNotice(refusal: WriteRefusal): PortalNotice {
         tone: "warning",
         kind: "claim",
         title: "The new byline matches a contributor",
-        message: `${refusal.message.split(". ")[0]}. Pick that contributor under Byline and attribution, or tick “Keep the byline without attribution”, then save again.`,
+        message: "Choose a profile or keep the byline unlinked under Byline and attribution, then save again.",
       };
     default:
       return { tone: "danger", message: refusal.message };
@@ -864,7 +913,7 @@ export function canBulkDecide(row: PortalRow, status: "rejected" | "spam"): bool
 const STATUS_FEEDBACK: Record<TripReportSubmissionStatus, (title: string) => string> = {
   submitted: (title) => `Released "${title}" back to New.`,
   reviewing: (title) => `You are reviewing "${title}".`,
-  accepted: (title) => `Accepted "${title}". Publish it when ready.`,
+  accepted: (title) => `Accepted "${title}". Nothing has been published.`,
   rejected: (title) => `Rejected "${title}".`,
   spam: (title) => `Marked "${title}" as spam.`,
   exported: (title) => `Published "${title}".`,

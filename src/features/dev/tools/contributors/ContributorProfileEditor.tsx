@@ -27,7 +27,9 @@ import { LinkManager } from "./LinkManager";
 import { OrderingPanel } from "./OrderingPanel";
 import { formatFileSize } from "./avatarUploadModel";
 import { MAX_BIO_LENGTH, MAX_LINKS, addAlias } from "./contributorsModel";
-import { changedProfileParts, joinProfileParts, moveLink, profileSaveBlocker, trustFlagChanges } from "./profileEditModel";
+import { moveLink, profileSaveBlocker, profileSaveSummary } from "./profileEditModel";
+import { SavedProfileCheck } from "./SavedProfileCheck";
+import { useSaveBar } from "./useSaveBar";
 import type { ContributorsController } from "./useContributorsController";
 
 const ADMIN_ONLY_REASON = "Admin only: an editor can see this but not change it.";
@@ -78,6 +80,7 @@ export function ContributorProfileEditor({
     avatarNotice,
     dismissAvatarNotice,
     profileSaveState,
+    pendingSummary,
     saveProfile,
     discardProfile,
     profileNotice,
@@ -107,9 +110,11 @@ export function ContributorProfileEditor({
   const { confirm, dialog } = useConfirm();
   const saveKeyLabel = useModifierKeyLabel("S");
   const staffId = useId();
+  const saveBar = useSaveBar(canWrite ? detail?.profile.key : undefined);
   const saving = profileSaveState === "saving";
   const blocker = form ? profileSaveBlocker(form) : null;
-  const canSave = Boolean(detail && form) && canWrite && isProfileDirty && !saving && blocker === null;
+  const canSave = Boolean(detail && form) && canWrite && !saving && !controller.isDetailLoading &&
+    (pendingSummary ? !contextual : isProfileDirty && blocker === null);
   const curated = canEdit && !contextual;
   const Heading = headingLevel;
   const headingClass = "theme-text-primary text-base font-semibold";
@@ -120,19 +125,19 @@ export function ContributorProfileEditor({
       onReview();
       return;
     }
-    const parts = changedProfileParts(detail.profile, form, { picked: avatarFile !== null, removed: avatarRemoved });
-    const name = form.displayName.trim() || detail.profile.displayName;
-    const flags = trustFlagChanges(detail.profile, form);
+    const { name, key, changes, flags } = pendingSummary ?? profileSaveSummary(detail.profile, form, { picked: Boolean(avatarFile), removed: avatarRemoved });
     confirm({
-      title: `Save ${name}?`,
-      description: `${parts.length > 0 ? `You changed ${joinProfileParts(parts)}. ` : ""}The public contributor page shows the change as soon as it saves.`,
+      title: pendingSummary ? `Retry the original save for ${name}?` : `Save ${name}?`,
+      description: pendingSummary
+        ? `This retries only ${changes} for ${key}. It can go live immediately. Later edits stay in this form.`
+        : `${changes ? `You changed ${changes}. ` : ""}The public contributor page shows the change as soon as it saves.`,
       body: flags.length > 0 ? (
         <ul className="theme-text-secondary list-disc space-y-1 pl-5 text-sm">
           {flags.map((line) => <li key={line}>{line}</li>)}
         </ul>
       ) : undefined,
-      confirmLabel: "Save profile",
-      onConfirm: () => saveProfile(),
+      confirmLabel: pendingSummary ? "Retry original save" : "Save profile",
+      onConfirm: () => saveProfile(Boolean(pendingSummary)),
     });
   };
 
@@ -155,6 +160,7 @@ export function ContributorProfileEditor({
   if (!detail || !form) return dialog;
   const trimmedAvatarUrl = form.avatarUrl.trim();
   const profile = detail.profile;
+  const firstSave = !profile.updatedAt && !directory.some((entry) => entry.key === profile.key);
 
   const askLoadLatest = () =>
     confirm({
@@ -187,7 +193,35 @@ export function ContributorProfileEditor({
       : notice;
   };
 
-  const dockNotice = profileNotice && !contextual
+  const dockNotice = pendingSummary && !contextual
+    ? {
+        tone: "warning" as const,
+        title: `Unconfirmed save for ${pendingSummary.name} (${pendingSummary.key})`,
+        message: (
+          <>
+            {profileNotice?.failure ? <span className="block">{profileNotice.message}</span> : null}
+            Retry only {pendingSummary.changes}. Later edits stay separate.
+          </>
+        ),
+        actions: (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => confirm({
+              title: `Saved version of ${pendingSummary.key}`,
+              description: "Checking keeps your edits. Retry the original save to confirm its outcome before publishing later edits.",
+              body: <SavedProfileCheck profileKey={pendingSummary.key} />,
+              cancelLabel: "Back to edits",
+              onConfirm: () => {},
+            })}
+          >
+            Check saved version
+          </Button>
+        ),
+      }
+    : profileNotice && !contextual
     ? profileNotice.failure === "conflict"
       ? {
           ...profileNotice,
@@ -204,11 +238,11 @@ export function ContributorProfileEditor({
   return (
     <>
       {dialog}
-      <div className="space-y-8 [&_:is(input,button,textarea)]:scroll-mb-40 [&_:is(input,button,textarea)]:scroll-mt-28">
+      <div className="space-y-8 [&_fieldset_:is(input,button,textarea)]:scroll-mb-[calc(var(--profile-save-height,0px)+1rem)] [&_:is(input,button,textarea)]:scroll-mt-28">
         {showFacts ? (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <ProfileFacts profile={profile} canEdit={canEdit} />
-            <PublicProfileLink profileKey={profile.key} />
+            {!firstSave ? <PublicProfileLink profileKey={profile.key} /> : null}
           </div>
         ) : null}
 
@@ -224,7 +258,12 @@ export function ContributorProfileEditor({
           </p>
         ) : null}
 
-        <fieldset disabled={!canWrite} className="min-w-0 space-y-8">
+        {firstSave ? (
+          <p className="theme-text-secondary text-sm">
+            Your first save publishes your display name and any picture, bio and links you add.
+          </p>
+        ) : null}
+        <fieldset disabled={!canWrite || saving} className="min-w-0 space-y-8">
           <legend className="sr-only">Profile</legend>
           <section aria-labelledby={`${staffId}-identity`} className="space-y-3">
             <Heading id={`${staffId}-identity`} className={headingClass}>
@@ -234,19 +273,19 @@ export function ContributorProfileEditor({
               <EditorField
                 id="contributor-display-name"
                 label={contextual ? "Display name (required)" : "Display name"}
+                required={!contextual}
                 description={contextual ? undefined : "The name the page and every credit show."}
-                error={contextual && nameMissing ? "Enter a display name to preview publication." : undefined}
-                errorLive={contextual}
+                error={nameMissing ? (contextual ? "Enter a display name to preview publication." : "Enter a display name.") : undefined}
+                errorLive
               >
                 {(control) => (
                   <Input
                     {...control}
-                    required={contextual || undefined}
-                    variant={contextual && nameMissing ? "error" : "default"}
+                    required
+                    variant={nameMissing ? "error" : "default"}
                     value={form.displayName}
                     onChange={(event) => updateForm({ displayName: event.target.value })}
                     placeholder="Contributor name"
-                    className="text-[16px] md:text-sm"
                   />
                 )}
               </EditorField>
@@ -535,26 +574,31 @@ export function ContributorProfileEditor({
 
         {canWrite ? (
           <footer
+            ref={saveBar}
             aria-label="Save"
             className={cn(
-              "theme-portal-rule sticky bottom-0 z-10 space-y-2.5 border-t bg-[var(--editor-panel-bg)]/95 py-3 backdrop-blur",
+              "theme-portal-rule sticky bottom-0 z-10 space-y-1.5 border-t bg-[var(--editor-panel-bg)]/95 py-2 backdrop-blur",
               contextual ? "px-1" : "-mx-4 px-4 sm:-mx-5 sm:px-5",
             )}
           >
-            {dockNotice ? <Notice {...dockNotice} dismiss={dismissProfileNotice} className="text-sm" /> : null}
+            {dockNotice ? <Notice {...dockNotice} dismiss={pendingSummary ? undefined : dismissProfileNotice} className="text-sm" /> : null}
             {curated && aliasDraft.trim() ? (
               <p className="theme-text-muted flex items-center gap-2 text-xs">
                 <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
                 {`"${aliasDraft.trim()}" is typed but not added. Press Enter in the alias field to keep it.`}
               </p>
             ) : null}
-            {blocker && isProfileDirty ? (
+            {blocker && !pendingSummary && (isProfileDirty || nameMissing) ? (
               <p className="theme-text-muted flex items-center gap-2 text-xs">
                 <Icon icon="lucide:info" size={13} className="theme-text-faint shrink-0" />
-                {blocker}
+                {nameMissing ? (
+                  <Button type="button" variant="link" size="auto" onClick={() => document.getElementById("contributor-display-name")?.focus()}>
+                    {blocker}
+                  </Button>
+                ) : blocker}
               </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Button
                 type="button"
                 variant="accent"
@@ -564,7 +608,7 @@ export function ContributorProfileEditor({
                 aria-keyshortcuts={saveShortcut ? "Meta+S Control+S" : undefined}
                 onClick={askSave}
               >
-                {saving ? "Saving" : onReview ? "Preview publication" : "Save profile"}
+                {saving ? "Saving" : onReview ? "Preview publication" : pendingSummary ? "Retry original save" : "Save profile"}
                 {saveShortcut ? (
                   <span aria-hidden className="[@media(pointer:coarse)]:hidden">
                     <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
@@ -575,13 +619,25 @@ export function ContributorProfileEditor({
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={!isProfileDirty || saving}
-                onClick={discardProfile}
+                disabled={(!isProfileDirty && !pendingSummary) || saving}
+                onClick={pendingSummary ? () => confirm({
+                  title: "Discard local edits and stop retrying?",
+                  description: "The original save may already be live. This reloads the saved version and drops later edits.",
+                  confirmLabel: "Discard edits",
+                  destructive: true,
+                  onConfirm: () => loadLatest("profile"),
+                }) : discardProfile}
               >
                 Discard edits
               </Button>
-              <p aria-live="polite" className={cn("flex min-w-0 items-center gap-2 text-xs", isProfileDirty ? "theme-text-secondary" : "theme-text-faint")}>
-                {saving ? (
+              <p aria-live="polite" className={cn(
+                "flex min-w-0 items-center gap-2 text-xs",
+                isProfileDirty ? "theme-text-secondary" : "theme-text-faint",
+                (blocker || pendingSummary || saving) && "sr-only",
+              )}>
+                {pendingSummary ? (
+                  "Original save unconfirmed"
+                ) : saving ? (
                   "Saving your changes"
                 ) : isProfileDirty ? (
                   <>
@@ -593,7 +649,7 @@ export function ContributorProfileEditor({
                 )}
               </p>
               {showSaveLine ? (
-                <span className={cn("min-w-0 sm:ml-auto", !isProfileDirty && "max-sm:hidden")}>
+                <span className="min-w-0 sm:ml-auto">
                   <SaveLine model="instant" />
                 </span>
               ) : null}
@@ -649,7 +705,7 @@ export function ContributorProfileEditor({
           <ContributorDangerZone
             key={profile.key}
             headingLevel={headingLevel}
-            canRun={canApprove}
+            canRun={canApprove && !pendingSummary && !saving}
             profileKey={profile.key}
             displayName={profile.displayName}
             directory={directory}

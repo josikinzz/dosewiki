@@ -34,7 +34,8 @@ export class DraftMap<K, V> extends Map<K, V> {
 }
 
 export function useDraftMapHasEntries<K, V>(map: DraftMap<K, V>): boolean {
-  return useSyncExternalStore(map.subscribe, () => map.size > 0, () => false);
+  // Bulk eligibility changes on every added or removed draft, even after the first.
+  return useSyncExternalStore(map.subscribe, () => map.size, () => 0) > 0;
 }
 
 export type DraftMapOf<M> = M extends Map<infer K, infer V> ? DraftMap<K, V> : never;

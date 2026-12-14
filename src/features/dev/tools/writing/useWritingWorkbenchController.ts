@@ -25,6 +25,7 @@ import {
   publicationDateError,
   sortWritingEntries,
   suggestSlug,
+  teaserLengthError,
   type WritingArticleRow,
   type WritingDraft,
   type WritingKind,
@@ -44,6 +45,7 @@ const CHECKPOINT_DELAY_MS = 400;
 export type WritingRecoveryOffer = {
   checkpoint: DraftCheckpoint<WritingDraft>;
   stale: boolean;
+  legacyKinds?: WritingKind[];
 };
 
 export type WritingMergeReview = {
@@ -64,7 +66,7 @@ type SaveState = EditorActionStatusState | "idle";
 export type WritingSaveFailure = "conflict" | "frozen" | "other";
 export type WritingSelection =
   | { type: "pinned" }
-  | { type: "new" }
+  | { type: "new"; kind: WritingKind }
   | { type: "row"; slug: string };
 
 type WritingControllerOptions = {
@@ -80,14 +82,14 @@ export function useWritingWorkbenchController({
   initialSelection,
   contextual = false,
 }: WritingControllerOptions) {
-  const [kind, setKind] = useState<WritingKind>(initialKind);
+  const [filterKind, setFilterKind] = useState<WritingKind>(initialKind);
   const [entries, setEntries] = useState<WritingListEntry[] | null>(null);
   const [selection, setSelection] = useState<WritingSelection>(() =>
     pinnedEntryId && (!initialSelection || initialSelection === pinnedEntryId)
       ? { type: "pinned" }
       : initialSelection
         ? { type: "row", slug: initialSelection }
-        : { type: "new" },
+        : { type: "new", kind: initialKind },
   );
   const [draft, setDraft] = useState<WritingDraft>(emptyWritingDraft);
   const [baseline, setBaseline] = useState<WritingDraft>(() => draft);
@@ -142,15 +144,17 @@ export function useWritingWorkbenchController({
     void refreshList();
   }, [refreshList]);
 
+  const kind = selection.type === "new" ? selection.kind : loadedRow?.kind ?? "article";
   const kindEntries = useMemo(
-    () => sortWritingEntries((entries ?? []).filter((entry) => entry.kind === kind)),
-    [entries, kind],
+    () => sortWritingEntries((entries ?? []).filter((entry) => entry.kind === filterKind)),
+    [entries, filterKind],
   );
   const selectedSlug = selection.type === "row" ? selection.slug : null;
 
   useEffect(() => {
     if (!selectedSlug) {
       setLoadedRow(null);
+      setIsLoadingRow(false);
       setRowError(null);
       return;
     }
@@ -181,7 +185,6 @@ export function useWritingWorkbenchController({
         }
         slugTouchedRef.current = true;
         const loaded = draftFromRow(payload.article);
-        setKind(payload.article.kind ?? "article");
         setLoadedRow(payload.article);
         setDraft(loaded);
         setBaseline(loaded);
@@ -216,7 +219,7 @@ export function useWritingWorkbenchController({
   }, [draft.body, draft.bodyFormat, loadedRow]);
   const isDirty = uncertain || !isSameDraft(draft, baseline);
 
-  const recordKey = selection.type === "row" ? `row:${selection.slug}` : selection.type === "new" ? "new" : null;
+  const recordKey = selection.type === "row" ? `row:${selection.slug}` : selection.type === "new" ? `new:${selection.kind}` : null;
   const baselineRevision = loadedRow?.baseRevision ?? NEW_ROW_REVISION;
   const recordReady = selection.type === "new"
     ? loadedRow === null
@@ -228,6 +231,24 @@ export function useWritingWorkbenchController({
     if (checkedRecordRef.current !== checkKey) {
       checkedRecordRef.current = checkKey;
       const found = recoveryStore.read<WritingDraft>("writing", recordKey);
+      if (!found && recordKey.startsWith("new:")) {
+        const legacy = recoveryStore.read<WritingDraft>("writing", "new");
+        if (legacy) {
+          // A pending operation already has a destination. Never reinterpret its retry.
+          let legacyKinds: WritingKind[] = ["article", "blog"];
+          if (legacy.pending) {
+            const command = z.object({ kind: z.enum(["article", "blog"]) });
+            try {
+              legacyKinds = [command.parse(JSON.parse(legacy.pending.body)).kind];
+            } catch {
+              legacyKinds = [];
+            }
+          }
+          legacyKinds = legacyKinds.filter((value) => !recoveryStore.read("writing", `new:${value}`));
+          setRecoveryOffer({ checkpoint: legacy, stale: legacy.baseline !== baselineRevision, legacyKinds });
+          return;
+        }
+      }
       if (found && (found.pending || !isSameDraft(found.draft, draft))) {
         setRecoveryOffer({ checkpoint: found, stale: found.baseline !== baselineRevision });
         return;
@@ -261,18 +282,22 @@ export function useWritingWorkbenchController({
 
   const forgetRecovery = useCallback(() => {
     flushRef.current = null;
-    if (recoveryStore && recordKey) recoveryStore.clear("writing", recordKey);
+    checkedRecordRef.current = null;
+    // Browsing away from an unanswered offer must not discard it.
+    if (recoveryStore && recordKey && !recoveryOffer) recoveryStore.clear("writing", recordKey);
     setCheckpointSavedAt(null);
     setRecoveryOffer(null);
     setMergeReview(null);
-  }, [recoveryStore, recordKey]);
+  }, [recoveryStore, recordKey, recoveryOffer]);
   const dateError = dateIncomplete ? "Finish the date, or clear the field." : publicationDateError(draft.publicationDate);
   const coverError = coverImageUrlError(draft.coverImageUrl);
+  const teaserError = teaserLengthError(draft.teaser);
   const canSave =
     !readOnly &&
     !parsedBody.error &&
     !dateError &&
     !coverError &&
+    !teaserError &&
     draft.title.trim().length > 0 &&
     (slugAvailability.state === "free" || slugAvailability.state === "current");
 
@@ -280,6 +305,8 @@ export function useWritingWorkbenchController({
     const empty = emptyWritingDraft();
     slugTouchedRef.current = false;
     setLoadedRow(null);
+    setDateIncomplete(false);
+    setSavedAt(null);
     setDraft(empty);
     setBaseline(empty);
     setSaveState("idle");
@@ -290,20 +317,9 @@ export function useWritingWorkbenchController({
   const startNew = useCallback(() => {
     if (uncertain || saveState === "saving") return;
     forgetRecovery();
-    setSelection({ type: "new" });
+    setSelection({ type: "new", kind: filterKind });
     resetDraft();
-  }, [forgetRecovery, resetDraft, uncertain, saveState]);
-
-  const selectKind = useCallback(
-    (next: WritingKind) => {
-      if (uncertain || saveState === "saving") return;
-      setKind(next);
-      if (selection.type === "row" && loadedRow && (loadedRow.kind ?? "article") !== next) {
-        startNew();
-      }
-    },
-    [loadedRow, selection.type, startNew, uncertain, saveState],
-  );
+  }, [filterKind, forgetRecovery, resetDraft, uncertain, saveState]);
 
   const selectPinned = useCallback(() => {
     if (uncertain || saveState === "saving") return;
@@ -315,11 +331,10 @@ export function useWritingWorkbenchController({
   const selectRow = useCallback((slug: string) => {
     if (uncertain || saveState === "saving") return;
     forgetRecovery();
+    resetDraft();
     setSelection({ type: "row", slug });
-    setNotice(null);
-    setSaveFailure(null);
     setMissingSlug(null);
-  }, [forgetRecovery, uncertain, saveState]);
+  }, [forgetRecovery, resetDraft, uncertain, saveState]);
 
   const updateTitle = useCallback((title: string) => {
     setDraft((current) => ({
@@ -492,9 +507,23 @@ export function useWritingWorkbenchController({
     setSaveFailure(null);
   }, [baseline, forgetRecovery, uncertain, saveState]);
 
-  const restoreRecovery = useCallback(() => {
+  const restoreRecovery = useCallback((legacyKind?: WritingKind) => {
     if (!recoveryOffer) return;
-    const { checkpoint, stale } = recoveryOffer;
+    const { checkpoint, stale, legacyKinds } = recoveryOffer;
+    if (legacyKinds) {
+      if (!recoveryStore || !legacyKind || !legacyKinds.includes(legacyKind)) return;
+      const record = `new:${legacyKind}`;
+      const { tool, baseline: revision, base, draft: recovered, pending } = checkpoint;
+      if (recoveryStore.read(tool, record) || recoveryStore.write({
+        tool, record, baseline: revision, base, draft: recovered, pending,
+      }) === null) {
+        setNotice({ tone: "danger", message: "Could not move this draft safely. The original browser copy is still available." });
+        return;
+      }
+      recoveryStore.clear(tool, checkpoint.record);
+      checkedRecordRef.current = `${recoveryStore.actor}|${record}`;
+      setSelection({ type: "new", kind: legacyKind });
+    }
     setRecoveryOffer(null);
     slugTouchedRef.current = true;
     if (checkpoint.pending) {
@@ -510,11 +539,12 @@ export function useWritingWorkbenchController({
     const review: WritingMergeReview = { source: "recovery", base: checkpoint.base ?? null, mine: checkpoint.draft, theirs: draft, choices: {} };
     setMergeReview(review);
     setDraft(writingMerge(review).merged);
-  }, [recoveryOffer, draft]);
+  }, [recoveryOffer, recoveryStore, draft]);
   const discardRecovery = useCallback(() => {
     if (!recoveryOffer) return;
+    recoveryStore?.clear("writing", recoveryOffer.checkpoint.record);
     forgetRecovery();
-  }, [forgetRecovery, recoveryOffer]);
+  }, [forgetRecovery, recoveryOffer, recoveryStore]);
   const chooseMerge = useCallback((path: string, side: MergeSide) => {
     if (!mergeReview) return;
     const next = { ...mergeReview, choices: { ...mergeReview.choices, [path]: side } };
@@ -593,10 +623,12 @@ export function useWritingWorkbenchController({
     canSave,
     dateError,
     coverError,
+    teaserError,
     setDateIncomplete,
     submitForReview,
     startNew,
-    selectKind,
+    filterKind,
+    setFilterKind,
     selectPinned,
     selectRow,
     updateTitle,

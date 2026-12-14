@@ -41,10 +41,9 @@ import { Notice, SaveLine } from "@/features/dev/components";
 import { RelativeDay } from "@/features/dev/tools/home/homeParts";
 import { useModifierKeyLabel } from "@/features/dev/pages/DevCommandPalette";
 import { ButtonKeyCap, DockBlocker, DraftStatePhrase, SaveDock, SessionLine, SessionLink, SessionStrip } from "./ArticleWorkbenchChrome";
-import { autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
+import { ARTICLE_SAVE_MODES, type ArticleSaveMode, autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
 import { ARTICLE_EDITOR_SECTIONS, articleSectionForPath } from "./articleSections";
-import { articleDoseWarnings } from "@/features/dev/forms/doseRouteChecks";
-import { INTERACTION_TIER_LABELS, interactionOverlaps } from "@/features/dev/forms/interactionChecks";
+import { articleAdvisories, type AdvisoryTarget } from "./articleAdvisories";
 
 export type ArticleContextBridgeProps = {
   slug?: string; article: SubstanceArticle; children: ReactNode;
@@ -58,7 +57,7 @@ export type ArticleContextBridgeProps = {
   draftGuardRef?: React.MutableRefObject<DraftNavigationGuard | null>;
   onOperationLockChange?: (locked: boolean) => void;
   chrome?: "bar" | "dock";
-  header?: ReactNode;
+  onSaveModeChange?: (mode: ArticleSaveMode | null) => void;
   onWorkChange?: () => void;
 };
 
@@ -114,7 +113,7 @@ function StickyArticleEditorLayout({ actions, children, className }: { actions: 
   </div>;
 }
 
-function ArticleEditingSession({ slug, article, children, layoutProps, workbench = false, workbenchRole, workbenchEmail, requestedSection, onSectionClose, onDirtyChange, draftGuardRef, onOperationLockChange, chrome = "bar", header, onWorkChange }: ArticleContextBridgeProps) {
+function ArticleEditingSession({ slug, article, children, layoutProps, workbench = false, workbenchRole, workbenchEmail, requestedSection, onSectionClose, onDirtyChange, draftGuardRef, onOperationLockChange, chrome = "bar", onSaveModeChange, onWorkChange }: ArticleContextBridgeProps) {
   const dock = chrome === "dock";
   const saveKeyLabel = useModifierKeyLabel("S");
   const context = useContextualEditing();
@@ -142,6 +141,8 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   const markEdited = useCallback(() => { setAutosaveFailed(false); setEditTick((value) => value + 1); }, []);
   const [section, setSection] = useState<ArticleEditorSection | null>(null);
   const [review, setReview] = useState(false);
+  const [advisory, setAdvisory] = useState<AdvisoryTarget | null>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [correction] = useState(() => typeof window === "undefined" || workbench ? null : readCorrectionParams(window.location.search));
   const correctionSection = isArticleEditorSection(correction?.section) ? correction.section : null;
   const [returnTo] = useState(() => typeof window === "undefined" || workbench ? null : readCorrectionReturn(window.location.search));
@@ -175,12 +176,13 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   const formSource = useRef(lifecycle.article);
   if (!formDirty) formSource.current = lifecycle.article;
   const form = useArticleForm({ article: formSource.current, preserveStructure: section !== "dosage", onMutate: () => setFormDirty(true) });
+  const { resetForm } = form;
   const resetEpoch = useRef(formEpoch);
   useEffect(() => {
     if (resetEpoch.current === formEpoch) return;
     resetEpoch.current = formEpoch;
-    form.resetForm(lifecycle.article);
-  }, [formEpoch, form.resetForm, lifecycle.article]);
+    resetForm(lifecycle.article);
+  }, [formEpoch, resetForm, lifecycle.article]);
   const [summary, setSummary] = useState("");
   const [summaryEdited, setSummaryEdited] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -221,19 +223,20 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   };
   guardRef.current = { ...(operationLocked || proposalNotesDirty ? {} : { save: saveDraft }), discard: discardLocal, canDiscard: !controlsLocked };
   if (draftGuardRef) draftGuardRef.current = guardRef.current;
+  const { setDirty, registerDraftGuard } = context;
   useEffect(() => {
-    context.setDirty(guardKey, lifecycle.dirty || formDirty || inlineDirty || proposalNotesDirty || operationLocked);
-    return () => context.setDirty(guardKey, false);
-  }, [context.setDirty, guardKey, lifecycle.dirty, formDirty, inlineDirty, proposalNotesDirty, operationLocked]);
-  useEffect(() => context.registerDraftGuard(guardKey, {
+    setDirty(guardKey, lifecycle.dirty || formDirty || inlineDirty || proposalNotesDirty || operationLocked);
+    return () => setDirty(guardKey, false);
+  }, [setDirty, guardKey, lifecycle.dirty, formDirty, inlineDirty, proposalNotesDirty, operationLocked]);
+  useEffect(() => registerDraftGuard(guardKey, {
     ...(operationLocked || proposalNotesDirty ? {} : { save: async () => { await guardRef.current.save?.(); } }),
     discard: () => guardRef.current.discard(), canDiscard: !controlsLocked,
-  }), [context.registerDraftGuard, guardKey, operationLocked, controlsLocked, proposalNotesDirty]);
+  }), [registerDraftGuard, guardKey, operationLocked, controlsLocked, proposalNotesDirty]);
   const attempt = async (operation: () => Promise<void>) => {
     setLocalError(null);
     try { await operation(); } catch (failure) { setLocalError(failure instanceof Error ? failure.message : "The change was not confirmed. Your edits are kept."); }
   };
-  const closePanel = () => { setSection(null); setReview(false); onSectionClose?.(); };
+  const closePanel = () => { setAdvisory(null); setSection(null); setReview(false); onSectionClose?.(); };
   const leaveGuard = useUnsavedEditsGuard(formDirty || lifecycle.dirty || inlineDirty || proposalNotesDirty || operationLocked, {
     reason: proposalNotesDirty ? "Unposted discussion and rejection notes cannot be saved as an article draft." : undefined,
     onSave: operationLocked || proposalNotesDirty ? undefined : saveDraft,
@@ -267,10 +270,25 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     await applyForm(); setFormEpoch((value) => value + 1); closePanel();
   };
   const prepareReview = async () => {
-    await applyForm(); setSection(null); setReview(true);
+    await applyForm();
+    setSection(null);
+    setReview(true);
+    if (advisory) {
+      setAdvisory(null);
+      requestAnimationFrame(() => {
+        reviewHeading.current?.focus({ preventScroll: true });
+        reviewHeading.current?.scrollIntoView({ block: "start" });
+      });
+    }
   };
-  const openSection = (next: ArticleEditorSection) => {
-    void attempt(async () => { await applyForm(); setFormEpoch((value) => value + 1); setSection(next); setReview(false); setLocalError(null); });
+  const openSection = (next: ArticleEditorSection, target: AdvisoryTarget | null = null) => {
+    void attempt(async () => {
+      await applyForm();
+      setFormEpoch((value) => value + 1);
+      setAdvisory(target);
+      setSection(next);
+      setReview(false);
+    });
   };
   const refreshBaseline = async () => {
     if (requestLocked || proposalNotesDirty) throw new Error("Finish the unconfirmed change or the proposal notes before loading the latest published version.");
@@ -287,7 +305,18 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   }, [review, summaryEdited, changes]);
   const canPublish = role === "admin" && !lifecycle.revisionOf;
   const armed = autosavePref && canPublish && active && lifecycle.ready && !lifecycle.hasDraft && !autosaveHold;
-  const heldCount = safetyChanges(changes).length;
+  const mode = armed ? "live" : canPublish ? "private" : "proposal";
+  const saving = ARTICLE_SAVE_MODES[mode];
+  const readyMode = active && lifecycle.ready ? mode : null;
+  useLayoutEffect(() => {
+    onSaveModeChange?.(readyMode);
+    return () => onSaveModeChange?.(null);
+  }, [onSaveModeChange, readyMode]);
+  const safety = useMemo(() => safetyChanges(changes), [changes]);
+  const warnings = useMemo(() => review && safety.length > 0
+    ? articleAdvisories(lifecycle.article, lifecycle.published, safety.some((change) => change.path.startsWith("interactions")))
+    : [], [review, safety, lifecycle.article, lifecycle.published]);
+  const heldCount = safety.length;
   const unsavedCount = changes.length - heldCount;
   useEffect(() => {
     if (autosaveHold && changes.length === 0 && !lifecycle.dirty) setAutosaveHold(false);
@@ -399,7 +428,6 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   const autosaveState = describeAutosaveState({ saving: autosaving, unsavedCount, failed: autosaveFailed, heldCount, delivery: publicDelivery });
   const status = lifecycle.uncertain ? "Your last change was not confirmed. Editing is paused until you retry it." : !lifecycle.loaded ? (lifecycle.error ? "Article editing state could not be loaded." : "Loading article and private draft") : lifecycle.busy ? "Loading or saving" : armed ? autosaveState.text : lifecycle.publication ? "Saved on the editor host" : lifecycle.notice ?? (lifecycle.dirty || formDirty || inlineDirty ? "Unsaved local edits" : lifecycle.hasDraft ? "Private draft loaded" : "Published article loaded");
   if (!active) return <>
-    {dock ? header : null}
     {viewing && lifecycle.hasDraft && <div className="mx-auto flex max-w-[1500px] justify-end px-[max(1rem,env(safe-area-inset-left))] pt-3 sm:px-6">
       {context.setMode
         ? <Button variant="outline" size="chip" data-private-draft-chip title="Open edit mode to continue your saved private draft." onClick={() => context.setMode?.("edit")}><Icon icon="lucide:file-pen-line" size={14} aria-hidden />You have a private draft</Button>
@@ -408,7 +436,6 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     {children}
   </>;
   if (lifecycle.expired) return <>
-    {dock ? header : null}
     <Surface variant="subtle" padding="md" className={dock ? "m-4 space-y-3 sm:m-5" : "mx-auto mb-6 max-w-5xl space-y-3"}>
       <p role="alert" className="theme-text-primary">Article access has expired or changed. Your private draft is concealed and retained in this tab. Nothing will save or publish automatically.</p>
       <div className="flex flex-wrap gap-2">
@@ -419,7 +446,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </Surface>
     {children}
   </>;
-  const autosaveToggle = role === "admin" ? <DropdownMenuCheckboxItem className="min-h-11" checked={autosavePref} onCheckedChange={(checked) => toggleAutosave(checked === true)}>Save edits as I make them</DropdownMenuCheckboxItem> : null;
+  const autosaveToggle = role === "admin" ? <DropdownMenuCheckboxItem className="min-h-11" checked={autosavePref} onCheckedChange={(checked) => toggleAutosave(checked === true)}>Save edits live as I make them</DropdownMenuCheckboxItem> : null;
   const articleName = lifecycle.article.title || lifecycle.article.identification?.common_name || slug || "This article";
   const issueLines = (text: string) => text.split("\n").filter(Boolean);
   const errorText = localError || lifecycle.error;
@@ -432,16 +459,17 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </div> : null}
     {retryControl || refreshControl ? <div className="flex flex-wrap gap-2">{retryControl}{lifecycle.error ? refreshControl : null}</div> : null}
     <EditorToolbar variant="compact" label="Section editing actions" className="flex-wrap gap-2">
-      {armed ? <Button variant="accent" size="sm" disabled={controlsLocked} aria-keyshortcuts="Meta+S Control+S" onClick={() => { void attempt(preview); }}>Save<ButtonKeyCap label={saveKeyLabel} /></Button> : <>
-        <Button variant="accent" size="sm" disabled={controlsLocked} onClick={() => { void attempt(preview); }}>Apply to preview</Button>
-        <Button variant="outline" size="sm" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review</Button>
+      {advisory ? <Button variant="accent" size="sm" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Return to Review</Button> : null}
+      {armed ? <Button variant={advisory ? "outline" : "accent"} size="sm" disabled={controlsLocked} aria-keyshortcuts="Meta+S Control+S" onClick={() => { void attempt(preview); }}>Save<ButtonKeyCap label={saveKeyLabel} /></Button> : <>
+        <Button variant={advisory ? "outline" : "accent"} size="sm" disabled={controlsLocked} onClick={() => { void attempt(preview); }}>Apply to preview</Button>
+        {!advisory && <Button variant="outline" size="sm" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review</Button>}
         <Button variant="outline" size="sm" disabled={controlsLocked} aria-keyshortcuts="Meta+S Control+S" onClick={() => { void attempt(saveDraft); }}>Save draft<ButtonKeyCap label={saveKeyLabel} /></Button>
       </>}
       <Button variant="ghost" size="sm" disabled={operationLocked} onClick={() => leaveGuard.guard(closePanel)}>Cancel</Button>
     </EditorToolbar>
-    <p className="theme-text-faint text-xs max-sm:hidden">{armed
-      ? "Save sends this section to the live article. Dose, duration and interaction changes wait for your review first."
-      : `Apply to preview shows the change in the article here. Nothing leaves this browser until you save a draft${canPublish ? ", submit or publish" : " or submit"}.`}</p>
+    <p className="theme-text-muted text-xs">{armed
+      ? saving.detail
+      : "Apply to preview changes only what you see in this browser. Save draft to keep your edits."}</p>
   </div>;
 
   const result: { key: string; tone: "danger" | "warning" | "success" | "info"; title?: string; message: ReactNode; actions?: ReactNode; testId?: string; dismiss?: () => void } | null = lifecycle.uncertain
@@ -495,17 +523,19 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
         {heldCount > 0 ? <Button type="button" variant="accent" size="sm" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review {countChanges(heldCount)}</Button> : null}
         {autosaveFailed && unsavedCount > 0 ? <Button type="button" variant="outline" size="sm" disabled={controlsLocked} onClick={markEdited}>Retry save</Button> : null}
       </> : <>
-        <Button type="button" variant={changes.length > 0 && !operationLocked ? "accent" : "outline"} size="sm" disabled={controlsLocked || !lifecycle.ready} onClick={() => { void attempt(prepareReview); }}>
-          {changes.length > 0 ? `Review ${countChanges(changes.length)}` : "Review"}
+        <Button type="button" aria-label={changes.length > 0 ? `Review ${countLabel}` : "Review"} variant={changes.length > 0 && !operationLocked ? "accent" : "outline"} size="sm" disabled={controlsLocked || !lifecycle.ready} onClick={() => { void attempt(prepareReview); }}>
+          Review{changes.length > 0 ? <span className="max-sm:sr-only"> {countChanges(changes.length)}</span> : null}
         </Button>
         <Button type="button" variant="outline" size="sm" disabled={controlsLocked || !lifecycle.ready || proposalNotesDirty} aria-keyshortcuts="Meta+S Control+S" onClick={() => { void attempt(saveDraft); }}>
-          Save draft<ButtonKeyCap label={saveKeyLabel} />
+          Save draft<span className="max-sm:hidden"><ButtonKeyCap label={saveKeyLabel} /></span>
         </Button>
       </>}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm" disabled={!lifecycle.ready || operationLocked}>
-            <Icon icon="lucide:pencil" size={14} aria-hidden /><span className="sm:hidden">Sections</span><span className="max-sm:hidden">Edit a section</span>
+          <Button type="button" variant="outline" size="sm" className="max-sm:min-w-11" title="Edit a section" disabled={!lifecycle.ready || operationLocked}>
+            <Icon icon="lucide:pencil" size={14} aria-hidden />
+            <span className="max-[23rem]:sr-only sm:hidden">Sections</span>
+            <span className="hidden sm:inline">Edit a section</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" collisionPadding={16} className="max-h-[min(70dvh,32rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto">
@@ -538,7 +568,11 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </DropdownMenu>
     </>}
     state={armed ? <DraftStatePhrase text={autosaveState.text} unsaved={autosaveState.unsaved} /> : <DraftStatePhrase text={draftState.text} unsaved={draftState.unsaved} />}
-    saveLine={<SaveLine model={armed ? "instant" : "record"} destination={canPublish ? "live" : "proposal"} />}
+    saveLine={readyMode ? <SaveLine
+      model={armed ? "instant" : "record"}
+      destination={canPublish ? "live" : "proposal"}
+      copy={{ ...saving, label: mode === "proposal" ? "Private draft · Admin review" : saving.label }}
+    /> : null}
   />;
   const otherPending = lifecycle.proposals.filter((proposal) => proposal.status === "submitted" && proposal._id !== pendingChipId).length;
   const dockStrip = <SessionStrip>
@@ -564,13 +598,19 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </SessionLine> : null}
     {returnTo ? <SessionLine key="back" icon="lucide:arrow-left" actions={<SessionLink href={returnTo}>Back to feedback</SessionLink>}>You opened this from reader feedback.</SessionLine> : null}
   </SessionStrip>;
-  const safety = safetyChanges(changes);
-  const interactionsChanged = safety.some((change) => change.path.startsWith("interactions"));
-  const doseWarnings = safety.length > 0 ? [
-    ...articleDoseWarnings(lifecycle.article, lifecycle.published),
-    ...(interactionsChanged ? interactionOverlaps(lifecycle.article.interactions).map((overlap) => `Interactions: ${overlap.label} is listed under ${overlap.tiers.map((tier) => INTERACTION_TIER_LABELS[tier]).join(" and ")}.`) : []),
-  ] : [];
-  const warningList = doseWarnings.length > 0 ? <ul className="mt-2 list-disc space-y-1 ps-5">{doseWarnings.map((line) => <li key={line}>{line}</li>)}</ul> : null;
+  const warningList = warnings.length > 0 ? (
+    <ul className="mt-2 list-disc space-y-2 ps-5">
+      {warnings.map(({ message, action, target }, index) => (
+        <li key={index}>
+          <p>{message}</p>
+          <Button type="button" variant="outline" size="sm" className="mt-1 h-auto min-h-9 max-w-full whitespace-normal"
+            disabled={controlsLocked || proposalNotesDirty} onClick={() => openSection(target.section, target)}>
+            {action}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  ) : null;
   const safetyLead = safety.length > 0 ? <Notice
     tone="warning"
     title={`Check ${safety.length === 1 ? "this dose, duration or interaction change" : `these ${safety.length} dose, duration and interaction changes`} before ${canPublish ? (safety.length === 1 ? "it goes out" : "they go out") : "you submit"}`}
@@ -583,9 +623,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       <h4 className="type-meta-label theme-text-muted">Doses, durations and interactions</h4>
       <ArticleChangeDiff changes={safety} />
     </section> : null}
-    {doseWarnings.length > 0 ? <section className="theme-warning-text space-y-1">
+    {warnings.length > 0 ? <section className="theme-warning-text space-y-1">
       <h4 className="type-meta-label">Still to check</h4>
-      <ul className="list-disc space-y-1 ps-5">{doseWarnings.map((line) => <li key={line}>{line}</li>)}</ul>
+      <ul className="list-disc space-y-1 ps-5">{warnings.map(({ message }, index) => <li key={index}>{message}</li>)}</ul>
     </section> : null}
   </div>;
   const articleView = <ArticleEditProvider value={lifecycle.ready && !operationLocked ? { commit: commitField, registerDraft, refreshStoredValue: lifecycle.refreshStoredValue, addReference: addEditedReference, references: lifecycle.article.references ?? [], isChanged: lifecycle.isFieldChanged, fieldIssue } : null}>
@@ -593,7 +633,6 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   </ArticleEditProvider>;
   return <ArticleSectionEditorContext.Provider value={lifecycle.ready && !operationLocked ? openSection : null}>
     {dock ? <StickyArticleEditorLayout actions={null} className="rounded-[inherit] [overflow-x:clip]">
-      {header}
       {dockStrip}
       <ErrorBoundary
         name="substances-article-preview"
@@ -689,9 +728,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       if (open) return;
       leaveGuard.guard(closePanel);
     }}
-    description={dock ? armed
-      ? `${articleName}. Changes save to the live article as you make them.`
-      : `${articleName}. Changes stay private until you ${canPublish ? "publish them or submit them" : "submit them"} for review.` : undefined}
+    description={readyMode ? `${articleName}. ${saving.detail}` : "Checking article access and saving options."}
     onKeyDown={(event) => {
       if (!section || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s" || event.altKey || event.shiftKey) return;
       event.preventDefault();
@@ -700,12 +737,13 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     }}
     footer={section ? sectionFooter : undefined}>
       <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
-        {section && <fieldset className="min-w-0" disabled={operationLocked} onInput={() => setFormDirty(true)}><ArticleSectionForm key={`${section}:${formEpoch}`} article={lifecycle.article} published={lifecycle.loaded ? lifecycle.published : null} slug={slug} section={section} form={form} handleRef={formRef} /></fieldset>}
+        {section && <fieldset className="min-w-0" disabled={operationLocked} onInput={() => setFormDirty(true)}><ArticleSectionForm key={`${section}:${formEpoch}`} article={lifecycle.article} published={lifecycle.loaded ? lifecycle.published : null} slug={slug} section={section} advisory={advisory} form={form} handleRef={formRef} /></fieldset>}
         {review && <>
           {changes.length === 0 ? <section className="space-y-2">
-            <h3 className="theme-text-primary font-semibold">Your changes</h3>
+            <h3 ref={reviewHeading} tabIndex={-1} className="theme-text-primary theme-focus-ring font-semibold">Your changes</h3>
             <p className="theme-text-muted text-sm">No article fields changed.</p>
           </section> : <PublishSheet
+            headingRef={reviewHeading}
             changes={<ArticleChangeDiff before={lifecycle.published} after={lifecycle.article} />}
             targets={[publicPath, "/changes"]}
             actions={sheetActions}
@@ -713,7 +751,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
             lead={safetyLead}
             confirmBody={confirmBody}
             confirmAffectedLabel="Updates these pages"
-            confirmDestructive={doseWarnings.length > 0}
+            confirmDestructive={warnings.length > 0}
             result={sheetResult}
             onPublish={publishFromSheet}
             receipt={receipt.receipt}

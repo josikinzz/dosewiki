@@ -36,6 +36,7 @@ export type ReplicationGridProps = {
 
 export type ReplicationGridHandle = {
   columns: number;
+  focusRow: (id: string | null) => void;
 };
 
 const MIN_CARD_WIDTH: Record<StudioGridDensity, number> = {
@@ -101,8 +102,12 @@ function ReplicationCard({ row, selected, focusable, position, total, hideEffect
             {flags.map((flag) => (
               <span
                 key={flag.label}
-                data-tone={flag.tone}
-                className="theme-replication-card-flag rounded-full px-2 py-0.5 text-xs font-medium leading-4"
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-xs font-medium leading-4",
+                  flag.tone === "warning"
+                    ? "bg-[var(--theme-warning-bg)] text-[color:var(--theme-warning-text)]"
+                    : "theme-replication-media-badge",
+                )}
               >
                 {flag.label}
               </span>
@@ -117,6 +122,13 @@ function ReplicationCard({ row, selected, focusable, position, total, hideEffect
       </div>
 
       <div className="min-w-0 px-1 pb-0.5">
+        <span
+          aria-hidden="true"
+          className="theme-text-primary pointer-events-none absolute inset-x-1 bottom-1 z-10 hidden rounded-control bg-[var(--theme-panel-base)] p-1 text-xs wrap-anywhere group-hover:block group-focus-visible:block"
+        >
+          <span className="block text-sm font-medium">{row.title || "Untitled"}</span>
+          {row.artist}{effect ? ` · ${effect}` : null}
+        </span>
         <div className="theme-text-primary truncate text-sm font-medium">{row.title || "Untitled"}</div>
         <div className="theme-text-faint truncate text-xs">
           {row.artist}
@@ -225,6 +237,7 @@ export const ReplicationGrid = forwardRef<ReplicationGridHandle, ReplicationGrid
   ) {
     const total = groups.reduce((sum, group) => sum + group.rows.length, 0);
     const boxRef = useRef<HTMLDivElement>(null);
+    const clearFiltersRef = useRef<HTMLButtonElement>(null);
     const [width, setWidth] = useState(0);
     const [viewport, setViewport] = useState(0);
     const [scrollTop, setScrollTop] = useState(0);
@@ -235,7 +248,18 @@ export const ReplicationGrid = forwardRef<ReplicationGridHandle, ReplicationGrid
     const rowHeight = view === "list" ? LIST_ROW_HEIGHT : measuredRow;
     const [headerHeight, headerProbe] = useHeightProbe(FALLBACK_HEADER_HEIGHT);
 
-    useImperativeHandle(handle, () => ({ columns }), [columns]);
+    useImperativeHandle(handle, () => ({
+      columns,
+      focusRow(id) {
+        const box = boxRef.current;
+        if (!box) {
+          clearFiltersRef.current?.focus();
+          return;
+        }
+        const card = id ? box.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`) : null;
+        (card ?? box.querySelector<HTMLElement>('[tabindex="0"]'))?.focus();
+      },
+    }), [columns]);
 
     useLayoutEffect(() => {
       const box = boxRef.current;
@@ -309,13 +333,15 @@ export const ReplicationGrid = forwardRef<ReplicationGridHandle, ReplicationGrid
     if (total === 0) {
       return (
         <EditorPanel variant="empty" className="space-y-3 p-8 text-center text-sm">
-          <p>No replications match these filters.</p>
           {onClearFilters ? (
-            <Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>
-              Clear filters
-            </Button>
+            <>
+              <p>No replications match these filters.</p>
+              <Button ref={clearFiltersRef} type="button" variant="secondary" size="sm" onClick={onClearFilters}>
+                Clear filters
+              </Button>
+            </>
           ) : (
-            <p className="theme-text-faint">Drop files anywhere to add one.</p>
+            <p>No works yet. Use Upload to add the first one.</p>
           )}
         </EditorPanel>
       );

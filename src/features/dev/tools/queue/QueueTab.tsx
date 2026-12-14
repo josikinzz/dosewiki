@@ -1,7 +1,7 @@
 "use client";
 
 import { DevToolSection } from "@/features/dev/pages/DevToolSection";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import {
   Notice,
   useConfirm,
   useDevShortcuts,
-  useScrollToDetail,
   useTriageShortcuts,
   useWriteFreeze,
   type NoticeMessage,
@@ -30,13 +29,16 @@ import { ProposalListColumn, type QueueEmpty } from "./ProposalListColumn";
 import { ProposalPane, type QueuePendingAction } from "./ProposalPane";
 import { ReviewRecommendationsLane } from "./ReviewRecommendationsLane";
 import {
+  RECHECK_LABEL,
   STATUS_LABELS,
   TARGET_KIND_LABELS,
   approveBlocker,
   canLoadIntoEditor,
+  describeDrift,
   describeQueueCount,
   groupProposals,
   proposalHoldOf,
+  proposalIdentity,
   proposalMatches,
   proposalSeedOf,
   reviewActionsFor,
@@ -86,6 +88,8 @@ type QueueSection = "proposals" | "recommendations";
 
 const targetCount = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 
+const affectedCount = (count: number) => `${count} affected ${count === 1 ? "item" : "items"}`;
+
 const affectedRows = (targets: readonly TargetDrift[], showChanges = true) =>
   targets.map((target) => `${TARGET_KIND_LABELS[target.kind]} ${target.key}${showChanges && target.drifted ? " (changed since submission)" : ""}`);
 
@@ -114,8 +118,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
   );
   const { frozen } = useWriteFreeze();
   const actionInFlight = useRef(false);
-  const detailVersion = useRef(0);
-  const listVersion = useRef(0);
+  const versions = useRef({ detail: 0, list: 0 });
   const baseId = useId();
   const listHeadingId = `${baseId}-list`;
   const paneHeadingId = `${baseId}-pane`;
@@ -145,31 +148,31 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
   }, [canApprove]);
 
   const loadList = useCallback(async () => {
-    const version = ++listVersion.current;
+    const version = ++versions.current.list;
     setListLoading(true);
     setListError(null);
     try {
       const rows = await fetchProposals();
-      if (version === listVersion.current) setProposals(rows);
+      if (version === versions.current.list) setProposals(rows);
     } catch (error) {
-      if (version === listVersion.current) {
+      if (version === versions.current.list) {
         setListError(error instanceof Error ? error.message : "Unable to load submissions.");
       }
     } finally {
-      if (version === listVersion.current) setListLoading(false);
+      if (version === versions.current.list) setListLoading(false);
     }
   }, []);
 
   const loadDetail = useCallback(async (id: string) => {
-    const version = ++detailVersion.current;
+    const version = ++versions.current.detail;
     setDetail((current) => (current.status === "ready" && current.id === id ? current : { status: "loading", id }));
     try {
       const proposal = await fetchProposal(id);
-      if (version === detailVersion.current) {
+      if (version === versions.current.detail) {
         setDetail({ status: "ready", id, proposal });
       }
     } catch (error) {
-      if (version === detailVersion.current) {
+      if (version === versions.current.detail) {
         setDetail({
           status: "error",
           id,
@@ -183,6 +186,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
   const initialIdRef = useRef(initialProposalId);
 
   useEffect(() => {
+    const requests = versions.current;
     setProposals(null);
     setDetail({ status: "idle" });
     setDrafts({});
@@ -197,8 +201,8 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
       });
     }
     return () => {
-      ++listVersion.current;
-      ++detailVersion.current;
+      ++requests.list;
+      ++requests.detail;
     };
   }, [loadList, loadDetail, loadClaims, canApprove]);
 
@@ -212,8 +216,31 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
     }));
   };
   const detailRef = useRef<HTMLElement | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  useScrollToDetail(detailRef, picked);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const requestedDetail = useRef<string | null>(null);
+
+  const showDetail = useCallback(() => {
+    const pane = detailRef.current;
+    const heading = headingRef.current;
+    if (!pane || !heading) return;
+    heading.focus({ preventScroll: true });
+    const top = pane.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(pane).scrollMarginTop) || 0;
+    // Leave room for the first change even when only the title fits below the list.
+    if (top < inset || top > window.innerHeight / 4 || heading.getBoundingClientRect().bottom > window.innerHeight) {
+      pane.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (section !== "proposals" || detail.status === "idle" || requestedDetail.current !== detail.id) return;
+    if (detail.status === "error") {
+      detailRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (detail.status === "ready") {
+      requestedDetail.current = null;
+      showDetail();
+    }
+  }, [detail, section, showDetail]);
 
   const myPending = useMemo(() => (proposals ?? []).filter(isMyPendingProposal), [proposals]);
   const matching = useMemo(
@@ -226,11 +253,14 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
   const busy = pending !== null;
 
   const select = (id: string) => {
-    if (id === selectedId || actionInFlight.current) {
+    if (actionInFlight.current) return;
+    if (id === selectedId && detail.status === "ready") {
+      showDetail();
       return;
     }
+    if (id === selectedId && detail.status === "loading") return;
+    requestedDetail.current = id;
     setCopied(false);
-    setPicked(id);
     window.history.replaceState(window.history.state, "", proposalTaskHref(id, view));
     void loadDetail(id);
   };
@@ -239,7 +269,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
     if (ordered.length === 0 || actionInFlight.current) return;
     const next = selectedIndex < 0 ? (direction === 1 ? 0 : ordered.length - 1) : selectedIndex + direction;
     const target = ordered[Math.max(0, Math.min(ordered.length - 1, next))];
-    if (target) select(target._id);
+    if (target && target._id !== selectedId) select(target._id);
   };
 
   const changeView = (next: QueueView | null) => {
@@ -253,8 +283,10 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
   };
 
   const backToList = () => {
-    listRef.current?.scrollIntoView({ block: "start" });
-    listRef.current?.querySelector<HTMLElement>("button[aria-pressed='true'], button[aria-pressed]")?.focus({ preventScroll: true });
+    const row = listRef.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]');
+    const target = row ?? searchRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center", behavior: "instant" });
   };
 
   const refresh = () => {
@@ -325,19 +357,15 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
     const proposal = detail.proposal;
     if (!reviewActionsFor(proposal.status).approve || approveBlocker(proposal)) return;
     const targets = targetDrift(proposal);
-    const drifted = targets.filter((target) => target.drifted).length;
+    const drift = describeDrift(targets);
     const count = targets.length;
-    const driftedShare = `${drifted} ${drifted === 1 ? "has" : "have"}`;
-    const lead = `“${proposal.summary || "Untitled proposal"}” by ${proposal.proposerName}. `;
+    const outcome = drift ?? `${targetCount(count)} will change on the public site. The server checks every item again before publishing. Either all changes are published or none are. Revert is only available while this content remains unchanged.`;
     confirm({
-      title: "Apply to production?",
-      description:
-        lead + (drifted > 0
-          ? `${targetCount(count)} would change on the public site. ${driftedShare} changed since submission. If the live content still differs, nothing will be published and the proposal will be returned for revision.`
-          : `${targetCount(count)} will change on the public site. The server checks every item again before publishing; either all changes are published or none are. Revert is only available while this content remains unchanged.`),
-      confirmLabel: "Apply to production",
+      title: drift ? `${RECHECK_LABEL}?` : "Apply to production?",
+      description: `${proposalIdentity(proposal)}. ${outcome}`,
+      confirmLabel: drift ? RECHECK_LABEL : "Apply to production",
       affected: affectedRows(targets),
-      affectedLabel: `Publishes ${targetCount(count)}`,
+      affectedLabel: drift ? affectedCount(count) : `Publishes ${targetCount(count)}`,
       onConfirm: approve,
     });
   };
@@ -352,9 +380,23 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
       rejectRef.current?.focus();
       return;
     }
+    const targets = targetDrift(proposal);
+    const consequence = proposal.isAuthor
+      ? "Rejecting your own proposal withdraws it permanently. You cannot reopen it."
+      : "This closes the proposal permanently. The proposer can only submit a new one.";
     confirm({
       title: "Reject this proposal?",
-      description: `The proposal closes and cannot be reopened; the proposer can only submit a new one. They will see your note: "${rejectNote.trim()}"`,
+      description: `${proposalIdentity(proposal)}. ${consequence}`,
+      body: (
+        <div className="min-w-0 space-y-1.5 text-sm">
+          <p className="theme-text-secondary font-semibold">{proposal.isAuthor ? "Rejection note" : "Note the proposer will see"}</p>
+          <blockquote className="theme-text-primary whitespace-pre-wrap rounded-control border border-dose-border bg-[var(--editor-panel-bg-subtle)] px-3 py-2 wrap-anywhere">
+            {rejectNote.trim()}
+          </blockquote>
+        </div>
+      ),
+      affected: affectedRows(targets),
+      affectedLabel: affectedCount(targets.length),
       confirmLabel: "Reject proposal",
       destructive: true,
       onConfirm: reject,
@@ -476,7 +518,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
     },
     labels: {
       move: "Next and previous proposal",
-      accept: "Approve and apply (asks first)",
+      accept: ready && readyActions?.approve && !approveBlocker(ready) && describeDrift(targetDrift(ready)) ? `${RECHECK_LABEL} (asks first)` : "Approve and apply (asks first)",
       reject: "Reject (asks first; needs the note)",
       note: canApprove ? "Write the rejection note, or a comment" : "Write a comment",
     },
@@ -558,6 +600,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
       >
         {canApprove ? (
           <EditorNavTabs
+            className="relative"
             label="Change Review views"
             value={section}
             onChange={(value) => changeSection(value as QueueSection)}
@@ -660,6 +703,7 @@ export function QueueTab({ viewerRole, canApprove, onLoadIntoEditor, initialProp
                 canApprove={canApprove}
                 canLoad={canLoadIntoEditor(detail.proposal, { canApprove })}
                 headingId={paneHeadingId}
+                headingRef={headingRef}
                 position={selectedIndex >= 0 ? { index: selectedIndex, total: ordered.length } : null}
                 onMove={move}
                 onBackToList={backToList}

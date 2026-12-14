@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ColorScheme } from "@/context/ThemeContext";
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
@@ -79,6 +80,7 @@ function ScopeBadge({ id }: { id: string }) {
 }
 
 interface RowProps {
+  editor: ReactNode;
   id: string;
   label: string;
   display: string;
@@ -94,6 +96,7 @@ interface RowProps {
 }
 
 function TokenRow({
+  editor,
   id,
   label,
   display,
@@ -132,6 +135,7 @@ function TokenRow({
         <span className={styles.tokenValue}>{display}</span>
         {changed && <ChangedMark />}
       </PanelRow>
+      {active && editor}
     </li>
   );
 }
@@ -155,6 +159,7 @@ function EmptyResults() {
 }
 
 interface CatalogProps {
+  editor: ReactNode;
   theme: ColorScheme;
   query: string;
   selectedToken: string | null;
@@ -172,6 +177,7 @@ function swatchFor(token: PaletteToken | undefined, value: string) {
 }
 
 export function EssentialsView({
+  editor,
   theme,
   query,
   selectedToken,
@@ -206,6 +212,7 @@ export function EssentialsView({
               const value = currentValue(item.id);
               return (
                 <TokenRow
+                  editor={editor}
                   key={item.id}
                   id={item.id}
                   label={item.label}
@@ -233,6 +240,7 @@ interface SectionsProps extends CatalogProps {
 }
 
 export function SectionsView({
+  editor,
   theme,
   query,
   selectedToken,
@@ -284,6 +292,7 @@ export function SectionsView({
                     const value = currentValue(token.id);
                     return (
                       <TokenRow
+                        editor={editor}
                         key={token.id}
                         id={token.id}
                         label={token.label}
@@ -311,6 +320,7 @@ export function SectionsView({
 }
 
 interface MergedProps {
+  editor: ReactNode;
   groups: ColorGroup[];
   query: string;
   activeKey: string | null;
@@ -320,6 +330,7 @@ interface MergedProps {
 }
 
 export function MergedView({
+  editor,
   groups,
   query,
   activeKey,
@@ -328,7 +339,7 @@ export function MergedView({
   isOverridden,
 }: MergedProps) {
   const visible = groups.filter((group) => {
-    if (!query) return true;
+    if (!query || group.key === activeKey) return true;
     if (group.value.toLowerCase().includes(query)) return true;
     return group.ids.some((id) => {
       const token = getToken(id);
@@ -344,7 +355,8 @@ export function MergedView({
         const parsed = parseColorToRgba(group.value);
         return (
           <TokenRow
-            key={group.key}
+            editor={editor}
+            key={group.ids[0]}
             id={group.ids[0]}
             label={getToken(group.ids[0])?.label ?? group.ids[0]}
             display={parsed ? describeColor(parsed) : group.value}
