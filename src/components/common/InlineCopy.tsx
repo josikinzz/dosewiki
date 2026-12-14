@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
 
@@ -46,9 +46,9 @@ export function renderInlineCopy(text: string, options: InlineCopyOptions = {}):
             {linkLabel}
           </a>
         ) : (
-          <Link key={`l${match.index}`} href={href} className={linkClassName}>
+          <SmartLink key={`l${match.index}`} href={href} className={linkClassName}>
             {linkLabel}
-          </Link>
+          </SmartLink>
         ),
       );
     } else if (strong) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { useSelectedLayoutSegments } from "next/navigation";
 import { formatMessage, localeForPathname, parseUiLocale, type MessageValues, type UiLocale } from "./messages";
 import { PUBLIC_LOCALES } from "./localeRegistry.mjs";
@@ -19,6 +19,15 @@ export function UiMessagesProvider({ messages, locale, children }: {
   return <UiMessageLocaleContext.Provider value={locale ?? inheritedLocale}>
     <UiMessagesContext.Provider value={messages}>{children}</UiMessagesContext.Provider>
   </UiMessageLocaleContext.Provider>;
+}
+
+export function RouteMessagesProvider({ messages, children }: {
+  messages: Readonly<Record<string, string>>;
+  children: ReactNode;
+}) {
+  const inherited = useContext(UiMessagesContext);
+  const merged = useMemo(() => ({ ...inherited, ...messages }), [inherited, messages]);
+  return <UiMessagesContext.Provider value={merged}>{children}</UiMessagesContext.Provider>;
 }
 
 export function UiLocaleProvider({ locale, children }: { locale: UiLocale; children: ReactNode }) {

@@ -42,18 +42,17 @@ function projectRisk(
   };
 }
 
-export function PsychosisRiskSubsection({
-  risks,
-  article,
-}: RisksSubsectionProps) {
-  const risk = projectRisk(article, "psychosis", risks.psychosis);
-  return risk ? <PsychosisRiskSubsectionView risk={risk} /> : null;
-}
+export function RisksSubsection({ risks, article }: RisksSubsectionProps) {
+  const psychosis = projectRisk(article, "psychosis", risks.psychosis);
+  const seizure = projectRisk(article, "seizure", risks.seizure);
+  if (!psychosis && !seizure) return null;
 
-export function SeizureRiskSubsection({
-  risks,
-  article,
-}: RisksSubsectionProps) {
-  const risk = projectRisk(article, "seizure", risks.seizure);
-  return risk ? <SeizureRiskSubsectionView risk={risk} /> : null;
+  return (
+    <div className="theme-safety-cards">
+      <div className="theme-safety-grid">
+        {psychosis && <PsychosisRiskSubsectionView risk={psychosis} />}
+        {seizure && <SeizureRiskSubsectionView risk={seizure} />}
+      </div>
+    </div>
+  );
 }

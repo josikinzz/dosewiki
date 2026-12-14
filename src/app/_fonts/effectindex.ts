@@ -30,6 +30,6 @@ export const siteFont = localFont({
 export const proFont = siteFont;
 
 export const bodyFont = null;
-export const bodyItalicFace = null;
+export const bodyItalicFont = null;
 
 export const dyslexicFont = null;

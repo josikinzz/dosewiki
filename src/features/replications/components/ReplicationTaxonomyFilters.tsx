@@ -1,19 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Icon } from "@/components/common/Icon";
 import { countActiveTaxonomyFilters } from "@/features/effects/gallery/galleryFilters";
 import { UNDATED_YEAR_LABEL } from "@/features/effects/gallery/galleryModel";
@@ -27,7 +21,6 @@ import {
   MEDIA_LABEL,
   MEDIA_OPTIONS,
   TAXONOMY_FILTER_CHIP_LABELS as CHIP_LABELS,
-  TAXONOMY_FILTER_LABELS as LABELS,
   TAXONOMY_FILTER_OPTIONS as OPTIONS,
   type TaxonomyFilterKey as FilterKey,
   type TaxonomyFilterOption as FilterOption,
@@ -40,8 +33,8 @@ import {
   CONTROL_TRIGGER_LABEL_CLASS,
 } from "@/components/ui/controlBarTrigger";
 
-const GENERAL_KEYS = ["effect", "viewing", "family", "artistType"] as const;
-const TITLE_KEYS = ["drug", "drugClass"] as const;
+const loadPanel = () => import("./ReplicationTaxonomyFiltersPanel");
+const ReplicationTaxonomyFiltersPanel = dynamic(loadPanel, { ssr: false });
 
 function mediaValueLabel(type: GalleryTypeFilter): string {
   return MEDIA_OPTIONS.find((option) => option.value === type)?.label ?? type;
@@ -83,39 +76,6 @@ export function ReplicationTaxonomyFilters({
     (type === "all" ? 0 : 1) +
     (year === "all" ? 0 : 1);
 
-  const update = (key: FilterKey, value: string) => {
-    onChange({ ...filters, [key]: value } as GalleryTaxonomyFilterState);
-  };
-
-  const renderSelect = (key: FilterKey) => (
-    <label key={key} className="flex items-center justify-between gap-3">
-      <span className="theme-text-secondary min-w-0 flex-1 text-xs font-medium">
-        {t(LABELS[key])}
-      </span>
-      <Select value={filters[key]} onValueChange={(value) => update(key, value)}>
-        <SelectTrigger
-          selectSize="sm"
-          aria-label={t(CHIP_LABELS[key])}
-          className="w-40 shrink-0 [@media(pointer:coarse)]:min-h-11"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(key === "drug"
-            ? [...OPTIONS.drug, ...drugOptions]
-            : key === "effect"
-            ? [...OPTIONS.effect, ...effectOptions]
-            : OPTIONS[key]
-          ).map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {t(option.label)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
-  );
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -124,6 +84,8 @@ export function ReplicationTaxonomyFilters({
           variant="pill"
           size="auto"
           className={cn("relative", CONTROL_TRIGGER_CLASS, className)}
+          onPointerEnter={() => void loadPanel()}
+          onFocus={() => void loadPanel()}
           aria-label={
             activeCount > 0
               ? t("Filters, {{count}} active", { count: activeCount })
@@ -169,67 +131,17 @@ export function ReplicationTaxonomyFilters({
         className="max-h-[min(var(--radix-popover-content-available-height),38rem)] w-[calc(100vw-1rem)] space-y-2.5 overflow-y-auto sm:w-80"
       >
         <p className="theme-text-primary text-sm font-semibold">{t("Filter works")}</p>
-
-        <label className="flex items-center justify-between gap-3">
-          <span className="theme-text-secondary min-w-0 flex-1 text-xs font-medium">
-            {t(MEDIA_LABEL)}
-          </span>
-          <Select
-            value={type}
-            onValueChange={(value) => onTypeChange(value as GalleryTypeFilter)}
-          >
-            <SelectTrigger
-              selectSize="sm"
-              aria-label={t(MEDIA_LABEL)}
-              className="w-40 shrink-0 [@media(pointer:coarse)]:min-h-11"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MEDIA_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {t(option.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-
-        {GENERAL_KEYS.map(renderSelect)}
-
-        <fieldset className="space-y-2.5 rounded-xl border border-dose-divider p-3">
-          <legend className="theme-text-faint px-1 text-xs font-semibold uppercase tracking-[0.14em]">
-            {t("Named in the title")}
-          </legend>
-          {TITLE_KEYS.map(renderSelect)}
-        </fieldset>
-
-        <div className="theme-overlay-surface sticky bottom-0 z-10 -mx-4 -mb-4 space-y-2 border-t px-4 py-2.5">
-          <p className="theme-text-faint text-xs">
-            {t("Filtering by a tag hides works nobody has tagged yet.")}
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="[@media(pointer:coarse)]:min-h-11"
-              disabled={activeCount === 0}
-              onClick={onClear}
-            >
-              {t("Clear")}
-            </Button>
-            <Button
-              type="button"
-              variant="accent"
-              size="sm"
-              className="[@media(pointer:coarse)]:min-h-11"
-              onClick={() => setOpen(false)}
-            >
-              {t("Done")}
-            </Button>
-          </div>
-        </div>
+        <ReplicationTaxonomyFiltersPanel
+          filters={filters}
+          onChange={onChange}
+          type={type}
+          onTypeChange={onTypeChange}
+          onClear={onClear}
+          onDone={() => setOpen(false)}
+          activeCount={activeCount}
+          drugOptions={drugOptions}
+          effectOptions={effectOptions}
+        />
       </PopoverContent>
     </Popover>
   );

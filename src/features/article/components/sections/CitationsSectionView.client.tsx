@@ -1,36 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArticleCitationList } from "@/components/common/ArticleCitationList";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import {
+  assignCitationUseIds,
+  getCitationUseId,
   ReferenceCitationList,
   type CitationBacklink,
 } from "@/components/common/ReferenceList";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { useT } from "@/i18n/client";
 import { msg } from "@/i18n/messages";
-import type {
-  CitationProjection,
+import type { CitationProjectionGroup } from "@/lib/citationProjection";
+
+type SlimCitationGroup = Pick<
   CitationProjectionGroup,
-} from "@/lib/citationProjection";
+  "role" | "title" | "items"
+>;
 
 type CitationGroupConfig = {
-  group: CitationProjectionGroup;
+  group: SlimCitationGroup;
   icon: string;
   key: string;
 };
 
 export interface CitationsSectionViewProps {
-  projection: CitationProjection;
-  initialBacklinks: Record<string, CitationBacklink[]>;
+  references: SlimCitationGroup;
+  primarySources: SlimCitationGroup;
+  furtherReading: SlimCitationGroup;
+  /** Uses per reference id, counted from the article on the server. */
+  initialUseCounts: Record<string, number>;
 }
 
 function CitationGroupContent({
   group,
   referenceBacklinks,
 }: {
-  group: CitationProjectionGroup;
+  group: SlimCitationGroup;
   referenceBacklinks?: Record<string, CitationBacklink[]>;
 }) {
   if (group.role === "reference") {
@@ -42,148 +49,70 @@ function CitationGroupContent({
     );
   }
 
-  return <ArticleCitationList citations={group.items} truncateLabels={false} />;
+  return <ArticleCitationList citations={group.items} truncateLabels={false} showNumbers={false} />;
 }
 
-function cloneBacklinkMap(backlinks: Record<string, CitationBacklink[]>) {
-  return Object.fromEntries(
-    Object.entries(backlinks).map(([referenceId, links]) => [
+function backlinksFromCounts(counts: Record<string, number>) {
+  const backlinks: Record<string, CitationBacklink[]> = {};
+  for (const [referenceId, count] of Object.entries(counts)) {
+    backlinks[referenceId] = Array.from({ length: count }, (_, index) => ({
+      href: `#${getCitationUseId(referenceId, index)}`,
+      label: String(index + 1),
+      occurrenceIndex: index,
       referenceId,
-      links.map((link) => ({ ...link })),
-    ]),
-  );
+    }));
+  }
+  return backlinks;
 }
 
-function areBacklinkMapsEqual(
-  left: Record<string, CitationBacklink[]>,
-  right: Record<string, CitationBacklink[]>,
-) {
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  if (leftKeys.length !== rightKeys.length) return false;
-
-  return leftKeys.every((referenceId) => {
-    const leftLinks = left[referenceId];
-    const rightLinks = right[referenceId];
-    return (
-      rightLinks &&
-      leftLinks.length === rightLinks.length &&
-      leftLinks.every((link, index) => {
-        const other = rightLinks[index];
-        return (
-          link.href === other.href &&
-          link.label === other.label &&
-          link.occurrenceIndex === other.occurrenceIndex &&
-          link.referenceId === other.referenceId
-        );
-      })
-    );
-  });
-}
-
-function getCitationBacklinkRoot(sourceSection: HTMLElement | null) {
+function sameCounts(left: Record<string, number>, right: Record<string, number>) {
+  const keys = Object.keys(left);
   return (
-    sourceSection?.closest("main") ??
-    document.getElementById("main-content") ??
-    sourceSection?.parentElement ??
-    null
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => left[key] === right[key])
   );
 }
 
-function getCitationUseId(referenceId: string, occurrenceIndex: number) {
-  const stableReferenceId = referenceId
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-  return `cite-use-${stableReferenceId || "reference"}-${occurrenceIndex + 1}`;
-}
-
-function containsCitationMarker(node: Node) {
-  return (
-    node instanceof Element &&
-    (node.matches("a.theme-citation-marker[data-reference-id]") ||
-      node.querySelector("a.theme-citation-marker[data-reference-id]"))
-  );
-}
-
+/**
+ * Starts from the server's counts. The page is scanned once, when the list
+ * nears the viewport, so a return link is shown only for a passage that
+ * exists. Backlink clicks resolve their marker on demand.
+ */
 function useReferenceBacklinks(
   hasReferences: boolean,
-  initialBacklinks: Record<string, CitationBacklink[]>,
+  initialUseCounts: Record<string, number>,
 ) {
-  const [referenceBacklinks, setReferenceBacklinks] =
-    useState(initialBacklinks);
+  const [counts, setCounts] = useState(initialUseCounts);
 
   useEffect(() => {
     const sourceSection = document.getElementById("sources");
-    const backlinkRoot = getCitationBacklinkRoot(sourceSection);
-    if (!hasReferences || !backlinkRoot) return;
+    if (!hasReferences || !sourceSection) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        const next = assignCitationUseIds(sourceSection);
+        setCounts((previous) => (sameCounts(previous, next) ? previous : next));
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(sourceSection);
+    return () => observer.disconnect();
+  }, [hasReferences]);
 
-    let frameId: number | null = null;
-    const updateBacklinks = () => {
-      frameId = null;
-      const countsByReferenceId = new Map<string, number>();
-      const nextBacklinks = cloneBacklinkMap(initialBacklinks);
-      const evidenceLinks = backlinkRoot.querySelectorAll<HTMLAnchorElement>(
-        "a.theme-citation-marker[data-reference-id]",
-      );
-
-      evidenceLinks.forEach((link) => {
-        if (sourceSection?.contains(link)) return;
-        const referenceId = link.dataset.referenceId;
-        if (!referenceId) return;
-
-        const count = countsByReferenceId.get(referenceId) ?? 0;
-        const markerId = link.id || getCitationUseId(referenceId, count);
-        if (!link.id) link.id = markerId;
-        countsByReferenceId.set(referenceId, count + 1);
-
-        const candidate = nextBacklinks[referenceId]?.[count];
-        if (candidate) candidate.href = `#${markerId}`;
-      });
-
-      setReferenceBacklinks((previous) =>
-        areBacklinkMapsEqual(previous, nextBacklinks)
-          ? previous
-          : nextBacklinks,
-      );
-    };
-    const scheduleUpdate = () => {
-      if (frameId === null)
-        frameId = window.requestAnimationFrame(updateBacklinks);
-    };
-
-    updateBacklinks();
-    const observer = new MutationObserver((records) => {
-      const citationChanged = records.some((record) => {
-        if (sourceSection?.contains(record.target)) return false;
-        return [...record.addedNodes, ...record.removedNodes].some(
-          containsCitationMarker,
-        );
-      });
-      if (citationChanged) scheduleUpdate();
-    });
-    observer.observe(backlinkRoot, { childList: true, subtree: true });
-
-    return () => {
-      observer.disconnect();
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
-    };
-  }, [hasReferences, initialBacklinks]);
-
-  return referenceBacklinks;
+  return useMemo(() => backlinksFromCounts(counts), [counts]);
 }
 
 export function CitationsSectionView({
-  projection,
-  initialBacklinks,
+  references,
+  primarySources,
+  furtherReading,
+  initialUseCounts,
 }: CitationsSectionViewProps) {
   const t = useT();
-  const { references, primarySources, furtherReading } = projection;
   const referenceBacklinks = useReferenceBacklinks(
     references.items.length > 0,
-    initialBacklinks,
+    initialUseCounts,
   );
 
   const groups: CitationGroupConfig[] = [
@@ -204,13 +133,13 @@ export function CitationsSectionView({
       icon={SUBSTANCE_SECTION_ICONS.sources}
       heading={t("References")}
     >
-      {groups.map(({ group, icon, key }) => (
+      {groups.map(({ group, icon, key }, index) => (
         <ArticleSection.Group
           key={key}
           icon={icon}
           heading={t(group.title)}
-          className={key === "primary-sources" ? undefined : "pt-12"}
-          spacing="loose"
+          className={index > 0 ? "pt-3" : undefined}
+          spacing="compact"
         >
           <CitationGroupContent
             group={group}

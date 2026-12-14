@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { useEffect } from "react";
 import { getStatusRecoveryLink } from "@server/next/statusRecoveryLinks";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
@@ -49,7 +49,7 @@ export function RouteErrorPage({ error, reset, boundary, recovery }: RouteErrorP
             {t("Retry")}
           </Button>
           <Button asChild variant="outline">
-            <Link href={target.href}>{t(target.label)}</Link>
+            <SmartLink href={target.href}>{t(target.label)}</SmartLink>
           </Button>
         </>
       }

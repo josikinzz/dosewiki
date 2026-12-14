@@ -37,7 +37,7 @@ export function EvidenceLevelIndicator({ level, label }: { level: EvidenceLevel 
   const config = EVIDENCE_LEVEL_CONFIG[level];
   if (!config) return null;
   return (
-    <div className="flex items-center justify-between text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
       <span className="theme-text-muted">{label}</span>
       <span className={config.color}>{t(config.label)}</span>
     </div>

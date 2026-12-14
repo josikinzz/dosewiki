@@ -5,6 +5,7 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import {
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -69,10 +70,9 @@ function PendingBeacon({ anchorRef }: { anchorRef: React.RefObject<HTMLAnchorEle
   return null;
 }
 
-export type SmartLinkProps = Omit<ComponentProps<typeof Link>, "prefetch"> & {
-  eager?: boolean;
-};
+export type SmartLinkProps = Omit<ComponentProps<typeof Link>, "prefetch">;
 
+const HOVER_PREFETCH_DWELL_MS = 80;
 const INTENT_PREFETCH_TTL_MS = 60_000;
 const INTENT_PREFETCH_LIMIT = 256;
 const intentPrefetchedAt = new Map<string, number>();
@@ -101,8 +101,8 @@ function canIntentPrefetch(href: SmartLinkProps["href"]): href is string {
 export function SmartLink({
   href,
   children,
-  eager = false,
   onPointerEnter,
+  onPointerLeave,
   onPointerDown,
   onClick,
   onFocus,
@@ -112,6 +112,15 @@ export function SmartLink({
   const router = useContext(AppRouterContext);
   const anchorRef = useRef<HTMLAnchorElement | null>(null);
   const [tracksPending, setTracksPending] = useState(false);
+  const dwellTimerRef = useRef<number | null>(null);
+
+  const cancelDwell = useCallback(() => {
+    if (dwellTimerRef.current === null) return;
+    window.clearTimeout(dwellTimerRef.current);
+    dwellTimerRef.current = null;
+  }, []);
+
+  useEffect(() => cancelDwell, [cancelDwell]);
 
   const setAnchor = useCallback(
     (node: HTMLAnchorElement | null) => {
@@ -130,17 +139,32 @@ export function SmartLink({
   const handlePointerEnter = useCallback(
     (event: PointerEvent<HTMLAnchorElement>) => {
       onPointerEnter?.(event);
-      prefetchOnIntent();
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      cancelDwell();
+      dwellTimerRef.current = window.setTimeout(() => {
+        dwellTimerRef.current = null;
+        prefetchOnIntent();
+      }, HOVER_PREFETCH_DWELL_MS);
     },
-    [onPointerEnter, prefetchOnIntent],
+    [cancelDwell, onPointerEnter, prefetchOnIntent],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: PointerEvent<HTMLAnchorElement>) => {
+      onPointerLeave?.(event);
+      cancelDwell();
+    },
+    [cancelDwell, onPointerLeave],
   );
 
   const handlePointerDown = useCallback(
     (event: PointerEvent<HTMLAnchorElement>) => {
       onPointerDown?.(event);
+      cancelDwell();
+      prefetchOnIntent();
       setTracksPending(true);
     },
-    [onPointerDown],
+    [cancelDwell, onPointerDown, prefetchOnIntent],
   );
 
   const handleClick = useCallback(
@@ -163,9 +187,10 @@ export function SmartLink({
     <Link
       {...rest}
       href={href}
-      prefetch={eager ? undefined : false}
+      prefetch={false}
       ref={setAnchor}
       onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       onPointerDown={handlePointerDown}
       onClick={handleClick}
       onFocus={handleFocus}

@@ -490,6 +490,7 @@ export function GlobalSearch({
           className={inputClassName}
           value={query}
           onChange={handleChange}
+          onPointerEnter={requestSearchManifest}
           onPointerDown={handleInputPointerDown}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -542,6 +543,7 @@ export function GlobalSearch({
             }`} />
             <button
               type="button"
+              onPointerEnter={requestSearchManifest}
               onMouseDown={preventDefaultMouseDown}
               onClick={handleSubmit}
               className={`theme-home-search-button theme-focus-ring inline-flex items-center justify-center rounded-full border border-transparent transition-transform duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${

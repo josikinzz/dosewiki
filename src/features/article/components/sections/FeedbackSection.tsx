@@ -96,6 +96,7 @@ export function FeedbackSection({
 
       setDraft(createInitialDraft());
       setState({ kind: "success" });
+      setOpen(false);
     } catch (error) {
       setState({
         kind: "error",
@@ -121,7 +122,7 @@ export function FeedbackSection({
       icon="lucide:message-square-plus"
       heading={t("Suggest an edit")}
     >
-      <p className="theme-text-secondary max-w-[65ch] text-sm leading-6">
+      <p className="theme-text-secondary text-sm leading-relaxed text-pretty wrap-anywhere">
         {introBefore}
         <span className="theme-text-primary font-medium">{substanceTitle}</span>
         {introAfter}
@@ -146,10 +147,11 @@ export function FeedbackSection({
         type="button"
         variant="glass"
         size="pill"
-        className={open ? "hidden" : "max-w-full whitespace-normal text-center"}
+        className={open ? "hidden" : "h-auto min-h-8 max-w-full py-1.5 text-center whitespace-normal wrap-anywhere"}
         aria-expanded={open}
         aria-controls={`${fieldPrefix}-form`}
         onClick={() => {
+          setState({ kind: "idle" });
           setHasOpened(true);
           setOpen(true);
         }}
@@ -161,7 +163,7 @@ export function FeedbackSection({
         <ExpandIndicator isExpanded={open} />
       </Button>
       <div id={`${fieldPrefix}-form`} hidden={!open}>
-        {hasOpened ? (
+        {open ? (
           <FeedbackForm
             draft={draft}
             state={state}

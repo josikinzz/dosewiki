@@ -233,7 +233,7 @@ export function GalleryMediaTile({
         <span
           className={cn(
             "pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1 rounded-full",
-            "bg-black/55 px-2 py-1 backdrop-blur-sm",
+            "bg-black/75 px-2 py-1",
             "theme-media-tile-title text-[11px] font-medium leading-none tabular-nums",
           )}
         >

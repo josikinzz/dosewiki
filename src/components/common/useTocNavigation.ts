@@ -1,0 +1,178 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { isPlainLeftClick, scrollIntoViewRespectingMotion } from "@/utils/navigation";
+
+const SCROLLSPY_TOP_OFFSET = 140;
+
+function isInFloatingPanel(element: Element) {
+  const panel = element.closest(".theme-article-infobox");
+  return !!panel && window.getComputedStyle(panel).float !== "none";
+}
+
+type Listener = (id: string | null) => void;
+
+type ScrollSpy = {
+  activeId: string | null;
+  request: { id: string; reached: boolean } | null;
+  listeners: Set<Listener>;
+  setActive: (id: string | null) => void;
+  disconnect: () => void;
+};
+
+// The rail and the compact strip follow the same sections. One spy per id
+// list keeps a single set of listeners and one layout scan per frame.
+const spies = new Map<string, ScrollSpy>();
+
+function createScrollSpy(ids: readonly string[]): ScrollSpy {
+  let frame = 0;
+  const spy: ScrollSpy = {
+    activeId: ids[0] ?? null,
+    request: null,
+    listeners: new Set(),
+    setActive(id) {
+      if (spy.activeId === id) return;
+      spy.activeId = id;
+      spy.listeners.forEach((listener) => listener(id));
+    },
+    disconnect() {},
+  };
+
+  const compute = () => {
+    frame = 0;
+    const atEnd =
+      window.scrollY > 0 &&
+      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    // A jump can land beside the reader, or below the tracking line when
+    // there's no more page to scroll. Honor it only while still in view.
+    const requested = spy.request;
+    const destination = requested && document.getElementById(requested.id);
+    if (requested && destination && ids.includes(requested.id)) {
+      const { top, bottom } = destination.getBoundingClientRect();
+      const margin = Number.parseFloat(window.getComputedStyle(destination).scrollMarginTop) || 0;
+      const floating = isInFloatingPanel(destination);
+      const visible = bottom > margin && top < window.innerHeight;
+      if (visible && (floating || (atEnd && top >= margin - 1))) {
+        requested.reached = true;
+        spy.setActive(requested.id);
+        return;
+      }
+      // Don't reactivate a previous destination on the way back through it.
+      if (requested.reached || (!floating && top <= margin + 1)) spy.request = null;
+    }
+
+    let current = ids[0];
+    let scrollMargin: number | undefined;
+    let lastVisible: string | undefined;
+    for (const id of ids) {
+      const element = document.getElementById(id);
+      if (!element || isInFloatingPanel(element)) continue;
+      scrollMargin ??= Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
+      const topOffset = Math.max(scrollMargin, SCROLLSPY_TOP_OFFSET);
+      const { top, bottom } = element.getBoundingClientRect();
+      if (atEnd && bottom > scrollMargin && top < window.innerHeight) lastVisible = id;
+      if (top <= topOffset + 1) current = id;
+      else if (!atEnd) break;
+    }
+    spy.setActive(atEnd && lastVisible ? lastVisible : current);
+  };
+
+  const schedule = () => {
+    if (!frame) frame = window.requestAnimationFrame(compute);
+  };
+  const readHash = () => {
+    const id = window.location.hash.slice(1);
+    spy.request = ids.includes(id) ? { id, reached: false } : null;
+  };
+  const onHashChange = () => {
+    readHash();
+    schedule();
+  };
+  const onInteraction = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const section = event.target.closest("section[id]");
+    if (!section || !ids.includes(section.id)) return;
+    if (isInFloatingPanel(section)) {
+      spy.request = { id: section.id, reached: false };
+    } else if (spy.request && spy.request.id !== section.id) {
+      spy.request = null;
+    } else {
+      return;
+    }
+    schedule();
+  };
+
+  readHash();
+  compute();
+  window.addEventListener("hashchange", onHashChange);
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  document.addEventListener("focusin", onInteraction);
+  document.addEventListener("pointerdown", onInteraction, { passive: true });
+
+  spy.disconnect = () => {
+    if (frame) window.cancelAnimationFrame(frame);
+    window.removeEventListener("hashchange", onHashChange);
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    document.removeEventListener("focusin", onInteraction);
+    document.removeEventListener("pointerdown", onInteraction);
+  };
+  return spy;
+}
+
+function subscribe(ids: readonly string[], listener: Listener) {
+  const key = ids.join("\n");
+  let spy = spies.get(key);
+  if (!spy) {
+    spy = createScrollSpy(ids);
+    spies.set(key, spy);
+  }
+  spy.listeners.add(listener);
+  listener(spy.activeId);
+  const active = spy;
+  return {
+    spy: active,
+    unsubscribe() {
+      active.listeners.delete(listener);
+      if (active.listeners.size > 0) return;
+      active.disconnect();
+      if (spies.get(key) === active) spies.delete(key);
+    },
+  };
+}
+
+export function useTocNavigation(ids: string[]) {
+  const [activeId, setActiveId] = useState<string | null>(() => ids[0] ?? null);
+  const spyRef = useRef<ScrollSpy | null>(null);
+
+  useEffect(() => {
+    if (!ids.length) return;
+    const subscription = subscribe(ids, setActiveId);
+    spyRef.current = subscription.spy;
+    return () => {
+      subscription.unsubscribe();
+      spyRef.current = null;
+    };
+  }, [ids]);
+
+  const handleClick = useCallback((id: string, event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainLeftClick(event)) return;
+    const element = document.getElementById(id);
+    if (!element) return;
+    event.preventDefault();
+    // Repeated activation of the same link doesn't dispatch hashchange.
+    const spy = spyRef.current;
+    if (spy) {
+      spy.request = { id, reached: false };
+      spy.setActive(id);
+    } else {
+      setActiveId(id);
+    }
+    scrollIntoViewRespectingMotion(element);
+    const hash = `#${id}`;
+    if (window.location.hash !== hash) window.location.hash = hash;
+  }, []);
+
+  return { activeId, handleClick };
+}

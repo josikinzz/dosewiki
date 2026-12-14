@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 import { useT } from "@/i18n/client";
 
 import { MoleculeImage } from "@/components/pages/MoleculeImage";
 import { Icon } from "@/components/common/Icon";
-import { icons } from "@/utils/iconNames";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import type { DosageCategoryGroup } from "@/data/builders/library";
 import type { ChemicalClassMolecule } from "../types";
 
@@ -64,6 +64,7 @@ function StructurePanel({
   const t = useT();
   const panelName = t(panel.name);
 
+  const listId = useId();
   const [expanded, setExpanded] = useState(false);
   const collapsible = panel.drugs.length > ROW_CAP + CAP_SLACK;
   const visibleDrugs = collapsible && !expanded ? panel.drugs.slice(0, ROW_CAP) : panel.drugs;
@@ -83,7 +84,7 @@ function StructurePanel({
         </h3>
       </header>
 
-      <ul className="divide-dose-divider mt-2 divide-y">
+      <ul id={listId} className="divide-dose-divider mt-2 divide-y">
         {visibleDrugs.map((drug) => (
           <StructureRow
             key={drug.slug}
@@ -97,11 +98,13 @@ function StructurePanel({
       {collapsible ? (
         <button
           type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
           onClick={() => setExpanded((value) => !value)}
           className="theme-text-faint mt-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors duration-200 hover:text-dose-text theme-focus-ring"
         >
-          <Icon icon={expanded ? icons.chevronUp : icons.chevronDown} size={14} />
           {expanded ? t("Show fewer") : t("Show all {{count}}", { count: panel.total })}
+          <ExpandIndicator isExpanded={expanded} />
         </button>
       ) : null}
     </section>

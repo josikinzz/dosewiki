@@ -26,7 +26,7 @@ import {
   ensureVisualStyleStylesheet,
   whenStylesheetLoaded,
 } from "@/theme/appearanceSheets";
-import { applyChromaToDocument } from "@/theme/appearanceChroma";
+import { applyChromaToDocument, ensureChromaStylesheet } from "@/theme/appearanceChroma";
 import { applyReaderTypeToDocument } from "@/theme/appearanceTypography";
 import {
   EMPTY_CHROMA_SLOTS,
@@ -88,6 +88,7 @@ function applyAppearanceToDocument({
   const pendingSheets = [
     ensureColorSchemeStylesheet(colorScheme),
     ensureVisualStyleStylesheet(visualStyle),
+    ensureChromaStylesheet(visualStyle, colorScheme),
   ].filter((link): link is HTMLLinkElement => link !== null && link.sheet === null);
   if (pendingSheets.length > 0) {
     void Promise.all(pendingSheets.map(whenStylesheetLoaded)).then(() => {

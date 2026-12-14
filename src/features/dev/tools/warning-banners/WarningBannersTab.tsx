@@ -1,5 +1,6 @@
 "use client";
 
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
 import { DevToolSection } from "@/features/dev/pages/DevToolSection";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,7 +10,6 @@ import {
   compareWarningBanners,
   clampSafetyBannerIconSize,
   isWarningBannerTone,
-  isWarningBannerIcon,
   normalizeEnabledSlugs,
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
   type WarningBannerPreset,
@@ -192,7 +192,7 @@ function WarningBannersStudio({ initialSubstanceSlug: initialSlug }: WarningBann
   const { guard: guardDraft, dialog: dirtyGuardDialog } = useDirtyGuard(isDirty, { warnOnUnload: false });
 
   const paneOpen = editor !== null && view === "presets";
-  const iconValid = draft !== null && isWarningBannerIcon(draft.icon.trim());
+  const iconValid = draft !== null && isKnownWarningBannerIcon(draft.icon.trim());
   const blocker = draft ? publishBlocker(presetDraftIssues(draft), iconValid, !editor?.origin) : null;
   const openIdentity = editor ? (editor.origin?.key ?? "new:") : null;
   useScrollToDetail(paneRef, paneOpen ? openIdentity : null, focusPaneOnOpen === "scope" ? "not all" : undefined);

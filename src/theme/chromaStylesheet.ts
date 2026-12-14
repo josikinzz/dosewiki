@@ -1,3 +1,4 @@
+import type { ColorScheme, VisualStyle } from "@/theme";
 import { CHROME_DARK_CLASS } from "@/theme/chromeDark";
 import { BASE_ACCENT_ID, BASE_ACCENT_PRO_SEEDS, BASE_ACCENT_SWATCH } from "./accents";
 import {
@@ -31,7 +32,11 @@ const ACCENT_GAIN_PROPERTY = "--dw-accent-gain";
 const ACCENT_COSINE_PROPERTY = "--dw-accent-cos";
 const ACCENT_SINE_PROPERTY = "--dw-accent-sin";
 
-export const CHROMA_STYLESHEET_PATH = "public/appearance-chroma.css";
+export type ChromaSheetKey = `${VisualStyle}-${ColorScheme}`;
+
+export function chromaStylesheetPath(key: ChromaSheetKey): string {
+  return `public/appearance-chroma-${key}.css`;
+}
 
 const NOT_PRO = ':where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"]))';
 
@@ -193,14 +198,13 @@ function surfaceBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"]${NOT_PRO}`;
 }
 
-function accentBlockSelectors(theme: string): string[] {
-  const own = `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"]${NOT_PRO}`;
-  if (theme !== "dark") return [own];
-  return [
-    own,
-    `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="light"]${NOT_PRO} .${CHROME_DARK_CLASS}`,
-  ];
+function accentBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"]${NOT_PRO}`;
 }
+
+/** Dark chrome islands inside a light Fun page wear the dark accent. */
+const CHROME_DARK_ACCENT_SELECTOR =
+  `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="light"]${NOT_PRO} .${CHROME_DARK_CLASS}`;
 
 function proAccentBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"][data-visual-style="pro"]`;
@@ -323,10 +327,11 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    Source: src/theme/chromaStylesheet.ts
    Regenerate: npm run generate:chroma-css
 
-   The saturation and hue appearance axes. Loaded ONLY by the pre-paint
-   bootstrap (never imported by the application bundle) on every page whose
-   build leaves a colour axis unlocked: the bootstrap paints the reader's
-   saved values or the site defaults. Every block requires html[${CHROMA_ATTRIBUTE}]
+   The saturation and hue appearance axes, one sheet per look and scheme.
+   Never imported by the application bundle: the root layout links the
+   default appearance's sheet and the pre-paint bootstrap adds the reader's
+   own on every page whose build leaves a colour axis unlocked, painting the
+   reader's saved values or the site defaults. Every block requires html[${CHROMA_ATTRIBUTE}]
    and computes one gain, level ÷ authored-level, applied to the chroma of
    every chromatic literal in the base palette's tokens through relative
    colour syntax, while each literal's hue slot gains + var(--dw-*-hue, 0),
@@ -368,15 +373,37 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    level 0 the mix share is 0% and the authored paper is returned unchanged. */
 `;
 
+const SHORT_HEADER = `/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   See appearance-chroma-fun-dark.css for how the appearance axes work. */
+`;
+
 const SUPPORTS_OPEN = `@supports (color: ${CHROMA_SUPPORT_PROBE}) {\n`;
 
-export function buildChromaStylesheetCss(): string {
-  const blocks: string[] = [];
+export const CHROMA_SHEET_KEYS: readonly ChromaSheetKey[] = [
+  "fun-dark",
+  "fun-light",
+  "pro-dark",
+  "pro-light",
+  "wiki-dark",
+  "wiki-light",
+];
+
+export function buildChromaStylesheets(): Record<ChromaSheetKey, string> {
+  const blocks = Object.fromEntries(CHROMA_SHEET_KEYS.map((key) => [key, [] as string[]])) as Record<
+    ChromaSheetKey,
+    string[]
+  >;
 
   const surfaceTokens = (surfaceFunTokens as Record<string, ColourwayTokens>)[BASE_SURFACE_ID];
   if (!surfaceTokens) throw new Error(`No generated tokens for surface "${BASE_SURFACE_ID}"`);
+  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID];
+  if (!accentTokens) throw new Error(`No generated tokens for accent "${BASE_ACCENT_ID}"`);
+  const accentLevel = authoredLevel(BASE_ACCENT_SWATCH);
+
   for (const theme of ["dark", "light"] as const) {
-    blocks.push(
+    blocks[`fun-${theme}`].push(
       chromaBlock(
         [surfaceBlockSelector(theme)],
         surfaceTokens[theme],
@@ -384,10 +411,7 @@ export function buildChromaStylesheetCss(): string {
         authoredLevel(BASE_SURFACE_TINT[theme]),
       ),
     );
-  }
-
-  for (const theme of ["dark", "light"] as const) {
-    blocks.push(
+    blocks[`pro-${theme}`].push(
       additiveChromaBlock(
         [proSurfaceBlockSelector(theme)],
         { ...BASE_SURFACE_PRO_SEEDS[theme] },
@@ -397,37 +421,31 @@ export function buildChromaStylesheetCss(): string {
     );
   }
 
-  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID];
-  if (!accentTokens) throw new Error(`No generated tokens for accent "${BASE_ACCENT_ID}"`);
+  blocks["fun-light"].push(
+    chromaBlock([CHROME_DARK_ACCENT_SELECTOR], accentTokens.dark, ACCENT_AXIS, accentLevel),
+  );
   for (const theme of ["dark", "light"] as const) {
-    blocks.push(
-      chromaBlock(
-        accentBlockSelectors(theme),
-        accentTokens[theme],
-        ACCENT_AXIS,
-        authoredLevel(BASE_ACCENT_SWATCH),
-      ),
+    blocks[`fun-${theme}`].push(
+      chromaBlock([accentBlockSelector(theme)], accentTokens[theme], ACCENT_AXIS, accentLevel),
     );
-  }
-  for (const theme of ["dark", "light"] as const) {
     const seed = proAccentRepresentativeSeed(BASE_ACCENT_PRO_SEEDS, theme);
-    if (seed === null) continue;
-    blocks.push(
-      chromaBlock(
-        [proAccentBlockSelector(theme)],
-        { ...BASE_ACCENT_PRO_SEEDS[theme] },
-        ACCENT_AXIS,
-        authoredLevel(seed),
-      ),
-    );
+    if (seed !== null) {
+      blocks[`pro-${theme}`].push(
+        chromaBlock(
+          [proAccentBlockSelector(theme)],
+          { ...BASE_ACCENT_PRO_SEEDS[theme] },
+          ACCENT_AXIS,
+          authoredLevel(seed),
+        ),
+      );
+    }
+    blocks[`wiki-${theme}`].push(wikiSurfaceBlock(theme), wikiAccentBlock(theme));
   }
 
-  for (const theme of ["dark", "light"] as const) {
-    blocks.push(wikiSurfaceBlock(theme));
-  }
-  for (const theme of ["dark", "light"] as const) {
-    blocks.push(wikiAccentBlock(theme));
-  }
-
-  return `${HEADER}\n${SUPPORTS_OPEN}${blocks.filter(Boolean).join("\n")}}\n`;
+  return Object.fromEntries(
+    CHROMA_SHEET_KEYS.map((key) => [
+      key,
+      `${key === "fun-dark" ? HEADER : SHORT_HEADER}\n${SUPPORTS_OPEN}${blocks[key].filter(Boolean).join("\n")}}\n`,
+    ]),
+  ) as Record<ChromaSheetKey, string>;
 }

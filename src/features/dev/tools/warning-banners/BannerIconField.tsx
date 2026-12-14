@@ -1,18 +1,18 @@
 "use client";
 
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
 import { useId } from "react";
 import iconOptions from "@/components/common/iconData.editor.generated.json";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  isWarningBannerIcon,
   WARNING_BANNER_ICON_SUGGESTIONS,
   WARNING_BANNER_LIMITS,
 } from "@/data/substanceWarningBanners";
 import { EditorField } from "@/features/dev/components";
 
-const bannerIcons = Object.entries(iconOptions).filter(([name]) => isWarningBannerIcon(name));
+const bannerIcons = Object.entries(iconOptions).filter(([name]) => isKnownWarningBannerIcon(name));
 
 export type BannerIconFieldProps = {
   value: string;
@@ -26,7 +26,7 @@ export function BannerIconField({ value, onChange, showError = true, onBlur }: B
   const trimmed = value.trim();
   const issue = !trimmed
     ? "Choose an icon for this banner."
-    : !isWarningBannerIcon(trimmed)
+    : !isKnownWarningBannerIcon(trimmed)
       ? "This name is missing from Josie Icons. Choose a local icon from the list."
       : null;
 

@@ -85,10 +85,6 @@ export function articleWithRoutes(
   };
 }
 
-export function tabNames(): string[] {
-  return screen.queryAllByRole("tab").map((tab) => tab.getAttribute("aria-label") ?? "");
-}
-
 export function renderEditing(
   article: SubstanceArticle,
   commit: ArticleEditContextValue["commit"] = vi.fn(

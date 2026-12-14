@@ -1,8 +1,11 @@
 import "server-only";
 
+import { substanceVisibility } from "@/schema/substance/substanceVisibilityPolicy";
+import { slugify } from "@/utils/slug";
+
 import {
   getPublicCategoryLayout,
-  getPublicSubstanceLookup,
+  getPublicSubstances,
   type PublicCategoryLayout,
   type PublicSubstanceLookupEntry,
 } from "@server/data/publicData";
@@ -57,7 +60,7 @@ export const blogIndexEmptyState: PublicRouteEmptyState = {
 };
 
 export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayoutRouteOutcome> {
-  const [layout, substances] = await Promise.all([getPublicCategoryLayout(), getPublicSubstanceLookup()]);
+  const [layout, entries] = await Promise.all([getPublicCategoryLayout(), getPublicSubstances()]);
 
   if (!layout) {
     return {
@@ -67,5 +70,11 @@ export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayou
     };
   }
 
+  // The name-only lookup has no index categories. Screen the preview records
+  // here, before reducing them to the compact shape sent to the browser.
+  const substances = entries
+    .filter((entry) => substanceVisibility(entry) === "public"
+      && !entry.indexCategories.some((category) => slugify(category) === "obscure"))
+    .map(({ slug, title, priority }) => ({ slug, name: title, priority }));
   return { route: "substances", state: "found", layout, substances };
 }

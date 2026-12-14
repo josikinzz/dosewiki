@@ -24,6 +24,7 @@ import { isBlocking, validateSegment } from "./validate.mjs";
 import { buildUiCatalogProvenance, compileUiCatalog, expandUiGlossaryAliases, expandUiGlossaryUses, getUiCatalogGlossaryMisses, parseUiCatalogProvenance, type UiCatalogPendingRefresh } from "../../lib/translation/uiCatalogCompiler";
 import { catalogOutputDamage, describeDamage } from "./ui-catalog-guard.mjs";
 import { writeUiCatalogCoverage } from "./ui-catalog-coverage";
+import { writeUiClientPacks } from "./ui-client-packs";
 import { glossaryUsesDigestInput } from "./glossary-use.mjs";
 import { getApprovedUiTranslationsDigest, nextPendingRefresh, type UiCatalogPublication } from "../../lib/translation/uiCatalogPublication";
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
@@ -483,6 +484,7 @@ async function main() {
   await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
   await writeFile(digestPath, `${JSON.stringify(Object.fromEntries(Object.entries(publications).map(([locale, publication]) => [locale, publication.catalogDigest])), null, 2)}\n`);
   await writeUiCatalogCoverage();
+  await writeUiClientPacks();
   if (values.offline) console.log("Offline artifact: current human approvals and deployment have not been verified.");
   console.log(`Wrote    ${path.relative(repoRoot, catalogPath)} (${Object.keys(sorted).length} entries)`);
 }

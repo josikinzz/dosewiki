@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { Icon } from "@/components/common/Icon";
 import { PublicTableOfContents } from "@/components/common/PublicTableOfContents";
@@ -137,12 +137,12 @@ export function EffectIndexArticlePage({
                   {bylineAuthors.map((author, index) => (
                     <span key={author.key}>
                       {index > 0 ? (index === bylineAuthors.length - 1 ? ` ${t("and")} ` : ", ") : null}
-                      <Link
+                      <SmartLink
                         href={author.href}
                         className="theme-text-secondary underline-offset-2 hover:underline"
                       >
                         {author.name}
-                      </Link>
+                      </SmartLink>
                     </span>
                   ))}
                 </p>
@@ -237,12 +237,12 @@ export function EffectIndexArticlePage({
                       avatarHref={attribution.href}
                     >
                       {attribution.href ? (
-                        <Link
+                        <SmartLink
                           href={attribution.href}
                           className="theme-accent-heading theme-focus-ring font-semibold transition hover:opacity-90"
                         >
                           {attribution.name}
-                        </Link>
+                        </SmartLink>
                       ) : (
                         <span className="theme-accent-heading font-semibold">{attribution.name}</span>
                       )}

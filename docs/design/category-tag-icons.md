@@ -1,6 +1,6 @@
 # DoseWiki icons
 
-`Icon` and `IconBadge` use the same local [Josie Icons sprite](../../public/icons/josie.svg) on DoseWiki, Effect Index and in the editor. Each outline inherits the text color. Give an icon-only control an accessible name since the SVG is decorative.
+`Icon` and `IconBadge` use the same local Josie Icons sprite, `public/icons/josie.<digest>.svg`, on DoseWiki, Effect Index and in the editor. Each outline inherits the text color. Give an icon-only control an accessible name since the SVG is decorative. Drawings named in `src/utils/iconNames.ts` or `src/components` are inlined once per page as `#dw-icon-*` symbols; every other drawing loads from the external sprite. The browser only receives the names in `iconData.client.generated.json`, so code that builds a name from data must use a family listed in `generateIconData.ts` or pass `josie:<slug>`.
 
 ## Choose an icon
 

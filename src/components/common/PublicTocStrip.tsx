@@ -1,24 +1,12 @@
 "use client";
 
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  type MouseEvent,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { Icon } from "@/components/common/Icon";
 import { useT } from "@/i18n/client";
-import {
-  useActiveSection,
-  type PublicTableOfContentsItem,
-} from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
 import { cn } from "@/lib/utils";
-import {
-  isPlainLeftClick,
-  prefersReducedMotion,
-  scrollIntoViewRespectingMotion,
-} from "@/utils/navigation";
+import { prefersReducedMotion } from "@/utils/navigation";
+import { useTocNavigation } from "./useTocNavigation";
 
 interface PublicTocStripProps {
   items: PublicTableOfContentsItem[];
@@ -32,7 +20,9 @@ export const PublicTocStrip = memo(function PublicTocStrip({
   className,
 }: PublicTocStripProps) {
   const t = useT();
-  const activeId = useActiveSection(items.map((item) => item.id));
+  const hasItems = items.length > 0;
+  const ids = useMemo(() => items.map((item) => item.id), [items]);
+  const { activeId, handleClick } = useTocNavigation(ids);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const settleTimerRef = useRef<number | null>(null);
@@ -47,13 +37,39 @@ export const PublicTocStrip = memo(function PublicTocStrip({
     scroller.dataset.fadeEnd = scroller.scrollLeft < maxScroll - 4 ? "true" : "false";
   }, []);
 
+  const revealCurrent = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller?.offsetParent || draggingRef.current) return;
+    const chip = scroller.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!chip) return;
+    scroller.scrollTo({
+      left: chip.offsetLeft + chip.offsetWidth / 2 - scroller.clientWidth / 2,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, []);
+
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) {
       return;
     }
 
-    syncEdgeFades();
+    const strip = scroller.closest<HTMLElement>(".theme-toc-strip-shell");
+    const article = scroller.closest<HTMLElement>(".theme-article-density");
+    let tocHeight = 0;
+    const syncSize = () => {
+      const height = strip?.offsetHeight ?? 0;
+      if (article && height && height !== tocHeight) {
+        tocHeight = height;
+        article.style.setProperty("--article-toc-height", `${height}px`);
+      }
+      syncEdgeFades();
+      revealCurrent();
+    };
+    syncSize();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncSize);
+    observer?.observe(scroller);
+    if (scroller.firstElementChild) observer?.observe(scroller.firstElementChild);
 
     const markDragging = () => {
       draggingRef.current = true;
@@ -79,6 +95,9 @@ export const PublicTocStrip = memo(function PublicTocStrip({
     window.addEventListener("resize", syncEdgeFades);
 
     return () => {
+      observer?.disconnect();
+      article?.style.removeProperty("--article-toc-height");
+      draggingRef.current = false;
       scroller.removeEventListener("scroll", syncEdgeFades);
       scroller.removeEventListener("pointerdown", markDragging);
       scroller.removeEventListener("pointerup", settleDragging);
@@ -88,47 +107,13 @@ export const PublicTocStrip = memo(function PublicTocStrip({
         window.clearTimeout(settleTimerRef.current);
       }
     };
-  }, [syncEdgeFades]);
+  }, [syncEdgeFades, hasItems, revealCurrent]);
 
   useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || activeId === null) {
-      return;
-    }
-    if (draggingRef.current || scroller.offsetParent === null) {
-      return;
-    }
-    const chip = scroller.querySelector<HTMLElement>(
-      `[data-toc-id="${CSS.escape(activeId)}"]`,
-    );
-    if (!chip) {
-      return;
-    }
-    scroller.scrollTo({
-      left: chip.offsetLeft + chip.offsetWidth / 2 - scroller.clientWidth / 2,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
-  }, [activeId]);
+    revealCurrent();
+  }, [activeId, revealCurrent]);
 
-  const handleClick = useCallback((id: string, event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isPlainLeftClick(event)) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const element = document.getElementById(id);
-    if (element) {
-      scrollIntoViewRespectingMotion(element);
-    }
-
-    const hash = `#${id}`;
-    if (window.location.hash !== hash) {
-      window.location.hash = hash;
-    }
-  }, []);
-
-  if (items.length === 0) {
+  if (!hasItems) {
     return null;
   }
 
@@ -147,9 +132,9 @@ export const PublicTocStrip = memo(function PublicTocStrip({
           ref={scrollerRef}
           data-fade-start="false"
           data-fade-end="false"
-          className="theme-toc-strip flex items-center overflow-x-auto overscroll-x-contain py-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]"
+          className="theme-toc-strip relative flex scroll-px-9 items-center overflow-x-auto overscroll-x-contain py-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]"
         >
-          <ol className="flex items-center gap-1">
+          <ol className="flex shrink-0 items-center gap-1">
             {items.map((item) => {
               const isAccent = item.tone === "accent";
               const isWarning = item.tone === "warning";
@@ -165,7 +150,7 @@ export const PublicTocStrip = memo(function PublicTocStrip({
                     data-tone={item.tone}
                     aria-current={isActive ? "true" : undefined}
                     className={cn(
-                      "theme-article-toc-item flex items-center gap-1.5 whitespace-nowrap rounded-chip border border-transparent px-2.5 py-1.5 text-[13px] font-medium transition-[background-color,color] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                      "theme-article-toc-item flex min-h-9 items-center gap-2 whitespace-nowrap rounded-control border border-transparent px-2.5 py-1.5 text-sm leading-snug font-medium transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       isWarning
                         ? undefined
                         : isAccent
@@ -183,7 +168,7 @@ export const PublicTocStrip = memo(function PublicTocStrip({
                             : "theme-text-faint",
                       )}
                     >
-                      <Icon icon={item.icon} size={14} />
+                      <Icon icon={item.icon} size={16} />
                     </span>
                     {item.label}
                   </a>

@@ -102,14 +102,14 @@ function RecentChangeRow({
 
   return (
     <li>
-      <div className="flex items-start gap-x-3 py-2.5 sm:items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[max(3.25rem,5ch)_minmax(0,1fr)_auto]">
         <time
           dateTime={change.createdAt}
-          className="theme-text-faint mt-[3px] w-[3.25rem] shrink-0 font-mono text-[11px] tabular-nums sm:mt-0"
+          className="theme-text-faint font-mono text-xs tabular-nums"
         >
           {timeFormats[locale].format(new Date(change.createdAt))}
         </time>
-        <p className="theme-text-secondary min-w-0 flex-1 text-sm leading-snug">
+        <p className="theme-text-secondary col-span-full min-w-0 text-sm leading-snug wrap-anywhere sm:col-span-1">
           {change.contributor?.href ? (
             <SmartLink href={change.contributor.href} className={nameClassName}>
               {contributorName}
@@ -224,7 +224,7 @@ function RecentChangeRow({
             ariaLabel={
               isDiffExpanded ? t("Hide what changed") : t("Show what changed")
             }
-            className="shrink-0"
+            className="col-start-2 row-start-1 justify-self-end sm:col-start-3"
           />
         ) : null}
       </div>
@@ -235,7 +235,7 @@ function RecentChangeRow({
           id={diffId}
           prose={change.kind !== "bulk"}
           citations={citations}
-          className="theme-public-card-subtle mb-3 rounded-xl border px-4 py-3 sm:ml-[4rem]"
+          className="theme-public-card-subtle mb-3 rounded-card border px-4 py-3 wrap-anywhere sm:ml-[4rem]"
         />
       ) : null}
     </li>
@@ -262,13 +262,13 @@ export function RecentChangesList({
 
   return (
     <div>
-      <p className="theme-text-faint flex items-baseline justify-between gap-3 pt-2 text-[11px]">
+      <p className="theme-text-faint flex items-baseline justify-between gap-3 pt-2 text-xs">
         <span>{t("Times are UTC")}</span>
         <span>{t("Newest first")}</span>
       </p>
       {days.map((day) => (
         <section key={day.label} aria-label={day.label}>
-          <h3 className="theme-text-faint mt-2 border-b border-dose-border pb-1.5 font-mono text-[11px] tabular-nums">
+          <h3 className="theme-text-faint mt-2 border-b border-dose-border pb-1.5 font-mono text-xs tabular-nums">
             {day.label}
           </h3>
           <ol className="divide-y divide-dose-border">

@@ -2,7 +2,7 @@
 
 import { useT } from "@/i18n/client";
 import { memo } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
 import { resolveTripReportLicense } from "@/types/tripReport";
@@ -60,7 +60,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
       <div className="theme-text-muted flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         {hasAvatar ? (
           profileUrl ? (
-            <Link
+            <SmartLink
               href={profileUrl}
               aria-hidden="true"
               tabIndex={-1}
@@ -71,7 +71,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
                 avatarUrl={report.subject.avatar_url}
                 size={32}
               />
-            </Link>
+            </SmartLink>
           ) : (
             <AuthorAvatar
               authorName={report.subject.name}
@@ -95,7 +95,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
             {report.subject.trip_date}
           </span>
         ) : null}
-        <Link
+        <SmartLink
           href="/docs/license"
           scroll={false}
           title={licenseTitle}
@@ -105,7 +105,7 @@ export const ReportHeroSection = memo(function ReportHeroSection(
           <PublicPill icon={licenseIcon} tone="neutral" size="sm">
             {licenseLabel}
           </PublicPill>
-        </Link>
+        </SmartLink>
       </div>
 
       {hasTags ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,6 +35,7 @@ function PlateauTiersTable({
   notesContent: ReactNode;
 }) {
   const t = useT();
+  const tableId = useId();
   const [expandedPlateau, setExpandedPlateau] = useState<string | null>(null);
 
   const togglePlateau = (key: string) => {
@@ -46,7 +47,7 @@ function PlateauTiersTable({
 
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="theme-dose-table space-y-1.5">
         {tiers.map(({ key, isSigma, hasDoseRange, plateau }) => {
           const label = PLATEAU_TIER_LABELS[key];
           const doseText = hasDoseRange
@@ -59,7 +60,7 @@ function PlateauTiersTable({
 
           const hasEffects = !!plateau.effects?.trim();
           const isExpanded = expandedPlateau === key;
-          const effectsPanelId = `plateau-${key.replace(/_/g, "-")}-effects`;
+          const effectsPanelId = `plateau-${key.replace(/_/g, "-")}-effects-${tableId}`;
 
           return (
             <div
@@ -94,29 +95,17 @@ function PlateauTiersTable({
                       : "theme-text-secondary",
                   )}
                 >
-                  {t(label)}
-                </span>
-                <div className="relative flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "font-mono text-xs",
-                      isSigma
-                        ? "text-[var(--theme-semantic-danger-badge-text)]"
-                        : "theme-text-muted",
-                    )}
-                  >
-                    {doseText}
-                  </span>
-                  {hasEffects && (
+                  {hasEffects ? (
                     <ExpandButton
                       isExpanded={isExpanded}
                       onToggle={() => togglePlateau(key)}
                       variant="inline"
+                      label={t(label)}
                       className={cn(
                         "theme-dose-notes-toggle",
                         isSigma
                           ? "text-[var(--theme-semantic-danger-badge-text)]"
-                          : "theme-text-muted",
+                          : "theme-accent-emphasis",
                       )}
                       ariaLabel={
                         isExpanded
@@ -125,12 +114,27 @@ function PlateauTiersTable({
                       }
                       ariaControls={effectsPanelId}
                     />
+                  ) : (
+                    t(label)
                   )}
+                </span>
+                <div className="relative">
+                  <span
+                    className={cn(
+                      "theme-dose-value tabular-nums",
+                      isSigma
+                        ? "text-[var(--theme-semantic-danger-badge-text)]"
+                        : "theme-text-primary",
+                    )}
+                  >
+                    {doseText}
+                  </span>
                 </div>
               </div>
-              {isExpanded && hasEffects && (
+              {hasEffects && (
                 <div
                   id={effectsPanelId}
+                  hidden={!isExpanded}
                   className="theme-reveal-enter theme-plateau-tier-expanded px-3 py-2"
                 >
                   <div className="theme-horizontal-divider -mx-3 -mt-2 mb-2 w-auto" />
@@ -192,7 +196,7 @@ export function DosagePanelView({
   const [mode, setMode] = useState("traditional");
   return (
     <div className="theme-dose-duration-panel rounded-xl p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-2">
         <h3 className="theme-text-primary flex items-center gap-2 text-sm font-semibold">
           <Icon
             icon="charm:chart-bar"
@@ -202,14 +206,14 @@ export function DosagePanelView({
           {t("Dosage")}
           {citationMarker}
         </h3>
-        {headerAction ? <div className="-my-1.5 shrink-0">{headerAction}</div> : null}
+        {headerAction}
       </div>
 
       <ArticleDisclaimer text={disclaimer} />
 
       {plateauDosing ? (
         <Tabs value={mode} onValueChange={setMode} className="w-full">
-          <TabsList className="theme-dosage-mode-tabs mb-3 h-auto p-1">
+          <TabsList className="theme-dosage-mode-tabs mb-3 h-auto p-1" aria-label={t("Dosage")}>
             <TabsTrigger
               value="traditional"
               className="theme-dosage-mode-tab min-h-8 px-3 py-1 text-xs duration-200 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11"

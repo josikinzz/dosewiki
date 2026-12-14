@@ -77,7 +77,6 @@ export function HomeExperience({
                     <SmartLink
                       key={item.href}
                       href={item.href}
-                      eager
                       className="theme-home-nav-link group flex w-24 flex-col items-center gap-2.5 transition-[color,width,gap,transform] duration-300 theme-focus-ring sm:w-28"
                     >
                       <span

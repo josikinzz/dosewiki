@@ -24,6 +24,7 @@ export type ArticleCitationListProps = Omit<
   citations: readonly ArticleCitationListCitation[];
   getKey?: (citation: ArticleCitationListCitation, index: number) => string;
   itemClassName?: string;
+  showNumbers?: boolean;
   showHref?: CitationListItemProps["showHref"];
   truncateLabels?: CitationListItemProps["truncateLabel"];
 };
@@ -33,12 +34,19 @@ export function ArticleCitationList({
   className,
   getKey,
   itemClassName,
+  showNumbers = true,
   showHref = false,
   truncateLabels = true,
   ...props
 }: ArticleCitationListProps) {
   return (
-    <ol className={cn("flex list-none flex-wrap items-center gap-2 p-0", className)} {...props}>
+    <ol
+      className={cn(
+        "flex min-w-0 max-w-full list-none flex-wrap items-start gap-2 p-0",
+        className,
+      )}
+      {...props}
+    >
       {citations.map((citation, index) => {
         const href = citation.href ?? citation.url;
         const faviconSrc = citation.faviconSrc ?? citation.favicon;
@@ -50,7 +58,7 @@ export function ArticleCitationList({
               getKey?.(citation, index) ??
               `${citation.role ?? "citation"}-${citation.anchorId ?? citation.id ?? href ?? index}-${citation.number}`
             }
-            number={citation.number}
+            number={showNumbers ? citation.number : undefined}
             label={citation.label}
             href={href}
             faviconSrc={faviconSrc}

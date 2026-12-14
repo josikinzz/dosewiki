@@ -32,10 +32,13 @@ export const ZOD_JITLESS_BOOTSTRAP_CSP_HASH =
   "'sha256-iBFdfuGT0De586Hk5F1vEPXiYlo70p9qtlKCG8zhnV4='";
 
 const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
-  "'sha256-cAUAGCNiOCyffzW6srnr2irM9neVAd/+b9yDbx3vKbc='";
+  "'sha256-O0YRO58dyEKhMkEUNgpCSC+8GlWdvBft2xWeAYqE8Es='";
+
+export const SPECULATION_RULES_CSP_HASH =
+  "'sha256-j+mfuzzAxVTT1njv+56t58qDUAtKwxgKi9vcs7nEVnU='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-nVYNpXzEZr49yKeGYzu8cB37Flve9uyOl5K3EqQDwLc='",
+  dosewiki: "'sha256-gTcJi7Hedh8+OSGYxPLTsUksWNEErQX7fiBtJi276Fo='",
   effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
 };
 
@@ -120,6 +123,7 @@ export function getBrowserSecurityHeaders({
       `'nonce-${nonce}'`,
       ZOD_JITLESS_BOOTSTRAP_CSP_HASH,
       READING_LAYOUT_BOOTSTRAP_CSP_HASH,
+      SPECULATION_RULES_CSP_HASH,
       THEME_BOOTSTRAP_CSP_HASH,
       ...(SITE_FLAVOR === "dosewiki" ? [themeLabBootstrapHash.hash] : []),
       "'wasm-unsafe-eval'",

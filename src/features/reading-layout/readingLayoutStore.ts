@@ -2,9 +2,7 @@ import { useSyncExternalStore } from "react";
 import {
   GUIDE_SECTION_ORDER,
   READING_LAYOUT_STORAGE_KEY,
-  READING_LAYOUT_STYLE_ID,
   REFERENCE_SECTION_ORDER,
-  buildSectionOrderCss,
   normalizeSectionOrder,
 } from "./readingLayoutBootstrap";
 
@@ -82,19 +80,11 @@ function getState(): ReadingLayoutState {
 function applyState(next: ReadingLayoutState) {
   state = next;
   const root = document.documentElement;
-  let style = document.getElementById(READING_LAYOUT_STYLE_ID);
   if (next.layout === "guide") {
     delete root.dataset.readingLayout;
-    style?.remove();
     persist(READING_LAYOUT_STORAGE_KEY, null);
   } else {
     root.dataset.readingLayout = next.layout;
-    if (!style) {
-      style = document.createElement("style");
-      style.id = READING_LAYOUT_STYLE_ID;
-      document.head.appendChild(style);
-    }
-    style.textContent = buildSectionOrderCss(next.order);
     persist(
       READING_LAYOUT_STORAGE_KEY,
       next.layout === "reference" ? "reference" : JSON.stringify(next.order),

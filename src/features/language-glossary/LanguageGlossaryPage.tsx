@@ -12,7 +12,7 @@ import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { StateCard } from "@/components/common/StateCard";
 import { SmartLink } from "@/components/common/SmartLink";
-import { GlossaryUsageDisclosure } from "@/components/glossary/GlossaryUsageDisclosure";
+import { GlossaryUsageToggle } from "@/components/glossary/GlossaryUsageDisclosure";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TranslationCredits } from "./TranslationCredits";
 import type { PublicTranslationCredit } from "@/data/content/translationCredits";
@@ -123,6 +123,17 @@ export function LanguageGlossaryPage({
   );
   const onToggle = useCallback(
     (term: string) => setOpenTerm((current) => (current === term ? null : term)),
+    [],
+  );
+  // The page owns every row's usage state, so a closed row holds none.
+  const [openUsage, setOpenUsage] = useState<ReadonlySet<string>>(() => new Set());
+  const onToggleUsage = useCallback(
+    (term: string) =>
+      setOpenUsage((current) => {
+        const next = new Set(current);
+        if (!next.delete(term)) next.add(term);
+        return next;
+      }),
     [],
   );
   const deferredSearch = useDeferredValue(search);
@@ -320,6 +331,8 @@ export function LanguageGlossaryPage({
                     language={language}
                     open={openTerm === entry.term}
                     onToggle={onToggle}
+                    usageOpen={openUsage.has(entry.term)}
+                    onToggleUsage={onToggleUsage}
                   />
                 ))}
               </dl>
@@ -378,6 +391,8 @@ const TermRow = memo(function TermRow({
   language,
   open,
   onToggle,
+  usageOpen,
+  onToggleUsage,
 }: {
   entry: PublicGlossaryEntry;
   anchor: string | undefined;
@@ -386,6 +401,8 @@ const TermRow = memo(function TermRow({
   language: (typeof glossaryLanguages)[number];
   open: boolean;
   onToggle: (term: string) => void;
+  usageOpen: boolean;
+  onToggleUsage: (term: string) => void;
 }) {
   const t = useT();
   const english = reference ? undefined : "en";
@@ -462,10 +479,12 @@ const TermRow = memo(function TermRow({
           ) : null}
           <span>{t(categoryForKind(entry.kind).label)}</span>
         </div>
-        <GlossaryUsageDisclosure
+        <GlossaryUsageToggle
           term={entry.term}
           kind={entry.kind}
-          compactLabelledBy={anchor ? `${USAGE_LABEL_ID} ${anchor}` : USAGE_LABEL_ID}
+          labelledBy={anchor ? `${USAGE_LABEL_ID} ${anchor}` : USAGE_LABEL_ID}
+          expanded={usageOpen}
+          onToggle={onToggleUsage}
         />
         {!reference && open && entry.version ? (
           <div id={panelId}>

@@ -33,20 +33,17 @@ import {
 } from "@/utils/indexViewRoutes";
 import { replaceCurrentIndexViewPath } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
-import {
-  getNormalizedEffectTags,
-  resolveSubcategorySlug,
-} from "./effectCategoryGroups";
+import { resolveSubcategorySlug } from "./effectCategoryGroups";
+import type {
+  EffectIndexEntry,
+  EffectIndexMembership,
+} from "./effectsIndexMembership";
 import { useEffectCategoryExport } from "./useEffectCategoryExport";
 
-interface EffectSummary {
-  slug: string;
-  name: string;
-  tags: string[];
-}
-
 interface EffectsIndexExplorerProps {
-  effects: EffectSummary[];
+  effects: EffectIndexEntry[];
+  /** Precomputed on the server, so the client never needs each effect's tags. */
+  membership: EffectIndexMembership;
   effectHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
   introCopy?: SEIIntroCopy;
@@ -54,25 +51,18 @@ interface EffectsIndexExplorerProps {
   initialView?: EffectIndexView;
 }
 
-type EffectWithLowerTags = EffectSummary & {
-  lowerTags: Set<string>;
-};
-
 type ParentCategoryModel = Omit<ParentCategoryConfig, "subcategories"> & {
   subcategories: PreparedParentSubcategory[];
   totalEffects: number;
 };
 
 type FlatCategoryModel = (typeof FLAT_CATEGORIES)[number] & {
-  effects: EffectSummary[];
+  effects: EffectIndexEntry[];
 };
-
-function matchesTags(effect: EffectWithLowerTags, lowerTags: string[]) {
-  return lowerTags.every((tag) => effect.lowerTags.has(tag));
-}
 
 export function EffectsIndexExplorer({
   effects,
+  membership,
   effectHrefPrefix,
   emptyState,
   introCopy,
@@ -107,34 +97,27 @@ export function EffectsIndexExplorer({
 
   const activeTabConfig = TABS.find((tab) => tab.id === activeTab);
 
-  const effectsWithLowerTags = useMemo<EffectWithLowerTags[]>(
-    () =>
-      effects.map((effect) => ({
-        ...effect,
-        lowerTags: getNormalizedEffectTags(effect.tags),
-      })),
+  const pick = useCallback(
+    (positions: readonly number[] | undefined) =>
+      (positions ?? []).flatMap((position) => effects[position] ?? []),
     [effects],
   );
 
   const filteredEffects = useMemo(() => {
     const tab = TABS.find((candidate) => candidate.id === activeTab);
     if (!tab || tab.filterTags.length === 0) {
-      return effectsWithLowerTags;
+      return effects;
     }
-
-    return effectsWithLowerTags.filter((effect) =>
-      tab.filterTags.some((tag) => effect.lowerTags.has(tag)),
-    );
-  }, [effectsWithLowerTags, activeTab]);
+    return pick(membership.tabs[tab.id]);
+  }, [effects, membership, pick, activeTab]);
 
   const parentCategoryModels = useMemo<ParentCategoryModel[]>(() => {
     return PARENT_CATEGORIES.map((category) => {
       const uniqueSlugs = new Set<string>();
       const subcategories = category.subcategories
-        .map((subcategory) => {
-          const lowerTags = subcategory.tags.map((tag) => tag.toLowerCase());
-          const matchingEffects = effectsWithLowerTags.filter((effect) =>
-            matchesTags(effect, lowerTags),
+        .map((subcategory, subcategoryIndex) => {
+          const matchingEffects = pick(
+            membership.parents[category.key]?.[subcategoryIndex],
           );
           for (const effect of matchingEffects) {
             uniqueSlugs.add(effect.slug);
@@ -161,7 +144,7 @@ export function EffectsIndexExplorer({
         totalEffects: uniqueSlugs.size,
       };
     }).filter((category) => category.totalEffects > 0);
-  }, [effectsWithLowerTags, t]);
+  }, [membership, pick, t]);
 
   const categoriesByColumn = useMemo(() => {
     if (activeTab !== "all") return new Map<number, ParentCategoryModel[]>();
@@ -188,19 +171,12 @@ export function EffectsIndexExplorer({
 
     return FLAT_CATEGORIES
       .filter((category) => category.tab === activeTab)
-      .map((category) => {
-        const lowerTags = category.tags.map((tag) => tag.toLowerCase());
-        const matchingEffects = filteredEffects.filter((effect) =>
-          matchesTags(effect, lowerTags),
-        );
-
-        return {
-          ...category,
-          effects: matchingEffects,
-        };
-      })
+      .map((category) => ({
+        ...category,
+        effects: pick(membership.flats[category.key]),
+      }))
       .filter((category) => category.effects.length > 0);
-  }, [filteredEffects, activeTab]);
+  }, [membership, pick, activeTab]);
 
   const flatCategoriesByColumn = useMemo(() => {
     if (activeTab === "all") return new Map<number, typeof flatCategoriesWithEffects>();
@@ -219,7 +195,7 @@ export function EffectsIndexExplorer({
     return columns;
   }, [flatCategoriesWithEffects, activeTab, columnCount]);
   const { copiedKey, handleCopyFlatCategory, handleCopyParentCategory } =
-    useEffectCategoryExport(effectsWithLowerTags);
+    useEffectCategoryExport();
 
   const visibleCardKeys = useMemo(() => {
     if (activeTab === "all") {

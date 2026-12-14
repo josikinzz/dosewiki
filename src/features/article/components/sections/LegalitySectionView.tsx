@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import type { Translate } from "@/i18n/messages";
+import { LegalityMapPanel } from "./LegalityMapPanel.client";
 
 export type LegalityTone = "red" | "yellow" | "blue" | "green" | "gray";
 export type LegalityRowVariant = "country" | "state" | "city";
@@ -59,7 +60,31 @@ export function LegalityMapViewMarkup({
 }: LegalityMapViewProps & { t: Translate }) {
   const title = mapTitle(t);
   return (
-    <figure className="mb-6" data-testid="legality-map">
+    <LegalityMapPanel
+      aspectRatio={width / height}
+      regions={shapes.map((shape) => ({
+        anchorId: shape.anchorId,
+        label: title(shape),
+      }))}
+      legend={
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs theme-text-muted">
+          {legend.map((item) => (
+            <span key={item.tone} className="inline-flex items-center gap-2">
+              <span
+                aria-hidden
+                className="theme-legality-map-swatch"
+                data-badge-tone={item.tone}
+              />
+              {t(item.label)}
+            </span>
+          ))}
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="theme-legality-map-swatch" />
+            {t("Nothing on file")}
+          </span>
+        </div>
+      }
+    >
       <div
         className="relative w-full"
         style={{ aspectRatio: `${width} / ${height}` }}
@@ -109,23 +134,7 @@ export function LegalityMapViewMarkup({
           )}
         </svg>
       </div>
-      <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs theme-text-muted">
-        {legend.map((item) => (
-          <span key={item.tone} className="inline-flex items-center gap-2">
-            <span
-              aria-hidden
-              className="theme-legality-map-swatch"
-              data-badge-tone={item.tone}
-            />
-            {t(item.label)}
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="theme-legality-map-swatch" />
-          {t("Nothing on file")}
-        </span>
-      </figcaption>
-    </figure>
+    </LegalityMapPanel>
   );
 }
 
@@ -189,10 +198,10 @@ export function ToneGroupHeadingMarkup({
       className="mb-1 flex items-center gap-2"
       title={title ? t(title) : undefined}
     >
-      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] theme-text-muted">
+      <span className="type-chip-label font-mono theme-text-muted">
         {t(label)}
       </span>
-      <span className="font-mono text-[10px] tabular-nums theme-text-faint">
+      <span className="font-mono text-xs tabular-nums theme-text-secondary">
         {count}
       </span>
       <div aria-hidden className="theme-horizontal-divider flex-1" />

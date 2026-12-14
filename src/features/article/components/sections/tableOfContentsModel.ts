@@ -27,7 +27,7 @@ export function buildArticleTableOfContentsItems(
     )
     .map((item) => ({
       id: item.id,
-      label: t(item.label),
+      label: item.id === "sources" ? t("References") : t(item.label),
       icon: item.icon,
     }));
 
@@ -41,7 +41,7 @@ export function buildArticleTableOfContentsItems(
     },
     {
       id: "feedback",
-      label: t("Feedback"),
+      label: t("Suggest an edit"),
       icon: "lucide:message-square-plus",
     },
   ];

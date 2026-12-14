@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
 import {
   INDEX_PANEL_STACK_CLASS_NAME,
@@ -399,7 +400,12 @@ export function TripReportsExplorer({
           {loading ? <span className="theme-feedback-enter">{t("Loading reports…")}</span> : null}
         </p>
         {failed ? <div role="alert" className="theme-feedback-enter text-center"><p>{t("Unable to load reports.")}</p><Button variant="pill" onClick={retry}>{t("Retry")}</Button><Button variant="quiet" onClick={restart}>{t("Restart browsing")}</Button></div> : null}
-        {nextCursor ? <Button variant="pill" size="pill" disabled={loading || failed} onClick={loadMore}>{t("Load more reports")}</Button> : null}
+        {nextCursor ? (
+          <Button variant="pill" size="pill" disabled={loading || failed} onClick={loadMore}>
+            {t("Load more reports")}
+            <ExpandIndicator isExpanded={false} />
+          </Button>
+        ) : null}
       </div>
     </>
   );

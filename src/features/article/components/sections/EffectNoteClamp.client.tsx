@@ -1,47 +1,80 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ExpandIndicator } from "@/components/common/ExpandButton";
-import { useT } from "@/i18n/client";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { ProseDisclosure } from "@/components/common/ExpandButton";
+import { useT, useUiLocale } from "@/i18n/client";
+import { useArticleEdit } from "../../editing";
 
-export function EffectNoteClamp({ children }: { children: ReactNode }) {
+export function EffectNoteClamp({
+  subject,
+  children: text,
+}: {
+  subject: string;
+  children: string;
+}) {
   const t = useT();
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  const locale = useUiLocale();
+  const editing = useArticleEdit() !== null;
+  const panelId = useId();
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [boundary, setBoundary] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const body = bodyRef.current;
-    if (!body || isExpanded) return;
-    const measure = () => {
-      if (body.querySelector("textarea")) {
-        setOverflows(false);
+    if (!body || editing || typeof Intl.Segmenter === "undefined") return;
+    const first = new Intl.Segmenter(locale, { granularity: "sentence" })
+      .segment(text)
+      .containing(0);
+    const end = first?.segment.trimEnd().length ?? 0;
+
+    function measure() {
+      if (!body) return;
+      const style = getComputedStyle(body);
+      const lines = Number(style.getPropertyValue("--note-lines"));
+      if (!lines || !end || !text.slice(end).trim()) {
+        setBoundary(0);
         return;
       }
-      setOverflows(body.scrollHeight > body.clientHeight + 2);
-    };
+      // Measure the original paragraph, including the hidden continuation,
+      // without the button. Opening it must never change its own eligibility.
+      body.setAttribute("data-measuring", "");
+      const height = body.offsetHeight;
+      body.removeAttribute("data-measuring");
+      setBoundary(height > parseFloat(style.lineHeight) * lines + 1 ? end : 0);
+    }
+
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(body);
     return () => observer.disconnect();
-  }, [isExpanded, children]);
+  }, [text, locale, editing]);
 
+  const canFold = !editing && boundary > 0;
   return (
-    <div className="theme-effect-note">
-      <div ref={bodyRef} className="theme-effect-note-body" data-expanded={isExpanded ? "true" : undefined}>
-        {children}
-      </div>
-      {overflows || isExpanded ? (
-        <button
-          type="button"
-          className="theme-effect-note-toggle theme-focus-ring rounded-full"
-          aria-expanded={isExpanded}
-          aria-label={isExpanded ? t("Collapse description") : t("Expand description")}
-          onClick={() => setIsExpanded((value) => !value)}
-        >
-          <ExpandIndicator isExpanded={isExpanded} variant="pill" />
-        </button>
-      ) : null}
-    </div>
+    <p
+      ref={bodyRef}
+      className="theme-effect-note theme-text-muted text-sm leading-relaxed"
+    >
+      {canFold ? text.slice(0, boundary) : text}
+      {canFold && (
+        <>
+          <span id={panelId} aria-hidden={!expanded}>
+            {text.slice(boundary)}
+          </span>
+          <ProseDisclosure
+            isExpanded={expanded}
+            ariaControls={panelId}
+            ariaLabel={
+              expanded
+                ? t("Collapse {{label}} notes", { label: t(subject) })
+                : t("Expand {{label}} notes", { label: t(subject) })
+            }
+            onToggle={() => setExpanded((value) => !value)}
+          />
+        </>
+      )}
+    </p>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
@@ -48,7 +48,7 @@ export function ArtistIdentityHeader({
       className="space-y-5"
     >
       <div className="px-1">
-        <Link
+        <SmartLink
           href={browseAllHref}
           className={cn(
             "theme-back-link group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium",
@@ -61,7 +61,7 @@ export function ArtistIdentityHeader({
             className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
           />
           {t("All artists")}
-        </Link>
+        </SmartLink>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4 px-1 sm:gap-x-6">

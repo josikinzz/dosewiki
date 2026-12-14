@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/client";
@@ -40,24 +40,24 @@ export function NotFoundBody({
 
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button asChild variant="accent" size="lg">
-          <Link href={substancesHref}>{t("Browse substances")}</Link>
+          <SmartLink href={substancesHref}>{t("Browse substances")}</SmartLink>
         </Button>
         <div className="flex items-center gap-x-3 text-sm">
-          <Link
+          <SmartLink
             href={effectsHref}
             className="theme-text-muted rounded-sm py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
           >
             {t(effectsLabel)}
-          </Link>
+          </SmartLink>
           <span aria-hidden="true" className="theme-text-faint">
             &middot;
           </span>
-          <Link
+          <SmartLink
             href={reportsHref}
             className="theme-text-muted rounded-sm py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
           >
             {t(reportsLabel)}
-          </Link>
+          </SmartLink>
         </div>
       </div>
     </div>

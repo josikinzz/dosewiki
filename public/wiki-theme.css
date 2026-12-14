@@ -800,7 +800,6 @@ html[data-visual-style="wiki"] .theme-citation-marker {
   background: none !important;
   border: 0 !important;
   color: var(--w-link) !important;
-  padding: 0 !important;
   font-weight: 400 !important;
 }
 
@@ -813,7 +812,7 @@ html[data-visual-style="wiki"] .theme-citation-marker::after {
 }
 
 html[data-visual-style="wiki"] .theme-citation-needed-marker {
-  color: var(--w-link) !important;
+  color: var(--theme-text-secondary) !important;
   font-style: italic !important;
   background: none !important;
 }
@@ -969,7 +968,7 @@ html[data-visual-style="wiki"] main#main-content > div > div.max-w-4xl {
 }
 
 html[data-visual-style="wiki"] main div.text-center.text-sm.italic {
-  font-size: 13px !important;
+  font-size: calc(0.8125rem * var(--dw-reader-text-scale, 1)) !important;
   order: 0;
 }
 
@@ -992,7 +991,7 @@ html[data-visual-style="wiki"] aside h2.type-meta-label {
 html[data-visual-style="wiki"] aside nav ol > li > a {
   padding: 0.2rem 0.25rem 0.2rem 0.45rem !important;
   min-height: 0 !important;
-  font-size: 13.5px !important;
+  font-size: var(--text-sm) !important;
   gap: 0.45rem !important;
   border-left: 2px solid transparent !important;
 }
@@ -1026,7 +1025,7 @@ html[data-visual-style="wiki"] .theme-toc-strip ol {
 }
 
 html[data-visual-style="wiki"] .theme-toc-strip .theme-article-toc-item {
-  font-size: 13px !important;
+  font-size: calc(0.8125rem * var(--dw-reader-text-scale, 1)) !important;
   font-weight: 400 !important;
   padding: 0.35rem 0.5rem !important;
   color: var(--w-link) !important;
@@ -1055,52 +1054,11 @@ html[data-visual-style="wiki"] #introduction {
 }
 
 html[data-visual-style="wiki"] #introduction h1 {
-  font: 400 1.85rem/1.3 var(--w-head-font) !important;
+  font: 400 calc(1.85rem * var(--dw-reader-text-scale, 1))/1.3 var(--w-head-font);
   color: var(--w-heading) !important;
   border-bottom: 1px solid var(--w-rule);
   padding-bottom: 0.1em;
   margin-bottom: 0.6rem;
-}
-
-html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout] {
-  float: right;
-  width: 250px !important;
-  margin: 0 0 0.8rem 1.2rem !important;
-  border: 1px solid var(--w-rule);
-  background: var(--w-cell);
-  padding: 4px;
-}
-
-html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout] img {
-  width: 240px !important;
-  height: 210px !important;
-  background: var(--w-figure);
-  border: 1px solid var(--w-soft-rule);
-}
-
-html[data-visual-style="wiki"] #introduction > [data-hero-molecule-layout][data-molecule-enlarged] {
-  width: min(360px, 45%) !important;
-}
-
-html[data-visual-style="wiki"] #introduction [data-hero-molecule-layout][data-molecule-enlarged] img {
-  width: 100% !important;
-  height: auto !important;
-}
-
-html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden {
-  flex-direction: column;
-  align-items: center;
-  border: 1px solid var(--w-rule);
-  background: var(--w-cell);
-  padding: 4px;
-  margin: 0.5rem 0 1rem !important;
-}
-
-html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden img {
-  background: var(--w-figure);
-  border: 1px solid var(--w-soft-rule);
-  width: 100% !important;
-  max-width: 100% !important;
 }
 
 html[data-visual-style="wiki"] #introduction div.type-supporting-copy {
@@ -1108,40 +1066,28 @@ html[data-visual-style="wiki"] #introduction div.type-supporting-copy {
   align-items: flex-start;
   gap: 0.5rem;
   margin-top: 0.35rem !important;
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.6 !important;
   color: var(--w-text) !important;
   max-width: none !important;
 }
 
-html[data-visual-style="wiki"] #introduction > div.type-supporting-copy > svg {
+html[data-visual-style="wiki"] #introduction div.type-supporting-copy > svg {
   width: 1rem !important;
   height: 1rem !important;
   margin-top: 0.25rem;
   flex-shrink: 0;
 }
 
-html[data-visual-style="wiki"] #introduction div.type-supporting-copy #hero-alternative-names {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem 0.25rem;
-  min-width: 0;
-}
-
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 {
   margin-top: 0.75rem !important;
-}
-
-html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > * + * {
-  margin-top: 0.5rem !important;
 }
 
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div {
   display: flex !important;
   align-items: flex-start;
   gap: 0.5rem;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div > svg {
@@ -1160,9 +1106,9 @@ html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div > div {
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div .type-meta-label {
   display: block !important;
   color: var(--w-muted) !important;
-  font: 700 12.5px/1.4 var(--w-body-font) !important;
+  font: 700 var(--text-xs)/1.4 var(--w-body-font) !important;
   margin: 0 0 0.25rem 0 !important;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 html[data-visual-style="wiki"] #introduction .mt-6.space-y-4 > div .flex-wrap {
@@ -1179,13 +1125,13 @@ html[data-visual-style="wiki"] .flex-wrap > .theme-name-chip {
   font-size: inherit !important;
 }
 
-html[data-visual-style="wiki"] #introduction button {
+html[data-visual-style="wiki"] #introduction button:not(.theme-hero-molecule-zoom) {
   display: inline-flex !important;
   align-items: center;
   gap: 0.25rem !important;
   padding: 0.125rem 0.45rem !important;
   color: var(--w-link) !important;
-  font-size: 12.5px !important;
+  font-size: var(--text-xs) !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   background: var(--w-cell) !important;
@@ -1193,7 +1139,7 @@ html[data-visual-style="wiki"] #introduction button {
 }
 
 @media (hover: hover) {
-  html[data-visual-style="wiki"] #introduction button:hover {
+  html[data-visual-style="wiki"] #introduction button:not(.theme-hero-molecule-zoom):hover {
     background: var(--w-paper) !important;
     border-color: var(--w-fill) !important;
   }
@@ -1203,7 +1149,7 @@ html[data-visual-style="wiki"] .theme-article-hero-summary {
   margin-top: 0.9rem !important;
   padding-top: 0 !important;
   border: 0 !important;
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.6 !important;
   color: var(--w-text) !important;
   --theme-article-hero-summary-divider: linear-gradient(
@@ -1217,29 +1163,21 @@ html[data-visual-style="wiki"] .theme-article-hero-summary::before {
   display: none !important;
 }
 
-html[data-visual-style="wiki"] .flex.flex-col.gap-28 {
-  gap: 2.2rem !important;
-}
-
-html[data-visual-style="wiki"] .flex.flex-col.gap-28 > div {
-  gap: 2.2rem !important;
-}
-
 html[data-visual-style="wiki"] .theme-article-flow > * + * {
   margin-top: 0.75rem !important;
 }
 
 html[data-visual-style="wiki"] h2.type-section-title {
-  font: 400 1.5rem/1.3 var(--w-head-font) !important;
+  font: 400 var(--text-2xl)/1.3 var(--w-head-font) !important;
 }
 
 html[data-visual-style="wiki"] .theme-article-subsection-heading {
-  font: 700 1.1rem/1.5 var(--w-body-font) !important;
+  font: 700 var(--text-lg)/1.5 var(--w-body-font) !important;
   color: var(--w-heading) !important;
 }
 
 html[data-visual-style="wiki"] h4 {
-  font: 700 14px var(--w-body-font) !important;
+  font: 700 var(--text-sm) var(--w-body-font) !important;
   color: var(--w-heading) !important;
 }
 
@@ -1282,7 +1220,7 @@ html[data-visual-style="wiki"] #harm-potential .space-y-3 > * + * {
 }
 
 html[data-visual-style="wiki"] .theme-article-flow p {
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.6 !important;
   color: var(--w-text) !important;
 }
@@ -1290,7 +1228,7 @@ html[data-visual-style="wiki"] .theme-article-flow p {
 html[data-visual-style="wiki"] .theme-article-flow > p.theme-text-faint {
   font-style: italic;
   color: var(--w-muted) !important;
-  font-size: 13px !important;
+  font-size: calc(0.8125rem * var(--dw-reader-text-scale, 1)) !important;
 }
 
 html[data-visual-style="wiki"] .theme-article-flow > p.theme-text-faint a {
@@ -1312,7 +1250,7 @@ html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 > .them
   position: relative;
   padding-left: 1.1em !important;
   margin: 0 0 0.15rem 0;
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   text-align: left;
   line-height: 1.5;
   white-space: normal !important;
@@ -1405,49 +1343,10 @@ html[data-visual-style="wiki"] #subjective-effects .theme-effect-note {
   margin-bottom: 0.35rem;
 }
 
-html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-body p {
-  margin-bottom: 0 !important;
-}
-
-html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle {
-  margin-top: 0.25rem;
-}
-
-html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle .theme-control-pill {
-  padding: 0.125rem 0.45rem !important;
-  min-height: 0 !important;
-  color: var(--w-link) !important;
-}
-
-@media (hover: hover) {
-  html[data-visual-style="wiki"] #subjective-effects .theme-effect-note-toggle:hover .theme-control-pill {
-    background: var(--w-paper) !important;
-    border-color: var(--w-fill) !important;
-  }
-}
-
 @media (min-width: 1024px) {
   html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry {
     column-gap: 2rem;
     column-rule: 1px solid var(--w-soft-rule);
-  }
-
-  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns] {
-    --wiki-masonry-rule: linear-gradient(var(--w-soft-rule), var(--w-soft-rule));
-    background-repeat: no-repeat;
-    background-size: 1px 100%;
-  }
-
-  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns="2"] {
-    background-image: var(--wiki-masonry-rule);
-    background-position: calc((100% - 2rem) / 2 + 1rem) 0;
-  }
-
-  html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry[data-masonry-columns="3"] {
-    background-image: var(--wiki-masonry-rule), var(--wiki-masonry-rule);
-    background-position:
-      calc((100% - 4rem) / 3 + 1rem) 0,
-      calc((100% - 4rem) / 3 * 2 + 3rem) 0;
   }
 
   html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry > section {
@@ -1488,10 +1387,6 @@ html[data-visual-style="wiki"] #trip-reports .theme-report-index-link {
   text-decoration: none !important;
 }
 
-html[data-visual-style="wiki"] #trip-reports .theme-report-index-link:not(:has(> span.shrink-0)) {
-  padding-left: 2.6rem !important;
-}
-
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link:hover .theme-accent-heading {
   text-decoration: underline;
 }
@@ -1509,13 +1404,13 @@ html[data-visual-style="wiki"] #trip-reports .theme-report-index-link > span.shr
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-index-link .theme-accent-heading {
   color: var(--w-link) !important;
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.45 !important;
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-report-metadata-text {
   margin-top: 0 !important;
-  font-size: 12.5px !important;
+  font-size: var(--text-xs) !important;
   line-height: 1.45 !important;
   color: var(--w-muted) !important;
 }
@@ -1529,7 +1424,7 @@ html[data-visual-style="wiki"] #trip-reports .theme-accent-icon-scope > .theme-h
 }
 
 html[data-visual-style="wiki"] #trip-reports .theme-accent-icon-scope > h3 {
-  font: 700 14px/1.5 var(--w-body-font) !important;
+  font: 700 var(--text-sm)/1.5 var(--w-body-font) !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   color: var(--w-heading) !important;
@@ -1544,20 +1439,20 @@ html[data-visual-style="wiki"] #trip-reports .theme-article-section-adornment {
 html[data-visual-style="wiki"] .theme-route-tabs-list {
   padding: 0 !important;
   gap: 0 !important;
-  width: auto !important;
+  width: auto;
 }
 
 html[data-visual-style="wiki"]
   .theme-route-tabs-list
   :is(button, a.theme-selected-control) {
   height: auto !important;
-  min-height: 0 !important;
+  min-height: 2rem;
   padding: 0.35rem 0.8rem !important;
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   color: var(--w-link) !important;
   background: var(--w-cell) !important;
   border: 1px solid var(--w-rule) !important;
-  margin: 0 -1px -1px 0 !important;
+  margin: 0 !important;
   gap: 0.4rem !important;
 }
 
@@ -1578,13 +1473,23 @@ html[data-visual-style="wiki"]
   color: var(--w-fill) !important;
 }
 
+@container dose-routes (max-width: 32rem) {
+  html[data-visual-style="wiki"] #dosage-duration .theme-route-tabs-list button {
+    padding-inline: 0.375rem !important;
+  }
+}
+
+html[data-visual-style="wiki"] #dosage-duration .theme-dosage-mode-tab {
+  font-size: var(--text-sm) !important;
+}
+
 html[data-visual-style="wiki"] #dosage-duration .mb-3.flex.flex-wrap {
   align-items: flex-end !important;
   border-bottom: 1px solid var(--w-rule);
 }
 
 html[data-visual-style="wiki"] #dosage-duration .mb-3 > button {
-  font-size: 13px !important;
+  font-size: var(--text-xs) !important;
   color: var(--w-link) !important;
   background: none !important;
   align-self: center;
@@ -1607,14 +1512,14 @@ html[data-visual-style="wiki"] .theme-dose-duration-panel > div:first-child {
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel h3 {
-  font: 700 14px var(--w-body-font) !important;
+  font: 700 var(--text-sm) var(--w-body-font) !important;
   color: var(--w-heading) !important;
 }
 
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel > p {
   margin: 0 !important;
   padding: 0.45rem 0.75rem;
-  font-size: 12.5px !important;
+  font-size: var(--text-xs) !important;
   line-height: 1.5 !important;
   color: var(--w-muted) !important;
   border-bottom: 1px solid var(--w-rule);
@@ -1652,7 +1557,7 @@ html[data-visual-style="wiki"] .theme-dose-duration-panel .theme-plateau-tier-ro
   border: 0 !important;
   border-bottom: 1px solid var(--w-rule) !important;
   background: none !important;
-  font-size: 13.5px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.4;
 }
 
@@ -1721,7 +1626,7 @@ html[data-visual-style="wiki"] .theme-dose-tier-row > div.relative > span:first-
 html[data-visual-style="wiki"] .theme-duration-stage-row > span:first-child,
 html[data-visual-style="wiki"] .theme-dose-detail-row > span:first-child,
 html[data-visual-style="wiki"] .theme-plateau-tier-row > span.relative {
-  flex: 0 0 40%;
+  flex: 0 0 45%;
   max-width: 12.5rem;
   min-width: 0;
   display: flex;
@@ -1731,7 +1636,7 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row > span.relative {
   padding: 0.35rem 0.75rem;
   font-weight: 700;
   color: var(--w-text) !important;
-  font-size: 13.5px !important;
+  font-size: var(--text-sm) !important;
   overflow-wrap: anywhere;
 }
 
@@ -1749,27 +1654,50 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative {
   background: none;
   color: var(--w-text) !important;
   font-family: var(--w-num-font) !important;
-  font-size: 13.5px !important;
-  text-align: left;
+  font-size: var(--text-sm) !important;
+  text-align: start;
 }
 
 html[data-visual-style="wiki"] .theme-dose-detail-row > div > span,
 html[data-visual-style="wiki"] .theme-plateau-tier-row > div.relative > span {
   color: var(--w-text) !important;
-  font-size: 13.5px !important;
+  font-size: var(--text-sm) !important;
 }
 
 html[data-visual-style="wiki"] .theme-dose-detail-row button.theme-dose-notes-toggle,
 html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-toggle {
-  flex: none;
   display: inline-flex !important;
   align-items: center;
-  justify-content: center;
-  min-height: 1.35rem !important;
-  padding: 0.1rem 0.3rem !important;
-  color: var(--w-muted) !important;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0.35rem 0.625rem !important;
+  color: var(--w-link) !important;
   background: transparent !important;
   border: 1px solid transparent !important;
+}
+
+/* Ruled labels retain the whole name and mark. Let the value use the
+   following line if the two natural widths cannot fit side by side. */
+html[data-visual-style="wiki"] :is(.theme-dose-detail-row, .theme-plateau-tier-row) {
+  flex-wrap: wrap;
+}
+html[data-visual-style="wiki"] :is(.theme-dose-detail-row, .theme-plateau-tier-row) > span:first-of-type {
+  flex: 1 1 max-content;
+  min-width: min(45%, 12.5rem);
+  max-width: 100%;
+}
+html[data-visual-style="wiki"] :is(.theme-dose-detail-row, .theme-plateau-tier-row) > span:has(button) {
+  padding: 0 !important;
+}
+html[data-visual-style="wiki"] :is(.theme-dose-detail-row, .theme-plateau-tier-row) > div:last-child {
+  flex: 100 1 max-content;
+  max-width: 100%;
+}
+html[data-visual-style="wiki"] .theme-dose-detail-row > div {
+  font-family: var(--w-body-font) !important;
+}
+html[data-visual-style="wiki"] [data-stage="total_duration"] .theme-dose-value {
+  font-weight: 700;
 }
 
 @media (hover: hover) {
@@ -1784,7 +1712,7 @@ html[data-visual-style="wiki"] .theme-plateau-tier-row button.theme-dose-notes-t
 html[data-visual-style="wiki"] .theme-dose-duration-panel :is(.theme-dose-detail-expanded, .theme-plateau-tier-expanded) {
   padding: 0.45rem 0.75rem !important;
   border-bottom: 1px solid var(--w-rule);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -1795,7 +1723,7 @@ html[data-visual-style="wiki"] .theme-dose-duration-panel .theme-plateau-tier-ex
 html[data-visual-style="wiki"] main#main-content .theme-dose-duration-panel .mt-3 > p {
   margin: 0 !important;
   padding: 0.5rem 0.75rem;
-  font-size: 13px !important;
+  font-size: var(--text-xs) !important;
   line-height: 1.5 !important;
   color: var(--w-text) !important;
 }
@@ -1805,7 +1733,7 @@ html[data-visual-style="wiki"] .theme-dose-duration-panel .space-y-1\.5:last-chi
 html[data-visual-style="wiki"]
   .theme-dose-duration-panel
   .space-y-1\.5:last-child
-  > .theme-plateau-tier-shell:last-child:not(:has(.theme-plateau-tier-expanded))
+  > .theme-plateau-tier-shell:last-child:not(:has(.theme-plateau-tier-expanded:not([hidden])))
   > .theme-plateau-tier-row,
 html[data-visual-style="wiki"]
   .theme-dose-duration-panel
@@ -1826,19 +1754,6 @@ html[data-visual-style="wiki"]
 
 html[data-visual-style="wiki"] .theme-dose-detail-shell {
   overflow: visible !important;
-}
-
-@media (max-width: 767px) {
-  html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden img {
-    width: 230px !important;
-    height: auto !important;
-  }
-
-  html[data-visual-style="wiki"] #introduction div.flex.justify-center.md\:hidden {
-    width: 240px;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
 }
 
 html[data-visual-style="wiki"] .theme-dose-duration-panel .space-y-1\.5 > * {
@@ -1863,15 +1778,6 @@ html[data-visual-style="wiki"] .theme-section-group-divider {
   html[data-visual-style="wiki"] main#main-content > div {
     padding-top: 0 !important;
   }
-}
-
-html[data-visual-style="wiki"][data-theme="dark"] #introduction [data-hero-molecule-layout] img,
-html[data-visual-style="wiki"][data-theme="dark"]
-  #introduction
-  div.flex.justify-center.md\:hidden
-  img {
-  background: var(--w-figure) !important;
-  border-color: var(--w-rule) !important;
 }
 
 html[data-visual-style="wiki"][data-theme="dark"] .theme-dose-tier-row > div[data-dose-tier] {
@@ -1960,12 +1866,6 @@ html[data-visual-style="wiki"][data-theme="dark"]
 html[data-visual-style="wiki"][data-theme="dark"] .theme-duration-stage-row > span:first-child,
 html[data-visual-style="wiki"][data-theme="dark"] .theme-dose-detail-row > span:first-child {
   padding-left: 0.6rem !important;
-}
-
-@media (min-width: 768px) {
-  html[data-visual-style="wiki"] #introduction > [data-hero-molecule-layout] {
-    margin-top: 3.1rem !important;
-  }
 }
 
 html[data-visual-style="wiki"] ::selection {
@@ -2263,7 +2163,7 @@ html[data-visual-style="wiki"]
   .app-content
   main
   :is(.type-lead, .text-lg:is(p, div), .text-base:is(p, div, li), .type-reading-measure) {
-  font-size: 14px !important;
+  font-size: var(--text-sm) !important;
   line-height: 1.6 !important;
 }
 
@@ -3367,11 +3267,4 @@ html[data-visual-style="wiki"] .theme-home-wordmark {
   font-size: clamp(3rem, 5vw, 4rem);
   font-weight: 400;
   line-height: 1;
-}
-
-@media (max-width: 767px) {
-  html[data-visual-style="wiki"] #introduction div.flex.md\:hidden[data-molecule-enlarged] img {
-    width: 100% !important;
-    height: auto !important;
-  }
 }

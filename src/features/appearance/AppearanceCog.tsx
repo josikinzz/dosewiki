@@ -66,17 +66,8 @@ export function AppearanceCog(props: AppearanceCogRows & AppearanceCogButtonProp
   }, [mountPopover]);
 
   useEffect(() => {
-    if (loadedPopover) {
-      mountPopover(loadedPopover);
-      return;
-    }
-    if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(preloadPopover, { timeout: 4000 });
-      return () => window.cancelIdleCallback(handle);
-    }
-    const handle = window.setTimeout(preloadPopover, 1500);
-    return () => window.clearTimeout(handle);
-  }, [mountPopover, preloadPopover]);
+    if (loadedPopover) mountPopover(loadedPopover);
+  }, [mountPopover]);
 
   if (!showColorScheme && !showSurface && !showAccent && !showFont && !showMoreSettings) {
     return null;

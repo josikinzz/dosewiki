@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import type { ColorScheme } from "@/context/ThemeContext";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { PANEL_ICON, PanelBadge, PanelRow } from "./panelKit";
+import { PanelBadge, PanelRow } from "./panelKit";
 import {
   ESSENTIALS,
   PALETTE_GROUPS,
@@ -274,20 +275,14 @@ export function SectionsView({
               size="auto"
               className={cn(
                 styles.groupHeader,
-                PANEL_ICON[16],
                 "w-full min-h-8 justify-start gap-2 rounded-none px-1.5 py-2 text-left text-[0.8125rem] font-semibold [@media(pointer:coarse)]:min-h-11",
               )}
               aria-expanded={isOpen}
               onClick={() => onToggleGroup(group.id)}
             >
-              <span
-                className={`${styles.groupCaret} ${isOpen ? styles.groupCaretOpen : ""}`}
-                aria-hidden="true"
-              >
-                <Icon icon="lucide:chevron-right" size={16} />
-              </span>
               <span className={styles.groupTitle}>{group.title}</span>
               <span className={styles.groupCount}>{group.tokens.length}</span>
+              <ExpandIndicator isExpanded={isOpen} className="theme-text-muted" />
             </Button>
             {isOpen && (
               <>

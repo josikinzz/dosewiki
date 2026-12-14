@@ -91,11 +91,7 @@ export function AboutCollaborationsSection({
                   <span className="theme-text-faint text-sm">{t(summaries[index])}</span>
                 ) : null}
               </span>
-              <ExpandIndicator
-                isExpanded={false}
-                variant="card"
-                className="theme-text-muted shrink-0 group-open/collab:[&>svg:last-child]:rotate-180"
-              />
+              <ExpandIndicator variant="card" className="theme-text-muted" />
             </summary>
             <div className="flex flex-col gap-4 pb-5 pt-1 sm:pl-[3.75rem]">
               <div className="max-w-[65ch] [&_p]:text-[0.95rem] [&_p]:leading-7">{bodies[partner.key]}</div>

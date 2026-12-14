@@ -18,7 +18,7 @@ import { EffectContributorsSection } from "../components/EffectContributorsSecti
 import { RelatedSubstancesSection } from "../components/RelatedSubstancesSection";
 import type { VCodeContent } from "../vcode/types";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { resolveContributorHref, type ContributorDirectory } from "@server/contributorDirectory";
 import { icons } from "@/utils/iconNames";
 import {
@@ -109,9 +109,9 @@ export function EffectCommentaryAttribution({
       avatarHref={href ?? undefined}
     >
       {href ? (
-        <Link href={href} className="theme-accent-heading theme-focus-ring font-semibold transition hover:opacity-90">
+        <SmartLink href={href} className="theme-accent-heading theme-focus-ring font-semibold transition hover:opacity-90">
           {attribution.name}
-        </Link>
+        </SmartLink>
       ) : (
         <span className="theme-accent-heading font-semibold">{attribution.name}</span>
       )}

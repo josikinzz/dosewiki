@@ -3,12 +3,12 @@ import {
   buildCategorySystem,
   createManualIndexGroups,
   normalizeKey,
+  resolveSubstanceClassDetail,
   type ManualCategoryPresentation,
 } from "./libraryBuilderCategories";
 import type {
   CategoryDefinition,
   CategoryDetail,
-  CategoryDetailGroup,
   DosageCategoryGroup,
 } from "./library";
 import type { SubstanceRecord } from "./contentBuilder";
@@ -67,30 +67,8 @@ export function projectManualIndexes({
     const definition = findCategoryByKey(categoryKey);
     if (!definition) return null;
 
-    const normalizedKey = normalizeKey(definition.key);
-    const presentation = manualCategoryPresentations.get(normalizedKey);
-    if (!presentation) {
-      return { definition, total: 0, groups: [] };
-    }
-
-    const combinedSections = presentation.sections && presentation.sections.length > 0
-      ? [
-          ...(presentation.topLevel.length > 0
-            ? [{ name: "General", drugs: presentation.topLevel } satisfies CategoryDetailGroup]
-            : []),
-          ...presentation.sections,
-        ]
-      : undefined;
-
-    const groups = combinedSections
-      ? combinedSections
-      : [{ name: definition.name, drugs: presentation.topLevel }];
-
-    return {
-      definition,
-      total: groups.reduce((sum, group) => sum + group.drugs.length, 0),
-      groups,
-    };
+    const category = configs.psychoactive.categoryMap.get(normalizeKey(definition.key));
+    return category ? resolveSubstanceClassDetail(category, substanceBySlug) : null;
   };
 
   return {

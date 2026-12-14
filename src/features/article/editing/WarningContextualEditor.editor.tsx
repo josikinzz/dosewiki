@@ -1,5 +1,6 @@
 "use client";
 
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,7 @@ import {
   type WarningEditorState, type WarningRevision, type WarningResult,
 } from "@/features/dev/tools/warning-banners/warningEditing";
 import type { EditableWarningPreset } from "@/features/dev/tools/warning-banners/warningEditing";
-import {
-  isWarningBannerIcon, resolveEnabledBanners, resolveSuppressedBanners, SAFETY_BANNER_ICON_SIZE_DEFAULT,
+import { resolveEnabledBanners, resolveSuppressedBanners, SAFETY_BANNER_ICON_SIZE_DEFAULT,
   type WarningBannerPreset,
 } from "@/data/substanceWarningBanners";
 import { SubstanceWarningBanners } from "../components/sections/SubstanceWarningBanners";
@@ -230,7 +230,7 @@ function WarningEditor({ slug, iconSize = SAFETY_BANNER_ICON_SIZE_DEFAULT, onPub
                 {preview.length === 0 ? <p>No warning banners render on this article with these assignments.</p> : null}
                 {suppressed.length ? <p className="theme-text-secondary text-sm">The article's banner cap suppresses: {suppressed.map((preset) => preset.key).join(", ")}.</p> : null}
                 <div className="flex flex-wrap gap-2"><Button variant="accent" disabled={!dirty || draft.allSubstances} onClick={review}>Review</Button><Button variant="secondary" disabled={!dirty} onClick={discard}>Discard changes</Button></div>
-              </> : <PresetDrawer contextual draft={draft} isNew={false} isDirty={dirty} saveState={saving ? "saving" : "idle"} iconValid={isWarningBannerIcon(draft.icon.trim()) && impact !== null} iconSize={iconSize} targets={[]} onDraftChange={setDraft} onSave={review} onDiscard={discard} />}
+              </> : <PresetDrawer contextual draft={draft} isNew={false} isDirty={dirty} saveState={saving ? "saving" : "idle"} iconValid={isKnownWarningBannerIcon(draft.icon.trim()) && impact !== null} iconSize={iconSize} targets={[]} onDraftChange={setDraft} onSave={review} onDiscard={discard} />}
             </> : null}
           </fieldset> : null}
           {reviewing && draft && baseline && dirty ? <PublishSheet

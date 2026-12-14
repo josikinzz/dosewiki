@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
 import { SectionCard } from "@/components/common/SectionCard";
@@ -116,20 +116,20 @@ export function ReplicationTutorialsRoute() {
 
           <p className="theme-text-secondary mt-6 text-[1.0625rem] leading-7">
             {audioBefore}
-            <Link href="/replications/audio" className={proseLinkClassName}>
+            <SmartLink href="/replications/audio" className={proseLinkClassName}>
               {t("audio replications")}
-            </Link>
+            </SmartLink>
             {audioAfter}
           </p>
 
           <p className="theme-text-muted mt-6 text-xs leading-5">
             {termsBefore}
-            <Link
+            <SmartLink
               href="/docs/license#replication-media-terms"
               className={proseLinkClassName}
             >
               {t("licensing terms")}
-            </Link>
+            </SmartLink>
             {termsAfter}
           </p>
         </SectionCard>

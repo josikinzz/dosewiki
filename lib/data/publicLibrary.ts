@@ -45,8 +45,7 @@ import type { PublicationSource, PublicationTarget } from "../next/publicationWi
 import { getPublicDerivedCacheIdentity } from "./publicData.cache";
 import { buildSearchSourceSignature } from "./publicSearchSignature";
 import { projectArticleNormalization } from "../../src/data/builders/articleNormalization";
-import { projectManualIndexes } from "../../src/data/builders/manualIndexProjection";
-import { buildCategorySystem } from "../../src/data/builders/libraryBuilderCategories";
+import { buildCategorySystem, resolveSubstanceClassDetail } from "../../src/data/builders/libraryBuilderCategories";
 import { buildEffectData, buildMechanismData, resolveArticleClassCategory } from "../../src/data/builders/libraryBuilderTaxonomy";
 import { createEffectDetailResolvers, createMechanismDetailResolvers } from "../../src/data/builders/libraryBuilderDetails";
 import { createManualLayoutTaxonomy, normalizeTaxonomyKey } from "../../src/data/builders/taxonomy";
@@ -423,22 +422,9 @@ function buildDetailContext(
 
 export const getPublicCategoryDetail = cache(async (categoryKey: string): Promise<CategoryDetail | null> => {
   const { psychoactive, substanceBySlug, substanceRecords } = await getPublicTaxonomySource();
-  const identifier = createManualLayoutTaxonomy(psychoactive).identifiers
-    .find((entry) => entry.aliases.includes(normalizeTaxonomyKey(categoryKey)));
-  if (!identifier) return resolveArticleClassCategory(categoryKey, substanceRecords);
-  const categories = psychoactive.categories.filter((category) => category.normalizedKey === identifier.key);
-  const selectedLayout = { ...psychoactive, categories };
-  const emptyLayout: NormalizedManualIndexConfig = {
-    version: psychoactive.version,
-    categories: [],
-    categoryMap: new Map(),
-  };
-  return projectManualIndexes({
-    substanceBySlug,
-    configs: { psychoactive: selectedLayout, chemical: emptyLayout, mechanism: emptyLayout },
-    autoChemicalClassIndexGroups: [],
-    autoMechanismIndexGroups: [],
-  }).getCategoryDetail(categoryKey);
+  const category = createManualLayoutTaxonomy(psychoactive).categoryLookup.get(normalizeTaxonomyKey(categoryKey));
+  if (!category) return resolveArticleClassCategory(categoryKey, substanceRecords);
+  return resolveSubstanceClassDetail(category, substanceBySlug);
 });
 
 const getPublicEffectMembership = cache(async (): Promise<EffectMembership> => {

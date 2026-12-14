@@ -1,5 +1,4 @@
 import { memo, type ReactNode } from "react";
-import { AppImage } from "@/components/common/AppImage";
 import { msg } from "@/i18n/messages";
 import { stripCitationTokens } from "@/lib/citations/citationTokens";
 import type {
@@ -25,7 +24,10 @@ import {
   LegalitySectionView,
   ToneGroupHeading,
 } from "./articleSectionViews.editor";
-import { LegalityRowView } from "./LegalitySectionView.client";
+import {
+  LegalityDisclosures,
+  LegalityRowView,
+} from "./LegalitySectionView.client";
 import type { LegalityMapShape, LegalityTone } from "./LegalitySectionView";
 
 type LegalityEntry = CountryLegality | USStateLegality;
@@ -253,7 +255,7 @@ function Row({
   info,
   variant,
   pathParts,
-  flag,
+  flagSrc,
   footer,
   anchorId,
 }: {
@@ -262,7 +264,7 @@ function Row({
   info: LegalityEntry;
   variant: "country" | "state" | "city";
   pathParts?: readonly string[];
-  flag?: ReactNode;
+  flagSrc?: string;
   footer?: ReactNode;
   anchorId?: string;
 }) {
@@ -280,7 +282,7 @@ function Row({
     <>
       {resolved.canonical && resolved.law ? (
         <div
-          className="min-w-0 break-words border-l border-dose-border pl-2.5 text-[11px] italic leading-relaxed theme-text-muted"
+          className="min-w-0 break-words border-s border-dose-border ps-2.5 text-xs leading-relaxed theme-text-secondary"
           data-testid="legality-instrument-citation"
         >
           <CitedText text={resolved.law} article={article} />
@@ -300,7 +302,7 @@ function Row({
               text={renderText}
               article={article}
               tone="muted"
-              className="mt-1 min-w-0 whitespace-pre-line break-words text-sm leading-relaxed theme-text-muted"
+              className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
             />
           </EditableValue>
         ) : (
@@ -309,7 +311,7 @@ function Row({
             text={renderText}
             article={article}
             tone="muted"
-            className="mt-1 min-w-0 whitespace-pre-line break-words text-sm leading-relaxed theme-text-muted"
+            className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
           />
         )
       ) : notesPath ? (
@@ -352,7 +354,7 @@ function Row({
       anchorId={anchorId}
       name={name}
       variant={variant}
-      flag={flag}
+      flagSrc={flagSrc}
       statusTone={resolved.tone}
       statusTitle={resolved.label}
       statusLabel={
@@ -362,6 +364,12 @@ function Row({
           <CitedText text={info.status} article={article} />
         ) : undefined
       }
+      hasDetails={Boolean(
+        note.trim() ||
+        cities.length ||
+        footer ||
+        (resolved.canonical && resolved.law),
+      )}
       details={details}
     />
   );
@@ -381,7 +389,7 @@ function States({
   return (
     <div className="mt-4 pt-4">
       <div className="theme-horizontal-divider mb-3" />
-      <div className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] theme-text-muted">
+      <div className="mb-3 type-chip-label font-mono theme-text-muted">
         {msg("By state")}
       </div>
       {note ? (
@@ -421,19 +429,7 @@ function States({
               anchorId={
                 usAnchorId ? stateAnchorId(usAnchorId, name) : undefined
               }
-              flag={
-                file ? (
-                  <img
-                    src={`/flags/us/${file}`}
-                    alt={`${name} flag`}
-                    width={24}
-                    height={16}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-4 w-6 shrink-0 overflow-hidden rounded-sm object-cover object-center"
-                  />
-                ) : undefined
-              }
+              flagSrc={file ? `/flags/us/${file}` : undefined}
               pathParts={["legality", "usStates", name]}
             />
           );
@@ -456,7 +452,7 @@ export const LegalitySection = memo(function LegalitySection({
   if (!legality.international.length && !countries.length && !states.length)
     return <ArticleGapNotice article={article} section="legality" />;
   const international = legality.international.length ? (
-    <div className="space-y-2">
+    <div className="space-y-2 max-w-[var(--article-prose-measure,62ch)] text-sm">
       {legality.international.map((item, index) => (
         <EditableValue
           key={index}
@@ -479,7 +475,7 @@ export const LegalitySection = memo(function LegalitySection({
   })).filter((group) => group.entries.length);
   const countryGroups =
     countries.length || states.length ? (
-      <div className="space-y-6">
+      <LegalityDisclosures className="space-y-6">
         {groups.map((group) => (
           <section key={group.tone} className="min-w-0">
             <ToneGroupHeading
@@ -504,17 +500,7 @@ export const LegalitySection = memo(function LegalitySection({
                           variant="country"
                           anchorId={anchorIds.get(name)}
                           pathParts={["legality", "countries", name]}
-                          flag={
-                            code ? (
-                              <AppImage
-                                src={`/flags/${code}.svg`}
-                                alt={`${name} flag`}
-                                width={24}
-                                height={24}
-                                className="theme-country-flag h-5 w-5 shrink-0"
-                              />
-                            ) : undefined
-                          }
+                          flagSrc={code ? `/flags/${code}.svg` : undefined}
                           footer={
                             name === "United States" && states.length ? (
                               <States
@@ -534,7 +520,7 @@ export const LegalitySection = memo(function LegalitySection({
             </div>
           </section>
         ))}
-      </div>
+      </LegalityDisclosures>
     ) : undefined;
   const map = mapShapes.length ? (
     <LegalityMapView

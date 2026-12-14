@@ -4,75 +4,20 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
   type DragEvent,
   type KeyboardEvent,
-  type MouseEvent,
 } from "react";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { msg, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { isPlainLeftClick, scrollIntoViewRespectingMotion } from "@/utils/navigation";
-
-const SCROLLSPY_TOP_OFFSET = 140;
+import { useTocNavigation } from "./useTocNavigation";
 
 export function useActiveSection(ids: string[]): string | null {
-  const idsKey = ids.join("|");
-  const [activeId, setActiveId] = useState<string | null>(() => ids[0] ?? null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || ids.length === 0) {
-      return;
-    }
-
-    let frame = 0;
-
-    const compute = () => {
-      frame = 0;
-      let current: string | null = null;
-      let topOffset: number | null = null;
-      for (const id of ids) {
-        const element = document.getElementById(id);
-        if (!element) {
-          continue;
-        }
-        topOffset ??= Math.max(
-          SCROLLSPY_TOP_OFFSET,
-          Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0,
-        );
-        if (element.getBoundingClientRect().top - topOffset <= 1) {
-          current = id;
-        } else {
-          break;
-        }
-      }
-      if (current === null) {
-        current = ids[0] ?? null;
-      }
-      setActiveId((previous) => (previous === current ? previous : current));
-    };
-
-    const schedule = () => {
-      if (frame === 0) {
-        frame = window.requestAnimationFrame(compute);
-      }
-    };
-
-    compute();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-
-    return () => {
-      if (frame !== 0) {
-        window.cancelAnimationFrame(frame);
-      }
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [idsKey]);
-
-  return activeId;
+  return useTocNavigation(ids).activeId;
 }
 
 export interface PublicTableOfContentsItem {
@@ -109,25 +54,32 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
   onMoveItem,
 }: PublicTableOfContentsProps) {
   const t = useT();
+  const titleId = useId();
   const isBare = variant === "bare";
-  const activeId = useActiveSection(items.map((item) => item.id));
-  const handleClick = useCallback((id: string, event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isPlainLeftClick(event)) {
-      return;
-    }
+  const ids = useMemo(() => items.map((item) => item.id), [items]);
+  const { activeId, handleClick } = useTocNavigation(ids);
+  const currentLink = useRef<HTMLAnchorElement>(null);
 
-    event.preventDefault();
+  useEffect(() => {
+    const link = currentLink.current;
+    const rail = link?.closest<HTMLElement>("[data-toc-scroll]");
+    if (!rail || !link) return;
 
-    const element = document.getElementById(id);
-    if (element) {
-      scrollIntoViewRespectingMotion(element);
-    }
-
-    const hash = `#${id}`;
-    if (window.location.hash !== hash) {
-      window.location.hash = hash;
-    }
-  }, []);
+    // Scroll only the rail. Moving the window here would feed back into the scroll spy.
+    const reveal = () => {
+      if (!rail.clientHeight || rail.scrollHeight <= rail.clientHeight) return;
+      if (rail.contains(document.activeElement) && document.activeElement !== link) return;
+      const row = link.getBoundingClientRect();
+      const bounds = rail.getBoundingClientRect();
+      if (row.top < bounds.top) rail.scrollTop += row.top - bounds.top;
+      else if (row.bottom > bounds.bottom) rail.scrollTop += row.bottom - bounds.bottom;
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [activeId]);
 
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -174,7 +126,7 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
     }
   };
 
-  const handleDragOver = (id: string, event: DragEvent<HTMLLIElement>) => {
+  const handleDragOver = (id: string, event: DragEvent<HTMLElement>) => {
     const dragging = draggingIdRef.current;
     if (!dragging || !movableIds?.includes(id)) {
       return;
@@ -191,7 +143,7 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
     );
   };
 
-  const handleDrop = (id: string, event: DragEvent<HTMLLIElement>) => {
+  const handleDrop = (id: string, event: DragEvent<HTMLElement>) => {
     const dragging = draggingIdRef.current;
     if (!dragging || !movableIds?.includes(id)) {
       return;
@@ -210,14 +162,12 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
 
   return (
     <div className={cn("w-full", isBare ? null : "max-w-xs", className)} data-nosnippet>
-      <div className={cn(isBare ? "px-1" : "theme-article-toc-panel rounded-card border p-4")}>
-        <div className={cn("space-y-2.5", isBare ? "mb-2 px-1" : "mb-3")}>
-          <h2 className="theme-text-faint type-meta-label">
-            {t(title)}
-          </h2>
-        </div>
-        <nav>
-          <ol className="space-y-1">
+      <div className={isBare ? "px-1" : "theme-article-toc-panel rounded-card border p-3"}>
+        <h2 id={titleId} className="theme-text-muted type-meta-label mb-2 px-2.5 pt-1 wrap-anywhere">
+          {t(title)}
+        </h2>
+        <nav aria-labelledby={titleId}>
+          <ol className="space-y-0.5">
             {items.map((item) => {
               const isAccent = item.tone === "accent";
               const isWarning = item.tone === "warning";
@@ -227,28 +177,30 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
               const isDropTarget =
                 dropTarget?.id === item.id && draggingId !== item.id;
 
+              // Either visible part of a movable row accepts the drop. The list
+              // item itself keeps its native semantics and no extra tab stop.
+              const dropHandlers = isMovable
+                ? {
+                    onDragOver: (event: DragEvent<HTMLElement>) =>
+                      handleDragOver(item.id, event),
+                    onDrop: (event: DragEvent<HTMLElement>) =>
+                      handleDrop(item.id, event),
+                  }
+                : {};
+
               return (
                 <li
                   key={item.id}
                   className={isMovable ? "theme-toc-reorder-row" : undefined}
                   data-dragging={draggingId === item.id ? "true" : undefined}
                   data-drop={isDropTarget ? dropTarget?.position : undefined}
-                  onDragOver={
-                    isMovable
-                      ? (event) => handleDragOver(item.id, event)
-                      : undefined
-                  }
-                  onDrop={
-                    isMovable
-                      ? (event) => handleDrop(item.id, event)
-                      : undefined
-                  }
                 >
                   {isMovable ? (
                     <button
                       type="button"
                       className="theme-toc-drag-handle theme-focus-ring"
                       draggable
+                      {...dropHandlers}
                       aria-label={t("Reorder {{label}}", { label: item.label })}
                       title={t("Drag to reorder")}
                       onDragStart={(event) => handleDragStart(item.id, event)}
@@ -259,13 +211,15 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
                     </button>
                   ) : null}
                   <a
+                    {...dropHandlers}
+                    ref={isActive ? currentLink : undefined}
                     href={`#${item.id}`}
                     onClick={(event) => handleClick(item.id, event)}
                     data-active={isActive ? "true" : undefined}
                     data-tone={item.tone}
                     aria-current={isActive ? "true" : undefined}
                     className={cn(
-                      "theme-article-toc-item group flex w-full items-center gap-2.5 rounded-control border border-transparent px-2 py-2 text-left text-sm transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                      "theme-article-toc-item group flex min-h-9 w-full items-center gap-2.5 rounded-control border border-transparent px-2.5 py-1.5 text-left text-sm leading-snug font-medium transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       isWarning
                         ? undefined
                         : isAccent
@@ -278,14 +232,14 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
                         "theme-article-toc-item-icon flex h-4 w-4 shrink-0 items-center justify-center transition-colors motion-reduce:transition-none",
                         isWarning
                           ? "text-[var(--theme-warning-text)]"
-                        : isAccent
+                          : isAccent
                             ? "theme-accent-emphasis"
                             : "theme-text-faint group-hover:text-[var(--theme-accent-strong)]",
                       )}
                     >
-                      <Icon icon={item.icon} size={14} />
+                      <Icon icon={item.icon} size={16} />
                     </span>
-                    <span className="flex-1">{item.label}</span>
+                    <span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
                   </a>
                 </li>
               );

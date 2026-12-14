@@ -145,7 +145,6 @@ function DesktopNavItem({
       <SmartLink
         href={item.href}
         scroll={false}
-        eager
         data-active={item.active}
         className={className}
         aria-current={item.active ? "page" : undefined}
@@ -256,7 +255,6 @@ function DesktopNavItem({
       <SmartLink
         href={item.href}
         scroll={false}
-        eager
         data-active={item.active}
         className={className}
         aria-current={item.active ? "page" : undefined}
@@ -536,7 +534,7 @@ export function Header({
           variant="ghost"
           className="group/brand flex h-11 w-auto items-center gap-2 p-0 text-left hover:bg-transparent xl:h-10 xl:pl-0"
         >
-          <SmartLink href={model.headerLogo.href} scroll={false} eager>
+          <SmartLink href={model.headerLogo.href} scroll={false}>
           <span className={`relative inline-flex items-center justify-center ${BRAND_LIFT_CLASS}`}>
             <DoseWikiLogo
               width={40}

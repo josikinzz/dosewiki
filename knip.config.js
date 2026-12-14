@@ -43,6 +43,7 @@ const appEntries = [
   "src/styles/pro-theme.css",
   "src/styles/wiki-theme.css",
   "src/styles/theme-light-mode.css",
+  "src/styles/surface-tokens-light.generated.css",
   "src/features/theme-lab/themeLabBootstrap.ts",
   "src/components/{common,layout}/index.ts",
 ];

@@ -1626,6 +1626,34 @@ that renders them, never by the caller: `CategoryGrid` translates group and
 section names for every page that mounts it. A caller-side `t()` map covers
 one route and leaves the next one English.
 
+## Client message packs
+
+Server components translate through the full catalogs in
+`src/i18n/serverMessages.ts`. Client components never import a full catalog.
+They read compact packs from `src/i18n/packs/<locale>.<pack>.generated.json`:
+
+- `core`, loaded by `ChineseMessagesProvider` or `RussianMessagesProvider` on
+  every mirror page. It holds the keys of the document chrome (header, footer,
+  search, appearance, error and not-found pages), the shared vocabulary
+  (glossary terms, classification and chemical class labels, field labels,
+  `UI_MESSAGE_DEFINITIONS`), and live copy text that matches no local copy block.
+- One pack per route family (`routeMessagePack` in
+  `src/i18n/routeMessagePacks.ts` maps the mirror path to `home`, `article`,
+  `effects`, `indexes`, `replications`, `reports`, `glossary`, `docs` or
+  `site`). `LocaleRouteMessages` in each mirror layout loads it as its own
+  chunk, merges it over `core`, and is preloaded during server rendering.
+
+`scripts/translation/ui-client-packs.ts` (`bun run translate:ui:packs --write`)
+walks the imports from each mirror page and layout. A pack takes every string
+literal in modules reached through a client boundary, every literal in server
+modules except direct `t()` arguments, the copy blocks those modules name, and
+the data families their consumers reach. Every catalog build that writes
+regenerates the packs; `verify:checkout` fails if they are stale, and
+`scripts/translation/ui-client-packs.test.ts` checks that no client module
+imports a full catalog and that every client `t()`/`msg()` literal on a mirror
+route is in `core` or that route's pack. A string that reaches a client `t()`
+only through runtime data must belong to a family the generator assigns.
+
 ## Compact publication indexes
 
 The Chinese articles index reads `localizedPublicationIndexes`, joined to
@@ -2015,6 +2043,10 @@ write; every write step keeps its own ceremony in
    changed string before committing (see
    [the interface catalog review rule](../workflows/translation-workbench.md#waiting-for-glossary-refresh)),
    and have the translators approve the short labels in the UI labels list.
+   Add the locale to `CLIENT_MESSAGE_LOCALES` in
+   `src/i18n/routeMessagePacks.ts`, give it a core provider and route pack
+   loaders in `src/i18n/LocaleRouteMessages.tsx`, mount `LocaleRouteMessages`
+   in its mirror layout, and run `translate:ui:packs --write`.
 6. **First bulk run, with a cost estimate.** Before queuing, run the dry run of
    `live-mirror.ts enqueue --all --bulk --locale=<code>` and read its segment
    count. For scale: the full zh-Hans rerun on 2026-11-28 sent 38,061 segments

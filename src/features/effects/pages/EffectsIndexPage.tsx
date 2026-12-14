@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 import { AppImage } from "@/components/common/AppImage";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -6,6 +6,7 @@ import { SEIRoadmapNotice } from "@/components/common/SEIRoadmapNotice";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { icons } from "@/utils/iconNames";
 import { EffectsIndexExplorer } from "./EffectsIndexExplorer";
+import { buildEffectIndexMembership } from "./effectsIndexMembership";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
 import type { TabId } from "./effectsIndexConfig";
 import {
@@ -46,7 +47,7 @@ export function EffectsIndexPage({
         />
 
         <div className="-mt-14 mb-12 flex flex-col items-center gap-2 relative z-10">
-          <Link
+          <SmartLink
             href="/contributors/josie"
             className="group inline-flex items-center gap-2 py-1 transition-colors"
           >
@@ -64,7 +65,7 @@ export function EffectsIndexPage({
               </span>
               {t(", 2011")}
             </span>
-          </Link>
+          </SmartLink>
           <SEIRoadmapNotice shimmer className="text-center" />
         </div>
       </div>
@@ -72,7 +73,8 @@ export function EffectsIndexPage({
       <EffectsIndexExplorer
         key={initialView}
         initialView={initialView}
-        effects={effects}
+        effects={effects.map(({ slug, name }) => ({ slug, name }))}
+        membership={buildEffectIndexMembership(effects)}
         effectHrefPrefix={effectHrefPrefix}
         emptyState={emptyState}
         introCopy={introCopy}

@@ -1,0 +1,47 @@
+/* Let each heading and the cards below it wrap separately at the foot of
+   the infobox, even if the heading itself starts beside the sheet. */
+.theme-harm-groups > * + * {
+  margin-block-start: 1.5rem;
+}
+
+/* Let the reader's type size and the local column decide when pairs fit. */
+.theme-safety-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  container: safety / inline-size;
+  font-size: var(--text-sm);
+}
+.theme-safety-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem 2rem;
+}
+@container safety (min-width: 44em) {
+  .theme-safety-grid:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The masonry row spans include the 16px gutter. Child margins also space
+   the fallback grid before measurement or when observers are unavailable. */
+.theme-safety-masonry {
+  row-gap: 0;
+  margin-block-end: -1rem;
+}
+.theme-safety-masonry > * {
+  margin-block-end: 1rem;
+}
+
+/* A single finding reads as a paragraph, without an empty neighboring card. */
+.theme-safety-single > .theme-article-subsection-card-nested {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.theme-safety-single > .theme-article-subsection-card-nested > :first-child {
+  justify-content: flex-start;
+}

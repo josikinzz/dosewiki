@@ -280,29 +280,6 @@ export function prepareSubstanceTripReports<TReport extends Pick<TripReport, "fe
   };
 }
 
-export function getVisibleSubstanceTripReports<TReport>(
-  prepared: Pick<PreparedSubstanceTripReports<TReport>, "singleSubstanceReports" | "combinationReports" | "hasMore">,
-  options: {
-    collapsedLimit: number;
-    isExpanded: boolean;
-  },
-): Pick<SubstanceTripReportGroups<TReport>, "singleSubstanceReports" | "combinationReports"> {
-  if (options.isExpanded || !prepared.hasMore) {
-    return {
-      singleSubstanceReports: prepared.singleSubstanceReports,
-      combinationReports: prepared.combinationReports,
-    };
-  }
-
-  const singleCount = Math.min(prepared.singleSubstanceReports.length, options.collapsedLimit);
-  const remainingSlots = options.collapsedLimit - singleCount;
-
-  return {
-    singleSubstanceReports: prepared.singleSubstanceReports.slice(0, singleCount),
-    combinationReports: prepared.combinationReports.slice(0, remainingSlots),
-  };
-}
-
 export function getReportBackTarget({
   report,
   substanceBySlug,

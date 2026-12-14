@@ -1,149 +1,216 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { ExpandButton } from "@/components/common/ExpandButton";
-import { cn } from "@/lib/utils";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { DisclosureGlyph } from "@/components/common/DisclosureGlyph";
 import { useT } from "@/i18n/client";
 import type { LegalityRowVariant, LegalityTone } from "./LegalitySectionView";
 
 export type { LegalityRowVariant, LegalityTone } from "./LegalitySectionView";
 
-const ROW_VARIANT = {
-  country: {
-    header:
-      "flex min-w-0 items-center gap-2 rounded-lg py-2.5 transition-colors hover:bg-dose-surface-muted/40",
-    name: "shrink-0 whitespace-nowrap text-sm font-medium theme-text-primary",
-    status: "text-[10px] tracking-[0.09em]",
-    toggle: "px-2 py-1",
-    details: "min-w-0 pb-3 pl-7",
-  },
+const ROW = "[data-legality-row]";
+
+function rowParts(row: Element) {
+  const toggle = row.querySelector<HTMLButtonElement>(
+    ":scope > .legality-row-head > .legality-row-toggle",
+  );
+  const details = toggle
+    ? document.getElementById(toggle.getAttribute("aria-controls") ?? "")
+    : null;
+  return { toggle, details };
+}
+
+function setRowExpanded(row: Element, expanded: boolean) {
+  const { toggle, details } = rowParts(row);
+  if (!toggle || !details) return;
+  if (row.hasAttribute("data-expanded") === expanded) return;
+  row.toggleAttribute("data-expanded", expanded);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  const nextLabel = toggle.dataset.hideLabel;
+  if (nextLabel) {
+    toggle.dataset.hideLabel = toggle.getAttribute("aria-label") ?? "";
+    toggle.setAttribute("aria-label", nextLabel);
+  }
+  toggle
+    .querySelector("svg[data-state]")
+    ?.setAttribute("data-state", expanded ? "open" : "closed");
+  if (expanded) details.removeAttribute("hidden");
+  else details.setAttribute("hidden", "until-found");
+}
+
+/** Opens every row that owns the element, including the element's own row. */
+function expandOwners(root: HTMLElement, target: Element) {
+  for (
+    let row = target.closest(ROW);
+    row && root.contains(row);
+    row = row.parentElement?.closest(ROW) ?? null
+  ) {
+    setRowExpanded(row, true);
+  }
+}
+
+const FLAG_SIZE = {
+  country: { width: 24, height: 24, className: "theme-country-flag h-5 w-5 shrink-0" },
   state: {
-    header:
-      "-mx-2 flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-dose-surface-muted/40",
-    name: "shrink-0 whitespace-nowrap text-xs font-medium theme-text-primary",
-    status: "text-[9px] tracking-[0.08em]",
-    toggle: "px-1.5 py-0.5",
-    details: "mt-2 min-w-0",
-  },
-  city: {
-    header:
-      "-mx-2 flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-dose-surface-muted/40",
-    name: "shrink-0 whitespace-nowrap text-xs font-medium theme-text-primary",
-    status: "text-[9px] tracking-[0.08em]",
-    toggle: "px-1.5 py-0.5",
-    details: "mt-2 min-w-0",
+    width: 24,
+    height: 16,
+    className: "h-4 w-6 shrink-0 overflow-hidden rounded-sm object-cover object-center",
   },
 } as const;
 
+/**
+ * A stateless row. LegalityDisclosures owns opening, find-in-page and hash
+ * reveals for every row, so a row holds no state, effects or listeners.
+ * The markup renders here, not on the server, to keep it out of the payload.
+ */
 export function LegalityRowView({
   anchorId,
   name,
   variant,
-  flag,
+  flagSrc,
   statusLabel,
   statusTitle,
   statusTone,
   details,
+  hasDetails = true,
 }: {
   anchorId?: string;
   name: string;
   variant: LegalityRowVariant;
-  flag?: ReactNode;
+  flagSrc?: string;
   statusLabel?: ReactNode;
   statusTitle?: string;
   statusTone: LegalityTone;
   details: ReactNode;
+  hasDetails?: boolean;
 }) {
   const t = useT();
-  const detailsId = useId();
-  const detailsRef = useRef<HTMLDivElement | null>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const styles = ROW_VARIANT[variant];
-  useEffect(() => {
-    const el = detailsRef.current;
-    if (!el) return;
-    const expand = () => setIsExpanded(true);
-    el.addEventListener("beforematch", expand);
-    return () => el.removeEventListener("beforematch", expand);
-  }, []);
-  useEffect(() => {
-    if (!anchorId) return;
-    const reveal = () => {
-      const hash = decodeURIComponent(window.location.hash.slice(1));
-      const target = hash ? document.getElementById(hash) : null;
-      if (
-        target &&
-        (target.id === anchorId || detailsRef.current?.contains(target))
-      )
-        setIsExpanded(true);
-    };
-    reveal();
-    window.addEventListener("hashchange", reveal);
-    return () => window.removeEventListener("hashchange", reveal);
-  }, [anchorId]);
-  useEffect(() => {
-    const el = detailsRef.current;
-    if (!el) return;
-    if (isExpanded) el.removeAttribute("hidden");
-    else el.setAttribute("hidden", "until-found");
-  }, [isExpanded]);
+  const fallbackId = useId();
+  const baseId = anchorId ?? fallbackId;
+  const detailsId = `${baseId}-details`;
+  const statusId = `${baseId}-status`;
+  const label = t(name);
+  const flag = flagSrc && variant !== "city" ? FLAG_SIZE[variant] : null;
   return (
     <div
       id={anchorId}
-      className={cn(
-        "min-w-0",
-        anchorId && "scroll-mt-24",
-        variant === "city" && "pl-4",
-        variant === "country" &&
-          "-mx-2 rounded-xl px-2 transition-colors motion-reduce:transition-none",
-        variant === "country" && isExpanded && "my-1 bg-dose-surface-muted/55",
-      )}
+      tabIndex={anchorId && !hasDetails ? -1 : undefined}
+      className="legality-row"
+      data-variant={variant}
+      data-legality-row={hasDetails ? "" : undefined}
     >
-      <div
-        className={cn(
-          styles.header,
-          "cursor-pointer select-none motion-reduce:transition-none",
-          variant !== "country" && isExpanded && "bg-dose-surface-muted/40",
-        )}
-        onClick={(event) => {
-          if (!(event.target as HTMLElement).closest("a, button"))
-            setIsExpanded((value) => !value);
-        }}
-      >
-        {flag}
-        <span className={styles.name}>{t(name)}</span>
-        {statusLabel ? (
-          <span
-            className={cn(
-              "theme-status-text inline-flex min-w-0 max-w-[60%] items-center gap-1.5 font-semibold uppercase",
-              styles.status,
-            )}
-            data-badge-tone={statusTone}
-            title={statusTitle ? t(statusTitle) : undefined}
-          >
-            <span
-              aria-hidden
-              className="h-1 w-1 shrink-0 rounded-full bg-current"
-            />
-            <span className="truncate">{statusLabel}</span>
-          </span>
+      <div className="legality-row-head">
+        {flag ? (
+          // Small static flags. A plain img keeps next/image out of every row.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={flagSrc}
+            alt=""
+            width={flag.width}
+            height={flag.height}
+            loading="lazy"
+            decoding="async"
+            className={flag.className}
+          />
         ) : null}
-        <ExpandButton
-          variant="inline"
-          isExpanded={isExpanded}
-          onToggle={() => setIsExpanded((value) => !value)}
-          ariaControls={detailsId}
-          ariaLabel={
-            isExpanded
-              ? t("Hide details for {{name}}", { name: t(name) })
-              : t("Show details for {{name}}", { name: t(name) })
-          }
-          className={cn("theme-text-muted ml-auto shrink-0", styles.toggle)}
-        />
+        <div className="legality-row-text">
+          <span className="legality-row-name theme-text-primary">{label}</span>
+          {statusLabel ? (
+            <span
+              id={statusId}
+              className="legality-row-status theme-status-text type-chip-label"
+              data-badge-tone={statusTone}
+              title={statusTitle ? t(statusTitle) : undefined}
+            >
+              <span aria-hidden className="legality-row-dot" />
+              <span className="min-w-0">
+                {typeof statusLabel === "string" ? t(statusLabel) : statusLabel}
+              </span>
+            </span>
+          ) : null}
+        </div>
+        {/* Status text can include a citation. Keep those links outside and above the row button. */}
+        {hasDetails && (
+          <button
+            type="button"
+            aria-controls={detailsId}
+            aria-expanded="false"
+            aria-describedby={statusLabel ? statusId : undefined}
+            aria-label={t("Show details for {{name}}", { name: label })}
+            data-hide-label={t("Hide details for {{name}}", { name: label })}
+            className="legality-row-toggle theme-focus-ring theme-text-muted"
+          >
+            <span aria-hidden="true" data-expand-indicator="" className="inline-flex shrink-0 items-center">
+              <DisclosureGlyph isExpanded={false} />
+            </span>
+          </button>
+        )}
       </div>
-      <div id={detailsId} ref={detailsRef} hidden className={styles.details}>
-        {details}
-      </div>
+      {hasDetails ? (
+        <div id={detailsId} hidden className="legality-row-details">
+          {details}
+        </div>
+      ) : (
+        details
+      )}
+    </div>
+  );
+}
+
+/**
+ * One controller for every legality row, so a long country list adds no
+ * state or listeners per row.
+ */
+export function LegalityDisclosures({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    // React renders `hidden` as a boolean. Upgrade collapsed details so
+    // find-in-page can search and reveal them.
+    for (const row of root.querySelectorAll(`${ROW}:not([data-expanded])`)) {
+      rowParts(row).details?.setAttribute("hidden", "until-found");
+    }
+
+    const onClick = (event: MouseEvent) => {
+      const toggle = (event.target as Element | null)?.closest(
+        ".legality-row-toggle",
+      );
+      const row = toggle?.closest(ROW);
+      if (!row || !root.contains(row)) return;
+      setRowExpanded(row, !row.hasAttribute("data-expanded"));
+    };
+    // The browser removes `hidden` itself; record the open state to match.
+    const onBeforeMatch = (event: Event) => {
+      if (event.target instanceof Element) expandOwners(root, event.target);
+    };
+    const revealHash = () => {
+      const hash = decodeURIComponent(window.location.hash.slice(1));
+      const target = hash ? document.getElementById(hash) : null;
+      if (target && root.contains(target)) expandOwners(root, target);
+    };
+
+    revealHash();
+    root.addEventListener("click", onClick);
+    root.addEventListener("beforematch", onBeforeMatch);
+    window.addEventListener("hashchange", revealHash);
+    return () => {
+      root.removeEventListener("click", onClick);
+      root.removeEventListener("beforematch", onBeforeMatch);
+      window.removeEventListener("hashchange", revealHash);
+    };
+  }, []);
+
+  return (
+    <div ref={rootRef} className={className}>
+      {children}
     </div>
   );
 }

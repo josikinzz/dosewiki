@@ -4,9 +4,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { argv, cwd, exit, stderr, stdout } from "node:process";
 import {
-  CHROMA_STYLESHEET_PATH,
+  CHROMA_SHEET_KEYS,
   buildChromaLevels,
-  buildChromaStylesheetCss,
+  buildChromaStylesheets,
+  chromaStylesheetPath,
 } from "../../src/theme/chromaStylesheet";
 
 import {
@@ -36,10 +37,12 @@ if (undeclaredWikiProperties.length > 0) {
   exit(1);
 }
 
-const css = buildChromaStylesheetCss();
+const sheets = buildChromaStylesheets();
+const versionHash = createHash("sha256");
+for (const key of CHROMA_SHEET_KEYS) versionHash.update(sheets[key]);
 const manifest = `${JSON.stringify(
   {
-    version: createHash("sha256").update(css).digest("hex").slice(0, 8),
+    version: versionHash.digest("hex").slice(0, 8),
     levels: buildChromaLevels(),
   },
   null,
@@ -50,9 +53,9 @@ const checkOnly = argv.includes("--check");
 let stale = false;
 
 for (const [path, next] of [
-  [CHROMA_STYLESHEET_PATH, css],
-  [CHROMA_MANIFEST_PATH, manifest],
-] as const) {
+  ...CHROMA_SHEET_KEYS.map((key) => [chromaStylesheetPath(key), sheets[key]] as const),
+  [CHROMA_MANIFEST_PATH, manifest] as const,
+]) {
   let current: string | null = null;
   try {
     current = readFileSync(resolve(cwd(), path), "utf8");

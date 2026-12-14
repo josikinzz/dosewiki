@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 import { Icon, type IconName } from "@/components/common/Icon";
 import {
@@ -114,10 +114,10 @@ export function EffectCategoryPage({
 
         <div>
           <Button variant="ghostPill" size="pill" asChild>
-            <Link href={backHref ?? publicHref.effects()}>
+            <SmartLink href={backHref ?? publicHref.effects()}>
               <Icon icon="lucide:arrow-left" size={16} />
               {t("Back to Effects Index")}
-            </Link>
+            </SmartLink>
           </Button>
         </div>
 
@@ -203,7 +203,7 @@ export function EffectCategoryPage({
             {filteredEffects.map((effect) => (
               <PublicNameChip
                 key={effect.slug}
-                as={Link}
+                as={SmartLink}
                 href={effectHref(effect.slug)}
                 interactive
               >

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,6 +27,9 @@ import {
 } from "@/features/article/feedback/articleFeedback";
 import type { FeedbackDraft, SubmissionState } from "./feedbackDraft";
 
+const feedbackSelectClassName =
+  "h-auto min-h-11 py-2 text-start [&>span]:whitespace-normal [&>span]:wrap-anywhere";
+
 export interface FeedbackFormProps {
   draft: FeedbackDraft;
   state: SubmissionState;
@@ -45,15 +48,21 @@ export function FeedbackForm({
   onCancel,
 }: FeedbackFormProps) {
   const t = useT();
+  const categoryRef = useRef<HTMLButtonElement>(null);
+  // The form loads on demand, so the first field only exists once it mounts.
+  useLayoutEffect(() => {
+    categoryRef.current?.focus();
+  }, []);
+
   return (
 <form className="theme-reveal-enter max-w-2xl space-y-5" onSubmit={onSubmit}>
-  <div className="grid gap-4 sm:grid-cols-2">
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <FeedbackField id={`${fieldPrefix}-category`} label={t("What kind of feedback?")}>
       <Select
         value={draft.category}
         onValueChange={(value) => setField("category", value as ArticleFeedbackCategory)}
       >
-        <SelectTrigger id={`${fieldPrefix}-category`}>
+        <SelectTrigger ref={categoryRef} id={`${fieldPrefix}-category`} className={feedbackSelectClassName}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -71,7 +80,7 @@ export function FeedbackForm({
         value={draft.importance}
         onValueChange={(value) => setField("importance", value as ArticleFeedbackImportance)}
       >
-        <SelectTrigger id={`${fieldPrefix}-importance`}>
+        <SelectTrigger id={`${fieldPrefix}-importance`} className={feedbackSelectClassName}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -89,6 +98,7 @@ export function FeedbackForm({
     <Textarea
       id={`${fieldPrefix}-details`}
       value={draft.details}
+      rows={4}
       required
       maxLength={ARTICLE_FEEDBACK_DETAILS_MAX_LENGTH}
       placeholder={t("What should change, and why? Point at the section if you can.")}
@@ -99,7 +109,7 @@ export function FeedbackForm({
     </p>
   </FeedbackField>
 
-  <div className="grid gap-4 sm:grid-cols-2">
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <FeedbackField id={`${fieldPrefix}-source`} label={t("Source link (optional)")}>
       <Input
         id={`${fieldPrefix}-source`}
@@ -187,7 +197,7 @@ function FeedbackField({
   required?: boolean;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <Label htmlFor={id} className="flex items-center gap-2">
         {label}
         {required ? (
