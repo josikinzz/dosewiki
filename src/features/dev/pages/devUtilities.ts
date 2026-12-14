@@ -11,6 +11,13 @@ export const DEV_UTILITIES: readonly DevUtility[] = [
     role: "editor",
   },
   {
+    href: "/dev/icons",
+    label: "Icon library",
+    detail: "Every dose.wiki and interface icon",
+    icon: "lucide:shapes",
+    role: "editor",
+  },
+  {
     href: "/dev/themes",
     label: "Theme lab",
     detail: "Full-page theme editor",
