@@ -14,8 +14,6 @@ import { publicHref } from "@/utils/publicHref";
 import { icons } from "@/utils/iconNames";
 import { effectIconName, substanceIconName } from "@/utils/josieIcons";
 
-const SUBSTANCE_INDEX_ICON = "streamline-ultimate:science-molecule-strucutre-bold" satisfies IconName;
-
 interface FocusedSearchResultsPageProps {
   query: string;
   results: SearchSuggestion[];
@@ -42,7 +40,7 @@ const getMatchHref = (match: SearchSuggestion) => {
 const getSuggestionIcon = (match: SearchSuggestion): IconName => {
   switch (match.type) {
     case "substance":
-      return substanceIconName(match.slug) ?? SUBSTANCE_INDEX_ICON;
+      return substanceIconName(match.slug) ?? icons.substanceIndex;
     case "category":
       return match.icon ?? "lucide:layers";
     case "effect":

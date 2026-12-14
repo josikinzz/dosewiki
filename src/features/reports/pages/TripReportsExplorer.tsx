@@ -9,6 +9,7 @@ import {
 } from "@/components/common/IndexPanelLayout";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { StateCard } from "@/components/common/StateCard";
+import { SUBSTANCE_INDEX_ICON } from "@/components/pages/substanceIndexTabs";
 import {
   CONTROL_MENU_ITEM_CLASS,
   CONTROL_TRIGGER_CHEVRON_CLASS,
@@ -58,7 +59,7 @@ const MODE_LABEL: Record<ReportViewMode, string> = {
 };
 
 const MODE_ICON: Record<ReportViewMode, IconName> = {
-  substance: "lucide:flask-conical",
+  substance: SUBSTANCE_INDEX_ICON,
   title: "lucide:layout-list",
   author: "lucide:user",
 };

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { DosageCategoryGroup } from "@/data/builders/library";
+import { icons } from "@/utils/iconNames";
 import { countRelatedSubstances } from "./RelatedSubstancesSection";
 
 const drug = (slug: string) => ({ name: slug, slug });
 const group = (key: string, drugs: string[], sections?: string[][]): DosageCategoryGroup => ({
   key,
   name: key,
-  icon: "lucide:flask-conical",
+  icon: icons.substanceIndex,
   total: drugs.length,
   drugs: drugs.map(drug),
   ...(sections ? { sections: sections.map((slugs, index) => ({ name: `Section ${index}`, drugs: slugs.map(drug) })) } : {}),

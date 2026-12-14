@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/PageHeader";
+import { icons } from "@/utils/iconNames";
 
 import type { StoryDef } from "../registry/types";
 
@@ -48,7 +49,7 @@ export const pageHeaderStory: StoryDef = {
       render: () => (
         <PageHeader
           className="mb-0"
-          icon="lucide:flask-conical"
+          icon={icons.substanceIndex}
           title="Substances"
         />
       ),

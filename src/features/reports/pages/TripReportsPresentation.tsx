@@ -3,6 +3,7 @@
 import { Icon } from "@/components/common/Icon";
 import { IndexCard } from "@/components/common/IndexCard";
 import { SmartLink } from "@/components/common/SmartLink";
+import { SUBSTANCE_INDEX_ICON } from "@/components/pages/substanceIndexTabs";
 import { useT, useUiLocale } from "@/i18n/client";
 import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function ReportShelf({
   const authorProfileKey = group.kind === "author" ? group.reports[0]?.subject.profile_key : undefined;
   const title = t(group.kind === "substance" ? substanceNameMessageId(group.name) : group.name);
   const showIcon = group.kind === "substance" || group.kind === "mixed";
-  const icon = (group.kind === "substance" ? substanceIconName(group.name) : undefined) ?? "lucide:flask-conical";
+  const icon = (group.kind === "substance" ? substanceIconName(group.name) : undefined) ?? SUBSTANCE_INDEX_ICON;
   return (
     <div id={group.anchor} className={REPORTS_STICKY_SCROLL_MARGIN}>
       <IndexCard

@@ -83,7 +83,7 @@ interface EffectArticleAudioReplicationsSectionModel extends EffectArticleBaseSe
 interface EffectArticleRelatedSubstancesSectionModel extends EffectArticleBaseSectionModel {
   kind: "relatedSubstances";
   title: "Related Substances";
-  icon: "lucide:flask-conical";
+  icon: typeof icons.substanceIndex;
   groups: EffectDetail["groups"];
 }
 
@@ -258,7 +258,7 @@ export function buildEffectArticleModel({
     sections.push({
       id: "related-substances",
       kind: "relatedSubstances",      title: EFFECT_ARTICLE_SECTION_TITLES.relatedSubstances,
-      icon: "lucide:flask-conical",
+      icon: icons.substanceIndex,
       groups: effectDetail.groups,
     });
   }
