@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ExpandButton } from "@/components/common/ExpandButton";
+import { useId, useState, type ReactNode } from "react";
+import { ProseDisclosure } from "@/components/common/ExpandButton";
 import {
   ArticleSection,
   ArticleSectionGroup,
@@ -22,9 +22,8 @@ import {
   CARCINOGENICITY_LEVEL_CONFIG,
   EVIDENCE_LEVEL_CONFIG,
 } from "./harmPotentialLabels";
-import { useMasonryRowSpans } from "./useMasonryRowSpans";
+import { SafetyMasonry } from "./SafetyMasonry";
 
-const MASONRY_ITEM_CLASS_NAME = "mb-4";
 const DEFAULT_ORGAN_SYSTEM_ICON = "healthicons:body-outline";
 const ORGAN_SYSTEM_LABELS = [
   msg("Urinary System"),
@@ -63,7 +62,9 @@ function getOrganSystemIcon(system: string | undefined, t: Translate) {
   const direct = `organ:${slugify(system)}`;
   if (iconSlug(direct)) return direct;
   const normalized = system.trim().toLowerCase();
-  const label = ORGAN_SYSTEM_LABELS.find((key) => t(key).trim().toLowerCase() === normalized);
+  const label = ORGAN_SYSTEM_LABELS.find(
+    (key) => t(key).trim().toLowerCase() === normalized,
+  );
   return label ? `organ:${slugify(label)}` : DEFAULT_ORGAN_SYSTEM_ICON;
 }
 
@@ -146,17 +147,17 @@ function LethalCard({
                 `${model.ld50[0].value} ${model.ld50[0].unit}`}
             </p>
           ) : (
-            <div className="theme-ld50-table-panel overflow-hidden rounded-lg">
+            <div className="theme-ld50-table-panel overflow-x-auto rounded-card">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="theme-ld50-table-head text-xs uppercase tracking-wider theme-text-muted">
-                    <th className="px-4 py-2 text-left font-medium">
+                    <th className="px-2 py-2 sm:px-4 text-left font-medium">
                       {t("Species")}
                     </th>
-                    <th className="px-4 py-2 text-left font-medium">
+                    <th className="px-2 py-2 sm:px-4 text-left font-medium">
                       {t("Route")}
                     </th>
-                    <th className="px-4 py-2 text-right font-medium">
+                    <th className="px-2 py-2 sm:px-4 text-right font-medium">
                       {t("Value")}
                     </th>
                   </tr>
@@ -164,13 +165,13 @@ function LethalCard({
                 <tbody className="theme-ld50-table-body">
                   {model.ld50.map((entry, index) => (
                     <tr key={index} className="theme-ld50-table-row transition">
-                      <td className="px-4 py-2 font-medium theme-text-primary">
+                      <td className="px-2 py-2 sm:px-4 font-medium theme-text-primary">
                         {entry.species || "–"}
                       </td>
-                      <td className="px-4 py-2 theme-text-muted">
+                      <td className="px-2 py-2 sm:px-4 theme-text-muted">
                         {entry.route || "–"}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono theme-text-primary">
+                      <td className="px-2 py-2 sm:px-4 text-right font-mono theme-text-primary">
                         {entry.value != null
                           ? `${entry.value} ${entry.unit}`
                           : entry.unit || "–"}
@@ -195,52 +196,64 @@ function OrganCard({
 }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const title = model.system ? t(model.system) : t("Organ Toxicity");
   const hasDetails = model.hasMechanism || model.hasNotes;
+  const label = model.hasMechanism
+    ? model.hasNotes
+      ? t("Mechanism and notes")
+      : t("Mechanism")
+    : t("Notes");
   return (
     <ArticleSection.InfoCard
-      title={model.system ? t(model.system) : model.system}
+      title={title}
       icon={getOrganSystemIcon(model.system, t)}
       padding="sm"
       variant="nested"
-      className={MASONRY_ITEM_CLASS_NAME}
-      contentClassName="space-y-3"
+      contentClassName="flex flex-col gap-3"
     >
-      {model.hasFindings && <p>{slot.findings}</p>}
-      {hasDetails && (
-        <>
-          {expanded && (
-            <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
-              <div className="theme-horizontal-divider" />
-              {model.hasMechanism && (
-                <div className="text-sm">
-                  <span className="block mb-1 font-semibold uppercase tracking-wider theme-text-subtle text-[10px]">
-                    {t("Mechanism")}
-                  </span>
-                  <p className="theme-text-muted leading-relaxed">
-                    {slot.mechanism}
-                  </p>
-                </div>
-              )}
-              {model.hasNotes && (
-                <div className="text-sm">
-                  <span className="block mb-1 font-semibold uppercase tracking-wider theme-text-subtle text-[10px]">
-                    {t("Notes")}
-                  </span>
-                  <p className="italic theme-text-muted leading-relaxed">
-                    {slot.notes}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          <div className="mt-3 flex justify-start">
-            <ExpandButton
+      {model.hasFindings && (
+        <p>
+          {slot.findings}
+          {hasDetails && (
+            <ProseDisclosure
+              ariaLabel={
+                expanded
+                  ? t("Collapse {{base}}", { base: `${title} · ${label}` })
+                  : t("Expand {{base}}", { base: `${title} · ${label}` })
+              }
+              ariaControls={panelId}
               isExpanded={expanded}
-              onToggle={() => setExpanded(!expanded)}
-              variant="card"
+              onToggle={() => setExpanded((value) => !value)}
             />
+          )}
+        </p>
+      )}
+      {hasDetails && (
+        <div id={panelId} hidden={model.hasFindings && !expanded}>
+          <div className="theme-reveal-enter space-y-3">
+            {model.hasMechanism && (
+              <div className="text-sm">
+                <span className="theme-text-secondary mb-1 block text-xs font-semibold">
+                  {t("Mechanism")}
+                </span>
+                <p className="theme-text-secondary leading-relaxed">
+                  {slot.mechanism}
+                </p>
+              </div>
+            )}
+            {model.hasNotes && (
+              <div className="text-sm">
+                <span className="theme-text-secondary mb-1 block text-xs font-semibold">
+                  {t("Notes")}
+                </span>
+                <p className="theme-text-secondary leading-relaxed">
+                  {slot.notes}
+                </p>
+              </div>
+            )}
           </div>
-        </>
+        </div>
       )}
     </ArticleSection.InfoCard>
   );
@@ -258,7 +271,7 @@ function EvidencePanel({ evidence }: { evidence: Evidence }) {
           label={t("Human Epidemiological")}
         />
         {evidence.animal_models && (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span className="theme-text-muted">{t("Animal Models")}</span>
             <div className="text-right">
               <span
@@ -281,7 +294,7 @@ function EvidencePanel({ evidence }: { evidence: Evidence }) {
           </div>
         )}
         {evidence.in_vitro && (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span className="theme-text-muted">{t("In Vitro")}</span>
             <div className="text-right theme-text-primary">
               {evidence.in_vitro.type}
@@ -294,7 +307,7 @@ function EvidencePanel({ evidence }: { evidence: Evidence }) {
           </div>
         )}
         {evidence.mechanistic && (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span className="theme-text-muted">{t("Mechanistic")}</span>
             <span
               className={
@@ -340,24 +353,19 @@ export function ToxicitySubsectionView({
     (model.hasLegacyOrgan ? 1 : 0) +
     (hasCarcinogenicity ? 1 : 0) +
     (hasAntibiotic ? 1 : 0);
-  const masonryRef = useMasonryRowSpans<HTMLDivElement>(count);
   if (!hasLethal && count === 0) return null;
   return (
     <ArticleSectionGroup
       heading={t("Toxicity")}
       icon="healthicons:poison-24px"
-      spacing="loose"
-      className="theme-section-group-divider"
+      spacing="compact"
       headingClassName="text-lg font-bold leading-7 tracking-tight sm:text-xl sm:leading-8"
       iconClassName="scale-110"
     >
-      <div className="flex flex-col gap-4">
+      <div className="theme-safety-cards">
         {hasLethal && <LethalCard model={model.lethal} slots={slots} />}
         {count > 0 && (
-          <div
-            ref={masonryRef}
-            className="-mb-4 grid grid-cols-1 items-start gap-x-4 md:grid-cols-2"
-          >
+          <SafetyMasonry count={count}>
             {model.organs.map((organ, index) => (
               <OrganCard key={index} model={organ} slot={slots.organs[index]} />
             ))}
@@ -367,7 +375,6 @@ export function ToxicitySubsectionView({
                 icon={DEFAULT_ORGAN_SYSTEM_ICON}
                 padding="sm"
                 variant="nested"
-                className={MASONRY_ITEM_CLASS_NAME}
               >
                 <p>{slots.legacyOrgan}</p>
               </ArticleSection.InfoCard>
@@ -383,7 +390,6 @@ export function ToxicitySubsectionView({
                 }
                 padding="sm"
                 variant="nested"
-                className={MASONRY_ITEM_CLASS_NAME}
                 contentClassName="space-y-3"
               >
                 {model.carcinogenicity.hasDescription && (
@@ -419,12 +425,11 @@ export function ToxicitySubsectionView({
                 }
                 padding="sm"
                 variant="nested"
-                className={MASONRY_ITEM_CLASS_NAME}
               >
                 {model.antibiotic.hasDescription && <p>{slots.antibiotic}</p>}
               </ArticleSection.InfoCard>
             )}
-          </div>
+          </SafetyMasonry>
         )}
       </div>
     </ArticleSectionGroup>

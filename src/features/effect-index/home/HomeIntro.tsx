@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { renderInlineCopy } from "@/components/common/InlineCopy";
 import { applyPlaceholders } from "@/data/content/about";
 import { homePanelLinkClassName } from "./HomePanel";
@@ -53,6 +54,7 @@ export function HomeIntro({
           onClick={() => setIsExpanded((expanded) => !expanded)}
         >
           read {isExpanded ? "less" : "more"}
+          <ExpandIndicator isExpanded={isExpanded} />
         </Button>
 
         <Button asChild variant="secondary" size="sm" className={BUTTON_CLASS}>

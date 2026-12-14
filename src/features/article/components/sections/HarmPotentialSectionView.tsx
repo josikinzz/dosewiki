@@ -20,7 +20,7 @@ export function HarmPotentialSectionViewMarkup({
       heading={t("Harm Potential")}
     >
       {summary}
-      <div className="space-y-8">{children}</div>
+      <div className="theme-harm-groups">{children}</div>
     </ArticleSection>
   );
 }

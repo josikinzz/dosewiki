@@ -9,7 +9,10 @@ export const MASONRY_ROW_HEIGHT_PX = 4;
 export const MASONRY_ROW_GAP_PX = 16;
 
 export function getMasonryRowSpan(height: number) {
-  return Math.max(1, Math.ceil((height + MASONRY_ROW_GAP_PX) / MASONRY_ROW_HEIGHT_PX));
+  return Math.max(
+    1,
+    Math.ceil((height + MASONRY_ROW_GAP_PX) / MASONRY_ROW_HEIGHT_PX),
+  );
 }
 
 export function useMasonryRowSpans<T extends HTMLElement>(itemCount: number) {
@@ -24,26 +27,40 @@ export function useMasonryRowSpans<T extends HTMLElement>(itemCount: number) {
       (child): child is HTMLElement => child instanceof HTMLElement,
     );
 
-    const applySpan = (item: HTMLElement) => {
-      item.style.gridRow = `span ${getMasonryRowSpan(item.getBoundingClientRect().height)}`;
-    };
+    // Read every card before changing the grid. ResizeObserver runs during
+    // layout, so defer its writes to avoid notifying an ancestor in that pass.
+    function measure() {
+      const spans = items.map(
+        (item) =>
+          `span ${getMasonryRowSpan(item.getBoundingClientRect().height)}`,
+      );
+      items.forEach((item, index) => {
+        if (item.style.gridRowStart !== spans[index]) {
+          item.style.gridRowStart = spans[index];
+        }
+      });
+    }
 
     container.style.gridAutoRows = `${MASONRY_ROW_HEIGHT_PX}px`;
     container.style.gridAutoFlow = "row dense";
-    items.forEach(applySpan);
+    measure();
 
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target instanceof HTMLElement) applySpan(entry.target);
-      }
+    let frame: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        measure();
+      });
     });
-    items.forEach((item) => observer.observe(item));
+    items.forEach((item) => observer.observe(item, { box: "border-box" }));
 
     return () => {
       observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
       container.style.removeProperty("grid-auto-rows");
       container.style.removeProperty("grid-auto-flow");
-      items.forEach((item) => item.style.removeProperty("grid-row"));
+      items.forEach((item) => item.style.removeProperty("grid-row-start"));
     };
   }, [itemCount]);
 

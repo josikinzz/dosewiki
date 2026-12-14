@@ -12,6 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
 import {
@@ -1455,11 +1456,11 @@ function GalleryExplorer({
                       className="min-h-11 gap-1.5"
                     >
                       {corpusLoading ? t("Loading…") : mode === "artist" ? t("Show more artists") : t("Load more works")}
-                      <Icon
-                        icon={corpusLoading ? "lucide:loader-circle" : "lucide:chevron-down"}
-                        className={cn("h-4 w-4", corpusLoading && "animate-spin motion-reduce:animate-none")}
-                        aria-hidden
-                      />
+                      {corpusLoading ? (
+                        <Icon icon="lucide:loader-circle" className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                      ) : (
+                        <ExpandIndicator isExpanded={false} />
+                      )}
                     </Button>
                     {mode === "artist" ? (
                       <span className="theme-text-faint text-xs tabular-nums">
@@ -1511,11 +1512,11 @@ function GalleryExplorer({
                   className="min-h-11 gap-1.5"
                 >
                   {corpusLoading ? t("Loading…") : t("Load more works")}
-                  <Icon
-                    icon={corpusLoading ? "lucide:loader-circle" : "lucide:chevron-down"}
-                    className={cn("h-4 w-4", corpusLoading && "animate-spin motion-reduce:animate-none")}
-                    aria-hidden
-                  />
+                  {corpusLoading ? (
+                    <Icon icon="lucide:loader-circle" className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                  ) : (
+                    <ExpandIndicator isExpanded={false} />
+                  )}
                 </Button>
               </div>
             ) : null}

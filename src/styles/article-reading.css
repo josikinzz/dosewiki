@@ -1,0 +1,36 @@
+/* The available reading area can change independently of the viewport when
+   a reader reorders the article or enlarges the text. */
+.theme-article-density :is(#history-culture, #article-status) {
+  container: article-reading / inline-size;
+  font-size: max(1rem, var(--text-base));
+}
+
+.theme-history-details:not([hidden]) {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+@container article-reading (min-width: 60em) {
+  .theme-history-details:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    column-gap: 2rem;
+  }
+
+  /* Without a companion list, flow the longer passages in reading order.
+     Leave interactive biographies out of the balancing columns. */
+  .theme-history-narrative:only-child:not(:has(button)) {
+    columns: 2;
+    column-gap: 2rem;
+  }
+  .theme-history-narrative > section {
+    break-inside: avoid;
+  }
+}
+
+@container article-reading (min-width: 66em) {
+  .theme-article-review-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}

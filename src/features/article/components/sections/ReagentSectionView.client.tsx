@@ -52,12 +52,12 @@ function ReagentRow({
     colors[0] === REAGENT_RESULT_NEUTRAL_COLOR;
   return (
     <article
-      className="theme-reagent-swatch reagent-label-panel relative grid h-11 grid-cols-[max-content_minmax(0,1fr)] overflow-hidden rounded-xl transition hover:ring-1 hover:ring-dose-accent-muted @xl:h-12"
+      className="theme-reagent-swatch reagent-label-panel relative col-span-full grid min-h-11 grid-cols-subgrid overflow-hidden rounded-card @xl:min-h-12"
       style={{ background: darkenedGradient }}
     >
       <div className="theme-reagent-swatch-label-layer pointer-events-none absolute inset-0" />
-      <span className="reagent-label-title relative z-10 flex items-center gap-1.5 whitespace-nowrap px-4 text-xs font-semibold leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,1)] @xl:text-sm">
-        {reagent.charAt(0).toUpperCase() + reagent.slice(1)}
+      <span className="reagent-label-title relative z-10 min-w-0 self-center px-2.5 py-1.5 text-xs leading-tight font-semibold wrap-anywhere drop-shadow-[0_2px_4px_rgba(0,0,0,1)] @xl:px-4 @xl:text-sm">
+        {reagent.charAt(0).toUpperCase() + reagent.slice(1)}{" "}
         <span className="reagent-label-code font-normal">({shortCode})</span>
       </span>
       <div
@@ -66,7 +66,7 @@ function ReagentRow({
       >
         <div className="theme-reagent-swatch-spectrum-layer pointer-events-none absolute inset-0" />
         {isNoReaction ? (
-          <span className="reagent-label-description-muted relative z-10 text-[0.6875rem] font-medium uppercase tracking-[0.08em] drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+          <span className="reagent-label-description-muted type-chip-label relative z-10 px-1.5 py-1 text-center wrap-anywhere drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
             {t("No reaction")}
           </span>
         ) : null}
@@ -92,35 +92,33 @@ export const ReagentSectionView = memo(function ReagentSectionView({
       heading={t("Reagent Testing")}
     >
       {intro}
-      <ExpandableList
-        ariaLabelBase={t("reagent results")}
-        collapsedCount={Math.max(entries.length - COLLAPSED_LIMIT, 0)}
-        id="reagent-results-list"
-        items={entries}
-        visibleItems={entries.slice(0, COLLAPSED_LIMIT)}
-        className="theme-reagent-results-panel rounded-xl p-3"
-        toggleClassName="mt-3"
-      >
-        {({ items }) => (
-          <div className="@container space-y-3">
-            {items.map((entry) => (
+      <div className="flow-root">
+        <ExpandableList
+          ariaLabelBase={t("reagent results")}
+          collapsedCount={Math.max(entries.length - COLLAPSED_LIMIT, 0)}
+          id="reagent-results-list"
+          items={entries}
+          className="theme-reagent-results-panel @container space-y-0 rounded-panel p-3"
+        >
+          {({ items }) =>
+            items.map((entry) => (
               <ReagentRow
                 key={entry.key}
                 reagent={entry.reagent}
                 description={entry.description}
               />
-            ))}
-          </div>
-        )}
-      </ExpandableList>
-      <ArticleSection.SourceFooter
-        source={{
-          href: "https://protestkit.eu",
-          prefix: t("Powered by"),
-          label: "PROtestkit.eu",
-          faviconSrc: "/favicons/protestkit.png",
-        }}
-      />
+            ))
+          }
+        </ExpandableList>
+        <ArticleSection.SourceFooter
+          source={{
+            href: "https://protestkit.eu",
+            prefix: t("Powered by"),
+            label: "PROtestkit.eu",
+            faviconSrc: "/favicons/protestkit.png",
+          }}
+        />
+      </div>
     </ArticleSection>
   );
 });

@@ -8,11 +8,7 @@ import type {
   HistoryCultureViewModel,
   HistorySectionViewModel,
 } from "./historyCultureModel";
-import {
-  needsTruncation,
-  renderWithBoldYears,
-  truncateContent,
-} from "./historyCultureText";
+import { historyExcerpt, renderWithBoldYears } from "./historyCultureText";
 import { HistoryCultureSectionView } from "./HistoryCultureSectionView.client";
 
 interface HistoryCultureSectionProps {
@@ -29,6 +25,15 @@ function renderHistoryText(text: string, article: SubstanceArticle): ReactNode {
       node
     ),
   );
+}
+
+function renderExcerpt(text: string, article: SubstanceArticle) {
+  const excerpt = historyExcerpt(text);
+  if (!excerpt) return undefined;
+  return {
+    preview: renderHistoryText(excerpt.preview, article),
+    continuation: renderHistoryText(excerpt.continuation, article),
+  };
 }
 
 function renderEditableHistoryText({
@@ -88,20 +93,9 @@ export const HistoryCultureSection = memo(function HistoryCultureSection({
     return <ArticleGapNotice article={article} section="history_culture" />;
   }
 
-  const firstSection = sections[0];
-  const sectionsNeedTruncation =
-    sections.length > 0 &&
-    (sections.length > 1 ||
-      (firstSection && needsTruncation(firstSection.section.content)) ||
-      Boolean(firstSection?.section.subsections?.length));
-
   const projectedSections: HistorySectionViewModel[] = sections.map(
     (entry, displayIndex) => {
       const { section, originalIndex, isNotableIndividuals } = entry;
-      const isCollapsedTruncated =
-        displayIndex === 0 &&
-        section.content.trim().length > 0 &&
-        needsTruncation(section.content);
       const contentPath = buildFieldPath(
         "history_culture",
         "sections",
@@ -115,21 +109,17 @@ export const HistoryCultureSection = memo(function HistoryCultureSection({
         path: contentPath,
         value: section.content,
       });
-      const collapsedText =
-        displayIndex === 0 ? truncateContent(section.content) : section.content;
-      const collapsedContent =
-        collapsedText === section.content
-          ? fullContent
-          : renderHistoryText(collapsedText, article);
 
       return {
-        collapsedContent,
+        excerpt:
+          displayIndex === 0
+            ? renderExcerpt(section.content, article)
+            : undefined,
         fullContent,
         hasContent: section.content.trim().length > 0,
         heading: section.heading,
         icon: getIconForHistoryHeading(section.heading),
         id: `history-section-${originalIndex}`,
-        isCollapsedTruncated,
         isNotableIndividuals,
         subsections: (section.subsections ?? []).map(
           (subsection, subsectionIndex) => ({
@@ -161,7 +151,6 @@ export const HistoryCultureSection = memo(function HistoryCultureSection({
 
   const model: HistoryCultureViewModel = {
     sections: projectedSections,
-    sectionsNeedTruncation,
   };
 
   if (hasContent && sections.length > 0) {
@@ -173,7 +162,6 @@ export const HistoryCultureSection = memo(function HistoryCultureSection({
     });
   } else if (hasContent) {
     const rawValue = historyCulture.content;
-    const isTruncated = needsTruncation(rawValue);
     const fullContent = renderEditableHistoryText({
       article,
       label: "History & culture overview",
@@ -181,11 +169,8 @@ export const HistoryCultureSection = memo(function HistoryCultureSection({
       value: rawValue,
     });
     model.freeform = {
-      collapsedContent: isTruncated
-        ? renderHistoryText(truncateContent(rawValue), article)
-        : fullContent,
+      excerpt: renderExcerpt(rawValue, article),
       fullContent,
-      isTruncated,
     };
   }
 

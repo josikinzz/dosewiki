@@ -48,10 +48,11 @@ export function ToxicitySubsection({
         label: string,
       ) => {
         const value = entry[leaf];
-        if (!value) return undefined;
+        if (!value?.trim()) return undefined;
         const path = buildFieldPath(...base, leaf);
         return (
           <EditableHarmText
+            as="span"
             editable={getArticleValueByPath(article, path) === value}
             label={label}
             labelValues={{ system: entry.system ?? msg("Organ") }}
@@ -92,9 +93,9 @@ export function ToxicitySubsection({
     },
     organs: toxicity.organ_toxicity.map((entry) => ({
       system: entry.system,
-      hasFindings: Boolean(entry.findings),
-      hasMechanism: Boolean(entry.mechanism),
-      hasNotes: Boolean(entry.notes),
+      hasFindings: Boolean(entry.findings?.trim()),
+      hasMechanism: Boolean(entry.mechanism?.trim()),
+      hasNotes: Boolean(entry.notes?.trim()),
     })),
     hasLegacyOrgan: Boolean(toxicity.organToxicityString.trim()),
     carcinogenicity: {

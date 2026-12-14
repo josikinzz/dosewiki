@@ -32,10 +32,10 @@ export const ZOD_JITLESS_BOOTSTRAP_CSP_HASH =
   "'sha256-iBFdfuGT0De586Hk5F1vEPXiYlo70p9qtlKCG8zhnV4='";
 
 const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
-  "'sha256-cAUAGCNiOCyffzW6srnr2irM9neVAd/+b9yDbx3vKbc='";
+  "'sha256-O0YRO58dyEKhMkEUNgpCSC+8GlWdvBft2xWeAYqE8Es='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-nVYNpXzEZr49yKeGYzu8cB37Flve9uyOl5K3EqQDwLc='",
+  dosewiki: "'sha256-tZc8N0DY54Zpx1+NQJ3yL2EJfta+nnMbOW8fekJ2sHA='",
   effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
 };
 

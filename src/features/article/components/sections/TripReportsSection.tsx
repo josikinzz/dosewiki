@@ -7,7 +7,6 @@ import { ArticleSection } from "@/components/common/ArticleSection";
 import { Icon } from "@/components/common/Icon";
 import { AuthorAvatar } from "@/features/reports/components/AuthorAvatar";
 import {
-  getVisibleSubstanceTripReports,
   prepareSubstanceTripReports,
   type PreparedSubstanceTripReports,
 } from "@/features/reports/domain/tripReportIndex";
@@ -48,6 +47,9 @@ export const TripReportsSection = memo(function TripReportsSection({
     return null;
   }
 
+  // Keep the same leading edge across both slices, including the first reveal.
+  const showAvatars = prepared.allReports.some((report) => report.subject.avatar_url);
+
   return (
     <ArticleSection
       id="trip-reports"
@@ -57,18 +59,14 @@ export const TripReportsSection = memo(function TripReportsSection({
       <ExpandableList
         ariaLabelBase={t("trip reports")}
         collapsedCount={prepared.totalHidden}
-        hasCollapsedItems={prepared.hasMore}
-        items={prepared.allReports}
-        toggleAdornment
+        items={[...prepared.singleSubstanceReports, ...prepared.combinationReports]}
       >
-        {({ isExpanded }) => {
-          const {
-            singleSubstanceReports: singleSubstanceVisible,
-            combinationReports: combinationVisible,
-          } = getVisibleSubstanceTripReports(prepared, {
-            collapsedLimit: COLLAPSED_LIMIT,
-            isExpanded,
-          });
+        {({ items, startIndex }) => {
+          // A reveal can split either group. The heading belongs only to
+          // the slice containing the first combination report.
+          const boundary = prepared.singleSubstanceReports.length - startIndex;
+          const singleSubstanceVisible = items.slice(0, Math.max(0, boundary));
+          const combinationVisible = items.slice(Math.max(0, boundary));
 
           return (
             <div>
@@ -78,6 +76,7 @@ export const TripReportsSection = memo(function TripReportsSection({
                     <CompactReportRow
                       key={report.slug}
                       report={report}
+                      showAvatars={showAvatars}
                       fromSubstanceSlug={fromSubstanceSlug}
                       onSelectReport={onSelectReport}
                     />
@@ -85,7 +84,7 @@ export const TripReportsSection = memo(function TripReportsSection({
                 </ul>
               )}
 
-              {combinationVisible.length > 0 && (
+              {boundary >= 0 && combinationVisible.length > 0 && (
                 <div className="theme-accent-icon-scope mt-5 mb-3 flex items-center gap-3">
                   <div className="theme-horizontal-divider flex-1" />
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider theme-text-faint">
@@ -106,6 +105,7 @@ export const TripReportsSection = memo(function TripReportsSection({
                     <CompactReportRow
                       key={report.slug}
                       report={report}
+                      showAvatars={showAvatars}
                       fromSubstanceSlug={fromSubstanceSlug}
                       onSelectReport={onSelectReport}
                     />
@@ -122,10 +122,12 @@ export const TripReportsSection = memo(function TripReportsSection({
 
 const CompactReportRow = memo(function CompactReportRow({
   report,
+  showAvatars,
   fromSubstanceSlug,
   onSelectReport,
 }: {
   report: ReportCardModel;
+  showAvatars: boolean;
   fromSubstanceSlug?: string;
   onSelectReport?: (slug: string) => void;
 }) {
@@ -147,31 +149,36 @@ const CompactReportRow = memo(function CompactReportRow({
         }}
         className="theme-report-index-link group flex items-center gap-3 rounded-lg px-3 py-2.5"
       >
-        {subject.avatar_url ? (
-          <span className="shrink-0">
-            <AuthorAvatar
-              authorName={subject.name}
-              avatarUrl={subject.avatar_url}
-              size={32}
-            />
-          </span>
-        ) : null}
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="theme-accent-heading text-[0.9375rem] font-medium transition group-hover:opacity-90">
-              {title}
-            </span>
-            {featured ? (
-              <Icon
-                icon="lucide:star"
-                size={14}
-                className="theme-icon-accent shrink-0 fill-current"
-                aria-label={t("Featured report")}
+        {showAvatars && (
+          <span aria-hidden className="hidden w-8 shrink-0 sm:block">
+            {subject.avatar_url && (
+              <AuthorAvatar
+                authorName={subject.name}
+                avatarUrl={subject.avatar_url}
+                size={32}
               />
-            ) : null}
+            )}
           </span>
+        )}
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="theme-accent-heading block text-sm font-medium text-pretty transition group-hover:opacity-90">
+            {title}
+            {featured && (
+              <>
+                {"\u2060"}
+                <Icon
+                  icon="lucide:star"
+                  size={14}
+                  className="theme-icon-accent ms-1.5 inline-block fill-current align-[-0.1em]"
+                />
+                <span className="sr-only"> {t("Featured report")}</span>
+              </>
+            )}
+          </span>{" "}
           <span className="theme-report-metadata-text mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-            {subject.trip_date ? <span>{t("on {{date}}", { date: subject.trip_date })}</span> : null}
+            {subject.trip_date && (
+              <span>{t("on {{date}}", { date: subject.trip_date })} </span>
+            )}
             <span className="italic">{t("by {{name}}", { name: subject.name })}</span>
           </span>
         </span>

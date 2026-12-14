@@ -25,44 +25,43 @@ export function AddictionSubsectionViewMarkup({
     <ArticleSectionGroup
       heading={t("Addiction & Dependence")}
       icon="jam:repeat"
-      spacing="loose"
-      className="theme-section-group-divider"
+      spacing="compact"
       headingClassName="text-lg font-bold leading-7 tracking-tight sm:text-xl sm:leading-8"
       iconClassName="scale-110"
     >
-      <div className="space-y-4">
-        {psychological && (
-          <section className="pl-5 pt-5 first:pt-0 sm:pl-6">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <h4 className="theme-text-secondary flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-semibold leading-5">
-                <Icon
-                  icon="risk:psychological-dependence"
-                  size={16}
-                  className="theme-icon-accent"
-                />
-                {t("Psychological")}
-              </h4>
-              <RiskLevelBadge level={psychological.level} t={t} />
-            </div>
-            {psychological.content}
-          </section>
-        )}
-        {physical && (
-          <section className="pl-5 pt-5 first:pt-0 sm:pl-6">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <h4 className="theme-text-secondary flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-semibold leading-5">
-                <Icon
-                  icon="risk:physical-dependence"
-                  size={16}
-                  className="theme-icon-accent"
-                />
-                {t("Physical")}
-              </h4>
-              <RiskLevelBadge level={physical.level} t={t} />
-            </div>
-            {physical.content}
-          </section>
-        )}
+      <div className="theme-safety-cards">
+        <div className="theme-safety-grid">
+          {[
+            {
+              item: psychological,
+              icon: "risk:psychological-dependence",
+              name: t("Psychological"),
+            },
+            {
+              item: physical,
+              icon: "risk:physical-dependence",
+              name: t("Physical"),
+            },
+          ].map(
+            ({ item, icon, name }) =>
+              item && (
+                <section key={icon} className="min-w-0 wrap-anywhere">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h4 className="theme-text-secondary flex min-w-0 items-center gap-1.5 font-semibold leading-snug wrap-anywhere">
+                      <Icon
+                        icon={icon}
+                        size={16}
+                        className="theme-icon-accent shrink-0"
+                      />
+                      {name}
+                    </h4>
+                    <RiskLevelBadge level={item.level} t={t} />
+                  </div>
+                  {item.content}
+                </section>
+              ),
+          )}
+        </div>
       </div>
     </ArticleSectionGroup>
   );

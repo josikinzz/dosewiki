@@ -12,53 +12,32 @@ import {
   TEXT_SIZE_PROPERTY,
 } from "@/theme/appearanceTypography";
 
-const TITLE_MOLECULE_GAP_PX = 16;
-const BELOW_TITLE_MIN_CHARACTERS = 31;
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface HeroTitleFitOptions {
-  heroRef: RefObject<HTMLDivElement | null>;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  moleculeUrl: string | null;
   title: string;
+  infobox: boolean;
 }
 
-export function initialMoleculeBelowTitle(title: string) {
-  return Array.from(title.trim()).length >= BELOW_TITLE_MIN_CHARACTERS;
-}
-
-export function useHeroTitleFit({
-  heroRef,
-  titleRef,
-  moleculeUrl,
-  title,
-}: HeroTitleFitOptions) {
-  const [moleculeBelowTitle, setMoleculeBelowTitle] = useState(() =>
-    initialMoleculeBelowTitle(title),
-  );
+export function useHeroTitleFit({ titleRef, title, infobox }: HeroTitleFitOptions) {
   const [titleFitPx, setTitleFitPx] = useState<number | null>(null);
 
   useIsomorphicLayoutEffect(() => {
-    const heroElement = heroRef.current;
     const titleElement = titleRef.current;
 
-    if (!heroElement || !titleElement) {
+    if (!titleElement) {
       return;
     }
 
     let frameId: number | null = null;
     const measurePlacement = () => {
       frameId = null;
-      const heroRect = heroElement.getBoundingClientRect();
-      if (heroRect.width === 0) return;
-
-      const heroStyle = getComputedStyle(heroElement);
-      const borderRightWidth =
-        Number.parseFloat(heroStyle.borderRightWidth) || 0;
-      const paddingRight = Number.parseFloat(heroStyle.paddingRight) || 0;
-      const contentRight = heroRect.right - borderRightWidth - paddingRight;
-      const moleculeLeft = contentRight - 256;
+      // Use the title's own track. On tablets it shares a row with the
+      // structure, and on wide screens the floated sheet narrows the lead.
+      const availableWidth = titleElement.clientWidth;
+      if (!availableWidth) return;
 
       const previousWhiteSpace = titleElement.style.whiteSpace;
       const previousFontSize = titleElement.style.fontSize;
@@ -75,29 +54,13 @@ export function useHeroTitleFit({
       titleElement.style.whiteSpace = previousWhiteSpace;
       titleElement.style.fontSize = previousFontSize;
 
-      if (moleculeUrl) {
-        const nextBelowTitle =
-          titleRect.right > moleculeLeft - TITLE_MOLECULE_GAP_PX;
-        setMoleculeBelowTitle((current) =>
-          current === nextBelowTitle ? current : nextBelowTitle,
-        );
-      }
-
-      const isDesktop =
-        typeof window.matchMedia !== "function" ||
-        window.matchMedia("(min-width: 768px)").matches;
-      const availableWidth = contentRight - titleRect.left;
-      const overflows = titleRect.width > availableWidth;
       let nextTitleFitPx: number | null = null;
-      if (
-        !isDesktop &&
-        overflows &&
-        titleRect.width > 0 &&
-        naturalFontSize > 0
-      ) {
-        const fitted = naturalFontSize * (availableWidth / titleRect.width);
+      if (titleRect.width > availableWidth && naturalFontSize > 0) {
+        const fitted = naturalFontSize * ((availableWidth - 1) / titleRect.width);
         const fittedFloor = Math.floor(fitted * 4) / 4;
-        nextTitleFitPx = Math.max(minFontSize, fittedFloor);
+        // At enlarged reader sizes, let long names wrap before shrinking
+        // them below the reader's selected section-heading size.
+        nextTitleFitPx = Math.min(naturalFontSize, Math.max(minFontSize, fittedFloor));
       }
       setTitleFitPx((current) =>
         current === nextTitleFitPx ? current : nextTitleFitPx,
@@ -111,7 +74,7 @@ export function useHeroTitleFit({
 
     measurePlacement();
 
-    let lastWidth = heroElement.getBoundingClientRect().width;
+    let lastWidth = titleElement.clientWidth;
     const resizeObserver =
       typeof ResizeObserver === "undefined"
         ? null
@@ -121,7 +84,7 @@ export function useHeroTitleFit({
             lastWidth = width;
             scheduleMeasurement();
           });
-    resizeObserver?.observe(heroElement);
+    resizeObserver?.observe(titleElement);
 
     const rootStyle = document.documentElement.style;
     let textScale = rootStyle.getPropertyValue(TEXT_SIZE_PROPERTY);
@@ -187,7 +150,7 @@ export function useHeroTitleFit({
       document.fonts?.removeEventListener("loadingdone", scheduleMeasurement);
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
-  }, [heroRef, titleRef, moleculeUrl, title]);
+  }, [titleRef, title, infobox]);
 
-  return { moleculeBelowTitle, titleFitPx };
+  return titleFitPx;
 }

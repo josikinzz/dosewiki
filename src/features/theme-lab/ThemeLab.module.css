@@ -72,9 +72,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .panelClosed,
-  .groupCaret,
-  .advancedCaret {
+  .panelClosed {
     transition: none;
   }
 }
@@ -488,18 +486,6 @@
   background: var(--theme-panel-base);
 }
 
-.groupCaret {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--theme-text-muted);
-  transition: transform 160ms ease;
-}
-
-.groupCaretOpen {
-  transform: rotate(90deg);
-}
-
 .groupTitle {
   flex: 1;
   font-size: 0.8125rem;
@@ -677,16 +663,6 @@
   font-size: 0.625rem;
   letter-spacing: 0.02em;
   color: var(--theme-text-faint);
-}
-
-.advancedCaret {
-  flex-shrink: 0;
-  color: var(--theme-text-muted);
-  transition: transform 160ms ease;
-}
-
-.advancedCaretOpen {
-  transform: rotate(90deg);
 }
 
 .advancedDrawer {

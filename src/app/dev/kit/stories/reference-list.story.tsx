@@ -82,7 +82,7 @@ export const referenceListStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "The Wikipedia-style numbered reference list shared by substance and effect articles: plum number chip, full citation text, accent-colored trailing URL, and optional per-use backlinks.",
+    "Numbered references for substance and effect articles. Each entry pairs the citation with its source URL and optional links back to the passages that cite it.",
   source: "src/components/common/ReferenceList.tsx",
   importLine:
     'import { REFERENCE_LIST_VISIBLE_LIMIT, ReferenceCitationList, ReferenceListItem, scrollToReferenceUse } from "@/components/common/ReferenceList";',
@@ -95,7 +95,7 @@ export const referenceListStory: StoryDef = {
   examples: [
     {
       label: "Reference list",
-      note: "ReferenceCitationList renders the full <ol>. Linked rows underline; the trailing URL is accent-colored.",
+      note: "Linked entries underline the URL on its own line. If the title is the only link text, it receives the underline.",
       background: "card",
       full: true,
       render: () => (
@@ -158,7 +158,7 @@ export const referenceListStory: StoryDef = {
     },
     {
       label: "scrollToReferenceUse",
-      note: "Imperative helper used by the backlink chips: scrolls the page to the Nth in-article use of a reference (expanding collapsed sections first). No-op here without article markers.",
+      note: "Imperative helper used by the backlink chips: focuses the selected passage and opens only the controls that conceal it. No-op here without article markers.",
       render: () => (
         <Button variant="secondary" onClick={() => scrollToReferenceUse("r1", 0, "#sources")}>
           Jump to first use of [1]
@@ -190,7 +190,7 @@ export const referenceListStory: StoryDef = {
     {
       name: "scrollToReferenceUse()",
       type: "(referenceId, occurrenceIndex, href) => void",
-      description: "Scrolls to the matching in-article citation marker; expands collapsed article controls first.",
+      description: "Opens the matching marker’s ancestors, then scrolls and returns focus to it.",
     },
   ],
   whenToUse: [

@@ -6,9 +6,10 @@ const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const MASONRY_MAX_COLUMNS_PROPERTY = "--masonry-max-columns";
-const MASONRY_COLUMNS_PROPERTY = "--masonry-columns";
 const MASONRY_COLUMNS_ATTRIBUTE = "data-masonry-columns";
-const REBALANCE_THRESHOLD_PX = 32;
+// Reject a mostly empty last column, or one that barely shortens the page.
+const MIN_COLUMN_FILL = 0.55;
+const MIN_HEIGHT_SAVING = 0.1;
 
 function columnHeights(
   heights: readonly number[],
@@ -20,14 +21,6 @@ function columnHeights(
     totals[column] += heights[index];
   });
   return totals;
-}
-
-function tallestColumn(
-  heights: readonly number[],
-  assignment: readonly number[],
-  columnCount: number,
-) {
-  return Math.max(...columnHeights(heights, assignment, columnCount));
 }
 
 function partitionIntoColumns(
@@ -43,11 +36,15 @@ function partitionIntoColumns(
 
   const visit = (start: number, column: number) => {
     if (column === columns - 1) {
-      for (let index = start; index < count; index += 1) assignment[index] = column;
+      for (let index = start; index < count; index += 1)
+        assignment[index] = column;
       const totals = columnHeights(heights, assignment, columns);
       const tallest = Math.max(...totals);
       const spread = totals.reduce((sum, total) => sum + total * total, 0);
-      if (tallest < bestTallest || (tallest === bestTallest && spread < bestSpread)) {
+      if (
+        tallest < bestTallest ||
+        (tallest === bestTallest && spread < bestSpread)
+      ) {
         best = assignment.slice();
         bestTallest = tallest;
         bestSpread = spread;
@@ -56,7 +53,8 @@ function partitionIntoColumns(
     }
     const lastEnd = count - (columns - column - 1);
     for (let end = start + 1; end <= lastEnd; end += 1) {
-      for (let index = start; index < end; index += 1) assignment[index] = column;
+      for (let index = start; index < end; index += 1)
+        assignment[index] = column;
       visit(end, column + 1);
     }
   };
@@ -65,72 +63,100 @@ function partitionIntoColumns(
   return best;
 }
 
+function fitsThreeColumns(heights: number[], target: number) {
+  const tallest = Math.max(...heights);
+  return tallest <= target && Math.min(...heights) >= tallest * MIN_COLUMN_FILL;
+}
+
+function measureItems(items: HTMLElement[]) {
+  return items.map((item) => {
+    const style = getComputedStyle(item);
+    return (
+      (Number.parseFloat(style.marginTop) || 0) +
+      item.getBoundingClientRect().height +
+      (Number.parseFloat(style.marginBottom) || 0)
+    );
+  });
+}
+
 export function useBalancedMasonryColumns<T extends HTMLElement>() {
   const containerRef = useRef<T>(null);
 
   useIsomorphicLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-    if (typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined") return;
+    if (
+      !container ||
+      typeof ResizeObserver === "undefined" ||
+      typeof MutationObserver === "undefined"
+    )
+      return;
 
     let items: HTMLElement[] = [];
-    let assignment: number[] = [];
+    let previousWidth = -1;
+    let previousLimit = 0;
+    let previousType = "";
     let frame = 0;
-
-    const clearItem = (item: HTMLElement) => {
-      item.style.removeProperty("grid-column");
-      item.style.removeProperty("grid-row");
-    };
 
     const reset = () => {
       container.removeAttribute(MASONRY_COLUMNS_ATTRIBUTE);
-      container.style.removeProperty(MASONRY_COLUMNS_PROPERTY);
-      items.forEach(clearItem);
-      assignment = [];
+      items.forEach((item) => item.removeAttribute("data-column-start"));
     };
 
     const layout = () => {
-      const maxColumns = Number.parseInt(
-        getComputedStyle(container).getPropertyValue(MASONRY_MAX_COLUMNS_PROPERTY),
-        10,
+      const style = getComputedStyle(container);
+      const limit = Math.min(
+        items.length,
+        Number.parseInt(
+          style.getPropertyValue(MASONRY_MAX_COLUMNS_PROPERTY),
+          10,
+        ) || 1,
       );
-      if (!(maxColumns > 1) || items.length === 0) {
-        if (container.hasAttribute(MASONRY_COLUMNS_ATTRIBUTE)) reset();
+      const width = container.clientWidth;
+      // A disclosure can change card heights. The browser grows the affected
+      // column in place without moving its trigger or measuring each row again.
+      if (
+        width === previousWidth &&
+        previousLimit === limit &&
+        previousType === style.fontSize
+      )
+        return;
+      previousWidth = width;
+      previousLimit = limit;
+      previousType = style.fontSize;
+      reset();
+      if (limit < 2) return;
+
+      const heights = measureItems(items);
+      // A deferred section has no measurable boxes until it approaches the
+      // viewport. Leave CSS in charge until its first real size is delivered.
+      if (!heights.some((height) => height > 0)) {
+        previousWidth = -1;
         return;
       }
-
-      const columns = Math.min(maxColumns, items.length);
-      if (container.getAttribute(MASONRY_COLUMNS_ATTRIBUTE) !== String(columns)) {
-        container.setAttribute(MASONRY_COLUMNS_ATTRIBUTE, String(columns));
-        container.style.setProperty(MASONRY_COLUMNS_PROPERTY, String(columns));
-        assignment = [];
+      let assignment = partitionIntoColumns(heights, 2);
+      let columns = 2;
+      if (limit >= 3) {
+        const height = Math.max(...columnHeights(heights, assignment, 2));
+        const target = height * (1 - MIN_HEIGHT_SAVING);
+        const estimate = partitionIntoColumns(heights, 3);
+        if (fitsThreeColumns(columnHeights(heights, estimate, 3), target)) {
+          // Narrower tracks can make the text wrap. Check the real height,
+          // not just the estimate from the two-column version.
+          container.setAttribute(MASONRY_COLUMNS_ATTRIBUTE, "3");
+          const narrower = measureItems(items);
+          const balanced = partitionIntoColumns(narrower, 3);
+          if (fitsThreeColumns(columnHeights(narrower, balanced, 3), target)) {
+            assignment = balanced;
+            columns = 3;
+          }
+        }
       }
 
-      const boxes = items.map((item) => {
-        const style = getComputedStyle(item);
-        return {
-          height: (Number.parseFloat(style.marginTop) || 0) + item.getBoundingClientRect().height,
-          trailing: Number.parseFloat(style.marginBottom) || 0,
-        };
-      });
-      const spans = boxes.map(({ height, trailing }) => Math.max(1, Math.ceil(height + trailing)));
-      const balanced = partitionIntoColumns(spans, columns);
-      if (
-        assignment.length !== items.length ||
-        tallestColumn(spans, assignment, columns) >
-          tallestColumn(spans, balanced, columns) + REBALANCE_THRESHOLD_PX
-      ) {
-        assignment = balanced;
-      }
-
-      const nextRow = new Array<number>(columns).fill(1);
+      container.setAttribute(MASONRY_COLUMNS_ATTRIBUTE, String(columns));
       items.forEach((item, index) => {
-        const column = assignment[index];
-        const closesColumn = assignment[index + 1] !== column;
-        const span = closesColumn ? Math.max(1, Math.ceil(boxes[index].height)) : spans[index];
-        item.style.gridColumn = String(column + 1);
-        item.style.gridRow = `${nextRow[column]} / span ${span}`;
-        nextRow[column] += span;
+        if (index && assignment[index] !== assignment[index - 1]) {
+          item.setAttribute("data-column-start", "");
+        }
       });
     };
 
@@ -140,18 +166,17 @@ export function useBalancedMasonryColumns<T extends HTMLElement>() {
     });
 
     const collect = () => {
-      resizeObserver.disconnect();
-      items.forEach(clearItem);
+      reset();
+      previousWidth = -1;
       items = Array.from(container.children).filter(
         (child): child is HTMLElement => child instanceof HTMLElement,
       );
-      assignment = [];
       layout();
-      items.forEach((item) => resizeObserver.observe(item));
     };
 
     const mutationObserver = new MutationObserver(collect);
     mutationObserver.observe(container, { childList: true });
+    resizeObserver.observe(container);
     collect();
 
     return () => {

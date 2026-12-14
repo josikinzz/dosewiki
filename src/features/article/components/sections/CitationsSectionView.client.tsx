@@ -42,16 +42,7 @@ function CitationGroupContent({
     );
   }
 
-  return <ArticleCitationList citations={group.items} truncateLabels={false} />;
-}
-
-function cloneBacklinkMap(backlinks: Record<string, CitationBacklink[]>) {
-  return Object.fromEntries(
-    Object.entries(backlinks).map(([referenceId, links]) => [
-      referenceId,
-      links.map((link) => ({ ...link })),
-    ]),
-  );
+  return <ArticleCitationList citations={group.items} truncateLabels={false} showNumbers={false} />;
 }
 
 function areBacklinkMapsEqual(
@@ -123,8 +114,9 @@ function useReferenceBacklinks(
     let frameId: number | null = null;
     const updateBacklinks = () => {
       frameId = null;
-      const countsByReferenceId = new Map<string, number>();
-      const nextBacklinks = cloneBacklinkMap(initialBacklinks);
+      // Only render a return link when the corresponding passage exists.
+      // Hidden passages remain mounted so a return can open their exact owners.
+      const nextBacklinks: Record<string, CitationBacklink[]> = Object.create(null);
       const evidenceLinks = backlinkRoot.querySelectorAll<HTMLAnchorElement>(
         "a.theme-citation-marker[data-reference-id]",
       );
@@ -134,13 +126,19 @@ function useReferenceBacklinks(
         const referenceId = link.dataset.referenceId;
         if (!referenceId) return;
 
-        const count = countsByReferenceId.get(referenceId) ?? 0;
-        const markerId = link.id || getCitationUseId(referenceId, count);
-        if (!link.id) link.id = markerId;
-        countsByReferenceId.set(referenceId, count + 1);
-
-        const candidate = nextBacklinks[referenceId]?.[count];
-        if (candidate) candidate.href = `#${markerId}`;
+        const uses = (nextBacklinks[referenceId] ??= []);
+        if (!link.id) {
+          let index = uses.length;
+          let id = getCitationUseId(referenceId, index);
+          while (document.getElementById(id)) id = getCitationUseId(referenceId, ++index);
+          link.id = id;
+        }
+        uses.push({
+          href: `#${link.id}`,
+          label: String(uses.length + 1),
+          occurrenceIndex: uses.length,
+          referenceId,
+        });
       });
 
       setReferenceBacklinks((previous) =>
@@ -204,13 +202,13 @@ export function CitationsSectionView({
       icon={SUBSTANCE_SECTION_ICONS.sources}
       heading={t("References")}
     >
-      {groups.map(({ group, icon, key }) => (
+      {groups.map(({ group, icon, key }, index) => (
         <ArticleSection.Group
           key={key}
           icon={icon}
           heading={t(group.title)}
-          className={key === "primary-sources" ? undefined : "pt-12"}
-          spacing="loose"
+          className={index > 0 ? "pt-3" : undefined}
+          spacing="compact"
         >
           <CitationGroupContent
             group={group}

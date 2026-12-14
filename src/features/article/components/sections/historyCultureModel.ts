@@ -6,25 +6,22 @@ export interface HistorySubsectionViewModel {
   id: string;
 }
 
-export interface HistorySectionViewModel {
-  collapsedContent: ReactNode;
+interface HistoryText {
   fullContent: ReactNode;
+  excerpt?: { preview: ReactNode; continuation: ReactNode };
+}
+
+export interface HistorySectionViewModel extends HistoryText {
   hasContent: boolean;
   heading: string;
   icon: string;
   id: string;
-  isCollapsedTruncated: boolean;
   isNotableIndividuals: boolean;
   subsections: HistorySubsectionViewModel[];
 }
 
 export interface HistoryCultureViewModel {
-  freeform?: {
-    collapsedContent: ReactNode;
-    fullContent: ReactNode;
-    isTruncated: boolean;
-  };
+  freeform?: HistoryText;
   overview?: ReactNode;
   sections: HistorySectionViewModel[];
-  sectionsNeedTruncation: boolean;
 }

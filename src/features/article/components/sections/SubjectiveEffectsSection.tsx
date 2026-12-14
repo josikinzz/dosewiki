@@ -13,6 +13,7 @@ import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { hasEffects, hasSenseEffects } from "./subjectiveEffectsModel";
+import { EffectNoteClamp } from "./EffectNoteClamp.client";
 import {
   SubjectiveEffectsOverviewFallback,
   SubjectiveEffectsSectionView,
@@ -89,12 +90,14 @@ function resolveGuideLinks(
 
 function effectNoteContent({
   value,
+  subject,
   path,
   label,
   emptyLabel,
   labelValues,
 }: {
   value?: string;
+  subject: string;
   path: string;
   label: string;
   emptyLabel: string;
@@ -108,7 +111,7 @@ function effectNoteContent({
       path={path}
       value={value}
     >
-      <p className="theme-text-muted text-sm leading-relaxed">{value}</p>
+      <EffectNoteClamp subject={subject}>{value}</EffectNoteClamp>
     </EditableValue>
   ) : (
     <EditableSlot
@@ -168,12 +171,14 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
   );
   const physicalNoteContent = effectNoteContent({
     value: effects.notes?.physical,
+    subject: msg("Physical"),
     path: "subjective_effects.notes.physical",
     label: msg("Physical effects note"),
     emptyLabel: msg("Add a physical effects note"),
   });
   const cognitiveNoteContent = effectNoteContent({
     value: effects.notes?.cognitive,
+    subject: msg("Cognitive"),
     path: "subjective_effects.notes.cognitive",
     label: msg("Cognitive effects note"),
     emptyLabel: msg("Add a cognitive effects note"),
@@ -185,6 +190,7 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
         key,
         effectNoteContent({
           value,
+          subject: label,
           path: buildFieldPath("subjective_effects", "sensory", key, "note"),
           label: msg("{{label}} note"),
           labelValues: { label },

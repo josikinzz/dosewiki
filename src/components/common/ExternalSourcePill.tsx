@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
 
 export type ExternalSourcePillProps = Omit<
@@ -34,22 +35,23 @@ export function ExternalSourcePill({
   ...props
 }: ExternalSourcePillProps) {
   const fallbackAriaLabel =
-    typeof prefix === "string" && typeof label === "string"
-      ? `${prefix} ${label}`
-      : undefined;
+    typeof label === "string"
+      ? typeof prefix === "string" ? `${prefix} ${label}` : label
+      : href;
   const isCredit = variant === "credit";
 
   return (
     <div
       className={cn(
-        "theme-external-source-pill group relative ring-1 transition",
+        "theme-external-source-pill relative inline-flex min-w-0 max-w-full items-center gap-1.5 px-3 text-xs ring-1 transition",
+        href && "group",
         isCredit
-          ?
-            "block w-full max-w-full rounded-card px-3 py-2 leading-5 sm:w-auto"
-          : "flex h-7 items-center gap-1.5 rounded-full px-3",
+          ? "w-full rounded-card py-2 leading-relaxed sm:w-auto"
+          : "min-h-7 rounded-pill py-1 leading-snug",
         className,
       )}
       data-external-source-variant={variant}
+      data-external-source-linked={href ? "" : undefined}
       {...props}
     >
       {href ? (
@@ -58,50 +60,35 @@ export function ExternalSourcePill({
           target={target}
           rel={rel}
           aria-label={ariaLabel ?? fallbackAriaLabel}
-          className="theme-focus-ring absolute inset-0 z-10 rounded-[inherit]"
+          className={cn(TOUCH_HALO_Y, "theme-focus-ring absolute inset-0 z-10 rounded-[inherit]")}
         />
       ) : null}
-      <span
-        className={cn(
-          "theme-text-faint text-xs transition group-hover:opacity-90",
-          isCredit && "font-medium [text-wrap:pretty]",
-        )}
-      >
-        {prefix}
-      </span>{" "}
-      {faviconSrc ? (
-        <AppImage
-          src={faviconSrc}
-          alt={faviconAlt}
-          width={16}
-          height={16}
-          className={cn(
-            "h-4 w-4 shrink-0 rounded",
-            isCredit && "mr-1 inline-block align-text-bottom",
-          )}
-        />
-      ) : null}
-      <span className="min-w-0 text-xs font-semibold text-current transition">
-        {label}
-      </span>{" "}
-      {suffix ? (
-        <span
-          className={cn(
-            "theme-text-faint text-xs transition group-hover:opacity-90",
-            isCredit && "font-medium",
-          )}
-        >
-          {suffix}
+      <span className={cn("min-w-0 text-pretty wrap-anywhere", isCredit && "grow")}>
+        {prefix ? (
+          <span className="theme-text-muted">{prefix}{" "}</span>
+        ) : null}
+        {faviconSrc ? (
+          <AppImage
+            src={faviconSrc}
+            alt={faviconAlt}
+            width={16}
+            height={16}
+            unoptimized={faviconSrc.startsWith("/favicons/")}
+            className="me-1 inline-block size-4 rounded-chip bg-[rgb(var(--c-white))] object-contain align-text-bottom"
+          />
+        ) : null}
+        <span className={isCredit ? "inline-block max-w-full align-bottom" : undefined}>
+          <span className="font-semibold">{label}</span>
+          {suffix ? <span className="theme-text-muted"> {suffix}</span> : null}
         </span>
+      </span>
+      {href ? (
+        <Icon
+          icon="lucide:external-link"
+          size={13}
+          className="theme-external-link-badge-icon shrink-0"
+        />
       ) : null}
-      <Icon
-        icon="lucide:external-link"
-        size={12}
-        className={cn(
-          "theme-external-link-badge-icon shrink-0",
-          isCredit && "mb-0.5 ml-1.5 inline-block align-middle",
-        )}
-      />
     </div>
   );
 }

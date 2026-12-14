@@ -1,0 +1,47 @@
+/* Measure the space beside the floating sheet, using the reader's text size. */
+.theme-pharmacology-measure {
+  display: flow-root;
+  container: pharmacology / inline-size;
+  font-size: var(--text-sm);
+}
+
+.theme-pharmacology-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.theme-pharmacology-caption { display: none; }
+
+/* Leave about 29em for each summary after the gutter. Keep each control
+   immediately below its own copy, even when the other summary is longer. */
+@container pharmacology (min-width: 60em) {
+  .theme-pharmacology-groups[data-paired] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem 2rem;
+
+    /* Long tables span the next row without moving their focusable content
+       away from the controlling button in the document. */
+    & > .theme-pharmacology-long { display: contents; }
+    & > section,
+    & > .theme-pharmacology-long > .theme-pharmacology-summary {
+      grid-row: 1;
+    }
+    & > .theme-pharmacology-long > [data-expandable-rest] {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+    & .theme-pharmacology-caption { display: block; }
+  }
+}
+
+/* Keep each value close to its label. The reader follows the DOM down the
+   first column before continuing at the top of the second. */
+@container pharmacology (min-width: 70em) {
+  .theme-pharmacology-long .theme-pharmacology-rows {
+    columns: 2;
+    column-gap: 2rem;
+    & > .theme-pharmacology-table-row { break-inside: avoid; }
+  }
+}

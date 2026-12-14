@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { useTheme } from "@/context/ThemeContext";
 import { useT } from "@/i18n/client";
@@ -102,10 +103,10 @@ function HueSlider({
   return (
     <div data-appearance-hue="" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="text-[0.6875rem] font-medium text-dose-text-muted">
+        <span className="text-xs font-medium text-dose-text-muted">
           {t("Hue")}
         </span>
-        <span className="text-[0.6875rem] font-medium tabular-nums text-dose-text-muted">
+        <span className="text-xs font-medium tabular-nums text-dose-text-muted">
           {degrees}°
         </span>
       </div>
@@ -164,10 +165,10 @@ function ChromaSlider({
   return (
     <div data-appearance-chroma="" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="text-[0.6875rem] font-medium text-dose-text-muted">
+        <span className="text-xs font-medium text-dose-text-muted">
           {t("Saturation")}
         </span>
-        <span className="text-[0.6875rem] font-medium tabular-nums text-dose-text-muted">
+        <span className="text-xs font-medium tabular-nums text-dose-text-muted">
           {percent}%
         </span>
       </div>
@@ -233,26 +234,18 @@ function ColorAxisDisclosure({
         aria-controls={contentId}
         aria-label={`${axisName} colors`}
         onClick={() => setIsOpen((open) => !open)}
-        className="theme-focus-ring flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left transition-colors hover:bg-dose-surface-muted [@media(pointer:coarse)]:h-12"
+        className="theme-focus-ring flex h-11 w-full items-center gap-2.5 rounded-control px-3 text-left transition-colors hover:bg-dose-surface-muted [@media(pointer:coarse)]:h-12"
       >
         <span
           aria-hidden="true"
           className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-inset ring-dose-ring"
           style={{ backgroundColor: dotColor }}
         />
-        <span className="text-[0.8125rem] font-semibold">{axisName}</span>
-        <span className="ml-auto tabular-nums text-[0.6875rem] font-medium text-dose-text-muted">
+        <span className="text-sm font-semibold">{axisName}</span>
+        <span className="ml-auto tabular-nums text-xs font-medium text-dose-text-muted">
           {degrees}° · {percent}%
         </span>
-        <Icon
-          aria-hidden="true"
-          icon="lucide:chevron-down"
-          size={15}
-          className={cn(
-            "text-dose-text-muted transition-transform duration-200",
-            isOpen && "rotate-180",
-          )}
-        />
+        <ExpandIndicator isExpanded={isOpen} iconSize={15} className="theme-text-muted" />
       </button>
       {isOpen ? (
         <div
@@ -428,7 +421,7 @@ export function AppearanceAxes({
                   aria-label={surfaceLabel}
                   className="flex flex-col gap-2.5"
                 >
-                  <span className="px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-dose-text-muted">
+                  <span className="px-1 type-meta-label text-dose-text-muted">
                     {surfaceLabel}
                   </span>
                   <ColorAxisSliders
@@ -450,7 +443,7 @@ export function AppearanceAxes({
                   aria-label="Accent"
                   className="flex flex-col gap-2.5"
                 >
-                  <span className="px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-dose-text-muted">
+                  <span className="px-1 type-meta-label text-dose-text-muted">
                     Accent
                   </span>
                   <ColorAxisSliders
@@ -481,7 +474,7 @@ export function AppearanceAxes({
                 setAccentHue(null);
                 setAccentChroma(null);
               }}
-              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
+              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-control px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
             >
               <Icon icon="fluent:arrow-reset-24-filled" size={14} />
               <span>Reset colors</span>

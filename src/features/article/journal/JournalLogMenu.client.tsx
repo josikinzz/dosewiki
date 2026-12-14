@@ -35,20 +35,18 @@ export function JournalLogMenu({
       <DropdownMenuTrigger
         aria-label={t("Log a dose: {{route}}", { route: t(routeLabel) })}
         className={cn(
-          "group theme-control-pill theme-focus-ring inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full px-2 py-0.5",
+          "group theme-focus-ring theme-text-secondary inline-flex min-h-7 shrink-0 cursor-pointer items-center gap-1 rounded-control py-0.5 ps-1 text-xs font-medium transition-colors hover:text-dose-accent-strong data-[state=open]:text-dose-accent-strong",
           TOUCH_HALO_Y,
           className,
         )}
       >
         <Icon icon="lucide:notebook-pen" size={16} />
-        <span aria-hidden="true" className="inline-flex items-center">
-          <Icon icon="lucide:ellipsis" size={14} />
-          <Icon
-            icon="lucide:chevron-down"
-            size={14}
-            className="transition-transform duration-[var(--motion-base)] group-data-[state=open]:rotate-180 motion-reduce:transition-none"
-          />
-        </span>
+        <span>{t("Log")}</span>
+        <Icon
+          icon="lucide:chevron-down"
+          size={14}
+          className="transition-transform duration-[var(--motion-base)] group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuLabel className="theme-text-muted text-xs font-normal">

@@ -81,7 +81,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
       icon: getRouteIcon(panel.key),
       panel: (
         <div
-          className={`relative grid items-start gap-4 ${hasBothPanels ? "md:grid-cols-2" : "md:grid-cols-1"}`}
+          className={`theme-dose-panels relative grid min-w-0 grid-cols-1 items-start gap-4 ${hasBothPanels ? "md:grid-cols-2" : "md:grid-cols-1"}`}
         >
           {dosageRoute ? (
             <DosagePanel

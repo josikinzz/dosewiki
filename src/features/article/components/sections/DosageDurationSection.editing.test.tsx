@@ -9,7 +9,6 @@ import {
   hollowDurationRoute,
   timedRoute,
   articleWithRoutes,
-  tabNames,
   renderEditing,
   openEditor,
 } from "./DosageDurationSection.testHarness";
@@ -118,7 +117,8 @@ describe("DosageDurationSection inline duration editing", () => {
       ),
     );
 
-    expect(tabNames()).toEqual(["Insufflated route"]);
+    expect(screen.getByText("Insufflated")).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
     const field = await openEditor(user, "Snorted onset duration");
     expect(field).toHaveValue("5-10 minutes");
     await user.clear(field);

@@ -1,29 +1,29 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import "@/styles/substance-cards.css";
+import "@/styles/substance-index.css";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
-import {
-  PublicSegmentedTabs,
-  type PublicSegmentedTabItem,
-} from "@/components/layout/PublicSegmentedTabs";
+import { Icon } from "@/components/common/Icon";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
 import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.editor";
-import type { DosageCategoryGroup, DrugListEntry } from "../../data/builders/library";
+import type { DosageCategoryGroup } from "../../data/builders/library";
 import type { SubstanceLookupEntry } from "../../data/LightweightDataProvider";
-import { getCategoryIcon } from "../../data/config/categoryIcons";
+import { buildSubstanceClassDetail, hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
 import type { CategoryLayout } from "../../hooks/useCategoryLayout";
-import { orderIndexSections, sectionConventionRank } from "../../data/builders/indexSectionOrder";
 import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
 import { isDirectUrlOnlySubstance } from "@/schema/substance/substanceVisibilityPolicy";
 import { slugify } from "@/utils/slug";
-import { replaceCurrentIndexViewPath, scrollIntoViewRespectingMotion } from "@/utils/navigation";
+import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
 import {
   SUBSTANCE_INDEX_DEFAULT_VIEW,
   SUBSTANCE_INDEX_LEGACY_COVER_ID,
+  SUBSTANCE_INDEX_VIEW_PARAMS,
   parseLegacySubstanceIndexHash,
   substanceIndexViewPath,
   type SubstanceIndexView,
@@ -39,6 +39,7 @@ import {
 interface DosagesPageProps {
   layout: CategoryLayout;
   substances: SubstanceLookupEntry[];
+  guideKeys?: readonly string[];
   intros?: Readonly<Record<string, ReactNode>>;
   initialView?: SubstanceIndexView;
 }
@@ -48,104 +49,56 @@ function buildGroupsFromLayout(
   lookup: Map<string, SubstanceLookupEntry>
 ): DosageCategoryGroup[] {
   return layout.categories.map((category) => {
-    const sections = category.sections.map((section) => {
-      const drugs: DrugListEntry[] = section.drugs
-        .map((slug) => {
-          const entry = lookup.get(slug);
-          if (!entry || isDirectUrlOnlySubstance(entry.priority)) return null;
-          return { name: entry.name, slug: entry.slug };
-        })
-        .filter((d): d is DrugListEntry => d !== null);
-
-      return { name: section.label, drugs };
-    }).filter((s) => s.drugs.length > 0);
-
-    const topLevelDrugs: DrugListEntry[] = category.drugs
-      .map((slug) => {
-        const entry = lookup.get(slug);
-        if (!entry || isDirectUrlOnlySubstance(entry.priority)) return null;
-        return { name: entry.name, slug: entry.slug };
-      })
-      .filter((d): d is DrugListEntry => d !== null);
-
-    const allSections = orderIndexSections(
-      topLevelDrugs.length > 0 && sections.length > 0
-        ? [{ name: "General", drugs: topLevelDrugs }, ...sections]
-        : sections,
-    );
-
-    const allDrugs = allSections.length > 0
-      ? allSections.flatMap((s) => s.drugs)
-      : topLevelDrugs;
-    const uniqueDrugCount = new Set(allDrugs.map((drug) => drug.slug)).size;
-
+    const { definition, total, groups, hasSections } = buildSubstanceClassDetail(category, (slug) => {
+      const entry = lookup.get(slugify(slug));
+      if (!entry || isDirectUrlOnlySubstance(entry.priority)) return null;
+      return { name: entry.name, slug: entry.slug };
+    });
     return {
-      key: category.key,
-      name: category.label,
-      icon: getCategoryIcon(category.iconKey, category.key),
-      total: uniqueDrugCount,
-      drugs: allDrugs,
-      sections: allSections.length > 0 ? allSections : undefined,
+      ...definition,
+      total,
+      drugs: groups.flatMap((section) => section.drugs),
+      sections: hasSections ? groups : undefined,
       columns: category.columns,
-    } satisfies DosageCategoryGroup;
-  }).filter((g) => g.total > 0 || g.key === "miscellaneous");
+    };
+  }).filter((group) => group.total > 0 || group.key === "miscellaneous");
 }
 
 function splitGroupBySections(group: DosageCategoryGroup): DosageCategoryGroup[] {
-  const sections = (group.sections ?? []).filter((section) => section.drugs.length > 0);
-  if (sections.length === 0) {
-    return [{ ...group, columns: undefined, column: undefined }];
-  }
-  const orderedSections = [...sections].sort((a, b) => {
-    const rankDelta = sectionConventionRank(a.name) - sectionConventionRank(b.name);
-    if (rankDelta !== 0) return rankDelta;
-    return (a.name ?? "").localeCompare(b.name ?? "");
-  });
-  return orderedSections.map((section, index) => {
-    const n = orderedSections.length;
-    const columns: Record<string, number> = {};
-    for (let count = 1; count <= 6; count++) {
-      const cols = Math.min(count, n);
-      const base = Math.floor(n / cols);
-      const remainder = n % cols;
-      let cursor = 0;
-      let target = cols - 1;
-      for (let c = 0; c < cols; c++) {
-        const size = base + (c < remainder ? 1 : 0);
-        if (index < cursor + size) {
-          target = c;
-          break;
-        }
-        cursor += size;
-      }
-      columns[String(count)] = target;
-    }
-    return {
-      key: `${group.key}-${slugify(section.name ?? "general")}`,
-      name: section.name ?? group.name,
-      icon: group.icon,
-      total: section.drugs.length,
-      drugs: section.drugs,
-      columns,
-    };
-  });
+  if (!group.sections?.length) return [group];
+  return group.sections.map((section) => ({
+    key: `${group.key}-${slugify(section.name)}`,
+    name: section.name,
+    icon: group.icon,
+    total: section.drugs.length,
+    drugs: section.drugs,
+  }));
+}
+
+function jumpTo(element: HTMLElement | null) {
+  if (!element) return;
+  element.focus({ preventScroll: true });
+  scrollIntoViewRespectingMotion(element);
 }
 
 export function DosagesPage({
   layout,
   substances,
   intros,
+  guideKeys,
   initialView = SUBSTANCE_INDEX_DEFAULT_VIEW,
 }: DosagesPageProps) {
-  const [activeTab, setActiveTab] = useState<SubstanceIndexView>(initialView);
-  const panelsStartRef = useRef<HTMLDivElement | null>(null);
+  const [requestedTab, setActiveTab] = useState<SubstanceIndexView>(initialView);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
+  const results = useRef<HTMLHeadingElement>(null);
   const t = useT();
   const resolveLegacyHash = useCallback((hash: string) => {
     const view = parseLegacySubstanceIndexHash(hash);
     return view ? { view, pathname: substanceIndexViewPath(view) } : null;
   }, []);
   useLegacyIndexHashRoute<SubstanceIndexView>({
-    value: activeTab,
+    value: requestedTab,
     setValue: setActiveTab,
     resolve: resolveLegacyHash,
     coverId: SUBSTANCE_INDEX_LEGACY_COVER_ID,
@@ -174,7 +127,7 @@ export function DosagesPage({
     [groupsByKey],
   );
 
-  const tabItems = useMemo<PublicSegmentedTabItem[]>(
+  const tabItems = useMemo(
     () =>
       buildSubstanceIndexTabItems(psychoactiveGroups).map((item) => ({
         ...item,
@@ -183,21 +136,42 @@ export function DosagesPage({
     [psychoactiveGroups, t],
   );
 
+  const activeTab = tabItems.some(({ id }) => id === requestedTab) ? requestedTab : "all";
+
+  // Keep the index mounted while switching views, including browser Back and Forward.
+  useEffect(() => {
+    const restoreView = () => {
+      const path = window.location.pathname;
+      const view = path === substanceIndexViewPath("all")
+        ? "all"
+        : SUBSTANCE_INDEX_VIEW_PARAMS.find((item) => substanceIndexViewPath(item.view) === path)?.view;
+      if (view) {
+        setActiveTab(view);
+        setPickerOpen(false);
+      }
+    };
+    window.addEventListener("popstate", restoreView);
+    return () => window.removeEventListener("popstate", restoreView);
+  }, []);
+
   const handleTabChange = (value: string) => {
     const nextView = value as SubstanceIndexView;
     setActiveTab(nextView);
-    replaceCurrentIndexViewPath(substanceIndexViewPath(nextView));
+    setPickerOpen(true);
+    window.history.pushState(null, "", substanceIndexViewPath(nextView));
   };
 
-  const handleTabSelect = (
-    item: PublicSegmentedTabItem,
-    { wasActive }: { wasActive: boolean },
-  ) => {
-    if (!wasActive || !panelsStartRef.current) {
-      return;
-    }
+  const viewSubstances = () => {
+    setPickerOpen(false);
+    requestAnimationFrame(() => jumpTo(results.current));
+  };
 
-    scrollIntoViewRespectingMotion(panelsStartRef.current);
+  const changeClass = () => {
+    setPickerOpen(true);
+    requestAnimationFrame(() => {
+      picker.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      if (picker.current) scrollIntoViewRespectingMotion(picker.current);
+    });
   };
 
   const resolvedGroups = useMemo(() => {
@@ -219,50 +193,105 @@ export function DosagesPage({
     return group ? splitGroupBySections(group) : psychoactiveGroups;
   }, [activeTab, psychoactiveGroups, superTabs, groupsByKey]);
 
-  const isFiltered = activeTab !== "all";
-  const isSingleCategoryView = isFiltered && groupsByKey.has(activeTab);
+  const singleGroup = groupsByKey.get(activeTab);
+  const total = singleGroup?.total ?? new Set(
+    resolvedGroups.flatMap((group) => group.drugs.map(({ slug }) => slug)),
+  ).size;
+  const showShortcuts = (singleGroup ? [singleGroup] : resolvedGroups)
+    .some((group) => group.sections && hasCommonShortcuts(group.sections));
+  const selected = tabItems.find(({ id }) => id === activeTab);
+  const totalLabel = total === 1 ? t("1 substance") : t("{{count}} substances", { count: total });
 
   return (
-    <PublicContentShell width="wide" focusTarget className="max-w-none 2xl:px-8">
+    <PublicContentShell width="wide" focusTarget className="max-w-none pt-6 md:pt-12 2xl:px-8">
       <IndexItem />
       <IndexCategory groups={psychoactiveGroups} />
-      <div className="mx-auto max-w-3xl md:max-w-4xl">
-        <div>
-          <PageHeader
-            className="sm:mb-8"
-            title={t("Substance Index")}
-            icon={SUBSTANCE_INDEX_ICON}
-            description={<BetaDisclaimer />}
-            descriptionClassName="mx-auto text-sm italic text-balance"
-          />
+      <PageHeader
+        className="mx-auto mb-4 max-w-4xl gap-2 sm:mb-7"
+        mobileTitleLayout="wrap"
+        title={t("Substance Index")}
+        icon={SUBSTANCE_INDEX_ICON}
+        description={<BetaDisclaimer className="substance-index-disclaimer" />}
+        descriptionClassName="mx-auto text-sm italic text-balance"
+      />
+      <Tabs
+        className="substance-index"
+        data-picker-open={activeTab === "all" || pickerOpen}
+        value={activeTab}
+        onValueChange={handleTabChange}
+      >
+        <div className="substance-picker" data-nosnippet>
+          <button
+            type="button"
+            onClick={viewSubstances}
+            className="sr-only focus:not-sr-only theme-focus-ring theme-accent-emphasis"
+          >
+            {t("View substances")}
+          </button>
+          <TabsList
+            ref={picker}
+            aria-label={t("Filter substances by class")}
+            className="substance-tabs theme-route-tabs-list flex-wrap border-0! bg-transparent! p-0"
+          >
+            {tabItems.map(({ id, label, icon, prominence }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="substance-tab"
+                title={id === activeTab ? totalLabel : undefined}
+                data-major={prominence === "major" || undefined}
+                onClick={() => {
+                  if (window.matchMedia("(max-width: 639px)").matches) viewSubstances();
+                }}
+              >
+                {icon && (
+                  <span className="theme-selected-control-icon">
+                    <Icon icon={icon} size="1em" />
+                  </span>
+                )}
+                <span className="substance-tab-name">{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
-      </div>
-
-      <div data-nosnippet>
-        <PublicSegmentedTabs
-          ariaLabel={t("Filter substances by class")}
-          value={activeTab}
-          onValueChange={handleTabChange}
-          onItemSelect={handleTabSelect}
-          items={tabItems}
-          mobileVariant="appGrid"
-          mobileClassName="-mt-8"
-          listClassName="justify-center"
-        />
-      </div>
-
-      {activeTab === "all" ? null : intros?.[activeTab] ?? null}
-
-      <div key={activeTab} ref={panelsStartRef} className="theme-tab-panel-enter mt-6 scroll-mt-24 sm:mt-10">
-        <CategoryGrid
-          groups={resolvedGroups}
-          columnLayout={activeTab === "all" ? SUBSTANCE_INDEX_ALL_COLUMN_LAYOUT : undefined}
-          drugHrefPrefix="/"
-          categoryHrefPrefix={isSingleCategoryView ? undefined : "/category/"}
-          hideCardIcons={isSingleCategoryView}
-          deferCardsAfter={2}
-        />
-      </div>
+        {tabItems.map(({ id }) => (
+          <TabsContent value={id} key={id} className="substance-results theme-tab-panel-enter" tabIndex={-1}>
+            {activeTab === id && (
+              <>
+                <div className="substance-results-heading">
+                  <h2 ref={results} tabIndex={-1} className="sr-only scroll-mt-24">
+                    {activeTab === "all" ? totalLabel : <>{selected?.label} · {totalLabel}</>}
+                  </h2>
+                  {activeTab !== "all" && (
+                    <button
+                      type="button"
+                      className="substance-change theme-focus-ring theme-accent-emphasis"
+                      onClick={changeClass}
+                      aria-label={`${selected?.label} · ${t("Change class")}`}
+                    >
+                      {selected?.icon && <Icon icon={selected.icon} size={20} />}
+                      {selected?.label}
+                      <Icon icon="lucide:chevron-down" size={16} />
+                    </button>
+                  )}
+                </div>
+                {showShortcuts && <p className="sr-only">{t("Common picks also appear in their families.")}</p>}
+                {intros?.[activeTab]}
+                <CategoryGrid
+                  groups={resolvedGroups}
+                  columnLayout={activeTab === "all" ? SUBSTANCE_INDEX_ALL_COLUMN_LAYOUT : undefined}
+                  drugHrefPrefix="/"
+                  categoryHrefPrefix={singleGroup ? undefined : "/category/"}
+                  hideCardIcons={Boolean(singleGroup)}
+                  substanceView={activeTab}
+                  guideKeys={guideKeys}
+                  deferCardsAfter={2}
+                />
+              </>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
     </PublicContentShell>
   );
 }

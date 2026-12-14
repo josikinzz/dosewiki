@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createEmptyArticle } from "@/data/schema/defaults.generated";
@@ -79,71 +79,55 @@ function citedArticle(
   };
 }
 
-function mergeInDomOrder(snapshots: string[][]): string[] {
-  const merged: string[] = [];
-  for (const snapshot of snapshots) {
-    const present = new Set(snapshot);
-    let insertAt = 0;
-    for (const id of snapshot) {
-      const existing = merged.indexOf(id);
-      if (existing >= 0) {
-        insertAt = existing + 1;
-        continue;
-      }
-      while (insertAt < merged.length && !present.has(merged[insertAt])) insertAt += 1;
-      merged.splice(insertAt, 0, id);
-      insertAt += 1;
-    }
-  }
-  return merged;
-}
-
-async function readReachableCitations(article: SubstanceArticle) {
-  const user = userEvent.setup();
+function readRenderedCitations(article: SubstanceArticle) {
   const { container } = render(<DosageDurationSection article={article} />);
-  const snapshot = () =>
-    Array.from(container.querySelectorAll<HTMLAnchorElement>("a[data-reference-id]"), (link) => ({
-      id: link.dataset.referenceId ?? "",
-      label: link.textContent ?? "",
-    }));
+  // Inactive routes and closed notes remain in reading order so backlinks
+  // can resolve the precise marker before opening its ancestors.
   const labels = new Map<string, string>();
-  const order: string[] = [];
-  const routeTabs = Array.from(
-    container.querySelectorAll<HTMLElement>(".theme-route-tabs-list [role='tab']"),
-  );
-  for (const routeTab of routeTabs) {
-    await user.click(routeTab);
-    const snapshots = [snapshot()];
-    const plateauTab = within(container).queryByRole("tab", { name: "Plateau" });
-    if (plateauTab) {
-      await user.click(plateauTab);
-      const tierToggles = Array.from(
-        container.querySelectorAll<HTMLElement>("button[aria-controls^='plateau-']"),
-      );
-      for (const toggle of tierToggles) {
-        await user.click(toggle);
-        snapshots.push(snapshot());
-        await user.click(toggle);
-      }
-    }
-    for (const entry of snapshots.flat()) labels.set(entry.id, entry.label);
-    for (const id of mergeInDomOrder(snapshots.map((links) => links.map((link) => link.id)))) {
-      if (!order.includes(id)) order.push(id);
-    }
+  for (const link of container.querySelectorAll<HTMLAnchorElement>("a[data-reference-id]")) {
+    labels.set(link.dataset.referenceId ?? "", link.textContent ?? "");
   }
-  return { order, labels: order.map((id) => labels.get(id)) };
+  return { order: [...labels.keys()], labels: [...labels.values()] };
 }
 
-async function expectNumberedInReadingOrder(article: SubstanceArticle, expected: string[]) {
-  const { order, labels } = await readReachableCitations(article);
+function expectNumberedInReadingOrder(article: SubstanceArticle, expected: string[]) {
+  const { order, labels } = readRenderedCitations(article);
   expect(order).toEqual(expected);
   expect(labels).toEqual(expected.map((_, index) => String(index + 2)));
   expect(collectCitationIdsFromPublicRenderOrder(article)).toEqual(["s", ...expected, "p"]);
 }
 
 describe("published dosage citation numbering", () => {
-  it("numbers detail notes only when their parent field renders", async () => {
-    await expectNumberedInReadingOrder(
+  it("opens cited plateau effects with their label and preserves them on return", async () => {
+    const user = userEvent.setup();
+    const article = citedArticle(
+      [dosedRoute("Oral"), dosedRoute("Insufflated")],
+      [],
+      plateauDosing({ first_plateau: plateauTier(1, 2, "Detail [cite:plateau-effects].") }),
+    );
+    const { container } = render(<DosageDurationSection article={article} />);
+    const marks = container.querySelectorAll<HTMLAnchorElement>('[data-reference-id="plateau-effects"]');
+    expect(marks).toHaveLength(2);
+    expect(marks[0]).not.toBeVisible();
+    await user.click(screen.getByRole("tab", { name: "Plateau" }));
+    const expand = screen.getByRole("button", { name: "Expand Plateau 1 effects" });
+    expect(expand).toHaveTextContent("Plateau 1");
+    await user.click(expand);
+    expect(expand).toHaveFocus();
+    expect(marks[0]).toBeVisible();
+    expect(marks[1]).not.toBeVisible();
+    expect(document.getElementById(expand.getAttribute("aria-controls") ?? "")).toContainElement(marks[0]);
+    await user.click(screen.getByRole("tab", { name: "Insufflated route" }));
+    expect(screen.getByRole("tab", { name: "Traditional" })).toHaveAttribute("aria-selected", "true");
+    expect(marks[0]).not.toBeVisible();
+    await user.click(screen.getByRole("tab", { name: "Oral route" }));
+    expect(screen.getByRole("tab", { name: "Plateau" })).toHaveAttribute("aria-selected", "true");
+    expect(marks[0]).toBeVisible();
+    expect(expand).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("numbers detail notes only when their parent field renders", () => {
+    expectNumberedInReadingOrder(
       citedArticle(
         [
           dosedRoute("Oral", {
@@ -167,8 +151,8 @@ describe("published dosage citation numbering", () => {
     );
   });
 
-  it("numbers plateau evidence inside the dosage panel, before its duration sibling", async () => {
-    await expectNumberedInReadingOrder(
+  it("numbers plateau evidence inside the dosage panel, before its duration sibling", () => {
+    expectNumberedInReadingOrder(
       citedArticle(
         [
           dosedRoute("Oral", { notes: "Dose [cite:dose]." }),
@@ -184,8 +168,8 @@ describe("published dosage citation numbering", () => {
     );
   });
 
-  it("skips plateau tiers the tiers table hides and keeps the boundless Sigma tier", async () => {
-    await expectNumberedInReadingOrder(
+  it("skips plateau tiers the tiers table hides and keeps the boundless Sigma tier", () => {
+    expectNumberedInReadingOrder(
       citedArticle(
         [dosedRoute("Oral", { reference_ids: ["shown"] })],
         [],
@@ -199,8 +183,8 @@ describe("published dosage citation numbering", () => {
     );
   });
 
-  it("numbers plateau evidence through a blank host route", async () => {
-    await expectNumberedInReadingOrder(
+  it("numbers plateau evidence through a blank host route", () => {
+    expectNumberedInReadingOrder(
       citedArticle(
         [hollowDosageRoute("Oral", { reference_ids: ["host"] })],
         [timedRoute("Oral", { reference_ids: ["duration"] })],
@@ -210,8 +194,8 @@ describe("published dosage citation numbering", () => {
     );
   });
 
-  it("does not number plateau evidence when no dosage panel can host it", async () => {
-    await expectNumberedInReadingOrder(
+  it("does not number plateau evidence when no dosage panel can host it", () => {
+    expectNumberedInReadingOrder(
       citedArticle(
         [],
         [timedRoute("Oral", { reference_ids: ["duration"] }), hollowDurationRoute("Rectal")],

@@ -1,0 +1,52 @@
+/* Inline citations read as superscripts. The source list keeps its own hierarchy. */
+.theme-inline-citations,
+.theme-citation-needed-marker {
+  font-size: max(0.67em, calc(0.5625rem * var(--dw-reader-text-scale, 1)));
+}
+/* Join short citations to the preceding word. Long clusters can still wrap. */
+.theme-inline-citations:not(:has(> :nth-child(4))) {
+  white-space: nowrap;
+}
+.theme-inline-citations::before {
+  content: "\2060";
+}
+.theme-inline-citations > .theme-citation-marker + .theme-citation-marker {
+  margin-inline-start: 0.15em;
+}
+.theme-inline-citations > .theme-citation-marker {
+  color: var(--theme-inline-reference-text);
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.theme-inline-citations > .theme-citation-marker::before { content: "["; }
+.theme-inline-citations > .theme-citation-marker::after { content: "]"; }
+.theme-inline-citations > .theme-citation-marker:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.theme-reference-return.theme-citation-marker {
+  background: none;
+  box-shadow: none;
+}
+
+/* Enlarge only the hit area. Adjacent markers divide the horizontal gap. */
+@media (pointer: coarse) {
+  .theme-inline-citations > .theme-citation-marker {
+    padding-block: 0.55em;
+    margin-block: -0.55em;
+    padding-inline: 0.075em;
+    margin-inline: -0.075em;
+  }
+  .theme-inline-citations > .theme-citation-marker + .theme-citation-marker {
+    margin-inline-start: 0.075em;
+  }
+  .theme-inline-citations > .theme-citation-marker:first-child {
+    padding-inline-start: 0.35em;
+    margin-inline-start: -0.35em;
+  }
+  .theme-inline-citations > .theme-citation-marker:last-child {
+    padding-inline-end: 0.35em;
+    margin-inline-end: -0.35em;
+  }
+}

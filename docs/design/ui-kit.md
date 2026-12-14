@@ -44,19 +44,42 @@ The `sm` size of `Input`, `Textarea`, `EditorSelect`, and the Select trigger ren
 
 ## Disclosure
 
-`ExpandButton` and `ExpandIndicator` (`src/components/common/ExpandButton.tsx`) draw the doubled ellipsis and chevron. The doubled cue reads as "there is more here" to an intoxicated reader where a lone chevron may not. `ExpandIndicator` goes inside a row or card header that is already a button. Selects, dropdown menus, mobile menus, and navigation disclosures keep their own chevron.
+Use three horizontal dots and a chevron together wherever readers reveal or fold content in place. The dots tell readers there is more to see, which is especially helpful when intoxication makes a lone chevron easy to miss. Keep the dots still. Point the chevron down to reveal more and up to collapse.
+
+Use `ExpandButton` for a standalone control. Inside an existing button, pass its expanded state to `ExpandIndicator`. Inside a native `summary`, omit `isExpanded` so the browser's `details[open]` state controls the icon even before hydration.
+
+Both controls use `DisclosureGlyph`. Its two strokes move through a horizontal line as the section opens or closes. A second tap reverses the motion from the current position. Reduced motion switches directly between the two states.
+
+Keep the full mark beside a signed count and in collapsible index headings. Omit it on lists that stay open. Selects, dropdown menus, mobile menus and navigation keep their own chevrons.
+
+Use `ProseDisclosure` directly after a sentence when the paragraph continues or has supporting detail. It keeps the animated mark attached to the last word, with a quiet accent and a 44px touch target. Give it a specific accessible name and the ID of the text it controls. Keep findings visible and put headings such as “Mechanism” inside the expanded detail.
+
+In Subjective Effects, show introductions in full in a single column. In multiple columns, fold text longer than six lines after the first complete sentence. Keep a single sentence intact. Article disclosures show keyboard focus with an accent underline on the glyph. Forced colors retain the system outline.
 
 | `ExpandButton` variant | Use |
 | --- | --- |
-| `inline` | Icon only, with no container. Inside chips, badges, inline prose, and compact value rows. Legality country rows and the History and Culture preview pair it with `theme-text-muted`. |
+| `inline` | Icon only, with no container. Inside chips, badges, inline prose, and compact value rows. For a row whose only action reveals a note, use a single button containing the label and the mark. |
 | `chip` | The whole chip is the control, with its label and the indicator in one capsule |
-| `count` | Hidden-list counts such as `+3`: aliases, report lists, references, reagent rows |
+| `count` | A signed count before the mark for aliases, reports, references and reagent rows |
 | `floating` | A standalone section reveal that needs its own weight |
 | `card` | A contained reveal inside a larger card |
+| `faint` | Secondary details in a dense list |
+
+## Substance articles
+
+Keep one control at the boundary of each excerpt or list. Render the additional material immediately after it, so the next Tab reaches the first new link. Keep the label, signed count and disclosure mark together on both open and close. Give each interactive row its own touch target. Reserve the mark for content that exists.
+
+Use small bracketed superscripts for inline citations. They scale with the surrounding text, with extra invisible touch padding. The full-size numbers belong in References. A return link restores focus to its exact marker and opens only the containing panels.
+
+The reading flow owns spacing between sections. The wide facts panel floats when Introduction and Dosage lead the article at 1200px and up. Changing width or section order must preserve the route, table, open details and focus. Keep the substance warning ahead of facts in every reading order.
+
+Use the width available beside or below the facts panel. Introductions, excerpts and interaction explanations fill their column. Pair related summaries when both fit at the reader’s text size. A long Pharmacology table opens across the pair. Tolerance and Toxicity entries grow independently. Center section-wide reveals such as Full history and the Trip Reports count. Keep a local reveal next to the material it explains. Log opens a journal menu and uses a single chevron.
 
 ## Name chips and pills
 
-`PublicNameChip` renders names of public entities and concepts: subjective effects, interaction substances and compound groups, classifications, index categories, source pages, and contributors. It renders as a link, button, or span. When the chip itself expands content, it renders as a button with `ExpandIndicator` inside. When a linked name has a separate expansion, the chip holds the link and an `inline` `ExpandButton`. Source-attribution pills such as TripSit and PROtestkit use `theme-external-source-pill`, which shares the name-chip surface tokens. `Badge` carries status and severity, `PublicChipNav` carries navigation and filter chips, and `PublicPill` carries metadata.
+`PublicNameChip` renders names of public entities and concepts, including effects, interaction substances, classifications and contributors. In substance articles, use `ArticleDetailChip` for names with optional explanations. A link alone needs no disclosure mark. When both actions exist, the underlined name opens the destination and the adjacent `ExpandButton` reveals the explanation inside the same chip. Without a destination, the name belongs to the button. Show the name once, with the effect icon when open and available.
+
+Source-attribution pills such as TripSit and PROtestkit use `theme-external-source-pill`, which shares the name-chip surface tokens. Let a credit wrap before the byline when needed. `Badge` carries status and severity, `PublicChipNav` carries navigation and filter chips, and `PublicPill` carries metadata.
 
 ## Index panels
 

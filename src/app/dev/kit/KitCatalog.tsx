@@ -1,5 +1,17 @@
 "use client";
 
+import "@/styles/article-hero.css";
+import "@/styles/article-infobox.css";
+import "@/styles/substance-cards.css";
+import "@/styles/substance-disclosures.css";
+import "@/styles/substance-index.css";
+import "@/styles/article-effects.css";
+import "@/styles/article-toc.css";
+import "@/styles/article-details.css";
+import "@/styles/article-flow.css";
+import "@/styles/article-safety.css";
+import "@/styles/article-pharmacology.css";
+import "@/styles/article-reading.css";
 import { EditorBackLink } from "@/features/dev/components";
 import { useMemo, useState } from "react";
 

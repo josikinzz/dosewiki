@@ -94,7 +94,21 @@ function ExpandableNoteRow({
   const showToggle = hasNotes || canEditNotes;
   const showPanel = expanded && showToggle;
 
-  const noteLines = notesContent;
+  const toggle = showToggle && (
+    <ExpandButton
+      isExpanded={expanded}
+      onToggle={() => setExpanded(!expanded)}
+      variant="inline"
+      label={label}
+      className="theme-dose-notes-toggle theme-accent-emphasis"
+      ariaLabel={
+        expanded
+          ? t("Collapse {{label}} notes", { label: ariaLabelBase })
+          : t("Expand {{label}} notes", { label: ariaLabelBase })
+      }
+      ariaControls={panelId}
+    />
+  );
 
   return (
     <div className="mt-3">
@@ -111,9 +125,11 @@ function ExpandableNoteRow({
             showPanel && "rounded-b-none",
           )}
         >
-          <span className="theme-accent-emphasis font-medium">{label}</span>
-          <div className="flex items-center gap-1">
-            <span className="theme-text-secondary font-mono text-xs">
+          <span className="theme-text-secondary font-medium">
+            {toggle || label}
+          </span>
+          <div className="min-w-0">
+            <span className="theme-text-primary tabular-nums">
               {valuePath ? (
                 <EditableValue
                   emptyLabel={valueEmptyLabel}
@@ -128,20 +144,6 @@ function ExpandableNoteRow({
                 valueContent
               )}
             </span>
-            {showToggle && (
-              <ExpandButton
-                isExpanded={expanded}
-                onToggle={() => setExpanded(!expanded)}
-                variant="inline"
-                className="theme-dose-notes-toggle theme-text-muted"
-                ariaLabel={
-                  expanded
-                    ? t("Collapse {{label}} notes", { label: ariaLabelBase })
-                    : t("Expand {{label}} notes", { label: ariaLabelBase })
-                }
-                ariaControls={panelId}
-              />
-            )}
           </div>
         </div>
         {showToggle && (
@@ -162,10 +164,10 @@ function ExpandableNoteRow({
                 path={notesPath}
                 value={notes ?? ""}
               >
-                {noteLines}
+                {notesContent}
               </EditableValue>
             ) : (
-              noteLines
+              notesContent
             )}
           </div>
         )}
@@ -198,7 +200,7 @@ export function DoseTiersTable({
 
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="theme-dose-table space-y-1.5">
         {DOSE_TIERS.map(({ key, label }) => {
           const range =
             route.dose_ranges[key as keyof typeof route.dose_ranges];
@@ -217,7 +219,7 @@ export function DoseTiersTable({
                 <span className="theme-text-secondary font-medium">
                   {t(label)}
                 </span>
-                <span className="theme-text-muted font-mono text-xs">
+                <span className="theme-dose-value theme-text-primary tabular-nums">
                   {canEdit ? (
                     <EditableValue<EditableBounds>
                       emptyLabel="Add {{tier}} dose"
@@ -311,7 +313,7 @@ export function DurationPanelView({
 
   return (
     <div className="theme-dose-duration-panel rounded-xl p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-2">
         <h3 className="theme-text-primary flex items-center gap-2 text-sm font-semibold">
           <Icon
             icon="lucide:chart-line"
@@ -321,9 +323,9 @@ export function DurationPanelView({
           {t("Duration")}
           {citationMarker}
         </h3>
-        {headerAction ? <div className="-my-1.5 shrink-0">{headerAction}</div> : null}
+        {headerAction}
       </div>
-      <div className="space-y-1.5">
+      <div className="theme-dose-table space-y-1.5">
         {DURATION_STAGES.map(({ key, label }) => {
           const stage = route.stages[key as keyof typeof route.stages];
           const value = formatDuration(t, stage);
@@ -331,12 +333,13 @@ export function DurationPanelView({
           return (
             <div
               key={key}
+              data-stage={key}
               className="theme-duration-stage-row flex items-center justify-between rounded-lg px-3 py-1.5 text-sm"
             >
               <span className="theme-text-secondary font-medium">
                 {t(label)}
               </span>
-              <span className="theme-text-muted font-mono text-xs">
+              <span className="theme-dose-value theme-text-primary tabular-nums">
                 {canEdit ? (
                   <EditableValue<EditableBounds>
                     emptyLabel="Add {{stage}} duration"

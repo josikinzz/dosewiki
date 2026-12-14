@@ -12,7 +12,6 @@ import {
   hollowDurationRoute,
   timedRoute,
   articleWithRoutes,
-  tabNames,
   renderEditing,
   openEditor,
 } from "./DosageDurationSection.testHarness";
@@ -55,9 +54,37 @@ describe("DosageDurationSection route tabs", () => {
       />,
     );
 
-    expect(tabNames()).toEqual(["Insufflated route"]);
+    expect(screen.getByText("Insufflated")).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByText("4-8 mg")).toBeInTheDocument();
     expect(screen.getByText("5-10 minutes")).toBeInTheDocument();
+  });
+
+  it("retains open notes per route and only presents the selected panel", async () => {
+    const user = userEvent.setup();
+    render(
+      <DosageDurationSection article={articleWithRoutes(
+        [
+          dosedRoute("oral", {
+            bioavailability: "80%",
+            bioavailability_notes: "Route explanation",
+          }),
+          dosedRoute("sublingual", { bioavailability: "40%" }),
+        ],
+        [],
+      )} />,
+    );
+    const note = screen.getByRole("button", { name: /Expand .*bioavailability notes/i });
+    expect(note).toHaveTextContent("Bioavailability");
+    await user.click(note);
+    expect(screen.getByText("Route explanation")).toBeVisible();
+    await user.click(screen.getByRole("tab", { name: "Sublingual route" }));
+    expect(screen.getByText("Route explanation")).not.toBeVisible();
+    expect(screen.getByText("40%")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /bioavailability/i })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Oral route" }));
+    expect(note).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Route explanation")).toBeVisible();
   });
 
   it("combines dosage and duration routes that differ only by canonical spelling", () => {
@@ -103,7 +130,8 @@ describe("DosageDurationSection route tabs", () => {
 
     render(<DosageDurationSection article={article} />);
 
-    expect(screen.getAllByRole("tab", { name: "Rectal route" })).toHaveLength(1);
+    expect(screen.getByText("Rectal")).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Dosage" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Duration" })).toBeInTheDocument();
     expect(screen.getByText("4-8 mg")).toBeInTheDocument();

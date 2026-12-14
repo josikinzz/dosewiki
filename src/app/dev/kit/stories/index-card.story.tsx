@@ -4,21 +4,17 @@ import {
   IndexCardListItem,
   IndexCardSection,
 } from "@/components/common/IndexCard";
+import { publicHref } from "@/utils/publicHref";
 
 import type { StoryDef } from "../registry/types";
 
-function MockList({ items }: { items: string[] }) {
+function SubstanceList({ items }: { items: string[] }) {
   return (
-    <ul className="-mb-1 space-y-1.5 pb-1">
+    <IndexCardList>
       {items.map((label) => (
-        <li key={label}>
-          <span className="theme-index-card-link theme-text-secondary mx-1 flex w-[calc(100%-1rem)] items-center rounded-control px-3 py-2.5 text-left text-sm">
-            <span className="theme-index-card-bullet mr-3 inline-block h-1.5 w-1.5 shrink-0 rounded-full" />
-            {label}
-          </span>
-        </li>
+        <IndexCardListItem key={label} label={label} href={publicHref.search(label)} />
       ))}
-    </ul>
+    </IndexCardList>
   );
 }
 
@@ -36,34 +32,34 @@ export const indexCardStory: StoryDef = {
   exports: ["IndexCard"],
   examples: [
     {
-      label: "Default (expanded)",
-      note: "Icon, counted title, chevron, and a collapsible body. Starts open.",
-      background: "subtle",
+      label: "Substance class",
+      note: "The title, count, dots and chevron form one control. Classes with three or fewer entries stay open.",
+      background: "plain",
       render: () => (
-        <IndexCard title="Stimulants" icon="lucide:zap" count={STIMULANTS.length}>
-          <MockList items={STIMULANTS} />
+        <IndexCard substance title="Stimulants" icon="lucide:zap" count={STIMULANTS.length}>
+          <SubstanceList items={STIMULANTS} />
         </IndexCard>
       ),
     },
     {
       label: "Collapsed",
-      note: "Controlled collapsed state via expanded={false}; the body animates to zero height.",
-      background: "subtle",
+      note: "Set defaultExpanded to false to start closed. Use the ellipsis and chevron to open the list.",
+      background: "plain",
       render: () => (
         <IndexCard
           title="Psychedelics"
           icon="lucide:eye"
           count={3}
-          expanded={false}
+          defaultExpanded={false}
         >
-          <MockList items={["LSD", "Psilocybin", "Mescaline"]} />
+          <SubstanceList items={["LSD", "Psilocybin", "Mescaline"]} />
         </IndexCard>
       ),
     },
     {
       label: "Dim tone",
-      note: 'tone="dim" swaps the purple index surface for a neutral grey panel.',
-      background: "subtle",
+      note: 'tone="dim" uses the quieter article panel surface.',
+      background: "plain",
       render: () => (
         <IndexCard
           title="Depressants"
@@ -71,14 +67,14 @@ export const indexCardStory: StoryDef = {
           count={2}
           tone="dim"
         >
-          <MockList items={["Alcohol", "GHB"]} />
+          <SubstanceList items={["Alcohol", "GHB"]} />
         </IndexCard>
       ),
     },
     {
       label: "With description",
       note: "Optional sub-label sits under the title.",
-      background: "subtle",
+      background: "plain",
       render: () => (
         <IndexCard
           title="Dissociatives"
@@ -86,14 +82,14 @@ export const indexCardStory: StoryDef = {
           count={2}
           description="NMDA antagonists and related agents"
         >
-          <MockList items={["Ketamine", "Nitrous oxide"]} />
+          <SubstanceList items={["Ketamine", "Nitrous oxide"]} />
         </IndexCard>
       ),
     },
     {
       label: "Icon hidden",
-      note: "hideIcon collapses the header to title + chevron and inlines the count badge. Used for single-class tabs where the glyph is redundant.",
-      background: "subtle",
+      note: "hideIcon removes the class symbol. The title, count and disclosure mark remain.",
+      background: "plain",
       render: () => (
         <IndexCard
           title="Opioids"
@@ -101,39 +97,45 @@ export const indexCardStory: StoryDef = {
           count={3}
           hideIcon
         >
-          <MockList items={["Codeine", "Morphine", "Tramadol"]} />
+          <SubstanceList items={["Codeine", "Morphine", "Tramadol"]} />
         </IndexCard>
       ),
     },
     {
       label: "Linked title",
       note: "titleHref makes the title a navigation link (renders a next/link).",
-      background: "subtle",
+      background: "plain",
       render: () => (
         <IndexCard
           title="Cannabinoids"
           icon="lucide:leaf"
           count={2}
-          titleHref="/?category=cannabinoids"
+          titleHref={publicHref.category("cannabinoids")}
         >
-          <MockList items={["THC", "CBD"]} />
+          <SubstanceList items={["THC", "CBD"]} />
         </IndexCard>
       ),
     },
     {
       label: "Sectioned rows, qualifiers, and sub-items",
-      note: "The real IndexCardSection / IndexCardList / IndexCardListItem siblings. A section groups rows under a linked label; meta sets a quiet qualifier at the row's trailing edge; depth={1} marks a row as belonging to the one above it.",
-      background: "subtle",
+      note: "Section labels group rows. A qualifier sits at the end of its row and a hollow bullet marks a nested item.",
+      background: "plain",
       render: () => (
-        <IndexCard title="Cognitive" icon="fluent:thinking-24-regular" count={4}>
-          <IndexCardSection title="near universal" count={2} titleHref="/effects">
+        <IndexCard title="Subjective effects" icon="fluent:thinking-24-regular" count={4}>
+          <IndexCardSection title="Cognitive" count={2} titleHref="/effects">
             <IndexCardList>
               <IndexCardListItem
                 label="Analysis suppression"
+                icon="effect:analysis-suppression"
                 href="/effects/analysis-suppression"
                 meta="(common)"
               />
-              <IndexCardListItem label="Nausea" href="/effects/nausea" meta="(frequent)" />
+              <IndexCardListItem label="Wakefulness" icon="effect:wakefulness" href="/effects/wakefulness" />
+            </IndexCardList>
+          </IndexCardSection>
+          <IndexCardSection title="Physical" count={2} showDivider>
+            <IndexCardList>
+              <IndexCardListItem label="Nausea" href="/effects/nausea" />
               <IndexCardListItem
                 label="Vomiting"
                 href="/effects/nausea"
@@ -142,21 +144,16 @@ export const indexCardStory: StoryDef = {
               />
             </IndexCardList>
           </IndexCardSection>
-          <IndexCardSection title="frequent" count={1} showDivider>
-            <IndexCardList>
-              <IndexCardListItem label="Wakefulness" href="/effects/wakefulness" />
-            </IndexCardList>
-          </IndexCardSection>
         </IndexCard>
       ),
     },
     {
       label: "Singular count",
-      note: "Count badge pluralises its aria-label automatically (1 item vs N items).",
-      background: "subtle",
+      note: "This class has one substance, so it stays open without a disclosure mark.",
+      background: "plain",
       render: () => (
-        <IndexCard title="Empathogens" icon="lucide:heart" count={1}>
-          <MockList items={["MDMA"]} />
+        <IndexCard substance title="Empathogens" icon="lucide:heart" count={1}>
+          <SubstanceList items={["MDMA"]} />
         </IndexCard>
       ),
     },
@@ -165,6 +162,7 @@ export const indexCardStory: StoryDef = {
     { name: "title", type: "string", description: "Card heading; also feeds default toggle and action aria-labels." },
     { name: "icon", type: "IconName", description: "Leading glyph (local icon key, e.g. \"lucide:zap\"). Doubles as the optional copy-list control." },
     { name: "count", type: "number", description: "Item count shown in the badge beside the title." },
+    { name: "substance", type: "boolean", default: "false", description: "Makes the heading the toggle for substance lists longer than three entries." },
     { name: "children", type: "ReactNode", description: "Collapsible body content, typically an item list." },
     { name: "defaultExpanded", type: "boolean", default: "true", description: "Initial open state in uncontrolled mode." },
     { name: "expanded", type: "boolean", description: "Controlled open state; pair with onExpandedChange." },
@@ -177,7 +175,7 @@ export const indexCardStory: StoryDef = {
     { name: "iconActionLabel", type: "string", description: "Accessible label for the icon action button." },
     { name: "iconActiveState", type: "boolean", default: "false", description: "Swaps the icon for a green check (e.g. \"copied\" feedback)." },
     { name: "toggleLabel", type: "string", description: "Override for the expand/collapse button aria-label." },
-    { name: "tone", type: '"default" | "dim"', default: '"default"', description: '"dim" uses a neutral grey panel instead of the purple index surface.' },
+    { name: "tone", type: '"default" | "dim"', default: '"default"', description: '"dim" uses the quieter article panel surface.' },
     { name: "hideIcon", type: "boolean", default: "false", description: "Drops the leading icon; count rides inline with the title." },
     { name: "IndexCardSection.id", type: "string", description: "Anchor id when the section is a link or contents destination." },
     { name: "IndexCardListItem.meta", type: "ReactNode", description: "Quiet trailing qualifier on a row, e.g. \"(common)\"." },
@@ -192,7 +190,7 @@ export const indexCardStory: StoryDef = {
     "Prose sections in an article body: this is index chrome, not prose layout. The exception is index content that happens to sit inside an article: the Effect Index intensity-scale articles embed effect roundups, and those are the same panel.",
   ],
   notes: [
-    "Built on InteractiveSurface (variant=\"index\"); tone=\"dim\" switches to the indexDim surface variant.",
+    "Substance headings toggle the list. The class symbol opens separate actions when available. In other index cards, the title and toggle are separate.",
     "Works controlled (expanded + onExpandedChange) or uncontrolled (defaultExpanded).",
     "Pairs with the sibling IndexCardSection / IndexCardList / IndexCardListItem helpers from the same module for body content.",
   ],

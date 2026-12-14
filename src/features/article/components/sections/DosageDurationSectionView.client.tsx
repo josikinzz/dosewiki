@@ -29,21 +29,40 @@ export const DosageDurationSectionView = memo(
     useEffect(() => {
       if (!routes.some((route) => route.key === activeRoute))
         setActiveRoute(initialRoute);
-    }, [activeRoute, initialRoute, routes]);
+    }, [activeRoute, initialRoute, routes, setActiveRoute]);
+
+    const singleRoute = routes.length === 1 ? routes[0] : null;
+    const heading = t("Dosage & Duration");
+    const section = {
+      id: "dosage-duration",
+      icon: SUBSTANCE_SECTION_ICONS["dosage-duration"],
+      heading,
+    };
+
+    if (singleRoute) {
+      return (
+        <ArticleSection {...section} className="theme-single-route">
+          <span className="theme-route-label">
+            {singleRoute.icon && <Icon icon={singleRoute.icon} size={16} />}
+            {t(singleRoute.label)}
+          </span>
+          {singleRoute.panel}
+        </ArticleSection>
+      );
+    }
 
     return (
-      <ArticleSection
-        id="dosage-duration"
-        icon={SUBSTANCE_SECTION_ICONS["dosage-duration"]}
-        heading={t("Dosage & Duration")}
-      >
+      <ArticleSection {...section}>
         <Tabs
           value={activeRoute}
           onValueChange={setActiveRoute}
-          className="w-full"
+          className="theme-dose-routes w-full min-w-0"
         >
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <TabsList className="theme-route-tabs-list theme-text-muted flex h-auto flex-wrap justify-start gap-1.5 !border-0 !bg-transparent p-0 shadow-[var(--theme-elevation-none)]">
+            <TabsList
+              aria-label={heading}
+              className="theme-route-tabs-list theme-text-muted flex h-auto flex-wrap justify-start gap-1.5 !border-0 !bg-transparent p-0 shadow-[var(--theme-elevation-none)]"
+            >
               {routes.map((route) => {
                 const isActive = route.key === activeRoute;
                 return (
@@ -74,15 +93,21 @@ export const DosageDurationSectionView = memo(
               })}
             </TabsList>
           </div>
-          {routes.map((route) =>
-            route.key === activeRoute ? (
-              <TabsContent key={route.key} value={route.key} className="mt-3">
-                <div className="theme-tab-panel-enter relative">
-                  {route.panel}
-                </div>
-              </TabsContent>
-            ) : null,
-          )}
+          {/* Keep notes and the selected table per route. Hidden citation
+              markers must also remain addressable by reference backlinks. */}
+          {routes.map((route) => (
+            <TabsContent
+              key={route.key}
+              value={route.key}
+              forceMount
+              hidden={route.key !== activeRoute}
+              className="mt-3"
+            >
+              <div className="theme-tab-panel-enter relative">
+                {route.panel}
+              </div>
+            </TabsContent>
+          ))}
         </Tabs>
       </ArticleSection>
     );

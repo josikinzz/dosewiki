@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge, Button, Input, Textarea } from "@/components/ui";
 import { TOUCH_ICON, TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/common/Icon";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import styles from "./ThemeLab.module.css";
 
 const ROUTE_TAB = "theme-selected-control border border-transparent";
@@ -191,7 +191,6 @@ export function PanelDisclosure({
       onClick={onToggle}
       className={cn(
         TOUCH_PILL,
-        PANEL_ICON[14],
         "w-full min-h-8 justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left",
       )}
     >
@@ -199,11 +198,7 @@ export function PanelDisclosure({
         <span className={styles.advancedToggleLabel}>{label}</span>
         <span className={styles.advancedToggleHint}>{hint}</span>
       </span>
-      <Icon
-        icon="lucide:chevron-right"
-        size={14}
-        className={cn(styles.advancedCaret, open && styles.advancedCaretOpen)}
-      />
+      <ExpandIndicator isExpanded={open} className="theme-text-muted" />
     </Button>
   );
 }

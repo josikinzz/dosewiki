@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
-import { Icon } from "./Icon";
+import { DisclosureGlyph } from "./DisclosureGlyph";
 
 type ExpandButtonVariant =
   | "floating"
@@ -31,17 +31,17 @@ type CanonicalExpandButtonVariant = Exclude<ExpandButtonVariant, "pill" | "compa
 
 const CANONICAL_VARIANT_CLASSES = {
   floating:
-    "theme-control-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs",
+    "theme-control-pill min-h-8 gap-1.5 rounded-pill px-3",
   inline:
-    "inline-flex min-h-6 items-center gap-0.5 rounded-control px-1 py-0.5 text-xs transition-opacity hover:opacity-90",
+    "min-h-6 gap-1 rounded-control px-1 py-0.5 transition-colors hover:text-dose-accent-strong",
   count:
-    "theme-control-pill theme-control-pill-expander inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs",
+    "theme-control-pill theme-control-pill-expander min-h-7 gap-1.5 rounded-pill px-2.5",
   chip:
-    "theme-control-pill inline-flex min-h-7 items-center gap-1.5 rounded-chip px-3.5 py-1 text-xs font-medium",
+    "theme-control-pill min-h-7 gap-1.5 rounded-chip px-2.5",
   card:
-    "theme-control-pill-quiet inline-flex items-center gap-0.5 rounded-full px-2.5 py-1 text-xs",
+    "theme-control-pill-quiet min-h-7 gap-1.5 rounded-pill px-2.5",
   faint:
-    "theme-control-pill-faint inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs",
+    "theme-control-pill-faint min-h-7 gap-1.5 rounded-pill px-2.5",
 } as const satisfies Record<CanonicalExpandButtonVariant, string>;
 
 const BUTTON_VARIANT_CLASSES = {
@@ -51,29 +51,14 @@ const BUTTON_VARIANT_CLASSES = {
   badge: CANONICAL_VARIANT_CLASSES.chip,
 } as const satisfies Record<ExpandButtonVariant, string>;
 
-const CANONICAL_ICON_SIZES = {
-  floating: 14,
-  inline: 12,
-  count: 14,
-  chip: 12,
-  card: 14,
-  faint: 14,
-} as const satisfies Record<CanonicalExpandButtonVariant, number>;
-
-const ICON_SIZES = {
-  ...CANONICAL_ICON_SIZES,
-  pill: CANONICAL_ICON_SIZES.floating,
-  compact: CANONICAL_ICON_SIZES.inline,
-  badge: CANONICAL_ICON_SIZES.chip,
-} as const satisfies Record<ExpandButtonVariant, number>;
-
 export function ExpandIndicator({
   isExpanded,
   className,
   variant = "inline",
-  iconSize = ICON_SIZES[variant],
+  iconSize,
 }: {
-  isExpanded: boolean;
+  /** Omit inside a native summary so the browser drives both directions. */
+  isExpanded?: boolean;
   className?: string;
   variant?: Extract<ExpandButtonVariant, "floating" | "inline" | "card" | "pill" | "compact">;
   iconSize?: number;
@@ -83,20 +68,15 @@ export function ExpandIndicator({
       aria-hidden="true"
       data-expand-indicator=""
       className={cn(
-        "inline-flex items-center gap-0.5",
+        "inline-flex shrink-0 items-center",
         variant === "floating" || variant === "pill"
-          ? "theme-control-pill rounded-full px-2.5 py-1"
+          ? "theme-control-pill min-h-8 rounded-pill px-3"
           : undefined,
-        variant === "card" ? "theme-control-pill-quiet rounded-full px-2.5 py-1" : undefined,
+        variant === "card" ? "theme-control-pill-quiet min-h-7 rounded-pill px-2.5" : undefined,
         className,
       )}
     >
-      <Icon icon="lucide:ellipsis" size={iconSize} />
-      <Icon
-        icon="lucide:chevron-down"
-        size={iconSize}
-        className={cn("transition-transform duration-[var(--motion-base)] motion-reduce:transition-none", isExpanded && "rotate-180")}
-      />
+      <DisclosureGlyph isExpanded={isExpanded} size={iconSize} />
     </span>
   );
 }
@@ -113,7 +93,11 @@ export function ExpandButton({
   ariaControls,
 }: ExpandButtonProps) {
   const t = useT();
-  const iconSize = ICON_SIZES[variant];
+  const fallbackLabel = label
+    ? isExpanded
+      ? t("Collapse {{base}}", { base: label })
+      : t("Expand {{base}}", { base: label })
+    : isExpanded ? t("Collapse section") : t("Expand section");
 
   return (
     <button
@@ -121,9 +105,9 @@ export function ExpandButton({
       onClick={onToggle}
       aria-expanded={isExpanded}
       aria-controls={ariaControls}
-      aria-label={ariaLabel ?? (isExpanded ? t("Collapse section") : t("Expand section"))}
+      aria-label={ariaLabel ?? fallbackLabel}
       className={cn(
-        "theme-focus-ring",
+        "theme-focus-ring inline-flex max-w-full cursor-pointer items-center justify-center py-1 text-xs leading-snug font-medium wrap-anywhere",
         TOUCH_HALO,
         BUTTON_VARIANT_CLASSES[variant],
         className
@@ -138,25 +122,41 @@ export function ExpandButton({
           ) : label ? (
             <span className="min-w-0">{label}</span>
           ) : null}
-          <span className="font-medium">
-            {isExpanded ? "-" : "+"}
+          <span className="shrink-0 font-semibold tabular-nums">
+            {isExpanded ? "−" : "+"}
             {count ?? 0}
           </span>
         </>
       ) : label ? (
-        <span>{label}</span>
+        <span className="min-w-0">{label}</span>
       ) : (
         children
       )}
-      {variant === "count" ? (
-        <Icon
-          icon="lucide:chevron-down"
-          size={iconSize}
-          className={cn("transition-transform duration-[var(--motion-base)] motion-reduce:transition-none", isExpanded && "rotate-180")}
-        />
-      ) : (
-        <ExpandIndicator isExpanded={isExpanded} iconSize={iconSize} />
-      )}
+      <ExpandIndicator isExpanded={isExpanded} />
     </button>
+  );
+}
+
+/** An icon-only continuation at the end of a sentence. */
+export function ProseDisclosure({
+  isExpanded,
+  onToggle,
+  ariaControls,
+  ariaLabel,
+}: Pick<ExpandButtonProps, "isExpanded" | "onToggle"> & {
+  ariaControls: string;
+  ariaLabel: string;
+}) {
+  return (
+    <span className="theme-prose-disclosure whitespace-nowrap">
+      <ExpandButton
+        variant="inline"
+        className="ms-[3px] h-[18px] min-h-0 rounded-pill py-0 align-[-0.25em] text-dose-accent-strong hover:bg-dose-accent/10"
+        ariaControls={ariaControls}
+        ariaLabel={ariaLabel}
+        isExpanded={isExpanded}
+        onToggle={onToggle}
+      />
+    </span>
   );
 }

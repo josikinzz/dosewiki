@@ -93,7 +93,17 @@ export function GlossaryUsageDisclosure({
           <Button type="button" variant="outline" size="xs" onClick={() => void load(data?.nextOffset ?? 0)}>{t("Try again")}</Button>
         </div>
       ) : showAll && data?.nextOffset != null ? (
-        <Button type="button" variant="outline" size="xs" disabled={loading} onClick={() => void load(data.nextOffset!)}>{t("Show more source locations")}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="h-auto min-h-7 max-w-full whitespace-normal"
+          disabled={loading}
+          onClick={() => void load(data.nextOffset!)}
+        >
+          {t("Show more source locations")}
+          <ExpandIndicator isExpanded={false} />
+        </Button>
       ) : null}
     </>
   );

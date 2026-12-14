@@ -280,7 +280,7 @@ function Row({
     <>
       {resolved.canonical && resolved.law ? (
         <div
-          className="min-w-0 break-words border-l border-dose-border pl-2.5 text-[11px] italic leading-relaxed theme-text-muted"
+          className="min-w-0 break-words border-s border-dose-border ps-2.5 text-xs leading-relaxed theme-text-secondary"
           data-testid="legality-instrument-citation"
         >
           <CitedText text={resolved.law} article={article} />
@@ -300,7 +300,7 @@ function Row({
               text={renderText}
               article={article}
               tone="muted"
-              className="mt-1 min-w-0 whitespace-pre-line break-words text-sm leading-relaxed theme-text-muted"
+              className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
             />
           </EditableValue>
         ) : (
@@ -309,7 +309,7 @@ function Row({
             text={renderText}
             article={article}
             tone="muted"
-            className="mt-1 min-w-0 whitespace-pre-line break-words text-sm leading-relaxed theme-text-muted"
+            className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
           />
         )
       ) : notesPath ? (
@@ -362,6 +362,12 @@ function Row({
           <CitedText text={info.status} article={article} />
         ) : undefined
       }
+      hasDetails={Boolean(
+        note.trim() ||
+        cities.length ||
+        footer ||
+        (resolved.canonical && resolved.law),
+      )}
       details={details}
     />
   );
@@ -381,7 +387,7 @@ function States({
   return (
     <div className="mt-4 pt-4">
       <div className="theme-horizontal-divider mb-3" />
-      <div className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] theme-text-muted">
+      <div className="mb-3 type-chip-label font-mono theme-text-muted">
         {msg("By state")}
       </div>
       {note ? (
@@ -423,13 +429,13 @@ function States({
               }
               flag={
                 file ? (
-                  <img
+                  <AppImage
                     src={`/flags/us/${file}`}
-                    alt={`${name} flag`}
+                    alt=""
                     width={24}
                     height={16}
                     loading="lazy"
-                    decoding="async"
+                    unoptimized
                     className="h-4 w-6 shrink-0 overflow-hidden rounded-sm object-cover object-center"
                   />
                 ) : undefined
@@ -456,7 +462,7 @@ export const LegalitySection = memo(function LegalitySection({
   if (!legality.international.length && !countries.length && !states.length)
     return <ArticleGapNotice article={article} section="legality" />;
   const international = legality.international.length ? (
-    <div className="space-y-2">
+    <div className="space-y-2 max-w-[var(--article-prose-measure,62ch)] text-sm">
       {legality.international.map((item, index) => (
         <EditableValue
           key={index}
@@ -508,7 +514,7 @@ export const LegalitySection = memo(function LegalitySection({
                             code ? (
                               <AppImage
                                 src={`/flags/${code}.svg`}
-                                alt={`${name} flag`}
+                                alt=""
                                 width={24}
                                 height={24}
                                 className="theme-country-flag h-5 w-5 shrink-0"

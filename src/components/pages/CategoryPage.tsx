@@ -19,6 +19,7 @@ import type {
   CategoryDetail,
   DosageCategoryGroup,
 } from "../../data/builders/library";
+import { hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
 import {
   getDrugClassContent,
   type DrugClassContent,
@@ -314,6 +315,16 @@ export function CategoryPage({
     total: group.drugs.length,
     drugs: group.drugs,
   }));
+  const listSummary = (
+    <p className="theme-text-muted type-supporting-copy text-balance">
+      <span className="theme-text-secondary font-medium">
+        {detail.total === 1 ? t("1 substance") : t("{{count}} substances", { count: detail.total })}
+      </span>
+      {hasCommonShortcuts(detail.groups) && (
+        <span className="mt-1 block">{t("Common picks also appear in their families.")}</span>
+      )}
+    </p>
+  );
 
   return (
     <main
@@ -328,7 +339,7 @@ export function CategoryPage({
           ) : null
         }
         maxWidthClass={hasTableOfContents ? "max-w-4xl" : "max-w-6xl"}
-        contentClassName="gap-10 text-left"
+        contentClassName={hasTableOfContents ? "gap-10 text-left" : "gap-6 text-left sm:gap-8"}
         className={hasTableOfContents ? "theme-toc-strip-scope" : undefined}
       >
         {hasTableOfContents && <PublicTocStrip items={tocItems} />}
@@ -337,6 +348,9 @@ export function CategoryPage({
           title={t(detail.definition.name)}
           icon={detail.definition.icon}
           align={hasTableOfContents ? "left" : "center"}
+          description={drugClassContent ? undefined : listSummary}
+          descriptionClassName="mx-auto"
+          className="mb-0 gap-2"
         />
 
         {drugClassContent && (
@@ -349,25 +363,36 @@ export function CategoryPage({
 
         <section
           id={CATEGORY_SUBSTANCES_ANCHOR_ID}
-          className="scroll-mt-24 space-y-8 pt-6"
+          className={drugClassContent ? "scroll-mt-24 space-y-6 pt-6" : "scroll-mt-24 space-y-6"}
         >
           {drugClassContent && (
-            <PublicSectionHeading
-              icon={detail.definition.icon}
-              title={`${t(detail.definition.name)} ${t("Substances")}`}
-            />
+            <div className="space-y-2">
+              <PublicSectionHeading
+                icon={detail.definition.icon}
+                title={`${t(detail.definition.name)} ${t("Substances")}`}
+              />
+              {listSummary}
+            </div>
           )}
           {substanceGroups.length > 0 ? (
             <CategoryGrid
               groups={substanceGroups}
               drugHrefPrefix={drugHrefPrefix ?? "/"}
               maxColumns={hasTableOfContents ? 2 : 3}
+              substanceView={`class:${detail.definition.key}`}
+              hideCardIcons
             />
           ) : (
             <p className={BODY_COPY_CLASS}>
               {t("No compounds are currently mapped to this category.")}
             </p>
           )}
+          <SmartLink
+            href={publicHref.substances()}
+            className="theme-text-secondary theme-focus-ring type-supporting-copy mx-auto block w-fit underline underline-offset-4"
+          >
+            {t("Substance Index")}
+          </SmartLink>
         </section>
       </StickyTocLayout>
     </main>

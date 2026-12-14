@@ -1,8 +1,9 @@
 import { type ReactNode } from "react";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { SmartLink } from "@/components/common/SmartLink";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
-import { ContributorAvatar } from "@/components/layout/PublicPagePrimitives";
+import { StatusAvatar } from "./StatusAvatar.client";
 import { RecentChangesList } from "@/components/changelog/RecentChangesList";
 import type { CitationContext } from "@/components/changelog/ProseDiff";
 import type { ArticleRecentChange } from "@/data/changelog/articleRecentChanges";
@@ -78,7 +79,7 @@ function StatusStep({
   children,
 }: StatusStepProps) {
   return (
-    <li className="flex items-start gap-3 sm:items-center">
+    <li className="flex min-w-0 items-start gap-3">
       {name ? (
         profileHref ? (
           <SmartLink
@@ -86,43 +87,45 @@ function StatusStep({
             aria-label={t("View {{name}}'s contributor profile", { name })}
             className="theme-focus-ring group mt-0.5 shrink-0 rounded-full sm:mt-0"
           >
-            <ContributorAvatar imageUrl={avatarSrc} name={name} size="xs" />
+            <StatusAvatar imageUrl={avatarSrc} name={name} />
           </SmartLink>
         ) : (
-          <span className="mt-0.5 shrink-0 sm:mt-0">
-            <ContributorAvatar imageUrl={avatarSrc} name={name} size="xs" />
-          </span>
+          <div className="mt-0.5 shrink-0 sm:mt-0">
+            <StatusAvatar imageUrl={avatarSrc} name={name} />
+          </div>
         )
       ) : (
         <span className="mt-0.5 shrink-0 sm:mt-0">
           <StepBadge icon={roleIcon} pending={pending} />
         </span>
       )}
-      <div className="min-w-0">
-        <span className="theme-text-faint flex items-center gap-1.5 text-[0.66rem] font-semibold uppercase tracking-[0.15em]">
-          <Icon
-            icon={
-              pending
-                ? "material-symbols:gpp-bad-outline-rounded"
-                : "bi:check2-square"
-            }
-            size={14}
-            className={
-              pending
-                ? "theme-status-step-pending-mark shrink-0"
-                : "theme-status-step-done-mark shrink-0"
-            }
-          />
-          <span>
-            {t("Step {{step}}", { step })} · {roleLabel}
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <span className="theme-text-secondary type-chip-label flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Icon
+              icon={
+                pending
+                  ? "material-symbols:gpp-bad-outline-rounded"
+                  : "bi:check2-square"
+              }
+              size={14}
+              className={
+                pending
+                  ? "theme-status-step-pending-mark shrink-0"
+                  : "theme-status-step-done-mark shrink-0"
+              }
+            />
+            <span>
+              {t("Step {{step}}", { step })} · {roleLabel}
+            </span>
           </span>
           {pending ? (
-            <span className="theme-status-step-pending-surface rounded border px-1 py-px text-[0.6rem] leading-none">
+            <span className="theme-status-step-pending-surface rounded-chip border px-1 py-px">
               {t("Pending")}
             </span>
           ) : null}
         </span>
-        <p className="theme-text-secondary mt-0.5 text-sm leading-snug [text-wrap:pretty]">
+        <p className="theme-text-secondary mt-1 text-sm leading-snug text-pretty">
           {children}
         </p>
       </div>
@@ -173,7 +176,7 @@ function RecentChangesDisclosure({
           />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="theme-text-faint flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em]">
+          <span className="theme-text-secondary type-chip-label block wrap-anywhere">
             {t("Recent changes")}
           </span>
           <span className="theme-text-secondary mt-0.5 block text-sm leading-snug">
@@ -183,15 +186,11 @@ function RecentChangesDisclosure({
             <span className="theme-text-faint">
               {" · "}
               {t("latest")}{" "}
-              <time dateTime={latestCreatedAt}>{latestDateLabel}</time>
+              <time className="whitespace-nowrap" dateTime={latestCreatedAt}>{latestDateLabel}</time>
             </span>
           </span>
         </span>
-        <Icon
-          icon="lucide:chevron-down"
-          size={16}
-          className="theme-icon-muted shrink-0 transition-transform duration-200 motion-reduce:transition-none group-open/changes:rotate-180"
-        />
+        <ExpandIndicator iconSize={16} className="theme-icon-muted" />
       </summary>
       <div className="sm:pl-[3.25rem]">
         <RecentChangesList changes={changes} article={{ citations }} />
@@ -249,7 +248,7 @@ export function ContributorsSectionViewMarkup({
       icon="lucide:shield-check"
       heading={t("Article Status")}
     >
-      <ul className="flex flex-col gap-4">
+      <ul className="theme-article-review-steps grid gap-4">
         <StatusStep
           t={t}
           step={1}
