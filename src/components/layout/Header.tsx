@@ -424,6 +424,37 @@ function MobileNavItem({
 const BRAND_LIFT_CLASS =
   "transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover/brand:scale-[1.03] group-focus-visible/brand:scale-[1.03] motion-reduce:transition-none";
 
+// The search row wraps on narrow screens and at larger text sizes, so sticky
+// strips below the header follow its rendered height, not a fixed estimate.
+const HEADER_HEIGHT_PROPERTIES = ["--theme-header-height", "--site-header-height"] as const;
+
+function useRenderedHeaderHeight(headerRef: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === "undefined") return;
+    // The body redeclares the fallback, so it needs the measured value too.
+    const roots = [document.documentElement, document.body];
+    let lastHeight = "";
+    const sync = () => {
+      const height = `${header.getBoundingClientRect().height}px`;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      for (const root of roots) {
+        for (const property of HEADER_HEIGHT_PROPERTIES) root.style.setProperty(property, height);
+      }
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      for (const root of roots) {
+        for (const property of HEADER_HEIGHT_PROPERTIES) root.style.removeProperty(property);
+      }
+    };
+  }, [headerRef]);
+}
+
 const MENU_GLYPH_TRANSITION_CLASS =
   "transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-reduce:transition-none";
 
@@ -452,6 +483,8 @@ export function Header({
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
   const desktopNavRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  useRenderedHeaderHeight(headerRef);
 
   const toggleMobileGroup = (id: string) => {
     setExpandedMobileIds((prev) =>
@@ -520,7 +553,7 @@ export function Header({
   }, [isMenuOpen]);
 
   return (
-    <header className="app-header theme-chrome-dark theme-header-surface backdrop-blur-[var(--frost-blur)] backdrop-safe">
+    <header ref={headerRef} className="app-header theme-chrome-dark theme-header-surface @container/header w-full backdrop-blur-[var(--frost-blur)] backdrop-safe">
       <div
         data-nosnippet
         className={

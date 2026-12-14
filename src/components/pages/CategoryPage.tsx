@@ -20,6 +20,7 @@ import type {
   DosageCategoryGroup,
 } from "../../data/builders/library";
 import { hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
+import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import {
   getDrugClassContent,
   type DrugClassContent,
@@ -308,13 +309,20 @@ export function CategoryPage({
         : t(item.label),
   }));
   const hasTableOfContents = tocItems.length > 1;
-  const substanceGroups: DosageCategoryGroup[] = detail.groups.map((group) => ({
-    key: slugify(group.name),
-    name: group.name,
-    icon: detail.definition.icon,
-    total: group.drugs.length,
-    drugs: group.drugs,
-  }));
+  const substanceGroups: DosageCategoryGroup[] = detail.groups.map((group) => {
+    const sectionIcon =
+      group.name === detail.definition.name
+        ? undefined
+        : getSubstanceSectionIcon(group.name);
+    return {
+      key: slugify(group.name),
+      name: group.name,
+      icon: sectionIcon ?? detail.definition.icon,
+      hideIcon: !sectionIcon,
+      total: group.drugs.length,
+      drugs: group.drugs,
+    };
+  });
   const listSummary = (
     <p className="theme-text-muted type-supporting-copy text-balance">
       <span className="theme-text-secondary font-medium">
@@ -380,7 +388,6 @@ export function CategoryPage({
               drugHrefPrefix={drugHrefPrefix ?? "/"}
               maxColumns={hasTableOfContents ? 2 : 3}
               substanceView={`class:${detail.definition.key}`}
-              hideCardIcons
             />
           ) : (
             <p className={BODY_COPY_CLASS}>

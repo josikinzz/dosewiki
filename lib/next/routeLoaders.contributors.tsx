@@ -137,6 +137,35 @@ export const loadContributorIdentityRoute = cache(
   },
 );
 
+export interface ContributorAdditionalContributions {
+  tripReports: ReportCardModel[];
+  effectArticles: ContributorEffectCredit[];
+  reviewedArticles: ContributorReviewedArticle[];
+  history: PublicProfileHistoryEntry[];
+}
+
+/** Non-art work an artist page lists below its gallery showcase. */
+export const loadContributorAdditionalContributions = cache(async (
+  profileKey: string, locale: LiveLocale | null = null,
+): Promise<ContributorAdditionalContributions> => {
+  const profile = locale
+    ? await getLocalizedPublicContributorByKey(profileKey, locale.code)
+    : await getPublicContributorByKey(profileKey);
+  if (!profile) return { tripReports: [], effectArticles: [], reviewedArticles: [], history: [] };
+  const [reports, effectArticles, reviewedArticles, history] = await Promise.all([
+    locale ? getLocalizedReportsByContributor(profile, locale.code) : getReportsByContributor(profile),
+    locale ? getLocalizedEffectArticlesByContributor(profile, locale.code) : getEffectArticlesByContributor(profile),
+    getReviewedArticlesByContributor(profile.key),
+    getPublicProfileHistory(profile),
+  ]);
+  return {
+    tripReports: applyCuratedOrder(reports.map(toReportCardModel), profile.reportOrder, (report) => report.slug),
+    effectArticles,
+    reviewedArticles,
+    history,
+  };
+});
+
 export const loadContributorRoute = cache(async (
   profileKey: string, locale: LiveLocale | null = null,
 ): Promise<ContributorRouteResult> => {

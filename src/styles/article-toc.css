@@ -7,21 +7,6 @@
   }
 }
 
-/* The sticky strip measures itself. Reserve its normal size before hydration. */
-@media (width < 1200px) {
-  .theme-article-density.theme-toc-strip-scope [id] {
-    scroll-margin-top: calc(
-      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) +
-      var(--article-toc-height, 2.75rem + 1px) + 0.75rem
-    );
-  }
-}
-@media (width < 1200px) and (pointer: coarse) {
-  .theme-article-density.theme-toc-strip-scope {
-    --article-toc-height: calc(3.25rem + 1px);
-  }
-}
-
 /* Keep ordinary loads deferred. A deliberate section jump needs real heights
    before the browser resolves its destination, especially below References. */
 .theme-article-density:has(.theme-article-flow:target) .theme-offscreen-defer {

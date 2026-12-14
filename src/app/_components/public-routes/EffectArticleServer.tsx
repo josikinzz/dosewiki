@@ -40,7 +40,7 @@ async function RelatedSubstances({ effectSlug, drugHrefPrefix, categoryHrefPrefi
   if (!detail?.groups.length) return null;
   return (
     <ArticleSection id="related-substances" icon="lucide:flask-conical" heading={t("Related Substances")} spacing="effect">
-      <div className="mt-6"><RelatedSubstancesSection groups={detail.groups} total={detail.definition.total} drugHrefPrefix={drugHrefPrefix} categoryHrefPrefix={categoryHrefPrefix} linkableSubstanceSlugs={linkableSubstanceSlugs} showHeading={false} t={t} /></div>
+      <div className="mt-6"><RelatedSubstancesSection groups={detail.groups} drugHrefPrefix={drugHrefPrefix} categoryHrefPrefix={categoryHrefPrefix} linkableSubstanceSlugs={linkableSubstanceSlugs} showHeading={false} t={t} /></div>
     </ArticleSection>
   );
 }
@@ -60,7 +60,7 @@ export function EffectArticleServer({ effectSlug, ...props }: ComponentProps<typ
   const sections = [...props.article.sections];
   const relatedIndex = sections.findIndex(section => section.kind === "sources" || section.kind === "contributors");
   sections.splice(relatedIndex < 0 ? sections.length : relatedIndex, 0, {
-    kind: "relatedSubstances", id: "related-substances", title: "Related Substances", icon: "lucide:flask-conical", groups: [], total: 0,
+    kind: "relatedSubstances", id: "related-substances", title: "Related Substances", icon: "lucide:flask-conical", groups: [],
   });
   const article = { ...props.article, sections };
   const commentary = sections.find((section): section is EffectArticleRichSectionModel => section.kind === "personalCommentary");

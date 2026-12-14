@@ -33,7 +33,7 @@ interface ParentCategoryCardProps {
   contentId?: string;
   titleHref?: string;
   onIconClick?: () => void;
-  iconActiveState?: boolean;
+  copyState?: "idle" | "copied" | "error";
   iconActionLabel?: string;
   toggleLabel?: string;
   deferOffscreen?: boolean;
@@ -51,7 +51,7 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
   contentId,
   titleHref,
   onIconClick,
-  iconActiveState,
+  copyState,
   iconActionLabel,
   toggleLabel,
   deferOffscreen = false,
@@ -72,7 +72,8 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
       contentId={contentId}
       titleHref={titleHref}
       onIconClick={onIconClick}
-      iconActiveState={iconActiveState}
+      copyState={copyState}
+      unifiedDisclosureHeader
       iconActionLabel={iconActionLabel}
       toggleLabel={toggleLabel}
     >
@@ -82,6 +83,7 @@ export const ParentCategoryCard = memo(function ParentCategoryCard({
             key={sub.key || sub.title || idx}
             title={sub.title}
             titleHref={sub.href}
+            parentTitle={title}
             count={sub.effects.length}
             showDivider={hasMultipleTitledSections && idx > 0}
           >

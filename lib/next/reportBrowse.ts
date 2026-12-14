@@ -11,8 +11,6 @@ import { foldSparseGroups, groupTripReports, selectFeaturedReports, selectRecent
 import { DEFAULT_SORT_ID, SORT_OPTIONS, type ReportBrowsePage, type ReportBrowseQuery } from "../../src/features/reports/domain/reportBrowsePage";
 import { toReportCardModel, type ReportCardModel } from "../../src/types/tripReport";
 
-export const REPORT_BROWSE_PAGE_SIZE = 24;
-
 type CorpusFacets = Pick<ReportBrowsePage, "total" | "authorCount" | "substanceOptions" | "featured" | "recentlyAdded">;
 interface Membership {
   ordered: { group: ReportBrowsePage["groups"][number]; report: ReportCardModel }[];
@@ -55,6 +53,10 @@ function buildIndex(reports: ReportCardModel[]): BrowseIndex {
   };
 }
 
+function encodeCursor(scope: string, entry: Membership["ordered"][number]): string {
+  return Buffer.from(JSON.stringify([scope, entry.group.anchor, entry.report.slug])).toString("base64url");
+}
+
 function selectMembership(index: BrowseIndex, input: ReportBrowseQuery, locale: string | null): Membership {
   const sort = SORT_OPTIONS.find((option) => option.id === input.sortId) ?? SORT_OPTIONS.find((option) => option.id === DEFAULT_SORT_ID)!;
   const query = input.query?.trim().toLowerCase() ?? "";
@@ -74,10 +76,14 @@ function selectMembership(index: BrowseIndex, input: ReportBrowseQuery, locale: 
   const ordered = groups.flatMap((group) => group.reports.map((report) => ({ group, report })));
   const revision = createHash("sha256").update(JSON.stringify(ordered.map(({ group, report }) => [group.anchor, report.slug]))).digest("hex");
   const scope = JSON.stringify([locale, input.view, sort.id, substance, query, revision]);
-  const membership = {
-    ordered, scope, filteredTotal: filtered.length,
-    groupFacets: groups.map(({ name, anchor, reports: groupReports }) => ({ name, anchor, count: groupReports.length })),
-  };
+  let offset = 0;
+  const groupFacets = groups.map(({ name, anchor, reports: groupReports }) => {
+    const facet: ReportBrowsePage["groupFacets"][number] = { name, anchor, count: groupReports.length };
+    if (input.view === "title") facet.startCursor = offset === 0 ? null : encodeCursor(scope, ordered[offset - 1]);
+    offset += groupReports.length;
+    return facet;
+  });
+  const membership = { ordered, scope, filteredTotal: filtered.length, groupFacets };
   if (index.memberships.size >= 32) index.memberships.delete(index.memberships.keys().next().value!);
   index.memberships.set(key, membership);
   return membership;
@@ -94,19 +100,19 @@ function selectPage(index: BrowseIndex, input: ReportBrowseQuery, locale: string
     if (previous < 0) throw new Error("Report cursor has expired");
     start = previous + 1;
   }
-  const selected = ordered.slice(start, start + REPORT_BROWSE_PAGE_SIZE);
+  // The archive is small enough to send whole, so a page runs from the cursor to the end.
+  const selected = ordered.slice(start);
   const pageGroups: ReportBrowsePage["groups"] = [];
   for (const { group, report } of selected) {
     const previous = pageGroups[pageGroups.length - 1];
     if (previous?.anchor === group.anchor) previous.reports.push(report);
     else pageGroups.push({ ...group, reportCount: group.reports.length, reports: [report] });
   }
-  const last = selected[selected.length - 1];
   return {
     ...index.facets,
     groups: pageGroups,
     groupFacets,
-    nextCursor: last && start + selected.length < ordered.length ? Buffer.from(JSON.stringify([scope, last.group.anchor, last.report.slug])).toString("base64url") : null,
+    nextCursor: null,
     filteredTotal,
   };
 }

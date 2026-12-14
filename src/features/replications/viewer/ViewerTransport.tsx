@@ -104,6 +104,26 @@ function probeAudioPresence(video: HTMLVideoElement): AudioPresence {
   return "unknown";
 }
 
+const SEEK_KEY_SECONDS = 5;
+
+/** Every arrow stays inside the seek slider so it never switches works or artists. */
+export function seekKeyStep(key: string): number | "start" | "end" | null {
+  switch (key) {
+    case "ArrowLeft":
+    case "ArrowDown":
+      return -SEEK_KEY_SECONDS;
+    case "ArrowRight":
+    case "ArrowUp":
+      return SEEK_KEY_SECONDS;
+    case "Home":
+      return "start";
+    case "End":
+      return "end";
+    default:
+      return null;
+  }
+}
+
 export interface ViewerTransportHandle {
   togglePlayback: () => void;
   toggleMuted: () => void;
@@ -177,7 +197,8 @@ export function ViewerTransport({
   const progressBufferedRef = useRef<HTMLDivElement>(null);
   const progressThumbRef = useRef<HTMLDivElement>(null);
   const progressSliderRef = useRef<HTMLDivElement>(null);
-  const timeReadoutRef = useRef<HTMLSpanElement>(null);
+  const elapsedReadoutRef = useRef<HTMLSpanElement>(null);
+  const durationReadoutRef = useRef<HTMLSpanElement>(null);
   const scrubbingRef = useRef(false);
   const ariaSecondRef = useRef(-1);
   const reducedMotion = useReducedMotion();
@@ -417,11 +438,13 @@ export function ViewerTransport({
           );
         }
       }
-      const readout = timeReadoutRef.current;
-      if (readout) {
-        readout.textContent = playable
-          ? `${formatPlaybackClock(video.currentTime)} / ${formatPlaybackClock(duration)}`
-          : "";
+      const elapsed = elapsedReadoutRef.current;
+      if (elapsed) {
+        elapsed.textContent = playable ? formatPlaybackClock(video.currentTime) : "";
+      }
+      const total = durationReadoutRef.current;
+      if (total) {
+        total.textContent = playable ? ` / ${formatPlaybackClock(duration)}` : "";
       }
       if (!video.paused && document.visibilityState !== "hidden") {
         frame = requestAnimationFrame(tick);
@@ -470,6 +493,7 @@ export function ViewerTransport({
   }, [video]);
 
   const showWorkNavigation = Boolean(onPrevious || onNext);
+  const showSeek = ordinaryVideo && !error && moving;
 
   return (
     <section
@@ -509,108 +533,6 @@ export function ViewerTransport({
         rotated={rotated}
         mediaKey={replication.slug}
       />
-
-      {ordinaryVideo && !error && moving ? (
-        <div
-          ref={progressSliderRef}
-          role="slider"
-          tabIndex={transportVisible ? 0 : -1}
-          aria-hidden={!transportVisible || undefined}
-          inert={!transportVisible}
-          aria-label={t("Seek")}
-          aria-valuemin={0}
-          aria-valuemax={Math.round(replication.duration ?? 0)}
-          aria-valuenow={0}
-          aria-valuetext={describeSeekPosition(0, replication.duration ?? 0)}
-          data-scrubbing={scrubbing || undefined}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            if (event.pointerType === "mouse" && event.button !== 0) return;
-            scrubbingRef.current = true;
-            setScrubbing(true);
-            showControls();
-            if (event.currentTarget.setPointerCapture) {
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }
-            seekToPointer(event.clientX);
-          }}
-          onPointerMove={(event) => {
-            if (!scrubbingRef.current) return;
-            event.stopPropagation();
-            showControls();
-            seekToPointer(event.clientX);
-          }}
-          onPointerUp={(event) => {
-            if (!scrubbingRef.current) return;
-            event.stopPropagation();
-            seekToPointer(event.clientX);
-            endScrub(event);
-          }}
-          onPointerCancel={endScrub}
-          onTouchStart={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            const step =
-              event.key === "ArrowLeft"
-                ? -5
-                : event.key === "ArrowRight"
-                  ? 5
-                  : null;
-            if (step === null) return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (!video) return;
-            const duration = resolveSeekDuration(video);
-            if (duration <= 0) return;
-            const next = Math.min(
-              Math.max(video.currentTime + step, 0),
-              duration,
-            );
-            bufferingControllerRef.current?.beginSeek();
-            seekPooledElement(video, next);
-            bufferingControllerRef.current?.endSeek();
-            paintPlayhead(next / duration);
-            showControls();
-          }}
-          className={cn(
-            "group pointer-events-auto absolute inset-x-0 bottom-[var(--viewer-rail-height,0px)] z-30 flex h-5 cursor-pointer touch-none flex-col justify-end",
-            !transportVisible && "invisible !pointer-events-none",
-            focusRingClassName,
-          )}
-        >
-          <div className="relative h-[5px] w-full">
-            <div
-              aria-hidden
-              className={cn(
-                "theme-media-progress-track absolute inset-0 origin-bottom scale-y-[0.6] transition-transform duration-100 group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none",
-                scrubbing && "scale-y-100",
-              )}
-            >
-              <div
-                ref={progressBufferedRef}
-                aria-hidden
-                className="theme-media-progress-buffered absolute inset-y-0 left-0"
-                style={{ width: "0%" }}
-              />
-              <div
-                ref={progressFillRef}
-                aria-hidden
-                className="theme-media-playback-fill absolute inset-y-0 left-0 w-full origin-left"
-                style={{ transform: "scaleX(0)" }}
-              />
-            </div>
-            <div
-              ref={progressThumbRef}
-              aria-hidden
-              className={cn(
-                "theme-media-playback-thumb absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:opacity-100",
-                scrubbing && "opacity-100",
-              )}
-              style={{ left: "0%" }}
-            />
-          </div>
-        </div>
-      ) : null}
 
       <div
         aria-hidden={!transportVisible || undefined}
@@ -657,156 +579,268 @@ export function ViewerTransport({
           </button>
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-[var(--viewer-rail-height,0px)] flex items-center justify-between gap-1 bg-gradient-to-t from-black/60 to-transparent px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-8 sm:gap-2 sm:px-3">
-          <div className="flex min-w-0 items-center gap-0 sm:gap-1">
-            {moving ? (
-              <>
+        <div
+          data-viewer-dark-surface="true"
+          data-viewer-dock
+          className="pointer-events-none absolute inset-x-0 bottom-[var(--viewer-rail-height,0px)] flex flex-col bg-gradient-to-t from-black/60 to-transparent px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-8 sm:px-3"
+        >
+          {showSeek ? (
+            <div
+              data-viewer-seek-row
+              className="flex h-11 min-w-0 items-center gap-2 px-1 sm:gap-3"
+            >
+              <div
+                ref={progressSliderRef}
+                role="slider"
+                tabIndex={transportVisible ? 0 : -1}
+                aria-label={t("Seek")}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(replication.duration ?? 0)}
+                aria-valuenow={0}
+                aria-valuetext={describeSeekPosition(0, replication.duration ?? 0)}
+                data-scrubbing={scrubbing || undefined}
+                onPointerDown={(event) => {
+                  event.stopPropagation();
+                  if (event.pointerType === "mouse" && event.button !== 0) return;
+                  scrubbingRef.current = true;
+                  setScrubbing(true);
+                  showControls();
+                  if (event.currentTarget.setPointerCapture) {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  }
+                  seekToPointer(event.clientX);
+                }}
+                onPointerMove={(event) => {
+                  if (!scrubbingRef.current) return;
+                  event.stopPropagation();
+                  showControls();
+                  seekToPointer(event.clientX);
+                }}
+                onPointerUp={(event) => {
+                  if (!scrubbingRef.current) return;
+                  event.stopPropagation();
+                  seekToPointer(event.clientX);
+                  endScrub(event);
+                }}
+                onPointerCancel={endScrub}
+                onTouchStart={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  const step = seekKeyStep(event.key);
+                  if (step === null) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (!video) return;
+                  const duration = resolveSeekDuration(video);
+                  if (duration <= 0) return;
+                  const next =
+                    step === "start"
+                      ? 0
+                      : step === "end"
+                        ? duration
+                        : Math.min(Math.max(video.currentTime + step, 0), duration);
+                  bufferingControllerRef.current?.beginSeek();
+                  seekPooledElement(video, next);
+                  bufferingControllerRef.current?.endSeek();
+                  paintPlayhead(next / duration);
+                  showControls();
+                }}
+                className={cn(
+                  "group pointer-events-auto relative flex h-11 min-w-0 flex-1 cursor-pointer touch-none items-center rounded-md",
+                  focusRingClassName,
+                )}
+              >
+                <div className="relative h-[5px] w-full">
+                  <div
+                    aria-hidden
+                    className={cn(
+                      "theme-media-progress-track absolute inset-0 scale-y-[0.6] transition-transform duration-100 group-hover:scale-y-100 group-focus-visible:scale-y-100 motion-reduce:transition-none",
+                      scrubbing && "scale-y-100",
+                    )}
+                  >
+                    <div
+                      ref={progressBufferedRef}
+                      aria-hidden
+                      className="theme-media-progress-buffered absolute inset-y-0 left-0"
+                      style={{ width: "0%" }}
+                    />
+                    <div
+                      ref={progressFillRef}
+                      aria-hidden
+                      className="theme-media-playback-fill absolute inset-y-0 left-0 w-full origin-left"
+                      style={{ transform: "scaleX(0)" }}
+                    />
+                  </div>
+                  <div
+                    ref={progressThumbRef}
+                    aria-hidden
+                    className={cn(
+                      "theme-media-playback-thumb absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:opacity-100",
+                      scrubbing && "opacity-100",
+                    )}
+                    style={{ left: "0%" }}
+                  />
+                </div>
+              </div>
+              <span
+                aria-hidden
+                data-viewer-clock
+                className="theme-media-tile-title shrink-0 whitespace-nowrap text-xs font-medium tabular-nums"
+              >
+                <span ref={elapsedReadoutRef} />
+                <span ref={durationReadoutRef} className="@max-[20rem]:hidden" />
+              </span>
+            </div>
+          ) : null}
+
+          <div
+            data-viewer-buttons-row
+            className="flex min-h-11 items-center justify-between gap-1 sm:gap-2"
+          >
+            <div className="flex min-w-0 items-center gap-0 sm:gap-1">
+              {moving ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label={playing ? t("Pause") : t("Play")}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      togglePlayback();
+                    }}
+                    className={dockControlClassName}
+                  >
+                    <RotatingIcon key={replication.slug} rotated={rotated}>
+                      <Icon
+                        icon={
+                          playing
+                            ? "fluent:pause-20-filled"
+                            : "fluent:play-20-filled"
+                        }
+                        className="size-6"
+                      />
+                    </RotatingIcon>
+                  </button>
+                  {soundAvailable ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={elementMuted ? t("Unmute") : t("Mute")}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleMuted();
+                        }}
+                        className={dockControlClassName}
+                      >
+                        <RotatingIcon key={replication.slug} rotated={rotated}>
+                          <Icon
+                            icon={
+                              elementMuted
+                                ? "fluent:speaker-mute-20-filled"
+                                : "fluent:speaker-2-20-filled"
+                            }
+                            className="size-6"
+                          />
+                        </RotatingIcon>
+                      </button>
+                      <label
+                        className="sr-only"
+                        htmlFor={`replication-volume-${replication.slug}`}
+                      >
+                        {t("Volume")}
+                      </label>
+                      <input
+                        id={`replication-volume-${replication.slug}`}
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={elementMuted ? 0 : volume}
+                        onChange={(event) => {
+                          const nextVolume = Number(event.currentTarget.value);
+                          const nextMuted = nextVolume === 0;
+                          if (video) {
+                            soundCustody.setMuted(
+                              video,
+                              nextMuted,
+                              nextMuted ? null : nextVolume,
+                            );
+                            setElementMuted(nextMuted);
+                            if (!nextMuted) bufferingControllerRef.current?.resumeSound();
+                          } else {
+                            soundCustody.clearIou();
+                          }
+                          if (!nextMuted) onVolumeChange(nextVolume);
+                          if (nextMuted !== muted) onMutedChange(nextMuted);
+                        }}
+                        className="pointer-events-auto hidden w-24 accent-white [@media(min-width:640px)_and_(pointer:fine)]:block"
+                      />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+            <div className="flex flex-none items-center gap-0 sm:gap-1">
+              {canRotate && onRotateModeChange ? (
                 <button
                   type="button"
-                  aria-label={playing ? t("Pause") : t("Play")}
+                  aria-label={
+                    rotateMode ? t("Rotate back upright") : t("Rotate to fill screen")
+                  }
+                  aria-pressed={rotateMode}
                   onClick={(event) => {
                     event.stopPropagation();
-                    togglePlayback();
+                    onRotateModeChange(!rotateMode);
+                  }}
+                  className={cn(
+                    dockControlClassName,
+                    !rotateMode && dockToggleOffClassName,
+                  )}
+                >
+                  <RotatingIcon key={replication.slug} rotated={rotated}>
+                    <Icon
+                      icon="fluent:arrow-rotate-clockwise-20-filled"
+                      className="size-6"
+                    />
+                  </RotatingIcon>
+                </button>
+              ) : null}
+              {onInfo ? (
+                <button
+                  type="button"
+                  aria-label={t("Show information")}
+                  aria-expanded={infoOpen}
+                  aria-controls={infoControls}
+                  data-viewer-info-button
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onInfo();
+                  }}
+                  className={dockControlClassName}
+                >
+                  <RotatingIcon key={replication.slug} rotated={rotated}>
+                    <Icon icon="fluent:info-20-filled" className="size-6" />
+                  </RotatingIcon>
+                </button>
+              ) : null}
+              {fullscreenSupported && onFullscreen ? (
+                <button
+                  type="button"
+                  aria-label={t("Fullscreen")}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onFullscreen();
                   }}
                   className={dockControlClassName}
                 >
                   <RotatingIcon key={replication.slug} rotated={rotated}>
                     <Icon
-                      icon={
-                        playing
-                          ? "fluent:pause-20-filled"
-                          : "fluent:play-20-filled"
-                      }
+                      icon="fluent:full-screen-maximize-20-filled"
                       className="size-6"
                     />
                   </RotatingIcon>
                 </button>
-                {soundAvailable ? (
-                  <>
-                    <button
-                      type="button"
-                      aria-label={elementMuted ? t("Unmute") : t("Mute")}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleMuted();
-                      }}
-                      className={dockControlClassName}
-                    >
-                      <RotatingIcon key={replication.slug} rotated={rotated}>
-                        <Icon
-                          icon={
-                            elementMuted
-                              ? "fluent:speaker-mute-20-filled"
-                              : "fluent:speaker-2-20-filled"
-                          }
-                          className="size-6"
-                        />
-                      </RotatingIcon>
-                    </button>
-                    <label
-                      className="sr-only"
-                      htmlFor={`replication-volume-${replication.slug}`}
-                    >
-                      {t("Volume")}
-                    </label>
-                    <input
-                      id={`replication-volume-${replication.slug}`}
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={elementMuted ? 0 : volume}
-                      onChange={(event) => {
-                        const nextVolume = Number(event.currentTarget.value);
-                        const nextMuted = nextVolume === 0;
-                        if (video) {
-                          soundCustody.setMuted(
-                            video,
-                            nextMuted,
-                            nextMuted ? null : nextVolume,
-                          );
-                          setElementMuted(nextMuted);
-                          if (!nextMuted) bufferingControllerRef.current?.resumeSound();
-                        } else {
-                          soundCustody.clearIou();
-                        }
-                        if (!nextMuted) onVolumeChange(nextVolume);
-                        if (nextMuted !== muted) onMutedChange(nextMuted);
-                      }}
-                      className="pointer-events-auto hidden w-24 accent-white [@media(min-width:640px)_and_(pointer:fine)]:block"
-                    />
-                  </>
-                ) : null}
-                {ordinaryVideo ? (
-                  <span
-                    ref={timeReadoutRef}
-                    aria-hidden
-                    className="theme-media-tile-title overflow-hidden whitespace-nowrap px-1 text-xs font-medium tabular-nums sm:px-1.5"
-                  />
-                ) : null}
-              </>
-            ) : null}
-          </div>
-          <div className="flex flex-none items-center gap-0 sm:gap-1">
-            {canRotate && onRotateModeChange ? (
-              <button
-                type="button"
-                aria-label={
-                  rotateMode ? t("Rotate back upright") : t("Rotate to fill screen")
-                }
-                aria-pressed={rotateMode}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onRotateModeChange(!rotateMode);
-                }}
-                className={cn(
-                  dockControlClassName,
-                  !rotateMode && dockToggleOffClassName,
-                )}
-              >
-                <RotatingIcon key={replication.slug} rotated={rotated}>
-                  <Icon
-                    icon="fluent:arrow-rotate-clockwise-20-filled"
-                    className="size-6"
-                  />
-                </RotatingIcon>
-              </button>
-            ) : null}
-            {onInfo ? (
-              <button
-                type="button"
-                aria-label={t("Show information")}
-                aria-expanded={infoOpen}
-                aria-controls={infoControls}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onInfo();
-                }}
-                className={dockControlClassName}
-              >
-                <RotatingIcon key={replication.slug} rotated={rotated}>
-                  <Icon icon="fluent:info-20-filled" className="size-6" />
-                </RotatingIcon>
-              </button>
-            ) : null}
-            {fullscreenSupported && onFullscreen ? (
-              <button
-                type="button"
-                aria-label={t("Fullscreen")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onFullscreen();
-                }}
-                className={dockControlClassName}
-              >
-                <RotatingIcon key={replication.slug} rotated={rotated}>
-                  <Icon
-                    icon="fluent:full-screen-maximize-20-filled"
-                    className="size-6"
-                  />
-                </RotatingIcon>
-              </button>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         </div>
       </div>

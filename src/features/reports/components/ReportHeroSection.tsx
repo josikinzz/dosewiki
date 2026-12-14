@@ -5,16 +5,20 @@ import { memo } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
-import { resolveTripReportLicense } from "@/types/tripReport";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
+import { cn } from "@/lib/utils";
+import { resolveTripReportLicense, type TripReportSubstance } from "@/types/tripReport";
 import { publicHref } from "@/utils/publicHref";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorLink } from "./AuthorLink";
+import { distinctiveReportTags } from "../domain/tripReportIndex";
 
 export interface ReportHeroProps {
   title: string;
   featured?: boolean;
   tags: string[];
   license?: string;
+  substances?: Pick<TripReportSubstance, "name" | "roa">[];
   subject: {
     name: string;
     avatar_url?: string;
@@ -26,7 +30,10 @@ export interface ReportHeroProps {
 export const ReportHeroSection = memo(function ReportHeroSection(
   report: ReportHeroProps,
 ) {
-  const hasTags = report.tags.length > 0;
+  const visibleTags = distinctiveReportTags(report.tags, {
+    authorName: report.subject.name,
+    substances: report.substances,
+  });
   const hasTripDate = report.subject.trip_date && report.subject.trip_date.trim().length > 0;
   const hasAvatar = !!report.subject.avatar_url;
   const t = useT();
@@ -40,9 +47,9 @@ export const ReportHeroSection = memo(function ReportHeroSection(
     : t("Rights to this report are retained by its author, and reuse is up to them. See the license page.");
 
   return (
-    <header className="space-y-4 pt-2">
+    <header data-report-header className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-        <h1 className="theme-accent-heading text-3xl font-bold tracking-tight md:text-4xl">
+        <h1 className="theme-accent-heading min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] md:text-4xl">
           {report.title}
         </h1>
         {report.featured ? (
@@ -99,18 +106,19 @@ export const ReportHeroSection = memo(function ReportHeroSection(
           href="/docs/license"
           scroll={false}
           title={licenseTitle}
-          aria-label={licenseTitle}
-          className="inline-flex rounded-full theme-focus-ring"
+          className={cn(
+            "theme-link-muted theme-focus-ring inline-flex min-h-6 items-center gap-1.5 rounded-sm underline decoration-1 underline-offset-4",
+            TOUCH_HALO_Y,
+          )}
         >
-          <PublicPill icon={licenseIcon} tone="neutral" size="sm">
-            {licenseLabel}
-          </PublicPill>
+          <Icon icon={licenseIcon} size={15} className="shrink-0" aria-hidden />
+          {licenseLabel}
         </SmartLink>
       </div>
 
-      {hasTags ? (
+      {visibleTags.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
-          {report.tags.map((tag) => (
+          {visibleTags.map((tag) => (
             <PublicPill key={tag} icon="lucide:tag" tone="neutral" size="sm">
               {tag}
             </PublicPill>

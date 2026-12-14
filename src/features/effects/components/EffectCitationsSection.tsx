@@ -1,16 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
+import { msg } from "@/i18n/messages";
 import { ArticleCitationList } from "@/components/common/ArticleCitationList";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { ReferenceCitationList } from "@/components/common/ReferenceList";
-import { projectEffectCitations } from "@/lib/citationProjection";
-
-interface Citation {
-  url: string;
-  text: string;
-  from?: string;
-}
+import { projectEffectCitations, type RawEffectCitation } from "@/lib/citationProjection";
+import { useEffectCitationBacklinks } from "./useEffectCitationBacklinks";
 
 interface ExternalLink {
   url: string;
@@ -24,11 +21,13 @@ interface SeeAlso {
 
 interface EffectCitationsSectionProps {
   id?: string;
-  citations?: Citation[];
+  citations?: RawEffectCitation[];
   externalLinks?: ExternalLink[];
   seeAlso?: SeeAlso[];
   linkableEffectSlugs?: readonly string[];
 }
+
+type CitationGroup = { key: string; icon: string; title: string; content: ReactNode };
 
 export function EffectCitationsSection({
   id = "sources",
@@ -45,64 +44,73 @@ export function EffectCitationsSection({
     expandedReferences: true,
   });
   const { internalRelatedLinks, externalLinks: projectedExternalLinks, references } = projection;
+  const backlinks = useEffectCitationBacklinks(id, references.items.length > 0);
   const linkableEffectSlugSet = linkableEffectSlugs ? new Set(linkableEffectSlugs) : null;
-  const visibleInternalRelatedLinks = {
-    ...internalRelatedLinks,
-    items: internalRelatedLinks.items.filter((item) => {
-      const match = item.url.match(/^\/effects\/([^/]+)$/);
-      return !match || !linkableEffectSlugSet || linkableEffectSlugSet.has(match[1]);
-    }),
-  };
+  const relatedLinks = internalRelatedLinks.items.filter((item) => {
+    const match = item.url.match(/^\/effects\/([^/]+)$/);
+    return !match || !linkableEffectSlugSet || linkableEffectSlugSet.has(match[1]);
+  });
 
-  if (
-    visibleInternalRelatedLinks.items.length === 0 &&
-    projectedExternalLinks.items.length === 0 &&
-    references.items.length === 0
-  ) {
-    return null;
+  // Cited papers lead and keep their numbers. Related reading follows
+  // unnumbered, so a reader never confuses it with a citation.
+  const groups: CitationGroup[] = [];
+  if (references.items.length > 0) {
+    groups.push({
+      key: "citations",
+      icon: "codicon:references",
+      title: t("Citations"),
+      content: <ReferenceCitationList citations={references.items} referenceBacklinks={backlinks} />,
+    });
   }
-
-  const groups = [
-    visibleInternalRelatedLinks.items.length > 0 && {
+  if (relatedLinks.length > 0) {
+    groups.push({
       key: "see-also",
       icon: "lucide:link",
       title: t(internalRelatedLinks.title),
       content: (
         <ul className="flex list-none flex-wrap gap-x-1.5 gap-y-1 p-0 text-sm">
-          {visibleInternalRelatedLinks.items.map((item, index) => (
-            <li key={index} className="inline">
+          {relatedLinks.map((item, index) => (
+            <li key={item.url} className="inline">
               <a
                 href={item.url}
                 className="text-dose-accent hover:text-dose-accent-strong transition-colors"
               >
                 {item.label}
               </a>
-              {index < visibleInternalRelatedLinks.items.length - 1 && (
+              {index < relatedLinks.length - 1 && (
                 <span className="text-dose-text-ghost ml-1.5">&middot;</span>
               )}
             </li>
           ))}
         </ul>
       ),
-    },
-    projectedExternalLinks.items.length > 0 && {
+    });
+  }
+  if (projectedExternalLinks.items.length > 0) {
+    groups.push({
       key: "external-links",
       icon: "lucide:library",
       title: t(projectedExternalLinks.title),
-      content: <ArticleCitationList citations={projectedExternalLinks.items} />,
-    },
-    references.items.length > 0 && {
-      title: t("Citations"),
-      icon: "codicon:references",
-      content: <ReferenceCitationList citations={references.items} />,
-    },
-  ].filter((group): group is Exclude<typeof group, false> => Boolean(group));
+      content: (
+        <ArticleCitationList
+          citations={projectedExternalLinks.items}
+          showNumbers={false}
+          truncateLabels={false}
+        />
+      ),
+    });
+  }
 
+  if (groups.length === 0) {
+    return null;
+  }
+
+  const cited = references.items.length > 0;
   return (
     <ArticleSection
       id={id}
-      icon="lucide:list-ordered"
-      heading={t("References")}
+      icon={cited ? "lucide:list-ordered" : "lucide:book-open"}
+      heading={t(cited ? msg("References") : msg("Further Reading"))}
       spacing="effect"
     >
       {groups.map((group, index) => (
@@ -110,8 +118,8 @@ export function EffectCitationsSection({
           key={group.key}
           icon={group.icon}
           heading={group.title}
-          className={index === 0 ? undefined : "pt-12"}
-          spacing="loose"
+          className={index === 0 ? undefined : "pt-3"}
+          spacing="compact"
         >
           {group.content}
         </ArticleSection.Group>

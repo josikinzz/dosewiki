@@ -116,7 +116,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
       copyState={copyState}
       toggleLabel={toggleLabel}
       tone={tone}
-      hideIcon={hideIcon}
+      hideIcon={hideIcon || group.hideIcon}
       actions={<IndexCategory group={group} />}
     >
       {group.total === 0 ? (

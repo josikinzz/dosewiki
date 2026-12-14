@@ -104,7 +104,7 @@ export function buildEffectCategoryGroups({
         : undefined;
 
       return {
-        id: `group-${subcategory.key}`,
+        id: subcategory.anchor ?? `group-${subcategory.key}`,
         title: subcategory.title,
         icon: resolveEffectCategoryIcon(subcategorySlug ?? "") ?? definition?.icon ?? parent.icon,
         categorySlug: subcategorySlug,

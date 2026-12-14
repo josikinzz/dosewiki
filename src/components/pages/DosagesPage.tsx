@@ -15,6 +15,7 @@ import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.edito
 import type { DosageCategoryGroup } from "../../data/builders/library";
 import type { SubstanceLookupEntry } from "../../data/LightweightDataProvider";
 import { buildSubstanceClassDetail, hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
+import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import type { CategoryLayout } from "../../hooks/useCategoryLayout";
 import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
 import { isDirectUrlOnlySubstance } from "@/schema/substance/substanceVisibilityPolicy";
@@ -65,14 +66,18 @@ function buildGroupsFromLayout(
 }
 
 function splitGroupBySections(group: DosageCategoryGroup): DosageCategoryGroup[] {
-  if (!group.sections?.length) return [group];
-  return group.sections.map((section) => ({
-    key: `${group.key}-${slugify(section.name)}`,
-    name: section.name,
-    icon: group.icon,
-    total: section.drugs.length,
-    drugs: section.drugs,
-  }));
+  if (!group.sections?.length) return [{ ...group, hideIcon: true }];
+  return group.sections.map((section) => {
+    const sectionIcon = getSubstanceSectionIcon(section.name);
+    return {
+      key: `${group.key}-${slugify(section.name)}`,
+      name: section.name,
+      icon: sectionIcon ?? group.icon,
+      hideIcon: !sectionIcon,
+      total: section.drugs.length,
+      drugs: section.drugs,
+    };
+  });
 }
 
 function jumpTo(element: HTMLElement | null) {
@@ -89,8 +94,6 @@ export function DosagesPage({
   initialView = SUBSTANCE_INDEX_DEFAULT_VIEW,
 }: DosagesPageProps) {
   const [requestedTab, setActiveTab] = useState<SubstanceIndexView>(initialView);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const picker = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLHeadingElement>(null);
   const t = useT();
   const resolveLegacyHash = useCallback((hash: string) => {
@@ -147,7 +150,6 @@ export function DosagesPage({
         : SUBSTANCE_INDEX_VIEW_PARAMS.find((item) => substanceIndexViewPath(item.view) === path)?.view;
       if (view) {
         setActiveTab(view);
-        setPickerOpen(false);
       }
     };
     window.addEventListener("popstate", restoreView);
@@ -157,21 +159,11 @@ export function DosagesPage({
   const handleTabChange = (value: string) => {
     const nextView = value as SubstanceIndexView;
     setActiveTab(nextView);
-    setPickerOpen(true);
     window.history.pushState(null, "", substanceIndexViewPath(nextView));
   };
 
   const viewSubstances = () => {
-    setPickerOpen(false);
     requestAnimationFrame(() => jumpTo(results.current));
-  };
-
-  const changeClass = () => {
-    setPickerOpen(true);
-    requestAnimationFrame(() => {
-      picker.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
-      if (picker.current) scrollIntoViewRespectingMotion(picker.current);
-    });
   };
 
   const resolvedGroups = useMemo(() => {
@@ -216,7 +208,6 @@ export function DosagesPage({
       />
       <Tabs
         className="substance-index"
-        data-picker-open={activeTab === "all" || pickerOpen}
         value={activeTab}
         onValueChange={handleTabChange}
       >
@@ -229,7 +220,6 @@ export function DosagesPage({
             {t("View substances")}
           </button>
           <TabsList
-            ref={picker}
             aria-label={t("Filter substances by class")}
             className="substance-tabs theme-route-tabs-list flex-wrap border-0! bg-transparent! p-0"
           >
@@ -240,9 +230,6 @@ export function DosagesPage({
                 className="substance-tab"
                 title={id === activeTab ? totalLabel : undefined}
                 data-major={prominence === "major" || undefined}
-                onClick={() => {
-                  if (window.matchMedia("(max-width: 639px)").matches) viewSubstances();
-                }}
               >
                 {icon && (
                   <span className="theme-selected-control-icon">
@@ -258,23 +245,9 @@ export function DosagesPage({
           <TabsContent value={id} key={id} className="substance-results theme-tab-panel-enter" tabIndex={-1}>
             {activeTab === id && (
               <>
-                <div className="substance-results-heading">
-                  <h2 ref={results} tabIndex={-1} className="sr-only scroll-mt-24">
-                    {activeTab === "all" ? totalLabel : <>{selected?.label} · {totalLabel}</>}
-                  </h2>
-                  {activeTab !== "all" && (
-                    <button
-                      type="button"
-                      className="substance-change theme-focus-ring theme-accent-emphasis"
-                      onClick={changeClass}
-                      aria-label={`${selected?.label} · ${t("Change class")}`}
-                    >
-                      {selected?.icon && <Icon icon={selected.icon} size={20} />}
-                      {selected?.label}
-                      <Icon icon="lucide:chevron-down" size={16} />
-                    </button>
-                  )}
-                </div>
+                <h2 ref={results} tabIndex={-1} className="substance-results-heading sr-only">
+                  {activeTab === "all" ? totalLabel : <>{selected?.label} · {totalLabel}</>}
+                </h2>
                 {showShortcuts && <p className="sr-only">{t("Common picks also appear in their families.")}</p>}
                 {intros?.[activeTab]}
                 <CategoryGrid
@@ -282,7 +255,6 @@ export function DosagesPage({
                   columnLayout={activeTab === "all" ? SUBSTANCE_INDEX_ALL_COLUMN_LAYOUT : undefined}
                   drugHrefPrefix="/"
                   categoryHrefPrefix={singleGroup ? undefined : "/category/"}
-                  hideCardIcons={Boolean(singleGroup)}
                   substanceView={activeTab}
                   guideKeys={guideKeys}
                   deferCardsAfter={2}

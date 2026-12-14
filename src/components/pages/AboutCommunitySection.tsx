@@ -46,7 +46,7 @@ export function AboutCommunitySection() {
             href={entry.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="theme-focus-ring theme-community-node group flex items-center gap-3 rounded-xl py-1"
+            className="theme-focus-ring theme-community-node group flex min-h-11 items-center gap-3 rounded-xl py-1"
           >
             <LogoTile logo={entry.logo} />
             <span className="theme-text-primary min-w-0 flex-1 truncate text-sm font-semibold transition-colors group-hover:text-dose-accent">
@@ -54,7 +54,7 @@ export function AboutCommunitySection() {
             </span>
             <Icon
               icon="lucide:arrow-up-right"
-              className="theme-text-faint h-4 w-4 shrink-0 opacity-0 transition-[opacity,color] duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="theme-text-faint h-4 w-4 shrink-0 opacity-0 transition-[opacity,color] duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none),(pointer:coarse)]:opacity-70"
             />
           </a>
         </li>

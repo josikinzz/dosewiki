@@ -15,7 +15,7 @@
     "publicExcludedSources": ["./features/dev", "./app/dev", "./features/replications/viewer/editor", "./**/*.editor.*"]
   },
   "icons": {
-    "clientIconMapRawBytes": 38500,
+    "clientIconMapRawBytes": 52000,
     "chromeSpriteSymbols": 32,
     "chromeSpriteNodes": 115,
     "coreSpriteSymbols": 150

@@ -23,6 +23,7 @@ export interface DosageCategoryGroup {
   key: string;
   name: string;
   icon: IconName;
+  hideIcon?: boolean;
   total: number;
   drugs: DrugListEntry[];
   sections?: CategoryDetailGroup[];

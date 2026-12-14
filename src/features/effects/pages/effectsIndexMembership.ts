@@ -23,6 +23,8 @@ export interface EffectIndexMembership {
   parents: Record<string, number[][]>;
   /** Per flat category, already narrowed to its tab. */
   flats: Record<string, number[]>;
+  /** Effects that do not match any configured parent category. */
+  uncategorized: number[];
 }
 
 function positions<T>(items: readonly T[], test: (item: T) => boolean) {
@@ -51,11 +53,18 @@ export function buildEffectIndexMembership(
   }
 
   const parents: EffectIndexMembership["parents"] = {};
+  const matchedInParent = new Set<number>();
   for (const category of PARENT_CATEGORIES) {
-    parents[category.key] = category.subcategories.map((subcategory) =>
-      positions(lowerTags, hasAll(subcategory.tags)),
-    );
+    parents[category.key] = category.subcategories.map((subcategory) => {
+      const matched = positions(lowerTags, hasAll(subcategory.tags));
+      for (const index of matched) matchedInParent.add(index);
+      return matched;
+    });
   }
+
+  const uncategorized = lowerTags
+    .map((_, index) => index)
+    .filter((index) => !matchedInParent.has(index));
 
   const flats: EffectIndexMembership["flats"] = {};
   for (const category of FLAT_CATEGORIES) {
@@ -65,5 +74,5 @@ export function buildEffectIndexMembership(
     flats[category.key] = candidates.filter((index) => matches(lowerTags[index]));
   }
 
-  return { tabs, parents, flats };
+  return { tabs, parents, flats, uncategorized };
 }

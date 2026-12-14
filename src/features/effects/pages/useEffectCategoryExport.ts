@@ -54,14 +54,31 @@ async function writeToClipboard(text: string) {
   return successful;
 }
 
+export type CategoryCopyState = "idle" | "copied" | "error";
+
 export function useEffectCategoryExport() {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copyResult, setCopyResult] = useState<{ key: string; state: Exclude<CategoryCopyState, "idle"> } | null>(null);
 
   useEffect(() => {
-    if (!copiedKey) return;
-    const timeout = window.setTimeout(() => setCopiedKey(null), 2000);
+    if (!copyResult) return;
+    const timeout = window.setTimeout(() => setCopyResult(null), 2000);
     return () => window.clearTimeout(timeout);
-  }, [copiedKey]);
+  }, [copyResult]);
+
+  const copyText = useCallback(async (key: string, text: string) => {
+    let copied = false;
+    try {
+      copied = await writeToClipboard(text);
+    } catch {
+      copied = false;
+    }
+    setCopyResult({ key, state: copied ? "copied" : "error" });
+  }, []);
+
+  const copyStateFor = useCallback(
+    (key: string): CategoryCopyState => (copyResult?.key === key ? copyResult.state : "idle"),
+    [copyResult],
+  );
 
   const getParentCategorySections = useCallback(
     (category: ExportParentCategory) =>
@@ -93,15 +110,8 @@ export function useEffectCategoryExport() {
   );
 
   const handleCopyParentCategory = useCallback(
-    async (category: ExportParentCategory) => {
-      try {
-        const copied = await writeToClipboard(buildMarkdownForParentCategory(category));
-        if (copied) setCopiedKey(category.key);
-      } catch {
-        console.error("Failed to copy effect category list");
-      }
-    },
-    [buildMarkdownForParentCategory],
+    (category: ExportParentCategory) => copyText(category.key, buildMarkdownForParentCategory(category)),
+    [buildMarkdownForParentCategory, copyText],
   );
 
   const handleCopyFlatCategory = useCallback(async (category: ExportFlatCategory) => {
@@ -113,13 +123,8 @@ export function useEffectCategoryExport() {
       lines.push("", "- _No effects_");
     }
 
-    try {
-      const copied = await writeToClipboard(lines.join("\n"));
-      if (copied) setCopiedKey(category.key);
-    } catch {
-      console.error("Failed to copy effect category list");
-    }
-  }, []);
+    await copyText(category.key, lines.join("\n"));
+  }, [copyText]);
 
-  return { copiedKey, handleCopyFlatCategory, handleCopyParentCategory };
+  return { copyStateFor, handleCopyFlatCategory, handleCopyParentCategory };
 }

@@ -13,6 +13,7 @@ import type {
   TripReportSubstance,
 } from "@/types/tripReport";
 import { cn } from "@/lib/utils";
+import { substanceIconName } from "@/utils/josieIcons";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorLink } from "./AuthorLink";
@@ -160,8 +161,6 @@ function FullTripReportCardContent({
 }) {
   return (
     <>
-      {showFeatured && report.featured ? <FeaturedReportBadge /> : null}
-
       <div className="hidden shrink-0 overflow-hidden rounded-full ring-1 ring-[color:color-mix(in_srgb,var(--theme-accent)_15%,transparent)] sm:block">
         <AuthorAvatar
           authorName={report.authorName}
@@ -173,6 +172,7 @@ function FullTripReportCardContent({
       <TripReportCardTitleBlock
         report={report}
         disableNestedLinks={disableNestedLinks}
+        featuredBadge={showFeatured && report.featured ? <FeaturedReportBadge /> : null}
       />
 
       {showSubstances ? (
@@ -224,10 +224,12 @@ function CompactTripReportCardContent({
 function TripReportCardTitleBlock({
   compact = false,
   disableNestedLinks,
+  featuredBadge = null,
   report,
 }: {
   compact?: boolean;
   disableNestedLinks: boolean;
+  featuredBadge?: ReactNode;
   report: TripReportCardProjection;
 }) {
   const t = useT();
@@ -237,15 +239,19 @@ function TripReportCardTitleBlock({
 
   return (
     <div className="min-w-0 flex-1">
-      <h3
-        className={cn(
-          compact
-            ? "theme-accent-heading text-sm font-medium transition group-hover:opacity-90"
-            : "theme-text-primary text-base font-semibold tracking-tight transition group-hover:opacity-90 sm:text-lg",
-        )}
-      >
-        {report.title}
-      </h3>
+      <div data-report-card-title-row className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <h3
+          className={cn(
+            "min-w-0 [overflow-wrap:anywhere]",
+            compact
+              ? "theme-accent-heading text-sm font-medium transition group-hover:opacity-90"
+              : "theme-text-primary text-base font-semibold tracking-tight transition group-hover:opacity-90 sm:text-lg",
+          )}
+        >
+          {report.title}
+        </h3>
+        {featuredBadge}
+      </div>
       <div
         className={cn(
           compact
@@ -304,11 +310,19 @@ function TripReportSubstanceList({
               : "theme-name-chip rounded-xl p-3 ring-1"
           }
         >
-          <span className="theme-report-substance-text text-sm font-medium tracking-wide">
-            {substance.name}
+          <span className="flex min-w-0 items-start gap-1.5">
+            <Icon
+              icon={substanceIconName(substance.name) ?? "lucide:beaker"}
+              size={15}
+              className="theme-icon-accent mt-[0.15em] shrink-0"
+              aria-hidden
+            />
+            <span className="theme-report-substance-text min-w-0 text-sm font-medium tracking-wide [overflow-wrap:anywhere]">
+              {substance.name}
+            </span>
           </span>
           {(substance.dose || substance.roa) ? (
-            <span className="theme-text-faint mt-1 block text-xs">
+            <span className="theme-text-faint mt-1 block ps-[calc(15px+0.375rem)] text-xs">
               {[substance.dose, substance.roa].filter(Boolean).join(" ")}
             </span>
           ) : null}
@@ -319,14 +333,15 @@ function TripReportSubstanceList({
 }
 
 function FeaturedReportBadge(): ReactNode {
+  const t = useT();
   return (
     <PublicPill
       icon="lucide:star"
       tone="warning"
       size="sm"
-      className="theme-report-featured-text absolute right-4 top-4 sm:relative sm:right-auto sm:top-auto sm:ml-auto sm:self-start"
+      className="theme-report-featured-text shrink-0"
     >
-      Featured
+      {t("Featured")}
     </PublicPill>
   );
 }

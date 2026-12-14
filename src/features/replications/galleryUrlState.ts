@@ -170,6 +170,31 @@ export function buildGalleryBrowseUrl(
   return query ? `${REPLICATIONS_PATH}?${query}` : REPLICATIONS_PATH;
 }
 
+const EFFECT_FILTER_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+/**
+ * Where a grouped row's "View all" goes. Effect and year rows stay inside the
+ * gallery with every active filter, so Back restores the grouped view; the
+ * row heading keeps linking to the effect article or artist profile.
+ */
+export function buildGalleryViewAllUrl(
+  mode: GalleryMode,
+  key: string,
+  browse: GalleryBrowseState,
+  artistKey: string = key,
+): string {
+  if (mode === "year") {
+    return buildGalleryBrowseUrl({ ...browse, query: "", view: "year", year: key });
+  }
+  if (mode === "effect") {
+    if (!EFFECT_FILTER_PATTERN.test(key)) {
+      return buildGalleryFocusUrl({ kind: "effect", key });
+    }
+    return buildGalleryBrowseUrl({ ...browse, query: "", view: "effect", effect: key });
+  }
+  return buildGalleryFocusUrl({ kind: "artist", key: artistKey }, { type: browse.type });
+}
+
 export function buildGalleryFocusUrl(
   focus: GalleryFocus,
   state: Partial<Pick<GalleryBrowseState, "type">> = {},

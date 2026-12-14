@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { Icon, type IconName } from "../common/Icon";
 import { MoleculeImage } from "./MoleculeImage";
@@ -54,6 +54,23 @@ const DOWNLOADS: ReadonlyArray<{
 ];
 
 const MOLECULE_PREVIEW_SLUGS = ["lsd", "2c-b", "psilocin", "mdma", "ketamine", "caffeine"] as const;
+
+const FULL_RECORD_DOWNLOAD = DOWNLOADS.find((download) => download.key === "substances")!;
+
+function readJsonString(json: string, key: string): string | null {
+  const match = new RegExp(`^ {2}"${key}": ("(?:[^"\\\\]|\\\\.)*")`, "m").exec(json);
+  if (!match) return null;
+  try {
+    const value: unknown = JSON.parse(match[1]);
+    return typeof value === "string" && value.trim() ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function previewRecordName(json: string): string | null {
+  return readJsonString(json, "title") ?? readJsonString(json, "id");
+}
 
 function triggerDownload(href: string, filename: string) {
   const link = document.createElement("a");
@@ -121,17 +138,22 @@ function DownloadPill({
           : t("Download {{filename}}", { filename })}
         title={revision ? `SHA-256: ${revision}` : undefined}
         data-download-revision={revision}
-        className="theme-control-pill theme-text-primary h-10 w-full justify-start gap-2.5 rounded-full pl-3.5 pr-4"
+        className="theme-control-pill theme-text-primary h-auto min-h-10 w-full justify-start gap-2.5 whitespace-normal rounded-[1.25rem] py-2 pl-3.5 pr-4"
       >
         <Icon icon={icon} size={18} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold">{filename}</span>
-        {measuredStats ? (
-          <span className="theme-text-faint flex shrink-0 flex-col items-end text-[0.6875rem] font-medium leading-[1.2] tabular-nums sm:flex-row sm:items-baseline sm:gap-1 sm:leading-normal">
-            <span>{entries}</span>
-            <span className="theme-text-ghost hidden sm:inline" aria-hidden="true">·</span>
-            <span>{size}</span>
-          </span>
-        ) : null}
+        <span
+          data-download-row-text
+          className="flex min-w-0 flex-1 flex-col items-start gap-x-3 gap-y-0.5 text-left min-[28rem]:flex-row min-[28rem]:flex-wrap min-[28rem]:items-baseline min-[28rem]:justify-between"
+        >
+          <span className="max-w-full break-all text-sm font-semibold leading-5">{filename}</span>
+          {measuredStats ? (
+            <span className="theme-text-faint flex flex-wrap items-baseline gap-x-1 text-[0.6875rem] font-medium leading-4 tabular-nums">
+              <span>{entries}</span>
+              <span className="theme-text-ghost" aria-hidden="true">·</span>
+              <span>{size}</span>
+            </span>
+          ) : null}
+        </span>
         <Icon icon="charm:download" size={14} className="theme-text-faint shrink-0" aria-hidden="true" />
       </Button>
       {failed ? <p role="status" className="theme-text-secondary mt-1 text-sm">{t("Download failed. Please try again.")}</p> : null}
@@ -249,6 +271,7 @@ export function AboutArchivePreview({
     return complete >= 0 ? complete : 0;
   });
   const [hasCopied, setHasCopied] = useState(false);
+  const previewScrollRef = useRef<HTMLDivElement>(null);
 
   const handleShuffle = useCallback(() => {
     if (previewSnapshots.length === 0) return;
@@ -266,6 +289,8 @@ export function AboutArchivePreview({
       }
     }
     setPreviewIndex(next);
+    setHasCopied(false);
+    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
   }, [previewSnapshots.length, previewIndex]);
 
   const currentSnapshot = useMemo(() => {
@@ -276,6 +301,12 @@ export function AboutArchivePreview({
   }, [previewSnapshots, previewIndex]);
 
   const previewJson = currentSnapshot?.json ?? JSON.stringify("No preview available.", null, 2);
+  const previewTruncated = currentSnapshot?.truncated ?? false;
+  const recordName = currentSnapshot ? previewRecordName(currentSnapshot.json) : null;
+  const fullRecordVisible = visibleDownloads.some((download) => download.key === FULL_RECORD_DOWNLOAD.key);
+  const copyLabel = hasCopied
+    ? previewTruncated ? t("Excerpt copied") : t("Copied")
+    : previewTruncated ? t("Copy excerpt") : t("Copy JSON");
 
   const handleCopyPreview = useCallback(async () => {
     try {
@@ -356,19 +387,27 @@ export function AboutArchivePreview({
       </section>
 
       <div className="theme-card-surface theme-about-json-preview flex min-w-0 flex-col overflow-hidden rounded-2xl border">
-        <div className="theme-about-json-preview-header flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-          <span className="theme-json-preview-muted min-w-0 text-xs font-medium leading-4">
-            {t("Sample record · refreshed nightly from the live database")}
-          </span>
-          <div className="flex shrink-0 items-center gap-2">
+        <div className="theme-about-json-preview-header flex flex-col gap-2 border-b px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 text-xs leading-4">
+              <span className="theme-text-primary font-semibold" data-preview-record-name>
+                {recordName ?? t("Sample record")}
+              </span>
+              <span className="theme-json-preview-muted font-medium">
+                {" · "}
+                {t("Sample record · refreshed nightly from the live database")}
+              </span>
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleCopyPreview}
+              aria-describedby={previewTruncated ? "about-preview-truncation" : undefined}
               className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-lg px-2.5 text-xs hover:bg-transparent"
             >
               <Icon icon={hasCopied ? "lucide:check" : "lucide:copy"} size={12} />
-              {hasCopied ? t("Copied") : t("Copy")}
+              {copyLabel}
             </Button>
             <Button
               variant="ghost"
@@ -379,7 +418,35 @@ export function AboutArchivePreview({
               <Icon icon="lucide:dices" size={12} />
               {t("Shuffle")}
             </Button>
+            </div>
           </div>
+          {previewTruncated ? (
+            <p
+              id="about-preview-truncation"
+              className="theme-json-preview-truncation rounded-lg border px-3 py-2 text-xs font-medium leading-5"
+            >
+              {t("Excerpt: the first {{count}} lines, so it is not valid JSON on its own.", {
+                count: ABOUT_PREVIEW_LINE_LIMIT.toLocaleString(),
+              })}
+              {fullRecordVisible ? (
+                <>
+                  {" "}
+                  <a
+                    href={FULL_RECORD_DOWNLOAD.href}
+                    download={FULL_RECORD_DOWNLOAD.filename}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    {t("Download {{filename}}", { filename: FULL_RECORD_DOWNLOAD.filename })}
+                  </a>
+                  {" "}
+                  {t("for the full record.")}
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          <p className="sr-only" aria-live="polite" data-preview-announcement>
+            {recordName ? t("Showing {{name}}", { name: recordName }) : ""}
+          </p>
         </div>
         <div className="theme-about-json-preview-body relative min-h-[20rem] flex-1 overflow-hidden">
           <div
@@ -387,8 +454,12 @@ export function AboutArchivePreview({
             className="theme-json-preview-ambient pointer-events-none absolute inset-0 opacity-[0.65]"
           />
 
-          <div className="absolute inset-0 overflow-auto py-4 pl-3 pr-4 custom-scrollbar sm:pr-6">
-            <JsonSyntaxHighlight json={previewJson} truncated={currentSnapshot?.truncated ?? false} />
+          <div
+            ref={previewScrollRef}
+            data-preview-scroll
+            className="absolute inset-0 overflow-auto py-4 pl-3 pr-4 custom-scrollbar sm:pr-6"
+          >
+            <JsonSyntaxHighlight json={previewJson} truncated={previewTruncated} />
           </div>
         </div>
       </div>

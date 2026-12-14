@@ -53,6 +53,30 @@ const STAFF_GROUP_LABEL = msg("Staff");
 
 const CONTRIBUTORS_GROUP_LABEL = msg("Contributors");
 
+const FOUNDERS_ONLY_SECTION_TITLE = msg("Founders");
+
+// Leaves the strip-aware offset in utilities-theme.css in charge below 1200px.
+const SECTION_SCROLL_CLASS = "scroll-mt-[calc(var(--theme-header-height,4.25rem)_+_1.5rem)]";
+
+export function resolveAboutPeopleTitle({
+  contributorsSectionTitle,
+  founderCount,
+  roster,
+  hasTranslationCredits,
+}: {
+  contributorsSectionTitle: string;
+  founderCount: number;
+  roster: ContributorRoster | null;
+  hasTranslationCredits: boolean;
+}): string {
+  if (hasTranslationCredits) return contributorsSectionTitle;
+  if (roster) {
+    const hasOthers = roster.staff.length > 0 || roster.contributors.length > 0;
+    return !hasOthers && roster.founder ? FOUNDER_GROUP_LABEL : contributorsSectionTitle;
+  }
+  return founderCount > 0 ? FOUNDERS_ONLY_SECTION_TITLE : contributorsSectionTitle;
+}
+
 function rosterCardHref(entry: ContributorRosterEntry): string {
   return publicHref.contributor(entry.profile.key);
 }
@@ -172,9 +196,16 @@ export const AboutPage = memo(function AboutPage({
       contributorRoster.staff.length > 0 ||
       contributorRoster.contributors.length > 0);
 
+  const peopleTitle = t(resolveAboutPeopleTitle({
+    contributorsSectionTitle,
+    founderCount: founders.length,
+    roster: hasRosterEntries ? contributorRoster : null,
+    hasTranslationCredits: Boolean(translationCreditsContent),
+  }));
+
   const contributorsSection = (
-    <section id="contributors" className="scroll-mt-24 space-y-6">
-      <PublicSectionHeading icon="lucide:users" title={t(contributorsSectionTitle)} />
+    <section id="contributors" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
+      <PublicSectionHeading icon="lucide:users" title={peopleTitle} />
 
       {!effectIndex && historyContent ? (
         <div className="space-y-4">
@@ -213,7 +244,7 @@ export const AboutPage = memo(function AboutPage({
   );
   const contributorsTocItem: PublicTableOfContentsItem = {
     id: "contributors",
-    label: t(contributorsSectionTitle),
+    label: peopleTitle,
     icon: "lucide:users",
   };
 
@@ -278,19 +309,21 @@ export const AboutPage = memo(function AboutPage({
         <div className="relative flex flex-col gap-6 pt-6 sm:pt-8">
           <div className="relative flex flex-col gap-6">
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:justify-start sm:gap-6 sm:text-left">
-              <span className="theme-home-logo-frame inline-flex items-center justify-center">
+              <span className="theme-home-logo-frame inline-flex shrink-0 items-center justify-center">
                 <DoseWikiLogo
                   alt={SITE_FLAVOR_CONFIG.logo.heroAlt}
                   width={96}
                   height={96}
-                  className="theme-home-logo h-44 w-44 sm:h-24 sm:w-24"
+                  className="theme-home-logo h-28 w-28 sm:h-24 sm:w-24"
                   draggable={false}
                 />
               </span>
-              <div>
-                <h1 className="theme-text-primary font-display relative break-words text-[2.5rem] font-bold leading-tight tracking-tight sm:text-[3.2rem]">
-                  {t("About")} <SiteWordmark />
-                  <span className="absolute top-[0.06em] ml-[0.3em] inline-flex whitespace-nowrap">
+              <div className="min-w-0 max-w-full">
+                <h1 className="theme-text-primary font-display flex flex-wrap items-start justify-center gap-x-[0.3em] gap-y-1 text-[2.5rem] font-bold leading-tight tracking-tight sm:justify-start sm:text-[3.2rem]">
+                  <span className="min-w-0 break-words">
+                    {t("About")} <SiteWordmark />
+                  </span>
+                  <span data-about-version-badge className="mt-[0.35em] inline-flex shrink-0 whitespace-nowrap">
                     <SiteVersionBadge variant="hero" />
                   </span>
                 </h1>
@@ -303,7 +336,7 @@ export const AboutPage = memo(function AboutPage({
           </div>
         </div>
 
-        <section id="mission" className="scroll-mt-24">
+        <section id="mission" className={SECTION_SCROLL_CLASS}>
           <h2 className="sr-only">{introductionTitle}</h2>
 
           <div>{missionContent}</div>
@@ -311,7 +344,7 @@ export const AboutPage = memo(function AboutPage({
         </section>
 
         {showSources ? (
-          <section id="sources" className="scroll-mt-24 space-y-6">
+          <section id="sources" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
             <PublicSectionHeading icon="lucide:book-open" title={t("Sources and review")} />
             {sourcesContent}
           </section>
@@ -319,7 +352,7 @@ export const AboutPage = memo(function AboutPage({
 
         {!effectIndex ? contributorsSection : null}
 
-        <section id="docs" className="scroll-mt-24 space-y-6">
+        <section id="docs" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
           <PublicSectionHeading icon="lucide:book-open" title={t(ABOUT_CONFIG.docsTitle)} />
 
           {ABOUT_CONFIG.showOpenData ? null : (reuseContent ?? (
@@ -349,29 +382,38 @@ export const AboutPage = memo(function AboutPage({
         </section>
 
         {ABOUT_CONFIG.showOpenData ? (
-          <section id="data" className="scroll-mt-24 space-y-6">
+          <section id="data" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
             <PublicSectionHeading icon="lucide:download" title={downloadsTitle} />
+
+            <p data-about-reuse-summary className="theme-text-secondary max-w-[65ch] text-sm leading-6">
+              {t("Downloads include third-party material with separate terms.")}{" "}
+              <SmartLink href={ABOUT_CONFIG.reuseNotice.linkHref} className="theme-accent-heading font-semibold underline underline-offset-2">
+                {t("License & reuse")}
+              </SmartLink>
+            </p>
 
             <AboutArchivePreview
               previewSnapshots={previewSnapshots}
               downloads={downloads}
             />
 
-            {reuseContent ?? <SiteLicenceNotice className="theme-text-faint text-sm leading-6" notice={ABOUT_CONFIG.reuseNotice} />}
+            <div className="max-w-[65ch]">
+              {reuseContent ?? <SiteLicenceNotice className="theme-text-faint text-sm leading-6" notice={ABOUT_CONFIG.reuseNotice} />}
+            </div>
           </section>
         ) : null}
 
         {effectIndex ? contributorsSection : null}
 
         {showCollaborations ? (
-          <section id="collaborations" className="scroll-mt-24 space-y-4">
+          <section id="collaborations" className={`${SECTION_SCROLL_CLASS} space-y-4`}>
             <PublicSectionHeading icon="lucide:badge-check" title={t("Official collaborations")} />
             {collaborationsContent}
           </section>
         ) : null}
 
         {ABOUT_CONFIG.showCommunity ? (
-          <section id="community" className="scroll-mt-24 space-y-6">
+          <section id="community" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
             <PublicSectionHeading icon="lucide:handshake" title={t("Partners & Community")} />
             {communityIntro}
             <AboutCommunitySection />
@@ -379,7 +421,7 @@ export const AboutPage = memo(function AboutPage({
         ) : null}
 
         {ABOUT_CONFIG.contact ? (
-          <section id="contact" className="scroll-mt-24 space-y-6">
+          <section id="contact" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
             <PublicSectionHeading icon="lucide:mail" title={t("Contact & Feedback")} />
 
             <p className="theme-text-secondary max-w-[65ch] text-sm leading-6">

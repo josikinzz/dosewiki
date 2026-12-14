@@ -2060,14 +2060,27 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
     color-mix(in srgb, var(--theme-text-on-media) 12%, transparent);
 }
 
+/* The menu floats over the black stage in every style and mode, so it keeps
+   its own dark surface instead of the page's light card colors. */
 .theme-media-settings-menu {
-  background-color: var(--theme-surface-strong);
-  border-color: var(--theme-border-subtle);
+  --theme-media-settings-bg: rgb(18 18 20 / 0.96);
+  background-color: var(--theme-media-settings-bg);
+  border-color: color-mix(in srgb, var(--theme-text-on-media) 22%, transparent);
+  color: var(--theme-text-on-media);
   box-shadow: var(--theme-elevation-overlay);
 }
 
+.theme-media-settings-item {
+  color: var(--theme-text-on-media);
+}
+
 .theme-media-settings-item:is(:hover, :focus-visible) {
-  background: var(--theme-frosted-control-on-panel-bg);
+  background: color-mix(in srgb, var(--theme-text-on-media) 14%, transparent);
+}
+
+.theme-media-settings-item:focus-visible {
+  outline: 2px solid var(--theme-text-on-media);
+  outline-offset: -2px;
 }
 
 .theme-media-playback-fill {
@@ -4055,10 +4068,13 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
   --public-toc-strip-top: var(--review-bar-height, 3.25rem);
 }
 
+/* PublicTocStrip measures itself into --public-toc-strip-height. The fallbacks
+   reserve its normal size before hydration. */
 @media (max-width: 1199.98px) {
   .theme-toc-strip-scope [id] {
     scroll-margin-top: calc(
-      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) + 3rem
+      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) +
+      var(--public-toc-strip-height, 2.75rem + 1px) + 0.75rem
     );
   }
 }
@@ -4066,9 +4082,15 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 @media (max-width: 1199.98px) and (pointer: coarse) {
   .theme-toc-strip-scope [id] {
     scroll-margin-top: calc(
-      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) + 3.5rem
+      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) +
+      var(--public-toc-strip-height, 3.25rem + 1px) + 0.75rem
     );
   }
+}
+
+/* A section jump needs real heights above its destination. */
+.theme-toc-strip-scope[data-toc-jump] .theme-offscreen-defer {
+  content-visibility: visible;
 }
 
 .theme-article-editor-scope {

@@ -12,7 +12,7 @@ import { useT } from "@/i18n/client";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { publicHref } from "@/utils/publicHref";
 import { icons } from "@/utils/iconNames";
-import { effectIconName } from "@/utils/josieIcons";
+import { effectIconName, substanceIconName } from "@/utils/josieIcons";
 
 const SUBSTANCE_INDEX_ICON = "streamline-ultimate:science-molecule-strucutre-bold" satisfies IconName;
 
@@ -42,7 +42,7 @@ const getMatchHref = (match: SearchSuggestion) => {
 const getSuggestionIcon = (match: SearchSuggestion): IconName => {
   switch (match.type) {
     case "substance":
-      return SUBSTANCE_INDEX_ICON;
+      return substanceIconName(match.slug) ?? SUBSTANCE_INDEX_ICON;
     case "category":
       return match.icon ?? "lucide:layers";
     case "effect":

@@ -908,6 +908,32 @@ html[data-visual-style="wiki"] #introduction .theme-name-chip {
   white-space: normal !important;
 }
 
+/* In a trip report timeline, a new timestamp starts further away than the
+   text that belongs to it. */
+html[data-visual-style="wiki"] main#main-content [data-report-timeline] {
+  row-gap: 1.5rem !important;
+  margin-block-start: 0.875rem !important;
+}
+
+html[data-visual-style="wiki"] main#main-content [data-report-timeline-entry] {
+  row-gap: 0.25rem !important;
+}
+
+/* Title, byline, licence and tags each get their own line below the rule. */
+html[data-visual-style="wiki"] main#main-content header[data-report-header] {
+  row-gap: 0.75rem !important;
+  padding-block-start: 0.25rem;
+}
+
+html[data-visual-style="wiki"] main#main-content header[data-report-header] > div:first-child {
+  padding-block-end: 0.35em !important;
+}
+
+html[data-visual-style="wiki"] main#main-content header[data-report-header] > div + div {
+  margin: 0 !important;
+  line-height: 1.5;
+}
+
 html[data-visual-style="wiki"] .theme-hero-molecule-arrive {
   animation: none !important;
   opacity: 1 !important;
@@ -2257,7 +2283,8 @@ html[data-visual-style="wiki"]
   .app-content
   main
   :is(.theme-index-card-title, .theme-index-card-title-accent) {
-  font-size: 14px !important;
+  /* Scales with the reader text size, like the rows beneath it. */
+  font-size: var(--text-sm) !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
@@ -2731,6 +2758,34 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"] .theme-media-tile-creator,
 html[data-visual-style="wiki"] .app-content main .theme-media-tile-creator a {
   color: var(--theme-text-on-media-muted) !important;
+}
+
+/* Viewer links sit on the black stage and info panel, so Wiki blue would
+   fail contrast there. The white details button keeps its dark label. */
+html[data-visual-style="wiki"]
+  body
+  :is(.theme-media-tile-title, [data-viewer-dark-surface="true"])
+  a:not(.theme-media-action):not(.theme-text-primary *),
+html[data-visual-style="wiki"]
+  body
+  :is(.theme-media-tile-title, [data-viewer-dark-surface="true"])
+  a:not(.theme-media-action):not(.theme-text-primary *):visited {
+  color: var(--theme-text-on-media) !important;
+  text-decoration-line: underline;
+}
+
+html[data-visual-style="wiki"] body a.theme-media-action,
+html[data-visual-style="wiki"] body a.theme-media-action:visited {
+  color: rgb(var(--c-black)) !important;
+}
+
+/* The viewer settings menu draws its own dark surface. */
+html[data-visual-style="wiki"]
+  body
+  div[role="menu"]:has(> .theme-media-settings-menu.theme-media-tile-title) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 html[data-visual-style="wiki"] .theme-home-wordmark {

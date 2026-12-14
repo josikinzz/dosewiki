@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { iconHref } from "@/utils/josieIcons";
 import { CategoryIntro } from "./CategoryIntro";
 import { DosagesPage } from "./DosagesPage";
 
@@ -53,6 +54,59 @@ describe("Substance Index", () => {
     history.back();
     await waitFor(() => expect(all).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("button", { name: /Expand Psychedelic/ })).toBeVisible();
+  });
+
+  it("keeps the class tabs visible without collapsing on mobile or direct class routes", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    history.replaceState(null, "", "/substances/group/psychedelic");
+    const { container } = render(
+      <DosagesPage layout={{ version: 1, categories: groups }} substances={substances} initialView="psychedelic" />,
+    );
+
+    const tabsRoot = container.querySelector(".substance-index");
+    expect(tabsRoot).not.toBeNull();
+    expect(tabsRoot).not.toHaveAttribute("data-picker-open");
+    expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
+    expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: "Opioid" }));
+    expect(location.pathname).toBe("/substances/group/opioid");
+    expect(screen.getByRole("tab", { name: "Opioid" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
+
+    history.back();
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Psychedelic" })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
+  });
+
+  it("renders chemical class icons on single-class panels and omits icons on Common and catch-all panels", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    history.replaceState(null, "", "/substances/group/psychedelic");
+    render(
+      <DosagesPage layout={{ version: 1, categories: groups }} substances={substances} initialView="psychedelic" />,
+    );
+
+    const panel = screen.getByRole("tabpanel", { name: "Psychedelic" });
+    const cardIcons = new Map(
+      Array.from(panel.querySelectorAll("section.substance-card")).map((card) => [
+        card.querySelector("[id$=-title]")?.textContent ?? "",
+        card.querySelector("header svg.theme-index-card-icon-glyph use")?.getAttribute("href") ?? null,
+      ]),
+    );
+
+    expect(cardIcons.get("Common")).toBeNull();
+    expect(cardIcons.get("Tryptamine")).toBe(iconHref("chemical-class:tryptamine"));
+    expect(cardIcons.get("Lysergamide")).toBe(iconHref("chemical-class:lysergamide"));
+    expect(cardIcons.get("Other psychedelics")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Opioid" }));
+    const opioidPanel = screen.getByRole("tabpanel", { name: "Opioid" });
+    const opioidIcon = opioidPanel.querySelector("section.substance-card header svg.theme-index-card-icon-glyph use");
+    expect(opioidIcon).toBeNull();
   });
 
   it("keeps warnings outside collapsed explanations, including warning-only introductions", async () => {

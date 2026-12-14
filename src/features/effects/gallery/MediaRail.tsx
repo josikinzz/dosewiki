@@ -113,7 +113,8 @@ export function MediaRail({
         href={group.href}
         className={cn(
           HEADING_LINK_CLASS,
-          "group flex min-w-0 items-center gap-2.5",
+          "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-md md:min-h-0",
+          focusRingClassName,
         )}
       >
         {portrait}
@@ -126,7 +127,7 @@ export function MediaRail({
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            "group/heading inline-flex shrink-0 items-center rounded-sm",
+            "group/heading inline-flex shrink-0 items-center rounded-sm max-md:hidden",
             focusRingClassName,
           )}
         >
@@ -187,7 +188,7 @@ export function MediaRail({
       </div>
 
       {masonry ? (
-        <div className={GROUP_MASONRY_CLASS}>
+        <div className={cn(GROUP_MASONRY_CLASS, "relative z-0")}>
           {preview.map((replication, index) => (
             <GalleryMediaTile
               key={replication._id}

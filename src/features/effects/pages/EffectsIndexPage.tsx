@@ -8,7 +8,7 @@ import { icons } from "@/utils/iconNames";
 import { EffectsIndexExplorer } from "./EffectsIndexExplorer";
 import { buildEffectIndexMembership } from "./effectsIndexMembership";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
-import type { TabId } from "./effectsIndexConfig";
+import { selectIndexEffects, type TabId } from "./effectsIndexConfig";
 import {
   EFFECT_INDEX_DEFAULT_VIEW,
   type EffectIndexView,
@@ -38,6 +38,7 @@ export function EffectsIndexPage({
   initialView = EFFECT_INDEX_DEFAULT_VIEW,
 }: EffectsIndexPageProps) {
   const seiTitle = t("Subjective Effect Index");
+  const { effects: eligibleEffects } = selectIndexEffects(effects);
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full px-4 pb-20 pt-12 2xl:px-8">
       <div className="mx-auto max-w-3xl md:max-w-4xl">
@@ -73,8 +74,8 @@ export function EffectsIndexPage({
       <EffectsIndexExplorer
         key={initialView}
         initialView={initialView}
-        effects={effects.map(({ slug, name }) => ({ slug, name }))}
-        membership={buildEffectIndexMembership(effects)}
+        effects={eligibleEffects.map(({ slug, name }) => ({ slug, name }))}
+        membership={buildEffectIndexMembership(eligibleEffects)}
         effectHrefPrefix={effectHrefPrefix}
         emptyState={emptyState}
         introCopy={introCopy}

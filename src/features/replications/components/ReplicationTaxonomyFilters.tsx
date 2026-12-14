@@ -36,6 +36,11 @@ import {
 const loadPanel = () => import("./ReplicationTaxonomyFiltersPanel");
 const ReplicationTaxonomyFiltersPanel = dynamic(loadPanel, { ssr: false });
 
+const ACTIVE_CHIP_ITEM_CLASS = "theme-feedback-enter min-w-0 max-w-full";
+const ACTIVE_CHIP_CLASS =
+  "h-auto min-h-8 max-w-full min-w-0 justify-between gap-1.5 whitespace-normal px-3 py-1 text-left text-xs [@media(pointer:coarse)]:min-h-11";
+const ACTIVE_CHIP_LABEL_CLASS = "min-w-0 break-words [overflow-wrap:anywhere]";
+
 function mediaValueLabel(type: GalleryTypeFilter): string {
   return MEDIA_OPTIONS.find((option) => option.value === type)?.label ?? type;
 }
@@ -128,9 +133,8 @@ export function ReplicationTaxonomyFilters({
       <PopoverContent
         align="end"
         collisionPadding={8}
-        className="max-h-[min(var(--radix-popover-content-available-height),38rem)] w-[calc(100vw-1rem)] space-y-2.5 overflow-y-auto sm:w-80"
+        className="flex max-h-[min(var(--radix-popover-content-available-height),38rem)] w-[calc(100vw-1rem)] flex-col overflow-hidden p-0 sm:w-80"
       >
-        <p className="theme-text-primary text-sm font-semibold">{t("Filter works")}</p>
         <ReplicationTaxonomyFiltersPanel
           filters={filters}
           onChange={onChange}
@@ -188,9 +192,9 @@ export function ReplicationActiveFilterChips({
   };
 
   return (
-    <ul className={cn("flex flex-wrap items-center gap-1.5", className)}>
+    <ul className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-1.5", className)}>
       {type === "all" ? null : (
-        <li className="theme-feedback-enter">
+        <li className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
             variant="pill"
@@ -200,20 +204,22 @@ export function ReplicationActiveFilterChips({
               value: t(mediaValueLabel(type)),
             })}
             onClick={() => onTypeChange("all")}
-            className="gap-1.5 px-3 py-1 text-xs [@media(pointer:coarse)]:min-h-11"
+            className={ACTIVE_CHIP_CLASS}
           >
-            <span className="theme-text-faint" aria-hidden>
-              {t("{{label}}:", { label: t(MEDIA_LABEL) })}
+            <span className={ACTIVE_CHIP_LABEL_CLASS} aria-hidden>
+              <span className="theme-text-faint">
+                {t("{{label}}:", { label: t(MEDIA_LABEL) })}
+              </span>{" "}
+              <span className="font-medium">
+                {t(mediaValueLabel(type))}
+              </span>
             </span>
-            <span className="font-medium" aria-hidden>
-              {t(mediaValueLabel(type))}
-            </span>
-            <Icon icon="lucide:x" className="h-3 w-3" aria-hidden />
+            <Icon icon="lucide:x" className="h-3 w-3 shrink-0" aria-hidden />
           </Button>
         </li>
       )}
       {year === "all" ? null : (
-        <li className="theme-feedback-enter">
+        <li className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
             variant="pill"
@@ -222,20 +228,22 @@ export function ReplicationActiveFilterChips({
               value: yearValueLabel(year, t),
             })}
             onClick={() => onYearChange("all")}
-            className="gap-1.5 px-3 py-1 text-xs [@media(pointer:coarse)]:min-h-11"
+            className={ACTIVE_CHIP_CLASS}
           >
-            <span className="theme-text-faint" aria-hidden>
-              {t("Year:")}
+            <span className={ACTIVE_CHIP_LABEL_CLASS} aria-hidden>
+              <span className="theme-text-faint">
+                {t("Year:")}
+              </span>{" "}
+              <span className="font-medium">
+                {yearValueLabel(year, t)}
+              </span>
             </span>
-            <span className="font-medium" aria-hidden>
-              {yearValueLabel(year, t)}
-            </span>
-            <Icon icon="lucide:x" className="h-3 w-3" aria-hidden />
+            <Icon icon="lucide:x" className="h-3 w-3 shrink-0" aria-hidden />
           </Button>
         </li>
       )}
       {active.map((key) => (
-        <li key={key} className="theme-feedback-enter">
+        <li key={key} className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
             variant="pill"
@@ -247,15 +255,17 @@ export function ReplicationActiveFilterChips({
             onClick={() =>
               onChange({ ...filters, [key]: "all" } as GalleryTaxonomyFilterState)
             }
-            className="gap-1.5 px-3 py-1 text-xs [@media(pointer:coarse)]:min-h-11"
+            className={ACTIVE_CHIP_CLASS}
           >
-            <span className="theme-text-faint" aria-hidden>
-              {t("{{label}}:", { label: t(CHIP_LABELS[key]) })}
+            <span className={ACTIVE_CHIP_LABEL_CLASS} aria-hidden>
+              <span className="theme-text-faint">
+                {t("{{label}}:", { label: t(CHIP_LABELS[key]) })}
+              </span>{" "}
+              <span className="font-medium">
+                {valueLabel(key)}
+              </span>
             </span>
-            <span className="font-medium" aria-hidden>
-              {valueLabel(key)}
-            </span>
-            <Icon icon="lucide:x" className="h-3 w-3" aria-hidden />
+            <Icon icon="lucide:x" className="h-3 w-3 shrink-0" aria-hidden />
           </Button>
         </li>
       ))}

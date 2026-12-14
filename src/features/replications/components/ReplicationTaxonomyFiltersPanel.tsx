@@ -84,6 +84,11 @@ export default function ReplicationTaxonomyFiltersPanel({
 
   return (
     <>
+    <div
+      data-testid="gallery-filter-fields"
+      className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4 [scroll-padding-block:1rem]"
+    >
+    <p className="theme-text-primary text-sm font-semibold">{t("Filter works")}</p>
     <label className="flex items-center justify-between gap-3">
       <span className="theme-text-secondary min-w-0 flex-1 text-xs font-medium">
         {t(MEDIA_LABEL)}
@@ -117,8 +122,9 @@ export default function ReplicationTaxonomyFiltersPanel({
       </legend>
       {TITLE_KEYS.map(renderSelect)}
     </fieldset>
+    </div>
 
-    <div className="theme-overlay-surface sticky bottom-0 z-10 -mx-4 -mb-4 space-y-2 border-t px-4 py-2.5">
+    <div className="theme-overlay-surface shrink-0 space-y-2 border-t px-4 py-2.5">
       <p className="theme-text-faint text-xs">
         {t("Filtering by a tag hides works nobody has tagged yet.")}
       </p>
