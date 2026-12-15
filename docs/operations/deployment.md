@@ -293,8 +293,10 @@ time or an editor-host response as proof of public freshness.
 Before promotion, inspect canonical domain bindings separately from generated
 or default aliases: `--skip-domain` is not proof that every alias is absent.
 Supply the exact authorized CLI team scope explicitly, including rollback;
-an environment org ID alone may not select the promotion team. A failed
-production step halts the release; diagnosis does not authorize a retry.
+an environment org ID alone may not select the promotion team. Retry a
+failed step once its cause is understood. An upload that ends in
+`fetch failed` may have created no deployment (check the project's
+deployment list); upload it again.
 
 Expected result: each host serves only its intended flavor and artifact; public surfaces remain readable; editor documents and APIs remain protected; read-only projects have no write capability. A successful local build or source fix is not evidence that production changed.
 
