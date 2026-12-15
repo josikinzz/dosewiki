@@ -188,7 +188,10 @@ describe("Profile publication", () => {
     await screen.findByText(/Confirmed the original save for Original name/);
     expect(posts).toEqual([posts[0], posts[0]]);
     expect(JSON.parse(posts[0])).toMatchObject({ key: "HALCYON", displayName: "Original name", expectedUpdatedAt: revision, operationId: expect.any(String) });
+    // The receipt arrives before the profile reload supplies the next revision.
+    await screen.findByRole("heading", { name: "Editing Original name" });
     expect(name).toHaveValue("Later name");
+    expect(button("Save profile")).toBeEnabled();
     await confirmAction("Save profile");
     expect(JSON.parse(posts[2])).toMatchObject({ displayName: "Later name", expectedUpdatedAt: nextRevision });
     expect(JSON.parse(posts[2]).operationId).not.toBe(JSON.parse(posts[0]).operationId);
