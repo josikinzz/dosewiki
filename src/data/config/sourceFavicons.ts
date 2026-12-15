@@ -62,7 +62,7 @@ export const sourceConfigs: SourceConfig[] = [
   {
     id: "drugusersbible",
     patterns: ["drugusersbible.org","drugusersbible.com"],
-    urlPatterns: ["the-drug-users-bible"],
+    urlPatterns: ["the-drug-users-bible", "drug-users-bible"],
     favicon: "/favicons/drugusersbible.png",
   },
   {
