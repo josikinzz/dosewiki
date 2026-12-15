@@ -250,7 +250,7 @@ export const IndexCard = memo(function IndexCard({
             isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
-          <div className="min-h-0 overflow-hidden">
+          <div className="relative min-h-0 overflow-hidden">
             <div className="mt-3">
               {children}
               {visibleRowCount >= SHOW_RETURN_AFTER_ROWS && (
