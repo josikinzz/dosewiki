@@ -26,9 +26,9 @@ import { ComparisonsFieldsRHF } from "@/features/dev/forms/ComparisonsFieldsRHF"
 import { dosageDurationRouteKey } from "@/schema/substance/dosageDurationProjection";
 import { DOSE_TIERS } from "@/features/dev/forms/doseRouteChecks";
 import type { AdvisoryTarget } from "./articleAdvisories";
-import type { ArticleEditorSection } from "./articleSections";
+import type { ArticleEditorSection } from "../articleSections";
 
-export { ARTICLE_SECTION_LABELS, type ArticleEditorSection } from "./articleSections";
+export { ARTICLE_SECTION_LABELS, type ArticleEditorSection } from "../articleSections";
 export type SectionFormHandle = { collect: () => Promise<SubstanceArticle> };
 
 export function ArticleSectionForm({ section, article, slug, form, handleRef, advisory, published = null }: {

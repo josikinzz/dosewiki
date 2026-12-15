@@ -4,7 +4,7 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 
-export function TouchFinishButtons({
+export function FinishButtons({
   showApply,
   isPending,
   onApply,
@@ -17,27 +17,10 @@ export function TouchFinishButtons({
 }) {
   return (
     <>
-      {showApply ? (
-        <Button
-          type="button"
-          variant="glass"
-          size="quiet"
-          className="hidden [@media(pointer:coarse)]:inline-flex"
-          disabled={isPending}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={(event) => {
-            event.stopPropagation();
-            onApply();
-          }}
-        >
-          Apply locally
-        </Button>
-      ) : null}
       <Button
         type="button"
-        variant="pill"
-        size="quiet"
-        className="hidden [@media(pointer:coarse)]:inline-flex"
+        variant="ghost"
+        size="sm"
         disabled={isPending}
         onPointerDown={(event) => event.preventDefault()}
         onClick={(event) => {
@@ -47,6 +30,22 @@ export function TouchFinishButtons({
       >
         Cancel
       </Button>
+      {showApply && (
+        <Button
+          type="button"
+          variant="accent"
+          size="sm"
+          disabled={isPending}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onApply();
+          }}
+        >
+          <Icon icon="lucide:check" size={16} />
+          Apply
+        </Button>
+      )}
     </>
   );
 }

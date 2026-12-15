@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useReadingLayoutState } from "@/features/reading-layout/readingLayoutStore";
 import { GUIDE_SECTION_ORDER } from "@/features/reading-layout/readingLayoutBootstrap";
+import { useEditSlots } from "../suggestions/ReaderEdit";
 
 const media = "(min-width: 1200px)";
 const phone = "(width < 768px)";
@@ -41,11 +42,13 @@ export function ReadingSection({
   children: ReactNode;
   section?: string;
 }) {
+  const slots = useEditSlots();
   return (
     <div
       className="theme-article-section-bleed space-y-2"
       data-section={section}
     >
+      {section && slots?.section?.(section)}
       {children}
     </div>
   );
@@ -69,6 +72,7 @@ export function ArticleOpening({
   dosageSection,
 }: OpeningProps) {
   const reading = useContext(ReadingContext);
+  const slots = useEditSlots();
   const infobox = reading?.infobox ?? false;
   const intro = (heading || facts || summary || reading?.inlineWarnings) && (
     <div key="intro" data-section="introduction">
@@ -82,8 +86,14 @@ export function ArticleOpening({
               : "theme-article-hero relative scroll-mt-6 overflow-hidden rounded-2xl p-6 shadow-[var(--theme-elevation-2xl)] sm:p-8"
         }
       >
-        {heading}
+        {slots ? (
+          <div data-hero-row className="flex items-start justify-between gap-2">
+            {heading}
+            <div className="shrink-0 md:hidden">{slots.action}</div>
+          </div>
+        ) : heading}
         {reading?.inlineWarnings}
+        {slots?.section?.("introduction")}
         {!infobox && facts}
         {summary}
       </div>

@@ -30,6 +30,7 @@ const routeAccessExceptions = [
   apiRoute('public-cache/revalidate', ['POST'], 'service'),
   apiRoute('dev/screenshot-viewer/session', ['GET'], 'local-fixture'),
   apiRoute('article-feedback', ['POST'], 'intake'),
+  apiRoute('article-feedback/fields', ['GET'], 'public'),
   apiRoute('csp-report', ['POST'], 'intake'),
   apiRoute('glossary-feedback', ['POST'], 'intake'),
   apiRoute('glossary-feedback/identity', ['GET'], 'intake'),

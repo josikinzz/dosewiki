@@ -13,7 +13,7 @@ import { readProposalTarget } from "./lib/changeProposalTargets";
 import type { Id } from "../lib/postgres/runtime/dataModel";
 import { projectProposalSummary } from "../lib/proposals/proposalPublic";
 import { recordFeedbackCorrectionLink } from "./articleFeedback";
-import { isArticleEditorSection } from "../src/features/article/editing/articleSections";
+import { isArticleEditorSection } from "../src/features/article/articleSections";
 import type { FeedbackRef } from "../src/features/intake/feedbackCorrection";
 
 const authArgs = { apiKey: v.optional(v.string()), actorEmail: v.optional(v.string()) };

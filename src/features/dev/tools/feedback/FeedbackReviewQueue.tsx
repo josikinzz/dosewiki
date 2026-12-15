@@ -77,6 +77,7 @@ export type FeedbackSourceAdapter<Item extends FeedbackQueueItem> = {
   transitions: Record<FeedbackQueueStatus, FeedbackQueueStatus[]>;
   importance?: (item: Item) => FeedbackImportance | null | undefined;
   renderDetail: (item: Item) => ReactNode;
+  renderMessage?: (item: Item) => ReactNode;
   keepsDecisionLog?: boolean;
   recordsOutcomes?: boolean;
   renderCorrection?: (item: Item, onRowChange: (updated: Item) => void) => ReactNode;
@@ -939,7 +940,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
                 nextNew: nextNew ? () => selectRow(nextNew.id) : undefined,
               } : undefined}
               facts={adapter.renderDetail(selected)}
-              details={selected.details}
+              details={adapter.renderMessage?.(selected) ?? selected.details}
               correction={
                 adapter.renderCorrection ? (
                   <CorrectionSlot key={selected.id} folded={selected.status === "spam"}>

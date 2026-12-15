@@ -23,6 +23,7 @@ import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
 import { EditableSlot, EditableValue, useArticleEdit } from "../../editing";
 import { HeroMoleculeImage } from "./heroMoleculeImages.client";
+import { useEditSlots } from "../../suggestions/ReaderEdit";
 import { ArticleOpening, useArticleInfobox } from "../ArticleReadingFlow.client";
 import { useHeroTitleFit } from "./heroTitleFit.client";
 
@@ -152,6 +153,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   const t = useT();
   const infobox = useArticleInfobox();
   const editing = useArticleEdit();
+  const field = useEditSlots()?.field;
   const moleculeAlt = chemistryPresentation.molecule.hasLookupTitle
     ? t(MOLECULE_ALT_MESSAGE, {
         title: chemistryPresentation.molecule.lookupTitle,
@@ -222,6 +224,7 @@ export const HeroSectionView = memo(function HeroSectionView({
         <h1
           ref={titleRef}
           data-hero-title
+          aria-label={field ? title : undefined}
           data-unbroken-title={/^\p{L}+$/u.test(title) || undefined}
           data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
           className="type-page-title theme-accent-heading"
@@ -230,7 +233,7 @@ export const HeroSectionView = memo(function HeroSectionView({
           }
         >
           <EditableValue label="Title" path="title" value={title}>
-            {title}
+            {field?.("title", title) ?? title}
           </EditableValue>
         </h1>
       ) : (
@@ -244,6 +247,7 @@ export const HeroSectionView = memo(function HeroSectionView({
     </>
   );
   const names = identification.alternative_names ?? [];
+  const visibleNames = names.slice(0, MAX_VISIBLE_NAMES).join(", ");
   const showSubstitutiveName = editing || identification.substitutive_name !== title;
   const facts = (
     <div className="theme-article-facts">
@@ -261,7 +265,7 @@ export const HeroSectionView = memo(function HeroSectionView({
               path="identification.substitutive_name"
               value={identification.substitutive_name}
             >
-              {identification.substitutive_name}
+              {field?.("identification.substitutive_name", identification.substitutive_name) ?? identification.substitutive_name}
             </EditableValue>
           </span>
         </div>
@@ -285,7 +289,7 @@ export const HeroSectionView = memo(function HeroSectionView({
           />
           <span className="theme-fact-label">{t("Alternative names")}</span>
           <span id="hero-alternative-names">
-            {names.slice(0, MAX_VISIBLE_NAMES).join(", ")}
+            {field?.("identification.alternative_names", visibleNames) ?? visibleNames}
             {names.length > MAX_VISIBLE_NAMES && (
               <>
                 <ExpandButton
@@ -324,7 +328,7 @@ export const HeroSectionView = memo(function HeroSectionView({
               path="identification.botanical_name"
               value={identification.botanical_name}
             >
-              {identification.botanical_name}
+              {field?.("identification.botanical_name", identification.botanical_name) ?? identification.botanical_name}
             </EditableValue>
           </span>
         </div>

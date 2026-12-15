@@ -26,6 +26,7 @@ import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { enabledJournalAppIds } from "../journal/journalApps";
 import { ArticleReadingFlow, ReadingSection } from "./ArticleReadingFlow.client";
+import { EditAction } from "../suggestions/ReaderEdit";
 import { HeroSection } from "./sections/HeroSection";
 import { HeroSummaryContent } from "./sections/HeroSummaryContent";
 import { DosageDurationSection } from "./sections/DosageDurationSection";
@@ -67,6 +68,7 @@ export interface ArticleSecondarySections {
 }
 
 export interface ArticleLayoutProps {
+  readerEdits?: boolean;
   article: SubstanceArticle;
   content?: SubstanceContent;
   moleculeOverrideUrl?: string | null;
@@ -97,6 +99,7 @@ const articleMovementsClassName = "theme-article-groups flex flex-col";
 const articleMovementClassName = "theme-article-group flex flex-col";
 
 export function ArticleLayout({
+  readerEdits,
   article,
   content,
   moleculeOverrideUrl,
@@ -186,9 +189,14 @@ export function ArticleLayout({
           />
         )}
 
-        {showBetaDisclaimer && (
-          <div className="text-center text-sm italic text-balance">
-            <BetaDisclaimer />
+        {(showBetaDisclaimer || readerEdits) && (
+          <div className="flex items-center justify-end gap-3">
+            {showBetaDisclaimer && (
+              <div className="min-w-0 flex-1 text-center text-sm italic text-balance">
+                <BetaDisclaimer />
+              </div>
+            )}
+            {readerEdits && <div className="hidden md:block"><EditAction /></div>}
           </div>
         )}
 
@@ -352,7 +360,7 @@ export function ArticleLayout({
           </ArticleReadingFlow>
 
           <div className={articleMovementClassName}>
-            <ReadingSection>
+            <ReadingSection section="sources">
               <ArticleSectionEditor
                 section="references"
                 missing={!article.references?.length}

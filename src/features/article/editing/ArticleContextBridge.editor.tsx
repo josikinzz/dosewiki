@@ -26,7 +26,6 @@ import { ArticleLayout, type ArticleLayoutProps } from "../components/ArticleLay
 import { ArticleEditProvider, type ArticleEditContextValue } from "./ArticleEditContext";
 import { ArticleSectionEditorContext } from "./ArticleSectionEditor.editor";
 import { ARTICLE_SECTION_LABELS, ArticleSectionForm, type ArticleEditorSection, type SectionFormHandle } from "./ArticleSectionForm";
-import { isArticleEditorSection } from "./articleSections";
 import { ArticleChangeDiff, articleFieldChanges } from "./ArticleChangeDiff";
 import { synthesizeChangeNote } from "./changeNote";
 import { ArticleProposalReview } from "./ArticleProposalReview";
@@ -42,7 +41,7 @@ import { RelativeDay } from "@/features/dev/tools/home/homeParts";
 import { useModifierKeyLabel } from "@/features/dev/pages/DevCommandPalette";
 import { ButtonKeyCap, DockBlocker, DraftStatePhrase, SaveDock, SessionLine, SessionLink, SessionStrip } from "./ArticleWorkbenchChrome";
 import { ARTICLE_SAVE_MODES, type ArticleSaveMode, autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
-import { ARTICLE_EDITOR_SECTIONS, articleSectionForPath } from "./articleSections";
+import { ARTICLE_EDITOR_SECTIONS, articleSectionForPath, isArticleEditorSection } from "../articleSections";
 import { articleAdvisories, type AdvisoryTarget } from "./articleAdvisories";
 
 export type ArticleContextBridgeProps = {
@@ -105,7 +104,7 @@ function StickyArticleEditorLayout({ actions, children, className }: { actions: 
 
   return <div ref={scopeRef} className={`theme-article-editor-scope min-w-0 ${className ?? ""}`}>
     {actions !== null ? <div ref={barRef} className="theme-article-editor-bar theme-chrome-dark sticky z-40 mx-[calc(50%-50vw)]">
-      <div className="mx-auto max-w-[1500px] px-[max(1rem,env(safe-area-inset-left))] py-1 pr-[max(1rem,env(safe-area-inset-right))] sm:px-6">
+      <div className="mx-auto max-w-[1500px] px-[max(1rem,env(safe-area-inset-left))] py-2 pr-[max(1rem,env(safe-area-inset-right))] sm:px-6">
         {actions}
       </div>
     </div> : null}
@@ -650,7 +649,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </StickyArticleEditorLayout> : <StickyArticleEditorLayout actions={<>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className={`min-w-0 flex-1 sm:flex sm:basis-auto sm:items-center sm:gap-3 ${armed && heldCount === 0 && !autosaveFailed ? "basis-0" : "basis-full"}`}>
-          <p className="theme-text-primary shrink-0 text-sm font-semibold">{armed ? "Editing live" : changes.length > 0 ? "Private preview" : "Editing"}</p>
+          <p className="theme-text-primary flex shrink-0 items-center gap-2 text-sm font-semibold">
+            <Icon icon={armed ? "lucide:circle-alert" : "lucide:pencil-line"} className={armed ? "theme-warning-text" : "theme-icon-accent"} size={16} />
+            {armed ? "Editing live" : changes.length > 0 ? "Private preview" : "Editing"}</p>
           <p className="theme-text-muted truncate text-xs" role="status" title={status}>{status}</p>
           {(pendingChipId || pendingProposals > 0) && <p className="theme-text-muted flex shrink-0 flex-wrap items-center gap-2 text-xs">
             {pendingChipId && <Link href={`/dev/queue/${encodeURIComponent(pendingChipId)}`} className="theme-text-primary rounded-full border border-dose-border px-2 py-0.5 underline-offset-2 hover:underline">Proposal #{pendingChipId.slice(0, 6)} pending</Link>}
@@ -666,11 +667,11 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
           {lifecycle.ready && armed ? <>
             {localDirty && !autosaving && (heldCount > 0 || autosaveFailed) ? <Button variant="ghost" size="sm" disabled={controlsLocked} onClick={requestDiscardLocal}>Discard</Button> : null}
             {autosaveFailed && unsavedCount > 0 ? <Button variant="outline" size="sm" disabled={controlsLocked} onClick={markEdited}>Retry save</Button> : null}
-            {heldCount > 0 ? <Button size="sm" className="h-auto min-h-9 max-w-full whitespace-normal px-3" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review ({countChanges(heldCount)})</Button> : null}
+            {heldCount > 0 ? <Button variant="accent" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal px-3" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review ({countChanges(heldCount)})</Button> : null}
           </> : lifecycle.ready ? <>
             <Button variant="ghost" size="sm" disabled={controlsLocked || !localDirty} onClick={requestDiscardLocal}>Discard</Button>
             <Button variant="outline" size="sm" disabled={controlsLocked} onClick={() => { void attempt(saveDraft); }}>Save draft</Button>
-            <Button size="sm" className="h-auto min-h-9 max-w-full whitespace-normal px-3" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>{changes.length > 0 ? `Review (${countLabel})` : "Review"}</Button>
+            <Button variant="accent" size="sm" className="h-auto min-h-9 max-w-full whitespace-normal px-3" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>{changes.length > 0 ? `Review (${countLabel})` : "Review"}</Button>
           </> :!lifecycle.loaded && <Button variant="outline" size="icon" aria-label="Load private draft" title="Load private draft" disabled={requestLocked} onClick={() => { void lifecycle.load(); }}><Icon icon="lucide:download" size={16} /></Button>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

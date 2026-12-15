@@ -9,7 +9,7 @@ import { findEquivalentReference } from "../../../../lib/citations/referenceIden
 import { ArticleFieldCommitError, type ArticleEditContextValue } from "./ArticleEditContext";
 import type { ProposalSummary } from "@/features/dev/tools/queue/queueModel";
 import { articlePublicationNotice, type ArticlePublicationNotice } from "./publicationNotice";
-import { articleSectionForPath, type ArticleEditorSection } from "./articleSections";
+import { articleSectionForPath, type ArticleEditorSection } from "../articleSections";
 import { placeWords } from "./changeNote";
 import { classifyLifecycleFailure, rebaseOntoSaved, type LifecycleAction, type LifecycleFailure } from "./articleSessionModel";
 import type { FeedbackRef } from "@/features/intake/feedbackCorrection";

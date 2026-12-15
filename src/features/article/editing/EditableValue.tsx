@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { Icon } from "@/components/common/Icon";
+import frame from "../InlineField.module.css";
 import { Textarea } from "@/components/ui/textarea";
 import { TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ import {
   type EditableValueInput,
 } from "./ArticleEditContext";
 import { CitePopover } from "./CitePopover";
-import { FieldConflictPanel, TouchFinishButtons } from "./EditableValueControls";
+import { FieldConflictPanel, FinishButtons } from "./EditableValueControls";
 import {
   parseCitationMarkers,
   type CitationMarkerSpan,
@@ -287,9 +288,10 @@ export function EditableValue<T extends EditableValueInput = string>({
       toText,
     ],
   );
+  const { registerDraft, commit } = editing ?? {};
   useEffect(() => {
-    if (!editing?.registerDraft || !isEditing || draft === baseText) return;
-    return editing.registerDraft(path, {
+    if (!registerDraft || !commit || !isEditing || draft === baseText) return;
+    return registerDraft(path, {
       save: async () => {
         const parsed = parse ? parse(draft) : (draft as T);
         if (parsed === null)
@@ -300,7 +302,7 @@ export function EditableValue<T extends EditableValueInput = string>({
                 })
               : parseError,
           );
-        await editing.commit(
+        await commit(
           path,
           parsed as EditableFieldValue,
           baseValue as EditableFieldValue,
@@ -315,8 +317,8 @@ export function EditableValue<T extends EditableValueInput = string>({
       },
     });
   }, [
-    editing?.registerDraft,
-    editing?.commit,
+    registerDraft,
+    commit,
     isEditing,
     draft,
     baseText,
@@ -432,10 +434,7 @@ export function EditableValue<T extends EditableValueInput = string>({
           ref={(node) => {
             editorRef.current = node;
           }}
-          className={cn(
-            className,
-            "block min-w-0 text-base font-normal leading-normal tracking-normal [font-family:var(--font-family-body)] md:text-sm",
-          )}
+          className={cn(className, frame.field)}
           data-editable-path={path}
           aria-busy={isPending}
           onBlur={(event) => {
@@ -444,6 +443,10 @@ export function EditableValue<T extends EditableValueInput = string>({
             commitDraft(draft);
           }}
         >
+          <span className={frame.heading}>
+            <Icon icon="lucide:pencil-line" size={16} />
+            {fieldLabel}
+          </span>
           <Textarea
             ref={focusOnMount}
             aria-label={editLabel}
@@ -470,18 +473,13 @@ export function EditableValue<T extends EditableValueInput = string>({
               }
             }}
           />
-          <span
-            id={`${fieldId}-hint`}
-            className="theme-text-faint mt-1 block text-sm leading-snug"
-          >
-            {isPending
-              ? t("Applying to preview…")
-              : t("Enter applies · Esc cancels")}
-            {parse && editing.addReference ? (
-              <span className="block">{citeHint}</span>
-            ) : null}
-          </span>
-          <span className="mt-2 flex flex-wrap items-center gap-2">
+          <span className={frame.actions}>
+            <span id={`${fieldId}-hint`} className={frame.hint}>
+              {isPending
+                ? t("Applying to preview…")
+                : <span className="[@media(pointer:coarse)]:hidden">{t("Enter applies · Esc cancels")}</span>}
+              {parse && editing.addReference ? <span className="block">{citeHint}</span> : null}
+            </span>
             {editing.addReference && !conflict && !parse ? (
               <CitePopover
                 open={citeOpen}
@@ -493,7 +491,7 @@ export function EditableValue<T extends EditableValueInput = string>({
                 disabled={isPending}
               />
             ) : null}
-            <TouchFinishButtons
+            <FinishButtons
               showApply={!conflict}
               isPending={isPending}
               onApply={() => commitDraft(draft)}
@@ -552,12 +550,11 @@ export function EditableValue<T extends EditableValueInput = string>({
         data-editable-affordance="resting"
         data-changed={changed || undefined}
         className={cn(
-          "group relative cursor-text rounded-[3px] underline decoration-dashed decoration-transparent underline-offset-4 outline-1 outline-offset-1 outline-dashed transition-colors duration-150",
-          issue ? "outline-dose-danger" : "outline-dose-border-strong",
-          "hover:decoration-current focus-visible:decoration-current focus-visible:ring-1 focus-visible:ring-current",
+          "group relative cursor-text rounded-control transition-colors duration-150",
+          frame.target,
           "motion-reduce:transition-none",
           TOUCH_PILL,
-          "[@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:py-2 [@media(pointer:coarse)]:decoration-current",
+          "[@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:py-2",
           as === "span" ? "[@media(pointer:coarse)]:inline-block" : "pe-5",
           className,
         )}
@@ -609,7 +606,7 @@ export function EditableValue<T extends EditableValueInput = string>({
           icon="lucide:pencil-line"
           size={12}
           className={cn(
-            "opacity-0 transition-opacity duration-150 group-hover:opacity-60 group-focus-visible:opacity-60 [@media(pointer:coarse)]:opacity-60 motion-reduce:transition-none",
+            "theme-icon-accent opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none",
             as === "div"
               ? "absolute end-0 top-1 [@media(pointer:coarse)]:top-3"
               : "ml-1 inline-block align-baseline",
