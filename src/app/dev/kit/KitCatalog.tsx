@@ -2,7 +2,6 @@
 
 import "@/styles/article-hero.css";
 import "@/styles/article-infobox.css";
-import "@/styles/substance-cards.css";
 import "@/styles/substance-disclosures.css";
 import "@/styles/substance-index.css";
 import "@/styles/article-effects.css";

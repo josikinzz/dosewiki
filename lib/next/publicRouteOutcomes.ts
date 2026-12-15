@@ -8,6 +8,7 @@ import {
   getPublicSubstances,
   type PublicCategoryLayout,
   type PublicSubstanceLookupEntry,
+  type PublicSubstancePreview,
 } from "@server/data/publicData";
 
 export type PublicRouteEmptyState = {
@@ -59,6 +60,14 @@ export const blogIndexEmptyState: PublicRouteEmptyState = {
   icon: "lucide:file-search",
 };
 
+export function listedSubstances(entries: readonly PublicSubstancePreview[]): PublicSubstanceLookupEntry[] {
+  // Only the preview records carry the categories needed to screen public links.
+  return entries
+    .filter((entry) => substanceVisibility(entry) === "public"
+      && !entry.indexCategories.some((category) => slugify(category) === "obscure"))
+    .map(({ slug, title, priority }) => ({ slug, name: title, priority }));
+}
+
 export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayoutRouteOutcome> {
   const [layout, entries] = await Promise.all([getPublicCategoryLayout(), getPublicSubstances()]);
 
@@ -70,11 +79,5 @@ export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayou
     };
   }
 
-  // The name-only lookup has no index categories. Screen the preview records
-  // here, before reducing them to the compact shape sent to the browser.
-  const substances = entries
-    .filter((entry) => substanceVisibility(entry) === "public"
-      && !entry.indexCategories.some((category) => slugify(category) === "obscure"))
-    .map(({ slug, title, priority }) => ({ slug, name: title, priority }));
-  return { route: "substances", state: "found", layout, substances };
+  return { route: "substances", state: "found", layout, substances: listedSubstances(entries) };
 }

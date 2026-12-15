@@ -111,18 +111,9 @@
 }
 
 @media (max-width: 639px) {
-  .substance-results > .grid { padding-inline: 0; }
-  .substance-results .substance-card { padding-inline: 0.875rem; }
-  .substance-results .substance-card-label { gap: 0.375rem; }
   .substance-intro > p,
   .substance-intro-body p { font-size: var(--text-sm); }
   .substance-results:not([hidden]) { margin-top: 1rem; }
-}
-
-/* Leave long class names room at the largest reader text size. */
-@media (width < 21rem) {
-  .substance-results .substance-card { padding-inline: 0.5rem; }
-  .substance-results .theme-index-card-count { padding-inline: 0.25rem; }
 }
 
 /* Wiki normally mutes beta notices. Keep the index warning and both icons red. */

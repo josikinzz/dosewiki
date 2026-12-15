@@ -11,15 +11,14 @@ import { PublicTableOfContents } from "@/components/common/PublicTableOfContents
 import { PublicTocStrip } from "@/components/common/PublicTocStrip";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
 import { PublicContentShell, PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
-import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
+import { CategoryGrid, type CategoryGridGroup } from "@/features/article/components/sections/CategoryGrid";
 import { VCodeRenderer } from "@/features/effects/vcode/VCodeRenderer";
 import { normalizeVCodeContent } from "@/features/effects/vcode/normalize";
 import type { ArtistCreditLinks } from "@/features/effects/vcode/artistCreditLinks";
-import type {
-  CategoryDetail,
-  DosageCategoryGroup,
-} from "../../data/builders/library";
+import type { CategoryDetail } from "../../data/builders/library";
 import { hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
+import { substanceSectionHref } from "@/data/config/categoryLinks";
+import { resolveEffectCategoryHref } from "@/features/effects/pages/effectCategoryLinks";
 import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import {
   getDrugClassContent,
@@ -155,23 +154,23 @@ function EffectSectionPanel({
     >
       <IndexCard
         title={t(section.title)}
+        titleHref={resolveEffectCategoryHref(section.title)}
+        copySections={[{ items: effects.map((effect) => effect.name) }]}
         icon={section.icon}
         count={effects.length}
         description={t(section.description)}
       >
-        <div className="pt-1">
-          <IndexCardList>
-            {effects.map((effect) => (
-              <IndexCardListItem
-                key={effect._id ?? effect.slug}
-                id={effect.slug}
-                label={effect.name}
-                href={publicHref.effect(effect.slug)}
-                slug={effect.slug}
-              />
-            ))}
-          </IndexCardList>
-        </div>
+        <IndexCardList>
+          {effects.map((effect) => (
+            <IndexCardListItem
+              key={effect._id ?? effect.slug}
+              id={effect.slug}
+              label={effect.name}
+              href={publicHref.effect(effect.slug)}
+              slug={effect.slug}
+            />
+          ))}
+        </IndexCardList>
       </IndexCard>
     </div>
   );
@@ -272,7 +271,13 @@ export function CategoryPage({
           className="mb-8"
         />
         <div id={CATEGORY_SUBSTANCES_ANCHOR_ID} className="mx-auto max-w-lg">
-          <IndexCard title={t("Substances")} icon={icon} hideIcon count={detail.total}>
+          <IndexCard
+            title={t("Substances")}
+            titleHref={publicHref.substances()}
+            icon={icon}
+            hideIcon
+            count={detail.total}
+          >
             <IndexCardList>
               {detail.groups.flatMap((group) => group.drugs).map((drug) => (
                 <IndexCardListItem
@@ -309,7 +314,7 @@ export function CategoryPage({
         : t(item.label),
   }));
   const hasTableOfContents = tocItems.length > 1;
-  const substanceGroups: DosageCategoryGroup[] = detail.groups.map((group) => {
+  const substanceGroups: CategoryGridGroup[] = detail.groups.map((group) => {
     const sectionIcon =
       group.name === detail.definition.name
         ? undefined
@@ -317,6 +322,7 @@ export function CategoryPage({
     return {
       key: slugify(group.name),
       name: group.name,
+      titleHref: group.name === detail.definition.name ? undefined : substanceSectionHref(group.name),
       icon: sectionIcon ?? detail.definition.icon,
       hideIcon: !sectionIcon,
       total: group.drugs.length,

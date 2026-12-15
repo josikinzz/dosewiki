@@ -2,7 +2,7 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { IndexCard, IndexCardCountBadge, IndexCardSection } from "@/components/common/IndexCard";
+import { IndexCard, IndexCardSection } from "@/components/common/IndexCard";
 import { SearchablePicker } from "@/features/dev/components/SearchablePicker";
 import { cn } from "@/lib/utils";
 import {
@@ -16,17 +16,6 @@ import { LayoutDrugRow, rowId } from "./LayoutDrugRow";
 
 function entrySummary(entries: number, visible: number) {
   return entries === visible ? null : `${countNoun(entries, "entry", "entries")}, ${visible} visible`;
-}
-
-function SectionCount({ section }: { section: BoardSection }) {
-  const entries = section.items.length;
-  const visible = section.items.filter((item) => !item.hiddenOnSite).length;
-  if (entries === visible) return <IndexCardCountBadge count={entries} size="sm" />;
-  return (
-    <span className="theme-text-muted text-xs font-normal normal-case tracking-normal">
-      {entrySummary(entries, visible)}
-    </span>
-  );
 }
 
 function SlotList({
@@ -123,8 +112,11 @@ export function IndexLayoutCard({
   return (
     <IndexCard
       title={title}
+      titleHref={single?.label ? single.href : category.href}
+      openTitleInNewTab
       icon={category.icon}
       count={visible}
+      countLabel={countNoun(visible, "visible substance")}
       hideIcon={hideIcon}
       tone={category.hiddenOnSite ? "dim" : "default"}
       contentId={`layout-card-${single ? single.id : category.key}`}
@@ -148,37 +140,46 @@ export function IndexLayoutCard({
         )
       }
     >
-      <div className="min-w-0 space-y-6">
-        {sections.map((section, index) => (
-          <IndexCardSection key={section.id} showDivider={index > 0}>
-            {chrome === "category" && section.label !== undefined ? (
-              <div className="mb-2.5 flex min-w-0 items-center gap-x-2">
-                <p className="theme-index-card-section-label flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.78rem] font-semibold uppercase tracking-[0.18em]">
-                  <span className="min-w-0 break-words">{section.label}</span>
-                  <SectionCount section={section} />
-                  {section.hiddenOnSite ? (
-                    <span className="theme-text-faint text-xs font-normal normal-case tracking-normal">
-                      <span className="sr-only">, </span>
-                      not on the site, nothing visible
-                    </span>
-                  ) : null}
-                </p>
-                <span className="ml-auto flex shrink-0 items-center">
-                  <SectionMenu
-                    categoryKey={category.key}
-                    categoryLabel={category.label}
-                    section={section}
-                    previous={index > 0 ? sections[index - 1] : null}
-                    next={index < sections.length - 1 ? sections[index + 1] : null}
-                    actions={actions}
-                  />
+      {sections.map((section, index) => {
+        const list = <SlotList category={category} section={section} actions={actions} />;
+        if (chrome === "section" || section.label === undefined) {
+          return <IndexCardSection key={section.id}>{list}</IndexCardSection>;
+        }
+        const total = section.items.length;
+        const detail = entrySummary(total, section.items.filter((item) => !item.hiddenOnSite).length);
+        return (
+          <IndexCardSection
+            key={section.id}
+            title={section.label}
+            titleHref={section.href}
+            openTitleInNewTab
+            parentTitle={category.label}
+            count={detail ? undefined : total}
+            sectionMeta={
+              detail || section.hiddenOnSite ? (
+                <span className="theme-text-muted min-w-0 text-xs font-normal">
+                  {detail}
+                  {section.hiddenOnSite && <span className="theme-text-faint">{detail && " · "}Nothing visible on the site</span>}
                 </span>
-              </div>
-            ) : null}
-            <SlotList category={category} section={section} actions={actions} />
+              ) : undefined
+            }
+            actions={
+              <span className="ms-auto flex shrink-0">
+                <SectionMenu
+                  categoryKey={category.key}
+                  categoryLabel={category.label}
+                  section={section}
+                  previous={index > 0 ? sections[index - 1] : null}
+                  next={index < sections.length - 1 ? sections[index + 1] : null}
+                  actions={actions}
+                />
+              </span>
+            }
+          >
+            {list}
           </IndexCardSection>
-        ))}
-      </div>
+        );
+      })}
     </IndexCard>
   );
 }

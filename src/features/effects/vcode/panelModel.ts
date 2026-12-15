@@ -233,11 +233,3 @@ export function extractVCodePanelSections(
 
   return state.sections;
 }
-
-function countRows(rows: VCodePanelRow[]): number {
-  return rows.reduce((total, row) => total + 1 + countRows(row.children ?? []), 0);
-}
-
-export function countVCodePanelRows(sections: VCodePanelSection[]): number {
-  return sections.reduce((total, section) => total + countRows(section.rows), 0);
-}

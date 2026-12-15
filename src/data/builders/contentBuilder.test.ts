@@ -3,6 +3,15 @@ import { buildSubstanceRecord } from './contentBuilder';
 import { fullArticleWithDosage, hiddenArticle } from '@/test/fixtures/articles';
 
 describe('buildSubstanceRecord', () => {
+  it('keeps a published route when a substance is renamed', () => {
+    const renamed = { ...fullArticleWithDosage, slug: 'original-name' };
+    expect(buildSubstanceRecord(renamed)?.slug).toBe('original-name');
+    for (const slug of ['../invalid', 'effects', 'reports']) {
+      expect(buildSubstanceRecord({ ...renamed, slug })?.slug)
+        .toBe(buildSubstanceRecord(fullArticleWithDosage)?.slug);
+    }
+  });
+
   it('detects hidden articles', () => {
     const result = buildSubstanceRecord(hiddenArticle);
 

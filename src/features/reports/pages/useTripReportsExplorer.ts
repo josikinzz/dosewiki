@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MIN_COLLAPSIBLE_ITEMS } from "@/components/common/indexCardRules";
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import type { ReportCardModel, ReportViewMode } from "@/types/tripReport";
 import { publicHref } from "@/utils/publicHref";
@@ -156,7 +157,8 @@ function defaultShelfExpanded(
   group: Pick<TripReportGroup<unknown>, "reports">,
   { oneColumn, loneGroup }: { oneColumn: boolean; loneGroup: boolean },
 ): boolean {
-  return loneGroup || (!oneColumn && group.reports.length <= OPEN_SHELF_MAX_REPORTS);
+  return loneGroup || group.reports.length < MIN_COLLAPSIBLE_ITEMS ||
+    (!oneColumn && group.reports.length <= OPEN_SHELF_MAX_REPORTS);
 }
 
 export { OPEN_SHELF_MAX_REPORTS };

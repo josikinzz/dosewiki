@@ -131,5 +131,7 @@ export function buildEffectCategoryGroups({
     });
   }
 
-  return groups.length < 2 ? [] : groups;
+  // Taste and smell are linked by fragment even if only one has published effects.
+  const hasAnchor = namedSubcategories.some((sub) => sub.anchor && sub.anchor === groups[0]?.id);
+  return groups.length > 1 || hasAnchor ? groups : [];
 }

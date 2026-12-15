@@ -15,10 +15,10 @@ const INDEX_PANEL_STYLE = {
   "--index-panel-small-gap": `${INDEX_PANEL_SMALL_GAP}px`,
   "--index-panel-large-gap": `${INDEX_PANEL_LARGE_GAP}px`,
 } as CSSProperties;
-const INDEX_PANEL_SPACING_CLASS_NAME = "mx-auto w-full px-4";
+const INDEX_PANEL_SPACING_CLASS_NAME = "mx-auto w-full min-w-0 px-4 max-[639px]:px-0";
 
 function spacingClassName(padded: boolean) {
-  return padded ? INDEX_PANEL_SPACING_CLASS_NAME : "w-full";
+  return padded ? INDEX_PANEL_SPACING_CLASS_NAME : "w-full min-w-0";
 }
 
 interface IndexPanelMasonryProps {
@@ -85,5 +85,5 @@ export function IndexPanelGrid({ children, columns, gate = null, padded = true, 
   );
 }
 
-export const INDEX_PANEL_STACK_CLASS_NAME = "flex flex-col gap-5 lg:gap-6";
+export const INDEX_PANEL_STACK_CLASS_NAME = "flex min-w-0 flex-col gap-5 lg:gap-6";
 export const INDEX_PANEL_MASONRY_ITEM_CLASS_NAME = "mb-5 break-inside-avoid lg:mb-6";

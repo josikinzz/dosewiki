@@ -5,10 +5,12 @@ import {
   IndexCardListItem,
   IndexCardSection,
 } from "@/components/common/IndexCard";
+import { resolveEffectNameAlias } from "@/data/effectNameAliases";
 import { cn } from "@/lib/utils";
+import { resolveEffectCategoryHref } from "../../pages/effectCategoryLinks";
 import { resolveEffectCategoryIcon } from "../../pages/effectsIndexConfig";
-import { countVCodePanelRows, type VCodePanelSection } from "../panelModel";
-import { resolveInternalHref } from "./IntLink";
+import type { VCodePanelSection } from "../panelModel";
+import { normalizeInternalPath, resolveInternalHref } from "./IntLink";
 
 const PANEL_CATEGORIES_BY_SOURCE_FILE: Record<string, string> = {
   "eye.svg": "visual",
@@ -18,6 +20,20 @@ const PANEL_CATEGORIES_BY_SOURCE_FILE: Record<string, string> = {
 };
 
 const FALLBACK_PANEL_ICON: IconName = "lucide:layout-list";
+
+function panelHref(target: string, parentTitle: string) {
+  const href = resolveInternalHref(target);
+  if (href) {
+    const category = href.match(/^\/effects\/category\/([^/?#]+)$/);
+    return category ? resolveEffectCategoryHref(category[1], parentTitle) : href;
+  }
+
+  // Some retired effect slugs still have a curated equivalent in the index.
+  const missing = normalizeInternalPath(target).match(/^\/effects\/([^/?#]+)(.*)$/);
+  if (!missing) return undefined;
+  const alias = resolveEffectNameAlias(missing[1]);
+  return alias ? `${alias}${missing[2]}` : undefined;
+}
 
 export function resolveEffectListPanelIcon(title: string, sourceIcon?: string): IconName {
   const categoryIcon = resolveEffectCategoryIcon(
@@ -50,44 +66,48 @@ export function EffectListPanel({
   sections,
   sectionIds,
 }: EffectListPanelProps) {
-  const isSectioned = sections.some((section) => Boolean(section.title));
+  const lists = sections.map((section) => ({
+    title: section.title,
+    href: section.titleHref
+      ? panelHref(section.titleHref, title)
+      : section.title && resolveEffectCategoryHref(section.title, title),
+    rows: section.rows.flatMap((row) => [
+      { ...row, depth: 0 as const },
+      ...(row.children ?? []).map((child) => ({ ...child, depth: 1 as const })),
+    ]),
+  }));
 
   return (
     <div id={id} className={cn("not-prose", id && "scroll-mt-24")}>
       <IndexCard
         title={title}
+        titleHref={resolveEffectCategoryHref(title)}
         icon={resolveEffectListPanelIcon(title, sourceIcon)}
-        count={countVCodePanelRows(sections)}
+        count={lists.reduce((total, section) => total + section.rows.length, 0)}
+        copySections={lists.map((section) => ({
+          title: section.title,
+          items: section.rows.map((row) => row.label),
+        }))}
       >
-        {sections.map((section, sectionIndex) => (
+        {lists.map((section, sectionIndex) => (
           <IndexCardSection
             key={section.title ?? sectionIndex}
             id={sectionIds?.[sectionIndex]}
             title={section.title}
-            count={isSectioned ? section.rows.length : undefined}
-            titleHref={
-              section.titleHref ? resolveInternalHref(section.titleHref) : undefined
-            }
-            showDivider={sectionIndex > 0}
+            count={section.rows.length}
+            titleHref={section.href}
+            parentTitle={title}
           >
             <IndexCardList>
-              {section.rows.flatMap((row) => [
+              {section.rows.map((row) => (
                 <IndexCardListItem
                   key={`${row.href}-${row.label}`}
                   label={row.label}
-                  href={resolveInternalHref(row.href)}
+                  href={panelHref(row.href, title)}
                   meta={row.meta}
-                />,
-                ...(row.children ?? []).map((child) => (
-                  <IndexCardListItem
-                    key={`${child.href}-${child.label}`}
-                    label={child.label}
-                    href={resolveInternalHref(child.href)}
-                    meta={child.meta}
-                    depth={1}
-                  />
-                )),
-              ])}
+                  depth={row.depth}
+                />
+              ))}
             </IndexCardList>
           </IndexCardSection>
         ))}
