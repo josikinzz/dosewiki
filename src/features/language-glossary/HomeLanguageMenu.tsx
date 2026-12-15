@@ -32,7 +32,39 @@ const languageLabels: Record<LocaleCode, string> = {
   "zh-Hans": "选择语言",
 };
 
+const SPEAKER_POPULATION_ORDER: readonly LocaleCode[] = [
+  "en",
+  "zh-Hans",
+  "hi",
+  "es",
+  "ar",
+  "fr",
+  "pt",
+  "ru",
+  "de",
+  "ja",
+  "ko",
+  "pl",
+  "nl",
+  "cs",
+];
+
+const speakerPopulationRank = new Map<string, number>(
+  SPEAKER_POPULATION_ORDER.map((code, index) => [code, index]),
+);
+
 type LanguageChoice = Pick<LanguageDestination, "code" | "nativeName" | "name" | "direction">;
+
+export function orderHomeLanguages(languages: readonly LanguageChoice[]): LanguageChoice[] {
+  return [
+    { code: "en", nativeName: "English", name: "English", direction: "ltr" as const },
+    ...languages.filter((language) => language.code !== "en"),
+  ].sort((a, b) => {
+    const rankA = speakerPopulationRank.get(a.code) ?? Number.MAX_SAFE_INTEGER;
+    const rankB = speakerPopulationRank.get(b.code) ?? Number.MAX_SAFE_INTEGER;
+    return rankA - rankB || a.name.localeCompare(b.name, "en");
+  });
+}
 
 function siteHref(code: string) {
   const { publicHost, pathPrefix } = resolveLocaleIdentity(code);
@@ -53,10 +85,7 @@ export function HomeLanguageMenu({
   const locale = useUiLocale();
   const t = useT();
   const names = new Intl.DisplayNames(locale, { type: "language", fallback: "none" });
-  const choices: LanguageChoice[] = [
-    { code: "en", nativeName: "English", name: "English", direction: "ltr" },
-    ...languages,
-  ];
+  const choices = orderHomeLanguages(languages);
   const current = choices.find((language) => language.code === locale) ?? choices[0];
   const label = languageLabels[locale];
   const glossary = t("Glossary");
