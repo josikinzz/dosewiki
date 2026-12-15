@@ -127,7 +127,7 @@ function ExpandableNoteRow({
         >
           <span className="theme-text-secondary font-medium">
             {toggle || label}
-          </span>
+          </span>{" "}
           <div className="min-w-0">
             <span className="theme-text-primary tabular-nums">
               {valuePath ? (
@@ -200,7 +200,11 @@ export function DoseTiersTable({
 
   return (
     <>
-      <div className="theme-dose-table space-y-1.5">
+      <div
+        role="table"
+        aria-label={t("Dosage")}
+        className="theme-dose-table space-y-1.5"
+      >
         {DOSE_TIERS.map(({ key, label }) => {
           const range =
             route.dose_ranges[key as keyof typeof route.dose_ranges];
@@ -209,17 +213,19 @@ export function DoseTiersTable({
           return (
             <div
               key={key}
+              role="row"
               className="theme-dose-tier-row relative overflow-hidden rounded-lg px-3 py-1.5 text-sm"
             >
               <div
+                aria-hidden="true"
                 data-dose-tier={key}
                 className="pointer-events-none absolute bottom-0 left-0 top-0 rounded-l-lg"
               />
               <div className="relative flex items-center justify-between">
-                <span className="theme-text-secondary font-medium">
+                <span role="rowheader" className="theme-text-secondary font-medium">
                   {t(label)}
-                </span>
-                <span className="theme-dose-value theme-text-primary tabular-nums">
+                </span>{" "}
+                <span role="cell" className="theme-dose-value theme-text-primary tabular-nums">
                   {canEdit ? (
                     <EditableValue<EditableBounds>
                       emptyLabel="Add {{tier}} dose"
@@ -325,7 +331,11 @@ export function DurationPanelView({
         </h3>
         {headerAction}
       </div>
-      <div className="theme-dose-table space-y-1.5">
+      <div
+        role="table"
+        aria-label={t("Duration")}
+        className="theme-dose-table space-y-1.5"
+      >
         {DURATION_STAGES.map(({ key, label }) => {
           const stage = route.stages[key as keyof typeof route.stages];
           const value = formatDuration(t, stage);
@@ -333,13 +343,14 @@ export function DurationPanelView({
           return (
             <div
               key={key}
+              role="row"
               data-stage={key}
               className="theme-duration-stage-row flex items-center justify-between rounded-lg px-3 py-1.5 text-sm"
             >
-              <span className="theme-text-secondary font-medium">
+              <span role="rowheader" className="theme-text-secondary font-medium">
                 {t(label)}
-              </span>
-              <span className="theme-dose-value theme-text-primary tabular-nums">
+              </span>{" "}
+              <span role="cell" className="theme-dose-value theme-text-primary tabular-nums">
                 {canEdit ? (
                   <EditableValue<EditableBounds>
                     emptyLabel="Add {{stage}} duration"

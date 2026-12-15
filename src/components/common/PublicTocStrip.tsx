@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/common/Icon";
 import { useT } from "@/i18n/client";
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import { focusTocTarget, type PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
 import { cn } from "@/lib/utils";
 import { isPlainLeftClick, prefersReducedMotion } from "@/utils/navigation";
 import { useTocNavigation } from "./useTocNavigation";
@@ -155,7 +155,7 @@ export const PublicTocStrip = memo(function PublicTocStrip({
   const revealCurrent = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller?.offsetParent || draggingRef.current) return;
-    const chip = scroller.querySelector<HTMLElement>('[aria-current="true"]');
+    const chip = scroller.querySelector<HTMLElement>('[aria-current="location"]');
     if (!chip) return;
     scroller.scrollTo({
       left: chip.offsetLeft + chip.offsetWidth / 2 - scroller.clientWidth / 2,
@@ -243,6 +243,7 @@ export const PublicTocStrip = memo(function PublicTocStrip({
       setJumpId((current) => (current === id ? null : current));
     });
     cancelJumpRef.current = cancel;
+    focusTocTarget(target);
   }, []);
 
   if (!hasItems) {
@@ -280,7 +281,7 @@ export const PublicTocStrip = memo(function PublicTocStrip({
                     onClick={(event) => handleClick(item.id, event)}
                     data-active={isActive ? "true" : undefined}
                     data-tone={item.tone}
-                    aria-current={isActive ? "true" : undefined}
+                    aria-current={isActive ? "location" : undefined}
                     className={cn(
                       "theme-article-toc-item flex min-h-9 items-center gap-2 whitespace-nowrap rounded-control border border-transparent px-2.5 py-1.5 text-sm leading-snug font-medium transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       isWarning

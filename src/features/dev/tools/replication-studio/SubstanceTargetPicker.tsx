@@ -111,6 +111,7 @@ export function SubstanceTargetPicker({
             type="button"
             variant="secondary"
             size="sm"
+            // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls at runtime
             role="combobox"
             aria-expanded={open}
             aria-label={`${label}. ${selectedSlugs.length} selected`}

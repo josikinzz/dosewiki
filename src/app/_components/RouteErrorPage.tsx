@@ -32,6 +32,14 @@ export function RouteErrorPage({ error, reset, boundary, recovery }: RouteErrorP
     reportClientError(error, { boundary });
   }, [boundary, error]);
 
+  // Move focus to the error so screen readers announce it. Leave focus alone
+  // while someone is typing in a field that is still on the page.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.isConnected && active.matches("input, textarea, select, [contenteditable]")) return;
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+  }, [error]);
+
   return (
     <StatusPageShell
       badge={t("Unexpected error")}

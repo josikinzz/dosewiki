@@ -22,6 +22,7 @@ export type PublicApiErrorCode =
   | "invalid_request"
   | "invalid_cursor"
   | "not_found"
+  | "rate_limited"
   | "service_unavailable";
 
 export function publicApiSubstancePaths(slug: string) {

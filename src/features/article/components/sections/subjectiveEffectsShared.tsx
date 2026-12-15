@@ -188,7 +188,12 @@ export function CollapsibleStage({
       {hasNote ? (
         <button
           type="button"
-          onClick={onToggle}
+          onClick={(event) => {
+            // Safari does not focus a clicked button. Keep the toggle as the
+            // reading position while the note opens or closes below it.
+            event.currentTarget.focus({ preventScroll: true });
+            onToggle();
+          }}
           aria-expanded={isExpanded}
           aria-controls={panelId}
           className={cn(
@@ -210,8 +215,8 @@ export function CollapsibleStage({
       {hasNote && (
         <div
           id={panelId}
-          inert={!isExpanded}
-          aria-hidden={!isExpanded}
+          inert={!isExpanded || undefined}
+          aria-hidden={!isExpanded || undefined}
           className={cn(
             "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300 motion-safe:ease-out",
             isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",

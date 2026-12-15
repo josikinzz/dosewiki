@@ -53,17 +53,17 @@ export function IndexCardCountBadge({
   size?: "sm" | "md";
   id?: string;
 }) {
-  const label = `${count} item${count === 1 ? "" : "s"}`;
+  const t = useT();
+  const label = count === 1 ? t("1 item") : t("{{count}} items", { count });
   return (
     <span
       className={cn(
         "theme-index-card-count inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-chip px-1.5 align-middle text-xs font-semibold leading-tight tabular-nums tracking-normal",
         size === "sm" && "theme-index-card-count-sm",
       )}
-      aria-label={label}
     >
-      <span className="block [text-box:trim-both_cap_alphabetic]">{count}</span>
-      {id ? <span id={id} className="sr-only">{label}</span> : null}
+      <span aria-hidden="true" className="block [text-box:trim-both_cap_alphabetic]">{count}</span>
+      <span id={id} className="sr-only">{label}</span>
     </span>
   );
 }

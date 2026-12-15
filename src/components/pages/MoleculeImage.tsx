@@ -5,7 +5,9 @@ import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { moleculeImageUrlForAppearance } from "@/data/mappings/moleculeOverrideUrl";
 import type { ColorScheme } from "@/theme";
 
-type MoleculeImageProps = Omit<ComponentProps<typeof AppImage>, "src" | "unoptimized"> & {
+type MoleculeImageProps = Omit<ComponentProps<typeof AppImage>, "alt" | "src" | "unoptimized"> & {
+  /** Name the structure, or pass "" when nearby text already does. */
+  alt: string;
   src: string;
   onLoad?: ReactEventHandler<HTMLImageElement>;
 };

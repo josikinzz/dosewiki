@@ -4,6 +4,7 @@ import { msg } from "@/i18n/messages";
 import { CITATION_MARKER_PATTERN } from "@/lib/citations/citationTokens";
 import { getArticleCitationModel } from "@/lib/citations/referenceModel";
 import { cn } from "@/lib/utils";
+import { englishFallbackAttributes } from "@server/translation/englishFallback";
 import { CitationNeededMarker, CitationSup, type CitationLink } from "./CitationMarks";
 
 export { CitationNeededMarker, CitationSup } from "./CitationMarks";
@@ -122,7 +123,9 @@ export function renderCitedText(text: string, article: SubstanceArticle): ReactN
 }
 
 export function CitedText({ text, article }: { text: string; article: SubstanceArticle }) {
-  return <>{renderCitedText(text, article)}</>;
+  const fallback = englishFallbackAttributes(text);
+  const nodes = renderCitedText(text, article);
+  return fallback ? <span {...fallback}>{nodes}</span> : <>{nodes}</>;
 }
 
 export type ArticleTextProps = Omit<
@@ -161,8 +164,11 @@ export function ArticleText({
         : text
       : children;
 
+  const fallback = typeof text === "string" ? englishFallbackAttributes(text) : null;
+
   return (
     <Component
+      {...fallback}
       className={cn(
         "text-sm leading-relaxed",
         articleTextToneClasses[tone],

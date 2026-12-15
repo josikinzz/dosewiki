@@ -6,6 +6,7 @@ import { glossaryLanguages, type LanguageDestination } from "@/features/language
 import { SiteVersionBadge } from "@/components/common/SiteVersionBadge";
 import { SiteWordmark } from "@/components/common/SiteWordmark";
 import { SITE_FLAVOR_CONFIG, isEffectIndex } from "@/config/siteFlavor";
+import { t } from "@/i18n/server";
 import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
 import { ConstructionHomeHeader } from "./ConstructionHomeHeader";
 import { ConstructionHomeInteractionProvider } from "./ConstructionHomeInteractions";
@@ -52,7 +53,7 @@ export function HomeExperience({
             </span>
             <h1 className="theme-home-wordmark theme-text-primary relative font-display text-[clamp(3.15rem,7vw,5.75rem)] font-semibold leading-none tracking-normal transition-[opacity,transform] duration-200">
               <SiteWordmark />
-              <span className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
+              <span aria-hidden="true" className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
                 <SiteVersionBadge variant="hero" />
               </span>
             </h1>
@@ -66,7 +67,7 @@ export function HomeExperience({
             <ConstructionHomeNav quickLinks={quickLinks} />
           ) : (
             <nav
-              aria-label="App sections"
+              aria-label={t("Sections")}
               className="theme-home-nav mt-9 flex flex-col items-center gap-6 transition-[bottom,gap,margin,opacity,transform] duration-300 lg:flex-row lg:justify-center lg:gap-10"
             >
               {partitionQuickLinkRows(quickLinks).map((row) => (

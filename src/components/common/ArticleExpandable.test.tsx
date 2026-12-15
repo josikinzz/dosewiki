@@ -15,7 +15,7 @@ describe("ExpandableList", () => {
         renderItem={(item, index) => <a href={`#${index}`}>{item}</a>}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "Expand reports" });
+    const toggle = screen.getByRole("button", { name: "reports, 2 more" });
     const preview = screen.getByRole("list");
     const panel = document.getElementById(
       toggle.getAttribute("aria-controls")!,

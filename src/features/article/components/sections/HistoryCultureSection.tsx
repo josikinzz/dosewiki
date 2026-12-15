@@ -2,6 +2,7 @@ import { Fragment, memo, type ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { buildFieldPath, EditableValue } from "../../editing";
 import { renderCitedText } from "../CitedText";
+import { englishFallbackAttributes } from "@server/translation/englishFallback";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { getIconForHistoryHeading } from "./historyCultureIcons";
 import type {
@@ -15,8 +16,8 @@ interface HistoryCultureSectionProps {
   article: SubstanceArticle;
 }
 
-function renderHistoryText(text: string, article: SubstanceArticle): ReactNode {
-  return renderCitedText(text, article).map((node, index) =>
+function renderHistoryText(text: string, article: SubstanceArticle, source: string = text): ReactNode {
+  const nodes = renderCitedText(text, article).map((node, index) =>
     typeof node === "string" ? (
       <Fragment key={`history-text-${index}`}>
         {renderWithBoldYears(node)}
@@ -25,14 +26,16 @@ function renderHistoryText(text: string, article: SubstanceArticle): ReactNode {
       node
     ),
   );
+  const fallback = englishFallbackAttributes(source);
+  return fallback ? <span {...fallback}>{nodes}</span> : nodes;
 }
 
 function renderExcerpt(text: string, article: SubstanceArticle) {
   const excerpt = historyExcerpt(text);
   if (!excerpt) return undefined;
   return {
-    preview: renderHistoryText(excerpt.preview, article),
-    continuation: renderHistoryText(excerpt.continuation, article),
+    preview: renderHistoryText(excerpt.preview, article, text),
+    continuation: renderHistoryText(excerpt.continuation, article, text),
   };
 }
 

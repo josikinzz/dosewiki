@@ -23,7 +23,7 @@ describe("article details", () => {
       }));
       const preparedReports = prepareSubstanceTripReports(reports, { collapsedLimit: 3 });
       render(<TripReportsSection preparedReports={preparedReports} />);
-      const trigger = screen.getByRole("button", { name: "Expand trip reports" });
+      const trigger = screen.getByRole("button", { name: "trip reports, 3 more" });
       expect(screen.getAllByRole("link")).toHaveLength(3);
       await user.click(trigger);
       expect(trigger).toHaveFocus();
@@ -46,11 +46,11 @@ describe("article details", () => {
       ["mecke", "mandelin", "marquis", "ehrlich", "hofmann"].map((name) => [name, "No reaction"]),
     );
     render(<ReagentSectionView entries={entries} intro={null} />);
-    const trigger = screen.getByRole("button", { name: "Expand reagent results" });
-    const first = screen.getAllByRole("article")[0];
-    expect(screen.getAllByRole("article")).toHaveLength(4);
+    const trigger = screen.getByRole("button", { name: "reagent results, 1 more" });
+    const first = screen.getAllByRole("listitem")[0];
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
     await user.click(trigger);
-    const rows = screen.getAllByRole("article");
+    const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(5);
     expect(rows[0]).toBe(first);
     expect(rows.every((item) => item.textContent?.includes("No reaction"))).toBe(true);

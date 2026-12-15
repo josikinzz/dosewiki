@@ -93,8 +93,9 @@ export const DosageDurationSectionView = memo(
               })}
             </TabsList>
           </div>
-          {/* Keep notes and the selected table per route. Hidden citation
-              markers must also remain addressable by reference backlinks. */}
+          {/* Every route stays in the HTML so find-in-page, agents and
+              aria-controls reach it, and hidden citation markers remain
+              addressable by reference backlinks. Only the shown panel animates. */}
           {routes.map((route) => (
             <TabsContent
               key={route.key}
@@ -103,7 +104,12 @@ export const DosageDurationSectionView = memo(
               hidden={route.key !== activeRoute}
               className="mt-3"
             >
-              <div className="theme-tab-panel-enter relative">
+              <div
+                className={cn(
+                  "relative",
+                  route.key === activeRoute && "theme-tab-panel-enter",
+                )}
+              >
                 {route.panel}
               </div>
             </TabsContent>

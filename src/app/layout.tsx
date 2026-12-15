@@ -125,6 +125,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             dangerouslySetInnerHTML={{ __html: PUBLIC_SPECULATION_RULES_SCRIPT }}
           />
         )}
+        {editorBuild ? null : (
+          <link
+            rel="search"
+            type="application/opensearchdescription+xml"
+            title={PUBLIC_SITE.name}
+            href="/opensearch.xml"
+          />
+        )}
         {SITE_FLAVOR === "dosewiki" ? (
           <script id="theme-lab-bootstrap" dangerouslySetInnerHTML={{ __html: themeLabBootstrap.script }} />
         ) : null}

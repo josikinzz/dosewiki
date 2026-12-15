@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
+import { NewTabHint } from "@/components/common/NewTabHint";
 import { proseLinkUnderlineClassName } from "@/components/common/ProseLink";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
@@ -144,6 +145,7 @@ function ReferenceLabel({ citation }: { citation: ProjectedCitation }) {
           </span>
         </>
       ) : null}
+      <NewTabHint />
     </a>
   );
 }
@@ -236,6 +238,7 @@ export function ReferenceListItem({
               <span className="theme-reference-label transition-colors">
                 {t("Archived copy")}
               </span>
+              <NewTabHint />
             </a>
           </>
         ) : null}
@@ -329,7 +332,8 @@ export function ReferenceCitationList({
 
   return (
     <div className="max-w-full">
-      <ol className="max-w-full list-none space-y-4 p-0">
+      {/* Safari drops list semantics from list-none lists without an explicit role. */}
+      <ol role="list" className="max-w-full list-none space-y-4 p-0">
         {citations.slice(0, visibleLimit).map((citation) => renderCitation(citation, false))}
       </ol>
       {isCollapsible ? (
@@ -349,6 +353,7 @@ export function ReferenceCitationList({
             />
           </div>
           <ol
+            role="list"
             id={listId}
             start={visibleLimit + 1}
             hidden={!isExpanded}

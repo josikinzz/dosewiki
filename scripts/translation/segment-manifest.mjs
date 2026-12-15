@@ -282,6 +282,10 @@ export function assembleLocaleDataset(
   const itemsById = new Map((output.items ?? []).map((item) => [String(item[itemKey]), item]));
   let applied = 0;
   let missing = 0;
+  // Segments that render their English source on the localized page, in
+  // segment order. Readers mark them lang="en" (WCAG 3.1.2).
+  const fallback = [];
+  const fellBack = (segment) => fallback.push(fallbackEntry(segment));
 
   const markupBodies = new Map();
 
@@ -296,6 +300,7 @@ export function assembleLocaleDataset(
     const translated = translationsByHash.get(segment.hash);
     if (typeof translated !== "string" || translated.length === 0) {
       missing += 1;
+      fellBack(segment);
       continue;
     }
     const item = itemsById.get(segment.slug);
@@ -315,6 +320,7 @@ export function assembleLocaleDataset(
       missing += body.segments.length;
       continue;
     }
+    const spansHere = [];
 
     reconciliation.bodies += 1;
     const ordered = [...body.segments].sort((a, b) => a.span.index - b.span.index);
@@ -326,7 +332,10 @@ export function assembleLocaleDataset(
       const segment = byIndex.get(index);
       if (!segment) return null;
       const translated = translationsByHash.get(segment.hash);
-      if (typeof translated !== "string" || translated.length === 0) return null;
+      if (typeof translated !== "string" || translated.length === 0) {
+        spansHere.push(segment);
+        return null;
+      }
       appliedHere += 1;
       return translated;
     });
@@ -336,6 +345,7 @@ export function assembleLocaleDataset(
       if (!verdict.ok) {
         reconciliation.rejected.push({ slug: body.slug, field: body.field, ...verdict.details });
         missing += ordered.length;
+        ordered.forEach(fellBack);
         continue;
       }
     }
@@ -343,6 +353,7 @@ export function assembleLocaleDataset(
     item[body.field] = translatedRaw;
     applied += appliedHere;
     missing += ordered.length - appliedHere;
+    spansHere.forEach(fellBack);
 
     const astField = markupFields[body.field];
     if (astField && parse && Object.prototype.hasOwnProperty.call(item, astField)) {
@@ -354,7 +365,13 @@ export function assembleLocaleDataset(
   output.locale = locale;
   output.translationOf = dataset.generatedAt ?? null;
 
-  return { dataset: output, applied, missing, reconciliation };
+  return { dataset: output, applied, missing, fallback, reconciliation };
+}
+
+function fallbackEntry(segment) {
+  const entry = { slug: segment.slug, path: segment.path, pointer: segment.pointer, source: segment.source };
+  if (segment.markup) entry.markup = true;
+  return entry;
 }
 
 export function structuralDiff(a, b, pointer = [], out = [], limit = 25, exemptKeys = new Set()) {

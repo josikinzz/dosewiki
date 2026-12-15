@@ -132,6 +132,7 @@ function HueSlider({
             step={1}
             value={degrees}
             aria-label={label}
+            aria-valuetext={`${degrees}°`}
             title={label}
             onChange={(event) => onChange(Number(event.currentTarget.value))}
             {...directTouch}
@@ -194,6 +195,7 @@ function ChromaSlider({
             step={1}
             value={percent}
             aria-label={label}
+            aria-valuetext={`${percent}%`}
             title={label}
             onChange={(event) =>
               onChange(Number(event.currentTarget.value) / 100)
@@ -231,10 +233,10 @@ function ColorAxisDisclosure({
       <button
         type="button"
         aria-expanded={isOpen}
-        aria-controls={contentId}
+        aria-controls={isOpen ? contentId : undefined}
         aria-label={`${axisName} colors`}
         onClick={() => setIsOpen((open) => !open)}
-        className="theme-focus-ring flex h-11 w-full items-center gap-2.5 rounded-control px-3 text-left transition-colors hover:bg-dose-surface-muted [@media(pointer:coarse)]:h-12"
+        className="theme-focus-ring flex h-11 w-full items-center gap-2.5 rounded-control px-3 text-start transition-colors hover:bg-dose-surface-muted [@media(pointer:coarse)]:h-12"
       >
         <span
           aria-hidden="true"
@@ -242,7 +244,7 @@ function ColorAxisDisclosure({
           style={{ backgroundColor: dotColor }}
         />
         <span className="text-sm font-semibold">{axisName}</span>
-        <span className="ml-auto tabular-nums text-xs font-medium text-dose-text-muted">
+        <span className="ms-auto tabular-nums text-xs font-medium text-dose-text-muted">
           {degrees}° · {percent}%
         </span>
         <ExpandIndicator isExpanded={isOpen} iconSize={15} className="theme-text-muted" />
@@ -480,7 +482,7 @@ export function AppearanceAxes({
               <span>Reset colors</span>
             </button>
           ) : null}
-          {footerAction ? <div className="ml-auto">{footerAction}</div> : null}
+          {footerAction ? <div className="ms-auto">{footerAction}</div> : null}
         </div>
       ) : null}
     </div>

@@ -41,6 +41,7 @@ export function ArticleCitationList({
 }: ArticleCitationListProps) {
   return (
     <ol
+      role="list"
       className={cn(
         "flex min-w-0 max-w-full list-none flex-wrap items-start gap-2 p-0",
         className,

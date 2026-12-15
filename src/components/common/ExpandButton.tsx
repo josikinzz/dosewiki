@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
@@ -81,7 +81,8 @@ export function ExpandIndicator({
   );
 }
 
-export function ExpandButton({
+/** `data-article-expand` lets citation backlinks find disclosures without reading labels. */
+export const ExpandButton = forwardRef<HTMLButtonElement, ExpandButtonProps>(function ExpandButton({
   isExpanded,
   onToggle,
   className = "",
@@ -91,7 +92,7 @@ export function ExpandButton({
   children,
   ariaLabel,
   ariaControls,
-}: ExpandButtonProps) {
+}, ref) {
   const t = useT();
   const fallbackLabel = label
     ? isExpanded
@@ -101,7 +102,9 @@ export function ExpandButton({
 
   return (
     <button
+      ref={ref}
       type="button"
+      data-article-expand=""
       onClick={onToggle}
       aria-expanded={isExpanded}
       aria-controls={ariaControls}
@@ -135,7 +138,7 @@ export function ExpandButton({
       <ExpandIndicator isExpanded={isExpanded} />
     </button>
   );
-}
+});
 
 /** An icon-only continuation at the end of a sentence. */
 export function ProseDisclosure({

@@ -1,3 +1,4 @@
+import { localeDirection } from "@/i18n/localeDirection";
 import names from "@/i18n/translationLocaleNames.json";
 import {
   GLOSSARY_CATEGORIES,
@@ -25,7 +26,7 @@ export const glossaryLanguages = Object.entries(names).map(([code, name]) => ({
   code,
   name,
   nativeName: nativeNames[code as keyof typeof names],
-  direction: code === "ar" ? ("rtl" as const) : ("ltr" as const),
+  direction: localeDirection(code),
 }));
 export function glossaryLanguage(code: string) {
   return glossaryLanguages.find((language) => language.code === code);

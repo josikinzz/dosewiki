@@ -24,6 +24,17 @@ import {
 } from "./harmPotentialLabels";
 import { SafetyMasonry } from "./SafetyMasonry";
 
+/** A dash for sighted readers, a word for screen readers. */
+function MissingValue() {
+  const t = useT();
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">{t("Unknown")}</span>
+    </>
+  );
+}
+
 const DEFAULT_ORGAN_SYSTEM_ICON = "healthicons:body-outline";
 const ORGAN_SYSTEM_LABELS = [
   msg("Urinary System"),
@@ -149,15 +160,16 @@ function LethalCard({
           ) : (
             <div className="theme-ld50-table-panel overflow-x-auto rounded-card">
               <table className="w-full text-sm">
+                <caption className="sr-only">{t("LD50 Data")}</caption>
                 <thead>
                   <tr className="theme-ld50-table-head text-xs uppercase tracking-wider theme-text-muted">
-                    <th className="px-2 py-2 sm:px-4 text-left font-medium">
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-left font-medium">
                       {t("Species")}
                     </th>
-                    <th className="px-2 py-2 sm:px-4 text-left font-medium">
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-left font-medium">
                       {t("Route")}
                     </th>
-                    <th className="px-2 py-2 sm:px-4 text-right font-medium">
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">
                       {t("Value")}
                     </th>
                   </tr>
@@ -165,16 +177,16 @@ function LethalCard({
                 <tbody className="theme-ld50-table-body">
                   {model.ld50.map((entry, index) => (
                     <tr key={index} className="theme-ld50-table-row transition">
-                      <td className="px-2 py-2 sm:px-4 font-medium theme-text-primary">
-                        {entry.species || "–"}
-                      </td>
+                      <th scope="row" data-row-header="" className="px-2 py-2 sm:px-4 text-start font-medium theme-text-primary">
+                        {entry.species || <MissingValue />}
+                      </th>
                       <td className="px-2 py-2 sm:px-4 theme-text-muted">
-                        {entry.route || "–"}
+                        {entry.route || <MissingValue />}
                       </td>
                       <td className="px-2 py-2 sm:px-4 text-right font-mono theme-text-primary">
                         {entry.value != null
                           ? `${entry.value} ${entry.unit}`
-                          : entry.unit || "–"}
+                          : entry.unit || <MissingValue />}
                       </td>
                     </tr>
                   ))}

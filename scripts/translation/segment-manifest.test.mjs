@@ -87,3 +87,61 @@ test("assembly writes translations back without changing structure", () => {
   assert.equal(translated.items[0].identification.cas_number, "66142-81-2");
   assert.equal(translated.items[0].dosage.routes[0].dose_ranges.light.min, 5);
 });
+
+test("assembly lists the leaves that fell back to English", () => {
+  const source = dataset();
+  const { segments } = extractSegments(source);
+  const untranslated = new Set(["Take 10-20 mg with food.", "Habit forming."]);
+  const translations = new Map(
+    segments.filter((segment) => !untranslated.has(segment.source)).map((segment) => [segment.hash, `ZH:${segment.source}`]),
+  );
+
+  const { dataset: translated, applied, missing, fallback } = assembleLocaleDataset(source, segments, translations, {
+    locale: "zh-Hans",
+  });
+
+  assert.equal(missing, 2);
+  assert.equal(applied + missing, segments.length);
+  assert.deepEqual(
+    fallback.map(({ path, source: text }) => [path, text]).sort(),
+    [
+      ["dosage.routes[0].notes", "Take 10-20 mg with food."],
+      ["harm_potential.addiction.psychological.description", "Habit forming."],
+    ],
+  );
+  for (const entry of fallback) {
+    assert.equal(entry.markup, undefined);
+    const rendered = entry.pointer.reduce((node, part) => node[part], translated.items[0]);
+    assert.equal(rendered, entry.source, "a fallback pointer resolves to the English the page renders");
+  }
+});
+
+test("a fully translated record has no English fallback", () => {
+  const source = dataset();
+  const { segments } = extractSegments(source);
+  const translations = new Map(segments.map((segment) => [segment.hash, `ZH:${segment.source}`]));
+  assert.deepEqual(assembleLocaleDataset(source, segments, translations).fallback, []);
+});
+
+test("untranslated markup spans fall back as markup, and a rejected body falls back whole", () => {
+  const corpus = { id: "markup", itemKey: "slug", markupFields: { body_raw: "body_ast" } };
+  const source = { items: [{ slug: "a", body_raw: "First paragraph here.\n\nSecond paragraph here.", body_ast: null }] };
+  const { segments } = extractSegments(source, corpus);
+  assert.ok(segments.length >= 1 && segments.every((segment) => segment.markup));
+  const [first, ...rest] = segments;
+
+  const partial = assembleLocaleDataset(source, segments, new Map([[first.hash, "ZH"]]), { corpus });
+  assert.deepEqual(partial.fallback.map((entry) => entry.source), rest.map((segment) => segment.source));
+  assert.ok(partial.fallback.every((entry) => entry.markup === true));
+
+  const rejected = assembleLocaleDataset(source, segments, new Map([[first.hash, "ZH"]]), {
+    corpus,
+    parse: (raw) => {
+      if (raw.startsWith("ZH")) throw new Error("unparsable translation");
+      return { type: "root", children: [] };
+    },
+  });
+  assert.equal(rejected.reconciliation.rejected.length, 1);
+  assert.equal(rejected.applied, 0);
+  assert.deepEqual(rejected.fallback.map((entry) => entry.source), segments.map((segment) => segment.source));
+});

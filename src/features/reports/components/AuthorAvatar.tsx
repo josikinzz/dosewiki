@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
+import { useT } from "@/i18n/client";
 
 interface AuthorAvatarProps {
   authorName: string;
@@ -23,14 +24,16 @@ export const AuthorAvatar = memo(function AuthorAvatar({
   size = 40,
   className = "",
 }: AuthorAvatarProps) {
+  const t = useT();
   const resolvedAvatarUrl = avatarUrl;
   const sizeClass = sizeClasses[size];
+  const label = t("{{name}}'s avatar", { name: authorName });
 
   if (resolvedAvatarUrl) {
     return (
       <AppImage
         src={resolvedAvatarUrl}
-        alt={`${authorName}'s avatar`}
+        alt={label}
         width={size}
         height={size}
         className={`${sizeClass} rounded-full object-cover ring-1 ring-[var(--theme-ring-soft)] ${className}`}
@@ -46,9 +49,10 @@ export const AuthorAvatar = memo(function AuthorAvatar({
   return (
     <div
       className={`theme-author-avatar-placeholder theme-public-card-subtle ${sizeClass} flex items-center justify-center rounded-full border ${className}`}
-      aria-label={`${authorName}'s avatar`}
+      role="img"
+      aria-label={label}
     >
-      <Icon icon="lucide:user-round" className="text-dose-text-ghost h-1/2 w-1/2" />
+      <Icon icon="lucide:user-round" aria-hidden="true" className="text-dose-text-ghost h-1/2 w-1/2" />
     </div>
   );
 });

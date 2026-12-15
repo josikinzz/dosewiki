@@ -47,6 +47,27 @@ type FeedbackDraft = {
   website: string;
 };
 
+type FeedbackFieldName = "category" | "urgency" | "details" | "page" | "email";
+
+// The server reports validation problems as sentences; match each to the field
+// it names so that field can point at the error text.
+const FIELD_ERROR_PATTERNS: ReadonlyArray<[FeedbackFieldName, RegExp]> = [
+  ["category", /kind of feedback/i],
+  ["urgency", /urgen/i],
+  ["details", /^details/i],
+  ["page", /page reference/i],
+  ["email", /email/i],
+];
+
+function invalidFields(details: readonly string[]): ReadonlySet<FeedbackFieldName> {
+  return new Set(FIELD_ERROR_PATTERNS
+    .filter(([, pattern]) => details.some((detail) => pattern.test(detail)))
+    .map(([field]) => field));
+}
+
+const sentences = (parts: readonly string[]) =>
+  parts.map((part) => part.trim()).filter(Boolean).map((part) => (/[.!?。！？]$/.test(part) ? part : `${part}.`)).join(" ");
+
 function createInitialDraft(): FeedbackDraft {
   return {
     category: "article-request",
@@ -66,6 +87,10 @@ export function SiteFeedbackForm() {
   const fieldPrefix = useId();
   const t = useT();
 
+  const errorId = `${fieldPrefix}-error`;
+  const invalid = state.kind === "error" ? invalidFields(state.details) : new Set<FeedbackFieldName>();
+  const fieldErrorProps = (field: FeedbackFieldName) =>
+    invalid.has(field) ? { "aria-invalid": true, "aria-describedby": errorId } : {};
   const showUrgency = siteFeedbackCategoryAcceptsUrgency(draft.category);
   const turnstileEnabled = TURNSTILE_SITE_KEY.length > 0;
   const awaitingTurnstile = turnstileEnabled && turnstileToken === null;
@@ -128,7 +153,7 @@ export function SiteFeedbackForm() {
   return (
     <div className="theme-reveal-enter space-y-5">
       {state.kind === "success" ? (
-        <Alert variant="success" aria-live="polite" className="theme-feedback-enter">
+        <Alert variant="success" role="none" className="theme-feedback-enter">
           <Icon icon="lucide:check" size={18} />
           <AlertTitle>{t("Feedback received")}</AlertTitle>
           <AlertDescription>
@@ -146,7 +171,7 @@ export function SiteFeedbackForm() {
               value={draft.category}
               onValueChange={(value) => setField("category", value as SiteFeedbackCategory)}
             >
-              <SelectTrigger id={`${fieldPrefix}-category`}>
+              <SelectTrigger id={`${fieldPrefix}-category`} {...fieldErrorProps("category")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -165,7 +190,7 @@ export function SiteFeedbackForm() {
                 value={draft.urgency}
                 onValueChange={(value) => setField("urgency", value as SiteFeedbackUrgency)}
               >
-                <SelectTrigger id={`${fieldPrefix}-urgency`}>
+                <SelectTrigger id={`${fieldPrefix}-urgency`} {...fieldErrorProps("urgency")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -183,6 +208,7 @@ export function SiteFeedbackForm() {
         <FeedbackField id={`${fieldPrefix}-details`} label={t("Details")} required>
           <Textarea
             id={`${fieldPrefix}-details`}
+            {...fieldErrorProps("details")}
             value={draft.details}
             required
             maxLength={SITE_FEEDBACK_DETAILS_MAX_LENGTH}
@@ -198,6 +224,7 @@ export function SiteFeedbackForm() {
           <FeedbackField id={`${fieldPrefix}-page`} label={t("Page (optional)")}>
             <Input
               id={`${fieldPrefix}-page`}
+              {...fieldErrorProps("page")}
               value={draft.page}
               autoComplete="off"
               placeholder={t("/lsd, or a full link")}
@@ -208,6 +235,7 @@ export function SiteFeedbackForm() {
           <FeedbackField id={`${fieldPrefix}-email`} label={t("Email (optional, for a reply)")}>
             <Input
               id={`${fieldPrefix}-email`}
+              {...fieldErrorProps("email")}
               type="email"
               value={draft.email}
               autoComplete="email"
@@ -238,10 +266,10 @@ export function SiteFeedbackForm() {
         ) : null}
 
         {state.kind === "error" ? (
-          <Alert variant="destructive" aria-live="assertive">
+          <Alert variant="destructive" role="none">
             <Icon icon="lucide:circle-alert" size={18} />
             <AlertTitle>{t("Feedback not sent")}</AlertTitle>
-            <AlertDescription>
+            <AlertDescription id={errorId}>
               <p>{state.message}</p>
               {state.details.length > 0 ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -255,6 +283,18 @@ export function SiteFeedbackForm() {
         ) : null}
 
         <div className="flex flex-wrap items-center gap-3">
+          {/* Always-mounted live regions announce each result; the visible alerts
+              above stay silent so nothing is read twice. */}
+          <div role="status" className="sr-only">
+            {state.kind === "success"
+              ? sentences([t("Feedback received"), t("Thanks! Your feedback landed in the moderation queue. It is never shown on the site.")])
+              : ""}
+          </div>
+          <div role="alert" className="sr-only">
+            {state.kind === "error"
+              ? sentences([t("Feedback not sent"), state.message, ...state.details])
+              : ""}
+          </div>
           <Button
             type="submit"
             variant="accent"

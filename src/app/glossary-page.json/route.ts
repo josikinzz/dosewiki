@@ -16,6 +16,17 @@ const CACHE_HEADERS = {
   "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
   "X-Robots-Tag": "noindex",
 };
+const MISSING_HEADERS = {
+  "Cache-Control": "public, max-age=0, must-revalidate",
+  "CDN-Cache-Control": "public, s-maxage=60",
+  "X-Robots-Tag": "noindex",
+};
+const UNAVAILABLE_HEADERS = {
+  "Cache-Control": "no-store",
+  "CDN-Cache-Control": "no-store",
+  "X-Robots-Tag": "noindex",
+  "Retry-After": "60",
+};
 
 export async function GET(request: Request) {
   const limited = await enforceRateLimit(request, "publicContentApiRead");
@@ -23,7 +34,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const locale = params.get("locale")?.trim() || "en";
   if (locale !== "en" && !glossaryLanguage(locale)) {
-    return NextResponse.json({ error: "Unknown glossary language." }, { status: 400, headers: { "X-Robots-Tag": "noindex" } });
+    return NextResponse.json({ error: "Unknown glossary language." }, { status: 400, headers: MISSING_HEADERS });
   }
   try {
     if (params.get("view") === GLOSSARY_EXAMPLES_VIEW) {
@@ -35,11 +46,11 @@ export async function GET(request: Request) {
     }
     const page = await readPublicLanguageGlossary(locale, { examples: true });
     if (!page) {
-      return NextResponse.json({ error: "No glossary is published for this language." }, { status: 404 });
+      return NextResponse.json({ error: "No glossary is published for this language." }, { status: 404, headers: MISSING_HEADERS });
     }
     return NextResponse.json({ entries: page.entries }, { headers: CACHE_HEADERS });
   } catch (error) {
     console.error("[glossary-page] Public glossary read failed", error);
-    return NextResponse.json({ error: "The glossary could not be loaded. Please try again." }, { status: 503 });
+    return NextResponse.json({ error: "The glossary could not be loaded. Please try again." }, { status: 503, headers: UNAVAILABLE_HEADERS });
   }
 }

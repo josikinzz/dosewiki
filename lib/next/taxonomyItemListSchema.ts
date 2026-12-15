@@ -1,6 +1,7 @@
 import { buildItemListSchema } from "@/utils/seo/structuredData";
 import { msg } from "@/i18n/messages";
-import { t } from "@/i18n/requestLocale";
+import { getRequestLocale, t } from "@/i18n/requestLocale";
+import { resolveLocaleIdentity } from "@/i18n/localeRegistry.mjs";
 import type {
   CategoryDetail,
   CategoryDetailGroup,
@@ -22,6 +23,10 @@ const ITEM_LIST_LIMIT = 100;
 
 type ItemListSchemaInput = Parameters<typeof buildItemListSchema>[0];
 type ItemListSchema = ReturnType<typeof buildItemListSchema>;
+
+function requestLanguage(): string {
+  return resolveLocaleIdentity(getRequestLocale()).htmlLanguage;
+}
 
 function pageUrl(route: PublicRouteIdentity, site: PublicSiteIdentity): string {
   return buildSiteUrl(getPublicRoutePath(route), site);
@@ -74,6 +79,7 @@ export function buildCategoryItemListSchema(
 ): ItemListSchema {
   const name = t(detail.definition.name);
   return buildItemListSchema({
+    inLanguage: requestLanguage(),
     url: pageUrl(route, site),
     name: t(msg("{{siteName}} {{name}} substances"), { siteName: site.name, name }),
     description: t(msg("Browse {{count}} substances grouped under {{name}}."), { count: detail.total, name }),
@@ -87,6 +93,7 @@ export function buildMechanismItemListSchema(
   site: PublicSiteIdentity = PUBLIC_SITE,
 ): ItemListSchema {
   return buildItemListSchema({
+    inLanguage: requestLanguage(),
     url: pageUrl(route, site),
     name: `${site.name} ${detail.definition.name} substances`,
     description: `Browse ${detail.definition.total} substances grouped under ${detail.definition.name}.`,
@@ -103,6 +110,7 @@ export function buildMechanismQualifierItemListSchema(
   const qualifierLabel = qualifier.label || "general";
 
   return buildItemListSchema({
+    inLanguage: requestLanguage(),
     url: pageUrl(route, site),
     name: `${site.name} ${mechanism.definition.name} ${qualifierLabel} substances`,
     description: `Browse ${qualifier.total} substances in the ${qualifierLabel} ${mechanism.definition.name} qualifier.`,
@@ -118,6 +126,7 @@ export function buildEffectCategoryItemListSchema(input: {
   route: PublicRouteIdentity;
 }, site: PublicSiteIdentity = PUBLIC_SITE): ItemListSchema {
   return buildItemListSchema({
+    inLanguage: requestLanguage(),
     url: pageUrl(input.route, site),
     name: `${site.name} ${input.categoryName}`,
     description: input.description,

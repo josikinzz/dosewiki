@@ -359,7 +359,7 @@ export function MediaTile({
   );
 
   const tileClassName = cn(
-    "theme-public-card-subtle theme-public-card-hover-quiet theme-media-tile group relative block aspect-square overflow-hidden rounded-card border text-left transition theme-focus-ring motion-reduce:transition-none",
+    "theme-public-card-subtle theme-public-card-hover-quiet theme-media-tile group relative block aspect-square overflow-hidden rounded-card border text-start transition theme-focus-ring motion-reduce:transition-none",
     className,
   );
 
@@ -369,7 +369,7 @@ export function MediaTile({
         type="button"
         onClick={onClick}
         className={tileClassName}
-        aria-label={ariaLabel ?? `Open media: ${title}`}
+        aria-label={ariaLabel ?? title}
       >
         {body}
       </button>
@@ -383,7 +383,7 @@ export function MediaTile({
         target="_blank"
         rel="noopener noreferrer"
         className={tileClassName}
-        aria-label={ariaLabel ?? `Open media: ${title}`}
+        aria-label={ariaLabel ?? title}
       >
         {body}
       </a>

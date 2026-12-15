@@ -47,11 +47,18 @@ const routeAccessExceptions = [
   apiRoute('reports', ['GET'], 'public'),
   apiRoute('search-manifest', ['GET'], 'public'),
   apiRoute('search-suggestions', ['GET'], 'public'),
+  apiRoute('v1/[...rest]', ['OPTIONS', 'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], 'public'),
+  apiRoute('v1/articles/[slug]', ['OPTIONS', 'GET'], 'public'),
+  apiRoute('v1/categories/[key]', ['OPTIONS', 'GET'], 'public'),
+  apiRoute('v1/effects', ['OPTIONS', 'GET'], 'public'),
+  apiRoute('v1/effects/[slug]', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/effects/[slug]/replications', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/glossary', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/meta', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/molecules/[slug]', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/openapi.json', ['OPTIONS', 'GET'], 'public'),
+  apiRoute('v1/reports', ['OPTIONS', 'GET'], 'public'),
+  apiRoute('v1/reports/[slug]', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/replications', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/replications/[slug]', ['OPTIONS', 'GET'], 'public'),
   apiRoute('v1/search', ['OPTIONS', 'GET'], 'public'),
@@ -113,6 +120,18 @@ export default tseslint.config(
         },
       },
     },
+    settings: {
+      // Check the wrappers as the elements they render.
+      'jsx-a11y': {
+        components: {
+          AppImage: 'img',
+          Image: 'img',
+          SmartLink: 'a',
+          ProseLink: 'a',
+          Button: 'button',
+        },
+      },
+    },
     rules: {
       ...jsxA11y.configs.recommended.rules,
 
@@ -138,6 +157,17 @@ export default tseslint.config(
       'jsx-a11y/no-static-element-interactions': 'warn',
       'jsx-a11y/no-noninteractive-element-interactions': 'warn',
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
+      'jsx-a11y/no-aria-hidden-on-focusable': 'error',
+      // Safari drops list semantics from styled lists unless the role is explicit.
+      'jsx-a11y/no-redundant-roles': ['error', { nav: ['navigation'], ol: ['list'], ul: ['list'] }],
+      'jsx-a11y/scope': 'error',
+      // Composite widgets and form fields are named by their children or a <label>.
+      'jsx-a11y/control-has-associated-label': ['error', {
+        depth: 5,
+        labelAttributes: ['label', 'title'],
+        ignoreElements: ['audio', 'canvas', 'datalist', 'embed', 'input', 'option', 'select', 'textarea', 'th', 'td', 'tr', 'video'],
+        ignoreRoles: ['grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'row', 'tablist', 'toolbar', 'tree', 'treegrid'],
+      }],
 
       'vercel-guardrails/no-hardcoded-secrets': 'error',
       'vercel-guardrails/enforce-env-prefix': ['warn', { framework: 'next' }],

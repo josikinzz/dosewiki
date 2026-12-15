@@ -515,6 +515,7 @@ export function ReplicationShowcase({
                 <video
                   src={activeMotionSource}
                   ref={attachStageVideo}
+                  aria-label={active.title}
                   autoPlay
                   muted={activeEffectiveMuted}
                   onLoadStart={() => {

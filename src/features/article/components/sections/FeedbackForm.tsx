@@ -30,6 +30,27 @@ import type { FeedbackDraft, SubmissionState } from "./feedbackDraft";
 const feedbackSelectClassName =
   "h-auto min-h-11 py-2 text-start [&>span]:whitespace-normal [&>span]:wrap-anywhere";
 
+type FeedbackFieldName = "category" | "importance" | "details" | "source" | "email";
+
+// The server reports validation problems as sentences; match each to the field
+// it names so that field can point at the error text.
+const FIELD_ERROR_PATTERNS: ReadonlyArray<[FeedbackFieldName, RegExp]> = [
+  ["category", /kind of feedback/i],
+  ["importance", /how important/i],
+  ["details", /^details/i],
+  ["source", /source url/i],
+  ["email", /email/i],
+];
+
+function invalidFields(details: readonly string[]): ReadonlySet<FeedbackFieldName> {
+  return new Set(FIELD_ERROR_PATTERNS
+    .filter(([, pattern]) => details.some((detail) => pattern.test(detail)))
+    .map(([field]) => field));
+}
+
+const sentences = (parts: readonly string[]) =>
+  parts.map((part) => part.trim()).filter(Boolean).map((part) => (/[.!?。！？]$/.test(part) ? part : `${part}.`)).join(" ");
+
 export interface FeedbackFormProps {
   draft: FeedbackDraft;
   state: SubmissionState;
@@ -49,6 +70,10 @@ export function FeedbackForm({
 }: FeedbackFormProps) {
   const t = useT();
   const categoryRef = useRef<HTMLButtonElement>(null);
+  const errorId = `${fieldPrefix}-error`;
+  const invalid = state.kind === "error" ? invalidFields(state.details) : new Set<FeedbackFieldName>();
+  const fieldErrorProps = (field: FeedbackFieldName) =>
+    invalid.has(field) ? { "aria-invalid": true, "aria-describedby": errorId } : {};
   // The form loads on demand, so the first field only exists once it mounts.
   useLayoutEffect(() => {
     categoryRef.current?.focus();
@@ -62,7 +87,7 @@ export function FeedbackForm({
         value={draft.category}
         onValueChange={(value) => setField("category", value as ArticleFeedbackCategory)}
       >
-        <SelectTrigger ref={categoryRef} id={`${fieldPrefix}-category`} className={feedbackSelectClassName}>
+        <SelectTrigger ref={categoryRef} id={`${fieldPrefix}-category`} className={feedbackSelectClassName} {...fieldErrorProps("category")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -80,7 +105,7 @@ export function FeedbackForm({
         value={draft.importance}
         onValueChange={(value) => setField("importance", value as ArticleFeedbackImportance)}
       >
-        <SelectTrigger id={`${fieldPrefix}-importance`} className={feedbackSelectClassName}>
+        <SelectTrigger id={`${fieldPrefix}-importance`} className={feedbackSelectClassName} {...fieldErrorProps("importance")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -97,6 +122,7 @@ export function FeedbackForm({
   <FeedbackField id={`${fieldPrefix}-details`} label={t("Details")} required>
     <Textarea
       id={`${fieldPrefix}-details`}
+      {...fieldErrorProps("details")}
       value={draft.details}
       rows={4}
       required
@@ -113,6 +139,7 @@ export function FeedbackForm({
     <FeedbackField id={`${fieldPrefix}-source`} label={t("Source link (optional)")}>
       <Input
         id={`${fieldPrefix}-source`}
+        {...fieldErrorProps("source")}
         type="url"
         value={draft.source_url}
         autoComplete="url"
@@ -124,6 +151,7 @@ export function FeedbackForm({
     <FeedbackField id={`${fieldPrefix}-email`} label={t("Email (optional, for a reply)")}>
       <Input
         id={`${fieldPrefix}-email`}
+        {...fieldErrorProps("email")}
         type="email"
         value={draft.contact_email}
         autoComplete="email"
@@ -146,10 +174,10 @@ export function FeedbackForm({
   </div>
 
   {state.kind === "error" ? (
-    <Alert variant="destructive" aria-live="assertive">
+    <Alert variant="destructive" role="none">
       <Icon icon="lucide:circle-alert" size={18} />
       <AlertTitle>{t("Feedback not sent")}</AlertTitle>
-      <AlertDescription>
+      <AlertDescription id={errorId}>
         <p>{t(state.message)}</p>
         {state.details.length > 0 ? (
           <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -163,6 +191,12 @@ export function FeedbackForm({
   ) : null}
 
   <div className="flex flex-wrap items-center gap-3">
+    {/* Always mounted so each failure is announced; the visible alert above stays silent. */}
+    <div role="alert" className="sr-only">
+      {state.kind === "error"
+        ? sentences([t("Feedback not sent"), t(state.message), ...state.details.map((detail) => t(detail))])
+        : ""}
+    </div>
     <Button type="submit" variant="accent" disabled={state.kind === "submitting"} aria-busy={state.kind === "submitting"}>
       {state.kind === "submitting" ? (
         <Icon icon="lucide:loader-circle" className="animate-spin motion-reduce:animate-none" size={16} />

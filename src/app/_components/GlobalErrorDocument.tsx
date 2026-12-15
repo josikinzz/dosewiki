@@ -1,6 +1,6 @@
 "use client";
 
-import { LOCALE_REGISTRY } from "@/i18n/localeRegistry.mjs";
+import { localeDirection } from "@/i18n/localeDirection";
 import { MirrorMessagesProvider } from "@/i18n/MirrorMessagesProvider";
 import { usePathname } from "next/navigation";
 import { SITE_FLAVOR } from "@/config/siteFlavor";
@@ -26,7 +26,7 @@ export function GlobalErrorDocument({
   return (
     <html
       lang={htmlLanguage(locale)}
-      dir={LOCALE_REGISTRY[locale].direction}
+      dir={localeDirection(locale)}
       data-site={SITE_FLAVOR}
       data-theme={initialAppearance.colorScheme}
       data-visual-style={initialAppearance.visualStyle}

@@ -33,6 +33,8 @@ export type ExpandableListProps<T> = {
   ) => ReactNode;
   /** Keep hidden citations in document order for their return links. */
   keepMounted?: boolean;
+  /** Exposes each custom `children` slice as a list of `listitem` rows. */
+  sliceRole?: "list";
   toggleButtonClassName?: string;
   toggleClassName?: string;
   toggleContent?: ReactNode;
@@ -53,6 +55,7 @@ export function ExpandableList<T>({
   listType: List = "ol",
   renderItem,
   keepMounted = false,
+  sliceRole,
   toggleButtonClassName,
   toggleClassName,
   toggleContent,
@@ -105,7 +108,11 @@ export function ExpandableList<T>({
       data-expanded={isExpanded}
     >
       {preview.length > 0 && (
-        <div data-expandable-preview="" id={hiddenCount === 0 ? id : undefined}>
+        <div
+          data-expandable-preview=""
+          id={hiddenCount === 0 ? id : undefined}
+          role={sliceRole}
+        >
           {renderSlice(preview, 0)}
         </div>
       )}
@@ -121,17 +128,22 @@ export function ExpandableList<T>({
               variant="count"
               count={hiddenCount}
               className={toggleButtonClassName}
-              ariaLabel={
-                isExpanded
-                  ? t("Collapse {{base}}", { base: ariaLabelBase })
-                  : t("Expand {{base}}", { base: ariaLabelBase })
-              }
+              // A fixed name: aria-expanded already announces the state.
+              ariaLabel={t("{{label}}, {{count}} more", {
+                label: ariaLabelBase,
+                count: hiddenCount,
+              })}
               ariaControls={panelId}
             >
               {toggleContent}
             </ExpandButton>
           </div>
-          <div data-expandable-rest="" id={panelId} hidden={!isExpanded}>
+          <div
+            data-expandable-rest=""
+            id={panelId}
+            hidden={!isExpanded}
+            role={sliceRole}
+          >
             {(isExpanded || keepMounted) &&
               renderSlice(items.slice(preview.length), preview.length, true)}
           </div>

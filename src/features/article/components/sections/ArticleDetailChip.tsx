@@ -35,7 +35,10 @@ export function ArticleDetailChip({
 
   function toggle() {
     const button = document.getElementById(panelId)?.parentElement?.querySelector("button");
-    if (button) position.current = { button, top: button.getBoundingClientRect().top };
+    if (button) {
+      position.current = { button, top: button.getBoundingClientRect().top };
+      button.focus({ preventScroll: true });
+    }
     onToggle();
   }
 

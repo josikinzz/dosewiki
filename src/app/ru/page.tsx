@@ -10,7 +10,7 @@ import {
   flavoredCopyText,
   getCopyByKeys,
 } from "@server/next/copyBlocks";
-import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
+import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl, openGraphLocale } from "@server/next/publicSite";
 import { interfacePageIndexing } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
@@ -36,7 +36,7 @@ export async function generateMetadata() {
           openGraph: {
             type: "website" as const,
             siteName: PUBLIC_SITE.name,
-            locale: "ru_RU",
+            locale: openGraphLocale(LOCALE.code),
             title: SITE_FLAVOR_CONFIG.rootMetadata.title,
             description,
             url: canonicalUrl,

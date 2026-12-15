@@ -23,6 +23,32 @@ export function useActiveSection(ids: string[]): string | null {
 
 export type { PublicTableOfContentsItem } from "./publicTableOfContentsItem";
 
+const HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6";
+
+/**
+ * Moves focus to a section a contents link scrolled to, so the next Tab and a
+ * screen reader continue from there. Prefers the section's heading. A
+ * temporary tabindex is removed on blur; the scroll itself is left alone.
+ */
+export function focusTocTarget(target: HTMLElement) {
+  const focusable = target.matches(HEADING_SELECTOR)
+    ? target
+    : target.querySelector<HTMLElement>(HEADING_SELECTOR) ?? target;
+  if (!focusable.hasAttribute("tabindex")) {
+    focusable.setAttribute("tabindex", "-1");
+    focusable.setAttribute("data-toc-focus-target", "");
+    focusable.addEventListener(
+      "blur",
+      () => {
+        focusable.removeAttribute("tabindex");
+        focusable.removeAttribute("data-toc-focus-target");
+      },
+      { once: true },
+    );
+  }
+  focusable.focus({ preventScroll: true });
+}
+
 interface PublicTableOfContentsProps {
   items: PublicTableOfContentsItem[];
   title?: string;
@@ -159,9 +185,9 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
   return (
     <div className={cn("w-full", isBare ? null : "max-w-xs", className)} data-nosnippet>
       <div className={isBare ? "px-1" : "theme-article-toc-panel rounded-card border p-3"}>
-        <h2 id={titleId} className="theme-text-muted type-meta-label mb-2 px-2.5 pt-1 wrap-anywhere">
+        <p id={titleId} data-toc-title className="theme-text-muted type-meta-label mb-2 px-2.5 pt-1 wrap-anywhere">
           {t(title)}
-        </h2>
+        </p>
         <nav aria-labelledby={titleId}>
           <ol className="space-y-0.5">
             {items.map((item) => {
@@ -210,12 +236,16 @@ export const PublicTableOfContents = memo(function PublicTableOfContents({
                     {...dropHandlers}
                     ref={isActive ? currentLink : undefined}
                     href={`#${item.id}`}
-                    onClick={(event) => handleClick(item.id, event)}
+                    onClick={(event) => {
+                      handleClick(item.id, event);
+                      const target = event.defaultPrevented ? document.getElementById(item.id) : null;
+                      if (target) focusTocTarget(target);
+                    }}
                     data-active={isActive ? "true" : undefined}
                     data-tone={item.tone}
-                    aria-current={isActive ? "true" : undefined}
+                    aria-current={isActive ? "location" : undefined}
                     className={cn(
-                      "theme-article-toc-item group flex min-h-9 w-full items-center gap-2.5 rounded-control border border-transparent px-2.5 py-1.5 text-left text-sm leading-snug font-medium transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                      "theme-article-toc-item group flex min-h-9 w-full items-center gap-2.5 rounded-control border border-transparent px-2.5 py-1.5 text-start text-sm leading-snug font-medium transition-[background-color,color,border-color,box-shadow] motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       isWarning
                         ? undefined
                         : isAccent

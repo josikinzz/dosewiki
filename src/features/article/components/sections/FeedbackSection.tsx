@@ -128,10 +128,13 @@ export function FeedbackSection({
         {introAfter}
       </p>
 
+      <div role="status" className="sr-only">
+        {state.kind === "success" ? `${t("Feedback received")}. ${t("Thanks! Your note is in the private editor queue.")}` : ""}
+      </div>
       {state.kind === "success" ? (
         <Alert
           variant="success"
-          aria-live="polite"
+          role="none"
           className="theme-feedback-enter"
         >
           <Icon icon="lucide:check" size={18} />

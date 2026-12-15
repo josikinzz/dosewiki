@@ -128,7 +128,13 @@ function PharmacologyGroup({
               </h4>
             )}
             {expanded && (
-              <div className="theme-pharmacology-rows space-y-1">{rows}</div>
+              <div
+                role="table"
+                aria-label={title}
+                className="theme-pharmacology-rows space-y-1"
+              >
+                {rows}
+              </div>
             )}
             {/* A return link can reopen the table even while its rows are hidden. */}
             <div className="px-3 text-end text-sm empty:hidden">
@@ -173,27 +179,35 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
   const bindingNodes = props.bindingRows.map((row, idx) => (
     <div
       key={idx}
+      role="row"
       className={cn(
         "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-center sm:justify-between sm:gap-3",
         idx % 2 === 1 && "theme-pharmacology-table-row-alt",
       )}
     >
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
-        {row.site && renderMechanismPart(row, row.site)}
-        {row.activity && renderMechanismPart(row, row.activity)}
+      {/* Spaces between flex items render nothing but keep the row's text apart. */}
+      <div
+        role="rowheader"
+        className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto"
+      >
+        {row.site && renderMechanismPart(row, row.site)}{" "}
+        {row.activity && renderMechanismPart(row, row.activity)}{" "}
         {row.qualifier && (
           <span className="theme-receptor-qualifier-badge min-w-0 wrap-anywhere rounded-full px-1.5 py-0.5 text-xs font-medium theme-accent-emphasis">
             {row.qualifier}
           </span>
         )}
-      </div>
+      </div>{" "}
       {(row.affinity || row.efficacy) && (
-        <div className="flex w-full min-w-0 flex-col items-start gap-0.5 sm:w-auto sm:items-end sm:text-right">
+        <div
+          role="cell"
+          className="flex w-full min-w-0 flex-col items-start gap-0.5 sm:w-auto sm:items-end sm:text-right"
+        >
           {row.affinity && (
             <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
               {row.affinity}
             </span>
-          )}
+          )}{" "}
           {row.efficacy && (
             <span className="wrap-anywhere text-xs theme-text-secondary">
               {row.efficacy}
@@ -206,24 +220,30 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
   const metaboliteNodes = props.metaboliteRows.map((row, idx) => (
     <div
       key={idx}
+      role="row"
       className={cn(
         "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-center sm:justify-between sm:gap-3",
         idx % 2 === 1 && "theme-pharmacology-table-row-alt",
       )}
     >
-      <span className="min-w-0 theme-text-secondary">{row.name}</span>
+      <span role="rowheader" className="min-w-0 theme-text-secondary">
+        {row.name}
+      </span>{" "}
       {(row.abbreviation || row.status || row.qualifications.length > 0) && (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+        <div
+          role="cell"
+          className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
+        >
           {row.abbreviation && (
             <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
               {row.abbreviation}
             </span>
-          )}
+          )}{" "}
           {row.qualifications.length > 0 && (
             <span className="text-xs theme-text-subtle">
               {row.qualifications.join(", ")}
             </span>
-          )}
+          )}{" "}
           {row.status === "active" && (
             <span className="theme-metabolite-status-badge theme-metabolite-status-badge-active whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium">
               {t("active")}
