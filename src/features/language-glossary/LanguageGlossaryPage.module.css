@@ -106,7 +106,6 @@
   border-color: transparent;
   background: var(--theme-frosted-control-bg);
   color: var(--theme-text-primary);
-  box-shadow: var(--theme-frosted-control-shadow);
   font-size: var(--type-size-chip-label);
   font-weight: 600;
   line-height: 1.2;
@@ -114,23 +113,14 @@
   text-transform: uppercase;
 }
 
-.list dd > div:not([id]) > span[data-tone] {
-  -webkit-backdrop-filter: blur(var(--frost-blur));
-  backdrop-filter: blur(var(--frost-blur));
-}
-
 .list dd > div:not([id]) > span[data-tone="r"] {
   color: var(--theme-semantic-danger-badge-text);
   background: var(--theme-semantic-danger-badge-bg);
-  --theme-status-badge-ring: var(--theme-semantic-danger-badge-ring);
-  --theme-status-badge-glow: var(--theme-semantic-danger-badge-glow);
 }
 
 .list dd > div:not([id]) > span[data-tone="g"] {
   color: var(--theme-semantic-success-badge-text);
   background: var(--theme-semantic-success-badge-bg);
-  --theme-status-badge-ring: var(--theme-semantic-success-badge-ring);
-  --theme-status-badge-glow: var(--theme-semantic-success-badge-glow);
 }
 
 .list dd > button {

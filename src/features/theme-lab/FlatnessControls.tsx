@@ -103,8 +103,7 @@ export function FlatnessControls({
         <span className={styles.groupTitle}>Flatness</span>
       </div>
       <p className={styles.essentialBlurb}>
-        How much depth the site wears: shadows, ambient glow, frosted-glass blur, and how
-        round the corners are. Every color stays editable on top.
+        Adjust shadows, ambient light, corner radius and backdrop blur. You can still edit each color separately.
       </p>
       <AxisRow label="Shadow depth" steps={DEPTH_STEPS} activeId={depthActive} onPick={pickDepth} />
       <AxisRow label="Ambient glow" steps={GLOW_STEPS} activeId={glowActive} onPick={pickGlow} />

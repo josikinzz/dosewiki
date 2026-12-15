@@ -25,6 +25,8 @@ import { Button, Badge, Surface, ContentCard } from "@/components/ui";
 
 `Surface` is the shared card and panel shell. `SectionCard` composes `InteractiveContentCard` for public section content.
 
+Use `NestedContentCard` for a group inside a reading card. Each surface owns its [edge and depth](visual-style-guide.md#light-and-material). Keep keyboard focus separate and let the shared component supply the resting border.
+
 The editor kit provides `ConfirmDialog` and a shared unsaved-work guard. ESLint catches local `beforeunload` handlers and native `confirm()` calls in editors.
 
 ## Editor status and requests

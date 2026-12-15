@@ -9,23 +9,17 @@ export const focusRingClassName = "theme-focus-ring";
 const surfaceVariants = cva("relative border", {
   variants: {
     variant: {
-      card:
-        "theme-card-surface border-[color:var(--theme-card-border)] shadow-[var(--theme-elevation-card)] backdrop-blur-[var(--frost-blur)] backdrop-safe",
-      public: "theme-public-card backdrop-blur-[var(--frost-blur)] backdrop-safe",
+      card: "theme-card-surface border-[color:var(--theme-card-border)]",
+      public: "theme-public-card",
       subtle: "theme-public-card-subtle",
-      index:
-        "theme-public-card-subtle shadow-[var(--theme-elevation-card-subtle)] backdrop-blur-[var(--frost-blur)] backdrop-safe",
-      indexDim:
-        "theme-index-card-dim shadow-[var(--theme-elevation-card-subtle)] backdrop-blur-[var(--frost-blur)] backdrop-safe",
+      index: "theme-public-card-subtle",
+      indexDim: "theme-index-card-dim",
       state: "theme-state-card theme-card-surface overflow-hidden",
-      muted:
-        "theme-public-card-subtle",
+      muted: "theme-public-card-subtle",
       danger:
-        "border-[color:var(--theme-danger-border)] bg-[color:var(--theme-danger-bg)] text-[color:var(--theme-danger-text)] shadow-[var(--theme-elevation-danger)]",
-      articleHero:
-        "theme-article-hero overflow-hidden shadow-[var(--theme-elevation-2xl)] ring-1 ring-[var(--theme-frosted-panel-border)]",
-      moleculePanel:
-        "theme-molecule-panel overflow-hidden shadow-[var(--theme-elevation-panel)]",
+        "border-[color:var(--theme-danger-border)] bg-[color:var(--theme-danger-bg)] text-[color:var(--theme-danger-text)]",
+      articleHero: "theme-article-hero overflow-hidden",
+      moleculePanel: "theme-molecule-panel overflow-hidden",
       effectPanel: "theme-effect-neutral-panel",
       none: "border-transparent",
     },

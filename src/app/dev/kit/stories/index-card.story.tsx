@@ -26,7 +26,7 @@ export const indexCardStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Collapsible panel used by the Substance and Effect index pages: glass surface, icon + counted title, and an expand/collapse region for its list of items.",
+    "Substance and effect indexes group links in a matte card with an icon, a count and an expandable list.",
   source: "src/components/common/IndexCard.tsx",
   importLine: 'import { IndexCard } from "@/components/common/IndexCard";',
   exports: ["IndexCard"],

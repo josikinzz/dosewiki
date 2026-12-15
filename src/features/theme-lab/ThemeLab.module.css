@@ -12,9 +12,7 @@
   border: 1px solid var(--theme-frosted-panel-border);
   border-right: none;
   background: var(--theme-frosted-panel-bg);
-  box-shadow:
-    var(--theme-frosted-panel-shadow),
-    -28px 0 64px -32px var(--theme-shadow-strong);
+  box-shadow: -28px 0 64px -32px var(--theme-shadow-strong);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: var(--theme-text-secondary);
@@ -48,9 +46,7 @@
     border-radius: 1.125rem 1.125rem 0 0;
     border-right: 1px solid var(--theme-frosted-panel-border);
     border-bottom: none;
-    box-shadow:
-      var(--theme-frosted-panel-shadow),
-      0 -28px 64px -32px var(--theme-shadow-strong);
+    box-shadow: 0 -28px 64px -32px var(--theme-shadow-strong);
     transform: translateY(0);
   }
 
@@ -736,9 +732,7 @@
   background: var(--theme-frosted-panel-bg);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow:
-    var(--theme-frosted-panel-shadow),
-    0 28px 56px -28px var(--theme-shadow-strong);
+  box-shadow: 0 28px 56px -28px var(--theme-shadow-strong);
   transform-origin: top left;
   animation: pl-pick-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

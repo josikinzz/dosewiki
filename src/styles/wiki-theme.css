@@ -2554,7 +2554,7 @@ html[data-visual-style="wiki"]
   ) {
   background: var(--w-field) !important;
   background-image: none !important;
-  border: 1px solid var(--w-field-border) !important;
+  border: 1px solid var(--wiki-field-border, var(--w-field-border)) !important;
   color: var(--w-text) !important;
   box-shadow: none !important;
 }
@@ -2567,7 +2567,7 @@ html[data-visual-style="wiki"] body :is(input, textarea)::placeholder {
 html[data-visual-style="wiki"]
   body
   :is(input, textarea, button[role="combobox"])[aria-invalid="true"] {
-  border-color: var(--w-danger-border) !important;
+  --wiki-field-border: var(--w-danger-border);
 }
 
 html[data-visual-style="wiki"] body [role="tablist"]:not(.theme-route-tabs-list):not(:has(img)) {

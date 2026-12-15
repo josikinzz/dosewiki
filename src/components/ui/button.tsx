@@ -30,7 +30,7 @@ const buttonVariants = cva(
         pill:
           "theme-frosted-control theme-frosted-control-hover rounded-full border border-[var(--theme-border-subtle)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]",
         pillActive:
-          "rounded-full border border-[var(--theme-frosted-control-hover-border)] [background:var(--theme-frosted-control-hover-bg)] text-[var(--theme-text-primary)] shadow-[var(--theme-elevation-control-active)]",
+          "rounded-full border border-[var(--theme-selected-control-border)] [background:var(--theme-selected-control-bg)] text-[var(--theme-selected-control-text)]",
         quiet:
           "rounded-full bg-transparent font-medium text-[var(--theme-text-faint)] hover:bg-transparent hover:text-[var(--theme-text-primary)]",
         quietActive:
@@ -42,9 +42,9 @@ const buttonVariants = cva(
         destructivePill:
           "rounded-full border border-[color:var(--theme-danger-border)] bg-[color:var(--theme-danger-bg)] text-[color:var(--theme-danger-text)] hover:border-[color:var(--theme-danger-border-strong)] hover:bg-[color:var(--theme-danger-bg-strong)] hover:text-[color:var(--theme-danger-text-strong)]",
         toggleActive:
-          "rounded-full bg-gradient-to-br from-[color-mix(in_srgb,rgb(var(--c-white))_10%,var(--theme-control-base))] via-[color-mix(in_srgb,rgb(var(--c-brand))_10%,var(--theme-control-base))] to-[color-mix(in_srgb,rgb(var(--c-brand))_25%,var(--theme-control-base))] text-[var(--theme-text-primary)] shadow-[var(--theme-elevation-control-primary)] ring-1 ring-[var(--theme-frosted-control-hover-border)]",
+          "rounded-full [background:var(--theme-selected-control-bg)] text-[var(--theme-selected-control-text)] ring-1 ring-[var(--theme-selected-control-border)]",
         toggleInactive:
-          "rounded-full bg-gradient-to-br from-[color-mix(in_srgb,rgb(var(--c-white))_12%,var(--theme-control-base))] via-[color-mix(in_srgb,rgb(var(--c-white))_5%,var(--theme-control-base))] to-[var(--theme-control-base)] text-[var(--theme-text-secondary)] ring-1 ring-[var(--theme-border-subtle)] hover:text-[var(--theme-text-primary)] hover:ring-[var(--theme-border-strong)]",
+          "rounded-full [background:var(--theme-frosted-control-bg)] text-[var(--theme-text-secondary)] ring-1 ring-[var(--theme-border-subtle)] hover:text-[var(--theme-text-primary)] hover:ring-[var(--theme-border-strong)]",
         chip:
           "rounded-full [background:var(--theme-frosted-control-bg)] text-[var(--theme-text-primary)] ring-1 ring-[var(--theme-frosted-control-border)] hover:[background:var(--theme-frosted-control-hover-bg)] hover:text-[var(--theme-accent-strong)]",
         listItem:
@@ -52,9 +52,9 @@ const buttonVariants = cva(
         card:
           "w-full items-start justify-between rounded-card border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] text-left hover:border-[var(--theme-frosted-panel-hover-border)] hover:bg-[var(--theme-surface-soft)]",
         suggestion:
-          "w-full justify-between rounded-control border border-transparent bg-[var(--theme-surface-muted)] text-left text-[var(--theme-text-secondary)] ring-1 ring-[var(--theme-border-subtle)] hover:border-[var(--theme-frosted-panel-border)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)]",
+          "w-full justify-between rounded-control border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] text-left text-[var(--theme-text-secondary)] hover:border-[var(--theme-frosted-panel-border)] hover:[background:var(--theme-frosted-control-bg)] hover:text-[var(--theme-text-primary)]",
         suggestionActive:
-          "w-full justify-between rounded-control border border-[var(--theme-frosted-control-hover-border)] bg-gradient-to-r from-[color-mix(in_srgb,rgb(var(--c-brand))_20%,var(--theme-control-base))] to-[color-mix(in_srgb,rgb(var(--c-violet))_10%,var(--theme-control-base))] text-left text-[var(--theme-text-primary)] ring-1 ring-[var(--theme-border-subtle)]",
+          "w-full justify-between rounded-control border border-[var(--theme-selected-control-border)] [background:var(--theme-selected-control-bg)] text-left text-[var(--theme-selected-control-text)]",
         tagRemove:
           "rounded-full p-0.5 text-[var(--theme-text-muted)] hover:text-[var(--theme-text-primary)]",
         iconGhost:

@@ -10,7 +10,7 @@ const inputVariants = cva(
       variant: {
         default: "",
         error:
-          "border-[color:var(--theme-danger-border-strong)] ring-1 ring-inset ring-[var(--theme-danger-border-strong)] focus:border-[color:var(--theme-danger-text)]",
+          "border-[color:var(--theme-danger-field-border)] focus:border-[color:var(--theme-danger-text)]",
       },
       inputSize: {
         default: "h-11 px-3 py-2 text-[16px] md:text-sm",

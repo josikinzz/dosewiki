@@ -2,7 +2,8 @@ import { Icon } from "@/components/common/Icon";
 import { cn } from "@/lib/utils";
 
 const colors = [
-  "body-bg", "surface-muted", "surface-soft", "surface-strong", "border-subtle",
+  "body-bg", "frosted-panel-bg", "nested-panel-bg", "frosted-control-bg", "selected-control-bg",
+  "surface-muted", "surface-soft", "surface-strong", "border-subtle", "danger-field-border",
   "text-primary", "text-secondary", "text-muted", "text-faint",
   "accent", "accent-strong", "success-text", "warning-text", "danger-text",
 ];

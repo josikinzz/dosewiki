@@ -48,7 +48,7 @@ export const badgeStory: StoryDef = {
     },
     {
       label: "Effect pills",
-      note: "Lower-contrast frosted pills used for effect/tag chips. effectInteractive adds hover + focus.",
+      note: "These pills label effects and tags. The interactive variant adds hover and keyboard focus.",
       background: "card",
       render: () => (
         <>

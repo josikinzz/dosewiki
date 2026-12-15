@@ -35,7 +35,7 @@ export const inputStory: StoryDef = {
     },
     {
       label: "Error state",
-      note: "variant=\"error\" tints the border and focus ring with danger tokens.",
+      note: "variant=\"error\" uses a single danger border that strengthens on focus.",
       render: () => (
         <Input
           className="max-w-xs"
@@ -84,7 +84,7 @@ export const inputStory: StoryDef = {
       name: "variant",
       type: '"default" | "error"',
       default: '"default"',
-      description: "Validation treatment. Use error to tint border/ring with danger tokens; pair with aria-invalid.",
+      description: "Validation treatment. Pair the error border with aria-invalid.",
     },
     {
       name: "inputSize",
