@@ -10,9 +10,7 @@
   color: var(--theme-text-primary);
   border: 1px solid color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border-subtle));
   border-radius: var(--radius-panel);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-accent) 7%, transparent), transparent 60%),
-    var(--theme-body-bg);
-  box-shadow: var(--theme-elevation-card-subtle);
+  background: var(--theme-nested-panel-bg);
   padding: 0.75rem;
   container: inline-edit / inline-size;
   /* A flex item containing a size container otherwise shrinks to its padding. */

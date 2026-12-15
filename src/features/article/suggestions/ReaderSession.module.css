@@ -16,10 +16,9 @@
   top: var(--article-editor-top);
   z-index: 40;
   margin-inline: auto;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--theme-accent) 9%, transparent), transparent 70%), var(--theme-body-bg);
+  background: var(--theme-frosted-panel-bg);
   border: 1px solid color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border-subtle));
   border-radius: var(--radius-panel);
-  box-shadow: var(--theme-elevation-card-subtle);
   color: var(--theme-text-primary);
   outline: none;
 }
