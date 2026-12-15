@@ -82,7 +82,7 @@ describe("Reader suggestions", () => {
     const row = report("Example");
     row.details = [
       "Suggested edit · en · Summary",
-      'Summary (summary)\nOriginal: "Original phrase"\nSuggested: "<b>New phrase</b>"',
+      'Summary (summary)\nOriginal: "Original\u2028phrase"\nSuggested: "<b>New\u2029phrase</b>"',
       "Reader note: My explanation",
       "Source version: " + "a".repeat(64),
     ].join("\n\n");

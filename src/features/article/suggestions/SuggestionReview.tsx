@@ -31,23 +31,28 @@ interface ReviewProps {
   url: string;
   setNote: (text: string) => void;
   setUrl: (text: string) => void;
+  sending: boolean;
+  setSending: (value: boolean) => void;
+  onReturnFocus: () => void;
   onClose: () => void;
   onDiscard: () => void;
   onSent: () => void;
   onEdit: (change: SuggestedChange) => void;
 }
 
-export function SuggestionReview({ panel, source, changes, note, url, setNote, setUrl, onClose, onSent, onEdit, onDiscard }: ReviewProps) {
+export function SuggestionReview({
+  panel, source, changes, note, url, setNote, setUrl, onClose, onSent, onEdit, onDiscard,
+  onReturnFocus, sending, setSending,
+}: ReviewProps) {
   const t = useT();
   const [error, setError] = useState("");
-  const [sending, setSending] = useState(false);
   const pending = useRef(false);
   const { excess } = suggestionDetails(source, changes, note);
   const discard = panel === "discard";
   const sent = panel === "sent";
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending.current || !changes.length || excess > 0) return;
+    if (sending || pending.current || !changes.length || excess > 0) return;
     const body = JSON.stringify({
       substance_slug: source.slug, source_url: url,
       website: new FormData(event.currentTarget).get("website"),
@@ -87,7 +92,12 @@ export function SuggestionReview({ panel, source, changes, note, url, setNote, s
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !sending) onClose(); }}>
-      <DialogContent className="max-w-xl gap-0 overflow-hidden rounded-panel p-0" showClose={!sending}>
+      <DialogContent className="max-w-xl gap-0 overflow-hidden rounded-panel p-0" showClose={!sending}
+        onCloseAutoFocus={(event) => {
+          if (sent) return;
+          event.preventDefault();
+          onReturnFocus();
+        }}>
         <div className="min-w-0 space-y-2 px-5 pt-5 pb-4 pe-12">
           <p className="theme-accent-heading flex items-center gap-2 text-sm font-medium wrap-anywhere">
             <Icon icon={sent ? "lucide:check" : "lucide:pencil-line"} size={16} />

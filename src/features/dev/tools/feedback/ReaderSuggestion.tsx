@@ -22,7 +22,7 @@ function parseChanges(details: string) {
   if (!blocks.length) return null;
   const changes: { field: string; before: string; after: string }[] = [];
   for (const block of blocks) {
-    const match = /^(.+)\nOriginal: (.+)\nSuggested: (.+)$/.exec(block);
+    const match = /^([^\n]+)\nOriginal: ([^\n]+)\nSuggested: ([^\n]+)$/.exec(block);
     if (!match) return null;
     try {
       const before: unknown = JSON.parse(match[2]);

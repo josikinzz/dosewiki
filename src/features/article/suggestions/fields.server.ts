@@ -90,7 +90,7 @@ export function projectSuggestionSource(article: PublicSubstanceRecord, slug: st
   }
   const version = "publicRevision" in article ? article.publicRevision : null;
   const revision = createHash("sha256").update(JSON.stringify([slug, locale, version, fields])).digest("hex");
-  return { slug, locale, title: article.title, revision, fields };
+  return { slug, locale, title: article.title.trim() || slug, revision, fields };
 }
 
 export async function loadSuggestionSource(slug: unknown, locale: unknown): Promise<SuggestionSource | null> {

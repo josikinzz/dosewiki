@@ -74,7 +74,7 @@ export function ArticleOpening({
   const reading = useContext(ReadingContext);
   const slots = useEditSlots();
   const infobox = reading?.infobox ?? false;
-  const intro = (heading || facts || summary || reading?.inlineWarnings) && (
+  const intro = (slots || heading || facts || summary || reading?.inlineWarnings) && (
     <div key="intro" data-section="introduction">
       <div
         id="introduction"
@@ -89,7 +89,7 @@ export function ArticleOpening({
         {slots ? (
           <div data-hero-row className="flex items-start justify-between gap-2">
             {heading}
-            <div className="shrink-0 md:hidden">{slots.action}</div>
+            <div className="ms-auto shrink-0 md:hidden">{slots.action}</div>
           </div>
         ) : heading}
         {reading?.inlineWarnings}

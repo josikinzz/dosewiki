@@ -50,16 +50,17 @@ function Picker({ label, value, selected, children, onChange, icon }: {
 
 type Panel = "review" | "discard" | "sent" | null;
 
-export interface SessionState {
+interface SessionState {
   active: SuggestionField;
   bySection: Map<string, SuggestionField[]>;
   drafts: ReadonlyMap<string, string>;
   panel: Panel;
+  sending: boolean;
   note: string;
   url: string;
 }
 
-export function initialDraft(source: SuggestionSource): SessionState {
+function initialDraft(source: SuggestionSource): SessionState {
   const bySection = new Map<string, SuggestionField[]>();
   for (const field of source.fields) {
     if (!bySection.has(field.section)) bySection.set(field.section, []);
@@ -68,7 +69,7 @@ export function initialDraft(source: SuggestionSource): SessionState {
   return {
     bySection,
     active: source.fields.find((field) => field.path === "summary") ?? source.fields[0],
-    drafts: new Map(), panel: null, note: "", url: "",
+    drafts: new Map(), panel: null, sending: false, note: "", url: "",
   };
 }
 
@@ -130,13 +131,37 @@ function SessionControls({ active, dirty, update, onExit, dock, children }: {
   </>;
 }
 
-export function sessionSlots(
+function hasUnsentWork(state: SessionState) {
+  return state.panel !== "sent" && !!(state.drafts.size || state.note || state.url);
+}
+
+// A pending submission and its receipt belong to the same draft, even if
+// the page is unmounted and restored before the request finishes.
+export function createSession(source: SuggestionSource, remember: (dirty: boolean) => void) {
+  let state = initialDraft(source);
+  const listeners = new Set<() => void>();
+  const patch: Update = (changes) => {
+    state = { ...state, ...changes };
+    remember(hasUnsentWork(state));
+    listeners.forEach((notify) => notify());
+  };
+  return {
+    subscribe(notify: () => void) {
+      listeners.add(notify);
+      return () => { listeners.delete(notify); };
+    },
+    snapshot: () => state,
+    slots: (draft: SessionState, exit: () => void, t: Translate) => sessionSlots(source, draft, patch, exit, t),
+  };
+}
+
+function sessionSlots(
   source: SuggestionSource, state: SessionState, patch: Update, onExit: () => void, t: Translate,
 ) {
   const { active, drafts, panel, note, url } = state;
   const changes = changedFields(source.fields, drafts);
   const hasChanges = changes.length > 0;
-  const dirty = panel !== "sent" && (hasChanges || !!note || !!url);
+  const dirty = hasUnsentWork(state);
   const review = () => patch({ panel: "review" });
   const cancel = () => dirty ? patch({ panel: "discard" }) : onExit();
   function update(text: string) {
@@ -250,7 +275,8 @@ export function sessionSlots(
           <SuggestionReview source={source} changes={changes} panel={panel}
             note={note} setNote={(note) => patch({ note })} url={url} setUrl={(url) => patch({ url })}
             onClose={panel === "sent" ? onExit : close} onSent={() => patch({ panel: "sent" })}
-            onEdit={chooseField} onDiscard={discard} />
+            onEdit={chooseField} onDiscard={discard} onReturnFocus={focusField}
+            sending={state.sending} setSending={(sending) => patch({ sending })} />
         )}
       </SessionControls>
     ),

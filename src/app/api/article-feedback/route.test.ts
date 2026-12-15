@@ -60,6 +60,14 @@ describe("reader edit intake", () => {
     expect(row.details).toContain(source.revision);
   });
 
+  it("accepts an introduction for an untitled published stub", async () => {
+    mocks.read.mockResolvedValue({ title: "", summary: "", references: [] });
+    const source: SuggestionSource = await (await fields()).json();
+    expect(source.title).toBe("example");
+    expect((await submit(source, [change])).status).toBe(202);
+    expect(mocks.create.mock.calls[0][1].feedback.substance_title).toBe("example");
+  });
+
   it("uses the selected edition and flags safety-related suggestions", async () => {
     mocks.translate.mockResolvedValue({ record: { ...article, summary: "Texto publicado." } });
     const source: SuggestionSource = await (await fields("es")).json();

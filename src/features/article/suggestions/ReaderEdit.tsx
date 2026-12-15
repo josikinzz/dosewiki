@@ -1,13 +1,18 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/common/Icon";
 import { useT, useUiLocale } from "@/i18n/client";
-import type { SuggestionSource } from "./suggestion";
-import type { SessionState } from "./ReaderSession";
+import type { createSession } from "./ReaderSession";
 
-type Session = typeof import("./ReaderSession");
+// Keep only unsent work in this tab across Next's Back/Forward page replacements.
+// A document unload still warns the reader. No drafts go to browser storage.
+type Session = ReturnType<typeof createSession>;
+const unsent = new Map<string, Session>();
+const idle = () => null;
+const noSubscription = () => () => {};
+
 type EditSlots = {
   action: ReactNode;
   section?: (name: string) => ReactNode;
@@ -22,11 +27,16 @@ export function EditAction() {
 }
 
 export function ReaderEdit({ slug, children }: { slug: string; children: ReactNode }) {
-  const t = useT();
   const locale = useUiLocale();
-  const [state, setState] = useState<"idle" | "loading" | "error" | {
-    module: Session; source: SuggestionSource; draft: SessionState;
-  }>("idle");
+  return <Edition key={locale + "/" + slug} slug={slug} locale={locale}>{children}</Edition>;
+}
+
+function Edition({ slug, locale, children }: { slug: string; locale: string; children: ReactNode }) {
+  const t = useT();
+  const key = locale + "/" + slug;
+  const [state, setState] = useState<"idle" | "loading" | "error" | Session>(() => unsent.get(key) ?? "idle");
+  const current = typeof state === "object" ? state : null;
+  const draft = useSyncExternalStore(current?.subscribe ?? noSubscription, current?.snapshot ?? idle, idle);
   const start = async () => {
     setState("loading");
     try {
@@ -39,13 +49,18 @@ export function ReaderEdit({ slug, children }: { slug: string; children: ReactNo
         }),
       ]);
       if (source.slug !== slug || source.locale !== locale || !source.fields?.length) throw new Error();
-      setState({ module, source, draft: module.initialDraft(source) });
+      const editor = module.createSession(source, (dirty) => {
+        if (dirty) unsent.set(key, editor);
+        else unsent.delete(key);
+      });
+      setState(editor);
     } catch {
       setState("error");
     }
   };
 
   const exit = () => {
+    unsent.delete(key);
     setState("idle");
     requestAnimationFrame(() => {
       const triggers = document.querySelectorAll<HTMLButtonElement>("[data-edit-article]");
@@ -54,13 +69,7 @@ export function ReaderEdit({ slug, children }: { slug: string; children: ReactNo
   };
   // The article stays in place while its inline controls load. In particular,
   // opening a draft must not restart media or reset other interactive sections.
-  const session = typeof state === "object" ? state.module.sessionSlots(
-    state.source, state.draft,
-    (patch) => setState((current) => typeof current === "object"
-      ? { ...current, draft: { ...current.draft, ...patch } }
-      : current),
-    exit, t,
-  ) : null;
+  const session = current && draft ? current.slots(draft, exit, t) : null;
   const action = (
     <Button data-edit-article type="button" variant="glass" size="pill" className="shrink-0 text-dose-accent-strong"
       disabled={state === "loading"} aria-busy={state === "loading"} onClick={start}>
