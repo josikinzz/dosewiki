@@ -1,6 +1,7 @@
 "use client";
 
 import type { KeyboardEventHandler } from "react";
+import { rangeDecimal } from "@/data/schema/rangeDecimal";
 import { useT } from "@/i18n/client";
 import frame from "./InlineField.module.css";
 
@@ -11,7 +12,7 @@ export interface RangeInput {
 }
 
 export function rangeInput(value: { min?: number | null; max?: number | null; unit?: string }): RangeInput {
-  return { min: String(value.min ?? ""), max: String(value.max ?? ""), unit: value.unit ?? "" };
+  return { min: rangeDecimal(value.min), max: rangeDecimal(value.max), unit: value.unit ?? "" };
 }
 
 export function rangeText({ min, max, unit }: RangeInput) {

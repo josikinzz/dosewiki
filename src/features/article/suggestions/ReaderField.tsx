@@ -66,9 +66,14 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
     node.style.height = node.scrollHeight + 2 + "px";
   }, [text, editing]);
 
+  const removal = range && draft?.text === "" && !draft.invalid;
   const close = (cancel = false) => {
     store.close(cancel);
-    requestAnimationFrame(() => visibleTargets().get(path)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const target = visibleTargets().get(path);
+      if (target) target.focus({ preventScroll: true });
+      else document.querySelector<HTMLElement>("[data-reader-drawer]")?.focus({ preventScroll: true });
+    });
   };
   if (editing) {
     return <Wrapper data-reader-input="" data-editable-path={path} className={frame.field}
@@ -94,7 +99,16 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
           placeholder={t("Write your suggested wording…")} textareaSize="sm"
           onChange={(event) => store.change(field, { text: event.target.value })} />}
       <span className={frame.actions}>
-        <span className={frame.hint}>{range ? t("Leave one limit blank for an open range.") : t("Only you can see this draft.")}</span>
+        <span className={frame.hint}>
+          {removal ? t("Removal suggested") : range ? t("Leave one limit blank for an open range.") : t("Only you can see this draft.")}
+        </span>
+        {range && field.text && <Button type="button" className={frame.removal} variant="ghost" size="sm" onClick={() => {
+          if (removal) store.change(field, { text: field.text });
+          else {
+            store.change(field, { text: "", range: { min: "", max: "", unit: range.unit } });
+            close();
+          }
+        }}>{removal ? t("Restore range") : t("Suggest removal")}</Button>}
         <Button type="button" variant="ghost" size="sm" onClick={() => close(true)}>{t("Cancel")}</Button>
         <Button type="button" variant="accent" size="sm" disabled={draft?.invalid} onClick={() => close()}>
           <Icon icon="lucide:check" size={15} />{t("Done")}
@@ -122,7 +136,7 @@ export function ReaderField({ store, field, children, as: Wrapper = "span", extr
           open();
         }
       }}>
-      {changed ? <span dir="auto" className={styles.revised}>{text || t("Remove this text")}</span> : children}
+      {changed ? <span dir="auto" className={styles.revised}>{text || (range ? t("Removal suggested") : t("Remove this text"))}</span> : children}
       {(!addition || changed) && <Icon icon="lucide:pencil-line" size={13} className={frame.pen} />}
     </Wrapper>
     {changed && <button type="button" className={frame.reset} onClick={() => store.reset(path)}

@@ -24,14 +24,21 @@ export function hasUnsentWork(state: State) {
   return state.panel !== "sent" && !!(state.drafts.size || state.note || state.url);
 }
 
+export function activeDraftChanged({ active, drafts }: State): boolean {
+  if (!active) return false;
+  const previous = active.before.get(active.path);
+  const current = drafts.get(active.path);
+  return previous?.text !== current?.text || !!previous?.invalid !== !!current?.invalid ||
+    previous?.range?.min !== current?.range?.min || previous?.range?.max !== current?.range?.max ||
+    previous?.range?.unit !== current?.range?.unit;
+}
+
 // One undo step per visit to a field. While typing, native text undo still works.
 // Map snapshots share unchanged entries, including long passages.
 function finish(state: State): State {
   if (!state.active) return state;
-  const { path, before } = state.active;
-  const current = state.drafts.get(path);
-  const previous = before.get(path);
-  if (previous?.text === current?.text && !current?.invalid && !previous?.invalid) {
+  const { before } = state.active;
+  if (!activeDraftChanged(state)) {
     return { ...state, drafts: before, active: null };
   }
   return { ...state, active: null, past: [...state.past.slice(-59), before], future: [] };

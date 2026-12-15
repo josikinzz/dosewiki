@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slots } from "@/features/article/EditSlots";
 import { ReferenceCitationList } from "./ReferenceList";
 
 beforeEach(() => {
@@ -38,6 +39,16 @@ const citations = [
   { number: 1, role: "reference", anchorId: "ref1", label: "Book", url: "", referenceId: "book", favicon: null },
   { number: 2, role: "reference", anchorId: "ref2", label: "Paper", url: "https://example.org", referenceId: "paper", favicon: null },
 ] as const;
+
+it("keeps the published source available while the reader edits the URL", () => {
+  render(<Slots.Provider value={{ action: null, reference: () => <span>https://draft.example.org</span> }}>
+    <ReferenceCitationList citations={citations} />
+  </Slots.Provider>);
+  const link = screen.getByRole("link", { name: /Open source/ });
+  expect(link).toHaveAttribute("href", "https://example.org");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(screen.getAllByText("https://draft.example.org")).toHaveLength(2);
+});
 
 function Passage() {
   return (

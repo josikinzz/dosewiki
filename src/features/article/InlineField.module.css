@@ -151,11 +151,19 @@ div.target > .pen { position: absolute; inset-inline-end: 0.125rem; top: 0.375re
   border: 1px solid var(--theme-border-strong);
 }
 .range input:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 1px; }
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   .target > .pen { opacity: 0.72; }
   .reset { min-height: 2.5rem; }
 }
-@container inline-edit (width < 15rem) {
+@container inline-edit (width < 20rem) {
+  .actions > .removal { flex-basis: 100%; white-space: normal; height: auto; min-height: 2.75rem; }
+  .removal ~ button { flex: 1 1 auto; }
+}
+@container inline-edit (width < 17rem) {
+  .range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .range label:last-child { grid-column: 1 / -1; }
+}
+@container inline-edit (width < 11rem) {
   .range { grid-template-columns: 1fr; }
 }
 
@@ -203,3 +211,4 @@ div.target:is([data-editable-path="summary"], [data-suggest-field="summary"]) {
 :global(.theme-article-subsection-heading):has(.field) { min-width: 0; }
 :global(.legality-row-status):has(.field) { flex-basis: 100%; }
 :global(.theme-pharmacology-table-row) span:has(> .field) { width: 100%; }
+:global(.theme-pharmacology-rows) > :is(.target, .field) { break-inside: avoid; }

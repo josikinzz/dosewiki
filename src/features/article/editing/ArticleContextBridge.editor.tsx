@@ -646,9 +646,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </section> : null}
   </div>;
   const resetField: ArticleEditContextValue["resetField"] = (path, expected) => {
-    const original = lifecycle.publishedValue(path);
     void attempt(async () => {
-      await commitField(path, original ?? (typeof expected === "string" ? "" : { min: null, max: null, unit: "" }), expected);
+      lifecycle.resetField(path, expected);
+      markEdited();
     });
   };
   const staffSlots = lifecycle.ready && !operationLocked ? {

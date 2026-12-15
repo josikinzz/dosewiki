@@ -120,8 +120,14 @@ export function scrollToReferenceUse(referenceId: string, occurrenceIndex: numbe
 function ReferenceLabel({ citation }: { citation: ProjectedCitation }) {
   const slots = useEditSlots();
   const inputs = citation.referenceId && slots?.reference?.(citation.referenceId);
-  if (inputs) return inputs;
+  const t = useT();
   const { url } = citation;
+  if (inputs) return <>
+    {inputs}
+    {url && <a href={url} target="_blank" rel="noopener noreferrer" className={REFERENCE_LINK_CLASS_NAME}>
+      {t("Open source")}<NewTabHint />
+    </a>}
+  </>;
   const label = citation.label || url;
   const linkMatch = url && label.match(/(https?:\/\/\S+)$/);
   const text = linkMatch ? label.slice(0, linkMatch.index).trimEnd() : label;

@@ -9,7 +9,7 @@ import { sections, useEditedSections } from "../useEditedSections";
 import { ARTICLE_SECTION_LABELS } from "../articleSections";
 import { changedFields, type SuggestionField, type SuggestionSource } from "./suggestion";
 import { SuggestionReview } from "./SuggestionReview";
-import { createDraft, hasUnsentWork, type ReaderDraft } from "./draft";
+import { activeDraftChanged, createDraft, hasUnsentWork, type ReaderDraft } from "./draft";
 import { visibleTargets, focusField, ReaderField } from "./ReaderField";
 import styles from "./ReaderSession.module.css";
 
@@ -56,7 +56,7 @@ function SectionEdits({ fields, store }: { fields: SuggestionField[]; store: Rea
 function SessionControls({ source, store, onExit }: { source: SuggestionSource; store: ReaderDraft; onExit: () => void }) {
   const t = useT();
   const state = useSyncExternalStore(store.subscribe, store.snapshot);
-  const { panel, note, url, sending, drafts, active, drawer } = state;
+  const { panel, note, url, sending, drafts, drawer } = state;
   const { patch } = store;
   const dirty = hasUnsentWork(state);
   const bar = useRef<HTMLDivElement>(null);
@@ -64,7 +64,7 @@ function SessionControls({ source, store, onExit }: { source: SuggestionSource; 
   const changes = changedFields(source.fields, new Map(Array.from(drafts, ([path, value]) => [path, value.text])));
   const count = changes.length;
   const invalid = Array.from(drafts).find(([, value]) => value.invalid)?.[0];
-  const currentChanged = active && active.before.get(active.path)?.text !== drafts.get(active.path)?.text;
+  const currentChanged = activeDraftChanged(state);
   const canUndo = !!(state.past.length || currentChanged);
   const canRedo = !!state.future.length && !currentChanged;
   const chooseField = (field: SuggestionField) => {

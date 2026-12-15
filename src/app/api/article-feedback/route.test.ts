@@ -81,6 +81,18 @@ describe("reader edit intake", () => {
     expect(row.details).toContain('Suggested: "Revised title"');
   });
 
+  it("accepts an explicit removal of a published range for private review", async () => {
+    mocks.read.mockResolvedValue({ ...article, duration: { routes: [
+      { route: "example", stages: { peak: { min: 1, max: 2, unit: "hours" } } },
+    ] } });
+    const source = await (await fields()).json();
+    expect((await submit(source, [{ path: "duration.routes[0].stages.peak", next: "" }])).status).toBe(202);
+    const row = mocks.create.mock.calls[0][1].feedback;
+    expect(row.importance).toBe("high");
+    expect(row.details).toContain('Original: "1-2 hours"');
+    expect(row.details).toContain('Suggested: ""');
+  });
+
   it("accepts an introduction for an untitled published stub", async () => {
     mocks.read.mockResolvedValue({ title: "", summary: "", references: [] });
     const source: SuggestionSource = await (await fields()).json();

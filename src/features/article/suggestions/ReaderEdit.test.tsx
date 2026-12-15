@@ -212,7 +212,7 @@ describe("reader edit mode", () => {
     fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
       path: "duration.routes[0].stages.peak", section: "dosage", label: "Peak", text: "1-2 hours",
       range: { min: 1, max: 2, unit: "hours" },
-    }] }));
+    }] })).mockResolvedValueOnce(Response.json({ ok: true, status: "received", id: "test" }, { status: 202 }));
     await user.click(screen.getByRole("button", { name: "Edit" }));
     await user.click(await screen.findByRole("button", { name: "Edit Peak" }));
     fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "0" } });
@@ -222,8 +222,63 @@ describe("reader edit mode", () => {
     expect(screen.getByLabelText("Maximum")).toHaveValue("0");
     fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "3" } });
     await user.click(screen.getByRole("button", { name: "Review 1 edit" }));
-    expect(await screen.findByRole("dialog")).toHaveTextContent("hours");
-    await user.click(screen.getByRole("button", { name: "Back" }));
+    const review = within(await screen.findByRole("dialog"));
+    await user.click(review.getByRole("button", { name: "Submit edits" }));
+    await user.click(await review.findByRole("button", { name: "Back to article" }));
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).edit.changes).toEqual([
+      { path: "duration.routes[0].stages.peak", next: "1-3 hours" },
+    ]);
+  });
+
+  it("undoes an invalid range in one step after reopening it, and sends an explicit removal", async () => {
+    const { user, fetch } = setup();
+    const path = "duration.routes[0].stages.peak";
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
+      path, section: "dosage", label: "Peak", text: "1-2 hours", range: { min: 1, max: 2, unit: "hours" },
+    }] })).mockResolvedValueOnce(Response.json({ ok: true, status: "received", id: "test" }, { status: 202 }));
+    const click = async (name: string) => user.click(await screen.findByRole("button", { name }));
+    await click("Edit");
+    await click("Edit Peak");
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "0" } });
+    await user.click(screen.getByLabelText("Other article control"));
+    await click("Check range");
+    await click("Undo");
+    expect(screen.getByRole("button", { name: "Review" })).toBeDisabled();
+    await click("Edit Peak");
+    expect(screen.getByLabelText("Maximum")).toHaveValue("2");
+    fireEvent.change(screen.getByLabelText("Minimum"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    await click("Suggest removal");
+    await click("Edit Peak");
+    await click("Restore range");
+    expect(screen.getByLabelText("Minimum")).toHaveValue("1");
+    await click("Suggest removal");
+    await click("Review 1 edit");
+    expect(screen.getByRole("dialog").querySelector("del")).toHaveTextContent("1-2 hours");
+    await click("Submit edits");
+    await click("Back to article");
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).edit.changes).toEqual([{ path, next: "" }]);
+  });
+
+  it("returns focus to Your edits when a temporary extra field disappears", async () => {
+    const { user, fetch } = setup();
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
+      path: "identification.cas_number", section: "identification", label: "CAS", text: "Original CAS",
+    }] }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const more = (await screen.findAllByRole("button", { name: "More fields" }))[0];
+    await user.click(more);
+    await user.click(screen.getByRole("button", { name: "Edit CAS" }));
+    await user.type(screen.getByRole("textbox", { name: "Edit CAS" }), " revised");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(more);
+    const drawer = screen.getByRole("button", { name: "Your edits" });
+    await user.click(drawer);
+    await user.click(screen.getByRole("button", { name: /Original CAS revised/ }));
+    expect(screen.getByRole("textbox", { name: "Edit CAS" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawer).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Exit" }));
     await user.click(await screen.findByRole("button", { name: "Discard edits" }));
   });
