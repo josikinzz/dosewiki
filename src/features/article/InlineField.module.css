@@ -78,6 +78,7 @@
 }
 .target[data-changed] {
   background: color-mix(in srgb, var(--edit-color) 11%, transparent);
+  box-decoration-break: clone;
 }
 .target[data-invalid] {
   --edit-color: var(--theme-danger-text);
@@ -116,11 +117,6 @@
   scroll-margin-block: 12rem 5rem;
 }
 div.target { padding-inline-end: 1.25rem; }
-.target[data-changed] {
-  box-shadow: inset 3px 0 var(--edit-color);
-  padding-inline-start: 0.5rem;
-  box-decoration-break: clone;
-}
 .pen {
   display: inline-block;
   margin-inline-start: 0.25rem;
@@ -172,6 +168,15 @@ div.target { display: flow-root; }
 :global(.theme-article-hero) > .target[data-suggest-field="summary"],
 :global(.theme-article-hero) > .reset { grid-column: 1 / -1; }
 :global(#introduction) > .field, :global(#introduction) > .target { margin-top: 0.875rem; }
+div.target:is([data-editable-path="summary"], [data-suggest-field="summary"]) {
+  padding-block: 0.5rem;
+  padding-inline-start: 0.625rem;
+}
+.target > :global(.theme-article-hero-summary) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.target > :global(.theme-article-hero-summary)::before { display: none; }
 :global(.theme-article-classes) > div:has(.field),
 :global(.theme-article-classes) dd > span:has(.field) { flex-basis: 100% !important; }
 :global(.legality-row-head):has(.field) { align-items: start; }
@@ -182,7 +187,6 @@ div.target { display: flow-root; }
 }
 
 :global(nav) a.changedSection {
-  box-shadow: inset 3px 0 var(--theme-accent);
   background: color-mix(in srgb, var(--theme-accent) 12%, transparent);
 }
 :global(nav) a.changedSection::after {

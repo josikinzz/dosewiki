@@ -614,21 +614,9 @@ export function EditableValue<T extends EditableValueInput = string>({
           )}
         </FieldMarkerProvider>
         {changed ? (
-          <>
-            <span
-              aria-hidden
-              data-changed-dot
-              className={cn(
-                "inline-block size-1.5 rounded-full bg-dose-accent",
-                as === "div"
-                  ? "absolute -start-2.5 top-2"
-                  : "ms-1 align-middle",
-              )}
-            />
-            <span id={`${fieldId}-changed`} className="sr-only">
-              {t("Changed from the published article")}
-            </span>
-          </>
+          <span id={`${fieldId}-changed`} className="sr-only">
+            {t("Changed from the published article")}
+          </span>
         ) : null}
         <Icon
           icon="lucide:pencil-line"
