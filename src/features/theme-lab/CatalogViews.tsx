@@ -141,7 +141,11 @@ function TokenRow({
 }
 
 function readout(token: PaletteToken | undefined, value: string) {
-  if (token?.kind === "raw") return "gradient";
+  if (token?.kind === "raw") {
+    if (value.trim() === "none") return "none";
+    if (value.includes("gradient(")) return "gradient";
+    if (token.id.includes("shadow") || token.id.includes("elevation")) return "shadow";
+  }
   if (token?.kind === "length") return lengthValue(token.id, value);
   if (token?.kind === "angle") return `${formatAngle(angleValue(token.id, value))}°`;
   if (token?.kind === "font") return fontChoiceForValue(value).label;

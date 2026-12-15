@@ -8,7 +8,7 @@ export const textareaStory: StoryDef = {
   tier: "primitive",
   status: "stable",
   summary:
-    "Multi-line text input primitive: tokenised border/surface with focus ring, plus variant (default/error) and size scales for forms and editor fields.",
+    "Multi-line text input primitive: tokenised border/surface with visible focus, plus variant (default/error) and size scales for forms and editor fields.",
   source: "src/components/ui/textarea.tsx",
   importLine: 'import { Textarea } from "@/components/ui/textarea";',
   exports: ["Textarea", "textareaVariants"],
@@ -48,7 +48,7 @@ export const textareaStory: StoryDef = {
     },
     {
       label: "Error",
-      note: "Danger border + ring for invalid input.",
+      note: "One danger border indicates invalid input.",
       render: () => (
         <Textarea
           className="w-full"
@@ -75,7 +75,7 @@ export const textareaStory: StoryDef = {
       name: "variant",
       type: '"default" | "error"',
       default: '"default"',
-      description: "Visual state. Use error to surface validation failures (danger border + ring).",
+      description: "Visual state. Use error to surface validation failures with a danger border.",
     },
     {
       name: "textareaSize",
@@ -98,6 +98,6 @@ export const textareaStory: StoryDef = {
     "Rich text / markdown editing surfaces with their own toolbar and rendering.",
   ],
   notes: [
-    "Border, surface, focus ring, and placeholder colours all resolve from --theme-* tokens; avoid overriding them with raw utilities.",
+    "Border, surface, focus state, and placeholder colours all resolve from --theme-* tokens; avoid overriding them with raw utilities.",
   ],
 };
