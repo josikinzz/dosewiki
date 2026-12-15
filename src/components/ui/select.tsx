@@ -18,7 +18,7 @@ const selectTriggerVariants = cva(
     variants: {
       variant: {
         default: "border-[var(--theme-field-border)]",
-        error: "border-[color:var(--theme-danger-border-strong)] ring-1 ring-inset ring-[var(--theme-danger-border-strong)] focus:border-[color:var(--theme-danger-text)]",
+        error: "border-[color:var(--theme-danger-field-border)] focus:border-[color:var(--theme-danger-text)] data-[state=open]:border-[color:var(--theme-danger-text)]",
       },
       selectSize: {
         sm: `h-10 px-3 py-2 pr-10 text-[16px] md:text-sm ${TOUCH_PILL}`,

@@ -22,11 +22,11 @@ const badgeVariants = cva(
         interactive:
           "h-6 px-2.5 type-chip-label theme-frosted-control theme-frosted-control-hover border-[var(--theme-border-subtle)] text-[var(--theme-text-primary)] cursor-pointer",
         effect:
-          "border-transparent [background:var(--theme-frosted-control-bg)] h-7 px-3 text-xs text-[var(--theme-text-primary)] ring-1 ring-[var(--theme-frosted-control-border)]",
+          "border-[var(--theme-frosted-control-border)] [background:var(--theme-frosted-control-bg)] h-7 px-3 text-xs text-[var(--theme-text-primary)]",
         effectInteractive:
-          "border-transparent [background:var(--theme-frosted-control-bg)] h-7 px-3 text-xs text-[var(--theme-text-primary)] ring-1 ring-[var(--theme-frosted-control-border)] cursor-pointer hover:[background:var(--theme-frosted-control-hover-bg)] hover:text-[var(--theme-accent-strong)]",
+          "border-[var(--theme-frosted-control-border)] [background:var(--theme-frosted-control-bg)] h-7 px-3 text-xs text-[var(--theme-text-primary)] cursor-pointer hover:[background:var(--theme-frosted-control-hover-bg)] hover:text-[var(--theme-accent-strong)]",
         ghostPill:
-          "border-[var(--theme-border-subtle)] bg-[var(--theme-surface-deep)] h-7 px-3.5 type-chip-label text-[var(--theme-text-secondary)] shadow-[var(--theme-elevation-top-highlight-faint)]",
+          "border-[var(--theme-border-subtle)] bg-[var(--theme-surface-deep)] h-7 px-3.5 type-chip-label text-[var(--theme-text-secondary)]",
       },
     },
     defaultVariants: {

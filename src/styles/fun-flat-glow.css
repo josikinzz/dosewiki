@@ -1,24 +1,10 @@
-
-
-html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) body:not(:has(.theme-home-shell)) {
-
-  --theme-selected-control-shadow:
-    inset 0 3px 10px -5px var(--theme-status-badge-inset);
-  --theme-selected-control-glow: none;
-
+html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) body {
   --theme-elevation-accent-lift: 0 22px 45px -28px var(--theme-shadow-strong);
   --theme-elevation-control-active: 0 10px 30px -12px var(--theme-shadow-soft);
   --theme-elevation-control-primary: 0 18px 40px -24px var(--theme-shadow-strong);
   --theme-elevation-icon-tile: 0 10px 15px -3px var(--theme-shadow-soft);
   --theme-elevation-inner-accent: inset 0 2px 4px 0 var(--theme-shadow-soft);
   --theme-scroll-thumb-glow: transparent;
-
-  --theme-frosted-control-hover-shadow:
-    0 0 0 1px var(--theme-frosted-control-hover-border),
-    inset 0 1px 0 var(--theme-status-badge-inset);
-  --theme-frosted-control-on-panel-hover-shadow:
-    0 0 0 1px var(--theme-frosted-control-on-panel-hover-border),
-    inset 0 1px 0 var(--theme-status-badge-inset);
 }
 
 html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) .theme-route-tabs-list .theme-selected-control[data-state="active"] {
@@ -31,27 +17,4 @@ html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) .the
   background: transparent !important;
   box-shadow: none !important;
   --tw-ring-color: transparent !important;
-}
-
-html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) body:not(:has(.theme-home-shell)) .theme-cta-accent {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -10px 18px -14px color-mix(in srgb, var(--theme-accent-strong) 45%, transparent);
-}
-
-@media (hover: hover) {
-  html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) body:not(:has(.theme-home-shell)) .theme-cta-accent:hover {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  }
-}
-
-html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"])) body:not(:has(.theme-home-shell)) .theme-global-search-input:focus {
-  box-shadow: var(--theme-elevation-field-inset);
-}
-
-html:not([data-visual-style="pro"]):where(:not([data-visual-style="wiki"]))
-  body:not(:has(.theme-home-shell))
-  .theme-index-mobile-tab[data-state="active"]
-  .theme-index-mobile-tab-icon {
-  box-shadow: var(--theme-route-tab-shadow);
 }
