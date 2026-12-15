@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useT } from "@/i18n/client";
+import { msg, useT } from "@/i18n/client";
 import {
   ARTICLE_FEEDBACK_CATEGORIES,
   ARTICLE_FEEDBACK_CATEGORY_LABELS,
@@ -25,7 +25,7 @@ import {
   type ArticleFeedbackCategory,
   type ArticleFeedbackImportance,
 } from "@/features/article/feedback/articleFeedback";
-import type { FeedbackDraft, SubmissionState } from "./feedbackDraft";
+import { createInitialDraft, type FeedbackDraft, type SubmissionState } from "./feedbackDraft";
 
 const feedbackSelectClassName =
   "h-auto min-h-11 py-2 text-start [&>span]:whitespace-normal [&>span]:wrap-anywhere";
@@ -243,4 +243,105 @@ function FeedbackField({
       {children}
     </div>
   );
+}
+
+// Keep the draft between opens, but only load the form and its submission
+// logic when a reader asks for it.
+export function FeedbackPanel({ substanceSlug, substanceTitle, fieldPrefix, open, sent, onClose }: {
+  substanceSlug: string;
+  substanceTitle: string;
+  fieldPrefix: string;
+  open: boolean;
+  sent: boolean;
+  onClose: (success: boolean) => void;
+}) {
+  const t = useT();
+  const [draft, setDraft] = useState(createInitialDraft);
+  const [state, setState] = useState<SubmissionState>({ kind: "idle" });
+
+  const setField = <K extends keyof FeedbackDraft>(
+    field: K,
+    value: FeedbackDraft[K],
+  ) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+  };
+
+  const closeForm = () => {
+    onClose(false);
+    setState({ kind: "idle" });
+  };
+
+  const submitFeedback = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setState({ kind: "submitting" });
+
+    try {
+      const response = await fetch("/api/article-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          substance_slug: substanceSlug,
+          substance_title: substanceTitle,
+          category: draft.category,
+          importance: draft.importance,
+          details: draft.details,
+          source_url: draft.source_url,
+          contact_email: draft.contact_email,
+          website: draft.website,
+        }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        errors?: string[];
+      };
+
+      if (!response.ok) {
+        setState({
+          kind: "error",
+          message: body.error ?? msg("Unable to send feedback right now."),
+          details: Array.isArray(body.errors) ? body.errors : [],
+        });
+        return;
+      }
+
+      setDraft(createInitialDraft());
+      setState({ kind: "idle" });
+      onClose(true);
+    } catch (error) {
+      setState({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : msg("Unable to send feedback right now."),
+        details: [],
+      });
+    }
+  };
+
+  if (sent) {
+    return (
+      <Alert
+        variant="success"
+        role="none"
+        className="theme-feedback-enter"
+      >
+        <Icon icon="lucide:check" size={18} />
+        <AlertTitle>{t("Feedback received")}</AlertTitle>
+        <AlertDescription>
+          {t("Thanks! Your note is in the private editor queue.")}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return open ? (
+    <FeedbackForm
+      draft={draft}
+      state={state}
+      fieldPrefix={fieldPrefix}
+      setField={setField}
+      onSubmit={submitFeedback}
+      onCancel={closeForm}
+    />
+  ) : null;
 }

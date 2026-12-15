@@ -3,15 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
-import {
-  doseRangeTransformer,
-  durationStageTransformer,
-} from "@/data/schema/transformers";
+import EditableRange from "../../editing/EditableRange.editor";
 import { cn } from "@/lib/utils";
 import type {
   DosageRoute,
   DurationRoute,
-  DoseRange,
   DurationStage,
 } from "@/schema";
 import {
@@ -20,6 +16,7 @@ import {
 } from "@/schema/substance/dosageDurationPresence";
 import { useT } from "@/i18n/client";
 import type { Translate } from "@/i18n/messages";
+import { useEditSlots } from "../../suggestions/ReaderEdit";
 import { EditableValue, useArticleEdit } from "../../editing";
 import { DOSE_TIERS, DURATION_STAGES } from "./dosageDurationLabels";
 import { normalizeDurationStageForDisplay } from "./durationUnits";
@@ -44,22 +41,6 @@ export function formatDuration(
   }
   return `${max} ${unit}`;
 }
-
-type EditableBounds = DoseRange & DurationStage;
-
-function toEditableRange(
-  range: DoseRange | DurationStage | null | undefined,
-): EditableBounds {
-  return {
-    min: range?.min ?? null,
-    max: range?.max ?? null,
-    unit: range?.unit ?? "",
-  };
-}
-
-const DOSE_PARSE_ERROR = "Enter a dose like 10-20 mg, 10+ mg, or <20 mg.";
-const DURATION_PARSE_ERROR =
-  "Enter a duration like 30-60 minutes, 2+ hours, or <30 minutes.";
 
 function ExpandableNoteRow({
   ariaLabelBase,
@@ -196,6 +177,7 @@ export function DoseTiersTable({
   const routeLabel = formatRouteLabel(t, route.route);
   const routePath =
     typeof routeIndex === "number" ? `dosage.routes[${routeIndex}]` : null;
+  const field = useEditSlots()?.field;
   const canEdit = editing !== null && routePath !== null;
 
   return (
@@ -227,24 +209,12 @@ export function DoseTiersTable({
                 </span>{" "}
                 <span role="cell" className="theme-dose-value theme-text-primary tabular-nums">
                   {canEdit ? (
-                    <EditableValue<EditableBounds>
-                      emptyLabel="Add {{tier}} dose"
-                      format={doseRangeTransformer.toForm}
-                      label="{{route}} {{tier}} dose"
-                      labelValues={{
-                        route: routeLabel,
-                        tier: t(label).toLowerCase(),
-                      }}
-                      parse={doseRangeTransformer.toSchema}
-                      parseErrorLabel={DOSE_PARSE_ERROR}
-                      citeHint="Cite this dose in the route notes."
-                      path={`${routePath}.dose_ranges.${key}`}
-                      value={toEditableRange(range)}
-                    >
+                    <EditableRange kind="dose" path={`${routePath}.dose_ranges.${key}`}
+                      bounds={range} route={routeLabel} label={t(label)}>
                       {value}
-                    </EditableValue>
+                    </EditableRange>
                   ) : (
-                    value
+                    field?.(`${routePath}.dose_ranges.${key}`, value) ?? value
                   )}
                 </span>
               </div>
@@ -315,6 +285,7 @@ export function DurationPanelView({
   const routeLabel = formatRouteLabel(t, route.route);
   const routePath =
     typeof routeIndex === "number" ? `duration.routes[${routeIndex}]` : null;
+  const field = useEditSlots()?.field;
   const canEdit = editing !== null && routePath !== null;
 
   return (
@@ -352,24 +323,12 @@ export function DurationPanelView({
               </span>{" "}
               <span role="cell" className="theme-dose-value theme-text-primary tabular-nums">
                 {canEdit ? (
-                  <EditableValue<EditableBounds>
-                    emptyLabel="Add {{stage}} duration"
-                    format={durationStageTransformer.toForm}
-                    label="{{route}} {{stage}} duration"
-                    labelValues={{
-                      route: routeLabel,
-                      stage: t(label).toLowerCase(),
-                    }}
-                    parse={durationStageTransformer.toSchema}
-                    parseErrorLabel={DURATION_PARSE_ERROR}
-                    citeHint="Cite this duration in the route notes."
-                    path={`${routePath}.stages.${key}`}
-                    value={toEditableRange(stage)}
-                  >
+                  <EditableRange kind="duration" path={`${routePath}.stages.${key}`}
+                    bounds={stage} route={routeLabel} label={t(label)}>
                     {value}
-                  </EditableValue>
+                  </EditableRange>
                 ) : (
-                  value
+                  field?.(`${routePath}.stages.${key}`, value) ?? value
                 )}
               </span>
             </div>

@@ -5,7 +5,7 @@ import {
 } from "@/data/changelog/articleRecentChanges";
 
 import type { ArticleFieldChange } from "../../../../lib/proposals/articlePatch";
-import { ARTICLE_SECTION_LABELS } from "./articleSections";
+import { ARTICLE_SECTION_LABELS } from "../articleSections";
 
 export const CHANGE_NOTE_MAX_LENGTH = 500;
 

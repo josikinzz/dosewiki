@@ -1,0 +1,107 @@
+.field {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-transform: none;
+  font: normal 400 var(--text-sm)/1.5 var(--font-family-body);
+  letter-spacing: normal;
+  color: var(--theme-text-primary);
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border-subtle));
+  border-radius: var(--radius-panel);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-accent) 7%, transparent), transparent 60%),
+    var(--theme-body-bg);
+  box-shadow: var(--theme-elevation-card-subtle);
+  padding: 0.75rem;
+  container: inline-edit / inline-size;
+  scroll-margin-block: 9rem 5rem;
+}
+.field:focus-within {
+  border-color: var(--theme-accent-muted);
+}
+.field textarea {
+  display: block;
+  border-color: var(--theme-border-strong);
+  border-radius: var(--radius-card);
+  color: var(--theme-text-primary);
+  line-height: 1.6;
+  max-height: var(--inline-field-height, 45dvh);
+  field-sizing: content;
+  overflow-y: auto;
+  resize: vertical;
+  padding: 0.75rem 0.875rem;
+  text-wrap: wrap;
+  word-break: normal;
+}
+.field textarea:focus-visible {
+  outline: 2px solid var(--theme-accent-muted);
+  outline-offset: 1px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--theme-accent-strong);
+  margin: 0 0 0.625rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.actions {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.hint {
+  flex: 1 1 10rem;
+  color: var(--theme-text-muted);
+  font-size: var(--text-xs);
+}
+@container inline-edit (width < 24rem) {
+  .hint { flex-basis: 100%; }
+  .field textarea { padding: 0.625rem; }
+}
+@container inline-edit (width < 13rem) {
+  .actions > button { flex: 1 1 auto; }
+}
+.target {
+  --edit-color: var(--theme-accent);
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--edit-color) 4%, transparent);
+}
+.target[data-changed] {
+  background: color-mix(in srgb, var(--edit-color) 11%, transparent);
+}
+.target[data-invalid] {
+  --edit-color: var(--theme-danger-text);
+  outline-color: var(--edit-color);
+}
+.target:hover, .target:focus-visible {
+  outline-color: var(--edit-color);
+  background: color-mix(in srgb, var(--edit-color) 10%, transparent);
+}
+
+:global(.theme-dose-value):has(> .field) {
+  flex-basis: 100% !important;
+  min-width: 0;
+  margin-block: 0.375rem;
+}
+:global(.theme-dose-value) > .field { width: 100%; }
+:global(.theme-article-facts) span:has(> .field) {
+  flex: 1;
+  min-width: 0;
+}
+:global(.theme-dose-tier-row) > div:has(.field),
+:global(.theme-duration-stage-row):has(.field),
+:global(.theme-dose-detail-row):has(.field) {
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+}
+:global(.theme-dose-detail-row) > div:has(.field) {
+  flex-basis: 100%;
+}

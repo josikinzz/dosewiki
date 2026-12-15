@@ -19,7 +19,7 @@ import { describeDay } from "@/features/dev/tools/home/homeModel";
 import { feedbackTaskHref } from "@/features/dev/tools/feedback/feedbackTaskLink";
 import { viewToPath } from "@/utils/routing";
 import { ArticleChangeDiff } from "@/features/article/editing/ArticleChangeDiff";
-import { ARTICLE_SECTION_LABELS, isArticleEditorSection } from "@/features/article/editing/articleSections";
+import { ARTICLE_SECTION_LABELS, isArticleEditorSection } from "@/features/article/articleSections";
 import {
   diffWithoutArticles,
   describeDrift,

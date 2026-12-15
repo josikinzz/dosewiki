@@ -5,6 +5,7 @@ import {
   type ArticleFeedbackRow,
 } from "@/features/article/feedback/articleFeedback";
 
+import { ReaderSuggestion, suggestionHeader } from "./ReaderSuggestion";
 import { FeedbackCorrectionPanel } from "./FeedbackCorrectionPanel";
 import { FeedbackFacts, formatReceived, readableAddress, readerScale } from "./FeedbackFacts";
 import type { FeedbackSourceAdapter } from "./FeedbackReviewQueue";
@@ -35,11 +36,13 @@ export const articleFeedbackAdapter: FeedbackSourceAdapter<ArticleFeedbackQueueI
   ...createFeedbackRequests<ArticleFeedbackQueueItem>("/api/article-feedback"),
   keepsDecisionLog: true,
   recordsOutcomes: true,
+  renderMessage: (row) => <ReaderSuggestion details={row.details} />,
   renderCorrection: (row, onRowChange) => (
     <FeedbackCorrectionPanel<ArticleFeedbackQueueItem>
       feedbackId={row.id}
       slug={row.substance_slug}
       category={row.category}
+      initialSection={suggestionHeader(row.details)?.initialSection}
       onLinked={onRowChange}
     />
   ),
@@ -52,7 +55,7 @@ export const articleFeedbackAdapter: FeedbackSourceAdapter<ArticleFeedbackQueueI
     emptyQueue: "No article feedback yet.",
     noun: "article feedback",
     itemTitle: (row) => row.substance_title,
-    itemSubtitle: (row) => ARTICLE_FEEDBACK_CATEGORY_LABELS[row.category],
+    itemSubtitle: (row) => suggestionHeader(row.details)?.title ?? ARTICLE_FEEDBACK_CATEGORY_LABELS[row.category],
     transitioned: (row, statusLabel) => `Moved feedback for "${row.substance_title}" to ${statusLabel}.`,
   },
   renderDetail: (row) => (
@@ -64,7 +67,7 @@ export const articleFeedbackAdapter: FeedbackSourceAdapter<ArticleFeedbackQueueI
           href: `/${encodeURIComponent(row.substance_slug)}`,
           hint: `, ${row.substance_title}, opens in a new tab`,
         },
-        { label: "Reader rated it", value: readerScale(ARTICLE_FEEDBACK_IMPORTANCE_LABELS[row.importance]) },
+        { label: suggestionHeader(row.details) ? "Priority" : "Reader rated it", value: readerScale(ARTICLE_FEEDBACK_IMPORTANCE_LABELS[row.importance]) },
         { label: "Received", value: formatReceived(row.created_at) },
         {
           label: "Contact",

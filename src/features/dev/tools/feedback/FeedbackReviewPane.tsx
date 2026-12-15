@@ -88,7 +88,7 @@ export type FeedbackReviewPaneProps = {
   claimed?: { showReviewing?: () => void; nextNew?: () => void };
   sectionCounts?: { corrections: number; decisions: number };
   facts: ReactNode;
-  details: string;
+  details: ReactNode;
   correction: ReactNode;
   history: ReactNode;
   note: string;
@@ -247,7 +247,7 @@ export function FeedbackReviewPane(props: FeedbackReviewPaneProps) {
             What they wrote
           </h4>
           <div className="mt-2 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] px-4 py-3">
-            <p className="theme-text-primary max-w-prose whitespace-pre-line text-sm leading-6">{details}</p>
+            <div className="theme-text-primary max-w-prose whitespace-pre-line text-sm leading-6">{details}</div>
           </div>
         </section>
 

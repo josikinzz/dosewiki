@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { UiLocaleProvider } from "@/i18n/client";
+import { ArticleOpening } from "../components/ArticleReadingFlow.client";
+import { EditAction, ReaderEdit, useEditSlots } from "./ReaderEdit";
+import { changeExcerpt, type SuggestionSource } from "./suggestion";
+
+vi.mock("next/navigation", () => ({ useSelectedLayoutSegments: () => [] }));
+
+const source: SuggestionSource = {
+  slug: "example", locale: "en", title: "Example", revision: "a".repeat(64),
+  fields: [
+    { path: "title", label: "Title", section: "identification", text: "Example" },
+    { path: "summary", label: "Summary", section: "summary", text: "First description" },
+    { path: "history_culture.content", label: "History", section: "history_culture", text: "Original" },
+  ],
+};
+
+function Article() {
+  const slots = useEditSlots();
+  return <>
+    <EditAction />
+    <input aria-label="Other article control" />
+    {slots?.field?.("title", "Example")}
+    {slots?.section?.("introduction")}
+    {slots?.section?.("history-culture")}
+    <a href="/another">Next article</a>
+  </>;
+}
+
+function setup() {
+  const fetch = vi.spyOn(globalThis, "fetch");
+  render(<ReaderEdit slug="example"><Article /></ReaderEdit>);
+  return { fetch, user: userEvent.setup() };
+}
+afterEach(() => vi.restoreAllMocks());
+
+describe("reader edit mode", () => {
+  it("only loads after Edit, keeps the article mounted, and retains drafts through a failed submission", async () => {
+    const { user, fetch } = setup();
+    const control = screen.getByLabelText("Other article control");
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(Response.json(source))
+      .mockResolvedValueOnce(Response.json({ ok: true }))
+      .mockResolvedValueOnce(Response.json({ ok: true, id: "private", status: "received" }, { status: 202 }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const summary = await screen.findByRole("textbox", { name: "Edit Summary" });
+    expect(summary).toHaveFocus();
+    expect(summary).toHaveValue("First description");
+    expect(fetch).toHaveBeenCalledWith("/api/article-feedback/fields?slug=example&locale=en");
+    await user.type(summary, " revised");
+    await user.click(screen.getByRole("button", { name: "Edit History and culture" }));
+    const history = screen.getByRole("textbox", { name: "Edit History" });
+    await user.type(history, " update");
+    await user.click(screen.getByRole("button", { name: /Review 2/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText(/Why this change/), "Explanation");
+    const submit = dialog.getByRole("button", { name: "Submit edits" });
+    await user.click(submit);
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Your edits are still here");
+    await user.click(submit);
+    await user.click(await dialog.findByRole("button", { name: "Back to article" }));
+    expect(screen.getByLabelText("Other article control")).toBe(control);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    const [, init] = fetch.mock.calls[1];
+    expect(fetch.mock.calls[2]).toEqual(fetch.mock.calls[1]);
+    expect(JSON.parse(String(init?.body)).edit).toEqual({
+      revision: source.revision, locale: "en", note: "Explanation",
+      changes: [{ path: "summary", next: "First description revised" }, { path: "history_culture.content", next: "Original update" }],
+    });
+  });
+
+  it("allows retry on a failed read and guards unsent work on navigation and cancel", async () => {
+    const { user, fetch } = setup();
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(Response.json(source));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Title" }));
+    const title = screen.getByRole("textbox", { name: "Edit Title" });
+    fireEvent.change(title, { target: { value: "New title" } });
+    await user.click(screen.getByRole("link", { name: "Next article" }));
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(title).toHaveValue("New title");
+    await waitFor(() => expect(title).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard edits" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps Edit and the summary composer available on empty public articles only", async () => {
+    const { rerender, container } = render(<ArticleOpening />);
+    expect(container).toBeEmptyDOMElement();
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(source));
+    rerender(<ReaderEdit slug="example"><ArticleOpening /></ReaderEdit>);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("textbox", { name: "Edit Summary" })).toHaveFocus();
+  });
+
+  it("keeps drafts through history navigation until discard, with focus restored on review close", async () => {
+    const user = userEvent.setup();
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(source));
+    const page = <ReaderEdit key="example" slug="example"><Article /></ReaderEdit>;
+    const other = <ReaderEdit key="other" slug="other"><Article /></ReaderEdit>;
+    const { rerender } = render(page);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const summary = await screen.findByRole("textbox", { name: "Edit Summary" });
+    await user.type(summary, " edited");
+    await user.click(screen.getByRole("button", { name: /Review 1/ }));
+    await user.type(await screen.findByLabelText(/Why this change/), "My note");
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(summary).toHaveFocus());
+
+    // Next replaces the page on same-document history traversal.
+    fireEvent.popState(window);
+    rerender(other);
+    expect(screen.queryByRole("textbox", { name: "Edit Summary" })).toBeNull();
+    fireEvent.popState(window);
+    rerender(page);
+    const restored = await screen.findByRole("textbox", { name: "Edit Summary" });
+    expect(restored).toHaveValue("First description edited");
+    expect(fetch).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: /Review 1/ }));
+    expect(await screen.findByLabelText(/Why this change/)).toHaveValue("My note");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(restored).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard edits" }));
+    rerender(other);
+    rerender(page);
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
+  });
+
+  it("isolates editions and keeps a pending submission locked across remounts", async () => {
+    const user = userEvent.setup();
+    let accept!: (response: Response) => void;
+    const receipt = new Promise<Response>((resolve) => { accept = resolve; });
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(source))
+      .mockReturnValueOnce(receipt);
+    const page = (locale: "es" | "en") => (
+      <UiLocaleProvider locale={locale}><ReaderEdit slug="example"><Article /></ReaderEdit></UiLocaleProvider>
+    );
+    const { rerender } = render(page("en"));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.type(await screen.findByRole("textbox", { name: "Edit Summary" }), " revised");
+    await user.click(screen.getByRole("button", { name: /Review 1/ }));
+    await user.click(await screen.findByRole("button", { name: "Submit edits" }));
+    rerender(page("es"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(page("en"));
+    expect(await screen.findByRole("button", { name: "Sending" })).toBeDisabled();
+    accept(Response.json({ ok: true, id: "receipt", status: "received" }, { status: 202 }));
+    expect(await screen.findByText("Edits submitted")).toBeVisible();
+    rerender(page("es"));
+    rerender(page("en"));
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps both ends of a changed passage and leaves adjacent emoji intact", () => {
+    const prefix = "A".repeat(4000) + "🌱" + "x".repeat(64);
+    const suffix = "y".repeat(64) + "🌱" + "B".repeat(4000);
+    const result = changeExcerpt({ ...source.fields[1], text: prefix + "old" + suffix, next: prefix + "new" + suffix });
+    expect(result.before).toBe("…🌱" + "x".repeat(64) + "old" + "y".repeat(64) + "🌱…");
+    expect(result.after).toBe(result.before.replace("old", "new"));
+  });
+});

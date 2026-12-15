@@ -1,6 +1,8 @@
 /* The same dose section lives in both layouts. A stacked article lets the
    section participate directly in its parent's normal spacing. */
 .theme-article-dose-slot { display: contents; }
+/* The title fitter measures the available column, even with a pencil beside it. */
+[data-hero-row] > [data-hero-title] { flex: 1; }
 
 /* In the wide flow, a new chart or group below the sheet can fill the page
    even if the heading above it still shares space with the sheet. */
@@ -76,13 +78,13 @@ html[data-reading-stacked] .theme-article-reorder[data-flow-pending] {
   & #introduction > *,
   & .theme-article-structure,
   & .theme-article-facts { margin-inline: var(--stack-inset, 0); }
-  & #introduction > [data-hero-title] {
+  & #introduction > :is([data-hero-title], [data-hero-row]) {
     order: var(--intro-order, 0);
     margin-block-start: var(--stack-inset, 0);
   }
   & .theme-article-structure { order: calc(var(--intro-order, 0) + 1); }
   & .theme-article-facts { order: calc(var(--intro-order, 0) + 2); }
-  & #introduction > :not([data-hero-title]) { order: calc(var(--intro-order, 0) + 3); }
+  & #introduction > :not([data-hero-title], [data-hero-row]) { order: calc(var(--intro-order, 0) + 3); }
   & > .theme-article-infobox > [data-section="dosage-duration"] {
     order: var(--section-order, 10);
     margin-block-start: var(--stack-before-section, 0);
@@ -102,8 +104,8 @@ html[data-reading-stacked] .theme-article-reorder[data-flow-pending] {
     grid-template-columns: minmax(0, 1fr) clamp(15rem, 32%, 20rem);
     align-items: start;
     & .theme-article-structure { grid-column: 2; grid-row: 1 / 3; margin: 1.125rem var(--stack-inset) 0 0; }
-    & :is([data-hero-title], .theme-article-facts) { grid-column: 1; }
-    & #introduction > :not([data-hero-title]),
+    & :is([data-hero-title], [data-hero-row], .theme-article-facts) { grid-column: 1; }
+    & #introduction > :not([data-hero-title], [data-hero-row]),
     & .theme-article-section-bleed { grid-column: 1 / -1; }
   }
 }
@@ -116,7 +118,7 @@ html[data-reading-stacked] .theme-article-reorder[data-flow-pending] {
       display: contents;
       --stack-inset: 0;
     }
-    & [data-flow-pending] #introduction > [data-hero-title] {
+    & [data-flow-pending] #introduction > :is([data-hero-title], [data-hero-row]) {
       order: -1;
     }
   }

@@ -77,6 +77,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("Reader suggestions", () => {
+  it("shows both passages as plain text and opens the relevant English section for a human correction", async () => {
+    const row = report("Example");
+    row.details = [
+      "Suggested edit · en · Summary",
+      'Summary (summary)\nOriginal: "Original\u2028phrase"\nSuggested: "<b>New\u2029phrase</b>"',
+      "Reader note: My explanation",
+      "Source version: " + "a".repeat(64),
+    ].join("\n\n");
+    const { transition } = await openQueue([row]);
+    expect(await screen.findByText("Original phrase")).toBeVisible();
+    expect(screen.getByText("<b>New phrase</b>")).toBeVisible();
+    expect(screen.getByLabelText("Section to correct")).toHaveValue("summary");
+    expect(transition).not.toHaveBeenCalled();
+  });
+});
+
 describe("Feedback review shortcuts", () => {
   it("requires an open report on a narrow screen, including after Back", async () => {
     viewport(true);
