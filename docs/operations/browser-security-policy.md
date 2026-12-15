@@ -63,7 +63,7 @@ Non-local production hosts also include `upgrade-insecure-requests`. Local HTTP 
 
 ## Verification contract
 
-This applies to changes that touch the CSP builders, security headers or `src/middleware.ts`. Run the focused policy and middleware tests, lint and typecheck. Then load the affected pages in a real browser, against `next dev` or a deployment, and check the branches the change touches:
+This applies to changes that touch the CSP builders, security headers or `src/middleware.ts`. Run the focused policy and middleware tests, lint and typecheck. Then load the affected pages in a real browser, against `next dev` or a deployment, and check the branches the change touches. `next dev` adds `'unsafe-eval'` to the CSP and so masks production violations; run the RDKit and Zod checks against a deployment:
 
 - anonymous `/dev` navigation reaches the sign-in flow without CSP console errors;
 - public pages hydrate without CSP console errors and contain their JSON-LD;

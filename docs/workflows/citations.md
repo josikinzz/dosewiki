@@ -156,7 +156,9 @@ A selected section with no defensible evidence is recorded
 **Reconcile.** `run-sequence` runs `remap`, `section_rechecks`,
 `proactive_scan`, `article_wide_packet`, `article_wide_sanitize` and
 `article_wide_residue_scan` in order and stops at the first failure. After a
-repair, resume with `--from <gate>`. The residue scan fails on raw citations,
+repair, resume with `--from <gate>`. Recording a section with `check-section`
+or `section` clears `remap` and every later gate, so after a section repair
+rerun without `--from` or with `--from remap`. The residue scan fails on raw citations,
 wiki markup, Wikipedia or PsychonautWiki links, and discovery-only records that
 survive sanitization. Running a gate, or recording a section outcome, clears
 every later gate's record, so a repair reruns the downstream sequence.

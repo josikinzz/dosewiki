@@ -21,7 +21,9 @@ and `src/schema/substance/legalStatuses.ts`.
 | `bun run legality:audit-voice` | Report voice violations per row and field from a subsection audit |
 | `bun run legality:build-repair-drafts` | Fold reviewed repair proposals into drafts |
 
-Reads and dry runs use an explicit read target; `legality:apply` and
+Reads and dry runs use an explicit read target. `legality:audit-subsections`
+reads through `createDataClient`, so a remote run also needs `--allow-remote`
+and a matching `POSTGRES_IMPORT_CONFIRM`. `legality:apply` and
 `legality:cite` write only with the confirmations in
 [data credentials](../operations/data-credentials.md), whose citation authority
 covers legality text.
@@ -91,9 +93,10 @@ bun run legality:audit-voice -- --audit=tmp/legality-subsection-audit-<date>.jso
    `instrumentRepairs`, and writes `runs/legality/_manifests/voice-scrub-<date>.json`.
    Send each rejection back with its reason.
 3. Validate every draft with `legality:validate` and dry-run `legality:apply`.
-   After publishing, re-run both audits and confirm the changed content-hash
-   set equals the accepted proposal set and the total citation-marker count is
-   unchanged.
+   After publishing, re-run both audits. Compare the SHA-256 content hashes
+   before and after to find the changed rows, then confirm those rows'
+   identities equal the accepted proposal row IDs and the total
+   citation-marker count is unchanged.
 
 Phrases judged as legitimate legal prose stay in production: "canonical SMILES"
 (chemical identifier, excluded from the pattern), "the law was corrected in

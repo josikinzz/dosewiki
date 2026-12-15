@@ -182,11 +182,16 @@ function finalizedDraftIntegrity(run) {
   if (!existsSync(path)) {
     return { trusted: false, invalid: true, reason: "citation-draft.json is missing" };
   }
+  let draft;
   try {
-    return { trusted: true, invalid: false, reason: null, draft: readJson(path, "citation draft") };
+    draft = readJson(path, "citation draft");
   } catch {
     return { trusted: false, invalid: true, reason: "citation-draft.json is not valid JSON" };
   }
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+    return { trusted: false, invalid: true, reason: "citation-draft.json is not a JSON object" };
+  }
+  return { trusted: true, invalid: false, reason: null, draft };
 }
 
 function draftCoverage(sections, integrity) {

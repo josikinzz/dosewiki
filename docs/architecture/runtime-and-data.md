@@ -847,7 +847,9 @@ stay small and queue rather than multiply:
 - The bulk translation lane (`lib/translation/jobWorker.ts`) probes for a
   claimable job before claiming, so an idle queue costs one read a minute.
   It claims eight rows per update (`CLAIM_BATCH_SIZE`) and runs under two
-  leases, so a rerun holds at most four bulk connections.
+  leases. With `POSTGRES_RUNTIME_POOL_MAX=4`, a rerun holds at most four bulk
+  connections per instance; separate instances running overlapping bulk jobs
+  can each hold up to four.
 
 Do not raise the lane count or `POSTGRES_RUNTIME_POOL_MAX` without checking
 primary CPU and PgBouncer client counts during a translation rerun first.

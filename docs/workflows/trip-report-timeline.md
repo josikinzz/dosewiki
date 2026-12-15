@@ -39,7 +39,7 @@ Prose before the first timestamp becomes the introduction on its own, so a lead-
 
    Done when it prints `reproduces the original exactly` and the previewed phases read the way the plan intended. A refusal instead is the next section.
 
-3. Get approval for the exact report and plan, then write with the scoped `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` credential. A refusal is a stop condition, not permission to bypass a guard.
+3. Get approval for the exact report and plan, then write with the scoped `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` credential. The write resolves its target separately from the dry run, so confirm it prints the same target before it writes. A refusal is a stop condition, not permission to bypass a guard.
 
    ```bash
    DATA_BACKEND=postgres TARGET_POSTGRES_URL="$POSTGRES_POOLED_URL" POSTGRES_IMPORT_CONFIRM=<region>.pg.psdb.cloud \
@@ -58,7 +58,7 @@ Every refusal below means the lossless claim cannot be made yet. Each is repaire
 | Refusal | What it found | Move |
 | --- | --- | --- |
 | `already has timeline entries` | The report is reshaped already. | Stop. |
-| `not separated by exactly one blank line`, `leading or trailing whitespace` | The stored body uses wider gaps or padded edges, which Postgres would trim on write. | Fix the body in the Trip Report Portal (`/dev` → Trip reports) as part of the approved write, then re-run. |
+| `not separated by exactly one blank line`, `leading or trailing whitespace` | The stored body uses wider gaps or padded edges, which Postgres would trim on write. | Changing that whitespace edits the body itself, outside the lossless formatting plan. Get explicit approval for the body edit, keep a copy of the original body, fix it in the Trip Report Portal (`/dev` → Trip reports), then re-run the formatter. |
 | `no timestamped paragraph` | Either there is no inline timeline, or the labels use a style `TIME_LABEL_PATTERN` misses. | For a genuine new style, widen the pattern and add a case to the test file, keeping the author's label verbatim. |
 | `matches no timestamp`, `matches no paragraph`, `matches N paragraphs` | A plan boundary is wrong or ambiguous. | Fix the plan; lengthen `conclusionFrom` until it is unique. |
 | `changed since it was opened` | Someone edited the report between the read and the write. | Re-run from step 2. |

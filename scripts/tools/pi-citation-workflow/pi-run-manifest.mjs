@@ -174,6 +174,7 @@ function commandCheckSection(values) {
   const result = runSectionCheck({ workbench, runPath, section });
   const log = writeGateLog(runPath, `section-${section}-check`, result);
   if (result.exitCode !== 0) {
+    clearGatesAfter(manifest, "preflight");
     appendEvent(manifest, { type: "section_check_failed", section, artifact, log });
     writeJsonAtomically(path, manifest);
     process.stderr.write(`${result.stderr || result.stdout}\n`);
@@ -328,11 +329,17 @@ function commandRunSequence(values) {
       report.push({ gate, result: "passed" });
     } catch (error) {
       const { manifest: failedManifest } = readManifest(runPath);
-      const sequenceCommand = `pi-run-manifest.mjs run-sequence --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --from ${gate}`;
-      const nextSequence = failedManifest.gates?.preflight?.result === "passed"
-        ? sequenceCommand
-        : `pi-run-manifest.mjs run-gate --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --gate preflight && ${sequenceCommand}`;
-      throw new Error(`run-sequence stopped at ${gate}: ${error instanceof Error ? error.message : String(error)}. After repair: ${nextSequence}`);
+      const sequenceFrom = (start) => {
+        const sequenceCommand = `pi-run-manifest.mjs run-sequence --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --from ${start}`;
+        return failedManifest.gates?.preflight?.result === "passed"
+          ? sequenceCommand
+          : `pi-run-manifest.mjs run-gate --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --gate preflight && ${sequenceCommand}`;
+      };
+      const resumeGate = RECONCILIATION_GATES.find((candidate) => failedManifest.gates?.[candidate]?.result !== "passed") ?? gate;
+      const afterSectionRepair = resumeGate === "remap"
+        ? ""
+        : ` A check-section or section repair clears remap and every later gate; after one, run: ${sequenceFrom("remap")}`;
+      throw new Error(`run-sequence stopped at ${gate}: ${error instanceof Error ? error.message : String(error)}. After repair: ${sequenceFrom(resumeGate)}.${afterSectionRepair}`);
     }
   }
 
