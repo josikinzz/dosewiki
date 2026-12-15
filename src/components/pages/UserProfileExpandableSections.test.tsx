@@ -38,7 +38,7 @@ describe("UserTripReportsSection", () => {
         tripReports={["Alpha", "Bravo", "Charlie", "Delta", "Echo"].map(report)}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "Expand trip reports" });
+    const toggle = screen.getByRole("button", { name: "trip reports, 2 more" });
     expect(toggle).toHaveTextContent("+2");
     expect(screen.queryByRole("link", { name: "Delta" })).toBeNull();
 
@@ -84,7 +84,7 @@ describe("UserContributionsSection", () => {
   it("gives each disclosure a unique name and keeps the toggle before revealed rows", async () => {
     const user = userEvent.setup();
     render(<UserContributionsSection profileKey="lyrea" history={history} />);
-    const toggle = screen.getByRole("button", { name: "Expand contributions" });
+    const toggle = screen.getByRole("button", { name: "contributions, 1 more" });
     toggle.focus();
     await user.keyboard("{Enter}");
     expect(toggle).toHaveFocus();

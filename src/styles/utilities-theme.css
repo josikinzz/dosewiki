@@ -3581,7 +3581,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   top: var(--public-toc-strip-top, var(--theme-header-height, 4.25rem));
 }
 
-.theme-article-toc-panel h2 {
+.theme-article-toc-panel :is(h2, p[data-toc-title]) {
   color: var(--theme-article-toc-panel-heading-color);
 }
 
@@ -4081,6 +4081,23 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
   }
 }
 
+/* Readers who ask for more contrast get a heavier ring. The layered
+   !important outranks the unlayered theme sheets' focus overrides. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :is(a[href], button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible,
+  .peer:focus-visible ~ .theme-peer-focus-ring {
+    outline: 3px solid var(--theme-text-primary) !important;
+  }
+}
+
+/* Keyboard focus inside the page body lands below the sticky header. Header,
+   sticky and fixed controls are excluded: margin on an element that never
+   scrolls away would make every Tab press scroll the page. Zero specificity
+   so any section-jump margin wins. */
+:where(main :is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible:not(.sticky, .fixed, .sticky *, .fixed *, .theme-home-shell *)) {
+  scroll-margin-top: calc(var(--theme-header-height, 4.25rem) + 0.5rem);
+}
+
 .theme-audio-scrubber-track {
   background-color: var(--theme-border-subtle);
 }
@@ -4306,4 +4323,10 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 .theme-writing-preview-frame h1 {
   font-size: clamp(1.75rem, 8cqi, 2.75rem);
   line-height: 1.1;
+}
+
+/* A contents link focuses its section heading for keyboard and screen reader
+   continuity. The heading is not a control, so it draws no ring. */
+[data-toc-focus-target]:focus {
+  outline: none;
 }

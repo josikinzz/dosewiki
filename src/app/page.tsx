@@ -20,6 +20,7 @@ import {
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
 import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
+import { homePageJsonLd } from "@server/next/jsonLd";
 
 export async function generateMetadata(): Promise<Metadata> {
   const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
@@ -101,10 +102,13 @@ export default async function HomePage() {
     ]);
 
     return (
-      <EffectIndexHomePage
-        {...homeData}
-        copy={resolveEffectIndexHomeCopy(copy)}
-      />
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homePageJsonLd() }} />
+        <EffectIndexHomePage
+          {...homeData}
+          copy={resolveEffectIndexHomeCopy(copy)}
+        />
+      </>
     );
   }
 
@@ -114,16 +118,19 @@ export default async function HomePage() {
   ]);
 
   return (
-    <HomeExperience
-      quickLinks={quickLinks}
-      languages={languages}
-      copy={{
-        tagline: flavoredCopyText(
-          copy,
-          "home-hero-tagline",
-          SITE_FLAVOR_CONFIG.description,
-        ),
-      }}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homePageJsonLd() }} />
+      <HomeExperience
+        quickLinks={quickLinks}
+        languages={languages}
+        copy={{
+          tagline: flavoredCopyText(
+            copy,
+            "home-hero-tagline",
+            SITE_FLAVOR_CONFIG.description,
+          ),
+        }}
+      />
+    </>
   );
 }

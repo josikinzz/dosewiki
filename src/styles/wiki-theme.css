@@ -854,7 +854,7 @@ html[data-visual-style="wiki"] .theme-article-toc-item {
 }
 
 html[data-visual-style="wiki"] .theme-article-toc-item[data-active="true"],
-html[data-visual-style="wiki"] .theme-article-toc-item[aria-current="true"] {
+html[data-visual-style="wiki"] .theme-article-toc-item:is([aria-current="true"], [aria-current="location"]) {
   background: none !important;
   color: var(--w-text) !important;
   font-weight: 700 !important;
@@ -1008,7 +1008,7 @@ html[data-visual-style="wiki"] aside .sticky > div > div {
   padding: 0.5rem 0.75rem 0.75rem !important;
 }
 
-html[data-visual-style="wiki"] aside h2.type-meta-label {
+html[data-visual-style="wiki"] aside :is(h2.type-meta-label, p[data-toc-title]) {
   color: var(--w-text) !important;
   font: bold 14px var(--w-body-font) !important;
   text-align: center;
@@ -1022,7 +1022,7 @@ html[data-visual-style="wiki"] aside nav ol > li > a {
   border-left: 2px solid transparent !important;
 }
 
-html[data-visual-style="wiki"] aside nav ol > li > a:is([data-active="true"], [aria-current="true"]) {
+html[data-visual-style="wiki"] aside nav ol > li > a:is([data-active="true"], [aria-current="true"], [aria-current="location"]) {
   border-left-color: var(--w-fill) !important;
   color: var(--w-text) !important;
   font-weight: 700 !important;
@@ -1033,7 +1033,7 @@ html[data-visual-style="wiki"]
   nav
   ol
   > li
-  > a:is([data-active="true"], [aria-current="true"])
+  > a:is([data-active="true"], [aria-current="true"], [aria-current="location"])
   .theme-article-toc-item-icon {
   color: var(--w-fill) !important;
 }
@@ -2535,7 +2535,8 @@ html[data-visual-style="wiki"]
     [data-state="on"],
     [data-state="active"],
     [aria-current="page"],
-    [aria-current="true"]
+    [aria-current="true"],
+    [aria-current="location"]
   ):not(.theme-header-nav-link) {
   background: var(--w-selected) !important;
   border-color: var(--w-fill) !important;
@@ -2613,7 +2614,7 @@ html[data-visual-style="wiki"]
   font-weight: 700 !important;
 }
 
-html[data-visual-style="wiki"] body :is(table) :is(th, thead td) {
+html[data-visual-style="wiki"] body :is(table) :is(th:not([data-row-header]), thead td) {
   background: var(--w-th);
   color: var(--w-text);
   font-weight: 700;
@@ -2777,15 +2778,6 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"] body a.theme-media-action,
 html[data-visual-style="wiki"] body a.theme-media-action:visited {
   color: rgb(var(--c-black)) !important;
-}
-
-/* The viewer settings menu draws its own dark surface. */
-html[data-visual-style="wiki"]
-  body
-  div[role="menu"]:has(> .theme-media-settings-menu.theme-media-tile-title) {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
 }
 
 html[data-visual-style="wiki"] .theme-home-wordmark {

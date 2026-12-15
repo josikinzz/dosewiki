@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useT, useUiLocale } from "@/i18n/client";
+import { localeDirection } from "@/i18n/localeDirection";
 import { LOCALE_REGISTRY, resolveLocaleIdentity, type LocaleCode } from "@/i18n/localeRegistry.mjs";
 import type { LanguageDestination } from "./languageGlossary";
 import styles from "./HomeLanguageMenu.module.css";
@@ -97,6 +98,7 @@ export function HomeLanguageMenu({
   const choices = orderHomeLanguages(languages);
   const [english, ...translated] = choices;
   const current = choices.find((language) => language.code === locale) ?? english;
+  const direction = localeDirection(locale);
   const label = languageLabels[locale];
   const glossary = t("Glossary");
 
@@ -127,8 +129,8 @@ export function HomeLanguageMenu({
   }
 
   return (
-    <div className={styles.corner} lang={locale} dir={current.direction}>
-      <DropdownMenu dir={current.direction}>
+    <div className={styles.corner} lang={locale} dir={direction}>
+      <DropdownMenu dir={direction}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="quiet"

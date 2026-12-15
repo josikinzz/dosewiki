@@ -37,11 +37,13 @@ export function HistoryDiff({ entryId, subjectSlug, id, prose = false, wholeEntr
     return () => controller.abort();
   }, [entryId, subjectSlug, wholeEntry, attempt]);
 
-  return <div id={id} className={className} lang="en" data-source-language="en">
+  return <div id={id} className={className}>
     {failed ? <div role="alert"><p>{t("Unable to load changes.")}</p><Button variant="quiet" onClick={() => setAttempt((value) => value + 1)}>{t("Retry")}</Button></div>
       : !result ? <p role="status">{t("Loading changes…")}</p>
       : !result.markdown.trim() ? <p role="status">{t("No diff is available for this change.")}</p>
-      : prose ? <ProseDiff id={`${id}-content`} markdown={result.markdown} citations={citations} />
-      : <ChangelogDiff id={`${id}-content`} markdown={result.markdown} keyPrefix={entryId} />}
+      : <div className="contents" lang="en" dir="ltr" data-source-language="en">
+        {prose ? <ProseDiff id={`${id}-content`} markdown={result.markdown} citations={citations} />
+          : <ChangelogDiff id={`${id}-content`} markdown={result.markdown} keyPrefix={entryId} />}
+      </div>}
   </div>;
 }

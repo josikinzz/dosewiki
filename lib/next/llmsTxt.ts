@@ -1,5 +1,7 @@
 import { PUBLIC_API_LOCALES, type PublicApiLocale } from "../public-api/locales";
 import { glossaryLanguages } from "../../src/features/language-glossary/languageGlossary";
+import { SITE_FLAVOR_CONFIG, type SiteFlavorConfig } from "../../src/config/siteFlavor";
+import { SUBSTANCE_INDEX_VIEW_PARAMS, EFFECT_INDEX_VIEW_PARAMS, REPORTS_INDEX_VIEW_PARAMS } from "../../src/utils/indexViewRoutes";
 
 const GLOSSARY_CODES = glossaryLanguages.map((language) => `\`${language.code}\``).join(", ");
 
@@ -25,6 +27,109 @@ const translatedLocales = (): PublicApiLocale[] => PUBLIC_API_LOCALES.filter((lo
 
 function exampleMirror(current: string): PublicApiLocale {
   return translatedLocales().find((locale) => locale.code === current) ?? translatedLocales()[0];
+}
+
+
+const API_ORIGIN = "https://dose.wiki/api/v1";
+
+function indexViewLines(): string {
+  return [
+    `- /substances/group/{view} - Substance index views: ${SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
+    `- /effects/group/{view} - Effect index views: ${EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
+    "- /effects/category/{slug} - Effect category pages",
+    `- /reports/group/{view} - Trip report index views: ${REPORTS_INDEX_VIEW_PARAMS.map(({ slug }) => slug).join(", ")}`,
+  ].join("\n");
+}
+
+// Shared by every flavor and language. English only: it documents URLs and
+// HTTP behaviour rather than content.
+function agentAccessSection(options: { languageEditions?: boolean; openData?: boolean } = {}): string {
+  const { languageEditions = true, openData = true } = options;
+  return `## Agent access
+
+### Markdown
+Every substance, effect, trip report, article, replication and category page,
+and the home, /substances, /effects, /reports and /articles indexes, has a
+Markdown twin. Append .md to the path (/lsd.md, /effects/visual-drifting.md,
+/index.md for the home page) or send Accept: text/markdown to the normal URL.
+The Markdown starts with YAML front matter: title, canonical (the HTML page),
+english_url, locale, translation status and segment counts, api_url, license
+and a disclaimer. Citations are numbered as on the HTML page. Markdown
+responses are noindex and name the HTML page with Link: rel="canonical".${languageEditions ? `
+Language editions work the same way: https://zh.dose.wiki/lsd.md,
+https://dose.wiki/read/ar/lsd.md.` : ""}
+
+### Client-only page parameters
+These query parameters are read by page JavaScript, so a plain HTTP fetch of
+the page ignores them. Use the API equivalent:
+- /search?q={text} -> ${API_ORIGIN}/search?q={text}
+- /reports?q={text}&substance={name}&sort={order} -> ${API_ORIGIN}/reports
+  (filter the returned list client-side), or /reports.md for the full index
+- /replications?viewer={slug} -> ${API_ORIGIN}/replications/{slug}
+- /glossary?locale={code} -> /glossary.md?locale={code} or ${API_ORIGIN}/glossary?locale={code}
+
+### Index views
+${indexViewLines()}
+
+### Discovery
+- /llms-full.txt - One-file corpus summary of every public record, for bulk reading
+- /.well-known/api-catalog - RFC 9727 API catalog (application/linkset+json)
+- ${API_ORIGIN}/openapi.json - OpenAPI description of the read-only API
+- /opensearch.xml - OpenSearch description for the site search
+- Every public HTML page sends Link headers pointing at these, at its
+  Markdown twin (rel="alternate"; type="text/markdown") and, where one exists,
+  its JSON record (rel="alternate"; type="application/json").${openData ? `
+- /open-data/*.json downloads are gzip-encoded; a client that does not send
+  Accept-Encoding: gzip receives plain JSON.` : ""}
+`;
+}
+
+function effectIndexLlmsTxt(config: SiteFlavorConfig): string {
+  const { linkLabel, linkHref } = config.footer.licence;
+  return `# ${config.name}
+
+## Purpose
+${config.description}
+${config.name} documents subjective effects, replications of those effects,
+trip reports and long-form articles. Content is educational and is not
+medical advice.
+
+## License
+Content is licensed under ${linkLabel} (${linkHref}) for non-commercial reuse
+with attribution. Replication media keep the rights of their credited creator
+or rightsholder.
+
+## Site Structure
+- / - Home page
+- /effects - Index of subjective effects
+- /effects/{slug} - One subjective effect, for example /effects/visual-drifting
+- /effects/category/{slug} - Effect category pages
+- /replications - Replication gallery; /replications/{slug} is one replication
+- /reports - Trip report index; /reports/{slug} is one report
+- /articles - Articles; /articles/{slug} is one article
+- /blog - Blog posts
+- /{substance-slug} - Substance pages, for example /lsd
+- /category/{key} - Psychoactive category pages
+- /about - About ${config.name}
+- /sitemap.xml - Public URL inventory
+
+## Machine Access
+${config.name} has no API of its own. Its records are the same public records
+served by the read-only dose.wiki API at ${API_ORIGIN}:
+- ${API_ORIGIN}/openapi.json - OpenAPI 3.1 specification
+- ${API_ORIGIN}/substances/{slug} - One substance
+- ${API_ORIGIN}/effects/{slug} - One subjective effect
+- ${API_ORIGIN}/replications/{slug} - One replication and its rights metadata
+- ${API_ORIGIN}/reports/{slug} - One trip report
+- ${API_ORIGIN}/articles/{slug} - One article
+- ${API_ORIGIN}/search?q={text} - Search
+- ${API_ORIGIN}/meta - API version, license and disclaimer
+
+${agentAccessSection({ languageEditions: false, openData: false })}
+## Content Guidelines
+- Information is provided for harm reduction and documentation purposes only
+- Descriptions of effects are not recommendations to take any substance
+`;
 }
 
 function englishLlmsTxt(): string {
@@ -168,6 +273,10 @@ Each substance article contains structured data in the following format:
   reviewed_at, the mirror URL, and the English URLs). Every record lists
   \`available_languages\`. An unsupported locale returns 400 with the supported list.
 - /api/v1/replications/{slug}?locale={code} - One replication, same locale rules
+- /api/v1/effects, /api/v1/effects/{slug} - Subjective effects
+- /api/v1/reports, /api/v1/reports/{slug} - Published trip reports
+- /api/v1/articles/{slug} - One editorial article
+- /api/v1/categories/{key} - One psychoactive category and its substances
 - /api/v1/search?q={text}&locale={code} - Search across substances, effects,
   categories, reports and contributors. In a mirror locale it also matches
   approved glossary renderings, accepted variants and translated names, and
@@ -208,6 +317,7 @@ Read these forms instead of the /glossary HTML page, which is much larger.
   same rows as a download
 Glossary language codes: ${GLOSSARY_CODES}.
 
+${agentAccessSection()}
 ## Content Guidelines
 
 - Information is provided for harm reduction purposes only
@@ -311,7 +421,7 @@ reviewed_at 是该记录最近一次人工审核的时间（如有）。两种�
 没有翻译版本的路径标记为 noindex, follow，规范网址指向英文页面。
 这一限制只针对搜索引擎，API 和开放数据始终提供全部译文及其状态标签。
 
-
+${agentAccessSection()}
 ## 内容说明
 - 信息仅用于减害目的
 - 剂量信息不应被理解为推荐
@@ -422,7 +532,7 @@ HTML-страницы /glossary, которая намного больше.
 английскую страницу. Это ограничение касается только поисковых систем:
 API и открытые данные всегда отдают все переводы с метками статуса.
 
-
+${agentAccessSection()}
 ## О содержании
 - Информация предназначена только для снижения вреда
 - Сведения о дозировках не являются рекомендацией
@@ -430,7 +540,8 @@ API и открытые данные всегда отдают все перев
 `;
 }
 
-export function buildLlmsTxt(localeCode: string): string {
+export function buildLlmsTxt(localeCode: string, config: SiteFlavorConfig = SITE_FLAVOR_CONFIG): string {
+  if (config.flavor === "effectindex") return effectIndexLlmsTxt(config);
   const locale = PUBLIC_API_LOCALES.find((entry) => entry.code === localeCode);
   if (!locale || locale.code === "en") return englishLlmsTxt();
   if (locale.code === "zh-Hans") return chineseLlmsTxt(locale);

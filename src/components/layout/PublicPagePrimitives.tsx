@@ -36,7 +36,7 @@ export function PublicContentShell<
 >({
   as,
   width = "standard",
-  focusTarget = false,
+  focusTarget,
   className,
   children,
   id,
@@ -44,11 +44,12 @@ export function PublicContentShell<
   ...props
 }: PublicContentShellProps<TElement>) {
   const Component = as ?? "main";
+  const isFocusTarget = focusTarget ?? Component === "main";
 
   return (
     <Component
-      id={focusTarget ? (id ?? "main-content") : id}
-      tabIndex={focusTarget ? (tabIndex ?? -1) : tabIndex}
+      id={isFocusTarget ? (id ?? "main-content") : id}
+      tabIndex={isFocusTarget ? (tabIndex ?? -1) : tabIndex}
       className={cn(
         "mx-auto min-h-screen w-full px-4 pb-20 pt-12 focus:outline-none md:px-8",
         shellWidthClasses[width],
@@ -382,7 +383,7 @@ export function TaxonomyGroupSection({
                         {item.label}
                       </span>
                       {item.meta ? (
-                        <span className="theme-taxonomy-link-meta ml-auto shrink-0">
+                        <span className="theme-taxonomy-link-meta ms-auto shrink-0">
                           {item.meta}
                         </span>
                       ) : null}
@@ -430,7 +431,7 @@ export function SearchMetaChips({
           key={item.id}
           tone="neutral"
           size="sm"
-          className="max-w-full whitespace-normal break-words text-left leading-snug transition-opacity group-hover:opacity-90"
+          className="max-w-full whitespace-normal break-words text-start leading-snug transition-opacity group-hover:opacity-90"
         >
           <HighlightedText
             text={item.label}

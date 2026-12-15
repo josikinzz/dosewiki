@@ -114,7 +114,7 @@ const GROUP_UNIT_COPY = {
 } as const;
 
 
-const SETTINGS_ITEM_SELECTOR = '[role="menuitemradio"], [role="menuitem"]';
+const SETTINGS_ITEM_SELECTOR = "[data-viewer-settings-item]";
 
 function tileForSlug(slug: string | null): HTMLElement | null {
   if (!slug || typeof document === "undefined") return null;
@@ -233,6 +233,8 @@ export function ReplicationViewerOverlay({
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const infoPanelId = useId();
   const infoHeadingId = useId();
+  const settingsPanelId = useId();
+  const sortLabelId = useId();
   const sessionHolderRef = useRef<{
     collection: ReplicationViewerCollection;
     historyAdapter: ViewerHistoryAdapter | undefined;
@@ -404,7 +406,7 @@ export function ReplicationViewerOverlay({
     }
     const menu = settingsMenuRef.current;
     const selected =
-      menu?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ??
+      menu?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
       menu?.querySelector<HTMLElement>(SETTINGS_ITEM_SELECTOR);
     selected?.focus({ preventScroll: true });
   }, [settingsOpen]);
@@ -746,7 +748,7 @@ export function ReplicationViewerOverlay({
       if (event.defaultPrevented) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target && (editorPanelHost?.contains(target) || editorRailHost?.contains(target))) return;
-      if (target?.closest("[role='slider'], [role='menu']")) return;
+      if (target?.closest("[role='slider'], [data-viewer-settings-panel]")) return;
       if (
         target?.isContentEditable ||
         (target && /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(target.tagName))
@@ -763,7 +765,7 @@ export function ReplicationViewerOverlay({
       ) {
         if (
           key === " " &&
-          target?.closest("button, a, [role='slider'], [role='menu']")
+          target?.closest("button, a, [role='slider'], [data-viewer-settings-panel]")
         ) {
           return;
         }
@@ -970,6 +972,7 @@ export function ReplicationViewerOverlay({
           setGestureHint(false);
         }}
         tabIndex={-1}
+        aria-keyshortcuts={`ArrowLeft ArrowRight ArrowUp ArrowDown Space K M H${fullscreenSupported ? " F" : ""}`}
         className={`${VIEWER_DIALOG_CLASS}${editorOpen ? " [&_[data-editor-launcher]]:hidden" : ""}`}
       >
         {open && editorEnabled ? <EditorLauncherOutlet /> : null}
@@ -1136,8 +1139,8 @@ export function ReplicationViewerOverlay({
                 ref={settingsButtonRef}
                 type="button"
                 aria-label={t("Viewer settings")}
-                aria-haspopup="menu"
                 aria-expanded={settingsOpen}
+                aria-controls={settingsOpen ? settingsPanelId : undefined}
                 onClick={() => setSettingsOpen((current) => !current)}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -1155,9 +1158,13 @@ export function ReplicationViewerOverlay({
                 </RotatingIcon>
               </button>
               {settingsOpen ? (
+                // The panel delegates arrow, Home, End and Escape keys to its controls.
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
                 <div
                   ref={settingsMenuRef}
-                  role="menu"
+                  id={settingsPanelId}
+                  role="group"
+                  data-viewer-settings-panel=""
                   tabIndex={-1}
                   aria-label={t("Viewer settings")}
                   data-viewer-dark-surface="true"
@@ -1165,12 +1172,14 @@ export function ReplicationViewerOverlay({
                   className="absolute right-0 top-full z-[80] mt-2 w-max min-w-44 max-w-[calc(100vw-1rem)] origin-top-right overflow-y-auto overscroll-contain max-h-[calc(100dvh-6rem)]"
                 >
                   <div className="theme-reveal-enter theme-media-settings-menu theme-media-tile-title rounded-xl border p-1">
-                  <p className="px-2 py-1.5 text-xs font-semibold">{t("Sort by")}</p>
+                  <p id={sortLabelId} className="px-2 py-1.5 text-xs font-semibold">{t("Sort by")}</p>
+                  <div role="radiogroup" aria-labelledby={sortLabelId}>
                   {(["artist", "effect"] as const).map((grouping) => (
                     <button
                       key={grouping}
                       type="button"
-                      role="menuitemradio"
+                      role="radio"
+                      data-viewer-settings-item=""
                       aria-checked={collection.grouping === grouping}
                       tabIndex={-1}
                       onClick={() => {
@@ -1197,6 +1206,7 @@ export function ReplicationViewerOverlay({
                       {grouping === "artist" ? t("Artist") : t("Effect")}
                     </button>
                   ))}
+                  </div>
                   <div
                     aria-hidden
                     className="theme-media-thumbnail-border mx-1 my-1 border-t"
@@ -1210,7 +1220,7 @@ export function ReplicationViewerOverlay({
                       </p>
                       <button
                         type="button"
-                        role="menuitem"
+                        data-viewer-settings-item=""
                         tabIndex={-1}
                         aria-expanded={shortcutsOpen}
                         onClick={() => setShortcutsOpen((current) => !current)}

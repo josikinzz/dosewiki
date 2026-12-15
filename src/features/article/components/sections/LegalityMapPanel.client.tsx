@@ -104,6 +104,7 @@ export function LegalityMapPanel({
       <figure className="mb-6" data-testid="legality-map">
         <div className="mx-auto w-full max-w-[54rem]">{children}</div>
         <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <span className="sr-only">{t("Every region on this map is also listed under {{section}}.", { section: t("By Country") })}</span>
           {legend}
           <DialogTrigger asChild>
             <Button type="button" size="sm" variant="secondary">

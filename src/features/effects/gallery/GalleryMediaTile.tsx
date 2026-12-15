@@ -260,7 +260,9 @@ export function GalleryMediaTile({
             {durationLabel ? <span aria-hidden>{durationLabel}</span> : null}
             {durationLabel && workYear ? <span aria-hidden>·</span> : null}
             {workYear ? <span aria-hidden>{workYear}</span> : null}
+            {/* Audio has no image alt, so the link name starts with the title here. */}
             <span className="sr-only">
+              {isAudio ? title : null}
               {`, ${mediumLabel}`}
               {durationLabel ? `, ${durationLabel}` : ""}
               {workYear ? `, ${workYear}` : ""}
@@ -275,7 +277,7 @@ export function GalleryMediaTile({
           )}
         >
           <span
-            aria-hidden={!isAudio || undefined}
+            aria-hidden
             className="theme-text-secondary line-clamp-2 block break-words text-sm font-medium md:line-clamp-1"
           >
             {title}

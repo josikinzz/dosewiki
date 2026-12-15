@@ -1,6 +1,7 @@
 import { type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
+import { NewTabHint } from "@/components/common/NewTabHint";
 import { PublicNameChip } from "@/components/common/PublicTokens";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +91,7 @@ export function CitationListItem({
           className={chipClassName}
         >
           {content}
+          <NewTabHint />
         </PublicNameChip>
       ) : (
         <PublicNameChip className={chipClassName}>

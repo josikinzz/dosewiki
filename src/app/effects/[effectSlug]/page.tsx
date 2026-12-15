@@ -4,7 +4,8 @@ import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@serv
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
-import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { buildSubjectiveEffectSchema } from "@/utils/seo/structuredData";
+import { effectBreadcrumbJsonLd, serializeJsonLdNode } from "@server/next/jsonLd";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import EffectContextualEditor from "@/features/effects/editing/EffectContextualEditor.editor";
 import { Suspense } from "react";
@@ -71,7 +72,10 @@ export default async function EffectPage({ params }: EffectPageProps) {
 
   const { sourceEffect, ...pageProps } = result.pageProps;
   const canonicalUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
-  const jsonLd = serializeJsonLd(buildSubjectiveEffectSchema(sourceEffect, canonicalUrl));
+  const jsonLd = serializeJsonLdNode([
+    buildSubjectiveEffectSchema(sourceEffect, canonicalUrl),
+    effectBreadcrumbJsonLd(sourceEffect.name, effectSlug),
+  ]);
 
   return (
     <>

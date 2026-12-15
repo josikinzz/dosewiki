@@ -7,6 +7,7 @@ import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherT
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
 import { t } from "@/i18n/server";
 import { getStaticArticleParams } from "@server/next/staticParams";
+import { articlePageJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -47,6 +48,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articlePageJsonLd(result.pageProps.article) }} />
       <EditorLauncherTarget
         target={{
           kind: "writing",

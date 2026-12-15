@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 const currentIs = (id: string) =>
-  waitFor(() => expect(screen.getByRole("link", { current: true })).toHaveTextContent(id));
+  waitFor(() => expect(screen.getByRole("link", { current: "location" })).toHaveTextContent(id));
 
 it("follows the main column until the reader jumps to, or uses, the floating panel", async () => {
   const positions = renderContents();

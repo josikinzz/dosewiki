@@ -92,11 +92,11 @@ it("keeps the count button above the extra references and makes the first new li
   await user.click(button);
   expect(button).toHaveFocus();
   await user.tab();
-  expect(screen.getByRole("link", { name: "Paper" })).toHaveFocus();
+  expect(screen.getByRole("link", { name: /^Paper\s*\(opens in a new tab\)$/ })).toHaveFocus();
   await user.tab({ shift: true });
   await user.keyboard("{Enter}");
   expect(button).toHaveFocus();
-  expect(screen.queryByRole("link", { name: "Paper" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /^Paper/ })).toBeNull();
 });
 
 it("opens a hidden reference by hash only once, without taking focus on manual reopen", async () => {

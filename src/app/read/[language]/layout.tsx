@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { UiLocaleProvider } from "@/i18n/client";
 import { LocaleRouteMessages } from "@/i18n/LocaleRouteMessages";
-import { resolveLocaleIdentity } from "@/i18n/localeRegistry.mjs";
+import { localeDirection } from "@/i18n/localeDirection";
 import type { ClientMessageLocale } from "@/i18n/routeMessagePacks";
 import { readerParams, type ReaderProps } from "./reader";
 
@@ -12,7 +12,7 @@ export default async function ReaderLayout({ params, children }: ReaderProps & {
   return (
     <UiLocaleProvider locale={locale.code}>
       <LocaleRouteMessages locale={locale.code as ClientMessageLocale}>
-        <div lang={locale.htmlLang} dir={resolveLocaleIdentity(locale.code).direction}>
+        <div lang={locale.htmlLang} dir={localeDirection(locale.code)}>
           {children}
         </div>
       </LocaleRouteMessages>

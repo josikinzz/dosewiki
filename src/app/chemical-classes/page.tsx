@@ -3,6 +3,7 @@ import { loadChemicalClassTreeRoute } from "@server/next/routeLoaders.chemicalCl
 import { ChemicalClassTreePage } from "@/features/chemical-classes/pages/ChemicalClassTreePage";
 import { t } from "@/i18n/server";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
+import { collectionPageJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
 
@@ -20,5 +21,10 @@ export async function generateMetadata() {
 export default async function ChemicalClassesPage() {
   const result = await loadChemicalClassTreeRoute();
 
-  return <ChemicalClassTreePage payload={result.payload} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: collectionPageJsonLd({ path: "/chemical-classes", name: t(result.metadata.title), description: t(result.metadata.description, result.metadata.values), trail: [["Substances", "/substances"]] }) }} />
+      <ChemicalClassTreePage payload={result.payload} />
+    </>
+  );
 }

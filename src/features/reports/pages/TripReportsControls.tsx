@@ -187,6 +187,7 @@ export function SubstanceFilterControl({
             inputSize="sm"
             role="combobox"
             aria-expanded
+            aria-autocomplete="list"
             aria-controls={listId}
             aria-activedescendant={visibleOptions.length > 0 ? `${baseId}-option-${highlighted}` : undefined}
             value={query}
@@ -240,6 +241,17 @@ export function SubstanceFilterControl({
           {visibleOptions.length === 0 ? (
             <p className="theme-text-faint px-1 py-2 text-sm">{t("No substances match.")}</p>
           ) : null}
+          {/* Announces how many substances match while someone types. */}
+          <p role="status" className="sr-only">
+            {normalizedQuery === ""
+              ? ""
+              : visibleOptions.length === 0
+                ? t("No substances match.")
+                : t(visibleOptions.length === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”", {
+                    count: visibleOptions.length,
+                    query: query.trim(),
+                  })}
+          </p>
         </PopoverContent>
       </Popover>
       <div className={cn("h-10 w-10 shrink-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 md:block md:h-9 md:w-9 @max-[34rem]:size-11", active === null && "hidden")}>

@@ -9,7 +9,7 @@ import type { StudioRow } from "./replicationStudioModel";
 
 vi.setConfig({ testTimeout: 15_000 });
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSelectedLayoutSegments: () => null }));
 vi.mock("./useReplicationCorpus", () => ({ useReplicationCorpus: () => corpus }));
 
 const effects = [

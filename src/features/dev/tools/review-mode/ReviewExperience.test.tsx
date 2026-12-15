@@ -13,7 +13,7 @@ const fixture = vi.hoisted(() => ({
   hydration: { isArticleHydrated: () => true, requestArticle: vi.fn(), failedSlugs: new Set() },
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSelectedLayoutSegments: () => null }));
 vi.mock("next-auth/react", () => ({
   useSession: () => ({ status: "authenticated", data: { user: { role: fixture.role, email: "editor@example.org" } } }),
 }));

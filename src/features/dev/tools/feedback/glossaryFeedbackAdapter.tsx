@@ -7,6 +7,7 @@ import {
   type FeedbackQueueItem,
   type FeedbackSourceAdapter,
 } from "./FeedbackReviewQueue";
+import { isRtlLocale } from "@/i18n/localeDirection";
 export type GlossaryFeedbackItem = FeedbackQueueItem & {
   locale: string;
   term: string;
@@ -43,7 +44,7 @@ export function glossaryFeedbackAdapter(
             label: "Reviewed translation",
             value: (
               row.target ? (
-                <bdi lang={row.locale} dir={row.locale === "ar" ? "rtl" : "auto"}>
+                <bdi lang={row.locale} dir={isRtlLocale(row.locale) ? "rtl" : "auto"}>
                   {row.target}
                 </bdi>
               ) : (

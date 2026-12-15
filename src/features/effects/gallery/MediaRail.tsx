@@ -179,6 +179,8 @@ export function MediaRail({
             className="theme-text-muted group/all inline-flex min-h-11 items-center gap-1 rounded-full px-2 py-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring"
           >
             {viewAllLabel}
+            {/* Names the group so each "View all" link is distinct out of context. */}
+            <span className="sr-only"> {t(group.label)}</span>
             <Icon
               icon="lucide:arrow-right"
               className="h-4 w-4 transition group-hover/all:translate-x-0.5 motion-reduce:transition-none"

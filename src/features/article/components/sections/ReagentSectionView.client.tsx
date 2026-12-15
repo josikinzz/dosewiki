@@ -51,7 +51,8 @@ function ReagentRow({
     description.toLowerCase().includes("no change") ||
     colors[0] === REAGENT_RESULT_NEUTRAL_COLOR;
   return (
-    <article
+    <div
+      role="listitem"
       className="theme-reagent-swatch reagent-label-panel relative col-span-full grid min-h-11 grid-cols-subgrid overflow-hidden rounded-card @xl:min-h-12"
       style={{ background: darkenedGradient }}
     >
@@ -59,7 +60,7 @@ function ReagentRow({
       <span className="reagent-label-title relative z-10 min-w-0 self-center px-2.5 py-1.5 text-xs leading-tight font-semibold wrap-anywhere drop-shadow-[0_2px_4px_rgba(0,0,0,1)] @xl:px-4 @xl:text-sm">
         {reagent.charAt(0).toUpperCase() + reagent.slice(1)}{" "}
         <span className="reagent-label-code font-normal">({shortCode})</span>
-      </span>
+      </span>{" "}
       <div
         className="reagent-spectrum-panel relative z-10 flex items-center justify-center"
         style={{ background: gradient }}
@@ -70,9 +71,9 @@ function ReagentRow({
             {t("No reaction")}
           </span>
         ) : null}
-      </div>
+      </div>{" "}
       <span className="sr-only">{t(description)}</span>
-    </article>
+    </div>
   );
 }
 
@@ -98,6 +99,7 @@ export const ReagentSectionView = memo(function ReagentSectionView({
           collapsedCount={Math.max(entries.length - COLLAPSED_LIMIT, 0)}
           id="reagent-results-list"
           items={entries}
+          sliceRole="list"
           className="theme-reagent-results-panel @container space-y-0 rounded-panel p-3"
         >
           {({ items }) =>

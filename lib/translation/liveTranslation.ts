@@ -50,6 +50,7 @@ import { isBuildCorpusSnapshotMode } from "../postgres/runtime/buildSnapshotMode
 import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
+import { englishFallbackPointers, fallbackSources, noteEnglishFallback, type FallbackPointer } from "./englishFallback";
 
 export { createTranslationWave, type TranslationWave } from "./translationWave";
 
@@ -321,7 +322,16 @@ export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecor
   return buildWorkUnits(segments, { pageOf }).map((unit) => ({ ...unit, contextKind: kind }));
 }
 
-export type LocalizedRecord<T> = { record: T; applied: number; missing: number; review: PageReviewState };
+// `fallback` holds the pointers of plain (non-markup) leaves that render
+// their English source. Pointers, not text, keep cached entries small.
+// Entries cached before this field existed carry no `fallback`.
+export type LocalizedRecord<T> = {
+  record: T;
+  applied: number;
+  missing: number;
+  fallback?: readonly FallbackPointer[];
+  review: PageReviewState;
+};
 
 // Machine translations and the page's approved narratives are independent
 // reads, so they run together; the overlay needs both.
@@ -386,6 +396,7 @@ async function localizeRecordUncached<T extends { slug: string }>(
     record: assembled.dataset.items[0],
     applied: assembled.applied,
     missing: assembled.missing,
+    fallback: englishFallbackPointers(assembled.fallback),
     review: reviewers.length ? { ...review, reviewers } : review,
   };
 }
@@ -407,8 +418,11 @@ export async function localizeRecord<T extends { slug: string }>(
   localeCode: string,
   kind: TranslationRecordKind = "article",
 ): Promise<LocalizedRecord<T>> {
-  if (!shouldCacheLocalization(localeCode)) return localizeRecordUncached(record, localeCode, kind);
-  return await localizeRecordCached(record, localeCode, kind) as LocalizedRecord<T>;
+  const localized = shouldCacheLocalization(localeCode)
+    ? await localizeRecordCached(record, localeCode, kind) as LocalizedRecord<T>
+    : await localizeRecordUncached(record, localeCode, kind);
+  if (localeCode !== "en") noteEnglishFallback(localeCode, fallbackSources(record, localized.fallback));
+  return localized;
 }
 
 type LocalizedRecords<T> = { records: T[]; applied: number; missing: number; reviews: Map<string, PageReviewState> };

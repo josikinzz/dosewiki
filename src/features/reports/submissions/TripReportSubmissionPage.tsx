@@ -139,6 +139,23 @@ function PiruPromoLine() {
   );
 }
 
+const SUBMISSION_ERROR_ID = "report-submission-error";
+
+// The server reports validation problems as sentences; each names the field
+// that must change, so that field can point at the error text.
+function invalidSubmissionFieldIds(details: readonly string[], firstSubstanceId: string | undefined): string[] {
+  const ids = [
+    ["report-title", /^title/i],
+    [firstSubstanceId ? `${firstSubstanceId}-name` : "", /substance/i],
+    ["publish-consent", /publish consent/i],
+    ["age-confirmed", /age confirmation/i],
+  ] as const;
+  return ids.filter(([id, pattern]) => id && details.some((detail) => pattern.test(detail))).map(([id]) => id);
+}
+
+const sentences = (parts: readonly string[]) =>
+  parts.map((part) => part.trim()).filter(Boolean).map((part) => (/[.!?]$/.test(part) ? part : `${part}.`)).join(" ");
+
 function TripReportSubmissionForm() {
   const [draft, setDraft] = useState(createInitialDraft);
   const [narrativeMode, setNarrativeMode] = useState<NarrativeMode>("simple");
@@ -155,6 +172,27 @@ function TripReportSubmissionForm() {
     formRef.current?.querySelector<HTMLInputElement>(`#${pendingFocusRef.current}`)?.focus();
     pendingFocusRef.current = null;
   }, [draft.substances, draft.timeline]);
+
+  const firstSubstanceId = draft.substances[0]?.id;
+  // The fields render in SubmissionFormSections; mark the ones a failed
+  // submission names so assistive technology reads the error with them.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || result.kind !== "error") return;
+    const fields = invalidSubmissionFieldIds(result.details, firstSubstanceId)
+      .map((id) => form.querySelector<HTMLElement>(`#${CSS.escape(id)}`))
+      .filter((field): field is HTMLElement => field !== null);
+    for (const field of fields) {
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", SUBMISSION_ERROR_ID);
+    }
+    return () => {
+      for (const field of fields) {
+        field.removeAttribute("aria-invalid");
+        field.removeAttribute("aria-describedby");
+      }
+    };
+  }, [result, firstSubstanceId]);
 
   useEffect(() => {
     if (!SITE_FLAVOR_CONFIG.showPiruLinks || piruImportCheckedRef.current) return;
@@ -421,6 +459,20 @@ function TripReportSubmissionForm() {
         <p className="max-w-md text-sm leading-6 text-[var(--theme-text-muted)]">
           Reports are not published automatically. Editors can reject, accept, or promote a submission from the private queue.
         </p>
+        {/* Always-mounted live regions announce each result; the visible alerts
+            above stay silent so nothing is read twice. */}
+        <div role="status" className="sr-only">
+          {result.kind === "success"
+            ? sentences([
+                "Report received",
+                `Your submission is in the private review queue${result.id ? ` as ${result.id}` : ""}`,
+                ...result.warnings,
+              ])
+            : ""}
+        </div>
+        <div role="alert" className="sr-only">
+          {result.kind === "error" ? sentences(["Submission failed", result.message, ...result.details]) : ""}
+        </div>
         <Button type="submit" variant="accent" size="lg" disabled={result.kind === "submitting"} aria-busy={result.kind === "submitting"} className="min-w-48">
           {result.kind === "submitting" ? (
             <Icon icon="lucide:loader-circle" className="animate-spin motion-reduce:animate-none" size={18} />
@@ -451,7 +503,7 @@ function SubmissionConfirmation({ children }: { children: ReactNode }) {
 
   return (
     <div ref={containerRef} className="theme-feedback-enter">
-      <Alert variant="success" aria-live="polite">
+      <Alert variant="success" role="none">
         <Icon icon="lucide:circle-check" size={18} />
         {children}
       </Alert>
@@ -509,10 +561,10 @@ function FormStatus({ result }: { result: SubmissionResult }) {
   }
 
   return (
-    <Alert variant="destructive" aria-live="assertive">
+    <Alert variant="destructive" role="none">
       <Icon icon="lucide:circle-alert" size={18} />
       <AlertTitle>Submission failed</AlertTitle>
-      <AlertDescription>
+      <AlertDescription id={SUBMISSION_ERROR_ID}>
         <p>{result.message}</p>
         {result.details.length > 0 ? (
           <ul className="mt-2 list-disc space-y-1 pl-5">

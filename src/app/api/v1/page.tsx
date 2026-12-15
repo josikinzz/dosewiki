@@ -78,6 +78,36 @@ const endpoints = [
   },
   {
     method: "GET",
+    path: "/api/v1/effects",
+    description: "A cursor-paginated collection of subjective effect summaries.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/effects/{slug}",
+    description: "One subjective effect article with its source markup, citations, and links. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/reports",
+    description: "A cursor-paginated collection of experience report summaries.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/reports/{slug}",
+    description: "One experience report with its subject details, substances, timeline, and license. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/articles/{slug}",
+    description: "One published Effect Index article with its source markup and citations. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/categories/{key}",
+    description: "One substance category with its grouped substances. A locale translates the category and group names.",
+  },
+  {
+    method: "GET",
     path: "/api/v1/effects/{slug}/replications",
     description: "All image and video replications associated with one subjective effect.",
   },

@@ -5,7 +5,8 @@ import { getStaticSubstanceParams } from "@server/next/staticParams";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
-import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { buildSubstanceSchema } from "@/utils/seo/structuredData";
+import { serializeJsonLdNode, substanceBreadcrumbJsonLd } from "@server/next/jsonLd";
 import { isEffectIndex } from "@/config/siteFlavor";
 import {
   SUBSTANCE_SOCIAL_CARD_SIZE,
@@ -71,7 +72,8 @@ export default async function SubstancePage({ params }: SubstancePageProps) {
   }
 
   const canonicalUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
-  const jsonLd = serializeJsonLd(buildSubstanceSchema(result.pageProps.article, canonicalUrl));
+  const article = buildSubstanceSchema(result.pageProps.article, canonicalUrl);
+  const jsonLd = serializeJsonLdNode([article, substanceBreadcrumbJsonLd(article.name, slug)]);
 
   return (
     <>

@@ -47,7 +47,11 @@ function PlateauTiersTable({
 
   return (
     <>
-      <div className="theme-dose-table space-y-1.5">
+      <div
+        role="list"
+        aria-label={t("Plateau")}
+        className="theme-dose-table space-y-1.5"
+      >
         {tiers.map(({ key, isSigma, hasDoseRange, plateau }) => {
           const label = PLATEAU_TIER_LABELS[key];
           const doseText = hasDoseRange
@@ -65,6 +69,7 @@ function PlateauTiersTable({
           return (
             <div
               key={key}
+              role="listitem"
               className={cn(
                 "theme-plateau-tier-shell overflow-hidden rounded-lg",
                 isExpanded &&
@@ -81,6 +86,7 @@ function PlateauTiersTable({
                 )}
               >
                 <div
+                  aria-hidden="true"
                   data-plateau-tier={key}
                   className={cn(
                     "pointer-events-none absolute bottom-0 left-0 top-0",
@@ -117,7 +123,7 @@ function PlateauTiersTable({
                   ) : (
                     t(label)
                   )}
-                </span>
+                </span>{" "}
                 <div className="relative">
                   <span
                     className={cn(

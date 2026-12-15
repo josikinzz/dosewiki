@@ -270,8 +270,8 @@ export const publicPagePrimitivesStory: StoryDef = {
     {
       name: "PublicContentShell.focusTarget",
       type: "boolean",
-      default: "false",
-      description: "Adds id=main-content and tabIndex=-1 as a skip-link focus target.",
+      default: 'true when as="main"',
+      description: "Adds id=main-content and tabIndex=-1 as a skip-link focus target. Defaults on for <main>.",
     },
     {
       name: "PublicSectionHeading.variant",

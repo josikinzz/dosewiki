@@ -145,6 +145,7 @@ function ConfettiBurst() {
   if (done) return null;
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a canvas is not focusable
     <canvas
       ref={canvasRef}
       aria-hidden

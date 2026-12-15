@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 
 const DEBOUNCE_MS = 200;
 export const LIVE_RESULTS_SETTLE_MS = 250;
@@ -103,7 +105,7 @@ export function GlobalSearch({
   const [query, setQuery] = useState(() => currentView.type === "search" ? currentView.query : "");
   const [isActiveSearch, setIsActiveSearch] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLFormElement | null>(null);
   const pendingLiveNavigationRef = useRef(false);
   const isEditingLiveSearchRef = useRef(false);
   const pendingLiveFocusRestoreQueryRef = useRef<string | null>(null);
@@ -376,6 +378,11 @@ export function GlobalSearch({
     inputRef.current?.blur();
   }, [closeSearchMode, onNavigate, query, requestSearchManifest]);
 
+  const handleFormSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    handleSubmit();
+  }, [handleSubmit]);
+
   const handleFocus = useCallback(() => {
     setIsActiveSearch(true);
     requestSearchManifest();
@@ -449,35 +456,36 @@ export function GlobalSearch({
   }, []);
 
   const handleKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleSubmit();
-      return;
-    }
-
     if (event.key === "Escape") {
       closeSearchMode();
       inputRef.current?.blur();
     }
-  }, [closeSearchMode, handleSubmit]);
+  }, [closeSearchMode]);
 
   const wrapperClassName = containerClassName ?? "mx-auto w-full max-w-3xl px-4 sm:px-6";
   const isCompactHeaderVariant = !isHomeVariant && compact;
   const inputClassName = isHomeVariant
-    ? "theme-home-search-input min-h-16 min-w-0 w-full rounded-full pl-8 pr-32 text-base transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] md:min-h-[4.5rem] md:pl-10 md:text-xl"
+    ? "theme-home-search-input min-h-16 min-w-0 w-full rounded-full ps-8 pe-32 text-base transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] md:min-h-[4.5rem] md:ps-10 md:text-xl"
     : isCompactHeaderVariant
-      ? "theme-global-search-input min-w-0 w-full rounded-full py-2 pl-4 pr-24 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] placeholder:opacity-60"
-      : "theme-global-search-input min-w-0 w-full rounded-2xl pl-10 pr-16 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] py-3";
+      ? "theme-global-search-input min-w-0 w-full rounded-full py-2 ps-4 pe-24 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] placeholder:opacity-60"
+      : "theme-global-search-input min-w-0 w-full rounded-2xl ps-10 pe-16 transition-[border-color,background-color,box-shadow,transform] duration-[var(--motion-base)] py-3";
 
   return (
     <div className={wrapperClassName}>
-      <div className="relative min-w-0" ref={containerRef}>
+      <form
+        role="search"
+        action={readerHref("/search", locale)}
+        method="get"
+        onSubmit={handleFormSubmit}
+        className="relative min-w-0"
+        ref={containerRef}
+      >
         <label htmlFor={inputId} className="sr-only">
           {t("Search the library")}
         </label>
         <Input
           id={inputId}
-          name="global-search-query"
+          name="q"
           ref={inputRef}
           type="search"
           placeholder={placeholder ?? (compact ? t("Search...") : t("Search the library..."))}
@@ -499,7 +507,7 @@ export function GlobalSearch({
         {!isHomeVariant && !isCompactHeaderVariant ? (
           <Icon
             icon="lucide:search"
-            className="theme-text-secondary pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+            className="theme-text-secondary pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
             size={16}
           />
         ) : null}
@@ -510,10 +518,10 @@ export function GlobalSearch({
               clearButtonVisible ? "opacity-100" : "pointer-events-none opacity-0"
             } ${
             isHomeVariant
-              ? "right-16 md:right-20"
+              ? "end-16 md:end-20"
               : isCompactHeaderVariant
-                ? "right-12"
-                : "right-3.5"
+                ? "end-12"
+                : "end-3.5"
           }`}>
             <button
               type="button"
@@ -536,16 +544,15 @@ export function GlobalSearch({
 
         {isHomeVariant || isCompactHeaderVariant ? (
           <div className={`absolute top-1/2 flex -translate-y-1/2 items-center gap-2 ${
-            isHomeVariant ? "right-2.5 md:right-3" : "right-0"
+            isHomeVariant ? "end-2.5 md:end-3" : "end-0"
           }`}>
             <span aria-hidden="true" className={`theme-home-search-divider w-px ${
               isHomeVariant ? "h-8 md:h-10" : "h-7"
             }`} />
             <button
-              type="button"
+              type="submit"
               onPointerEnter={requestSearchManifest}
               onMouseDown={preventDefaultMouseDown}
-              onClick={handleSubmit}
               className={`theme-home-search-button theme-focus-ring inline-flex items-center justify-center rounded-full border border-transparent transition-transform duration-[var(--motion-base)] hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${
                 isHomeVariant ? "h-11 w-11 md:h-12 md:w-12" : "h-11 w-11"
               }`}
@@ -555,7 +562,7 @@ export function GlobalSearch({
             </button>
           </div>
         ) : null}
-      </div>
+      </form>
     </div>
   );
 }

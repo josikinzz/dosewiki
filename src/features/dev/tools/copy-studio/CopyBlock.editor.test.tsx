@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContextualEditingContext } from "@/features/contextual-editing/context";
 import CopyBlock from "./CopyBlock.editor";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), useSelectedLayoutSegments: () => null }));
 
 const KEY = "footer-tagline";
 type Row = { key: string; kind: "plain"; label: string; group: string; body: string; revision: number };

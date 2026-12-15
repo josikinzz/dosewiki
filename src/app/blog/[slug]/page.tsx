@@ -9,6 +9,7 @@ import { BlogPostPage } from "@/features/blog/pages/BlogPostPage";
 import { WritingBlogPostPage } from "@/features/blog/pages/WritingBlogPostPage";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
+import { blogPostPageJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -49,7 +50,12 @@ export default async function BlogPostRoute({ params }: BlogPostPageProps) {
       notFound();
     }
 
-    return <BlogPostPage {...result.pageProps} />;
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: blogPostPageJsonLd(result.pageProps.post, result.metadata.description) }} />
+        <BlogPostPage {...result.pageProps} />
+      </>
+    );
   }
 
   const result = await loadWritingBlogPostRoute(slug);
@@ -60,6 +66,7 @@ export default async function BlogPostRoute({ params }: BlogPostPageProps) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: blogPostPageJsonLd(result.pageProps.post, result.metadata.description) }} />
       <EditorLauncherTarget
         target={{
           kind: "writing",

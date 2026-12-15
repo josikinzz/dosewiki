@@ -124,18 +124,36 @@ export class UpstashRateLimitStorage implements RateLimitStorageAdapter {
 
 const memoryStorage = new InMemoryRateLimitStorage();
 
-const buildLimitResponse = (retryAfterSeconds: number) =>
-  NextResponse.json(
-    { error: "Too many requests. Please try again later." },
-    {
-      status: 429,
-      headers: {
-        "Retry-After": String(Math.max(retryAfterSeconds, 1)),
-        "Cache-Control": "no-store",
-        "CDN-Cache-Control": "no-store",
-      },
-    },
-  );
+const PUBLIC_API_PATH = /^\/api\/v1(?:\/|$)/;
+const RATE_LIMITED_MESSAGE = "Too many requests. Please try again later.";
+
+// RateLimit and RateLimit-Policy follow the IETF httpapi ratelimit-headers
+// structured-field form; `name` labels the policy, q is the quota, w the window.
+export function buildRateLimitHeaders(
+  policy: Pick<RateLimitPolicy | LegacyRateLimitPolicy, "name" | "windowMs" | "max">,
+  retryAfterSeconds: number,
+): Record<string, string> {
+  const retryAfter = String(Math.max(retryAfterSeconds, 1));
+  const name = JSON.stringify(policy.name);
+  return {
+    "Retry-After": retryAfter,
+    RateLimit: `${name};r=0;t=${retryAfter}`,
+    "RateLimit-Policy": `${name};q=${policy.max};w=${Math.ceil(policy.windowMs / 1000)}`,
+    "Cache-Control": "no-store",
+    "CDN-Cache-Control": "no-store",
+  };
+}
+
+export function buildLimitResponse(
+  pathname: string,
+  policy: Pick<RateLimitPolicy | LegacyRateLimitPolicy, "name" | "windowMs" | "max">,
+  retryAfterSeconds: number,
+) {
+  const body = PUBLIC_API_PATH.test(pathname)
+    ? { error: { code: "rate_limited", message: RATE_LIMITED_MESSAGE }, meta: { api_version: "v1" } }
+    : { error: RATE_LIMITED_MESSAGE };
+  return NextResponse.json(body, { status: 429, headers: buildRateLimitHeaders(policy, retryAfterSeconds) });
+}
 
 const getRateLimiter = (windowMs: number, max: number) => {
   const key = `${windowMs}:${max}`;
@@ -230,5 +248,5 @@ export async function enforceRateLimit(
     policy: policy.name,
     keyType,
   });
-  return buildLimitResponse(Math.ceil((result.reset - Date.now()) / 1000));
+  return buildLimitResponse(new URL(request.url).pathname, policy, Math.ceil((result.reset - Date.now()) / 1000));
 }

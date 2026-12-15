@@ -4,6 +4,7 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Icon } from "@/components/common/Icon"
 import { TOUCH_ICON } from "@/components/ui/touchTargets"
+import { useT } from "@/i18n/client"
 
 import { cn } from "@/lib/utils"
 
@@ -36,7 +37,9 @@ const DialogContent = React.forwardRef<
     showClose?: boolean
     container?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Portal>["container"]
   }
->(({ className, children, showClose = true, container, ...props }, ref) => (
+>(({ className, children, showClose = true, container, ...props }, ref) => {
+  const t = useT()
+  return (
   <DialogPortal container={container}>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -49,14 +52,15 @@ const DialogContent = React.forwardRef<
     >
       {children}
       {showClose ? (
-        <DialogPrimitive.Close className={cn("theme-focus-ring theme-icon-button absolute right-3 top-3 grid size-8 place-items-center rounded-control transition-colors disabled:pointer-events-none", TOUCH_ICON)}>
+        <DialogPrimitive.Close className={cn("theme-focus-ring theme-icon-button absolute end-3 top-3 grid size-8 place-items-center rounded-control transition-colors disabled:pointer-events-none", TOUCH_ICON)}>
           <Icon icon="lucide:x" size={16} />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{t("Close")}</span>
         </DialogPrimitive.Close>
       ) : null}
     </DialogPrimitive.Content>
   </DialogPortal>
-))
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({
@@ -65,7 +69,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex flex-col space-y-1.5 text-center sm:text-start",
       className
     )}
     {...props}

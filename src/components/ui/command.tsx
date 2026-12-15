@@ -38,7 +38,7 @@ const CommandInput = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
   <div className="theme-divider-border flex items-center border-b px-3" cmdk-input-wrapper="">
-    <Icon icon="lucide:search" size={16} className="theme-text-faint mr-2 shrink-0" />
+    <Icon icon="lucide:search" size={16} className="theme-text-faint me-2 shrink-0" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
@@ -130,7 +130,7 @@ const CommandShortcut = ({
   return (
     <span
       className={cn(
-        "theme-text-faint ml-auto text-xs tracking-widest",
+        "theme-text-faint ms-auto text-xs tracking-widest",
         className
       )}
       {...props}

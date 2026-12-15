@@ -15,6 +15,9 @@ import { formatMessage, msg, type UiLocale } from "../../src/i18n/messages";
 import { translateMessage } from "../../src/i18n/serverMessages";
 import { resolveLocaleIdentity } from "../../src/i18n/localeRegistry.mjs";
 import { interfacePageIndexing } from "./interfacePageIndexing";
+import { LIVE_LOCALE_CODES } from "./localeHostPolicy";
+import { agentRouteForPath, apiUrlForRoute, markdownPathFor } from "../agent-markdown/routes";
+import { editionBase } from "../agent-markdown/http";
 
 export { buildCanonicalPath, getPublicRoutePath, type PublicRouteIdentity };
 
@@ -105,7 +108,36 @@ export type PublicPageMetadataInput = {
   canonicalUrl?: string;
   languages?: Record<string, string>;
   socialImage?: PublicPageSocialImage;
+  // Markdown and JSON twins for <link rel="alternate">. Derived from the
+  // canonical path when omitted; false suppresses them.
+  machineAlternates?: false | { markdown?: string | null; json?: string | null };
 };
+
+// Open Graph wants language_TERRITORY (en_GB, zh_CN), not a BCP 47 tag.
+export function openGraphLocale(locale: string): string {
+  try {
+    return resolveLocaleIdentity(locale).formattingLocale.replace("-", "_");
+  } catch {
+    return "en_GB";
+  }
+}
+
+const API_LOCALE_CODES: readonly string[] = ["en", ...LIVE_LOCALE_CODES];
+
+export function buildMachineAlternates(
+  canonicalPath: string,
+  locale: string,
+  site: PublicSiteIdentity = PUBLIC_SITE,
+): Record<string, string> {
+  const route = agentRouteForPath(canonicalPath);
+  if (!route) return {};
+  const types: Record<string, string> = {
+    "text/markdown": new URL(markdownPathFor(canonicalPath).slice(1), `${editionBase(locale, site.url)}/`).toString(),
+  };
+  const api = apiUrlForRoute(route, locale, API_LOCALE_CODES);
+  if (api) types["application/json"] = api;
+  return types;
+}
 
 export function buildSiteUrl(pathname = "/", site: PublicSiteIdentity = PUBLIC_SITE): string {
   return new URL(buildCanonicalPath(pathname), site.url).toString();
@@ -201,7 +233,7 @@ export function buildPublicPageMetadata(
   const interfaceIndexing = input.noIndex || input.indexable || input.canonicalUrl || input.languages
     ? {}
     : interfacePageIndexing(canonicalPath, getRequestLocale());
-  const { title, description, noIndex = false, indexable = false, canonicalUrl, languages, socialImage } = { ...input, ...interfaceIndexing };
+  const { title, description, noIndex = false, indexable = false, canonicalUrl, languages, socialImage, machineAlternates } = { ...input, ...interfaceIndexing };
   const absoluteUrl = canonicalUrl ?? buildSiteUrl(canonicalPath, site);
   const requestLocale = getRequestLocale();
   const socialCard = socialImage ?? {
@@ -213,6 +245,14 @@ export function buildPublicPageMetadata(
   const socialCardUrl = buildSiteAssetUrl(socialCard.path, site);
   const metaDescription = buildMetaDescription(description, site.name, requestLocale);
   const pageTitle = composePageTitle(title, site);
+  const types = machineAlternates === false
+    ? {}
+    : machineAlternates
+      ? Object.fromEntries(
+          [["text/markdown", machineAlternates.markdown], ["application/json", machineAlternates.json]]
+            .filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].length > 0),
+        )
+      : buildMachineAlternates(canonicalPath, requestLocale, site);
 
   return {
     title: pageTitle,
@@ -220,6 +260,7 @@ export function buildPublicPageMetadata(
     alternates: {
       canonical: absoluteUrl,
       ...(languages ? { languages } : {}),
+      ...(Object.keys(types).length > 0 ? { types } : {}),
     },
     openGraph: {
       title: pageTitle,
@@ -227,7 +268,7 @@ export function buildPublicPageMetadata(
       url: absoluteUrl,
       siteName: site.name,
       type: "website",
-      locale: resolveLocaleIdentity(requestLocale).htmlLanguage,
+      locale: openGraphLocale(requestLocale),
       images: [
         {
           url: socialCardUrl,

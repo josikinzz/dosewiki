@@ -6,6 +6,7 @@ import { getStaticReportParams } from "@server/next/staticParams";
 import { buildReportSubstanceLinks } from "@server/next/reportSubstanceLinks";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
+import { reportPageJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
 
@@ -56,10 +57,13 @@ export default async function ReportPage({ params }: ReportPageProps) {
   );
 
   return (
-    <TripReportDetailPage
-      {...result.pageProps}
-      substanceBySlug={result.substanceBySlug}
-      substanceLinks={substanceLinks}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: reportPageJsonLd(result.pageProps.report) }} />
+      <TripReportDetailPage
+        {...result.pageProps}
+        substanceBySlug={result.substanceBySlug}
+        substanceLinks={substanceLinks}
+      />
+    </>
   );
 }

@@ -74,6 +74,7 @@ export function GalleryPicker({ candidates, currentSlug, onSelect, status }: Gal
         <Button
           variant="glass"
           size="auto"
+          // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls at runtime
           role="combobox"
           disabled={status !== "ready"}
           aria-expanded={open}

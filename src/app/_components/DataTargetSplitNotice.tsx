@@ -8,7 +8,7 @@ type DataTargetSplitNoticeProps = {
 
 export function DataTargetSplitRefusal({ alignment, surface }: DataTargetSplitNoticeProps) {
   return (
-    <main className="theme-page-shell flex min-h-screen items-start justify-center p-6 sm:items-center sm:p-8">
+    <main id="main-content" tabIndex={-1} className="theme-page-shell flex min-h-screen focus:outline-none items-start justify-center p-6 sm:items-center sm:p-8">
       <div className="w-full max-w-3xl">
         <Alert variant="destructive" role="alert">
           <AlertTitle className="text-lg font-semibold">

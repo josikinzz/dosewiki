@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useChromePathname } from "@/utils/chromePathname";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { RouteAnnouncer } from "@/components/common/RouteAnnouncer";
 import { LiveSearchQueryContext } from "@/components/common/LiveSearchQuery";
 import { NavigationProgress } from "./NavigationProgress";
 import {
@@ -238,17 +237,11 @@ export function RouteChrome() {
   };
 
   if (isChromelessAddress(pathname)) {
-    return (
-      <>
-        <RouteAnnouncer message={model.pageTitle} />
-        <NavigationProgress />
-      </>
-    );
+    return <NavigationProgress />;
   }
 
   return (
     <>
-      <RouteAnnouncer message={model.pageTitle} />
       <NavigationProgress />
       <Header
         model={model}

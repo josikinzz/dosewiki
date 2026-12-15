@@ -202,6 +202,7 @@ export function ReplicationThumb({
       )}
 
       {showPreview ? (
+        // eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a video without controls is not focusable
         <video
           ref={attachPreview}
           src={preview.status === "ready" ? preview.url : undefined}
