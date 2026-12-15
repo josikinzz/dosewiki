@@ -108,7 +108,7 @@ export const publicFeedbackPrimitivesStory: StoryDef = {
       note: "Full route loading scaffold: heading blocks plus a grid of sections with a11y status text.",
       background: "subtle",
       full: true,
-      render: () => <PublicSkeletonSurface model={skeletonSurfaceModel} />,
+      render: () => <PublicSkeletonSurface model={skeletonSurfaceModel} className="w-full min-w-0 overflow-clip" />,
     },
     {
       label: "StatusHeader",

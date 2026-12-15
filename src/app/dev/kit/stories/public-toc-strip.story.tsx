@@ -30,7 +30,7 @@ export const publicTocStripStory: StoryDef = {
         "Swipeable chip row on the frosted bar surface, normally full-bleed and flush under the sticky site header. Edge fades appear only while chips remain hidden beyond that edge. (Sticky pinning, the full-bleed breakout, and scrollspy need a real article page. At catalog width above 1200px the bar hides itself, so this story pins it open in place.)",
       background: "subtle",
       render: () => (
-        <div className="max-w-sm">
+        <div className="w-full min-w-0 max-w-sm">
           <PublicTocStrip items={sampleItems} className="!static !mx-0 !mt-0 !block" />
         </div>
       ),

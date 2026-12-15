@@ -42,7 +42,7 @@ export const sectionHeaderStory: StoryDef = {
     },
     {
       label: "Long title",
-      note: "Title is whitespace-nowrap; the divider shrinks to fit the remaining space.",
+      note: "The divider gives the heading room. Long titles wrap on narrow screens.",
       background: "plain",
       full: true,
       render: () => (

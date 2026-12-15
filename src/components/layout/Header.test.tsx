@@ -47,7 +47,10 @@ describe("Header", () => {
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     const item = model.primaryNavItems[0];
 
+    const current = within(nav).getByRole("link", { current: "page" });
+    expect(current).toHaveAccessibleName(item.label);
     const toggle = within(nav).getByRole("button", { name: `Show ${item.label} submenu` });
+    expect(toggle).not.toHaveAttribute("aria-current");
     expect(toggle).not.toHaveAttribute("aria-haspopup");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
@@ -81,6 +84,7 @@ describe("Header", () => {
 
     const panel = document.getElementById("mobile-nav") as HTMLElement;
     const first = within(panel).getAllByRole("link")[0];
+    expect(within(panel).getByRole("link", { current: "page" })).toBe(first);
     first.focus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(toggle).toHaveFocus();

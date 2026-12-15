@@ -62,9 +62,12 @@ export const surfaceStory: StoryDef = {
       note: "Card nested inside another card.",
       background: "plain",
       render: () => (
-        <NestedContentCard className="w-full">
-          <Filler label="NestedContentCard" />
-        </NestedContentCard>
+        <ContentCard className="grid w-full gap-3">
+          <span className="text-sm font-medium">Article details</span>
+          <NestedContentCard>
+            <span className="text-sm">Names and classification</span>
+          </NestedContentCard>
+        </ContentCard>
       ),
     },
     {
@@ -72,9 +75,10 @@ export const surfaceStory: StoryDef = {
       note: "Hover/selected affordances for clickable cards.",
       background: "plain",
       render: () => (
-        <InteractiveContentCard className="w-full">
-          <Filler label="InteractiveContentCard" />
-        </InteractiveContentCard>
+        <div className="grid w-full gap-3">
+          <InteractiveContentCard padding="sm">All articles</InteractiveContentCard>
+          <InteractiveContentCard padding="sm" selected>Saved articles</InteractiveContentCard>
+        </div>
       ),
     },
     {
