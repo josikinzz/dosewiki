@@ -119,6 +119,10 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
   const [revisionOf, setRevisionOf] = useState<string | undefined>();
   const [feedbackRef, setFeedbackRef] = useState<FeedbackRef | undefined>();
   const [expired, setExpired] = useState(false);
+  // History belongs only to this local preview. Replacing the baseline,
+  // saving, or discarding must never resurrect a previous private revision.
+  const history = useRef<{ past: SubstanceArticle[]; future: SubstanceArticle[] }>({ past: [], future: [] });
+  const clearHistory = useCallback(() => { history.current = { past: [], future: [] }; }, []);
   const current = useRef(article);
   current.current = article;
   useEffect(() => { setMergeChoices({}); }, [recovery]);
@@ -140,13 +144,14 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     setBaseHash(published ? next.baseHash : next.draft?.baseHash ?? next.baseHash);
     setRevisionOf(published ? undefined : next.draft?.revisionOf);
     setVersion(next.draftVersion ?? next.draft?.version ?? 0);
+    clearHistory();
     current.current = value;
     setArticle(value);
     setSavedArticle(value);
     setExpired(false);
     setBaselineRefreshRequired(false);
     setRecovery(null);
-  }, []);
+  }, [clearHistory]);
   const load = useCallback(async (signal?: AbortSignal) => {
     if (requestLock.current || pending.current) {
       setError("Retry the unconfirmed change before loading another version. Your draft is kept.");
@@ -170,16 +175,30 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     return () => controller.abort();
   }, [active, snapshot, expired, load]);
 
-  const preview = useCallback((next: SubstanceArticle) => {
+  const preview = useCallback((next: SubstanceArticle, record = false) => {
+    if (next !== current.current) {
+      if (record) history.current = { past: [...history.current.past.slice(-39), current.current], future: [] };
+      else clearHistory();
+    }
     current.current = next;
     setArticle(next);
     setNotice(null);
     setPublication(null);
-  }, []);
+  }, [clearHistory]);
+  const travel = useCallback((direction: "past" | "future") => {
+    if (requestLock.current || pending.current || recovery || expired || baselineRefreshRequired) return;
+    const next = history.current[direction].pop();
+    if (!next) return;
+    history.current[direction === "past" ? "future" : "past"].push(current.current);
+    current.current = next;
+    setArticle(next);
+    setNotice(null);
+    setPublication(null);
+  }, [baselineRefreshRequired, expired, recovery]);
   const commit: ArticleEditContextValue["commit"] = useCallback(async (path, value, expected) => {
     const result = applyEditableFieldWrite(current.current as unknown as Record<string, unknown>, path, value, { expected });
     if (result.ok === false) throw new ArticleFieldCommitError(result.reason, result.conflict ? "FIELD_CONFLICT" : null);
-    preview({ ...current.current, [result.topLevelKey]: result.topLevelValue });
+    preview({ ...current.current, [result.topLevelKey]: result.topLevelValue }, true);
     return result.value;
   }, [preview]);
   const refreshStoredValue: ArticleEditContextValue["refreshStoredValue"] = useCallback((path, like) => {
@@ -191,9 +210,12 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     const references = current.current.references ?? [];
     const existing = findEquivalentReference(references, reference);
     if (existing?.id) return existing.id;
-    preview({ ...current.current, references: [...references, reference] });
+    // A reference inserted with a passage is part of that same undo step.
+    const next = { ...current.current, references: [...references, reference] };
+    current.current = next;
+    setArticle(next);
     return reference.id;
-  }, [preview]);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (requestLock.current || pending.current) throw new Error("Retry the unconfirmed change before loading the latest version. Your draft is kept.");
@@ -282,6 +304,7 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
       setUncertain(false);
       setVersion(data.draftVersion ?? data.draft?.version ?? version ?? 0);
       if (action === "saveDraft") {
+        clearHistory();
         setSavedArticle(nextArticle); preview(nextArticle);
         setSnapshot((previous) => previous ? { ...previous, draftVersion: data.draftVersion, draft: { article: nextArticle, baseHash, version: data.draftVersion ?? data.draft?.version ?? 0, revisionOf, updatedAt: new Date().toISOString() } } : previous);
         setNotice("Private draft saved. Published content has not changed.");
@@ -310,6 +333,7 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
         setNotice("Submitted for review. Published content has not changed.");
       } else if (autosave) {
         const rebased = rebaseOntoSaved(nextArticle, current.current, data.article as SubstanceArticle);
+        clearHistory();
         current.current = rebased;
         setArticle(rebased); setSavedArticle(data.article); setBaseHash(data.baseHash);
         setFeedbackRef(undefined);
@@ -331,7 +355,7 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
       setUncertain(pending.current !== null);
       setError(pending.current ? `No confirmation received. Retry your last change to confirm it. ${message}` : message); throw failure;
     } finally { requestLock.current = false; setBusy(false); setAutosaving(false); setPendingAction(null); }
-  }, [snapshot, expired, baselineRefreshRequired, recovery, slug, baseHash, version, preview, revisionOf, feedbackRef, readSnapshot, adoptSnapshot]);
+  }, [clearHistory, snapshot, expired, baselineRefreshRequired, recovery, slug, baseHash, version, preview, revisionOf, feedbackRef, readSnapshot, adoptSnapshot]);
   const retry = useCallback(async () => {
     if (!pending.current) return false;
     const request = JSON.parse(pending.current.identity);
@@ -353,7 +377,9 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     return JSON.stringify(before) !== JSON.stringify(after);
   }, [published, article]);
   const dirty = useMemo(() => JSON.stringify(article) !== JSON.stringify(savedArticle) || !!snapshot?.draft && baseHash !== snapshot.draft.baseHash, [article, savedArticle, snapshot?.draft, baseHash]);
-  return { article, published, isFieldChanged, history: snapshot?.history ?? [],
+  const publishedValue = (path: string) => readEditableFieldValue(published as unknown as Record<string, unknown>, path);
+  return { article, published, isFieldChanged, publishedValue, travel,
+    canUndo: history.current.past.length > 0, canRedo: history.current.future.length > 0, history: snapshot?.history ?? [],
     hasDraft: !!snapshot?.draft, draftSavedAt: snapshot?.draft?.updatedAt ?? null, pendingAction, failure, clearFailure: () => setFailure(null), publishedHash: snapshot?.baseHash, loaded: !!snapshot, expired, ready: !!snapshot && !expired && !baselineRefreshRequired, busy: busy || loading, autosaving, error, notice, publication, commit, refreshStoredValue, addReference, preview, act, discardLocal,
     dirty, load, refresh, recovery, merge, mergeChoices, chooseMerge, reconcile, cancelRecovery: () => setRecovery(null), baselineRefreshRequired, getArticle, uncertain, retry, revisionOf, setRevisionOf, feedbackRef, setFeedbackRef, proposals: snapshot?.proposals ?? [], submittedProposalId };
 }

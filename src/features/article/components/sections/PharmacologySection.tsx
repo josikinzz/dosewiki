@@ -7,6 +7,7 @@ import { normalizePharmacologySection } from "../../../../../lib/article/normali
 import { projectMetaboliteDisplay } from "@/lib/article/scientificFieldPolicy.mjs";
 import type { SubstanceArticle } from "@/schema";
 import { ArticleText, CitationMarker } from "../CitedText";
+import { ReaderValue } from "../../EditSlots";
 import { EditableSlot, EditableValue } from "../../editing";
 import {
   ArticleGapNotice,
@@ -143,7 +144,7 @@ export const PharmacologySection = memo(function PharmacologySection({
       {pharmacodynamicsBody}
     </EditableValue>
   ) : (
-    pharmacodynamicsBody
+    <ReaderValue path="pharmacology.summary" as="div">{pharmacodynamicsBody}</ReaderValue>
   );
   const missingPharmacodynamicsSlot = !hasStoredPharmacodynamics ? (
     <EditableSlot

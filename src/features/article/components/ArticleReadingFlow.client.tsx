@@ -13,7 +13,7 @@ import {
 } from "react";
 import { useReadingLayoutState } from "@/features/reading-layout/readingLayoutStore";
 import { GUIDE_SECTION_ORDER } from "@/features/reading-layout/readingLayoutBootstrap";
-import { useEditSlots } from "../suggestions/ReaderEdit";
+import { useEditSlots } from "../EditSlots";
 
 const media = "(min-width: 1200px)";
 const phone = "(width < 768px)";
@@ -48,8 +48,8 @@ export function ReadingSection({
       className="theme-article-section-bleed space-y-2"
       data-section={section}
     >
-      {section && slots?.section?.(section)}
       {children}
+      {section && slots?.section?.(section)}
     </div>
   );
 }
@@ -93,9 +93,9 @@ export function ArticleOpening({
           </div>
         ) : heading}
         {reading?.inlineWarnings}
-        {slots?.section?.("introduction")}
         {!infobox && facts}
         {summary}
+        {slots?.section?.("introduction")}
       </div>
     </div>
   );

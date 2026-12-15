@@ -355,8 +355,9 @@ function Row({
       name={name}
       variant={variant}
       flagSrc={flagSrc}
+      cityState={variant === "city" ? pathParts?.[2] : undefined}
       statusTone={resolved.tone}
-      statusTitle={resolved.label}
+      statusTitle={resolved.canonical ? undefined : resolved.label}
       statusLabel={
         resolved.canonical ? (
           resolved.label

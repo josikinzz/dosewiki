@@ -1,5 +1,7 @@
 "use client";
 
+import { useEditSlots } from "../../EditSlots";
+
 import { SmartLink } from "@/components/common/SmartLink";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -176,6 +178,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
     );
   };
 
+  const field = useEditSlots()?.field;
   const bindingNodes = props.bindingRows.map((row, idx) => (
     <div
       key={idx}
@@ -205,12 +208,12 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
         >
           {row.affinity && (
             <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
-              {row.affinity}
+              {field?.(`pharmacology.binding_sites[${idx}].affinity`, row.affinity) ?? row.affinity}
             </span>
           )}{" "}
           {row.efficacy && (
             <span className="wrap-anywhere text-xs theme-text-secondary">
-              {row.efficacy}
+              {field?.(`pharmacology.binding_sites[${idx}].efficacy`, row.efficacy) ?? row.efficacy}
             </span>
           )}
         </div>
@@ -227,7 +230,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
       )}
     >
       <span role="rowheader" className="min-w-0 theme-text-secondary">
-        {row.name}
+        {field?.(`pharmacology.metabolites[${idx}]`, row.name) ?? row.name}
       </span>{" "}
       {(row.abbreviation || row.status || row.qualifications.length > 0) && (
         <div

@@ -1,26 +1,16 @@
 "use client";
 
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/common/Icon";
 import { useT, useUiLocale } from "@/i18n/client";
+import { Slots, useEditSlots } from "../EditSlots";
 import type { createSession } from "./ReaderSession";
 
 // Keep only unsent work in this tab across Next's Back/Forward page replacements.
 // A document unload still warns the reader. No drafts go to browser storage.
 type Session = ReturnType<typeof createSession>;
 const unsent = new Map<string, Session>();
-const idle = () => null;
-const noSubscription = () => () => {};
-
-type EditSlots = {
-  action: ReactNode;
-  section?: (name: string) => ReactNode;
-  field?: (path: string, value: ReactNode) => ReactNode;
-};
-
-const Slots = createContext<EditSlots | null>(null);
-export const useEditSlots = () => useContext(Slots);
 
 export function EditAction() {
   return useEditSlots()?.action;
@@ -36,7 +26,6 @@ function Edition({ slug, locale, children }: { slug: string; locale: string; chi
   const key = locale + "/" + slug;
   const [state, setState] = useState<"idle" | "loading" | "error" | Session>(() => unsent.get(key) ?? "idle");
   const current = typeof state === "object" ? state : null;
-  const draft = useSyncExternalStore(current?.subscribe ?? noSubscription, current?.snapshot ?? idle, idle);
   const start = async () => {
     setState("loading");
     try {
@@ -69,7 +58,7 @@ function Edition({ slug, locale, children }: { slug: string; locale: string; chi
   };
   // The article stays in place while its inline controls load. In particular,
   // opening a draft must not restart media or reset other interactive sections.
-  const session = current && draft ? current.slots(draft, exit, t) : null;
+  const session = current?.slots(exit);
   const action = (
     <Button data-edit-article type="button" variant="glass" size="pill" className="shrink-0 text-dose-accent-strong"
       disabled={state === "loading"} aria-busy={state === "loading"} onClick={start}>
@@ -81,8 +70,8 @@ function Edition({ slug, locale, children }: { slug: string; locale: string; chi
   return (
     <Slots.Provider value={session ?? { action }}>
       {state === "error" && <p role="alert" className="theme-danger-text text-center text-sm">{t("Could not open the editor. Try again.")}</p>}
-      {children}
       {session?.controls}
+      {children}
     </Slots.Provider>
   );
 }

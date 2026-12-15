@@ -7,8 +7,7 @@ import type { PublicSubstanceRecord } from "@server/data/publicData.shared";
 import { isLocaleCode } from "@/i18n/localeRegistry.mjs";
 import type { UiLocale } from "@/i18n/messages";
 import { buildFieldPath } from "@/data/schema/fieldPath";
-import { durationStageTransformer } from "@/data/schema/transformers";
-import { formatDose } from "../components/sections/dosageDurationModel";
+import { doseRangeTransformer, durationStageTransformer } from "@/data/schema/transformers";
 import { buildCitationNumbering } from "@/lib/citations/referenceModel";
 import { CITATION_MARKER_PATTERN } from "@/lib/citations/citationTokens";
 import { EDITABLE_ARTICLE_FIELD_KINDS, isEditableRangeValue } from "../../../../server/lib/articleFieldWrites";
@@ -55,11 +54,15 @@ export function projectSuggestionSource(article: PublicSubstanceRecord, slug: st
         if (value.min !== null || value.max !== null) {
           text = keys[0] === "duration"
             ? durationStageTransformer.toForm(value)
-            : formatDose(value, path.endsWith(".threshold"));
+            : doseRangeTransformer.toForm(value);
         }
       } else if (value != null) return;
       const label = labels.slice(1).join(" › ") || labels[0];
-      fields.push({ path, label, text, section });
+      const referenceId = keys[0] === "references" && typeof keys[1] === "number" ? article.references?.[keys[1]]?.id : null;
+      fields.push({ path, label, text, section,
+        ...(isEditableRangeValue(value) ? { range: value } : {}),
+        ...(referenceId ? { referenceId } : {}),
+      });
       return;
     }
     if (!value || typeof value !== "object") return;

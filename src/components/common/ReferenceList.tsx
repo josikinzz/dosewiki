@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEditSlots } from "@/features/article/EditSlots";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { NewTabHint } from "@/components/common/NewTabHint";
@@ -117,6 +118,9 @@ export function scrollToReferenceUse(referenceId: string, occurrenceIndex: numbe
 }
 
 function ReferenceLabel({ citation }: { citation: ProjectedCitation }) {
+  const slots = useEditSlots();
+  const inputs = citation.referenceId && slots?.reference?.(citation.referenceId);
+  if (inputs) return inputs;
   const { url } = citation;
   const label = citation.label || url;
   const linkMatch = url && label.match(/(https?:\/\/\S+)$/);

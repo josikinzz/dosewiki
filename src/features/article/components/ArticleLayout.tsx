@@ -55,7 +55,6 @@ import { ReviewStatusBanner } from "./sections/ReviewStatusBanner";
 import { SubstanceWarningBanners } from "./sections/SubstanceWarningBanners";
 import { ArticleTableOfContents } from "./sections/ArticleTableOfContents";
 import type { TranslatorNoteSection } from "@server/translation/translatorNoteTypes";
-import ArticleSectionEditor from "../editing/ArticleSectionEditor.editor";
 import WarningContextualEditor from "../editing/WarningContextualEditor.editor";
 
 export interface ArticleSecondarySections {
@@ -217,13 +216,6 @@ export function ArticleLayout({
               iconSize={warningBannerIconSize}
             />
           )}
-          <ArticleSectionEditor
-            section="summary"
-            missing={!article.summary}
-            labeled
-          />
-          <ArticleSectionEditor section="identification" labeled />
-          <ArticleSectionEditor section="classification" labeled />
         </div>
 
         <div className={articleMovementsClassName}>
@@ -253,13 +245,6 @@ export function ArticleLayout({
                 showPreviewBadge={false}
                 dosageSection={
                   <ReadingSection section="dosage-duration">
-                    <ArticleSectionEditor
-                      section="dosage"
-                      missing={
-                        !article.dosage.routes.length &&
-                        !article.duration.routes.length
-                      }
-                    />
                     <DosageDurationSection
                       article={article}
                       dosageDisclaimer={dosageDisclaimer}
@@ -273,17 +258,6 @@ export function ArticleLayout({
             }
           >
             <ReadingSection section="subjective-effects">
-              <div className="flex flex-wrap items-center gap-2 empty:hidden">
-                <ArticleSectionEditor
-                  section="subjective_effects"
-                  missing={!article.subjective_effects}
-                />
-                <ArticleSectionEditor
-                  section="comparisons"
-                  missing={!article.comparisons?.length}
-                  labeled
-                />
-              </div>
               <SubjectiveEffectsSection
                 article={article}
                 attributionHref={subjectiveEffectsAttributionHref}
@@ -295,10 +269,6 @@ export function ArticleLayout({
               {translatorNotes?.["subjective-effects"]}
             </ReadingSection>
             <ReadingSection section="reagent-testing">
-              <ArticleSectionEditor
-                section="reagent_testing"
-                missing={!Object.keys(article.reagent_testing ?? {}).length}
-              />
               <ReagentSection
                 article={article}
                 chemistryPresentation={chemistryPresentation}
@@ -308,12 +278,10 @@ export function ArticleLayout({
               {translatorNotes?.["reagent-testing"]}
             </ReadingSection>
             <ReadingSection section="pharmacology">
-              <ArticleSectionEditor section="pharmacology" />
               <PharmacologySection article={article} />
               {translatorNotes?.pharmacology}
             </ReadingSection>
             <ReadingSection section="interactions">
-              <ArticleSectionEditor section="interactions" />
               <InteractionsSection
                 article={article}
                 linkableSubstanceSlugs={linkableSubstanceSlugs}
@@ -321,7 +289,6 @@ export function ArticleLayout({
               {translatorNotes?.interactions}
             </ReadingSection>
             <ReadingSection section="tolerance">
-              <ArticleSectionEditor section="tolerance" />
               <ToleranceSection
                 article={article}
                 disclaimer={toleranceDisclaimer}
@@ -329,15 +296,10 @@ export function ArticleLayout({
               {translatorNotes?.tolerance}
             </ReadingSection>
             <ReadingSection section="harm-potential">
-              <ArticleSectionEditor section="harm_potential" />
               <HarmPotentialSection article={article} />
               {translatorNotes?.["harm-potential"]}
             </ReadingSection>
             <ReadingSection section="history-culture">
-              <ArticleSectionEditor
-                section="history_culture"
-                missing={!article.history_culture}
-              />
               <HistoryCultureSection article={article} />
               {translatorNotes?.["history-culture"]}
             </ReadingSection>
@@ -350,10 +312,6 @@ export function ArticleLayout({
               )}
             </ReadingSection>
             <ReadingSection section="legality">
-              <ArticleSectionEditor
-                section="legality"
-                missing={!Object.keys(article.legality.countries ?? {}).length}
-              />
               <LegalitySection article={article} />
               {translatorNotes?.legality}
             </ReadingSection>
@@ -361,10 +319,6 @@ export function ArticleLayout({
 
           <div className={articleMovementClassName}>
             <ReadingSection section="sources">
-              <ArticleSectionEditor
-                section="references"
-                missing={!article.references?.length}
-              />
               <CitationsSection article={article} />
             </ReadingSection>
           </div>

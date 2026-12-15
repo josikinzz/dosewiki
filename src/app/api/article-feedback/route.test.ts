@@ -60,6 +60,27 @@ describe("reader edit intake", () => {
     expect(row.details).toContain(source.revision);
   });
 
+  it("preserves one-sided ranges and reference identities in a combined suggestion", async () => {
+    const range = { min: null, max: 2, unit: "hours" };
+    mocks.read.mockResolvedValue({
+      ...article, duration: { routes: [{ route: "oral", stages: { peak: range } }] },
+      references: [{ id: "source-a", title: "Source title", url: "https://example.org" }],
+    });
+    const source: SuggestionSource = await (await fields()).json();
+    const path = "duration.routes[0].stages.peak";
+    expect(source.fields).toContainEqual(expect.objectContaining({ path, range, text: "<2 hours" }));
+    expect(source.fields).toContainEqual(expect.objectContaining({ path: "references[0].title", referenceId: "source-a" }));
+    const result = await submit(source, [
+      change, { path, next: "1-2 hours" }, { path: "references[0].title", next: "Revised title" },
+    ]);
+    expect(result.status).toBe(202);
+    expect(mocks.create).toHaveBeenCalledOnce();
+    const row = mocks.create.mock.calls[0][1].feedback;
+    expect(row.importance).toBe("high");
+    expect(row.details).toContain('Original: "<2 hours"');
+    expect(row.details).toContain('Suggested: "Revised title"');
+  });
+
   it("accepts an introduction for an untitled published stub", async () => {
     mocks.read.mockResolvedValue({ title: "", summary: "", references: [] });
     const source: SuggestionSource = await (await fields()).json();

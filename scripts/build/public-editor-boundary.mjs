@@ -55,7 +55,7 @@ export default function publicEditorBoundary(source) {
   ) {
     this._module.buildInfo.publicEditorReplacement = true;
     return file.endsWith("/EditableValue.tsx")
-      ? "export function EditableValue({children}) { return children; }"
+      ? 'export { default as EditableValue } from "./EditableValue.public";'
       : "export function EditableSlot() { return null; }";
   }
   if (options.client && isEditorOnly(file)) {

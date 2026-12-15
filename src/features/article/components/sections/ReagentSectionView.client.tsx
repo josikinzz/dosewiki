@@ -1,5 +1,8 @@
 "use client";
 
+import { useEditSlots } from "../../EditSlots";
+import { buildFieldPath } from "@/data/schema/fieldPath";
+
 import { memo, type ReactNode } from "react";
 import { ExpandableList } from "@/components/common/ArticleExpandable";
 import { ArticleSection } from "@/components/common/ArticleSection";
@@ -41,6 +44,7 @@ function ReagentRow({
   description: string;
 }) {
   const t = useT();
+  const field = useEditSlots()?.field;
   const colors = parseReagentResultColors(description);
   const gradient = buildReagentResultGradient(colors);
   const darkenedGradient = buildReagentResultLabelGradient(colors);
@@ -72,7 +76,9 @@ function ReagentRow({
           </span>
         ) : null}
       </div>{" "}
-      <span className="sr-only">{t(description)}</span>
+      {field ? <div className="relative col-span-full bg-[var(--theme-body-bg)] p-2 text-sm">
+        {field(buildFieldPath("reagent_testing", reagent), t(description), "div")}
+      </div> : <span className="sr-only">{t(description)}</span>}
     </div>
   );
 }
