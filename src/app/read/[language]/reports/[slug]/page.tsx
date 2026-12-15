@@ -1,6 +1,5 @@
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadReportRoute } from "@server/next/routeLoaders.reports";
-import { buildReportSubstanceLinks } from "@server/next/reportSubstanceLinks";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
 import { readerMetadata, readerParams, readerResult, type ReaderProps } from "../../reader";
@@ -19,19 +18,11 @@ export async function generateMetadata({ params }: Props) {
 export default async function ReaderReportPage({ params }: Props) {
   const { locale, result } = await report(params);
   const englishUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
-  const substanceLinks = buildReportSubstanceLinks(
-    result.pageProps.report.substances,
-    result.substanceBySlug,
-  );
 
   return (
     <>
       <PageTranslationNotice locale={locale.code} englishUrl={englishUrl} review={result.review} />
-      <TripReportDetailPage
-        {...result.pageProps}
-        substanceBySlug={result.substanceBySlug}
-        substanceLinks={substanceLinks}
-      />
+      <TripReportDetailPage {...result.pageProps} />
     </>
   );
 }

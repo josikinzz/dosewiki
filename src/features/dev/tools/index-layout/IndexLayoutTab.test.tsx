@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { DevCommitControls } from "../../pages/useDevModeSaveActions";
 import { IndexLayoutTab } from "./IndexLayoutTab";
+import { buildBoard } from "./boardModel";
 import { addSlug, moveSlug } from "./layoutOps";
 import type { ManualIndexConfig } from "./types";
 
@@ -21,14 +22,20 @@ const original: ManualIndexConfig = {
         { key: "lysergamides", label: "Lysergamides", drugs: ["lsd", "missing", "hidden"] },
       ],
     },
-    { key: "dissociative", label: "Dissociative", iconKey: "dissociative", drugs: [], sections: [] },
+    {
+      key: "dissociative", label: "Dissociative", iconKey: "dissociative",
+      drugs: ["ketamine", "nitrous", "pcp", "dck"], sections: [],
+    },
     { key: "nootropic", label: "Nootropic", iconKey: "nootropic", drugs: [], sections: [] },
   ],
 };
-const records = ["LSD", "DMT", "DXM", "Hidden"].map((name) => ({
-  name, slug: name.toLowerCase(), isHidden: name === "Hidden", isDirectUrlOnly: false,
+const records = ["LSD", "DMT", "DXM", "Hidden", "Direct", "Ketamine", "Nitrous", "PCP", "DCK", "Reports"].map((name, id) => ({
+  id, name, slug: name === "DXM" ? "dextromethorphan" : name.toLowerCase(), isHidden: name === "Hidden", isDirectUrlOnly: name === "Direct",
 }));
-const library = { allSubstanceRecords: records, allSubstancesBySlug: new Map(records.map((item) => [item.slug, item])) };
+const library = {
+  allSubstanceRecords: records,
+  allSubstancesBySlug: new Map(records.map((item) => [item.slug, item])),
+};
 const requestCommit = vi.fn();
 const download = vi.fn();
 let editor: { psychoactiveIndexManual: ManualIndexConfig; replacePsychoactiveIndexManual: (value: ManualIndexConfig) => void };
@@ -78,6 +85,59 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const tab = (name: string) => screen.getByRole("tab", { name });
+
+it("links public substances separately from editing controls and keeps unavailable entries as text", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  const category = screen.getByRole("link", { name: "Psychedelic (opens in a new tab)" });
+  expect(category).toHaveAttribute("href", "/category/psychedelic");
+  expect(category).toHaveAttribute("target", "_blank");
+  expect(screen.getByRole("link", { name: /Psychedelic — Lysergamides/ })).toHaveAttribute("href", "/chemical-classes/lysergamide");
+  const heading = screen.getByRole("heading", { level: 3, name: /Common/ });
+  const section = within(heading).getByRole("link");
+  expect(section).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
+  expect(section).toHaveAttribute("target", "_blank");
+  expect(within(heading).getByText("2")).toBeVisible();
+  expect(button("Edit the Common section")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Collapse Psychedelic/ })).toBeNull();
+  const common = within(screen.getByRole("list", { name: /Psychedelic, Common/ }));
+  const link = common.getByRole("link", { name: /LSD/ });
+  expect(link).toHaveAttribute("href", "/lsd");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link.querySelector("button")).toBeNull();
+  const second = within(screen.getByRole("list", { name: /Psychedelic, Lysergamides/ }));
+  expect(second.getAllByRole("link")).toHaveLength(1);
+  expect(second.getByRole("link")).toHaveAttribute("href", "/lsd");
+  expect(second.getByText("Missing")).toBeVisible();
+  expect(second.getByRole("button", { name: "More actions for Hidden" })).toBeVisible();
+  await user.click(button("Show 1 hidden"));
+  const tray = within(screen.getByRole("list", { name: "Substances missing from this index" }));
+  expect(tray.getByRole("button", { name: "Place Direct in the index" })).toBeVisible();
+  expect(tray.getAllByRole("link")).toHaveLength(1);
+  expect(tray.getByRole("link")).toHaveAttribute("href", "/dextromethorphan");
+});
+
+it("keeps draft headings and unpublished groups plain and resolves each published dataset independently", () => {
+  const draft = structuredClone(original);
+  draft.categories[0].sections[0].label = "My new section";
+  draft.categories[1].label = "New category";
+  const board = buildBoard(draft, library.allSubstancesBySlug, { dataset: "psychoactive", original });
+  expect(board[0].sections.find((section) => section.label === "My new section")?.href).toBeUndefined();
+  expect(board[1].href).toBeUndefined();
+  expect(board[2].href).toBeUndefined();
+  const chemical = buildBoard(original, library.allSubstancesBySlug, { dataset: "chemical", original });
+  expect(chemical[0].href).toBeUndefined();
+  expect(chemical[0].sections[1].href).toBe("/chemical-classes/lysergamide");
+  const mechanism = buildBoard(original, library.allSubstancesBySlug, { dataset: "mechanism", original });
+  expect(mechanism[0].href).toBeUndefined();
+  expect(mechanism[0].sections[1].href).toBeUndefined();
+  const layout = { version: 1, categories: [{ ...original.categories[1], key: "nmda", label: "NMDA" }] };
+  const [linked] = buildBoard(layout, library.allSubstancesBySlug, {
+    dataset: "mechanism", original: layout,
+    getMechanismSummary: (slug) => ({ slug, name: "NMDA", total: 4 }),
+  });
+  expect(linked.href).toBe("/mechanism/nmda");
+});
 
 it("keeps both placements on duplicate moves and still allows sorting and valid transfers", () => {
   const from = { categoryKey: "psychedelic", sectionKey: "common" };

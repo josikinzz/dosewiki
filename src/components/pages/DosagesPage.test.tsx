@@ -43,12 +43,17 @@ describe("Substance Index", () => {
     const all = screen.getByRole("tab", { name: "All" });
     expect(all).toHaveAttribute("title", "5 substances");
     expect(screen.queryByRole("link", { name: "private" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Psychedelic" })).toHaveAttribute("href", "/category/psychedelic");
+    expect(screen.getByRole("link", { name: "Psychedelic — Common" })).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
+    expect(screen.getByRole("link", { name: "Psychedelic — Tryptamine" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
     await user.click(screen.getByRole("button", { name: /Collapse Psychedelic/ }));
     await user.click(screen.getByRole("tab", { name: "Psychedelic" }));
     expect(location.pathname).toBe("/substances/group/psychedelic");
     const panel = screen.getByRole("tabpanel", { name: "Psychedelic" });
     expect(within(panel).getAllByRole("heading").slice(1).map((node) => node.querySelector("[id$=-title]")?.textContent))
       .toEqual(["Common", "Tryptamine", "Lysergamide", "Other psychedelics"]);
+    expect(within(panel).getByRole("link", { name: "Tryptamine" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
+    expect(within(panel).getByRole("link", { name: "Common" })).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
     expect(within(panel).getAllByRole("link", { name: "three" })).toHaveLength(2);
     expect(within(panel).getByRole("link", { name: "five" })).toBeVisible();
     history.back();
@@ -92,7 +97,7 @@ describe("Substance Index", () => {
 
     const panel = screen.getByRole("tabpanel", { name: "Psychedelic" });
     const cardIcons = new Map(
-      Array.from(panel.querySelectorAll("section.substance-card")).map((card) => [
+      Array.from(panel.querySelectorAll("section.index-card")).map((card) => [
         card.querySelector("[id$=-title]")?.textContent ?? "",
         card.querySelector("header svg.theme-index-card-icon-glyph use")?.getAttribute("href") ?? null,
       ]),
@@ -105,7 +110,7 @@ describe("Substance Index", () => {
 
     await user.click(screen.getByRole("tab", { name: "Opioid" }));
     const opioidPanel = screen.getByRole("tabpanel", { name: "Opioid" });
-    const opioidIcon = opioidPanel.querySelector("section.substance-card header svg.theme-index-card-icon-glyph use");
+    const opioidIcon = opioidPanel.querySelector("section.index-card header svg.theme-index-card-icon-glyph use");
     expect(opioidIcon).toBeNull();
   });
 

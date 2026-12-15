@@ -12,11 +12,7 @@ import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
 import { useT, useUiLocale } from "@/i18n/client";
 import { readerHref } from "@/utils/readerNavigation";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
-import { EffectCategoryCard } from "../components/EffectCategoryCard";
-import {
-  ParentCategoryCard,
-  type PreparedParentSubcategory,
-} from "../components/ParentCategoryCard";
+import { EffectCategoryCard, type EffectCardSection } from "../components/EffectCategoryCard";
 import { SEIIntroSection } from "../components/SEIIntroSection";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
 import {
@@ -36,13 +32,11 @@ import {
   type EffectIndexView,
 } from "@/utils/indexViewRoutes";
 import { replaceCurrentIndexViewPath } from "@/utils/navigation";
-import { publicHref } from "@/utils/publicHref";
-import { resolveSubcategorySlug } from "./effectCategoryGroups";
+import { effectCategoryHref, effectSubcategoryHref } from "./effectCategoryLinks";
 import type {
   EffectIndexEntry,
   EffectIndexMembership,
 } from "./effectsIndexMembership";
-import { useEffectCategoryExport } from "./useEffectCategoryExport";
 
 interface EffectsIndexExplorerProps {
   effects: EffectIndexEntry[];
@@ -55,19 +49,12 @@ interface EffectsIndexExplorerProps {
   initialView?: EffectIndexView;
 }
 
-type ParentCategoryModel = Omit<ParentCategoryConfig, "subcategories"> & {
-  subcategories: PreparedParentSubcategory[];
-  totalEffects: number;
-};
-
-type FlatCategoryModel = (typeof FLAT_CATEGORIES)[number] & {
-  effects: EffectIndexEntry[];
-};
-
-function categoryHref(routeSlug: string, anchor?: string): string | undefined {
-  if (!routeSlug) return undefined;
-  const href = publicHref.effectCategory(routeSlug);
-  return anchor ? `${href}#${anchor}` : href;
+interface EffectPanel extends Pick<ParentCategoryConfig, "key" | "title" | "icon"> {
+  displayTitle?: string;
+  href?: string;
+  columns?: ParentCategoryConfig["columns"];
+  count: number;
+  sections: EffectCardSection[];
 }
 
 const UNCATEGORIZED_COLUMNS = { "1": 0, "2": 1, "3": 2, "4": 3, "5": 3, "6": 3 };
@@ -162,111 +149,64 @@ export function EffectsIndexExplorer({
     return pick(membership.tabs[tab.id]);
   }, [effects, membership, pick, activeTab]);
 
-  const parentCategoryModels = useMemo<ParentCategoryModel[]>(() => {
-    const models = PARENT_CATEGORIES.map((category): ParentCategoryModel => {
+  const panels = useMemo<EffectPanel[]>(() => {
+    if (activeTab !== "all") {
+      return FLAT_CATEGORIES.filter((category) => category.tab === activeTab).map((category) => {
+        const entries = pick(membership.flats[category.key]);
+        return {
+          key: category.key,
+          title: t(category.title),
+          icon: category.icon,
+          href: effectCategoryHref(category.routeSlug, category.anchor),
+          count: entries.length,
+          sections: [{ key: category.key, effects: entries }],
+        };
+      });
+    }
+
+    const categories = PARENT_CATEGORIES.map((category): EffectPanel => {
       const uniqueSlugs = new Set<string>();
-      const subcategories = category.subcategories
-        .map((subcategory, subcategoryIndex) => {
-          const matchingEffects = pick(
-            membership.parents[category.key]?.[subcategoryIndex],
-          );
-          for (const effect of matchingEffects) {
-            uniqueSlugs.add(effect.slug);
-          }
-
-          const subcategorySlug = resolveSubcategorySlug(
-            subcategory.tags,
-            category.routeSlug,
-          );
-          return {
-            ...subcategory,
-            title: subcategory.title ? t(subcategory.title) : undefined,
-            effects: matchingEffects,
-            href: subcategorySlug
-              ? publicHref.effectCategory(subcategorySlug)
-              : subcategory.anchor
-                ? `${publicHref.effectCategory(category.routeSlug)}#${subcategory.anchor}`
-                : undefined,
-          };
-        })
-        .filter((subcategory) => subcategory.effects.length > 0);
-
+      const sections = category.subcategories.map((sub, index) => {
+        const entries = pick(membership.parents[category.key]?.[index]);
+        for (const effect of entries) uniqueSlugs.add(effect.slug);
+        return {
+          key: sub.key,
+          title: sub.title ? t(sub.title) : undefined,
+          href: effectSubcategoryHref(category.routeSlug, sub),
+          effects: entries,
+        };
+      }).filter((section) => section.effects.length > 0);
       return {
-        ...category,
-        subcategories,
-        totalEffects: uniqueSlugs.size,
+        key: category.key,
+        title: t(category.title),
+        displayTitle: category.displayTitle ? t(category.displayTitle) : undefined,
+        icon: category.icon,
+        columns: category.columns,
+        href: effectCategoryHref(category.routeSlug),
+        count: uniqueSlugs.size,
+        sections,
       };
     });
 
-    const uncategorizedEffects = pick(membership.uncategorized);
-    const uncategorized: ParentCategoryModel = {
-      key: UNCATEGORIZED_CATEGORY.key,
-      routeSlug: "",
-      title: UNCATEGORIZED_CATEGORY.title,
-      icon: UNCATEGORIZED_CATEGORY.icon,
+    const uncategorized = pick(membership.uncategorized);
+    categories.push({
+      ...UNCATEGORIZED_CATEGORY,
+      title: t(UNCATEGORIZED_CATEGORY.title),
       columns: UNCATEGORIZED_COLUMNS,
-      tab: "all",
-      subcategories: [{
-        key: `${UNCATEGORIZED_CATEGORY.key}-all`,
-        tags: [],
-        effects: uncategorizedEffects,
-      }],
-      totalEffects: uncategorizedEffects.length,
-    };
-
-    return [...models, uncategorized].filter((category) => category.totalEffects > 0);
-  }, [membership, pick, t]);
-
-  const categoriesByColumn = useMemo(() => {
-    if (activeTab !== "all") return new Map<number, ParentCategoryModel[]>();
-
-    const columns = new Map<number, ParentCategoryModel[]>();
-
-    for (let i = 0; i < columnCount; i++) {
-      columns.set(i, []);
-    }
-
-    parentCategoryModels.forEach((category, index) => {
-      const targetColumn =
-        category.columns && category.columns[String(columnCount)] !== undefined
-          ? category.columns[String(columnCount)] % columnCount
-          : index % columnCount;
-      columns.get(targetColumn)?.push(category);
+      count: uncategorized.length,
+      sections: [{ key: UNCATEGORIZED_CATEGORY.key, effects: uncategorized }],
     });
+    return categories;
+  }, [activeTab, membership, pick, t]);
 
-    return columns;
-  }, [activeTab, parentCategoryModels, columnCount]);
-
-  const flatCategoriesWithEffects = useMemo<FlatCategoryModel[]>(() => {
-    if (activeTab === "all") return [];
-
-    return FLAT_CATEGORIES
-      .filter((category) => category.tab === activeTab)
-      .map((category) => ({
-        ...category,
-        effects: pick(membership.flats[category.key]),
-      }))
-      .filter((category) => category.effects.length > 0);
-  }, [membership, pick, activeTab]);
-
-  const flatCategoriesByColumn = useMemo(() => {
-    if (activeTab === "all") return new Map<number, typeof flatCategoriesWithEffects>();
-
-    const columns = new Map<number, typeof flatCategoriesWithEffects>();
-
-    for (let i = 0; i < columnCount; i++) {
-      columns.set(i, []);
-    }
-
-    flatCategoriesWithEffects.forEach((category, index) => {
-      const targetColumn = index % columnCount;
-      columns.get(targetColumn)?.push(category);
+  const columns = useMemo(() => {
+    const result = Array.from({ length: columnCount }, (): EffectPanel[] => []);
+    panels.filter((panel) => panel.count > 0).forEach((panel, index) => {
+      const column = (panel.columns?.[String(columnCount)] ?? index) % columnCount;
+      result[column].push(panel);
     });
-
-    return columns;
-  }, [flatCategoriesWithEffects, activeTab, columnCount]);
-  const { copyStateFor, handleCopyFlatCategory, handleCopyParentCategory } =
-    useEffectCategoryExport();
+    return result.filter((column) => column.length > 0);
+  }, [columnCount, panels]);
 
   // Keyed by view as well as card: "auditory" is a card in both All Effects and Sensory.
   const isExpanded = (key: string) => !collapsed[`${activeTab}:${key}`];
@@ -338,122 +278,52 @@ export function EffectsIndexExplorer({
         ) : null}
 
         <div key={activeTab} className="theme-tab-panel-enter">
-        {activeTab === "all" && (() => {
-          const nonEmptyColumns = Array.from({ length: columnCount })
-            .map((_, index) => ({ index, categories: categoriesByColumn.get(index) ?? [] }))
-            .filter((column) => column.categories.length > 0);
+          {activeTab === "library" && <EffectsLibraryPanels />}
 
-          if (nonEmptyColumns.length === 0) {
-            return null;
-          }
-
-          return (
-            <div className="mt-6 sm:mt-10">
+          {columns.length > 0 && (
+            <div className={activeTab === "all" ? "mt-6 sm:mt-10" : undefined}>
               <IndexPanelGrid
                 ref={panelRef}
-                columns={nonEmptyColumns.length}
+                columns={columns.length}
                 gate={columnGate}
-                padded={nonEmptyColumns.length > 1}
               >
-                {nonEmptyColumns.map((column) => (
-                  <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                    {column.categories.map((category, categoryIndex) => (
-                      <ParentCategoryCard
-                        key={category.key}
-                        deferOffscreen={categoryIndex > 0}
-                        title={t(category.displayTitle ?? category.title)}
-                        icon={category.icon}
-                        subcategories={category.subcategories}
-                        totalEffects={category.totalEffects}
+                {columns.map((column, columnIndex) => (
+                  <div key={columnIndex} className={INDEX_PANEL_STACK_CLASS_NAME}>
+                    {column.map((panel, panelIndex) => (
+                      <EffectCategoryCard
+                        key={panel.key}
+                        deferOffscreen={panelIndex > 0}
+                        title={panel.displayTitle ?? panel.title}
+                        titleHref={panel.href}
+                        icon={panel.icon}
+                        count={panel.count}
+                        sections={panel.sections}
                         effectHrefPrefix={effectHrefPrefix}
-                        expanded={isExpanded(category.key)}
-                        onExpandedChange={() => handleToggle(category.key)}
-                        contentId={`${category.key}-list`}
-                        titleHref={categoryHref(category.routeSlug)}
-                        onIconClick={() =>
-                          void (category.key === UNCATEGORIZED_CATEGORY.key
-                            ? handleCopyFlatCategory({
-                                key: category.key,
-                                title: t(category.title),
-                                effects: category.subcategories[0]?.effects ?? [],
-                              })
-                            : handleCopyParentCategory(category))
-                        }
-                        iconActionLabel={t("Copy {{category}} list to clipboard", {
-                          category: t(category.title),
-                        })}
-                        copyState={copyStateFor(category.key)}
-                        toggleLabel={toggleLabel(category.key, t(category.title))}
+                        expanded={isExpanded(panel.key)}
+                        onExpandedChange={() => handleToggle(panel.key)}
+                        contentId={`${panel.key}-list`}
+                        toggleLabel={toggleLabel(panel.key, panel.title)}
                       />
                     ))}
                   </div>
                 ))}
               </IndexPanelGrid>
             </div>
-          );
-        })()}
+          )}
 
-        {activeTab === "library" && (
-          <EffectsLibraryPanels />
-        )}
-
-        {activeTab !== "all" && activeTab !== "library" && (() => {
-          const nonEmptyColumns = Array.from({ length: columnCount })
-            .map((_, index) => ({ index, categories: flatCategoriesByColumn.get(index) ?? [] }))
-            .filter((column) => column.categories.length > 0);
-
-          if (nonEmptyColumns.length === 0) {
-            return null;
-          }
-
-          return (
-            <IndexPanelGrid
-              ref={panelRef}
-              columns={nonEmptyColumns.length}
-              gate={columnGate}
-              padded={nonEmptyColumns.length > 1}
-            >
-              {nonEmptyColumns.map((column) => (
-                <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                  {column.categories.map((category, categoryIndex) => (
-                    <EffectCategoryCard
-                      key={category.key}
-                      deferOffscreen={categoryIndex > 0}
-                      title={t(category.title)}
-                      icon={category.icon}
-                      effects={category.effects}
-                      effectHrefPrefix={effectHrefPrefix}
-                      expanded={isExpanded(category.key)}
-                      onExpandedChange={() => handleToggle(category.key)}
-                      contentId={`${category.key}-list`}
-                      titleHref={categoryHref(category.routeSlug, category.anchor)}
-                      onIconClick={() => void handleCopyFlatCategory(category)}
-                      iconActionLabel={t("Copy {{category}} list to clipboard", {
-                        category: t(category.title),
-                      })}
-                      copyState={copyStateFor(category.key)}
-                      toggleLabel={toggleLabel(category.key, t(category.title))}
-                    />
-                  ))}
-                </div>
-              ))}
-            </IndexPanelGrid>
-          );
-        })()}
-
-        {activeTab !== "library" && filteredEffects.length === 0 && (
-          <StateCard
-            badge={emptyState?.badge ?? "No effects"}
-            badgeVariant="secondary"
-            title={emptyState?.title ?? "No effects found"}
-            description={
+          {activeTab !== "library" && filteredEffects.length === 0 && (
+            <StateCard
+              badge={emptyState?.badge ?? "No effects"}
+              badgeVariant="secondary"
+              title={emptyState?.title ?? "No effects found"}
+              description={
                 emptyState?.description ??
                 "No subjective effects are published yet. They will appear here once the index is available."
               }
-            icon={emptyState?.icon ?? "lucide:search-x"}
-            tone="neutral"
-          />
-        )}
+              icon={emptyState?.icon ?? "lucide:search-x"}
+              tone="neutral"
+            />
+          )}
         </div>
       </div>
     </>

@@ -110,6 +110,7 @@ export function MechanismDetailPage({
                   {groups.length > 0 ? (
                     <CategoryGrid
                       groups={groups}
+                      idPrefix={`${sectionId}-`}
                       drugHrefPrefix={drugHrefPrefix}
                       categoryHrefPrefix={categoryHrefPrefix}
                       hideEmptyGroups

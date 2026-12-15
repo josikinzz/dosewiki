@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadReportRoute } from "@server/next/routeLoaders.reports";
 import { getStaticReportParams } from "@server/next/staticParams";
-import { buildReportSubstanceLinks } from "@server/next/reportSubstanceLinks";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
@@ -50,17 +49,11 @@ export default async function LocalizedReportPage({ params }: LocalizedReportPag
     notFound();
   }
 
-  const substanceLinks = buildReportSubstanceLinks(result.pageProps.report.substances, result.substanceBySlug);
-
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
         <PageTranslationNotice locale={LOCALE.code} englishUrl={buildSiteUrl(getPublicRoutePath(result.canonicalRoute))} review={result.review} />
-        <TripReportDetailPage
-          {...result.pageProps}
-          substanceBySlug={result.substanceBySlug}
-          substanceLinks={substanceLinks}
-        />
+        <TripReportDetailPage {...result.pageProps} />
       </div>
     </UiLocaleProvider>
   );

@@ -1,3 +1,7 @@
+import { IndexCard, IndexCardList, IndexCardListItem } from "@/components/common/IndexCard";
+import { getCategoryIcon } from "@/data/config/categoryIcons";
+import { publicHref } from "@/utils/publicHref";
+import { slugify } from "@/utils/slug";
 import {
   INDEX_PANEL_MASONRY_ITEM_CLASS_NAME,
   INDEX_PANEL_STACK_CLASS_NAME,
@@ -7,16 +11,28 @@ import {
 
 import type { StoryDef } from "../registry/types";
 
-function PanelCard({ title, lines = 2 }: { title: string; lines?: number }) {
+const EXAMPLES = {
+  stimulant: { title: "Stimulant", items: ["Caffeine", "Methylphenidate"] },
+  psychedelic: { title: "Psychedelic", items: ["2C-B", "DMT", "LSD", "Mescaline"] },
+  dissociative: { title: "Dissociative", items: ["Ketamine", "Nitrous", "PCP"] },
+};
+
+function ExampleCard({ group }: { group: keyof typeof EXAMPLES }) {
+  const { title, items } = EXAMPLES[group];
   return (
-    <div className="rounded-xl border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-muted)] p-4">
-      <p className="text-sm font-semibold text-[var(--theme-text-primary)]">{title}</p>
-      {Array.from({ length: lines }).map((_, i) => (
-        <p key={i} className="mt-1.5 text-xs text-[var(--theme-text-muted)]">
-          Placeholder row for an index card body.
-        </p>
-      ))}
-    </div>
+    <IndexCard
+      title={title}
+      titleHref={publicHref.category(group)}
+      icon={getCategoryIcon(group)}
+      count={items.length}
+      copySections={[{ items }]}
+    >
+      <IndexCardList>
+        {items.map((label) => (
+          <IndexCardListItem key={label} label={label} href={publicHref.substance(slugify(label))} />
+        ))}
+      </IndexCardList>
+    </IndexCard>
   );
 }
 
@@ -44,9 +60,9 @@ export const indexPanelLayoutStory: StoryDef = {
       render: () => (
         <div className="w-full">
           <IndexPanelGrid columns={3}>
-            <PanelCard title="Stimulants" />
-            <PanelCard title="Depressants" lines={3} />
-            <PanelCard title="Psychedelics" />
+            <ExampleCard group="stimulant" />
+            <ExampleCard group="psychedelic" />
+            <ExampleCard group="dissociative" />
           </IndexPanelGrid>
         </div>
       ),
@@ -59,13 +75,13 @@ export const indexPanelLayoutStory: StoryDef = {
         <div className="w-full">
           <IndexPanelMasonry>
             <div className={INDEX_PANEL_MASONRY_ITEM_CLASS_NAME}>
-              <PanelCard title="2C-B" lines={3} />
+              <ExampleCard group="psychedelic" />
             </div>
             <div className={INDEX_PANEL_MASONRY_ITEM_CLASS_NAME}>
-              <PanelCard title="LSD" lines={1} />
+              <ExampleCard group="stimulant" />
             </div>
             <div className={INDEX_PANEL_MASONRY_ITEM_CLASS_NAME}>
-              <PanelCard title="Ketamine" lines={2} />
+              <ExampleCard group="dissociative" />
             </div>
           </IndexPanelMasonry>
         </div>
@@ -78,8 +94,8 @@ export const indexPanelLayoutStory: StoryDef = {
       render: () => (
         <div className="w-full max-w-sm">
           <div className={INDEX_PANEL_STACK_CLASS_NAME}>
-            <PanelCard title="Stacked A" />
-            <PanelCard title="Stacked B" />
+            <ExampleCard group="stimulant" />
+            <ExampleCard group="dissociative" />
           </div>
         </div>
       ),

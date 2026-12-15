@@ -49,6 +49,7 @@ source disagree, the source is right.
 | Document | Purpose |
 | --- | --- |
 | [design/ui-kit.md](design/ui-kit.md) | Shared UI tiers, the `/dev/kit` catalog, and how the shared components behave |
+| [design/index-panels.md](design/index-panels.md) | Shared index cards, link destinations and remaining coverage gaps |
 | [design/visual-style-guide.md](design/visual-style-guide.md) | Color, type, geometry, and motion tokens and where they live |
 | [design/font-swap-howto.md](design/font-swap-howto.md) | How to change the site fonts |
 | [design/category-tag-icons.md](design/category-tag-icons.md) | Category tag icon set and how to add one |

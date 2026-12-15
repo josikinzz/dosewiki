@@ -28,7 +28,7 @@ import { slugify } from "@/utils/slug";
 import { useDevMode } from "../../context/DevModeContext";
 import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
 import { CappedList } from "../home/homeParts";
-import { UNPLACED_SLOT, buildBoard, listDestinations, occupiedList, type BoardItem } from "./boardModel";
+import { UNPLACED_SLOT, buildBoard, describeBoardItem, listDestinations, occupiedList, type BoardItem } from "./boardModel";
 import { IndexLayoutBoard, type LayoutPanel } from "./IndexLayoutBoard";
 import type { BoardActions } from "./IndexLayoutCardMenus";
 import { createLayoutDataHelpers } from "./layoutDataUtils";
@@ -337,7 +337,7 @@ export function IndexLayoutTab({
     getOriginalMechanismIndexManual,
     retryIndexLayouts,
   } = devMode;
-  const { allSubstanceRecords, allSubstancesBySlug } = useLibrary();
+  const { allSubstanceRecords, allSubstancesBySlug, getMechanismSummary } = useLibrary();
 
   const [dataset, setDataset] = useState<ManualDatasetKey>("psychoactive");
   const [view, setView] = useState("all");
@@ -404,7 +404,11 @@ export function IndexLayoutTab({
     [allSubstanceRecords, allSubstancesBySlug],
   );
 
-  const board = useMemo(() => buildBoard(manual, allSubstancesBySlug), [allSubstancesBySlug, manual]);
+  const original = datasets[dataset].original;
+  const board = useMemo(
+    () => buildBoard(manual, allSubstancesBySlug, { dataset, original, getMechanismSummary }),
+    [manual, allSubstancesBySlug, dataset, original, getMechanismSummary],
+  );
   const destinations = useMemo(() => listDestinations(board), [board]);
   const allSections = useMemo(() => board.flatMap((category) => category.sections), [board]);
   const isDirty = datasets[dataset].dirty;
@@ -464,20 +468,15 @@ export function IndexLayoutTab({
   const unplaced = useMemo(() => {
     const publicGaps: BoardItem[] = [];
     const hidden: BoardItem[] = [];
-    for (const record of allSubstanceRecords) {
-      if (placed.has(record.slug)) continue;
-      const invisible = record.isHidden || record.isDirectUrlOnly;
-      (invisible ? hidden : publicGaps).push({
-        slug: record.slug,
-        name: record.name,
-        issues: invisible ? ["hidden"] : [],
-        hiddenOnSite: record.isDirectUrlOnly,
-      });
+    for (const [slug, record] of allSubstancesBySlug) {
+      if (placed.has(slug)) continue;
+      const item = describeBoardItem(slug, record);
+      (item.hiddenOnSite ? hidden : publicGaps).push(item);
     }
     publicGaps.sort((first, second) => first.name.localeCompare(second.name));
     hidden.sort((first, second) => first.name.localeCompare(second.name));
     return { publicGaps, hidden };
-  }, [allSubstanceRecords, placed]);
+  }, [allSubstancesBySlug, placed]);
 
   const addOptions = useMemo(
     () =>

@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { memo } from "react";
 import { Icon } from "@/components/common/Icon";
+import { ReaderAnchor } from "@/components/common/SmartLink";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TOUCH_HALO } from "@/components/ui/touchTargets";
+import { TOUCH_HALO, TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { EditorStatusPill } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 import type { BoardItem } from "./boardModel";
@@ -76,7 +77,7 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "theme-index-card-link theme-text-secondary group/item relative mx-1 flex min-w-0 w-[calc(100%-1rem)] items-center gap-1 rounded-xl py-1 pl-1 pr-1 text-[0.9375rem] transition-[background-color,color] duration-200 hover:bg-dose-surface-muted hover:text-dose-text focus-within:bg-dose-surface-muted focus-within:text-dose-text",
+        "index-row theme-index-card-link theme-text-secondary group/item relative rounded-control transition-colors focus-within:bg-dose-surface-muted focus-within:text-dose-text motion-reduce:transition-none",
         isDragging && "z-10 opacity-40",
         item.hiddenOnSite && "opacity-70",
       )}
@@ -97,21 +98,35 @@ export const LayoutDrugRow = memo(function LayoutDrugRow({
       >
         <Icon icon="lucide:grip-vertical" size={14} />
       </button>
-      <span aria-hidden className="theme-index-card-bullet mr-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full" />
-      <span className="theme-index-card-label min-w-0 flex-1 break-words py-1.5">
-        {item.name}
-        {changed ? (
-          <>
-            <span aria-hidden className="theme-dev-unsaved-dot ml-2 inline-block size-1.5 rounded-full align-middle" />
-            <span className="sr-only">, changed</span>
-          </>
-        ) : null}
-        {item.issues.map((issue) => (
-          <EditorStatusPill key={issue} inline tone={slugIssueTones[issue]} className="ml-2 align-middle">
-            <span className="sr-only">, </span>
-            {slugIssueLabels[issue]}
-          </EditorStatusPill>
-        ))}
+      <span className="index-row-target flex-1">
+        <span className="index-row-mark" aria-hidden="true">
+          <span className="index-row-dot theme-index-card-bullet" />
+        </span>
+        <span className="theme-index-card-label min-w-0 text-pretty wrap-anywhere">
+          {item.href ? (
+            <ReaderAnchor
+              href={item.href}
+              target="_blank"
+              rel="noreferrer"
+              className={cn("theme-focus-ring inline-block max-w-full rounded-chip underline-offset-4 hover:underline", TOUCH_HALO_Y)}
+            >
+              {item.name}
+              <span className="sr-only">, opens in a new tab</span>
+            </ReaderAnchor>
+          ) : item.name}
+          {changed ? (
+            <>
+              <span aria-hidden className="theme-dev-unsaved-dot ml-2 inline-block size-1.5 rounded-full align-middle" />
+              <span className="sr-only">, changed</span>
+            </>
+          ) : null}
+          {item.issues.map((issue) => (
+            <EditorStatusPill key={issue} inline tone={slugIssueTones[issue]} className="ml-2 align-middle">
+              <span className="sr-only">, </span>
+              {slugIssueLabels[issue]}
+            </EditorStatusPill>
+          ))}
+        </span>
       </span>
       <span className="flex shrink-0 items-center">
         {isTray ? (

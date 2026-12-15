@@ -1,78 +1,75 @@
+import { memo } from "react";
 import type { IconName } from "@/components/common/Icon";
-import { IndexCard, IndexCardList, IndexCardListItem } from "@/components/common/IndexCard";
+import {
+  IndexCard,
+  IndexCardList,
+  IndexCardListItem,
+  IndexCardSection,
+} from "@/components/common/IndexCard";
+import { publicHref } from "@/utils/publicHref";
+import type { EffectIndexEntry } from "../pages/effectsIndexMembership";
 
-interface EffectLink {
-  name: string;
-  slug: string;
+export interface EffectCardSection {
+  key: string;
+  title?: string;
+  href?: string;
+  effects: EffectIndexEntry[];
 }
 
 interface EffectCategoryCardProps {
   title: string;
+  titleHref?: string;
   icon: IconName;
-  effects: EffectLink[];
+  count: number;
+  sections: EffectCardSection[];
+  description?: string;
   effectHrefPrefix?: string;
-  onSelectEffect?: (slug: string) => void;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   contentId?: string;
-  titleHref?: string;
-  onIconClick?: () => void;
-  copyState?: "idle" | "copied" | "error";
-  iconActionLabel?: string;
   toggleLabel?: string;
   deferOffscreen?: boolean;
 }
 
-export function EffectCategoryCard({
+export const EffectCategoryCard = memo(function EffectCategoryCard({
   title,
-  icon,
-  effects,
+  sections,
+  description,
   effectHrefPrefix,
-  onSelectEffect,
-  expanded,
-  onExpandedChange,
-  contentId,
-  titleHref,
-  onIconClick,
-  copyState,
-  iconActionLabel,
-  toggleLabel,
-  deferOffscreen = false,
+  deferOffscreen,
+  ...card
 }: EffectCategoryCardProps) {
-  if (effects.length === 0) {
-    return null;
-  }
-
-  const list = (
-    <IndexCardList>
-      {effects.map((effect) => (
-        <IndexCardListItem
-          key={effect.slug}
-          label={effect.name}
-          href={effectHrefPrefix ? `${effectHrefPrefix}${effect.slug}` : undefined}
-          slug={effect.slug}
-          onSelect={onSelectEffect}
-        />
-      ))}
-    </IndexCardList>
-  );
+  const lists = sections.map((section) => (
+    <IndexCardSection
+      key={section.key}
+      title={section.title}
+      titleHref={section.href}
+      parentTitle={title}
+      count={section.effects.length}
+    >
+      <IndexCardList>
+        {section.effects.map((effect) => (
+          <IndexCardListItem
+            key={effect.slug}
+            label={effect.name}
+            href={effectHrefPrefix ? `${effectHrefPrefix}${effect.slug}` : publicHref.effect(effect.slug)}
+          />
+        ))}
+      </IndexCardList>
+    </IndexCardSection>
+  ));
 
   return (
     <IndexCard
+      {...card}
       title={title}
-      icon={icon}
-      count={effects.length}
-      expanded={expanded}
-      onExpandedChange={onExpandedChange}
-      contentId={contentId}
-      titleHref={titleHref}
-      onIconClick={onIconClick}
-      copyState={copyState}
-      unifiedDisclosureHeader
-      iconActionLabel={iconActionLabel}
-      toggleLabel={toggleLabel}
+      description={description && <span className="line-clamp-3 block">{description}</span>}
+      copySections={sections.map((section) => ({
+        title: section.title,
+        items: section.effects.map((effect) => effect.name),
+      }))}
     >
-      {deferOffscreen ? <div className="theme-offscreen-defer -mt-1 pt-1">{list}</div> : list}
+      {deferOffscreen ? <div className="theme-offscreen-defer -mt-1 pt-1">{lists}</div> : lists}
     </IndexCard>
   );
-}
+});

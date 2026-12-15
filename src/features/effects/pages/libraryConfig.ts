@@ -8,6 +8,7 @@ import {
   type ArticleGuideLink,
 } from "@/features/articles/domain/articleGuides";
 import { msg } from "@/i18n/messages";
+import { publicHref } from "@/utils/publicHref";
 
 interface LibraryItem { href: string;
 title: string;
@@ -16,9 +17,12 @@ description?: string; }
 interface LibraryLink { href: string;
 label: string; }
 
-interface LibraryGroup { label?: string;
-note?: string;
-items: LibraryItem[]; }
+interface LibraryGroup {
+  label?: string;
+  href?: string;
+  note?: string;
+  items: LibraryItem[];
+}
 
 export interface LibraryPanel {
   id: string;
@@ -119,7 +123,7 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
     ),
     groups: GUIDE_CLASSES.flatMap((guideClass) => {
       const { guides, label } = ARTICLE_GUIDES_BY_CLASS[guideClass];
-      return guides.length > 0 ? [{ label, items: guides.map(guideItem) }] : [];
+      return guides.length > 0 ? [{ label, href: publicHref.category(guideClass), items: guides.map(guideItem) }] : [];
     }),
   },
   {
@@ -133,6 +137,7 @@ export const LIBRARY_PANELS: LibraryPanel[] = [
       const { label, summaries } = ARTICLE_GUIDES_BY_CLASS[guideClass];
       return {
         label,
+        href: publicHref.category(guideClass),
         note: CLASS_PAGE_DESCRIPTIONS[guideClass],
         items: summaries.map((summary) => ({ href: summary.href, title: summary.title })),
       };

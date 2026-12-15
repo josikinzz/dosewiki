@@ -1,8 +1,6 @@
 import type { DosageCategoryGroup } from "@/data/builders/library";
+import { SHOW_RETURN_AFTER_ROWS } from "@/components/common/indexCardRules";
 import { INDEX_PANEL_LARGE_GAP } from "@/components/common/indexPanelColumns";
-
-// About one phone screen of linked rows, even before subgroup headings.
-export const SHOW_RETURN_AFTER_ROWS = 18;
 
 function listChrome(group: DosageCategoryGroup) {
   const sections = group.sections?.filter((section) => section.drugs.length) ?? [];
@@ -18,8 +16,10 @@ export function reservedCardHeight(group: DosageCategoryGroup, expanded: boolean
   const header = 74;
   if (!expanded) return `auto ${header}px`;
   const fixed = header + listChrome(group);
+  const headings = group.sections?.filter((section) => section.name && section.drugs.length).length ?? 0;
+  const extra = headings ? ` + ${headings} * max(0px, var(--substance-row-min, 0px) - 20px)` : "";
   const row = "max(var(--substance-row-min, 0px), calc(1.5 * var(--text-sm) + 1rem))";
-  return `auto calc(${fixed}px + ${group.drugs.length} * (${row} + 2px))`;
+  return `auto calc(${fixed}px${extra} + ${group.drugs.length} * (${row} + 2px))`;
 }
 
 // Split the editorial sequence into contiguous columns. Minimizing the sum

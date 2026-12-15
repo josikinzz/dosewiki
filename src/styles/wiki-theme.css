@@ -2196,7 +2196,7 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"]
   .app-content
   main
-  :is(h2.theme-accent-heading, .prose h2, h2.text-\[var\(--theme-section-heading\)\]):not(
+  :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *)), h2.text-\[var\(--theme-section-heading\)\]):not(
     .type-section-title
   ) {
   font: var(--w-h2) !important;
@@ -2208,7 +2208,7 @@ html[data-visual-style="wiki"]
 html[data-visual-style="wiki"]
   .app-content
   main
-  :is(h2.theme-accent-heading, .prose h2, h2.text-\[var\(--theme-section-heading\)\]):not(
+  :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *)), h2.text-\[var\(--theme-section-heading\)\]):not(
     .type-section-title
   ):not(:is(.flex, .inline-flex) > *) {
   border-bottom: 1px solid var(--w-rule);
@@ -2258,7 +2258,7 @@ html[data-visual-style="wiki"]
   margin-top: 0.75rem !important;
 }
 
-html[data-visual-style="wiki"] .app-content main :is(h2.theme-accent-heading, .prose h2) * {
+html[data-visual-style="wiki"] .app-content main :is(h2.theme-accent-heading, .prose h2:not(:where(.index-card *))) * {
   font-family: inherit !important;
 }
 
@@ -2275,7 +2275,7 @@ html[data-visual-style="wiki"]
   font-weight: 700 !important;
 }
 
-html[data-visual-style="wiki"] .app-content main :is(h3.theme-accent-heading, .prose h3) {
+html[data-visual-style="wiki"] .app-content main :is(h3.theme-accent-heading, .prose h3:not(:where(.index-card *))) {
   font: var(--w-h3) !important;
 }
 
@@ -3192,7 +3192,7 @@ html[data-visual-style="wiki"] .app-footer .theme-text-primary {
   color: var(--w-text);
 }
 
-html[data-visual-style="wiki"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, h2) {
+html[data-visual-style="wiki"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, h2):not(:where(.index-card *)) {
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.005em;
