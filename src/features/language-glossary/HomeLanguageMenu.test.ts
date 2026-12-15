@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { glossaryLanguages } from "./languageGlossary";
-import { orderHomeLanguages } from "./HomeLanguageMenu";
+import { homeLanguageEnglishLabel, orderHomeLanguages } from "./HomeLanguageMenu";
 
 describe("orderHomeLanguages", () => {
   it("lists English first followed by languages ordered highest to lowest by speaker population", () => {
@@ -32,5 +32,25 @@ describe("orderHomeLanguages", () => {
       { code: "it", nativeName: "Italiano", name: "Italian", direction: "ltr" },
     ]);
     expect(ordered.map((language) => language.code)).toEqual(["en", "zh-Hans", "cs", "it", "vi"]);
+  });
+
+  it("returns concise English right-column labels and omits English repetition", () => {
+    const ordered = orderHomeLanguages(glossaryLanguages);
+    expect(ordered.map(homeLanguageEnglishLabel)).toEqual([
+      null,
+      "Chinese",
+      "Hindi",
+      "Spanish",
+      "Arabic",
+      "French",
+      "Portuguese",
+      "Russian",
+      "German",
+      "Japanese",
+      "Korean",
+      "Polish",
+      "Dutch",
+      "Czech",
+    ]);
   });
 });

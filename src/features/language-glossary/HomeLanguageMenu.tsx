@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useT, useUiLocale } from "@/i18n/client";
@@ -75,6 +76,15 @@ function languageGlossaryHref(code: string) {
   return `${siteHref(code).replace(/\/$/, "")}/glossary`;
 }
 
+const ENGLISH_MENU_LABELS: Partial<Record<string, string>> = {
+  "zh-Hans": "Chinese",
+};
+
+export function homeLanguageEnglishLabel(language: Pick<LanguageChoice, "code" | "name">): string | null {
+  if (language.code === "en") return null;
+  return ENGLISH_MENU_LABELS[language.code] ?? language.name;
+}
+
 export function HomeLanguageMenu({
   languages,
   websites,
@@ -84,11 +94,37 @@ export function HomeLanguageMenu({
 }) {
   const locale = useUiLocale();
   const t = useT();
-  const names = new Intl.DisplayNames(locale, { type: "language", fallback: "none" });
   const choices = orderHomeLanguages(languages);
-  const current = choices.find((language) => language.code === locale) ?? choices[0];
+  const [english, ...translated] = choices;
+  const current = choices.find((language) => language.code === locale) ?? english;
   const label = languageLabels[locale];
   const glossary = t("Glossary");
+
+  function languageItem(language: LanguageChoice) {
+    const active = language.code === locale;
+    const englishLabel = homeLanguageEnglishLabel(language);
+    return (
+      <DropdownMenuItem asChild key={language.code} textValue={englishLabel ?? language.name}>
+        <SmartLink
+          className={styles.item}
+          href={websites?.[language.code] ?? siteHref(language.code)}
+          hrefLang={language.code}
+          aria-current={active ? "page" : undefined}
+        >
+          <bdi lang={language.code} dir={language.direction} className="font-medium">
+            {language.nativeName}
+          </bdi>
+          {active ? (
+            <Icon icon="lucide:check" className="theme-icon-accent" />
+          ) : englishLabel ? (
+            <bdi lang="en" dir="ltr" className="theme-text-muted text-end text-xs">
+              {englishLabel}
+            </bdi>
+          ) : null}
+        </SmartLink>
+      </DropdownMenuItem>
+    );
+  }
 
   return (
     <div className={styles.corner} lang={locale} dir={current.direction}>
@@ -113,29 +149,9 @@ export function HomeLanguageMenu({
           lang={locale}
           aria-label={label}
         >
-          {choices.map((language) => {
-            const active = language.code === locale;
-            const localName = names.of(language.code) ?? language.name;
-            return (
-              <DropdownMenuItem asChild key={language.code} textValue={localName}>
-                <SmartLink
-                  className={styles.item}
-                  href={websites?.[language.code] ?? siteHref(language.code)}
-                  hrefLang={language.code}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <bdi lang={language.code} dir={language.direction} className="font-medium">
-                    {language.nativeName}
-                  </bdi>
-                  {active ? (
-                    <Icon icon="lucide:check" className="theme-icon-accent" />
-                  ) : (
-                    <span className="theme-text-muted text-end text-xs">{localName}</span>
-                  )}
-                </SmartLink>
-              </DropdownMenuItem>
-            );
-          })}
+          {languageItem(english)}
+          {translated.length > 0 && <DropdownMenuSeparator />}
+          {translated.map(languageItem)}
         </DropdownMenuContent>
       </DropdownMenu>
       {locale !== "en" && (
