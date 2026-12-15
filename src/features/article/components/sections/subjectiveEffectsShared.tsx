@@ -1,3 +1,4 @@
+import { useEditSlots } from "../../EditSlots";
 import { ArticleDetailChip } from "./ArticleDetailChip";
 import { EffectNoteClamp } from "./EffectNoteClamp.client";
 import { useId, type ReactNode } from "react";
@@ -33,18 +34,21 @@ function getEffectHref(name: string, location?: EffectLocation): string | null {
 
 function EffectBadge({
   effect,
+  path,
   isExpanded,
   onToggle,
   onSelectEffect,
   location,
 }: {
   effect: EffectEntry;
+  path?: string;
   isExpanded: boolean;
   onToggle: () => void;
   onSelectEffect?: (name: string) => void;
   location?: EffectLocation;
 }) {
   const t = useT();
+  const field = useEditSlots()?.field;
   const hasDescription = effect.description?.trim().length > 0;
   const href = getEffectHref(effect.name, location);
   const name = t(effect.name);
@@ -69,7 +73,7 @@ function EffectBadge({
           : t("Expand {{effect}} effect description", { effect: name })
       }
     >
-      {hasDescription && (
+      {hasDescription && field && path ? field(path, effect.description, "div") : hasDescription && (
         <>
           {subtitle && (
             <div className="theme-text-muted mb-1 text-xs">{subtitle[1]}</div>
@@ -87,12 +91,14 @@ function EffectBadge({
 
 function EffectsGroup({
   effects,
+  paths,
   expandedEffect,
   onToggleEffect,
   onSelectEffect,
   location,
 }: {
   effects: EffectEntry[];
+  paths?: Map<EffectEntry, string>;
   expandedEffect: string | null;
   onToggleEffect: (name: string) => void;
   onSelectEffect?: (name: string) => void;
@@ -107,6 +113,7 @@ function EffectsGroup({
           <EffectBadge
             key={key}
             effect={effect}
+            path={paths?.get(effect)}
             isExpanded={expandedEffect === key}
             onToggle={() => onToggleEffect(key)}
             onSelectEffect={onSelectEffect}
@@ -253,6 +260,7 @@ export function CollapsibleStage({
 function SubcategorySection({
   subcategory,
   subcategoryData,
+  paths,
   expandedEffect,
   onToggleEffect,
   onSelectEffect,
@@ -262,6 +270,7 @@ function SubcategorySection({
 }: {
   subcategory: string;
   subcategoryData: { note: string; effects: EffectEntry[] };
+  paths?: Map<EffectEntry, string>;
   expandedEffect: string | null;
   onToggleEffect: (name: string) => void;
   onSelectEffect?: (name: string) => void;
@@ -324,6 +333,7 @@ function SubcategorySection({
         <div className={hasSubcategoryNote ? "mt-3" : undefined}>
           <EffectsGroup
             effects={subcategoryData.effects}
+            paths={paths}
             expandedEffect={expandedEffect}
             onToggleEffect={onToggleEffect}
             onSelectEffect={onSelectEffect}
@@ -351,6 +361,8 @@ export function CategoryEffects({
   notePathBase?: EffectNotePathBase;
 }) {
   const t = useT();
+  const editing = useEditSlots()?.field;
+  const paths = editing && notePathBase ? new Map<EffectEntry, string>() : undefined;
   const subcategories = getSubcategories(category);
   if (subcategories.length === 0) return null;
 
@@ -359,6 +371,9 @@ export function CategoryEffects({
   const grouped: string[] = [];
   for (const subcategory of subcategories) {
     const data = getSubcategoryData(category, subcategory);
+    if (paths && notePathBase) data.effects.forEach((effect, index) => {
+      paths.set(effect, buildFieldPath(...notePathBase, subcategory, "effects", index, "description"));
+    });
     const hasNote = data.note?.trim().length > 0;
     if (
       isFlatSubcategoryKey(subcategory) ||
@@ -400,6 +415,7 @@ export function CategoryEffects({
       {dedupedFlat.length > 0 && (
         <EffectsGroup
           effects={dedupedFlat}
+          paths={paths}
           expandedEffect={expandedEffect}
           onToggleEffect={onToggleEffect}
           onSelectEffect={onSelectEffect}
@@ -411,6 +427,7 @@ export function CategoryEffects({
           key={subcategory}
           subcategory={subcategory}
           subcategoryData={getSubcategoryData(category, subcategory)}
+          paths={paths}
           expandedEffect={expandedEffect}
           onToggleEffect={onToggleEffect}
           onSelectEffect={onSelectEffect}

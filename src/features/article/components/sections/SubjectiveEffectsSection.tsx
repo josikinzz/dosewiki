@@ -9,6 +9,7 @@ import {
   resolveSubstanceGuide,
 } from "@/features/articles/domain/articleGuides";
 import { slugify } from "@/utils/slug";
+import { ReaderValue } from "../../EditSlots";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
@@ -205,7 +206,7 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
         <li key={index} className="text-sm leading-relaxed">
           <span className="theme-accent-heading font-medium">{item.drug}</span>
           <span className="theme-text-faint">: </span>
-          <span className="theme-text-secondary">{item.comparison}</span>
+          <span className="theme-text-secondary"><ReaderValue path={`comparisons[${index}].comparison`}>{item.comparison}</ReaderValue></span>
         </li>
       ))}
     </ul>

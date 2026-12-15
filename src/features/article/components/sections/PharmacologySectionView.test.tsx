@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Slots } from "../../EditSlots";
 import { describe, expect, it } from "vitest";
 import {
   PharmacologySectionView,
@@ -32,6 +33,17 @@ const base: PharmacologySectionViewProps = {
 };
 
 describe("Pharmacology", () => {
+  it("replaces the entire metabolite row including the old status and qualifiers", () => {
+    render(<Slots.Provider value={{ action: null, field: (path, children) =>
+      path === "pharmacology.metabolites[0]" ? "Example (inactive)" : children }}>
+      <PharmacologySectionView {...base} hasPharmacokinetics={false}
+        metaboliteRows={[{ name: "Example", status: "active", qualifications: ["Old qualifier"] }]} />
+    </Slots.Provider>);
+    expect(screen.getByText("Example (inactive)")).toBeVisible();
+    expect(screen.queryByText("active")).toBeNull();
+    expect(screen.queryByText("Old qualifier")).toBeNull();
+  });
+
   it("keeps each table, its toggle and citations associated when both are open", async () => {
     const user = userEvent.setup();
     render(<PharmacologySectionView {...base} />);

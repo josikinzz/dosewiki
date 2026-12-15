@@ -10,11 +10,11 @@
   color: var(--theme-text-primary);
   border: 1px solid color-mix(in srgb, var(--theme-accent) 36%, var(--theme-border-subtle));
   border-radius: var(--radius-panel);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-accent) 7%, transparent), transparent 60%),
-    var(--theme-body-bg);
-  box-shadow: var(--theme-elevation-card-subtle);
+  background: var(--theme-nested-panel-bg);
   padding: 0.75rem;
   container: inline-edit / inline-size;
+  /* A flex item containing a size container otherwise shrinks to its padding. */
+  contain-intrinsic-inline-size: 23rem;
   scroll-margin-block: 9rem 5rem;
 }
 .field:focus-within {
@@ -76,6 +76,7 @@
 }
 .target[data-changed] {
   background: color-mix(in srgb, var(--edit-color) 11%, transparent);
+  box-decoration-break: clone;
 }
 .target[data-invalid] {
   --edit-color: var(--theme-danger-text);
@@ -105,3 +106,109 @@
 :global(.theme-dose-detail-row) > div:has(.field) {
   flex-basis: 100%;
 }
+
+.target {
+  position: relative;
+  border-radius: var(--radius-control);
+  cursor: text;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 12rem 5rem;
+}
+div.target { padding-inline-end: 1.25rem; }
+.pen {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  color: var(--theme-accent-strong);
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+div.target > .pen { position: absolute; inset-inline-end: 0.125rem; top: 0.375rem; }
+.target:is(:hover,:focus-visible,[data-changed]) > .pen { opacity: 1; }
+.reset {
+  display: inline-block;
+  margin-inline-start: 0.375rem;
+  padding: 0.2rem 0.3rem;
+  font: normal 500 var(--text-xs)/1.5 var(--font-family-body);
+  color: var(--theme-accent-strong);
+  vertical-align: middle;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+.reset:hover { text-decoration: underline; }
+.field { scroll-margin-block-start: calc(var(--public-toc-strip-top, 7rem) + var(--article-editor-toc-height, 3rem) + 1rem); }
+.field textarea { min-height: 3rem; font-size: 1rem; }
+.range { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+.range label { font-size: var(--text-xs); color: var(--theme-text-secondary); }
+.range input {
+  width: 100%;
+  padding: 0.5rem 0.375rem;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  color: var(--theme-text-primary);
+  background: var(--theme-field-surface);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--theme-border-strong);
+}
+.range input:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 1px; }
+@media (hover: none), (any-pointer: coarse) {
+  .target > .pen { opacity: 0.72; }
+  .reset { min-height: 2.5rem; }
+}
+@container inline-edit (width < 20rem) {
+  .actions > .removal { flex-basis: 100%; white-space: normal; height: auto; min-height: 2.75rem; }
+  .removal ~ button { flex: 1 1 auto; }
+}
+@container inline-edit (width < 17rem) {
+  .range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .range label:last-child { grid-column: 1 / -1; }
+}
+@container inline-edit (width < 11rem) {
+  .range { grid-template-columns: 1fr; }
+}
+
+/* Keep block highlights beside the floated chemistry panel. Otherwise their
+   hit area stretches behind the panel and steals clicks from its controls. */
+:global(.theme-article-infobox):has(.target, .field) { position: relative; z-index: 1; }
+div.target { display: flow-root; }
+:global(.theme-article-hero) > .target[data-suggest-field="summary"],
+:global(.theme-article-hero) > .reset { grid-column: 1 / -1; }
+:global(#introduction) > .field, :global(#introduction) > .target { margin-top: 0.875rem; }
+div.target:is([data-editable-path="summary"], [data-suggest-field="summary"]) {
+  padding-block: 0.5rem;
+  padding-inline-start: 0.625rem;
+}
+.target > :global(.theme-article-hero-summary) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.target > :global(.theme-article-hero-summary)::before { display: none; }
+:global(.theme-article-classes) > div:has(.field),
+:global(.theme-article-classes) dd > span:has(.field) { flex-basis: 100% !important; }
+:global(.legality-row-head):has(.field) { align-items: start; }
+:global(.legality-row-status):has(.field), :global(.legality-row-status):has(.target) {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+:global(nav) a.changedSection {
+  background: color-mix(in srgb, var(--theme-accent) 12%, transparent);
+}
+:global(nav) a.changedSection::after {
+  content: "";
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--theme-accent);
+}
+
+:global(.theme-structure-summary):has(.field) { flex-wrap: wrap; }
+:global(.theme-structure-summary):has(.field) > div,
+:global(.theme-structure-summary) span:has(> .field) { flex: 1 1 100%; min-width: 0; }
+:global(.theme-article-subsection-heading):has(.field) { min-width: 0; }
+:global(.legality-row-status):has(.field) { flex-basis: 100%; }
+:global(.theme-pharmacology-table-row) span:has(> .field) { width: 100%; }
+:global(.theme-pharmacology-rows) > :is(.target, .field) { break-inside: avoid; }

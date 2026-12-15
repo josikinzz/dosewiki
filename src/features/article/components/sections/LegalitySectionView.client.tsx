@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { useEditSlots } from "../../EditSlots";
 import { DisclosureGlyph } from "@/components/common/DisclosureGlyph";
 import { useT } from "@/i18n/client";
 import type { LegalityRowVariant, LegalityTone } from "./LegalitySectionView";
@@ -69,6 +70,7 @@ export function LegalityRowView({
   flagSrc,
   statusLabel,
   statusTitle,
+  cityState,
   statusTone,
   details,
   hasDetails = true,
@@ -79,11 +81,14 @@ export function LegalityRowView({
   flagSrc?: string;
   statusLabel?: ReactNode;
   statusTitle?: string;
+  cityState?: string;
   statusTone: LegalityTone;
   details: ReactNode;
   hasDetails?: boolean;
 }) {
   const t = useT();
+  const editStatus = useEditSlots()?.status;
+  const status = typeof statusLabel === "string" ? t(statusLabel) : statusLabel;
   const fallbackId = useId();
   const baseId = anchorId ?? fallbackId;
   const detailsId = `${baseId}-details`;
@@ -119,11 +124,11 @@ export function LegalityRowView({
               id={statusId}
               className="legality-row-status theme-status-text type-chip-label"
               data-badge-tone={statusTone}
-              title={statusTitle ? t(statusTitle) : undefined}
+              title={statusTitle ? t(statusTitle) : typeof status === "string" ? status : undefined}
             >
               <span aria-hidden className="legality-row-dot" />
               <span className="min-w-0">
-                {typeof statusLabel === "string" ? t(statusLabel) : statusLabel}
+                {editStatus?.(variant, name, cityState) ?? status}
               </span>
             </span>
           ) : null}

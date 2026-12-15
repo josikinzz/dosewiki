@@ -177,14 +177,15 @@ describe("DosageDurationSection duration units", () => {
 
     expect(screen.getByText("2-7 hours")).toBeInTheDocument();
     const field = await openEditor(user, "Oral onset duration");
-    expect(field).toHaveValue("120-420 minutes");
+    expect(field.min).toHaveValue("120");
+    expect(field.max).toHaveValue("420");
+    expect(field.unit).toHaveValue("minutes");
 
-    await user.type(field, "{Enter}");
+    await user.keyboard("{Enter}");
     expect(commit).not.toHaveBeenCalled();
 
     const reopened = await openEditor(user, "Oral onset duration");
-    await user.clear(reopened);
-    await user.type(reopened, "2-7 hours{Enter}");
+    await reopened.fill("2", "7", "hours");
     expect(commit).toHaveBeenCalledWith(
       "duration.routes[0].stages.onset",
       { min: 2, max: 7, unit: "hours" },

@@ -10,6 +10,7 @@ import {
   ArticleSubsectionCard,
 } from "@/components/common/ArticleSection";
 import { Icon } from "@/components/common/Icon";
+import { useEditSlots } from "../../EditSlots";
 import { useArticleEdit } from "../../editing";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { useT } from "@/i18n/client";
@@ -55,6 +56,16 @@ function NotableIndividualCard({
   );
 }
 
+function HistoryHeading({ entry }: { entry: HistorySectionViewModel | HistorySubsectionViewModel }) {
+  const field = useEditSlots()?.field;
+  if (!field) return entry.heading;
+  const match = /^history-(?:section|individual)-(\d+)(?:-(\d+))?$/.exec(entry.id);
+  if (!match) return entry.heading;
+  const section = `history_culture.sections[${match[1]}]`;
+  const path = match[2] ? `${section}.subsections[${match[2]}].heading` : `${section}.heading`;
+  return field(path, entry.heading);
+}
+
 function HistorySubsections({ section }: { section: HistorySectionViewModel }) {
   if (section.subsections.length === 0) return null;
   return (
@@ -65,7 +76,7 @@ function HistorySubsections({ section }: { section: HistorySectionViewModel }) {
         ) : (
           <div key={subsection.id}>
             <h4 className="mb-1 font-medium text-dose-text-secondary">
-              {subsection.heading}
+              <HistoryHeading entry={subsection} />
             </h4>
             <p className={proseClass}>{subsection.content}</p>
           </div>
@@ -78,7 +89,7 @@ function HistorySubsections({ section }: { section: HistorySectionViewModel }) {
 function HistoryGroup({ section }: { section: HistorySectionViewModel }) {
   return (
     <ArticleSection.Group
-      heading={section.heading}
+      heading={<HistoryHeading entry={section} />}
       icon={section.icon}
       spacing="compact"
     >
@@ -100,7 +111,8 @@ export const HistoryCultureSectionView = memo(
     const [first, ...later] = model.sections;
     const opening = first ?? model.freeform;
     // Editors need a single field and the original marker ordinals.
-    const excerpt = useArticleEdit() ? undefined : opening?.excerpt;
+    const reader = useEditSlots();
+    const excerpt = useArticleEdit() || reader?.field ? undefined : opening?.excerpt;
     // Biographies follow the narrative in reading order at every width.
     const chapters = later.filter((section) => !section.isNotableIndividuals);
     const people = later.filter((section) => section.isNotableIndividuals);
@@ -115,7 +127,7 @@ export const HistoryCultureSectionView = memo(
         {model.overview && <p className={proseClass}>{model.overview}</p>}
         {first && (
           <ArticleSection.SubsectionHeader
-            heading={first.heading}
+            heading={<HistoryHeading entry={first} />}
             icon={first.icon}
           />
         )}

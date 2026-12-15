@@ -7,6 +7,8 @@ export interface SuggestionField {
   section: ArticleEditorSection;
   label: string;
   text: string;
+  referenceId?: string;
+  range?: { min: number | null; max: number | null; unit: string };
 }
 
 export interface SuggestionSource {

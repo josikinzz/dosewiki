@@ -23,7 +23,7 @@ import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
 import { EditableSlot, EditableValue, useArticleEdit } from "../../editing";
 import { HeroMoleculeImage } from "./heroMoleculeImages.client";
-import { useEditSlots } from "../../suggestions/ReaderEdit";
+import { useEditSlots } from "../../EditSlots";
 import { ArticleOpening, useArticleInfobox } from "../ArticleReadingFlow.client";
 import { useHeroTitleFit } from "./heroTitleFit.client";
 
@@ -50,6 +50,7 @@ function StructureCaption({
   panelId: string;
 }) {
   const t = useT();
+  const field = useEditSlots()?.field;
   const formula = identifiers.find((item) => item.key === "molecular_formula");
   const weight = identifiers.find((item) => item.key === "molecular_weight");
   const details = identifiers.filter((item) => item !== formula && item !== weight);
@@ -60,13 +61,13 @@ function StructureCaption({
           {formula && (
             <span className="theme-text-primary text-sm font-medium">
               <span className="sr-only">{t(formula.label)} </span>
-              {renderFormula(formula.value)}
+              {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
             </span>
           )}
           {weight && (
             <span className="theme-text-muted text-xs tabular-nums">
               <span className="sr-only">{t(weight.label)} </span>
-              {weight.value}
+              {field?.("identification.molecular_weight", weight.value) ?? weight.value}
             </span>
           )}
         </div>
@@ -78,7 +79,7 @@ function StructureCaption({
             <div key={item.key}>
               <dt className="theme-fact-label">{t(item.label)}</dt>
               <dd dir="auto" className="theme-text-secondary">
-                {item.format === "code" ? <code>{item.value}</code> : item.value}
+                {field?.("identification." + item.key, item.value) ?? (item.format === "code" ? <code>{item.value}</code> : item.value)}
               </dd>
             </div>
           ))}
@@ -233,7 +234,7 @@ export const HeroSectionView = memo(function HeroSectionView({
           }
         >
           <EditableValue label="Title" path="title" value={title}>
-            {field?.("title", title) ?? title}
+            {title}
           </EditableValue>
         </h1>
       ) : (
@@ -248,7 +249,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   );
   const names = identification.alternative_names ?? [];
   const visibleNames = names.slice(0, MAX_VISIBLE_NAMES).join(", ");
-  const showSubstitutiveName = editing || identification.substitutive_name !== title;
+  const showSubstitutiveName = editing || field || identification.substitutive_name !== title;
   const facts = (
     <div className="theme-article-facts">
       {identification.substitutive_name && showSubstitutiveName && (
@@ -265,7 +266,7 @@ export const HeroSectionView = memo(function HeroSectionView({
               path="identification.substitutive_name"
               value={identification.substitutive_name}
             >
-              {field?.("identification.substitutive_name", identification.substitutive_name) ?? identification.substitutive_name}
+              {identification.substitutive_name}
             </EditableValue>
           </span>
         </div>
@@ -289,8 +290,8 @@ export const HeroSectionView = memo(function HeroSectionView({
           />
           <span className="theme-fact-label">{t("Alternative names")}</span>
           <span id="hero-alternative-names">
-            {field?.("identification.alternative_names", visibleNames) ?? visibleNames}
-            {names.length > MAX_VISIBLE_NAMES && (
+            {field?.("identification.alternative_names", names.join(", ")) ?? visibleNames}
+            {!field && names.length > MAX_VISIBLE_NAMES && (
               <>
                 <ExpandButton
                   isExpanded={namesExpanded}
@@ -328,7 +329,7 @@ export const HeroSectionView = memo(function HeroSectionView({
               path="identification.botanical_name"
               value={identification.botanical_name}
             >
-              {field?.("identification.botanical_name", identification.botanical_name) ?? identification.botanical_name}
+              {identification.botanical_name}
             </EditableValue>
           </span>
         </div>
@@ -349,7 +350,8 @@ export const HeroSectionView = memo(function HeroSectionView({
             <div>
               <ClassLabel label={t("Psychoactive Class")} />
               <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                {classification.psychoactive_class.map((cls) => {
+                {classification.psychoactive_class.map((cls, index) => {
+                  if (field) return <span key={cls}>{field(`classification.psychoactive_class[${index}]`, t(cls))}</span>;
                   const iconName = getCategoryIcon(cls);
                   return (
                     <PublicNameChip
@@ -388,7 +390,9 @@ export const HeroSectionView = memo(function HeroSectionView({
               <ClassLabel label={t("Chemical Class")} />
               <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
                 {getChemicalClassChips(classification.chemical_class).map(
-                  ({ label, icon }) => (
+                  ({ label, icon }, index) => field ? (
+                    <span key={label}>{field(`classification.chemical_class[${index}]`, t(label))}</span>
+                  ) : (
                     <PublicNameChip
                       as={SmartLink}
                       key={label}

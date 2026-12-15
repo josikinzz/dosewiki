@@ -26,28 +26,24 @@ const group: InteractionGroup = {
   definition: "Definition",
   rows: [
     {
-      raw: "Alcohol",
       substance: "Alcohol",
       substanceSlug: "alcohol",
       rationale: "Alcohol rationale",
       hasPublicRoute: true,
     },
     {
-      raw: "GHB/GBL",
       substance: "GHB/GBL",
       substanceSlug: "ghb-gbl",
       rationale: "GHB/GBL rationale",
       hasPublicRoute: false,
     },
     {
-      raw: "Caffeine",
       substance: "Caffeine",
       substanceSlug: "caffeine",
       rationale: null,
       hasPublicRoute: true,
     },
     {
-      raw: "Other",
       substance: "Other",
       substanceSlug: "other",
       rationale: null,

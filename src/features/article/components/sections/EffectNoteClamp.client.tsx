@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ProseDisclosure } from "@/components/common/ExpandButton";
 import { useT, useUiLocale } from "@/i18n/client";
+import { useEditSlots } from "../../EditSlots";
 import { useArticleEdit } from "../../editing";
 
 export function EffectNoteClamp({
@@ -14,7 +15,8 @@ export function EffectNoteClamp({
 }) {
   const t = useT();
   const locale = useUiLocale();
-  const editing = useArticleEdit() !== null;
+  const reader = useEditSlots();
+  const editing = useArticleEdit() !== null || !!reader?.field;
   const panelId = useId();
   const bodyRef = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);

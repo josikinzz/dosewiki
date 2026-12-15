@@ -16,7 +16,7 @@ import {
 } from "@/schema/substance/dosageDurationPresence";
 import { useT } from "@/i18n/client";
 import type { Translate } from "@/i18n/messages";
-import { useEditSlots } from "../../suggestions/ReaderEdit";
+import { useEditSlots } from "../../EditSlots";
 import { EditableValue, useArticleEdit } from "../../editing";
 import { DOSE_TIERS, DURATION_STAGES } from "./dosageDurationLabels";
 import { normalizeDurationStageForDisplay } from "./durationUnits";

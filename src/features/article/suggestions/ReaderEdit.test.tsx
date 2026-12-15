@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UiLocaleProvider } from "@/i18n/client";
 import { ArticleOpening } from "../components/ArticleReadingFlow.client";
-import { EditAction, ReaderEdit, useEditSlots } from "./ReaderEdit";
+import frame from "../InlineField.module.css";
+import { useEditSlots } from "../EditSlots";
+import { EditAction, ReaderEdit } from "./ReaderEdit";
 import { changeExcerpt, type SuggestionSource } from "./suggestion";
 
 vi.mock("next/navigation", () => ({ useSelectedLayoutSegments: () => [] }));
@@ -24,7 +26,11 @@ function Article() {
     <EditAction />
     <input aria-label="Other article control" />
     {slots?.field?.("title", "Example")}
+    {slots?.field?.("summary", <p>First description</p>, "div")}
+    <nav><a href="#introduction">Introduction</a></nav>
     {slots?.section?.("introduction")}
+    {slots?.field?.("history_culture.content", "Original")}
+    {slots?.field?.("duration.routes[0].stages.peak", "1-2 hours")}
     {slots?.section?.("history-culture")}
     <a href="/another">Next article</a>
   </>;
@@ -46,12 +52,15 @@ describe("reader edit mode", () => {
       .mockResolvedValueOnce(Response.json({ ok: true }))
       .mockResolvedValueOnce(Response.json({ ok: true, id: "private", status: "received" }, { status: 202 }));
     await user.click(screen.getByRole("button", { name: "Edit" }));
+    // The first click also transforms the lazy editor module on a cold test worker.
+    await act(() => vi.dynamicImportSettled());
+    await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
     const summary = await screen.findByRole("textbox", { name: "Edit Summary" });
     expect(summary).toHaveFocus();
     expect(summary).toHaveValue("First description");
     expect(fetch).toHaveBeenCalledWith("/api/article-feedback/fields?slug=example&locale=en");
     await user.type(summary, " revised");
-    await user.click(screen.getByRole("button", { name: "Edit History and culture" }));
+    await user.click(screen.getByRole("button", { name: "Edit History" }));
     const history = screen.getByRole("textbox", { name: "Edit History" });
     await user.type(history, " update");
     await user.click(screen.getByRole("button", { name: /Review 2/ }));
@@ -84,7 +93,7 @@ describe("reader edit mode", () => {
     await user.click(await screen.findByRole("button", { name: "Keep editing" }));
     expect(title).toHaveValue("New title");
     await waitFor(() => expect(title).toHaveFocus());
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Exit" }));
     await user.click(await screen.findByRole("button", { name: "Discard edits" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -94,9 +103,12 @@ describe("reader edit mode", () => {
     const { rerender, container } = render(<ArticleOpening />);
     expect(container).toBeEmptyDOMElement();
     const user = userEvent.setup();
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(source));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+      ...source, fields: source.fields.map((field) => ({ ...field, text: "" })),
+    }));
     rerender(<ReaderEdit slug="example"><ArticleOpening /></ReaderEdit>);
     await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
     expect(await screen.findByRole("textbox", { name: "Edit Summary" })).toHaveFocus();
   });
 
@@ -107,6 +119,7 @@ describe("reader edit mode", () => {
     const other = <ReaderEdit key="other" slug="other"><Article /></ReaderEdit>;
     const { rerender } = render(page);
     await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
     const summary = await screen.findByRole("textbox", { name: "Edit Summary" });
     await user.type(summary, " edited");
     await user.click(screen.getByRole("button", { name: /Review 1/ }));
@@ -127,7 +140,7 @@ describe("reader edit mode", () => {
     expect(await screen.findByLabelText(/Why this change/)).toHaveValue("My note");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(restored).toHaveFocus());
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Exit" }));
     await user.click(await screen.findByRole("button", { name: "Discard edits" }));
     rerender(other);
     rerender(page);
@@ -145,6 +158,7 @@ describe("reader edit mode", () => {
     );
     const { rerender } = render(page("en"));
     await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
     await user.type(await screen.findByRole("textbox", { name: "Edit Summary" }), " revised");
     await user.click(screen.getByRole("button", { name: /Review 1/ }));
     await user.click(await screen.findByRole("button", { name: "Submit edits" }));
@@ -158,6 +172,115 @@ describe("reader edit mode", () => {
     rerender(page("en"));
     expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("replaces passages, groups typing into undo steps, and cancels only the current visit", async () => {
+    const { user, fetch } = setup();
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields,
+      { path: "history_culture.addition", section: "history_culture", label: "New information", text: "" },
+    ] }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Summary" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText("First description", { selector: "p" })).toBeNull();
+    const input = screen.getByRole("textbox", { name: "Edit Summary" });
+    await user.type(input, " changed");
+    await user.click(screen.getByLabelText("Other article control"));
+    expect(screen.getByText("First description changed")).toBeVisible();
+    expect(screen.getByText("Introduction")).toHaveClass(frame.changedSection);
+    await user.click(screen.getByRole("button", { name: "Edit Summary" }));
+    await user.type(screen.getByLabelText("Edit Summary"), " again{Escape}");
+    expect(screen.getByText("First description changed")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Add information/ }));
+    await user.type(screen.getByRole("textbox", { name: "Edit History and culture" }), "New detail");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("button", { name: "Review 1 edit" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Redo" }));
+    expect(screen.getByRole("button", { name: "Review 2 edits" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Undo · Summary" }));
+    expect(screen.getByText("Introduction")).not.toHaveClass(frame.changedSection);
+    await user.click(screen.getByRole("button", { name: "Your edits" }));
+    expect(screen.getByText("New information", { exact: false })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Exit" }));
+    await user.click(await screen.findByRole("button", { name: "Discard edits" }));
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("preserves incomplete ranges, validates bounds, and reviews the corrected values", async () => {
+    const { user, fetch } = setup();
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
+      path: "duration.routes[0].stages.peak", section: "dosage", label: "Peak", text: "1-2 hours",
+      range: { min: 1, max: 2, unit: "hours" },
+    }] })).mockResolvedValueOnce(Response.json({ ok: true, status: "received", id: "test" }, { status: 202 }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Peak" }));
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "0" } });
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    await user.click(screen.getByLabelText("Other article control"));
+    await user.click(screen.getByRole("button", { name: "Check range" }));
+    expect(screen.getByLabelText("Maximum")).toHaveValue("0");
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "3" } });
+    await user.click(screen.getByRole("button", { name: "Review 1 edit" }));
+    const review = within(await screen.findByRole("dialog"));
+    await user.click(review.getByRole("button", { name: "Submit edits" }));
+    await user.click(await review.findByRole("button", { name: "Back to article" }));
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).edit.changes).toEqual([
+      { path: "duration.routes[0].stages.peak", next: "1-3 hours" },
+    ]);
+  });
+
+  it("undoes an invalid range in one step after reopening it, and sends an explicit removal", async () => {
+    const { user, fetch } = setup();
+    const path = "duration.routes[0].stages.peak";
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
+      path, section: "dosage", label: "Peak", text: "1-2 hours", range: { min: 1, max: 2, unit: "hours" },
+    }] })).mockResolvedValueOnce(Response.json({ ok: true, status: "received", id: "test" }, { status: 202 }));
+    const click = async (name: string) => user.click(await screen.findByRole("button", { name }));
+    await click("Edit");
+    await click("Edit Peak");
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "0" } });
+    await user.click(screen.getByLabelText("Other article control"));
+    await click("Check range");
+    await click("Undo");
+    expect(screen.getByRole("button", { name: "Review" })).toBeDisabled();
+    await click("Edit Peak");
+    expect(screen.getByLabelText("Maximum")).toHaveValue("2");
+    fireEvent.change(screen.getByLabelText("Minimum"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Maximum"), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    await click("Suggest removal");
+    await click("Edit Peak");
+    await click("Restore range");
+    expect(screen.getByLabelText("Minimum")).toHaveValue("1");
+    await click("Suggest removal");
+    await click("Review 1 edit");
+    expect(screen.getByRole("dialog").querySelector("del")).toHaveTextContent("1-2 hours");
+    await click("Submit edits");
+    await click("Back to article");
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body)).edit.changes).toEqual([{ path, next: "" }]);
+  });
+
+  it("returns focus to Your edits when a temporary extra field disappears", async () => {
+    const { user, fetch } = setup();
+    fetch.mockResolvedValueOnce(Response.json({ ...source, fields: [...source.fields, {
+      path: "identification.cas_number", section: "identification", label: "CAS", text: "Original CAS",
+    }] }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const more = (await screen.findAllByRole("button", { name: "More fields" }))[0];
+    await user.click(more);
+    await user.click(screen.getByRole("button", { name: "Edit CAS" }));
+    await user.type(screen.getByRole("textbox", { name: "Edit CAS" }), " revised");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(more);
+    const drawer = screen.getByRole("button", { name: "Your edits" });
+    await user.click(drawer);
+    await user.click(screen.getByRole("button", { name: /Original CAS revised/ }));
+    expect(screen.getByRole("textbox", { name: "Edit CAS" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawer).toHaveFocus());
+    await user.click(screen.getByRole("button", { name: "Exit" }));
+    await user.click(await screen.findByRole("button", { name: "Discard edits" }));
   });
 
   it("keeps both ends of a changed passage and leaves adjacent emoji intact", () => {

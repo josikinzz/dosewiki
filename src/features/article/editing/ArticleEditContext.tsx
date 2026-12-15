@@ -47,6 +47,7 @@ export interface ArticleEditContextValue {
   ) => EditableFieldValue | null;
   addReference?: (reference: Reference) => string;
   references?: Reference[];
+  resetField?: (path: string, expected: EditableFieldValue) => void;
   isChanged?: (path: string) => boolean;
   fieldIssue?: (path: string) => string | null;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEditSlots } from "../../EditSlots";
 import { ArticleDetailChip } from "./ArticleDetailChip";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { ArticleSection } from "@/components/common/ArticleSection";
@@ -15,7 +16,6 @@ const SOURCE = {
 };
 
 export interface InteractionRow {
-  raw: string;
   substance: string;
   substanceSlug: string;
   rationale: ReactNode | null;
@@ -95,6 +95,7 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
   onSelectInteraction,
 }: InteractionsSectionViewProps) {
   const t = useT();
+  const field = useEditSlots()?.field;
   return (
     <ArticleSection
       id="interactions"
@@ -124,9 +125,13 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
               {t(group.definition)}
             </p>
             <div className="mt-1 flex min-w-0 flex-wrap gap-2">
-              {group.rows.map((item) => (
+              {group.rows.map((item, index) => field ? (
+                <div key={index} className="min-w-0 w-full text-sm">
+                  {field(`interactions.${group.key}[${index}]`, null, "div")}
+                </div>
+              ) : (
                 <InteractionBadge
-                  key={item.raw}
+                  key={item.substance + index}
                   item={item}
                   onSelectInteraction={onSelectInteraction}
                 />

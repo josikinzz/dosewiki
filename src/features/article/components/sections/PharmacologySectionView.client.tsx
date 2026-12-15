@@ -1,5 +1,7 @@
 "use client";
 
+import { useEditSlots } from "../../EditSlots";
+
 import { SmartLink } from "@/components/common/SmartLink";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -10,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { isPlainLeftClick } from "@/utils/navigation";
-import { memo, useId, useState, type MouseEvent, type ReactNode } from "react";
+import { Fragment, memo, useId, useState, type MouseEvent, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 
 export interface PharmacologyBindingRow {
@@ -176,6 +178,7 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
     );
   };
 
+  const field = useEditSlots()?.field;
   const bindingNodes = props.bindingRows.map((row, idx) => (
     <div
       key={idx}
@@ -205,59 +208,61 @@ export const PharmacologySectionView = memo(function PharmacologySectionView(
         >
           {row.affinity && (
             <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
-              {row.affinity}
+              {field?.(`pharmacology.binding_sites[${idx}].affinity`, row.affinity) ?? row.affinity}
             </span>
           )}{" "}
           {row.efficacy && (
             <span className="wrap-anywhere text-xs theme-text-secondary">
-              {row.efficacy}
+              {field?.(`pharmacology.binding_sites[${idx}].efficacy`, row.efficacy) ?? row.efficacy}
             </span>
           )}
         </div>
       )}
     </div>
   ));
-  const metaboliteNodes = props.metaboliteRows.map((row, idx) => (
-    <div
-      key={idx}
-      role="row"
-      className={cn(
-        "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-center sm:justify-between sm:gap-3",
-        idx % 2 === 1 && "theme-pharmacology-table-row-alt",
-      )}
-    >
-      <span role="rowheader" className="min-w-0 theme-text-secondary">
-        {row.name}
-      </span>{" "}
-      {(row.abbreviation || row.status || row.qualifications.length > 0) && (
-        <div
-          role="cell"
-          className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
-        >
-          {row.abbreviation && (
-            <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
-              {row.abbreviation}
-            </span>
-          )}{" "}
-          {row.qualifications.length > 0 && (
-            <span className="text-xs theme-text-subtle">
-              {row.qualifications.join(", ")}
-            </span>
-          )}{" "}
-          {row.status === "active" && (
-            <span className="theme-metabolite-status-badge theme-metabolite-status-badge-active whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium">
-              {t("active")}
-            </span>
-          )}
-          {row.status === "inactive" && (
-            <span className="theme-metabolite-status-badge theme-metabolite-status-badge-inactive whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium theme-text-faint">
-              {t("inactive")}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  ));
+  const metaboliteNodes = props.metaboliteRows.map((row, idx) => {
+    const content = (
+      <div
+        role="row"
+        className={cn(
+          "theme-pharmacology-table-row flex flex-col items-start gap-1 rounded-control px-2 py-2 text-sm sm:flex-row sm:px-3 sm:items-center sm:justify-between sm:gap-3",
+          idx % 2 === 1 && "theme-pharmacology-table-row-alt",
+        )}
+      >
+        <span role="rowheader" className="min-w-0 theme-text-secondary">
+          {row.name}
+        </span>{" "}
+        {(row.abbreviation || row.status || row.qualifications.length > 0) && (
+          <div
+            role="cell"
+            className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
+          >
+            {row.abbreviation && (
+              <span className="wrap-anywhere font-mono text-xs theme-text-secondary">
+                {row.abbreviation}
+              </span>
+            )}{" "}
+            {row.qualifications.length > 0 && (
+              <span className="text-xs theme-text-subtle">
+                {row.qualifications.join(", ")}
+              </span>
+            )}{" "}
+            {row.status === "active" && (
+              <span className="theme-metabolite-status-badge theme-metabolite-status-badge-active whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium">
+                {t("active")}
+              </span>
+            )}
+            {row.status === "inactive" && (
+              <span className="theme-metabolite-status-badge theme-metabolite-status-badge-inactive whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium theme-text-faint">
+                {t("inactive")}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+    return <Fragment key={idx}>{field?.(`pharmacology.metabolites[${idx}]`, content, "div") ?? content}</Fragment>;
+  });
 
   return (
     <ArticleSection

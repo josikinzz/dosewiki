@@ -1,3 +1,4 @@
+import { rangeDecimal } from "./rangeDecimal";
 import type { Transformer } from "./types";
 import type { DoseRange, DurationStage, Citation, CountryLegality } from "../../schema";
 
@@ -54,17 +55,17 @@ function formatRangeToString(min: number | null, max: number | null, unit: strin
 
   if (min != null && max != null) {
     if (min === max) {
-      return `${min} ${unitStr}`.trim();
+      return `${rangeDecimal(min)} ${unitStr}`.trim();
     }
-    return `${min}-${max} ${unitStr}`.trim();
+    return `${rangeDecimal(min)}-${rangeDecimal(max)} ${unitStr}`.trim();
   }
 
   if (min != null) {
-    return `${min}+ ${unitStr}`.trim();
+    return `${rangeDecimal(min)}+ ${unitStr}`.trim();
   }
 
   if (max != null) {
-    return `<${max} ${unitStr}`.trim();
+    return `<${rangeDecimal(max)} ${unitStr}`.trim();
   }
 
   return "";
