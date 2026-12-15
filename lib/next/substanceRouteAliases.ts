@@ -18,6 +18,8 @@ export const substanceRouteAliases = {
   dxm: "dextromethorphan",
   lean: "codeine",
   sonata: "zaleplon",
+  "crl-40-940": "flmodafinil",
+  "n-methylbisfluoromodafinil": "dehydroxyfluorafinil",
 } as const satisfies Record<string, string>;
 
 export function getSubstanceRouteAlias(slug: string): string | null {
