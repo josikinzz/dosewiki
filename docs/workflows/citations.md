@@ -7,8 +7,9 @@ lives in the [glossary](../glossary.md#citation-workflow-language); the design
 decision is [ADR 0001](../adr/0001-citation-only-marker-workflow.md).
 
 Every run produces a local draft. A draft is reviewed, then promoted to
-production in a separate, explicitly authorized step. No research worker or
-campaign automation receives production authority.
+production in a separate step under the
+[citation authority](../operations/data-credentials.md#authority-and-allowlist).
+Research workers and campaign automation never hold production credentials.
 
 ## Branches
 
@@ -70,7 +71,7 @@ location comes from `DOSEWIKI_CITATION_WORKBENCH` or an explicit path argument;
 | --- | --- |
 | `bun run citations:export-workbench-task` | Export one substance's task packet (`--sections`/`--tracker-scope` freeze a section scope; `--second-pass-plan` freezes a research brief) |
 | `bun run citations:plan-second-pass` | Plan a second research pass for rows that still lack support |
-| `bun run citations:campaign` | `init` creates a campaign file once; `status` reads it and counts coverage only when a draft hash matches its finalized manifest |
+| `bun run citations:campaign` | `init` creates a campaign file once; `status` reads it and counts coverage only from finalized, readable drafts |
 | `bun run citations:apply-workbench` | Guarded dry run or write of a reviewed apply-bound draft |
 | `bun run citations:rebase-workbench` | Rebase a draft onto the current production article before apply |
 | `bun run citations:archive-production-dataset` | Snapshot the production dataset before a rollout batch |
@@ -99,40 +100,41 @@ A live task uses `runs/<slug>/`. A local proposal reserves an attempt-unique
 directory per invocation; the task and its copied binding retain the same
 immutable proposal identity across retries.
 
-## Coordinator sequence
+## Driving a run
 
-A coordinator (a person or automation) drives the manifest tool; research
-workers write section artifacts and return a handoff validated against
+A coordinator (a person or automation) drives `$MANIFEST`; it owns the gate
+order and refuses an out-of-order or stale step. Research workers write section
+artifacts and return a handoff validated against
 `scripts/tools/pi-citation-workflow/section-worker-handoff.schema.json`.
-
-### 1. Initialize and preflight
 
 ```bash
 node "$MANIFEST" init --run "$RUN" --slug "$SLUG"
 node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate preflight
+# section workers run here; record each outcome (below)
+node "$MANIFEST" run-sequence --run "$RUN" --workbench "$WORKBENCH"
+# the article-wide worker runs here
+node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate article_wide_check
+node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate assemble_draft
+node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate validate
+node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate validate_patches
+node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate final_review_surface_scan
+node "$MANIFEST" finalize --run "$RUN"
 ```
 
-Read `citation-task.json` only after preflight passes. Every one of the six
-citable sections receives a terminal status even when empty. A scoped task
+**Scope.** Read `citation-task.json` after preflight passes. Every one of the
+six citable sections receives a terminal status, even when empty. A scoped task
 (`selectedSections` plus frozen per-section `sectionScope` hashes) is validated
-by preflight; `init` mirrors the scope into the manifest and pre-seeds
-`skipped_already_cited`, `skipped_empty`, or `not_selected` for non-selected
-sections. Scope drift after `init` fails the run. The manifest records
-`allowLiveWebResearch`; when `false`, workers use only the task packet and
-approved local discovery material.
+by preflight, and `init` pre-seeds `skipped_already_cited`, `skipped_empty`, or
+`not_selected` for the other sections. Scope drift after `init` fails the run.
+When the manifest records `allowLiveWebResearch: false`, workers use only the
+task packet and approved local discovery material.
 
-### 2. Section workers
-
-- One worker per selected nonempty section, writing only
-  `runs/<run-id>/sections/<section>.json`. Keep concurrency small (three at a
-  time has been the working limit).
-- A worker never modifies another section, `article-wide.json`, tracker state,
-  the app repository, or the data backend.
-- The worker writes its artifact, computes its SHA-256, and returns only the
-  structured handoff. Verify `section`, `outputPath`, and `artifactSha256`
-  against the assignment. A valid handoff proves the worker finished, not that
-  the artifact is acceptable.
-- Record each outcome deterministically:
+**Section workers.** One worker per selected nonempty section writes only
+`runs/<run-id>/sections/<section>.json`, never another section, tracker state,
+the app repository or the data backend. Check the handoff's `section`,
+`outputPath`, and `artifactSha256` against the assignment; a valid handoff
+proves the worker finished, not that the artifact is acceptable. Record each
+outcome:
 
 ```bash
 # accepted candidate: runs the workbench checker and records its log and digest
@@ -147,77 +149,44 @@ node "$MANIFEST" section --run "$RUN" --section <section> \
   --status failed_preserve_original --artifact "sections/<section>.json"
 ```
 
-`check-section` rejects empty sections and non-selected sections. A selected
-section with no defensible evidence is recorded `missing_preserve_original`,
-never force-cited. Untracked JSON left in `sections/` blocks reconciliation.
+A selected section with no defensible evidence is recorded
+`missing_preserve_original`, never force-cited. Untracked JSON left in
+`sections/` blocks reconciliation.
 
-### 3. Reconcile
+**Reconcile.** `run-sequence` runs `remap`, `section_rechecks`,
+`proactive_scan`, `article_wide_packet`, `article_wide_sanitize` and
+`article_wide_residue_scan` in order and stops at the first failure. After a
+repair, resume with `--from <gate>`. Recording a section with `check-section`
+or `section` clears `remap` and every later gate, so after a section repair
+rerun without `--from` or with `--from remap`. The residue scan fails on raw citations,
+wiki markup, Wikipedia or PsychonautWiki links, and discovery-only records that
+survive sanitization. Running a gate, or recording a section outcome, clears
+every later gate's record, so a repair reruns the downstream sequence.
 
-```bash
-node "$MANIFEST" run-sequence --run "$RUN" --workbench "$WORKBENCH"
-```
-
-The driver owns the canonical order `remap`, `section_rechecks`,
-`proactive_scan`, `article_wide_packet`, `article_wide_sanitize`,
-`article_wide_residue_scan`. It stops at the first failure and reports the
-minimum safe sequence to rerun. A gate whose scoped hash snapshot still matches
-is reported `fresh, skipped`, so the command is the normal resume path. After a
-repair use `--from <gate>`; `--only <gate>` is an explicit escape hatch.
-
-`remap` runs the reference-ID repair with `--write`; `section_rechecks` reruns
-the checker for every accepted artifact afterwards. `article_wide_residue_scan`
-fails on `rawCitation`, `sectionRaw`, `[[`, `<ref`, `{{`, `wikipedia.org/wiki`,
-`psychonautwiki.org/wiki`, and discovery-only or wiki metadata records that
-survive sanitization. A later repair invalidates every downstream gate.
-
-### 4. One article-wide worker
-
-Only after reconciliation passes, one worker writes
+**Article-wide worker.** After reconciliation, one worker writes
 `runs/<run-id>/article-wide.json` from the sanitized packet and accepted
-section output. It preserves accepted markers, adds only marker-only work, and
-in a scoped run adds markers only inside `selectedSections`. Verify the handoff,
-then:
+section output. It preserves accepted markers and adds only marker-only work,
+inside `selectedSections` for a scoped run. `article_wide_check` rejects a stub,
+empty output after accepted work, marker/evidence mismatches, or fewer markers
+than the accepted section input.
 
-```bash
-node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate article_wide_check
-```
+**Finalize.** `finalize` requires all six terminal section statuses, every
+required gate, a nonempty `citation-draft.json`, final review surfaces that
+still scan clean, and matching `selectedSections` for a scoped run.
+`final_review_surface_scan` fails closed on Wikipedia, PsychonautWiki, TripSit,
+or other discovery residue in `article-wide.json`, `citation-draft.json`, or
+`citation-report.md`. Only top-level `metadata.discoveryProvenance` in each
+JSON file and one `## Discovery provenance` report section are exempt.
 
-Reject a stub, all-empty output after accepted work, marker/evidence mismatch,
-missing evidence status, zero references or evidence for markers, or fewer
-markers than the accepted section input.
-
-### 5. Assemble, validate, finalize
-
-```bash
-node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate assemble_draft
-node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate validate
-node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate validate_patches
-node "$MANIFEST" run-gate --run "$RUN" --workbench "$WORKBENCH" --gate final_review_surface_scan
-node "$MANIFEST" finalize --run "$RUN"
-```
-
-`finalize` requires all six terminal section statuses, every required gate
-passed, a nonempty `citation-draft.json`, an unchanged final-review-surface
-snapshot, and (for scoped runs) draft `selectedSections` identical to the
-manifest. `final_review_surface_scan` fails closed on Wikipedia, PsychonautWiki,
-TripSit, or other discovery residue in `article-wide.json`,
-`citation-draft.json`, or `citation-report.md`, with exactly three exempt audit
-surfaces: top-level `metadata.discoveryProvenance` in each JSON file and the
-body of one `## Discovery provenance` section in the report. The exemption
-never follows the field name elsewhere; `markedSections`, `references`,
-`evidence`, and patches always stay fail-closed.
-
-After `finalize` sets `needs_review`, every mutating subcommand rejects the run.
-Corrections use a fresh linked attempt:
+After `finalize` sets `needs_review`, the run is immutable. Corrections use a
+fresh linked attempt:
 
 ```bash
 node "$MANIFEST" rerun --run "$RUN" --workbench "$WORKBENCH" --reason "<why>" [--reuse-sections]
 ```
 
-`rerun` reserves a new `--correction-<uuid>` run, copies only immutable inputs,
-and records the parent's identity and reason. `--reuse-sections` copies a
-predecessor section artifact only when its status is `checked` and its current
-SHA-256 equals the recorded accepted hash.
+`--reuse-sections` copies a predecessor section artifact only when its status
+is `checked` and its SHA-256 still equals the accepted hash.
 
 ## Failure handling
 
@@ -228,7 +197,7 @@ SHA-256 equals the recorded accepted hash.
 - A targeted repair worker may replace only its assigned artifact, after which
   every downstream gate reruns.
 - Campaign automation inspects the manifest after every worker process exit,
-  preserves accepted hash-matching artifacts, and resumes only the first
+  preserves accepted artifacts, and resumes only the first
   incomplete stage. Exit code alone is never completion.
 
 ## Applying a draft
@@ -237,11 +206,10 @@ An editor, separately from any research run, may take a reviewed apply-bound
 live-task draft through `bun run citations:apply-workbench`. The command
 enforces the full ceremony from [data credentials](../operations/data-credentials.md):
 `DATA_BACKEND=postgres`, an explicit `TARGET_POSTGRES_URL`,
-`--expected-deployment=<region>.pg.psdb.cloud/postgres`, `--allow-remote` with
-`POSTGRES_IMPORT_CONFIRM`, then `--write --confirm-citation-write
+`--expected-deployment=<region>.pg.psdb.cloud/postgres`, `--allow-remote`,
+then `--write --confirm-citation-write
 --confirm-write=apply-citation-workbench-draft`. Apply one slug per write;
-`data:sync-production` is not a substitute. A clean dry run authorizes neither a
-write nor another target.
+`data:sync-production` is not a substitute.
 
 Before a rollout batch, `bun run citations:archive-production-dataset` writes
 `archive/citation-rollout/<dated>/{SubstanceIndex.json,manifest.json,slugs.txt}`.

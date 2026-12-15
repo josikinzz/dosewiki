@@ -218,22 +218,16 @@ coverage checks, route checks, deployed revision verification and explicit
 release approval. The record's host must be the verified DoseWiki subdomain.
 A glossary/required-corpus change or expired record makes evidence stale and
 returns the destination to the glossary. `/api/dev/glossary-readiness?locale=`
-exposes the current digest and evidence to authorized operators. Cached public
+exposes the current digest and evidence to translators for their locales. Cached public
 projections refresh within 60 seconds; the required corpus refreshes in five
 minutes. The ledger does not deploy or configure a host.
 
 ## Release and recovery
 
-Migration `0021_public_language_feedback.sql` adds the private suggestion and reaction
-event tables. It is generated from `server/schema.ts` through the schema producer
-and Drizzle, and must be applied through the separately authorized migration
-workflow before releasing feedback. The local implementation does not authorize
-production migration, deployment, glossary backfill, or website launch.
-
 Release the editor review surface and public intake artifacts with their existing
-credential tiers. Retain the additive tables and submitted feedback on application
-rollback. Remove a release ledger record or set `released` false to withdraw a
-website destination; this preserves its glossary.
+credential tiers. Retain submitted feedback on application rollback. Remove a
+release ledger record or set `released` false to withdraw a website
+destination; this preserves its glossary.
 
 Two tests cover this feature. `src/app/api/glossary-feedback/route.test.ts`
 runs the real `POST` route and the glossary feedback handlers against isolated
@@ -251,7 +245,6 @@ hand in a browser: bilingual filtering, failed drafts and retries, menu focus,
 and each readiness state (missing terms, drafts, missing checks, expired
 evidence, and a complete release). Public routing also needs a
 production-shaped build and browser checks.
-
 
 ## Glossary interface languages
 

@@ -6,14 +6,13 @@ import { parseArgs } from "node:util";
 import type { TranslationGlossaryRow } from "../../lib/translation/glossary.ts";
 import type { GlossaryDetails } from "../../lib/translation/glossaryDetails.ts";
 import { glossaryLanguages } from "../../src/features/language-glossary/languageGlossary.ts";
-import { resolvePostgresTarget } from "../lib/data-client.ts";
-import { guardTarget } from "../postgres/targetGuard";
+import { guardReadTarget } from "../postgres/targetGuard";
 
 const USAGE = `Print one language's translation glossary, approved rows and pending drafts, as JSON. Read-only.
 
-  bun run translate:glossary:snapshot -- --target <postgres-url> --locale zh-Hans [--allow-remote] [--status all|approved|draft] [--term "Tolerance"] [--out file.json]
+  bun run translate:glossary:snapshot -- --target <postgres-url> --locale zh-Hans [--status all|approved|draft] [--term "Tolerance"] [--out file.json]
 
---target            the database to read; TARGET_POSTGRES_URL works too. A remote host also needs --allow-remote
+--target            the database to read; TARGET_POSTGRES_URL works too. The read runs with writes frozen
 
 --status approved   rows whose live rendering is approved (pending corrections still listed under draft)
 --status draft      rows with a machine draft or a saved correction waiting for approval
@@ -113,11 +112,8 @@ async function main() {
   const locale = glossaryLanguages.find((language) => language.code.toLowerCase() === values.locale?.trim().toLowerCase())?.code;
   if (!locale) throw new Error(`--locale is required and must be one of: ${glossaryLanguages.map((language) => language.code).join(", ")}\n\n${USAGE}`);
   if (!["all", "approved", "draft"].includes(values.status ?? "")) throw new Error(`--status must be all, approved or draft\n\n${USAGE}`);
-  const { url: target } = resolvePostgresTarget({ argv: process.argv.slice(2), env: process.env, explicitOnly: true });
-  if (!target) throw new Error("Pass --target <postgres-url> or set TARGET_POSTGRES_URL");
-  guardTarget(target, values["allow-remote"]);
+  const target = guardReadTarget(process.argv.slice(2));
   process.env.DATA_BACKEND = "postgres";
-  process.env.DATA_WRITES_FROZEN = "1";
   process.env.POSTGRES_POOLED_URL = target;
   delete process.env.POSTGRES_DIRECT_URL;
   const { getPostgresClient } = await import("../../lib/postgres/runtime/backend.ts");

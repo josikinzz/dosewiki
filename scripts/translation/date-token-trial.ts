@@ -1,7 +1,6 @@
 import { parseArgs } from "node:util";
 
-import { guardTarget } from "../postgres/targetGuard";
-import { resolvePostgresTarget } from "../lib/data-client.ts";
+import { guardReadTarget } from "../postgres/targetGuard";
 import { retranslationCandidates, planDateRepairs } from "./date-repair-plan.mjs";
 import { dateLocaleOf } from "./dates.mjs";
 import { protectModelTokens, sendBatch } from "./engine.mjs";
@@ -20,7 +19,7 @@ const { values } = parseArgs({
 });
 
 if (values.help) {
-  console.log(`Usage: translate:date-token-trial --target <postgres-url> [--locale <zh-Hans|ru>] [--limit <n>] [--allow-remote]
+  console.log(`Usage: translate:date-token-trial --target <postgres-url> [--locale <zh-Hans|ru>] [--limit <n>]
 Reads the stored paragraphs left for retranslation by translate:repair-dates (a scrambled date that the repair
 could not fix), and for the first --limit of them prints the English source, the segment as the model receives it
 with its dates replaced by {{DWDATE...}} tokens, the model's raw output, the rendered result after the tokens are
@@ -29,15 +28,12 @@ retries); without it, it stops after printing the tokenised segments. It only re
   process.exit(0);
 }
 
-const { url: target } = resolvePostgresTarget({ argv: process.argv.slice(2), env: process.env, explicitOnly: true });
-if (!target) throw new Error("Pass --target <postgres-url> or set TARGET_POSTGRES_URL");
-guardTarget(target, values["allow-remote"]);
+const target = guardReadTarget(process.argv.slice(2));
 if (!dateLocaleOf(values.locale)) throw new Error("--locale must be zh-Hans or ru: only those languages have a date check");
 const limit = Number(values.limit);
 if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a positive integer");
 
 process.env.DATA_BACKEND = "postgres";
-process.env.DATA_WRITES_FROZEN = "1";
 process.env.POSTGRES_POOLED_URL = target;
 delete process.env.POSTGRES_DIRECT_URL;
 

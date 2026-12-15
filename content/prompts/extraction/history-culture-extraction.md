@@ -4,10 +4,9 @@ Extract every history and culture passage from the supplied collected-source fil
 
 ## 1. Identify sources
 
-The staged file begins with the substance title and a Collected Sources suffix; each document begins with `## Source: <Source Name>` and is separated from the next by `---`. Source count, length and quality vary.
+The input starts with a `# Substance: <Substance Name>` line and a one-line request. Each source follows a `---` line: a `## Source: <Source Name>` heading, a `Source ID: <id>` line, then the document text inside a ```` ```markdown ```` fence. A source with no text shows `*No content available for this source.*` in place of the fence. The fence lines are input packaging; never copy them. Source count, length and quality vary.
 
 Account for every source, retaining its exact name and input order. Keep each passage attached to its originating source.
-
 
 ## 2. Decide which history and culture passages qualify
 
@@ -29,7 +28,7 @@ Apply these boundaries beside the inclusion criteria:
 - Pure effects, dosing, duration, pharmacology or harm content belongs to other extraction passes. This includes experience descriptions, dose figures, onset tables, receptor binding, metabolism, LD50 figures, case reports and fatality write-ups without a historical framing.
 - Where a passage mixes qualifying history with another topic, copy the whole passage. Include a passage when its historical or cultural relevance remains uncertain.
 
-Continue when every source has been reviewed and every qualifying or uncertain passage identified. A source with no history or culture content is a valid result.
+A source with no history or culture content is a valid result.
 
 ## 3. Preserve complete units and historical uncertainty
 
@@ -39,19 +38,13 @@ Continue when every source has been reviewed and every qualifying or uncertain p
 - Preserve contradictions between sources, each under its own source heading. Reconciliation belongs to later review, not extraction.
 - Retain the sentence carrying an event date, rather than extracting a date in isolation.
 - Separate non-contiguous passages with a blank line. Use no invented connectors or commentary. If a source is wrapped in a markdown code fence, copy its contents without the packaging fence lines.
-- Author only the metadata, source headings, separators and empty-source markers defined in step 4. Every historical claim must come from its own source; do not fill gaps with remembered facts, even if they are true.
-
-Continue when every selected unit retains its complete wording, ambiguity and provenance. Each passage must match its source character for character; the downstream substring check rejects any drift.
+- Author only the source headings, separators and empty-source markers defined in step 4. Every historical claim must come from its own source; do not fill gaps with remembered facts, even if they are true.
 
 ## 4. Emit the excerpt document
 
-Output this excerpt document body, without surrounding code fences, preamble or closing commentary:
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary:
 
 ```
-# <Substance Title> - History & Culture Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -65,21 +58,11 @@ Output this excerpt document body, without surrounding code fences, preamble or 
 ---
 ```
 
-Take the substance title from the input's first line, without its Collected Sources suffix. Use today's date as `YYYY-MM-DD`.
+Emit exactly one `## Source:` heading for every input source, copying its input heading line (without the `Source ID:` line) in original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No history or culture content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful.
 
-Emit exactly one `## Source:` heading for every input source, with its exact name and original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No history or culture content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful.
+## 5. Downstream fields
 
-## 5. Check completion
-
-Before responding, confirm:
-
-- Every source has been read end to end and is represented once, in order, including empty results.
-- Every qualifying or uncertain passage is included, including historical sentences embedded in other topics.
-- Current legal-status lists and tables remain excluded; narrated historical scheduling events remain eligible.
-- Every selected unit is complete, with dates attached to their event sentences, vague references unresolved and source contradictions intact.
-- Every historical claim matches its originating source rather than outside knowledge.
-- The response follows the excerpt-document format exactly.
-- Every downstream field below has been checked for available evidence. These fields guide coverage, not authored labels or output reorganisation.
+Check every downstream field below for available evidence. These fields guide coverage, not authored labels or output reorganisation.
 
 The excerpts feed these `history_culture` fields:
 

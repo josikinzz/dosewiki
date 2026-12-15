@@ -1,7 +1,5 @@
 # Browser Security Policy
 
-Source contract reviewed: 2026-09-16. Historical browser smoke: 2026-07-11; no new runtime verification is implied.
-
 This document is the deployment and review contract for dose.wiki's enforced browser security headers.
 
 ## Enforcement model
@@ -18,8 +16,7 @@ API routes do not receive the document CSP. They retain route-owned content poli
 ## Reviewed source expressions
 
 `lib/next/cspObservationPolicy.ts` is the single directive/source inventory.
-The earlier local production-build browser smoke is historical evidence, not
-production telemetry. Review the branch relevant to the change:
+Review the branch relevant to the change:
 
 - Public feedback widgets: retain the exact Turnstile script/frame origin.
 - Editor media uploads: only `/dev` may add the validated R2 upload origin to
@@ -31,7 +28,7 @@ production telemetry. Review the branch relevant to the change:
   permissions and noindex header remain branch-specific.
 - Same-origin data and analytics: no browser Postgres or archived database origin
   is needed. Icon and citation metadata providers remain exact source entries,
-  not wildcards. HTTPS image/media allowances do not authorize script/connect origins.
+  not wildcards. HTTPS image/media allowances do not extend to script/connect origins.
 - RDKit: production permits WASM compilation, not JavaScript `unsafe-eval`.
   Development debugging is a separate source branch, not a release exception.
 
@@ -57,7 +54,7 @@ Representative `/dev` HTML responses must include:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - a minimal `Permissions-Policy` disabling accelerometer, camera, display capture, geolocation, gyroscope, magnetometer, microphone, payment, and USB
 
-Non-local production hosts also include `upgrade-insecure-requests`. Local HTTP is exempt so production-build smoke tests remain usable on localhost.
+Non-local production hosts also include `upgrade-insecure-requests`. Local HTTP is exempt.
 
 ## Host policy
 
@@ -66,19 +63,16 @@ Non-local production hosts also include `upgrade-insecure-requests`. Local HTTP 
 
 ## Verification contract
 
-Before deployment, run the focused policy and middleware tests, lint, typecheck, and a production build. Start that build locally and use a real browser to verify:
+This applies to changes that touch the CSP builders, security headers or `src/middleware.ts`. Run the focused policy and middleware tests, lint and typecheck. Then load the affected pages in a real browser, against `next dev` or a deployment, and check the branches the change touches. `next dev` adds `'unsafe-eval'` to the CSP and so masks production violations; run the RDKit and Zod checks against a deployment:
 
 - anonymous `/dev` navigation reaches the sign-in flow without CSP console errors;
-- public pages are statically generated/ISR where declared and hydrate without CSP console errors;
-- representative public pages hydrate and contain their JSON-LD;
+- public pages hydrate without CSP console errors and contain their JSON-LD;
 - the database-backed molecule SVG loads and retains its sandbox CSP;
-- a state-changing save request remains protected when anonymous;
+- an anonymous state-changing save request is still refused;
 - same-origin APIs are the editor data path; archived database services add no browser connection origins; Crossref and NCBI remain limited to citation metadata lookups;
-- admin HTML contains neither an analytics script nor an analytics CSP source.
+- admin HTML contains neither an analytics script nor an analytics CSP source;
 - the public Turnstile widget loads under its exact script/frame allowance;
-- an authorized editor upload uses only its approved R2 connect origin; public pages do not receive that upload allowance;
-- the replication embed accepts only allowed parents and has no conflicting X-Frame-Options header, while ordinary pages remain unframeable.
-- the molecule editor initializes RDKit in Firefox without an `unsafe-eval` CSP violation.
-- the hash-authorized browser bootstrap selects Zod's supported `jitless` interpreter before application chunks load, avoiding its caught `Function("")` capability probe under strict `/dev` CSP.
-
-Authenticated editor loading and a real save must be repeated on a preview deployment with a non-production test account before release. Local smoke intentionally does not use employee credentials or write production data.
+- an editor upload uses only its approved R2 connect origin; public pages do not receive that upload allowance;
+- the replication embed accepts only allowed parents and has no conflicting X-Frame-Options header, while ordinary pages remain unframeable;
+- the molecule editor initializes RDKit in Firefox without an `unsafe-eval` CSP violation;
+- the hash-allowed browser bootstrap selects Zod's supported `jitless` interpreter before application chunks load, avoiding its caught `Function("")` capability probe under strict `/dev` CSP.

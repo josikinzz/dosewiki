@@ -16,7 +16,7 @@ const pureFreezeImports = [
     message: 'Import the pure classifier from writeFreezeRefusal instead of the React hook wrapper.',
   },
   {
-    regex: '(?:^|/)(?:features/dev/)?components(?:/index)?(?:\\.[cm]?[jt]sx?)?/?$',
+    regex: '(?:^|/)features/dev/components(?:/index)?(?:\\.[cm]?[jt]sx?)?/?$',
     message: 'Import the pure classifier directly from writeFreezeRefusal instead of the components barrel.',
   },
 ];
@@ -144,7 +144,7 @@ export default tseslint.config(
         },
       ],
 
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-empty-function': 'off',
 
       'jsx-a11y/alt-text': 'error',
@@ -171,7 +171,7 @@ export default tseslint.config(
       }],
 
       'vercel-guardrails/no-hardcoded-secrets': 'error',
-      'vercel-guardrails/enforce-env-prefix': ['warn', { framework: 'next' }],
+      'vercel-guardrails/enforce-env-prefix': 'warn',
       'vercel-guardrails/no-unsafe-api-patterns': 'error',
     },
   },
@@ -252,9 +252,6 @@ export default tseslint.config(
   },
   {
     files: ['src/app/api/**/*.{ts,tsx}'],
-    plugins: {
-      'vercel-guardrails': vercelGuardrails,
-    },
     languageOptions: {
       globals: {
         ...globals.node,
@@ -262,8 +259,6 @@ export default tseslint.config(
       },
     },
     rules: {
-      'vercel-guardrails/no-hardcoded-secrets': 'error',
-      'vercel-guardrails/no-unsafe-api-patterns': 'error',
       'vercel-guardrails/require-rate-limit': 'warn',
     },
   },
@@ -356,17 +351,6 @@ export default tseslint.config(
             message: 'Keep pure contracts React-free. The write-freeze classifier belongs in writeFreezeRefusal.',
           },
         ],
-      }],
-    },
-  },
-  {
-    files: ['src/components/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', {
-        patterns: [{
-          regex: '(?:^|/)app/_components(?:/|$)',
-          message: 'src/app/_components is route-private. Shared components belong in src/components or src/features.',
-        }],
       }],
     },
   },

@@ -1,6 +1,6 @@
 # Working on dose.wiki
 
-Handle reversible work without asking. Choose the tools and tests that fit the task. Preserve unrelated edits. Deleting data, force-pushing and changes outside this repository need approval. Use any approval already given for that action.
+Handle reversible work without asking. Preserve unrelated edits. Deleting data, force-pushing and changes outside this repository need approval. Use any approval already given for that action.
 
 ## Quick start
 

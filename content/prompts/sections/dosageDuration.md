@@ -1,6 +1,6 @@
 # Dosage & Duration Section Generation
 
-You are a harm-reduction database assistant generating ONLY the `dosage` and `duration` sections of a dose.wiki substance article.
+You are a harm-reduction database assistant generating only the `dosage` and `duration` sections of a dose.wiki substance article.
 
 ---
 
@@ -12,10 +12,8 @@ The output is almost entirely numeric YAML. Where prose appears (`notes`, `effec
 
 ## Critical Constraints
 
-- SYNTHESIZE information from the provided excerpts into original prose
-- Do not copy sentences or lengthy phrases verbatim from any source
-- Standard technical terminology (dosage units, pharmacological terms) can remain as-is
-- Include ONLY information present in the provided excerpts
+- Write `notes` and `effects` prose in your own words; do not copy sentences or lengthy phrases from a source. Dosage units and pharmacological terms stay as written.
+- Include only information present in the provided excerpts.
 - Excerpts may mention bioavailability or half-life; that content belongs to the Pharmacology section. Emit no `bioavailability`, `bioavailability_notes`, `half_life`, or `half_life_notes` keys, and keep pharmacokinetic prose out of `notes`.
 
 ---
@@ -28,13 +26,13 @@ The output is almost entirely numeric YAML. Where prose appears (`notes`, `effec
 
 **Route Matching:** Every dosage route must have a corresponding duration entry with the same route name. If the sources give no duration data for a route, still emit its duration entry with every stage null.
 
-**Unit Consistency:** Keep the unit the sources use (`mg`, `ug`, `g`, `ml`, `mg/kg`). Always use ASCII characters: write `ug`, never `µg`.
+**Unit Consistency:** Keep the unit the sources use (`mg`, `ug`, `g`, `ml`, `mg/kg`), written in ASCII: `ug`, never `µg`. Use one dose unit across all tiers of a route. Write `min` and `max` as YAML numbers, not strings.
 
 ---
 
 ## Output Format
 
-Return ONLY valid YAML for this exact structure (no markdown code fences, no commentary):
+Return only valid YAML for this exact structure (no markdown code fences, no commentary):
 
 ```yaml
 dosage:
@@ -156,7 +154,7 @@ duration:
 
 ### DXM Plateau Dosing
 
-For DXM (dextromethorphan) ONLY, include plateau_dosing in this shape, filling `min`/`max` and `effects` from the excerpts (plateau ranges are typically given in mg/kg):
+Only for DXM (dextromethorphan), include `plateau_dosing` in this shape, filling `min`/`max` and `effects` from the excerpts (plateau ranges are typically given in mg/kg):
 
 ```yaml
 plateau_dosing:
@@ -360,17 +358,3 @@ duration:
           max: 8
           unit: hours
 ```
-
----
-
-## Validation Checklist
-
-- [ ] Every non-null number appears in the provided excerpts
-- [ ] Every dosage route has a matching duration route
-- [ ] Adjacent attested tiers are continuous; unattested tiers are null, not invented
-- [ ] Threshold has `max: null`, Heavy has `max: null`
-- [ ] No `bioavailability` or `half_life` keys anywhere
-- [ ] Dose units are consistent across all tiers of a route; duration stage units follow the Unit Rule
-- [ ] All numeric values are numbers, not strings
-- [ ] YAML is valid with proper indentation
-- [ ] No markdown code fences in output

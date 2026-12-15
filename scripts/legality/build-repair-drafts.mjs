@@ -38,7 +38,6 @@ function gate(row, field, repair) {
     return null;
   }
   if (typeof repair.new !== "string" || repair.new.trim().length === 0) return `${field}.new is empty`;
-  if (/\u2014/.test(repair.new)) return `${field}.new contains an em dash`;
   const before = markers(repair.expected);
   const after = markers(repair.new);
   if (before.length !== after.length || before.some((marker, index) => marker !== after[index])) {

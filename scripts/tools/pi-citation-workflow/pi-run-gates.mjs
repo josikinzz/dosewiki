@@ -2,61 +2,22 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { CITABLE_SECTIONS, GATE_PREREQUISITES, GATE_SCOPES, RECONCILIATION_GATES } from "./pi-run-schema.mjs";
-import {
-  allSectionsTerminal,
-  fileDigest,
-  pathForManifest,
-  proposalInputDigests,
-  runPathRelativeToWorkbench,
-  sectionDigests,
-  taskPath,
-} from "./pi-run-files.mjs";
+import { CITABLE_SECTIONS, GATES, GATE_PREREQUISITES } from "./pi-run-schema.mjs";
+import { allSectionsTerminal, pathForManifest, runPathRelativeToWorkbench, sectionArtifacts } from "./pi-run-files.mjs";
 
-export function snapshot(runPath, gate) {
-  const scope = GATE_SCOPES[gate];
-  if (!scope) throw new Error(`No snapshot scope configured for gate ${gate}`);
-  const value = { proposalInput: proposalInputDigests(runPath) };
-  if (scope.includes("task")) value.task = fileDigest(taskPath(runPath));
-  if (scope.includes("sections")) value.sections = sectionDigests(runPath);
-  if (scope.includes("articleWideInput")) value.articleWideInput = fileDigest(resolve(runPath, "article-wide-input.json"));
-  if (scope.includes("articleWide")) value.articleWide = fileDigest(resolve(runPath, "article-wide.json"));
-  if (scope.includes("draft")) value.draft = fileDigest(resolve(runPath, "citation-draft.json"));
-  if (scope.includes("report")) value.report = fileDigest(resolve(runPath, "citation-report.md"));
-  return value;
+// A gate run or a section change invalidates every later gate, so finalization needs the whole sequence rerun after any change.
+export function clearGatesAfter(manifest, gate) {
+  const keep = new Set(GATES.slice(0, GATES.indexOf(gate) + 1));
+  manifest.gates = Object.fromEntries(Object.entries(manifest.gates ?? {}).filter(([name]) => keep.has(name)));
 }
 
-export function snapshotsMatch(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-export function gateIsFresh(manifest, runPath, gate) {
-  const record = manifest.gates?.[gate];
-  if (record?.result !== "passed") return false;
-  try {
-    if (!snapshotsMatch(record.snapshot, snapshot(runPath, gate))) return false;
-  } catch {
-    return false;
-  }
-  if ((GATE_PREREQUISITES[gate] ?? []).includes("all_sections_terminal") && !allSectionsTerminal(manifest)) return false;
-  return true;
-}
-
-export function minimumStaleReconciliationGate(manifest, runPath, fallback) {
-  return RECONCILIATION_GATES.find((gate) => !gateIsFresh(manifest, runPath, gate)) ?? fallback;
-}
-
-export function requirePassedPrerequisites(manifest, runPath, gate) {
+export function requirePassedPrerequisites(manifest, gate) {
   for (const prerequisite of GATE_PREREQUISITES[gate] ?? []) {
     if (prerequisite === "all_sections_terminal") {
       if (!allSectionsTerminal(manifest)) throw new Error(`Cannot run ${gate} until all six citable sections have terminal statuses`);
       continue;
     }
-    const record = manifest.gates?.[prerequisite];
-    if (record?.result !== "passed") throw new Error(`Cannot run ${gate} until ${prerequisite} has passed`);
-    if (!snapshotsMatch(record.snapshot, snapshot(runPath, prerequisite))) {
-      throw new Error(`Cannot run ${gate}: run artifacts changed after ${prerequisite}; rerun the affected gate sequence`);
-    }
+    if (manifest.gates?.[prerequisite]?.result !== "passed") throw new Error(`Cannot run ${gate} until ${prerequisite} has passed`);
   }
 }
 
@@ -66,8 +27,7 @@ export function assertOnlyCheckedSectionArtifacts(manifest, runPath) {
       .filter((section) => manifest.sections?.[section]?.status === "checked")
       .map((section) => manifest.sections[section].artifact),
   );
-  const actual = new Set(Object.keys(sectionDigests(runPath)));
-  const unexpected = [...actual].filter((path) => !expected.has(path));
+  const unexpected = sectionArtifacts(runPath).filter((path) => !expected.has(path));
   if (unexpected.length > 0) {
     throw new Error(`Unaccepted section artifacts remain in sections/: ${unexpected.join(", ")}. Archive failed candidates before reconciliation.`);
   }

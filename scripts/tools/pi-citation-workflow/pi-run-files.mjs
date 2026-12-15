@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 
 import { CITABLE_SECTIONS, MANIFEST_FILE, SECTION_STATUSES } from "./pi-run-schema.mjs";
@@ -95,33 +95,13 @@ export function allSectionsTerminal(manifest) {
   return CITABLE_SECTIONS.every((section) => SECTION_STATUSES.has(manifest.sections?.[section]?.status));
 }
 
-export function fileDigest(path) {
-  return existsSync(path) ? sha256(path) : null;
-}
-
-export function sectionDigests(runPath) {
+export function sectionArtifacts(runPath) {
   const directory = resolve(runPath, "sections");
-  if (!existsSync(directory)) return {};
-  return Object.fromEntries(
-    readdirSync(directory)
-      .filter((file) => file.endsWith(".json"))
-      .sort()
-      .map((file) => [`sections/${file}`, sha256(resolve(directory, file))]),
-  );
-}
-
-export function proposalInputDigests(runPath) {
-  const directory = resolve(runPath, "proposal-input");
-  if (!existsSync(directory)) return null;
-  return Object.fromEntries(
-    readdirSync(directory)
-      .sort()
-      .map((file) => {
-        const path = resolve(directory, file);
-        if (!statSync(path).isFile()) throw new Error(`proposal-input may contain files only: ${path}`);
-        return [`proposal-input/${file}`, sha256(path)];
-      }),
-  );
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .map((file) => `sections/${file}`);
 }
 
 export function equalJson(left, right) {

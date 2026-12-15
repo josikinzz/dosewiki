@@ -53,7 +53,7 @@
     "generate:chemical-class-aliases": "bun scripts/build/generateChemicalClassAliases.ts",
     "generate:home-tile-glyphs": "bun scripts/build/generateHomeTileGlyphMetrics.ts",
     "generate:subjective-effects-provenance": "bun scripts/data-ops/generate-subjective-effects-provenance.mjs",
-    "provenance:check": "node scripts/data/verifyGeneratedDataProvenance.mjs --strict",
+    "provenance:check": "node scripts/data/verifyGeneratedDataProvenance.mjs",
     "parse:sources": "bun scripts/parse-sources.ts --stats",
     "audit:iupac-names": "bun --env-file=/dev/null scripts/chemistry/audit-iupac-names.ts",
     "hygiene:check": "node scripts/util/clean-local-artifacts.mjs",

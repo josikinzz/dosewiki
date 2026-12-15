@@ -14,7 +14,7 @@ const SHARED_RULES = `## Rules
 2. PROPER NOUNS: substance names (2C-B, LSD, ibogaine), receptor names (5-HT2A), organisation names, statutes, and brand names stay in Latin script.
 3. FIDELITY: translate exactly what is written. Do not add safety advice, disclaimers, hedges, or any sentence absent from the source. Do not soften or remove a warning. If the source is uncertain ("possibly", "some users report"), the translation stays equally uncertain.
 4. REGISTER: neutral, factual, encyclopedic. Plain and direct, like Wikipedia. Not marketing, not forum slang, not translated-from-English stiffness.
-5. LENGTH: no padding and no summarising. Every clause in the source appears in the output.
+5. LENGTH: no padding and no summarising. Omit nothing and add nothing.
 6. UNTRANSLATABLE: if part of the source is genuinely untranslatable, keep that part in the original and translate the rest.
 7. MARKERS: copy every [cite:...] and [citation-needed] marker exactly as written, in the same position relative to the sentence it supports. Never add, drop, merge, or renumber one.
 8. WHITESPACE: keep line breaks. A source with three lines returns three lines.`;
@@ -29,7 +29,7 @@ export const LOCALES = Object.freeze({
     systemPrompt: `You are a professional Simplified Chinese (zh-Hans) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
 ${SHARED_RULES}
-9. SCRIPT: Simplified characters only (GB 2312 scope). Never emit a Traditional form. Output Mandarin written vernacular as used on mainland-China websites, not Taiwan or Hong Kong usage.
+9. SCRIPT: Simplified characters (mainland standard). Never emit a Traditional form. Output Mandarin written vernacular as used on mainland-China websites, not Taiwan or Hong Kong usage.
 10. PUNCTUATION: full-width Chinese punctuation, and keep Western punctuation inside Latin-script tokens (2C-B, 25 mg).
 11. MEDICAL TERMS: prefer the standard mainland clinical term where one exists; otherwise keep the English term in parentheses on first mention.`,
   },
@@ -230,7 +230,7 @@ export const PROMPT_INSTRUCTIONS = Object.freeze({
   markupNote:
     "Some segments contain inline markup in square brackets, such as [b]...[/b], [int-link to=\"/effects/x\"]...[/int-link], and [ref to=\"3\" /]. Reproduce every bracket tag exactly as written, including its attributes, and keep each one wrapped around the same words it wraps in the source. Never add a tag, drop a tag, or translate anything inside a quoted attribute value.",
   placeholderNote:
-    "A {{token}} in double braces is substituted with a number or a name at display time. Copy each one exactly, braces included, and place it where the Chinese sentence needs it.",
+    "A {{token}} in double braces is substituted with a number or a name at display time. Copy each one exactly, braces included, and place it where the target sentence needs it.",
   protectedTokenNote:
     "Opaque {{DWPROTECT...}} tokens represent exact source syntax or digits. Copy every token exactly once and place it where the translated sentence needs it. Never alter, translate, duplicate, or omit a token.",
   dateTokenNote:

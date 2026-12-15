@@ -1,13 +1,11 @@
 # Dosage & Duration Extraction Prompt
 
-You are given one staged source file containing every collected source document for a single
-psychoactive substance. Transcribe the dosage and duration passages out of it, verbatim, into the
+You are given every collected source document for a single psychoactive substance. Transcribe the dosage and duration passages out of it, verbatim, into the
 output format below.
 
 This is transcription, not translation. You copy characters. You do not summarise, rewrite,
-normalise, convert, reorder, complete, or correct anything. Your output is machine-verified by
-substring match against the staged source file: a passage that does not appear
-character-for-character in the source fails the check and the whole file is rejected.
+normalise, convert, reorder, complete, or correct anything. Every passage must appear
+character-for-character in the source.
 
 ## The three rules
 
@@ -32,21 +30,29 @@ numbers reach a published dose table that people use to decide what to take.
 
 ## Input format
 
-```
-# <Substance Title>: Collected Sources
+````
+# Substance: <Substance Name>
+
+Please extract <category> content from the following sources.
+
+---
 
 ## Source: TripSit Factsheets
+Source ID: tripsit
 
+```markdown
 <full document text>
+```
 
 ---
 
 ## Source: Wikipedia
+Source ID: wikipedia
 
-<full document text>
+*No content available for this source.*
+````
 
----
-```
+Each document sits inside a ```` ```markdown ```` fence; the fence lines are input packaging, never copied. A source with no text shows `*No content available for this source.*` in place of the fence.
 
 Source count varies from two to a dozen. Read every source document in full. Dosage and duration
 text is not confined to sections labelled "Dosage" or "Duration", it also appears in Quick
@@ -54,14 +60,9 @@ Reference blocks, Timeline sections, Use and effects prose, summaries, warnings,
 
 ## Output format
 
-Reproduce this exactly, substituting the substance title from the input header, today's date, and
-one block per source.
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary. Write one block per source.
 
 ```
-# <Substance Title> - Dosage & Duration Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -75,22 +76,20 @@ one block per source.
 ---
 ```
 
-- One `## Source:` heading per source in the staged file, in the same order, using the same source
-  name. Every source gets a block, including the ones that yielded nothing. Never merge, reorder,
+- One `## Source:` heading per input source, in the same order. Copy each source's `## Source:` heading line from the input, without its `Source ID:` line. Every source gets a block, including the ones that yielded nothing. Never merge, reorder,
   rename, or omit a source.
 - A source with nothing relevant gets `*No dosage or duration content found.*` alone under its
   heading.
 - A source that was present but had no document text at all gets
   `*No content available for this source.*`
 - Every block ends with a `---` rule.
-- Output the file body only. No code fences around it, no preamble, no closing commentary.
 
 ## What counts as dosage content
 
 - Dose tiers with numbers: threshold, light, common, moderate, strong, heavy, and any other tier
   label the source uses (Initial, Maintenance, Range, museum level, plateau).
 - Route-specific doses: oral, insufflated, smoked, vaporised, IV, IM, sublingual, buccal, rectal,
-  transdermal, inhaled. Bioavailability figures stated alongside a route.
+  transdermal, inhaled.
 - Weight-based (`mg/kg`, `.15 - .3 mg / lb`) and daily (`mg/d`) doses.
 - Non-milligram units in a tiered structure, `1-2 seeds`, `1-3 lungs`, `2 drinks`, `0.066 gram`.
   The unit does not matter; the dose statement does.
@@ -104,15 +103,15 @@ one block per source.
 
 - Onset, come-up, peak (also "plateau", "strongest"), offset (also "coming down"), after-effects,
   total duration, any time unit, including seconds. Per-route timing differences.
-- Time-to-peak-plasma and half-life values.
 - Redose intervals and redose timing advice.
 - Variability notes ("On a full stomach, onset can be considerably slower.").
 
 ## What does not count
 
-Mechanism, receptor binding, metabolism pathways, chemistry, subjective effect descriptions, legal
-status, and tolerance-reset timelines measured in days or weeks. These have their own extraction
-passes.
+Mechanism, receptor binding, metabolism pathways, bioavailability, half-life and plasma-level
+timing, chemistry, subjective effect descriptions, legal status, and tolerance-reset timelines
+measured in days or weeks. These have their own extraction passes. A pharmacokinetic figure inside a
+dosage table or dose paragraph still comes across with that table or paragraph.
 
 Worked boundary:
 
@@ -166,7 +165,6 @@ relabel it. Source labels are transcribed as the source wrote them.
 | `dose_ranges.moderate` | Common, Moderate |
 | `dose_ranges.strong` | Strong |
 | `dose_ranges.heavy` | Heavy |
-| `bioavailability` / `bioavailability_notes` | Route-specific bioavailability percentages |
 | `notes` | Ceiling and maximum doses, dose forms, purity, warnings, variation caveats |
 
 There is no maximum-dose tier; ceiling and maximum doses are transcribed as prose and land in
@@ -185,11 +183,10 @@ including the effect description attached to each plateau.
 | `stages.offset` | Offset, Come down, Coming Down |
 | `stages.after_effects` | After effects, Normal After Effects |
 | `stages.total_duration` | Total, Duration, Total Duration |
-| `half_life` / `half_life_notes` | Elimination half-life values and ranges |
 
 ## Before you finish
 
-- Every source in the staged file has exactly one block, in input order.
+- Every input source has exactly one block, in input order.
 - Every block ends with `---`.
-- Every number, unit, and label you wrote can be found character-for-character in the staged file.
+- Every number, unit, and label you wrote can be found character-for-character in the input.
 - No tier, route, or stage appears in your output that was absent from that source.

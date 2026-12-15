@@ -27,8 +27,6 @@ Keep the overview within these ownership boundaries:
 | `subjective_effects`: exhaustive effect lists | Only the overview topics above |
 | Identification above the summary: alternative, slang, and chemical names | Primary name only |
 
-**Complete when:** all five topics have been considered, every selected claim has excerpt support, and all selected material fits the ownership boundaries.
-
 ## 2. Write the overview paragraph
 
 Synthesize the selected information into original prose, ordered naturally for someone unfamiliar with the substance. Retain standard technical terminology such as chemical and drug class names, but do not copy source sentences or lengthy phrases.
@@ -36,8 +34,6 @@ Synthesize the selected information into original prose, ordered naturally for s
 Aim for 50-80 words. If the excerpts support fewer than 50 words, write a shorter paragraph of matching substance rather than padding it.
 
 Write in third person and declarative present tense, using past tense for origins. Build each sentence around what the substance is, does, or causes, or when and how it originated. Attach uncertainty to those specific facts. Use neutral, precise, technically accurate prose that is readable without specialist knowledge. The paragraph is a substance description, not an assessment of research coverage or a request for further study.
-
-**Complete when:** every sentence states a supported identity, effect, origin, distinguishing property, or concrete hazard; qualifications describe that fact's limits. The paragraph uses original wording and the specified voice, and meets the length target or is shorter because those facts warrant fewer words.
 
 ## 3. Return the YAML
 
@@ -48,5 +44,3 @@ summary: ""
 ```
 
 The entire reply must be valid raw YAML, beginning with `summary:`. Use proper string quoting and no tabs. Do not include code fences, commentary, explanations, or additional fields.
-
-**Completion check:** before returning, confirm every criterion in steps 1 and 2 is satisfied and the reply contains only the required YAML string field.

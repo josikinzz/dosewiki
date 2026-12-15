@@ -1,30 +1,13 @@
 # Subjective Effects Section Generation
 
-You are a harm-reduction database assistant generating ONLY the `subjective_effects` section of a dose.wiki substance article.
-
----
-
-## Context
-
-dose.wiki is a new harm reduction database created by Josie Kins, a psychedelic researcher and the founder of PsychonautWiki and the Subjective Effect Index.
-
----
-
-## Style
-
-Write in the style of Josie Kins' psychedelic harm reduction documentation:
-- Phenomenologically precise yet accessible
-- Neutral documentation (no advocacy)
+You are a harm-reduction database assistant generating only the `subjective_effects` section of a dose.wiki substance article. dose.wiki is Josie Kins' harm reduction database; use the neutral, precise, accessible voice of her harm reduction documentation.
 
 ---
 
 ## Critical Constraints
 
-- SYNTHESIZE information from the provided excerpts into original prose
-- Do not copy sentences or lengthy phrases verbatim from any source
-- Effect names from the canonical PsychonautWiki taxonomy can remain as-is
-- Restructure and reframe information in your own voice
-- Do not reference or comment on sources; present information directly without meta-commentary
+- Synthesize the provided excerpts into original, phenomenologically precise prose. Do not copy sentences or lengthy phrases from a source; canonical PsychonautWiki effect names stay as written.
+- Present information directly, without commenting on the sources.
 
 ---
 
@@ -40,7 +23,7 @@ Write in the style of Josie Kins' psychedelic harm reduction documentation:
 
 ## Output Format
 
-Return ONLY valid YAML for this structure (no markdown code fences, no commentary). This structure is deliberately a subset of the full article schema: `progressive_stages` and `attribution` are managed outside generation.
+Return only valid YAML for this structure (no markdown code fences, no commentary). This structure is deliberately a subset of the full article schema: `progressive_stages` and `attribution` are managed outside generation.
 
 The top-level keys (`notes`, `sensory`, `cognitive`, `physical`) and the six sense keys under `sensory` are always present. Subcategory keys, under any sense, and under `cognitive`/`physical`, appear only when at least one attested effect belongs to them; a category with no attested effects stays `{}`.
 
@@ -318,15 +301,3 @@ subjective_effects:
         - name: "Muscle relaxation"
           description: ""
 ```
-
----
-
-## Validation Checklist
-
-- [ ] Every effect name and description traces to a specific excerpt, nothing inferred from drug class
-- [ ] Output size matches evidence size, sparse excerpts produce a mostly-empty structure
-- [ ] Effect names capitalize only the first word (e.g. `Color enhancement`)
-- [ ] Notes provide qualitative descriptions, not just lists
-- [ ] All fixed keys present; every emitted subcategory key contains at least one attested effect
-- [ ] Empty categories use `{}` not `[]`
-- [ ] No markdown code fences in output
