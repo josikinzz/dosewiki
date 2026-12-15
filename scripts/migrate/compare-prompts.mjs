@@ -10,7 +10,6 @@ import {
 } from "../lib/data-ops-run-context.mjs";
 import {
   PROMPT_DRIFT_STATUS,
-  META_COMMENTARY_RULE,
   collectDataPromptInventory,
   collectLocalPromptInventory,
   comparePromptInventories,
@@ -44,48 +43,23 @@ export function renderPromptDriftReport(drift, { sourceCount, targetCount } = {}
     });
   }
 
-  const different = [
-    ...results[PROMPT_DRIFT_STATUS.CONTENT_DIFFERENT],
-    ...results[PROMPT_DRIFT_STATUS.SAFE_POLICY_DIFFERENCE],
-    ...results[PROMPT_DRIFT_STATUS.REVIEW_REQUIRED],
-  ];
+  const different = results[PROMPT_DRIFT_STATUS.CONTENT_DIFFERENT];
 
   if (different.length > 0) {
     lines.push(`\n≠ DIFFERENT (${different.length}):`);
     for (const diff of different) {
-      const sourceHasNewLine = diff.source.content.includes(META_COMMENTARY_RULE);
-      const targetHasNewLine = diff.target.content.includes(META_COMMENTARY_RULE);
       lines.push(`  - ${diff.key}`);
-      lines.push(`      Local: ${diff.source.content.length} chars, has new rule: ${sourceHasNewLine}`);
-      lines.push(`      Postgres: ${diff.target.content.length} chars, has new rule: ${targetHasNewLine}`);
+      lines.push(`      Local: ${diff.source.content.length} chars`);
+      lines.push(`      Postgres: ${diff.target.content.length} chars`);
       lines.push(`      Last updated: ${diff.target.updatedAt} by ${diff.target.updatedBy || "unknown"}`);
-
-      if (diff.status === PROMPT_DRIFT_STATUS.SAFE_POLICY_DIFFERENCE) {
-        lines.push("      → Likely SAFE to sync (local just adds new meta-commentary rule)");
-      } else if (diff.policy === "meta-commentary-rule-missing-locally") {
-        lines.push("      → WARNING: Postgres has the new rule but local doesn't!");
-      } else {
-        lines.push("      → REVIEW NEEDED: Significant differences beyond the new rule");
-      }
     }
   }
 
   lines.push("\n" + "=".repeat(60));
 
-  const safeToSync = results[PROMPT_DRIFT_STATUS.SAFE_POLICY_DIFFERENCE];
-  const needsReview = [
-    ...results[PROMPT_DRIFT_STATUS.CONTENT_DIFFERENT],
-    ...results[PROMPT_DRIFT_STATUS.REVIEW_REQUIRED],
-  ];
-
-  if (needsReview.length > 0) {
+  if (different.length > 0) {
     lines.push("\n⚠️  REVIEW REQUIRED:");
-    lines.push(`   ${needsReview.length} prompt(s) have differences beyond the new rule.`);
-    lines.push("   Run with --show-diff to see detailed differences.\n");
-  } else if (safeToSync.length > 0) {
-    lines.push("\n✓ SAFE TO SYNC:");
-    lines.push(`   ${safeToSync.length} prompt(s) only differ by the new meta-commentary rule.`);
-    lines.push("   Run the migration script to update Postgres.\n");
+    lines.push(`   ${different.length} prompt(s) differ between local and Postgres.\n`);
   } else if (sourceCount !== undefined && results[PROMPT_DRIFT_STATUS.IDENTICAL].length === sourceCount) {
     lines.push("\n✓ ALL SYNCED:");
     lines.push("   Local and Postgres prompts are identical.\n");

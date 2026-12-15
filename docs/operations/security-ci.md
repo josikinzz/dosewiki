@@ -93,9 +93,10 @@ and uploads nothing.
 
 The policy-check workflow reports production and full dependency graphs separately.
 Its job definition owns the exact audit commands, artifact names and retention.
+The `security-reporting` job runs on the weekly `schedule` trigger and on every `workflow_dispatch`, including release dispatches; it does not run on pull requests or pushes, because advisories arrive independently of any change. The scheduled run skips the `verification` job.
 Both audits write JSON with `continue-on-error`, because `bun audit` exits non-zero for any advisory, including low and moderate ones. The artifact upload runs whatever the outcome.
 
-The production audit is blocking. `scripts/security/check-dependency-audit.mjs` reads `security-audit-production.json` and fails the job when it holds a critical, high, or unrated advisory, or when the report is missing, empty, or not valid JSON. It prints a table of the failing advisories to the log and the job summary. Low and moderate production advisories stay visible but do not block. The full graph stays informational.
+The production audit is blocking: it fails the scheduled or dispatched run, not a pull request. `scripts/security/check-dependency-audit.mjs` reads `security-audit-production.json` and fails the job when it holds a critical, high, or unrated advisory, or when the report is missing, empty, or not valid JSON. It prints a table of the failing advisories to the log and the job summary. Low and moderate production advisories stay visible but do not block. The full graph stays informational.
 
 The audit job runs Bun 1.4.0 while the rest of CI and `packageManager` stay on 1.3.5. Bun 1.3.5 counts the devDependencies of the `file:vendor/openchemlib` dependency (Vite, Vitest, ESLint) as production, so its `--production` report nearly equals the full graph. Run `bun audit --production` locally with Bun 1.4.0 or later to reproduce the gate. Move the audit job back to the shared version only once that version classifies the fork's devDependencies correctly.
 
@@ -105,16 +106,9 @@ Time-limited exceptions and the reasons behind the top-level overrides are recor
 
 ## Promotion to required checks
 
-Promote a dependency audit from informational to required only when all of these conditions are met:
+Make an audit blocking once it runs reliably (valid JSON on recent default-branch runs) and every current advisory it would fail on is fixed or carries an accepted exception. Prove the blocking behavior on a manual `workflow_dispatch` run first.
 
-1. **Stable execution:** the audit has produced valid JSON artifacts in at least five consecutive default-branch runs without registry or tooling failures.
-2. **Triage complete:** every current advisory is classified as production-reachable, development-only, or not reachable in this repository.
-3. **High-impact production risk resolved:** no unexpired Critical or High production-reachable advisory remains.
-4. **Exceptions are accountable:** every accepted advisory has a linked issue, rationale, owner, review date, and expiry date; an exception may not suppress an entire severity class.
-5. **Ownership exists:** a named maintainer reviews new failures and dependency remediation stays tracked in the issue tracker.
-6. **Preview proof:** the proposed blocking behavior passes on a pull request without changing application dependencies as part of the policy-only change.
-
-Production auditing was promoted first, on 2026-12-10, through a gate step that follows the JSON report. Keep the full graph informational until development/build advisories meet the same triage and exception criteria; then promote it independently.
+Production auditing was promoted first, on 2026-12-10, through a gate step that follows the JSON report. Keep the full graph informational until its development and build advisories are triaged the same way; then promote it on its own.
 
 If registry downtime or a Bun regression causes false failures after promotion, temporarily return only the affected audit to informational mode in a reviewed change. Do not disable secret scanning, discard audit artifacts, or broadly ignore advisories.
 

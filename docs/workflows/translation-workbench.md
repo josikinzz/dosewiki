@@ -622,7 +622,7 @@ To see what an online build would send to the model, and why, without calling a
 model or writing a file:
 
 ```sh
-bun run translate:ui -- --locale=zh-Hans --live-copy --report --allow-remote
+bun run translate:ui -- --locale=zh-Hans --live-copy --report
 ```
 
 with the same read target settings as a build. It prints each re-queued string
@@ -656,8 +656,8 @@ Offline regeneration preserves prior catalog keys and marks the artifact
 `offline-unverified`. It cannot incorporate new database approvals or live Copy
 Studio content. A release requires the normal Postgres-backed catalog build with
 `--live-copy --write`, using the current locale and approved database source.
-Online reads require `--target` or `TARGET_POSTGRES_URL`; a non-loopback target
-also requires `--allow-remote` and `POSTGRES_IMPORT_CONFIRM` matching its host.
+Online reads require `--target` or `TARGET_POSTGRES_URL` and freeze writes for
+the process (`guardReadTarget`).
 The operator command does not select an ambient application connection.
 Do not replace a reviewed production catalog with an offline artifact and claim
 that new human corrections were incorporated.
@@ -777,20 +777,11 @@ record fields are not translated. Inventory coverage is distinct from rendered
 coverage: route wiring, interactive controls, and cached deployed pages need
 browser verification. Missing catalog keys continue to fall back to English.
 
-## Release order and evidence
+## Release evidence
 
-1. Review and apply additive migrations
-   `0020_translation_review_workspace.sql` through the existing guarded
-   `postgres:migrate` workflow, first rehearsing against an isolated target.
-   They add review and segment-history tables plus `retranslation_requested_at`.
-   Schema deployment needs the separate production authority in
-   [data credentials](../operations/data-credentials.md).
-2. Release the editor code. Review corrections and approve exact revisions.
-3. Build the catalog from current approved database data, inspect the diff and
-   QA output, then release the public artifact through the existing deployment
-   workflow. Enqueue and monitor affected article translations separately.
-4. Run the store and rendered coverage lenses in
-   [locale mirrors](../operations/locale-mirrors.md), and check the reported public controls:
+After a release that changes translated interface text, run the store and
+rendered coverage lenses in [locale mirrors](../operations/locale-mirrors.md),
+and check the reported public controls:
 
 ```sh
 bun run translate:verify-release -- --locale zh-Hans --paths /,/replications
@@ -803,8 +794,8 @@ local compiled artifact. It writes timestamped evidence under `runs/translation`
 serve the locale at the supplied paths. Its success proves only the specified
 rendered surfaces and artifact identity, not every page or translation fidelity.
 
-Keep the additive schema on application rollback. Restore a historical rendering
-through a new reviewed draft and rebuild/release the catalog as appropriate.
+Restore a historical rendering through a new reviewed draft and rebuild/release
+the catalog as appropriate.
 Do not delete recovery history to roll back a translation.
 
 ## Acceptance checks
@@ -824,7 +815,7 @@ Do not delete recovery history to roll back a translation.
   restore, rollback, queue generation races, segment history, or the reviewer
   interactions in a browser, so check those by hand.
 
-Cantonese activation is outside this release. Choose written language and script
+Before activating Cantonese, choose written language and script
 with its reviewers before adding a locale; script conversion alone is not a new
 language translation.
 

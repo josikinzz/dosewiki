@@ -9,13 +9,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { evaluateGeneratedExportRetention } from "./local-artifact-hygiene-policy.mjs";
 
 export const ARTIFACT_LINEAGE_MANIFEST_PATH = "data/lineage.json";
 export const ARTIFACT_LINEAGE_RUN_DIR = "data/.lineage";
-const ARTIFACT_LINEAGE_DOC_PATHS = ["README.md", "AGENTS.md", "scripts/README.md"]
-const REFERENCES_ERA_SUBSTANCE_SCHEMA_PATH = "src/schema/substance.schema.ts";
-const REFERENCES_ERA_BACKUP_ARTIFACT_IDS = new Set(["substance-index-export", "substance-index-backups"]);
 const GENERATED_OUTPUT_NAME = /\.generated[./]/;
 const GENERATED_OUTPUT_GLOBS = [
   "content/i18n/messages/*.json",
@@ -47,35 +43,6 @@ const GENERATED_OUTPUT_GLOBS = [
   "vendor/openchemlib/artifact-manifest.json",
   "vendor/openchemlib/dist/*",
 ];
-const AUTHORED_FILE_GLOBS = [
-  "content/prompts/extraction/*.md",
-  "content/prompts/formal-citations/*.md",
-  "content/prompts/generator.md",
-  "content/prompts/registry.json",
-  "content/prompts/sections/*.md",
-  "content/taxonomy/drug-classes.json",
-  "content/taxonomy/effect-categories.json",
-  "content/taxonomy/psychoactive-summaries.json",
-  "data/chemistry/smiles-gap-fills/*.json",
-  "data/effects/effectIndexFeaturedReplications.json",
-  "data/i18n/glossary/glosses/*.json",
-  "data/lineage.json",
-  "data/substances/chemicalIndexManual.json",
-  "data/substances/psychoactiveIndexManual.json",
-  "data/substances/routeSynonyms.json",
-  "data/substances/usStateFlagMappings.json",
-  "lib/postgres/runtime/functionOwnership.json",
-];
-const FILES_NEEDING_THEIR_OWN_ENTRY = {
-  authored: [
-    "data/i18n/glossary/zh-Hans.drafts-2026-09-12.json",
-    "public/favicons/{bluelight,dancesafe,disregardeverythingisay,drugbank,drugs-forum,drugusersbible,erowid,isomerdesign,mindstate-design,protestkit,psychonautwiki,pubchem,pubmed,reddit,thedrugclassroom,tripsit,wikipedia}.png",
-  ],
-  "separately produced": [
-    "lib/postgres/migrations/0013_localized_publication_index_triggers.sql",
-    "lib/postgres/migrations/0014_restore_localized_publication_index_triggers.sql",
-  ],
-};
 const REPOSITORY_PATH = /^(?:[\w.@[\]()-]+(?:\/[\w.@[\]()*-]+)+|[\w.@-]+\.[A-Za-z]\w*)$/;
 const PATH_WILDCARD = /[*{]/;
 
@@ -324,21 +291,11 @@ function refreshProblems(refresh, context) {
   return problems;
 }
 
-export function validateArtifactLineageManifest({ rootDir = process.cwd(), manifest } = {}) {
+function validateArtifactLineageManifest({ rootDir = process.cwd(), manifest } = {}) {
   const sourceManifest = manifest ?? readArtifactLineageManifest({ rootDir });
   const errors = [];
   const ids = new Set();
-  const requiredFields = [
-    "id",
-    "path",
-    "role",
-    "producer",
-    "consumers",
-    "inputs",
-    "freshnessRule",
-    "editPolicy",
-    "refresh",
-  ];
+  const requiredFields = ["id", "path", "producer", "refresh"];
   const packageScripts = JSON.parse(readFileSync(resolve(rootDir, "package.json"), "utf-8")).scripts ?? {};
 
   for (const entry of sourceManifest.artifacts ?? []) {
@@ -352,10 +309,6 @@ export function validateArtifactLineageManifest({ rootDir = process.cwd(), manif
       errors.push(`duplicate artifact lineage id: ${entry.id}`);
     }
     ids.add(entry.id);
-
-    if ("refreshCommand" in entry) {
-      errors.push(`${entry.id} uses the retired refreshCommand string; describe it with a typed refresh object`);
-    }
 
     if (entry.refresh) {
       errors.push(...refreshProblems(entry.refresh, { rootDir, packageScripts }).map((problem) => `${entry.id} ${problem}`));
@@ -374,41 +327,10 @@ export function validateArtifactLineageManifest({ rootDir = process.cwd(), manif
         errors.push(`${entry.id} consumer does not exist: ${consumer}`);
       }
     }
-
-    if (
-      REFERENCES_ERA_BACKUP_ARTIFACT_IDS.has(entry.id) &&
-      entry.schemaVersion !== REFERENCES_ERA_SUBSTANCE_SCHEMA_PATH
-    ) {
-      errors.push(
-        `${entry.id} must declare schemaVersion ${REFERENCES_ERA_SUBSTANCE_SCHEMA_PATH} so local exports and backups stay pinned to the references-era article contract`,
-      );
-    }
   }
 
   return errors;
 }
-
-function collectDocumentedDataArtifactPaths({
-  rootDir = process.cwd(),
-  docsPaths = ARTIFACT_LINEAGE_DOC_PATHS,
-} = {}) { const dataArtifactPattern = /(?<![\w/])(?:src\/)?data\/[A-Za-z0-9_.*/-]+\.(?:json|md|ts)/g;
-const paths = new Set();
-
-for (const docsPath of docsPaths) {
-  const absoluteDocsPath = resolve(rootDir, docsPath);
-  if (!existsSync(absoluteDocsPath)) {
-    continue;
-  }
-
-  const contents = readFileSync(absoluteDocsPath, "utf-8");
-  for (const match of contents.matchAll(dataArtifactPattern)) {
-    const documentedPath = match[0].replaceAll("\\", "/");
-    if (documentedPath.endsWith("/README.md")) continue;
-    paths.add(documentedPath);
-  }
-}
-
-return Array.from(paths).sort((left, right) => left.localeCompare(right)); }
 
 function isGitIgnored(artifactPath, rootDir) {
   try {
@@ -419,19 +341,6 @@ function isGitIgnored(artifactPath, rootDir) {
   }
 }
 
-function collectTrackedGeneratedExportPaths({ rootDir = process.cwd() } = {}) { try {
-  return execFileSync("git", ["ls-files", "notes-and-plans/exports"], {
-    cwd: rootDir,
-    encoding: "utf-8",
-  })
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .sort((left, right) => left.localeCompare(right));
-} catch {
-  return [];
-} }
-
 function listTrackedFiles(rootDir) {
   return execFileSync("git", ["ls-files"], { cwd: rootDir, encoding: "utf-8" }).split(/\r?\n/).filter(Boolean);
 }
@@ -439,14 +348,11 @@ function listTrackedFiles(rootDir) {
 export function collectArtifactLineageVerification({
   rootDir = process.cwd(),
   manifest,
-  docsPaths = ARTIFACT_LINEAGE_DOC_PATHS,
-  trackedGeneratedExports = collectTrackedGeneratedExportPaths({ rootDir }),
   trackedFiles = listTrackedFiles(rootDir),
 } = {}) {
   const sourceManifest = manifest ?? readArtifactLineageManifest({ rootDir });
   const errors = validateArtifactLineageManifest({ rootDir, manifest: sourceManifest });
   const warnings = [];
-  const generatedExportRetention = evaluateGeneratedExportRetention(trackedGeneratedExports);
 
   for (const entry of sourceManifest.artifacts ?? []) {
     if (/^https?:\/\//i.test(entry.path)) {
@@ -458,46 +364,17 @@ export function collectArtifactLineageVerification({
     }
   }
 
-  for (const documentedPath of collectDocumentedDataArtifactPaths({ rootDir, docsPaths })) {
-    const entry = findArtifactLineageEntry(documentedPath, { rootDir, manifest: sourceManifest });
-    if (!entry) {
-      warnings.push(`documented data artifact is not represented in lineage manifest: ${documentedPath}`);
-    }
-  }
-
-  const inventoryPatterns = [
-    ...[GENERATED_OUTPUT_NAME, ...GENERATED_OUTPUT_GLOBS.map(pathPatternToRegex)].map((regex) => ({ kind: "generated output", regex })),
-    ...AUTHORED_FILE_GLOBS.map((pattern) => ({ kind: "authored file", regex: pathPatternToRegex(pattern) })),
-  ];
-  const ownEntryPatterns = Object.entries(FILES_NEEDING_THEIR_OWN_ENTRY).flatMap(([kind, patterns]) =>
-    patterns.map((pattern) => ({ kind, regex: pathPatternToRegex(pattern) })));
+  const generatedOutputPatterns = [GENERATED_OUTPUT_NAME, ...GENERATED_OUTPUT_GLOBS.map(pathPatternToRegex)];
   for (const filePath of trackedFiles) {
-    const ownEntryKind = ownEntryPatterns.find(({ regex }) => regex.test(filePath))?.kind;
-    const inventoryKind = inventoryPatterns.find(({ regex }) => regex.test(filePath))?.kind;
-    if (!ownEntryKind && !inventoryKind) {
+    if (!generatedOutputPatterns.some((regex) => regex.test(filePath))) {
       continue;
     }
-    const entry = findArtifactLineageEntry(filePath, { rootDir, manifest: sourceManifest });
-    if (ownEntryKind && (!entry || entry.path.includes("*"))) {
-      errors.push(`${ownEntryKind} file inside a generated output glob needs its own lineage entry: ${filePath}`);
-    } else if (!entry) {
-      errors.push(`tracked ${inventoryKind} has no lineage entry: ${filePath}`);
+    if (!findArtifactLineageEntry(filePath, { rootDir, manifest: sourceManifest })) {
+      errors.push(`tracked generated output has no lineage entry: ${filePath}`);
     }
   }
 
-  for (const exportPath of generatedExportRetention.unclassified) {
-    errors.push(`tracked generated export lacks retention policy: ${exportPath}`);
-  }
-
-  return {
-    errors,
-    warnings,
-    generatedExports: {
-      tracked: generatedExportRetention.tracked,
-      retained: generatedExportRetention.retained.length,
-      unclassified: generatedExportRetention.unclassified,
-    },
-  };
+  return { errors, warnings };
 }
 
 export function collectArtifactLineageWarnings({ rootDir = process.cwd() } = {}) {

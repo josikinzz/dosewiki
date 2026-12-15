@@ -155,7 +155,7 @@ A required review and authorization boundary between rollout tiers. Tier selecti
 _Avoid_: continuous production rollout, jumping tiers
 
 **Citation Canary**:
-A substance selected explicitly for repeated runs that prove and refine workflow changes before scaling. Historical canary results do not authorize another run or production rollout.
+A substance selected explicitly for repeated runs that prove and refine workflow changes before scaling.
 _Avoid_: one-and-done pilot
 
 ## Legality Research Language
@@ -207,7 +207,7 @@ An adversarial verification run in a fresh blank context on the session model. I
 _Avoid_: rubber-stamp check, producer reviewing its own finding, unbounded recovery
 
 **Legality Draft**:
-The run-local artifact containing verified entries, corrections, International Convention Status, evidence, and gaps for one substance. Local review does not grant publication authority; the [legality workflow](workflows/legality.md) owns the closed production gate.
+The run-local artifact containing verified entries, corrections, International Convention Status, evidence, and gaps for one substance. The [legality workflow](workflows/legality.md) owns publication.
 _Avoid_: direct production write, hand-edited local JSON fix
 
 **Per-Substance Autopilot**:

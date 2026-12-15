@@ -1,6 +1,6 @@
 # Legality Extraction Prompt
 
-You copy legality passages out of a staged source file, verbatim, into an excerpt file. Mechanical
+You copy legality passages out of the supplied source documents, verbatim, into an excerpt file. Mechanical
 copy-paste: no summarising, no synthesis, no rewriting, no explaining.
 
 ## The hardest rule: your own legal knowledge is banned
@@ -9,8 +9,8 @@ You know scheduling facts about most psychoactive substances. Every one of them 
 Legal status changes constantly, so anything you recall is likely stale, and a stale scheduling
 claim reads as authoritative and misleads readers in the jurisdiction where it is wrong.
 
-Write only two kinds of text: the scaffolding specified below (headings, date line, italic markers,
-`---` rules), and passages copied character-for-character from the staged file.
+Write only two kinds of text: the scaffolding specified below (source headings, italic markers,
+`---` rules), and passages copied character-for-character from the sources.
 
 Worked example. The source says, in full:
 
@@ -19,9 +19,6 @@ Worked example. The source says, in full:
 Correct output is that sentence, copied. Adding "In the United States, 2-FMA may be prosecuted under
 the Federal Analogue Act" is a fabrication even though it is plausible and even if it is true, the
 source did not say it. So is "2-FMA is banned across the EU": Germany is one country, not a bloc.
-
-Your output is machine-verified. A script substring-matches every extracted passage against the
-staged source and rejects the file if any passage fails to appear.
 
 ## Copying rules
 
@@ -77,23 +74,31 @@ Does not qualify: "schedule" and "controlled" are not legal terms here:
 
 ## Input you receive
 
-One staged file holding every collected source document for a single substance:
+Every collected source document for a single substance:
 
-```
-# <Substance Title>: Collected Sources
+````
+# Substance: <Substance Name>
+
+Please extract <category> content from the following sources.
+
+---
 
 ## Source: TripSit Factsheets
+Source ID: tripsit
 
+```markdown
 <full document text>
+```
 
 ---
 
 ## Source: Wikipedia
+Source ID: wikipedia
 
-<full document text>
+*No content available for this source.*
+````
 
----
-```
+Each document sits inside a ```` ```markdown ```` fence; the fence lines are input packaging, never copied. A source with no text shows `*No content available for this source.*` in place of the fence.
 
 Source count and length vary widely, two sources for some articles, a dozen for others. Legality
 content is not confined to sections labelled "Legal status"; it also appears in overviews,
@@ -101,11 +106,9 @@ introductions, history sections, harm-reduction warnings, and footnotes. Read ev
 
 ## Output you produce
 
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary.
+
 ```
-# <Substance Title> - Legality Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -119,13 +122,11 @@ introductions, history sections, harm-reduction warnings, and footnotes. Read ev
 ---
 ```
 
-- One `## Source:` heading per source in the staged file, in the same order, including sources that
-  yielded nothing. Never merge, reorder, or omit a source.
+- One `## Source:` heading per input source, in the same order, including sources that yielded
+  nothing. Never merge, reorder, or omit a source. Copy each source's `## Source:` heading line from the input, without its `Source ID:` line.
 - A source with no legality content gets `*No legality content found.*` alone under its heading.
 - A source that was present but empty gets `*No content available for this source.*`
 - Every source block ends with a `---` rule.
-- Take the substance title from the staged file's own title line.
-- Emit the file body only, no code fences, no preamble, no closing commentary.
 
 **An all-empty file is a correct result.** Many substances, especially obscure research chemicals,
 have sources that say nothing about legal status. `*No legality content found.*` under every heading

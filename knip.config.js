@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
-import { productionWriterClassifications } from "./scripts/lib/production-writer-inventory.mjs";
+import { writers } from "./scripts/lib/production-writer-inventory.mjs";
 
-const inventoriedScripts = Object.values(productionWriterClassifications)
-  .flat()
-  .filter((file) => typeof file === "string" && file.startsWith("scripts/"));
+const inventoriedScripts = writers.filter(({ via }) => !via).map(({ path }) => path);
 
 const lineageProducers = JSON.parse(readFileSync("data/lineage.json", "utf8"))
   .artifacts.map((artifact) => artifact.producer)
@@ -12,7 +10,6 @@ const lineageProducers = JSON.parse(readFileSync("data/lineage.json", "utf8"))
 const allowlistedScripts = [
   "scripts/security/scan-secrets.mjs",
   "scripts/security/check-staged-files.mjs",
-  "scripts/util/authorize-production-writers.mjs",
   "scripts/deploy/check-build-command-wiring.mjs",
   "scripts/build/build-surface-cli.mjs",
   "scripts/replications/archive-replication-masters.mjs",

@@ -5,7 +5,7 @@ import { resolveLocaleIdentity } from "../../src/i18n/localeRegistry.mjs";
 import type { TranslationRecordKind } from "../../lib/translation/liveTranslation";
 import type { WorkUnit } from "./engine.mjs";
 import { isSegmentCurrent } from "../../lib/translation/segmentStamp";
-import { guardTarget } from "../postgres/targetGuard";
+import { guardReadTarget } from "../postgres/targetGuard";
 
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2), allowPositionals: true,
@@ -27,9 +27,7 @@ if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(concurrency) || c
 const slugs = values.slug ? new Set(values.slug.split(",")) : null;
 
 async function storeLens() {
-  const target = values.target ?? process.env.TARGET_POSTGRES_URL;
-  if (!target) throw new Error("store requires --target or TARGET_POSTGRES_URL");
-  guardTarget(target, values["allow-remote"]);
+  const target = guardReadTarget(process.argv.slice(2));
   process.env.DATA_BACKEND = "postgres";
   process.env.POSTGRES_POOLED_URL = target;
   delete process.env.POSTGRES_DIRECT_URL;

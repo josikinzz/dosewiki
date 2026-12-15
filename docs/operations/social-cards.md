@@ -2,7 +2,7 @@
 
 Social cards are the Open Graph and Twitter images for substance, page, and entity routes. Builds never render or upload them. Each family has a tracked manifest that maps a route to an immutable R2 URL, and the phases below replace it. Run them in order, one family at a time.
 
-This runbook names commands. It authorizes none of them. A human approves each run that reads production Postgres or reads or writes R2, and approves each phase separately. A dry run or a passing guard is not authorization. [Data credentials](data-credentials.md) is the credential ceremony and the authority for the remote read scope.
+Reading Postgres to generate cards is a routine read. Writing to R2 (canary, full apply) and installing a manifest need human approval, as [data credentials](data-credentials.md) describes.
 
 | Family | Generator | Manifest, publisher input and install target | Rendered images | Source |
 | --- | --- | --- | --- | --- |
@@ -16,26 +16,23 @@ Each generator writes JPEGs under `public/images/social/` (ignored by Git) and o
 
 ## Remote Postgres read
 
-The substance and entity generators build their client with `createDataClient` in `scripts/lib/data-client.ts`. It checks these requirements in this order, before any query, and the generator then checks the fingerprint:
+The substance and entity generators build their client with `createDataClient` in `scripts/lib/data-client.ts`. Before any query it needs:
 
-| Requirement | Refusal when it is missing |
-| --- | --- |
-| `DATA_BACKEND=postgres` | `Normal data access requires DATA_BACKEND=postgres; no fallback backend is permitted.` |
-| A target in `TARGET_POSTGRES_URL` or `--target=<url>`. Without either, the client falls back to `POSTGRES_POOLED_URL`, then `POSTGRES_DIRECT_URL`. | `createDataClient: DATA_BACKEND=postgres needs --target <url>, TARGET_POSTGRES_URL, POSTGRES_POOLED_URL, or POSTGRES_DIRECT_URL.` |
-| `--allow-remote` when the target host is not `localhost`, `127.0.0.1`, or `::1` | `Refusing non-local target db.example.test; pass --allow-remote and POSTGRES_IMPORT_CONFIRM=db.example.test` |
-| `POSTGRES_IMPORT_CONFIRM` equal to the bare target hostname, without port or database, for the same non-loopback hosts | `POSTGRES_IMPORT_CONFIRM must equal db.example.test to write to a remote target`. Write commands share this guard, so the message says write, though these generators only read. |
-| `REPLICATION_MEDIA_BASE_URL` set to an `https://` media origin | `Postgres runtime configuration is missing: REPLICATION_MEDIA_BASE_URL. ...`, or `... has an invalid REPLICATION_MEDIA_BASE_URL. ...` for a non-HTTPS value |
-| `--expected-deployment=<host>/<database>` naming the selected target, in `=` form | `Social cards require --expected-deployment=<fingerprint> for the selected Postgres source.` The entity generator says `Entity social cards require ...`. |
+- `DATA_BACKEND=postgres`.
+- An explicit target in `TARGET_POSTGRES_URL` or `--target=<url>`. Without either, the client falls back to `POSTGRES_POOLED_URL`, then `POSTGRES_DIRECT_URL`.
+- `--allow-remote` and `POSTGRES_IMPORT_CONFIRM` set to the bare target hostname (no port or database) when the host is not `localhost`, `127.0.0.1`, or `::1`. The shared guard's refusal says "write" even though these generators only read; no write approval is involved.
+- `REPLICATION_MEDIA_BASE_URL` set to an `https://` media origin.
+- `--expected-deployment=<host>/<database>` naming the selected target, in `=` form. The generator checks it against the target it connected to.
 
-Set the target explicitly. Bun loads `.env.local` from the working directory for every variable you did not set, so a fallback URL there selects the source without notice, and `--expected-deployment` becomes the only check. Prefer `TARGET_POSTGRES_URL` to `--target`, because data credentials keeps credential values out of argv.
+Set the target explicitly. Bun loads `.env.local` from the working directory for every variable you did not set, so a fallback URL there selects the source without notice, and `--expected-deployment` becomes the only check. Prefer `TARGET_POSTGRES_URL` to `--target`, because it keeps credential values out of argv.
 
 The generators issue only queries. Set `DATA_WRITES_FROZEN=1` for the read, and the client refuses any mutation or action.
 
-Load credentials as data credentials describes, without printing them, then set the read target. The host, database, and media origin below are reserved examples:
+Load credentials without printing them, then set the read target. The host, database, and media origin below are reserved examples:
 
 ```bash
 export DATA_BACKEND=postgres
-export TARGET_POSTGRES_URL=<approved read URL for db.example.test/dosewiki>
+export TARGET_POSTGRES_URL=<read URL for db.example.test/dosewiki>
 export POSTGRES_IMPORT_CONFIRM=db.example.test
 export REPLICATION_MEDIA_BASE_URL=https://media.example.test
 export DATA_WRITES_FROZEN=1
@@ -49,7 +46,7 @@ R2 phases read `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`,
 
 `--confirm-target` is the host of `CLOUDFLARE_R2_S3_ENDPOINT`, or the `--rclone-remote` value. `--confirm-bucket` is `CLOUDFLARE_R2_BUCKET`, or the `--bucket-label` value. The commands below write them as `<endpoint host>` and `<bucket>`.
 
-The publisher's gates are `--write`, the four `--confirm-*` flags, the ledgers, and the human approval. The shared storage authorizer (`authorizeStorageWrite` in `scripts/lib/storage-write-authorization.mjs`) checks the write freeze, `--write`, and all four confirmations before any write or install. This runbook never authorizes clearing a write freeze.
+The publisher's gates are `--write`, the four `--confirm-*` flags, the ledgers, and the human approval. The shared storage authorizer (`authorizeStorageWrite` in `scripts/lib/storage-write-authorization.mjs`) checks the write freeze, `--write`, and all four confirmations before any write or install.
 
 The publisher plans URLs on `--delivery-base`, else `SOCIAL_CARD_CDN_BASE`, which it can read from `.env.local`, else its built-in default. The verifier reads only `--delivery-base`. When a plan used a non-default base, pass the same `--delivery-base` to every verifier run for that plan.
 

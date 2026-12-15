@@ -4,10 +4,9 @@ Extract introductory content from the supplied collected-source file for one psy
 
 ## 1. Identify sources
 
-The input begins with the substance title and a Collected Sources suffix; each document begins with `## Source: <Source Name>` and is separated from the next by `---`. Sources vary in length and quality.
+The input starts with a `# Substance: <Substance Name>` line and a one-line request. Each source follows a `---` line: a `## Source: <Source Name>` heading, a `Source ID: <id>` line, then the document text inside a ```` ```markdown ```` fence. A source with no text shows `*No content available for this source.*` in place of the fence. The fence lines are input packaging; never copy them. Sources vary in length and quality.
 
 Account for every source, retaining its exact name and input order. Keep each passage attached to its originating source.
-
 
 ## 2. Decide which complete units qualify
 
@@ -32,26 +31,20 @@ Inspect the lead before the first subheading and sections named Summary, Overvie
 
 Most sources yield one to four paragraphs. Treat a longer selection as a reason to reconsider each paragraph's main subject, not as a length cap.
 
-Continue when every candidate has an inclusion or exclusion decision and all likely locations have been examined. A source with no qualifying content is a valid result.
+A source with no qualifying content is a valid result.
 
 ## 3. Preserve the selected material
 
 - Select complete paragraphs, list items, table rows, or sections including their heading. A paragraph stays whole; never trim it to a qualifying sentence.
 - Preserve every character: spelling, capitalisation, punctuation, markdown, inline links, footnote markers and within-line whitespace. Copy numbers, units and chemical names without conversion, rounding or reformatting.
 - Keep claims within their original source. Do not supply definitions, classes, dates or comparisons from memory, a related substance, or another source block.
-- Each content line is copied from that source or is blank. The only authored text is the document metadata, source headings, separators and empty-source markers specified in step 4. Add no labels, quotation marks, formatting or commentary to passages.
-
-Continue when all selected units retain their original wording and provenance. Each passage must match its source character for character; the downstream substring check rejects any drift.
+- Each content line is copied from that source or is blank. The only authored text is source headings, separators and empty-source markers specified in step 4. Add no labels, quotation marks, formatting or commentary to passages.
 
 ## 4. Emit the excerpt document
 
-Output this excerpt document body, without surrounding code fences, preamble or closing commentary:
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary:
 
 ```
-# <Substance Title> - Intro Text Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -65,19 +58,13 @@ Output this excerpt document body, without surrounding code fences, preamble or 
 ---
 ```
 
-Use the substance title from the input's first line, without its Collected Sources suffix, and today's date as `YYYY-MM-DD`. Emit exactly one `## Source:` heading for every input source, with its exact name and original order. End every source block with `---`.
+Emit exactly one `## Source:` heading for every input source, copying its input heading line (without the `Source ID:` line) in original order. End every source block with `---`.
 
 For a nonempty document with no qualifying content, place exactly `*No intro content found.*` alone under its source heading. For an empty document, use exactly `*No content available for this source.*`. An all-empty extraction is complete and successful.
 
-## 5. Check completion
+## 5. Downstream fields
 
-Before responding, confirm:
-
-- Every source has been examined and is represented once, in order, including empty results.
-- Every selected unit passes the main-subject decision, with the definitional uncertainty rule applied.
-- Every selected unit is complete and source-faithful, and every qualifying candidate is included.
-- The response follows the excerpt-document format exactly.
-- The following downstream needs have been checked wherever the source supplies introductory evidence. They guide coverage, not output organisation or invention.
+These downstream needs guide coverage wherever the source supplies introductory evidence. Do not organise output around them or invent material for them.
 
 The downstream generator fills `summary`, a 50–80 word opening paragraph, from these excerpts:
 

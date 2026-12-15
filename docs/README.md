@@ -60,7 +60,7 @@ source disagree, the source is right.
 | Document | Purpose |
 | --- | --- |
 | [operations/deployment.md](operations/deployment.md) | Vercel project routing, build separation, release preconditions, and recovery |
-| [operations/data-credentials.md](operations/data-credentials.md) | Production targets, credential tiers, the literal write ceremony, migrations, and freeze |
+| [operations/data-credentials.md](operations/data-credentials.md) | Production targets, credential tiers, remote reads and writes, migrations, and freeze |
 | [operations/locale-mirrors.md](operations/locale-mirrors.md) | Machine-translated locale mirrors: storage, refresh cron, and operator work |
 | [operations/replication-media-delivery.md](operations/replication-media-delivery.md) | R2 and Worker media delivery, image renditions, and urgent withdrawal |
 | [operations/social-cards.md](operations/social-cards.md) | Social-card generation, R2 publication phases, verification, and manifest install |

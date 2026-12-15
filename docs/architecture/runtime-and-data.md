@@ -73,8 +73,8 @@ valid source-table maintenance paths without the approved index rebuild.
 
 The indexed readers and atomic maintenance are implemented in the checkout;
 their release and data backfills are separate production operations. Follow
-[data credentials](../operations/data-credentials.md) and obtain explicit authorization for
-the exact deployment and write batch.
+[data credentials](../operations/data-credentials.md) and get approval for
+the exact write batch.
 
 1. Confirm that the public frontend supports the complete shared
    gallery-corpus fallback before activating the new backend readiness
@@ -91,7 +91,7 @@ the exact deployment and write batch.
    `indexActive: true` for the current version. A nonempty relation or a
    successfully completed partial batch is not readiness. Never invent or
    advance a cursor manually.
-4. Complete the authorized Next rollout for both projects, then verify public
+4. Complete the Next rollout for both projects, then verify public
    gallery membership/order, history, contributor credits, report matching,
    and edit/removal freshness on their canonical hosts. Backend readiness and
    cache key changes do not certify cross-host or cross-project invalidation.
@@ -813,7 +813,7 @@ production write ceremony for scripts is in
 
 There is no alternate database backend or runtime mode. Application rollback
 restores a previous compatible Postgres artifact and configuration; any
-exceptional database recovery requires separate owner authorization.
+exceptional database recovery requires owner approval.
 
 Used for:
 
@@ -828,6 +828,29 @@ Prompt seed markdown under `content/prompts/generator.md` and
 prompt drift Module in `scripts/lib/prompt-drift-policy.mjs`. The compare and
 migration scripts use the same local inventory, so `generator` and `section_*`
 prompt keys are included in drift reports before production writes.
+
+#### Connection budget
+
+The branch allows 25 Postgres connections (`max_connections`) behind PgBouncer.
+Every warm serverless instance on every surface shares that budget, so pools
+stay small and queue rather than multiply:
+
+- `PostgresClient.fromUrl` caps each runtime pool at 2 connections
+  (`POSTGRES_RUNTIME_POOL_MAX`, 1–4) in `lib/postgres/runtime/client.ts`.
+- Session membership reads use a separate one-connection pool per instance
+  (`getAuthPostgresClient` in `lib/postgres/runtime/backend.ts`). Both close
+  after 5 s idle.
+- `beginWithTimeouts` in `lib/postgres/transactionTimeouts.ts` sends `BEGIN`
+  and each `SET LOCAL` as separate protocol messages. A single multi-statement
+  string let a new `BEGIN` reach a client still inside a transaction (Postgres
+  error 25001).
+- The bulk translation lane (`lib/translation/jobWorker.ts`) probes for a
+  claimable job before claiming, so an idle queue costs one read a minute.
+  It claims eight rows per update (`CLAIM_BATCH_SIZE`) and runs under two
+  leases, so a rerun holds at most four bulk connections.
+
+Do not raise the lane count or `POSTGRES_RUNTIME_POOL_MAX` without checking
+primary CPU and PgBouncer client counts during a translation rerun first.
 
 ### Upstash Redis
 

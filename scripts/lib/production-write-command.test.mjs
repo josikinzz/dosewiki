@@ -41,8 +41,7 @@ describe("production Postgres write boundary", () => {
 
   it.each([
     ["the write freeze", [], { DATA_WRITES_FROZEN: "1", POSTGRES_IMPORT_CONFIRM: "db.example" }, /DATA_WRITES_FROZEN/],
-    ["a remote host without --allow-remote", [], { POSTGRES_IMPORT_CONFIRM: "db.example" }, /--allow-remote/],
-    ["a remote host without POSTGRES_IMPORT_CONFIRM", ["--allow-remote"], {}, /POSTGRES_IMPORT_CONFIRM/],
+    ["a POSTGRES_IMPORT_CONFIRM naming another host", ["--allow-remote"], { POSTGRES_IMPORT_CONFIRM: "other.example" }, /POSTGRES_IMPORT_CONFIRM/],
   ])("refuses a confirmed mutation under %s", async (_label, extraArgv, env, expected) => {
     const mutation = vi.fn();
     const confirmed = command(["--write", `--confirm-write=${operation}`, "--expected-deployment=db.example/dosewiki", ...extraArgv]);
@@ -70,11 +69,15 @@ describe("production write authorization", () => {
     expect(() => authorizeProductionWrite(command(["--write"], env), { env })).toThrow(/DATA_WRITES_FROZEN/);
   });
 
-  it("holds a confirmed remote target to the host guard", () => {
-    expect(() => authorizeProductionWrite(command(confirmed("db.example/dosewiki")), { env: {} })).toThrow(/--allow-remote/);
+  it("lets the matched expected deployment confirm a remote host", () => {
+    expect(authorizeProductionWrite(command(confirmed("db.example/dosewiki")), { env: {} })).toBe(TARGET);
     const remote = command([...confirmed("db.example/dosewiki"), "--allow-remote"]);
-    expect(() => authorizeProductionWrite(remote, { env: { POSTGRES_IMPORT_CONFIRM: "other.example" } })).toThrow(/POSTGRES_IMPORT_CONFIRM/);
     expect(authorizeProductionWrite(remote, { env: { POSTGRES_IMPORT_CONFIRM: "db.example" } })).toBe(TARGET);
+    expect(() => authorizeProductionWrite(remote, { env: { POSTGRES_IMPORT_CONFIRM: "other.example" } })).toThrow(/POSTGRES_IMPORT_CONFIRM/);
+  });
+
+  it("refuses a remote write whose expected deployment names another host", () => {
+    expect(() => authorizeProductionWrite(command(confirmed("other.example/dosewiki")), { env: {} })).toThrow(/does not match/);
   });
 
   it("checks confirmation before the host guard, so a remote write names its missing phrase", () => {

@@ -4,10 +4,9 @@ Extract every harm-related passage from the supplied collected-source file for o
 
 ## 1. Identify sources
 
-The input begins with the substance title and a Collected Sources suffix; each document begins with `## Source: <Source Name>` and is separated from the next by `---`. Sources vary in number, length and quality.
+The input starts with a `# Substance: <Substance Name>` line and a one-line request. Each source follows a `---` line: a `## Source: <Source Name>` heading, a `Source ID: <id>` line, then the document text inside a ```` ```markdown ```` fence. A source with no text shows `*No content available for this source.*` in place of the fence. The fence lines are input packaging; never copy them. Sources vary in number, length and quality.
 
 Account for every source, retaining its exact name and input order. Keep each passage attached to its originating source.
-
 
 ## 2. Identify all harm content
 
@@ -33,7 +32,7 @@ Tolerance build or decay timing alone belongs to tolerance extraction. When it a
 
 If a harm fact sits inside a paragraph mainly about something else, take the entire paragraph. Include a passage when its relevance remains uncertain.
 
-Continue when every source has been examined and every qualifying or uncertain passage identified. A source that supplies no harm content is a valid result.
+A source that supplies no harm content is a valid result.
 
 ## 3. Preserve complete evidence units
 
@@ -43,7 +42,7 @@ Continue when every source has been examined and every qualifying or uncertain p
 - Preserve every character, including spelling, capitalisation, punctuation, markdown, inline links, footnote markers, numbers and units. Retain numerical precision and units without conversion, rounding or reformatting.
 - Keep hedges and evidence limitations attached to their claims, including reported, assumed or anecdotal status and citation-needed markers.
 - Use only claims made by the originating source. Never supply an LD50, interaction, contraindication, threshold, death count or organ finding from memory, a related substance or another source block.
-- Every content line is copied from that source or is blank. Author only the metadata, source headings, separators and empty-source markers in step 4; add no headings, labels, quotation marks, formatting or commentary inside extracted content.
+- Every content line is copied from that source or is blank. Author only the source headings, separators and empty-source markers in step 4; add no headings, labels, quotation marks, formatting or commentary inside extracted content.
 
 ### Interaction lists, combination charts and tables
 
@@ -52,17 +51,11 @@ Continue when every source has been examined and every qualifying or uncertain p
 - Copy short structured lines as written, retaining their labels and values.
 - Keep each structure in its source format, with multi-line entries intact.
 
-Continue when every selected unit retains its full content, attached warnings, uncertainty and provenance. Each passage must match its source character for character; the downstream substring check rejects any drift.
-
 ## 4. Emit the excerpt document
 
-Output this excerpt document body, without surrounding code fences, preamble or closing commentary:
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary:
 
 ```
-# <Substance Title> - Harm Potential Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -76,21 +69,11 @@ Output this excerpt document body, without surrounding code fences, preamble or 
 ---
 ```
 
-Take the substance title from the input's first line, without its Collected Sources suffix. Use today's date as `YYYY-MM-DD`.
+Emit exactly one `## Source:` heading for every input source, copying its input heading line (without the `Source ID:` line) in original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No harm potential content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful; missing evidence stays absent.
 
-Emit exactly one `## Source:` heading for every input source, with its exact name and original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No harm potential content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful; missing evidence stays absent.
+## 5. Downstream fields
 
-## 5. Check completion
-
-Before responding, confirm:
-
-- Every source has been examined and is represented once, in order, including empty results.
-- Every qualifying or uncertain passage is included as a complete unit, including low-harm statements and qualifying mixed-topic sections.
-- Every selected combination list and table is intact with its introductory warning or caption, names, rows and columns.
-- Species, route, numbers, units, conditions and uncertainty survive wherever supplied.
-- Every claim remains source-faithful and attached to its originating source.
-- The response follows the excerpt-document format exactly.
-- Every downstream field below has been checked for available evidence. These mappings guide coverage; do not sort, label or restructure output around them.
+Check every downstream field below for available evidence. These mappings guide coverage; do not sort, label or restructure output around them.
 
 | Field | Evidence to preserve |
 | --- | --- |

@@ -7,24 +7,19 @@ import {
 } from "../lib/data-artifact-lineage.mjs";
 
 const args = new Set(process.argv.slice(2));
-const strict = args.has("--strict");
 const checkSidecars = args.has("--check-sidecars");
 if (args.has("--help")) {
-  console.log("Usage: node scripts/data/verifyGeneratedDataProvenance.mjs [--strict] [--check-sidecars]");
-  console.log("Checks manifest paths and export retention. --check-sidecars also compares recorded local artifact digests, not source freshness. --strict fails on errors or warnings.");
+  console.log("Usage: node scripts/data/verifyGeneratedDataProvenance.mjs [--check-sidecars]");
+  console.log("Checks manifest entries and that tracked generated outputs have one. Fails on errors; warnings are informational. --check-sidecars also compares recorded local artifact digests, not source freshness.");
   process.exit(0);
 }
 const rootDir = process.cwd();
 
-const { errors, warnings, generatedExports } = collectArtifactLineageVerification({ rootDir });
+const { errors, warnings } = collectArtifactLineageVerification({ rootDir });
 if (checkSidecars) warnings.push(...collectArtifactLineageWarnings({ rootDir }));
-const issueCount = errors.length + warnings.length;
 
 console.log(`Generated data provenance report: ${ARTIFACT_LINEAGE_MANIFEST_PATH}`);
-console.log(`Scope: manifest paths and export retention${checkSidecars ? ", plus local sidecar digests" : "; sidecar digests not checked (use --check-sidecars)"}. Source freshness is not verified.`);
-console.log(
-  `Tracked generated exports: ${generatedExports.tracked} file(s), ${generatedExports.retained} retained by policy, ${generatedExports.unclassified.length} unclassified.`,
-);
+console.log(`Scope: manifest entries and generated-output coverage${checkSidecars ? ", plus local sidecar digests" : "; sidecar digests not checked (use --check-sidecars)"}. Source freshness is not verified.`);
 
 if (errors.length > 0) {
   console.log(`\n${errors.length} manifest error(s):`);
@@ -40,10 +35,10 @@ if (warnings.length > 0) {
   }
 }
 
-if (issueCount === 0) {
+if (errors.length + warnings.length === 0) {
   console.log("No provenance issues found.");
 }
 
-if (strict && issueCount > 0) {
+if (errors.length > 0) {
   process.exitCode = 1;
 }

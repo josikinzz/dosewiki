@@ -12,7 +12,7 @@ Bun can also run files directly with `bun scripts/...`. Postgres-backed scripts 
 
 ## Command catalog
 
-This table groups common commands by task. For production writes, see the [authorization requirements](../docs/operations/data-credentials.md#authority-and-allowlist) and [writer inventory](lib/production-writer-inventory.mjs).
+This table groups common commands by task. For production writes, see the [approval rules](../docs/operations/data-credentials.md#authority-and-allowlist) and [writer inventory](lib/production-writer-inventory.mjs).
 
 | Group | Commands | Reference |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ This table groups common commands by task. For production writes, see the [autho
 | Chemistry, molecules, and reagents | `openchemlib:build`, `openchemlib:verify`, `openchemlib:test`, `molecules:setup-venv`, `molecules:smiles-coverage`, `molecules:merge-smiles`, `molecules:seed`, `molecules:seed-classes`, `molecules:rerender`, `molecules:copy-overrides`, `molecules:pack`, `audit:iupac-names`, `reagents:cache`, `reagents:check`, `reagents:import` | [OpenChemLib fork](../docs/architecture/openchemlib-fork.md), [nightly molecule reads](../docs/operations/data-credentials.md#nightly-molecule-reads), and [the ProtestKit snapshot](../docs/architecture/runtime-and-data.md#protestkit-reagent-test-snapshot) |
 | Citations | `citations:formal`, `citations:apply-workbench`, `citations:rebase-workbench`, `citations:export-workbench-task`, `citations:campaign`, `citations:plan-second-pass`, `citations:archive-production-dataset`, `citations:audit-subsections`, `citations:seed-subsection-tracker`, `citations:update-subsection-status`, `citations:verdict-audit`, `citations:verdict-export`, `citations:verdict-validate`, `citations:verdict-apply`, `citations:repair-references`, `citations:monthly-sweep` | [Citation workflow](../docs/workflows/citations.md) |
 | Legality | `legality:audit-subsections`, `legality:audit-voice`, `legality:build-repair-drafts`, `legality:export`, `legality:validate`, `legality:apply`, `legality:cite` | [Legality workflow](../docs/workflows/legality.md) |
-| Article section batches | `batch:extract`, `batch:summary`, `batch:proposal`, `batch:publish-reviewed-section`, `batch:tolerance`, `batch:legality`, `batch:harm-potential`, `batch:history-culture`, `batch:dosage-duration`, `batch:dosage-duration:export`, `batch:dosage-duration:run`, `batch:dosage-duration:apply`, `batch:watch` | The script under `scripts/batch/`. Quote extraction follows [its contract](../docs/workflows/article-source-quote-extraction.md) |
+| Article section batches | `batch:extract`, `batch:summary`, `batch:proposal`, `batch:publish-reviewed-section`, `batch:tolerance`, `batch:legality`, `batch:harm-potential`, `batch:history-culture`, `batch:dosage-duration`, `batch:dosage-duration:export`, `batch:dosage-duration:run`, `batch:dosage-duration:apply`, `batch:watch` | The script under `scripts/batch/`. Quote extraction by hand or by an agent follows [its contract](../docs/workflows/article-source-quote-extraction.md) |
 | Translation and locale mirrors | `translate:locale`, `translate:compare-prompts`, `translate:glossary`, `translate:glossary:import-drafts`, `translate:glossary:propose-drafts`, `translate:glossary:approve-drafts`, `translate:glossary:snapshot`, `translate:style-guide:apply`, `translate:segment-stamps`, `translate:repair-dates`, `translate:date-token-trial`, `translate:glosses`, `translate:charset`, `translate:audit`, `translate:ui`, `translate:ui:coverage`, `translate:ui:packs`, `translate:evaluation-candidates`, `translate:verify-release`, `translate:registry`, `translate:packs`, `translate:packs:check`, `translate:freeodwiki`, `translate:offline`, `translate:refresh`, `translate:publication-index`, `mirror:warm` | [Translation workbench](../docs/workflows/translation-workbench.md) and [locale mirrors](../docs/operations/locale-mirrors.md) |
 | Replications | `replications:audit-provenance`, `replications:apply-provenance`, `replications:apply-dates`, `replications:regenerate-substance-galleries`, `replications:regenerate-thumbnails`, `replications:generate-gif-motion`, `replications:prepare-image-renditions` | [Replication intake](../docs/workflows/replication-intake.md) and [media delivery](../docs/operations/replication-media-delivery.md) |
 | Postgres | `postgres:local`, `postgres:migrate`, `postgres:migrate:generate`, `postgres:synthesize-export`, `postgres:import`, `postgres:rebuild-derived`, `postgres:check-env-isolation`, `postgres:rehearse-publication`, `postgres:rehearse-auth`, `postgres:rehearse-article-lifecycle`, `postgres:rehearse-citation-publication`, `postgres:rehearse-effects`, `postgres:rehearse-http-surface`, `postgres:rehearse-reports-feedback`, `postgres:rehearse-storage-fallbacks`, `postgres:rehearse-content-tools`, `postgres:rehearse-replications-identity`, `postgres:rehearse-editor-reads`, `postgres:rehearse-commands`, `postgres:rehearse-exports`, `postgres:rehearse-release` | [Schema migrations](../docs/operations/data-credentials.md#schema-migrations) and [Postgres operations](#postgres-operations) |
@@ -35,20 +35,23 @@ This table groups common commands by task. For production writes, see the [autho
 
 PlanetScale Postgres is production truth. Normal commands use only the native data runtime. Read [data credentials and write targets](../docs/operations/data-credentials.md) before any remote database operation.
 
-For a production write, follow the complete [authorization and command ceremony](../docs/operations/data-credentials.md#literal-postgres-command-ceremony).
-The production-writer inventory is admission, not authorization: reviewed code,
-credentials or a successful dry-run cannot expand it. Preserve the global freeze,
-exact target, role, scoped intent and operation-specific confirmations.
+For a production write, follow [running a remote Postgres command](../docs/operations/data-credentials.md#running-a-remote-postgres-command).
+`scripts/lib/production-writer-inventory.mjs` lists every production writer in
+`writers`, and in `exemptions` the scripts the detector flags that do not write
+production, each with its reason. Add or change an entry in an ordinary
+reviewed pull request; running the writer against production still needs
+approval. Preserve the global freeze, exact target, role, scoped intent and
+operation-specific confirmations.
 
-Expected result: the command names the intended target, reports the reviewed plan, then reports matching applied counts with no unexplained rejects or mismatches. On partial or unexpected output, stop and use the command's recovery artifact. Database-wide recovery requires separate owner authorization; historical hosted-backend recovery is not an active command surface.
+Expected result: the command names the intended target, reports the reviewed plan, then reports matching applied counts with no unexplained rejects or mismatches. On partial or unexpected output, stop and use the command's recovery artifact. Database-wide recovery requires owner approval.
 
 ## Postgres operations
 
 When changing schema, use only `postgres:migrate` and the migration gates in
 [data credentials](../docs/operations/data-credentials.md#schema-migrations).
 For import, rehearsal, isolation and migration-verification commands, inspect
-their `package.json` entries and implementations. Rehearsal scratch writes do
-not authorize production work; historical snapshot IDs and provenance remain intact.
+their `package.json` entries and implementations. Rehearsals write only to a
+loopback database; historical snapshot IDs and provenance remain intact.
 
 For local rehearsal:
 
@@ -57,11 +60,11 @@ DATA_BACKEND=postgres bun run <command> -- \
   --target postgres://localhost:5432/dosewiki
 ```
 
-For production-shaped planning, follow the literal environment and guard sequence in [data credentials](../docs/operations/data-credentials.md). Do not adapt historical provider examples.
+For production-shaped planning, follow [data credentials](../docs/operations/data-credentials.md).
 
 ## Read-only and generated workflows
 
-A read-only script receives no mutation capability and must reject `--write`. Remote Postgres reads still require an explicit target plus the remote-host guard. Public DoseWiki and Effect Index remain credential-free read-only flavors.
+A read-only script receives no mutation capability and must reject `--write`. Remote Postgres reads need an explicit target and no write approval. Commands on `guardReadTarget` need nothing more; commands on `createDataClient` also need `--allow-remote` and `POSTGRES_IMPORT_CONFIRM` for a remote host. Public DoseWiki and Effect Index remain credential-free read-only flavors.
 
 Before changing generated output, inspect `data/lineage.json`, change the recorded producer input, and follow its `refresh` entry. Do not hand-edit generated article-schema helpers or native data runtime registries.
 

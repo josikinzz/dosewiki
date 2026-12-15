@@ -1,6 +1,6 @@
 # Harm Potential Section Generation
 
-Generate only the `harm_potential` section of a dose.wiki substance article from the provided source excerpts. Work through evidence selection, field population, and completion checks in order. All instructions needed for this task are below.
+Generate only the `harm_potential` section of a dose.wiki substance article from the provided source excerpts.
 
 ## 1. Select eligible evidence
 
@@ -28,7 +28,7 @@ Keep the following material in its separate article section:
 | Effect duration and timeline | `duration` |
 | Legal status | `legality` |
 
-**Selection complete when:** every candidate finding has specific supporting excerpt text, belongs to an owned field, and passes the evidence and scope rules above. Apply the additional lethal-dose source restriction when populating that field.
+The lethal-dose fields carry an additional source restriction, defined under `toxicity.lethal_dosage`.
 
 ## 2. Populate fields with direct findings
 
@@ -129,8 +129,6 @@ Describe supported antimicrobial, antibiotic, bactericidal, or bacteriostatic fi
 
 Use `null` when no classification is supported. Explicitly absent testing can support `unknown`; keep the description empty unless an actual finding is supported.
 
-**Population complete when:** every eligible finding is represented in its correct field, every level meets its definition or is `null`, and descriptions retain the qualifiers needed to interpret findings without source commentary.
-
 ## 3. Return the exact YAML contract
 
 Return only valid YAML with the single top-level key `harm_potential`, no Markdown fences or commentary. Include every field in the empty template, replacing empty values only where supported. Use `""` for empty strings, `[]` for empty arrays, and `null` for unassigned levels or unavailable optional evidence objects. Indent with spaces, not tabs.
@@ -189,15 +187,3 @@ evidence:
     level: "none" | "negative" | "limited" | "positive" | null
     basis: string
 ```
-
-## 4. Check completion
-
-Before returning, check every populated field against its supporting excerpt and confirm:
-
-- All required keys and object/array shapes match step 3; each level is an allowed enum or `null`.
-- Each fact passes step 1, including boilerplate, safety-claim, interaction, and owned-section boundaries.
-- Both lethal-dose fields pass their source restriction, with informal estimates kept separate from formal LD50 results.
-- Organ findings stand alone with supported conditions and qualifiers; mechanisms explain molecular damage, and additional clinical context is in notes.
-- Every supported finding survives even when its severity is unclassified; unsupported information uses the specified empty value.
-- Prose states direct findings or substantive uncertainty, with historical/descriptive labels and absent-testing commentary omitted. Tested negative results retain their experimental scope.
-- The response is valid YAML only.

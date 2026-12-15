@@ -232,7 +232,7 @@
       "path": "content/prompts/generator.md",
       "role": "prompt-source",
       "producer": "editorial prompt authors",
-      "consumers": ["scripts/migrate/migrate-prompts-to-data.mjs"],
+      "consumers": ["scripts/migrate/migrate-prompts-to-data.mjs", "scripts/migrate/compare-prompts.mjs"],
       "inputs": ["editorial prompt source edits"],
       "freshnessRule": "Compare against Postgres before migrating; Postgres is the runtime source after migration.",
       "sourceDeployment": "local working tree",

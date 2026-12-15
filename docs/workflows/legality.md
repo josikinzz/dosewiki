@@ -21,10 +21,10 @@ and `src/schema/substance/legalStatuses.ts`.
 | `bun run legality:audit-voice` | Report voice violations per row and field from a subsection audit |
 | `bun run legality:build-repair-drafts` | Fold reviewed repair proposals into drafts |
 
-Every remote read or dry run follows [data credentials](../operations/data-credentials.md)
-first. `legality:apply` and `legality:cite` reach Postgres mutations only with
-the complete write ceremony from that document; a clean dry run authorizes
-nothing.
+Reads and dry runs use an explicit read target; `legality:apply` and
+`legality:cite` write only with the confirmations in
+[data credentials](../operations/data-credentials.md), whose citation authority
+covers legality text.
 
 ## Reader register rule
 
@@ -36,27 +36,21 @@ packet or tracker vocabulary, research-scope disclaimers, editorial to-dos, and
 machine tokens (a canonical status key written into `status`) are process
 language and must not be published.
 
-Two controls keep process language out of reader fields. The first is a
-workflow requirement that no check enforces. The second is a set of checks in
-code.
+### Keeping research out of reader text
 
-### Facts-only writers (workflow requirement)
+The goal is reader fields written from the facts alone, with no trace of the
+previous entry, the sources' narration or the research process. The researcher
+works from the `legality:export` packet, which carries the stored `legality`
+record, and returns a `facts` block and an `editor` block. The `editor` block
+never becomes reader text; a draft entry's optional `editorialNote` is not
+published, because `entryForArticle` in `scripts/legality/apply-draft.mjs`
+leaves it out of the entry it writes.
 
-No script enforces these steps. Whoever runs a Legality Research Run keeps them.
-
-1. A researcher works from the `legality:export` packet and returns a `facts`
-   block and an `editor` block. The packet carries the stored `legality`
-   record, so the researcher sees the previous entry.
-2. A writer starts in a fresh context and receives only the `facts` block. The
-   writer never sees the packet, the previous entry, or the `editor` block.
-3. The writer returns the reader fields. The `editor` block never becomes
-   reader text. A draft entry's optional `editorialNote` is not published,
-   because `entryForArticle` in `scripts/legality/apply-draft.mjs` leaves it
-   out of the entry it writes.
-
-Text about the previous entry stays out of reader fields only because the
-writer never saw it. `legality:validate` cannot tell what context a writer
-received, and it does not check that a legal claim is accurate.
+One reliable way to meet the goal is a separate writer that receives only the
+`facts` block, so it cannot echo what it never saw. Use it when the researcher's
+draft keeps leaking process language. `legality:validate` catches the common
+phrases but cannot tell what context a writer had, and it does not check that a
+legal claim is accurate.
 
 ### Checks in code
 
@@ -77,8 +71,7 @@ received, and it does not check that a legal claim is accurate.
 
 ## Sweeping live rows
 
-Before any remote audit or dry run, follow [data credentials](../operations/data-credentials.md).
-This sweep produces reviewed local repairs only.
+The sweep reads production and produces reviewed local repairs.
 
 ```bash
 export DATA_BACKEND=postgres TARGET_POSTGRES_URL="$POSTGRES_POOLED_URL" POSTGRES_IMPORT_CONFIRM=<region>.pg.psdb.cloud
@@ -97,11 +90,10 @@ bun run legality:audit-voice -- --audit=tmp/legality-subsection-audit-<date>.jso
    using `notesRepairs`, `statusRepairs`, `designationRepairs`, and
    `instrumentRepairs`, and writes `runs/legality/_manifests/voice-scrub-<date>.json`.
    Send each rejection back with its reason.
-3. Validate every draft with `legality:validate` and run only the permitted
-   no-write `legality:apply` dry run under the credential contract. Publication
-   is a separately authorized step; if it is authorized, re-run both audits
-   afterwards and confirm the changed content-hash set equals the accepted
-   proposal set and the total citation-marker count is unchanged.
+3. Validate every draft with `legality:validate` and dry-run `legality:apply`.
+   After publishing, re-run both audits and confirm the changed content-hash
+   set equals the accepted proposal set and the total citation-marker count is
+   unchanged.
 
 Phrases judged as legitimate legal prose stay in production: "canonical SMILES"
 (chemical identifier, excluded from the pattern), "the law was corrected in

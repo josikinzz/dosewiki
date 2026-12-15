@@ -33,14 +33,11 @@ import { assertAllFinalReviewSurfacesClean, hardenGateResult, residueScan } from
 import { assertLocalProposalTask, assertManifestTaskIdentity, correctiveRerunLink } from "./pi-run-task-binding.mjs";
 import {
   assertOnlyCheckedSectionArtifacts,
+  clearGatesAfter,
   commandForGate,
-  gateIsFresh,
   invoke,
-  minimumStaleReconciliationGate,
   requirePassedPrerequisites,
   runSectionCheck,
-  snapshot,
-  snapshotsMatch,
   writeGateLog,
 } from "./pi-run-gates.mjs";
 import { copyProposalInputsForRerun, reserveCorrectiveRerunDirectory, reuseAcceptedSections } from "./pi-run-rerun.mjs";
@@ -164,8 +161,7 @@ function commandCheckSection(values) {
   if (!CITABLE_SECTIONS.includes(section)) throw new Error(`Unknown citable section: ${section}`);
   const { path, manifest } = readManifest(runPath);
   assertManifestMutable(manifest);
-  const preflight = manifest.gates?.preflight;
-  if (preflight?.result !== "passed" || !snapshotsMatch(preflight.snapshot, snapshot(runPath, "preflight"))) {
+  if (manifest.gates?.preflight?.result !== "passed") {
     throw new Error("Cannot check a section until the current task passes preflight");
   }
   if (manifest.sections[section].chars === 0) throw new Error(`${section} is empty; record missing_preserve_original instead of checking an output`);
@@ -186,6 +182,7 @@ function commandCheckSection(values) {
   const workerId = values["worker-id"]?.trim() || null;
   const model = values.model?.trim() || null;
   manifest.sections[section] = { ...manifest.sections[section], status: "checked", workerId, model, artifact, artifactSha256: sha256(resolve(runPath, artifact)), checkLog: log, recordedAt: now() };
+  clearGatesAfter(manifest, "preflight");
   appendEvent(manifest, { type: "section_checked", section, workerId, model, artifact, log });
   writeJsonAtomically(path, manifest);
   console.log(JSON.stringify(manifest.sections[section], null, 2));
@@ -212,6 +209,7 @@ function commandSection(values) {
     artifact = pathForManifest(runPath, archive);
   }
   manifest.sections[section] = { ...manifest.sections[section], status, artifact, artifactSha256: artifact ? sha256(resolve(runPath, artifact)) : null, recordedAt: now() };
+  clearGatesAfter(manifest, "preflight");
   appendEvent(manifest, { type: "section_preserved", section, status, artifact });
   writeJsonAtomically(path, manifest);
   console.log(JSON.stringify(manifest.sections[section], null, 2));
@@ -224,7 +222,7 @@ function commandRunGate(values) {
   const { path, manifest } = readManifest(runPath);
   assertManifestMutable(manifest);
   if (gate === "preflight") assertManifestTaskIdentity(manifest, runPath);
-  requirePassedPrerequisites(manifest, runPath, gate);
+  requirePassedPrerequisites(manifest, gate);
   if (gate !== "preflight") assertManifestTaskIdentity(manifest, runPath);
   if (gate === "remap" || gate === "article_wide_packet") {
     assertOnlyCheckedSectionArtifacts(manifest, runPath);
@@ -288,7 +286,8 @@ function commandRunGate(values) {
 
   result = hardenGateResult({ gate, runPath, result });
   const log = writeGateLog(runPath, gate, result);
-  const record = { result: result.exitCode === 0 ? "passed" : "failed", command: result.command, cwd: result.cwd, log, snapshot: snapshot(runPath, gate), recordedAt: now() };
+  const record = { result: result.exitCode === 0 ? "passed" : "failed", command: result.command, cwd: result.cwd, log, recordedAt: now() };
+  clearGatesAfter(manifest, gate);
   manifest.gates[gate] = record;
   appendEvent(manifest, { type: "gate", gate, result: record.result, log });
   writeJsonAtomically(path, manifest);
@@ -324,23 +323,16 @@ function commandRunSequence(values) {
   const report = [];
 
   for (const gate of selected) {
-    const { manifest } = readManifest(runPath);
-    assertManifestMutable(manifest);
-    if (gateIsFresh(manifest, runPath, gate)) {
-      report.push({ gate, result: "fresh, skipped" });
-      continue;
-    }
     try {
       commandRunGate({ run: runPath, workbench, gate, quiet: "true" });
       report.push({ gate, result: "passed" });
     } catch (error) {
       const { manifest: failedManifest } = readManifest(runPath);
-      const rerunFrom = minimumStaleReconciliationGate(failedManifest, runPath, gate);
-      const sequenceCommand = `pi-run-manifest.mjs run-sequence --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --from ${rerunFrom}`;
-      const minimumSequence = gateIsFresh(failedManifest, runPath, "preflight")
+      const sequenceCommand = `pi-run-manifest.mjs run-sequence --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --from ${gate}`;
+      const nextSequence = failedManifest.gates?.preflight?.result === "passed"
         ? sequenceCommand
         : `pi-run-manifest.mjs run-gate --run ${JSON.stringify(runPath)} --workbench ${JSON.stringify(workbench)} --gate preflight && ${sequenceCommand}`;
-      throw new Error(`run-sequence stopped at ${gate}: ${error instanceof Error ? error.message : String(error)}. Minimum safe sequence after repair: ${minimumSequence}`);
+      throw new Error(`run-sequence stopped at ${gate}: ${error instanceof Error ? error.message : String(error)}. After repair: ${nextSequence}`);
     }
   }
 
@@ -355,14 +347,6 @@ function commandFinalize(values) {
   if (unfinished.length > 0) throw new Error(`All six citable sections need a terminal status before finalization: ${unfinished.join(", ")}`);
   const incomplete = GATES.filter((gate) => manifest.gates?.[gate]?.result !== "passed");
   if (incomplete.length > 0) throw new Error(`Cannot finalize until deterministic gates pass: ${incomplete.join(", ")}`);
-  const validationGate = manifest.gates.validate_patches;
-  if (!snapshotsMatch(validationGate.snapshot, snapshot(runPath, "validate_patches"))) {
-    throw new Error("Run artifacts changed after validate_patches; rerun the affected gate sequence before finalization");
-  }
-  const finalGate = manifest.gates.final_review_surface_scan;
-  if (!snapshotsMatch(finalGate.snapshot, snapshot(runPath, "final_review_surface_scan"))) {
-    throw new Error("Final review surfaces changed after their residue scan; rerun final_review_surface_scan before finalization");
-  }
   assertAllFinalReviewSurfacesClean(runPath);
   const draft = resolve(runPath, "citation-draft.json");
   if (!existsSync(draft) || statSync(draft).size === 0) throw new Error(`A nonempty citation draft is required before finalization: ${draft}`);
