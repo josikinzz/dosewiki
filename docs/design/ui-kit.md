@@ -91,7 +91,9 @@ Source-attribution pills such as TripSit and PROtestkit use `theme-external-sour
 
 ## Menus and focus
 
-`DropdownMenu`, `Select`, and `Command` rows use `.theme-menu-row`, and group headings use `.theme-menu-label`. `focusRingClassName` and `theme-focus-ring` draw a 1px neutral keyboard-focus cue. `theme-field-focus` emphasizes a text field's or select's existing border without an outside ring.
+`DropdownMenu`, `Select`, and `Command` rows use `.theme-menu-row`, and group headings use `.theme-menu-label`. `focusRingClassName` and `theme-focus-ring` draw a 1px neutral keyboard-focus cue in Vivid and Clinical. Wiki uses a 2px accent outline. Fields emphasize their existing border, with a flush outline in Wiki.
+
+The sticky header underlines the label of the `aria-current="page"` link once across all three styles. Keep the link and its submenu button free of bottom borders. The Wiki mobile menu marks the current row with a leading rule.
 
 ## Accent utilities
 

@@ -18,9 +18,9 @@ export const SectionHeader = memo(function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className={cn("flex items-center gap-4", className)}>
-      <div className="relative shrink-0">
-        <h2 id={headingId} className="type-section-title relative flex items-center gap-4 text-[var(--theme-section-heading)] whitespace-nowrap">
-          <Icon icon={icon} className="h-7 w-7 sm:h-8 sm:w-8" />
+      <div className="relative min-w-0">
+        <h2 id={headingId} className="type-section-title relative flex items-center gap-4 text-[var(--theme-section-heading)] wrap-anywhere">
+          <Icon icon={icon} className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" />
           {title}
         </h2>
       </div>

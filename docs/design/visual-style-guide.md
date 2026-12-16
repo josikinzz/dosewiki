@@ -37,13 +37,13 @@ Raw `black/*` utilities appear only in media scrims over imagery. The dose and p
 
 Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values. Wiki squares every corner in `src/styles/wiki-theme.css`, except 2px fields and round indicators.
 
-| Role | Used by | Vivid | Clinical |
-| --- | --- | --- | --- |
-| `rounded-chip` | Name chips, small tags | 4px | 3px |
-| `rounded-control` | Buttons, fields, tabs, menu items | 5px | 4px |
-| `rounded-card` | Cards, dialogs, popovers | 6px | 4px |
-| `rounded-panel` | State and hero panels | 12px | 6px |
-| `rounded-pill` | Capsules | 9999px | 9999px |
+| Role | Used by | Vivid | Clinical | Wiki |
+| --- | --- | --- | --- | --- |
+| `rounded-chip` | Name chips, small tags | 4px | 3px | 0px |
+| `rounded-control` | Buttons, fields, tabs, menu items | 5px | 4px | 0px, 2px for fields |
+| `rounded-card` | Cards, dialogs, popovers | 6px | 4px | 0px |
+| `rounded-panel` | State and hero panels | 12px | 6px | 0px |
+| `rounded-pill` | Capsules | 9999px | 9999px | 0px |
 
 The roles nest in order, chip, control, card, panel, so an inner corner is never rounder than its container.
 
@@ -71,8 +71,8 @@ Give each surface one visible edge. A second inset highlight makes the top heavi
 | Reading card | Solid fill, one thin border and no resting shadow. The shared `--theme-frosted-*` names still supply these matte colors. |
 | Nested group | A small change in fill and a quieter border. A top-level index card keeps the main card treatment. |
 | Count or status | A compact tint. Keep the label and the semantic color visible. |
-| Button or navigation tile | Highlight interaction through color. Vivid tiles use a soft upper-left light across a single border. Clinical tiles use a solid border. In dark Vivid, primary actions use a softer solid fill at rest and the full accent on hover. |
-| Input | A shallow inset shadow. Invalid fields get one stronger error border. |
+| Button or navigation tile | Vivid tiles use a soft upper-left light across a single border. Clinical tiles use a solid border. Wiki uses a flat fill and a single accent border for selection. In dark Vivid, primary actions use a softer solid fill at rest and the full accent on hover. |
+| Input | Vivid and Clinical use a shallow inset shadow. Wiki keeps fields flat. Invalid fields get one stronger error border. |
 | Floating layer | Popovers, menus, selects, dialogs and command palettes use `--theme-elevation-overlay`. Dialogs also dim the page with `.theme-scrim`. |
 
 Keep keyboard focus visible independently of the resting edge. Check the same component at rest, on hover, when selected and during keyboard navigation across Vivid, Clinical and Wiki in both color schemes.

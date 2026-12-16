@@ -68,7 +68,7 @@ const interactiveSurfaceVariants = cva(
           "hover:border-[color:var(--theme-card-border-strong)] hover:bg-[color:color-mix(in_srgb,var(--theme-surface-strong)_76%,var(--theme-body-bg))]",
       },
       selected: {
-        true: "border-[color:var(--theme-card-border-strong)] bg-[color:color-mix(in_srgb,var(--theme-accent)_14%,var(--theme-surface-muted))] shadow-[var(--theme-elevation-inner-accent)]",
+        true: "theme-surface-selected",
         false: "",
       },
     },

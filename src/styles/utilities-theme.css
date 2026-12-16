@@ -2958,6 +2958,12 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   color: var(--theme-public-card-subtle-color);
 }
 
+/* Selection stays visible over each style's resting and hover treatments. */
+.theme-surface-selected {
+  border-color: var(--theme-selected-control-border) !important;
+  background: var(--theme-selected-control-bg) !important;
+}
+
 /* Subtle cards are also top-level index cards. Recess only nested content. */
 :where(.theme-public-card, .theme-card-surface, .theme-public-card-subtle, .theme-article-hero, .theme-article-subsection-card)
   :is(.theme-public-card-subtle, .theme-article-subsection-card-nested, .theme-inline-expanded-card) {

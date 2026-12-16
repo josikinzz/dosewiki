@@ -207,7 +207,7 @@ export function ThemeLabWorkbench() {
               How CSS overrides work
             </summary>
             <p>
-              The lab overrides CSS custom properties for Vivid and Clinical in this browser. It leaves
+              The lab overrides CSS custom properties for Vivid, Clinical and Wiki in this browser. It leaves
               the site’s stylesheets untouched. To reuse the JSON, switch to the matching style and open
               Advanced. Applying it replaces the overrides for each included scheme.
             </p>

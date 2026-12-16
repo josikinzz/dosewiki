@@ -99,7 +99,7 @@ export const publicPagePrimitivesStory: StoryDef = {
       note: "Falls back to initials when no image URL is supplied. xs / sm / md / lg.",
       background: "card",
       render: () => (
-        <div className="flex items-end gap-4">
+        <div className="flex flex-wrap items-end gap-4">
           <ContributorAvatar name="Josie Kins" size="xs" />
           <ContributorAvatar name="Ada Lovelace" size="sm" />
           <ContributorAvatar name="Grace Hopper" size="md" />

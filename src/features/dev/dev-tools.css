@@ -104,9 +104,10 @@
     background: var(--theme-accent-strong);
   }
 
-  .theme-dev-count-badge {
-    background: var(--theme-accent);
-    color: var(--theme-surface-deep);
+  .theme-dev-count-badge,
+  .theme-replication-card-check {
+    background: var(--theme-accent-strong);
+    color: var(--theme-body-bg);
   }
 
   .theme-dev-count-badge[data-stale] {
@@ -373,11 +374,6 @@
     background: var(--theme-selected-control-bg);
     border-color: var(--theme-selected-control-border);
     box-shadow: var(--theme-elevation-control-active);
-  }
-
-  .theme-replication-card-check {
-    background: var(--theme-accent-strong);
-    color: var(--theme-surface-deep);
   }
 
   .theme-replication-overlay-scrim {
