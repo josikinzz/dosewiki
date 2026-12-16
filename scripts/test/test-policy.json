@@ -243,6 +243,7 @@
       "src/hooks/useArticleForm.test.tsx",
       "src/lib/article/generatedSectionUpdate.test.ts",
       "src/schema/substance/dosageDurationPresence.test.ts",
+      "src/utils/data/countryCodes.test.ts",
       "lib/translation/termMatch.test.ts"
     ]
   },
