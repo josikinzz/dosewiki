@@ -16,6 +16,7 @@ import type { ReportBrowsePage } from "../domain/reportBrowsePage";
 
 interface TripReportsPageProps {
   browsingPage: ReportBrowsePage;
+  substanceLinks: Record<string, string>;
   locale?: string;
   reportHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
@@ -24,6 +25,7 @@ interface TripReportsPageProps {
 
 export function TripReportsPage({
   browsingPage,
+  substanceLinks,
   locale,
   reportHrefPrefix,
   emptyState,
@@ -48,6 +50,7 @@ export function TripReportsPage({
         key={initialView}
         initialView={initialView}
         browsingPage={browsingPage}
+        substanceLinks={substanceLinks}
         locale={locale}
         reportHrefPrefix={reportHrefPrefix}
         emptyState={emptyState}

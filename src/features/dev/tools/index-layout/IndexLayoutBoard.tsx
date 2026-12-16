@@ -210,9 +210,11 @@ export function IndexLayoutBoard({
       )}
       <DragOverlay dropAnimation={null}>
         {activeLabel ? (
-          <div className="theme-index-card-link theme-overlay-shadow flex items-center gap-3 rounded-xl bg-dose-surface-muted px-3 py-2.5 text-[0.9375rem] ring-1 ring-dose-accent-strong">
-            <span className="theme-index-card-bullet inline-block h-1.5 w-1.5 rounded-full" />
-            <span className="theme-index-card-label">{activeLabel}</span>
+          <div className="index-row-target theme-text-secondary theme-overlay-shadow bg-dose-surface-muted ring-1 ring-dose-accent-strong">
+            <span className="index-row-mark" aria-hidden="true">
+              <span className="index-row-dot theme-index-card-bullet" />
+            </span>
+            <span className="theme-index-card-label min-w-0 text-pretty wrap-anywhere">{activeLabel}</span>
           </div>
         ) : null}
       </DragOverlay>

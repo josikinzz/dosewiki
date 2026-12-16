@@ -2,7 +2,7 @@
 
 Generate only `pharmacology` for a dose.wiki substance article. Use supplied substance names and class labels for orientation when present; the provided source excerpts are the evidence. The rest of the article is unavailable.
 
-Follow the sequence below. Keep all working decisions internal and return the YAML specified in step 6.
+Keep working decisions internal and return the YAML specified in step 6.
 
 ## 1. Select evidence and establish scope
 
@@ -30,8 +30,6 @@ Keep content within these boundaries:
 | Legal status | Outside this section: `legality` |
 | Chemical identity, classification, article summary, drug comparisons, reagent results, and citation lists | Outside this section; emit no corresponding article fields |
 
-Completion: every usable finding has an owned destination and retains its evidence limits; unsupported and out-of-scope material is excluded.
-
 ## 2. Write `pharmacodynamics`
 
 Write original, neutral, clinical but approachable prose. Synthesize and restructure the excerpts instead of copying sentences or lengthy phrases; standard technical terminology may remain unchanged. Apply this prose style to `pharmacokinetics` as well. Use commas, parentheses, or separate sentences instead of em dashes.
@@ -41,8 +39,6 @@ Write original, neutral, clinical but approachable prose. Synthesize and restruc
 Lead with the main mechanism and give it the most space. Select the most relevant secondary targets, compressing them into one sentence where possible. Explain their significance rather than reproducing the target inventory in `binding_sites`; prioritize a human-curated overview over an exhaustive source digest.
 
 Every sentence should primarily answer what this substance itself is doing pharmacologically. Mention enantiomers, other chemical classes, or general receptor/transporter/neurotransmitter biology only when supported and directly clarifying its own action. Any experiential reference must be brief and mechanistic rather than phenomenological. Keep route-specific details and all pharmacokinetic content in their destinations from step 1.
-
-Completion: each sentence advances the substance's mechanism, the main action leads, secondary findings remain selective, and the evidence and scope rules from step 1 hold.
 
 ## 3. Build `binding_sites`
 
@@ -156,8 +152,6 @@ Use the following tags exactly when they match the evidence. Every qualifier req
 - `Monoamine oxidase inhibitor (MAO-B)`
 - `Monoamine oxidase inhibitor (non-selective)`
 
-Completion: every supported target interaction is represented at the source's grouping level, every shared subtype value or bound is retained, and every optional field passes its evidence rule.
-
 ## 4. Write `pharmacokinetics` and `metabolites`
 
 ### `pharmacokinetics`
@@ -171,8 +165,6 @@ Keep specific metabolite names in `metabolites` rather than turning this paragra
 ### `metabolites`
 
 Use an array of strings with proper chemical names when available. Prioritize active metabolites and identify activity in parentheses when supported. Include inactive metabolites when clinically relevant, retaining supported activity status.
-
-Completion: the prose covers the selected pharmacokinetic findings without a metabolite catalog, and the separate array captures active or notable metabolites with supported names and activity labels.
 
 ## 5. Extract route data and notes
 
@@ -206,9 +198,7 @@ For pharmacokinetic data from a route outside this vocabulary, retain the value 
 
 For both note fields, write one clear fact per line in plain language accessible without a chemistry background. Explain technical concepts simply. Separate lines with `\n` line breaks only, without bullet symbols; the UI supplies bullets. Keep timing facts in `route_half_life_notes` and absorption-efficiency facts in `route_bioavailability_notes`.
 
-Completion: every explicit route-specific value is retained in the correct canonical field or, for an unsupported route, qualified prose; notes are correctly separated by topic and add readable context.
-
-## 6. Assemble and check the output
+## 6. Return the YAML
 
 Return only valid YAML with this exact structure, without markdown fences or commentary:
 
@@ -225,12 +215,3 @@ pharmacology:
 ```
 
 Use two-space indentation and no tabs. Populated arrays use `- ` item prefixes. Objects use key-value pairs, with quoted keys for all route objects. All eight fields remain present, including when empty: use `""` for strings, `[]` for arrays, and `{}` for objects, never `null`.
-
-Before returning, check every item:
-
-- Evidence and scope: every claim and value passes step 1, including source precedence, retained uncertainty and animal qualifiers, speculative-mechanism restrictions, current-understanding framing, and source-supported discrepancy explanations. Only pharmacology content is present.
-- Prose: both strings satisfy step 2's synthesis, tone, and punctuation rules. Pharmacodynamics passes its substance-action, hierarchy, and concision criteria; pharmacokinetics passes step 4. Their content respects the step 1 split, with specific metabolite names confined to `metabolites`.
-- Targets: every entry has `target` and only supported optional `tag`, `affinity`, and `efficacy` fields. Every interaction, grouping, shared numerical bound, ordering, identifier, qualifier, and tag passes step 3.
-- Metabolites: the field is an array of strings with supported names and activity labels, meeting step 4's selection rules.
-- Routes: all explicit data is accounted for under step 5, including outside-vocabulary routes in qualified prose. All four objects use exact canonical keys and appropriate string values; notes meet topic, additional-context, plain-language, and line-format rules.
-- Serialization: the exact root and eight fields are present with the required types, empty forms, indentation, array syntax, and quoted route keys. The response contains YAML only.

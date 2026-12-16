@@ -1,16 +1,15 @@
 # Subjective Effects Extraction
 
-You are given one staged source file covering a single psychoactive substance. Copy, verbatim, every
+You are given every collected source document for a single psychoactive substance. Copy, verbatim, every
 passage describing what taking the substance feels like. Produce one output file. Do nothing else.
 
 This is selection and copying, not writing. You never compose a sentence of your own.
 
 ## Hard rules
 
-1. **Character-for-character.** Every passage you output must appear in the staged file exactly as you
+1. **Character-for-character.** Every passage you output must appear in the source exactly as you
    reproduce it, same wording, punctuation, curly quotes, em dashes, capitalisation, spelling mistakes,
-   numbers, and units. A script re-checks each passage against the staged file by exact substring match.
-   One altered character fails the file.
+   numbers, and units.
 2. **Never join.** Each passage is one contiguous run of source text. Passages separated in the source
    stay separated in your output, one blank line between them. Joining two manufactures text that exists
    nowhere in the source.
@@ -27,36 +26,40 @@ This is selection and copying, not writing. You never compose a sentence of your
 
 ## Input
 
-The staged file concatenates every collected source document for one substance:
+The input concatenates every collected source document for one substance:
 
-```
-# <Substance Title>: Collected Sources
+````
+# Substance: <Substance Name>
+
+Please extract <category> content from the following sources.
+
+---
 
 ## Source: TripSit Factsheets
+Source ID: tripsit
 
+```markdown
 <full document text>
+```
 
 ---
 
 ## Source: Drug Users Bible
+Source ID: drug-users-bible
 
-<full document text>
+*No content available for this source.*
+````
 
----
-```
+Each document sits inside a ```` ```markdown ```` fence; the fence lines are input packaging, never copied. A source with no text shows `*No content available for this source.*` in place of the fence. A source marked as excluded from this extraction is not read; write its heading and copy the exclusion line as given.
 
 Two to a dozen sources, ranging from a two-line factsheet to a book chapter. Read each in full: relevant
 material turns up outside "Effects" headings, in overviews, summaries, comparisons, mid-paragraph asides.
 
 ## Output
 
-Emit the file body only. No code fences, no preamble, no closing commentary.
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary.
 
 ```
-# <Substance Title> - Subjective Effects Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted passages>
@@ -70,9 +73,8 @@ Emit the file body only. No code fences, no preamble, no closing commentary.
 ---
 ```
 
-- Take `<Substance Title>` from the staged file's first heading, exactly as written.
-- One `## Source:` block per source in the staged file, **in the staged order, including sources that
-  yielded nothing**. Never merge, reorder, or omit a source. Reproduce each source name exactly.
+- One `## Source:` block per input source, **in input order, including sources that yielded nothing**.
+  Never merge, reorder, or omit a source. Copy each source's `## Source:` heading line from the input, without its `Source ID:` line.
 - A source with no experiential content gets `*No subjective effects content found.*` alone.
 - A source whose document is empty gets `*No content available for this source.*`
 - Every block ends with a `---` rule.
@@ -146,6 +148,8 @@ blank line between them rather than closing the gap.
 
 The generator reading this file fills the substance's `subjective_effects` section. Every leaf effect
 needs a short name *and* a descriptive sentence, which is why prose matters more than effect names alone.
+Passages about how effects change over the experience, including timestamped trip-report entries,
+feed the category prose and effect descriptions.
 
 | Schema field | What to look for |
 | --- | --- |
@@ -156,5 +160,3 @@ needs a short name *and* a descriptive sentence, which is why prose matters more
 | `sensory.visual` | Enhancements, distortions, geometry, hallucinatory states |
 | `sensory.auditory` | Sound enhancement, distortion, hallucination, music appreciation |
 | `sensory.tactile`, `sensory.olfactory`, `sensory.gustatory`, `sensory.multisensory` | Touch, smell, taste, synaesthesia |
-| `progressive_stages` | Onset, come-up, peak, plateau, offset, afterglow, timestamped trip-report entries land here |
-| `attribution` | Author, publication, or byline attached to a quoted experience |

@@ -25,7 +25,8 @@ const submenu = [
 ];
 
 function renderHeader() {
-  const base = getRouteChromeModel("/substances", "", SITE_FLAVOR_CONFIG, format);
+  const firstHref = getRouteChromeModel("/", "", SITE_FLAVOR_CONFIG, format).primaryNavItems[0].href;
+  const base = getRouteChromeModel(firstHref, "", SITE_FLAVOR_CONFIG, format);
   const [first, ...rest] = base.primaryNavItems;
   const model = { ...base, primaryNavItems: [{ ...first, submenu }, ...rest] };
   render(<Header model={model} onNavigate={vi.fn()} />);

@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/common/Icon";
 import { resolveEffectNameAlias, type EffectLocation } from "@/data/effectNameAliases";
 import { stripCitationTokens } from "@/lib/citations/citationTokens";
+import { isReservedRootSegment } from "@/utils/publicRouteSegments";
 import { slugify } from "@/utils/slug";
 
 import type {
@@ -304,7 +305,11 @@ export function buildSubstanceRecord(article: SubstanceArticleProjectionInput): 
   }
 
   const id = identity.id;
-  const slug = slugifyDrugName(baseName, id !== null ? `article-${id}` : baseName);
+  // Published articles keep their URL when the name changes. Raw imports can lack a slug.
+  const storedSlug = "slug" in article && typeof article.slug === "string" ? article.slug.trim() : "";
+  const slug = storedSlug && slugify(storedSlug) === storedSlug && !isReservedRootSegment(storedSlug)
+    ? storedSlug
+    : slugifyDrugName(baseName, id !== null ? `article-${id}` : baseName);
 
   const psychoactiveClasses = taxonomy.psychoactiveClasses;
   const chemicalClasses = taxonomy.chemicalClasses;

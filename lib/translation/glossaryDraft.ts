@@ -13,7 +13,7 @@ import { collectGlossaryTerms, type GlossaryTerm } from "./glossaryTerms";
 export { collectGlossaryTerms, type GlossaryTerm } from "./glossaryTerms";
 
 function systemPromptFor(locale: TranslationLocale): string {
-  const script = locale.scriptGate === "simplified" ? "\n2. Simplified characters only. Never a Traditional form." : "";
+  const script = locale.scriptGate === "simplified" ? "\n- Simplified characters only. Never a Traditional form." : "";
   return `You are compiling a ${locale.label} terminology list for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
 
 Each input is a term as it appears on the site: an effect name, category or subcategory, a drug class or one of its aliases, a frequency label, a badge label, a harm-reduction word, a replication or gallery term, a site or index name, an article section heading, a route of administration, or a reagent name. Give the ${locale.label} term a reader in this field would use.
@@ -21,11 +21,11 @@ Each input is a term as it appears on the site: an effect name, category or subc
 Each input comes with its kind, its family when known (an effect category and subcategory, or a scale such as the dose tiers or the duration stages), and an English definition when one exists. The terms of one family belong together: render them as a system, so that sibling terms share word-building where ${locale.label} allows. Where reference renderings of a family are given, they are fixed; build the new terms of that family the same way. The definition says which sense of the English word is meant.
 
 Rules:
-1. Return the term only. No explanation, no parenthetical gloss, no English echo.${script}
-3. Keep Latin-script proper nouns and chemical names in Latin script.
-4. Prefer the standard clinical or scientific term where one exists.
-5. Two different English terms must not receive the same rendering. If two inputs are near-synonyms, render the distinction the English draws.
-6. Numbers and units are copied exactly.`;
+- Return the term only. No explanation, no parenthetical gloss, no English echo.${script}
+- Keep Latin-script proper nouns and chemical names in Latin script.
+- Prefer the standard clinical or scientific term where one exists.
+- Two different English terms must not receive the same rendering. If two inputs are near-synonyms, render the distinction the English draws.
+- Numbers and units are copied exactly.`;
 }
 
 type ModelCall = { locale: TranslationLocale; apiKey: string; appTitle: string; userMessage: string; maxTokens: number };

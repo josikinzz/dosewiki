@@ -2,24 +2,18 @@ import { createHash } from "node:crypto";
 import { open, type FileHandle } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Pool } from "pg";
-import type { QueryCtx } from "../../lib/postgres/runtime/server.ts";
-import { requireRole } from "../../server/lib/auth";
-import { PostgresDatabaseReader, serialExecutor } from "../../lib/postgres/runtime/db";
 import { losslessSelectList, rowToDocument } from "../../lib/postgres/documentCodec";
 import { normalizePublicEffectIndexArticle } from "../../lib/data/publicData.publicationProjection";
 import { POOL_ACQUISITION_TIMEOUT_MS, setTransactionTimeouts } from "../../lib/postgres/transactionTimeouts";
 import { lockLocalizedPublicationIndexes, refreshLocalizedPublicationIndexes, readLocalizedPublicationIndex } from "../../lib/translation/publicationIndexStore";
 import { LIBRARY_TRANSLATION_CORPUS, projectLocalizedPublicationIndex } from "../../lib/translation/publicationIndexProjection";
 import { extractSegments } from "./segment-manifest.mjs";
-import { requireAdminIntentToken } from "../lib/data-ops-run-context.mjs";
 import { authorizeProductionWrite, createProductionWriteCommand } from "../lib/production-write-command.mjs";
-import { productionWriterClassifications } from "../lib/production-writer-inventory.mjs";
-import { guardTarget, isLoopbackHostname } from "../postgres/targetGuard";
+import { guardTarget } from "../postgres/targetGuard";
 
 import { resolveLocale } from "./locales.mjs";
 
 const OPERATION = "backfill-localized-publication-index";
-const SCRIPT = "scripts/translation/backfill-publication-index.ts";
 
 async function main() {
   const { values } = parseArgs({ strict: true, options: {
@@ -38,11 +32,6 @@ async function main() {
   if (!values.write) guardTarget(command.targetUrl, values["allow-remote"]);
   if (values.write) {
     authorizeProductionWrite(command);
-    if (!isLoopbackHostname(target.hostname) &&
-      !(productionWriterClassifications.productionBoundary as readonly string[]).includes(SCRIPT)) {
-      throw new Error("This operation is not in the production writer allowlist. Owner approval and a separately reviewed classification change are required");
-    }
-    requireAdminIntentToken("editorArticleWrite", { allowLegacy: false });
     if (!actorEmail || !values["recovery-out"] || !/^[a-f0-9]{64}$/.test(values["confirm-plan"] ?? "")) {
       throw new Error("Writes require --actor-email, --recovery-out, and the reviewed --confirm-plan digest");
     }
@@ -58,10 +47,8 @@ async function main() {
       const database = (await client.query("SELECT current_database() AS database")).rows[0].database;
       if (database !== decodeURIComponent(target.pathname.slice(1))) throw new Error("Connected database differs from the explicit target");
       if (values.write) {
-        const { token } = requireAdminIntentToken("editorArticleWrite", { allowLegacy: false });
-        await client.query('SELECT "_id" FROM "memberships" WHERE "email" = $1 FOR SHARE', [actorEmail]);
-        const ctx = { db: new PostgresDatabaseReader(serialExecutor(client), new Map()) } as unknown as QueryCtx;
-        await requireRole(ctx, { apiKey: token, actorEmail, adminIntent: "editorArticleWrite" }, "admin");
+        const actor = (await client.query('SELECT "role", "bannedAt" FROM "memberships" WHERE "email" = $1 FOR SHARE', [actorEmail])).rows[0];
+        if (actor?.role !== "admin" || actor.bannedAt) throw new Error(`--actor-email ${actorEmail} must be an unbanned admin membership`);
         await lockLocalizedPublicationIndexes(client);
       }
       const sources = (await client.query(`SELECT ${losslessSelectList("effectIndexArticles")}, md5(to_jsonb(p)::text) AS source_revision

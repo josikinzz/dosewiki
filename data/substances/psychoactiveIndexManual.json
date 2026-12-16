@@ -625,7 +625,7 @@
         "zolpidem",
         "zopiclone"
       ],
-      "iconKey": "hallucinogen",
+      "iconKey": "atypical-hallucinogen",
       "key": "hallucinogen",
       "label": "A-typical Hallucinogen",
       "sections": []

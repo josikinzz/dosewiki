@@ -21,6 +21,7 @@ const ROOT_ROUTE_SEGMENTS = new Set([
   "china",
   "effect",
   "effects",
+  "feedback",
   "glossary",
   "interactions",
   "invite",

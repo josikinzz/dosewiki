@@ -29,7 +29,7 @@ import { glossaryUsesDigestInput } from "./glossary-use.mjs";
 import { getApprovedUiTranslationsDigest, nextPendingRefresh, type UiCatalogPublication } from "../../lib/translation/uiCatalogPublication";
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
 import { UI_MESSAGE_SEEDS } from "../../src/i18n/uiMessageSeeds";
-import { guardTarget } from "../postgres/targetGuard";
+import { guardReadTarget, resolveExplicitTarget } from "../postgres/targetGuard";
 
 const USAGE = `Usage: bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/ui-catalog.ts [options]
   --locale=<code>          Target locale (default: zh-Hans)
@@ -40,8 +40,7 @@ const USAGE = `Usage: bun --preload ./scripts/postgres/preload-server-only.ts sc
   --report                Preview only: list every string that would be re-queued and why, plus advisory glossary mentions
   --live-copy             Include current copy from the selected Postgres read target
   --max-units=<n>         Limit model translation units
-  --target=<postgres-url> Online read target (or TARGET_POSTGRES_URL)
-  --allow-remote          Allow a remote read target with the required target guards`;
+  --target=<postgres-url> Online read target (or TARGET_POSTGRES_URL); online reads run with writes frozen`;
 
 const GLOSSARY_KINDS = new Set([
   "effect-name",
@@ -91,9 +90,8 @@ if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(localeCode)) throw new Error("
 if (values.offline && values["live-copy"]) throw new Error("--offline cannot read --live-copy");
 if (values.report && values.write) throw new Error("--report is a preview; it cannot be combined with --write");
 if (!values.offline) {
-  const target = values.target ?? process.env.TARGET_POSTGRES_URL;
-  if (!target) throw new Error("Online catalog builds require --target <postgres-url> or TARGET_POSTGRES_URL; use --offline for local seeds only\n" + USAGE);
-  guardTarget(target, values["allow-remote"]);
+  if (!resolveExplicitTarget(process.argv.slice(2))) throw new Error("Online catalog builds require --target <postgres-url> or TARGET_POSTGRES_URL; use --offline for local seeds only\n" + USAGE);
+  const target = guardReadTarget(process.argv.slice(2));
   process.env.DATA_BACKEND = "postgres";
   process.env.POSTGRES_POOLED_URL = target;
   delete process.env.POSTGRES_DIRECT_URL;

@@ -1,123 +1,89 @@
 "use client";
 
-import { SmartLink } from "@/components/common/SmartLink";
-import { useT } from "@/i18n/client";
-import { useCallback, useId, useRef, useState, memo, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Surface } from "@/components/ui/surface";
-import { TOUCH_HALO, TOUCH_HALO_Y, TOUCH_PILL } from "@/components/ui/touchTargets";
+import { TOUCH_PILL } from "@/components/ui/touchTargets";
+import { useT } from "@/i18n/client";
+import { cn } from "@/lib/utils";
+import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
 import { ExpandIndicator } from "./ExpandButton";
 import { Icon, type IconName } from "./Icon";
-import { cn } from "@/lib/utils";
+import { NewTabHint } from "./NewTabHint";
+import { SmartLink } from "./SmartLink";
+import { copyIndexList, indexListMarkdown, type IndexCopySection } from "./indexCardCopy";
+import { MIN_COLLAPSIBLE_ITEMS, SHOW_RETURN_AFTER_ROWS } from "./indexCardRules";
+import "@/styles/index-cards.css";
 
 const EDITOR_BUILD = process.env.NEXT_PUBLIC_EDITOR_BUILD !== "false";
 
-interface IndexCardProps {
+interface HeadingLinkProps {
+  titleHref?: string;
+  openTitleInNewTab?: boolean;
+}
+
+const NEW_TAB = { target: "_blank", rel: "noreferrer" } as const;
+
+interface IndexCardProps extends HeadingLinkProps {
   title: string;
   icon: IconName;
   count: number;
+  visibleRowCount?: number;
+  countLabel?: string;
   children: ReactNode;
   defaultExpanded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   contentId?: string;
   description?: ReactNode;
-  titleHref?: string;
   onTitleClick?: () => void;
-  onIconClick?: () => void;
-  iconActionLabel?: string;
-  iconActiveState?: boolean;
-  substance?: boolean;
-  hasGuide?: boolean;
-  copyState?: "idle" | "copied" | "error";
+  titleLinkLabel?: string;
+  copySections?: readonly IndexCopySection[];
   toggleLabel?: string;
   tone?: "default" | "dim";
   hideIcon?: boolean;
   actions?: ReactNode;
-  /**
-   * Title, count and chevron form one disclosure button. A `titleHref` moves into
-   * the glyph menu; with `hideIcon`, render any link inside the card body instead.
-   * Implied when a non-substance card has both `titleHref` and `onIconClick`.
-   */
-  unifiedDisclosureHeader?: boolean;
-  /** Label for the `titleHref` row in the glyph menu of a non-substance card. */
-  titleLinkLabel?: string;
 }
-
-export function IndexCardCountBadge({
-  count,
-  size = "md",
-  id,
-}: {
-  count: number;
-  size?: "sm" | "md";
-  id?: string;
-}) {
-  const t = useT();
-  const label = count === 1 ? t("1 item") : t("{{count}} items", { count });
-  return (
-    <span
-      className={cn(
-        "theme-index-card-count inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-chip px-1.5 align-middle text-xs font-semibold leading-tight tabular-nums tracking-normal",
-        size === "sm" && "theme-index-card-count-sm",
-      )}
-    >
-      <span aria-hidden="true" className="block [text-box:trim-both_cap_alphabetic]">{count}</span>
-      <span id={id} className="sr-only">{label}</span>
-    </span>
-  );
-}
-
-type CardHeaderProps = IndexCardProps & {
-  collapsible: boolean;
-  isExpanded: boolean;
-  resolvedContentId: string;
-  resolvedToggleLabel: string;
-  handleToggle: () => void;
-};
 
 function CardGlyphMenu({
   title,
   icon,
-  iconSize,
-  triggerClassName,
-  linkHref,
-  linkLabel,
-  linkIcon,
-  onCopy,
-  copyLabel,
-  copyState = "idle",
-}: {
-  title: string;
-  icon: IconName;
-  iconSize: number;
-  triggerClassName?: string;
-  linkHref?: string;
-  linkLabel: string;
-  linkIcon: IconName;
-  onCopy?: () => void;
-  copyLabel?: string;
-  copyState?: "idle" | "copied" | "error";
+  titleHref,
+  openTitleInNewTab,
+  titleLinkLabel,
+  copySections,
+}: HeadingLinkProps & Pick<IndexCardProps, "title" | "icon" | "titleLinkLabel"> & {
+  copySections: readonly IndexCopySection[];
 }) {
   const t = useT();
-  const firstItemRef = useRef<HTMLElement | null>(null);
-  const menuLabel = [title, linkHref && linkLabel, onCopy && t("Copy list")].filter(Boolean).join(" · ");
-  const copied = copyState === "copied";
-  const failed = copyState === "error";
-  const feedback = copied ? t("Copied") : failed ? t("Copy failed") : "";
+  const firstItem = useRef<HTMLElement | null>(null);
+  const [result, setResult] = useState<{ copied: boolean } | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    try {
+      setResult({ copied: await copyIndexList(indexListMarkdown(title, copySections)) });
+    } catch {
+      setResult({ copied: false });
+    }
+  }
+
+  const linkLabel = titleLinkLabel ?? t("Category page");
+  const menuLabel = [title, titleHref && linkLabel, t("Copy list")].filter(Boolean).join(" · ");
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "theme-focus-ring inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control [@media(pointer:coarse)]:size-11",
-            triggerClassName,
-          )}
+          className="index-card-menu theme-focus-ring inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control [@media(pointer:coarse)]:size-11"
           title={menuLabel}
           aria-label={menuLabel}
         >
-          <Icon icon={icon} size={iconSize} className="theme-index-card-icon-glyph" />
+          <Icon icon={icon} size={26} className="theme-index-card-icon-glyph" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -126,306 +92,89 @@ function CardGlyphMenu({
         className="w-fit min-w-40 p-1"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          firstItemRef.current?.focus({ preventScroll: true });
+          firstItem.current?.focus({ preventScroll: true });
         }}
       >
-        {linkHref ? (
+        {titleHref ? (
           <SmartLink
-            ref={(node: HTMLAnchorElement | null) => {
-              firstItemRef.current = node;
-            }}
-            href={linkHref}
-            aria-label={`${linkLabel} · ${title}`}
+            ref={(node) => { firstItem.current = node; }}
+            href={titleHref}
+            {...(openTitleInNewTab && NEW_TAB)}
+            aria-label={openTitleInNewTab
+              ? t("{{label}} (opens in a new tab)", { label: `${linkLabel} · ${title}` })
+              : `${linkLabel} · ${title}`}
             className="theme-focus-ring theme-menu-row flex items-center gap-1.5 rounded-control px-2 text-sm"
           >
-            <Icon icon={linkIcon} size={16} />
+            <Icon icon="lucide:arrow-right" size={16} />
             {linkLabel}
           </SmartLink>
         ) : null}
-        {onCopy ? (
-          <button
-            ref={(node) => {
-              if (!linkHref) firstItemRef.current = node;
-            }}
-            type="button"
-            onClick={onCopy}
-            aria-label={`${t("Copy list")} · ${title}`}
-            title={copyLabel ?? t("Copy {{category}} list to clipboard", { category: title })}
-            data-copy-state={copyState}
-            className="substance-card-copy theme-focus-ring theme-menu-row flex w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm"
-          >
-            <Icon icon={copied ? "lucide:check" : failed ? "lucide:triangle-alert" : "lucide:copy"} size={16} />
-            <span role="status">{feedback || t("Copy list")}</span>
-          </button>
-        ) : null}
+        <button
+          ref={(node) => { if (!titleHref) firstItem.current = node; }}
+          type="button"
+          onClick={copy}
+          aria-label={`${t("Copy list")} · ${title}`}
+          title={t("Copy {{category}} list to clipboard", { category: title })}
+          data-copy-state={result ? result.copied ? "copied" : "error" : "idle"}
+          className="index-card-copy theme-focus-ring theme-menu-row flex w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm"
+        >
+          <Icon icon={!result ? "lucide:copy" : result.copied ? "lucide:check" : "lucide:triangle-alert"} size={16} />
+          <span role="status">{!result ? t("Copy list") : result.copied ? t("Copied") : t("Copy failed")}</span>
+        </button>
       </PopoverContent>
     </Popover>
   );
 }
 
-/** Keeps the count on the same line as the title's last word. */
-function TitleWithCount({ title, count, countId }: { title: string; count: number; countId?: string }) {
-  const split = title.lastIndexOf(" ") + 1;
-  return (
-    <span data-index-card-title-text className="min-w-0 [overflow-wrap:break-word]">
-      {title.slice(0, split)}
-      <span className="whitespace-nowrap">
-        {title.slice(split)}
-        {"\u00a0"}
-        <IndexCardCountBadge count={count} id={countId} />
-      </span>
-    </span>
-  );
-}
-
-function SubstanceCardHeader({
+export const IndexCard = memo(function IndexCard({
   title,
   icon,
   count,
-  titleHref,
-  hasGuide,
-  hideIcon,
-  actions,
-  description,
-  onIconClick,
-  iconActionLabel,
-  copyState = "idle",
-  collapsible,
-  isExpanded,
-  resolvedContentId,
-  resolvedToggleLabel,
-  handleToggle,
-}: CardHeaderProps) {
-  const t = useT();
-  const total = count === 1 ? t("1 substance") : t("{{count}} substances", { count });
-  const countId = `${resolvedContentId}-count`;
-  const titleId = `${resolvedContentId}-title`;
-  const labelClass = cn("substance-card-label min-h-10", TOUCH_PILL);
-  const titleContent = (
-    <>
-      <span id={titleId} className="min-w-0 text-pretty">{title}</span>
-      <span title={total} className="shrink-0">
-        <span aria-hidden="true"><IndexCardCountBadge count={count} /></span>
-        <span className="sr-only" id={countId}>{total}</span>
-      </span>
-    </>
-  );
-
-  const classLinkLabel = hasGuide ? t("Class guide") : t("Class list");
-  return (
-    <header>
-      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-        {titleHref ? (
-          <CardGlyphMenu
-            title={title}
-            icon={icon}
-            iconSize={26}
-            triggerClassName="substance-class-actions"
-            linkHref={titleHref}
-            linkLabel={classLinkLabel}
-            linkIcon={hasGuide ? "lucide:book-open" : "lucide:list"}
-            onCopy={count > 0 ? onIconClick : undefined}
-            copyLabel={iconActionLabel}
-            copyState={copyState}
-          />
-        ) : !hideIcon && <Icon icon={icon} size={26} className="theme-index-card-icon-glyph shrink-0" />}
-        <h2
-          id={`${resolvedContentId}-heading`}
-          tabIndex={-1}
-          aria-labelledby={titleId}
-          aria-describedby={collapsible ? undefined : countId}
-          className="theme-index-card-title theme-focus-ring min-w-0 flex-1 scroll-mt-24 rounded-control text-start text-base font-semibold leading-snug tracking-tight sm:text-lg"
-        >
-          {collapsible ? (
-            <button
-              type="button"
-              onClick={handleToggle}
-              aria-expanded={isExpanded}
-              aria-controls={resolvedContentId}
-              aria-label={resolvedToggleLabel}
-              aria-describedby={countId}
-              className={cn(
-                labelClass,
-                "theme-index-card-toggle theme-focus-ring cursor-pointer rounded-control transition-colors motion-reduce:transition-none",
-              )}
-            >
-              {titleContent}
-              <ExpandIndicator isExpanded={isExpanded} iconSize={16} className="theme-text-secondary ms-auto" />
-            </button>
-          ) : (
-            <span className={labelClass}>{titleContent}</span>
-          )}
-        </h2>
-        {actions ? <div data-index-card-actions className="contents">{actions}</div> : null}
-      </div>
-      {description && <p className="theme-text-muted mt-1 text-pretty text-xs leading-normal">{description}</p>}
-    </header>
-  );
-}
-
-function DefaultCardHeader({
-  title,
-  icon,
-  count,
+  visibleRowCount = count,
+  countLabel,
+  children,
+  defaultExpanded = true,
+  expanded,
+  onExpandedChange,
+  contentId,
   description,
   titleHref,
+  openTitleInNewTab,
   onTitleClick,
-  onIconClick,
-  iconActionLabel,
-  iconActiveState = false,
-  copyState = "idle",
+  titleLinkLabel,
+  copySections,
+  toggleLabel,
+  tone = "default",
   hideIcon,
   actions,
-  unifiedDisclosureHeader,
-  titleLinkLabel,
-  isExpanded,
-  resolvedContentId,
-  resolvedToggleLabel,
-  handleToggle,
-}: CardHeaderProps) {
-  const t = useT();
-  const unified = unifiedDisclosureHeader || Boolean(titleHref && onIconClick && !hideIcon);
-  const menuHref = unified ? titleHref : undefined;
-  const countId = `${resolvedContentId}-count`;
-  const glyph = (
-    <Icon
-      icon={iconActiveState ? "lucide:check" : icon}
-      size={28}
-      className={iconActiveState ? "text-dose-success" : "theme-index-card-icon-glyph transition-colors"}
-    />
-  );
-
-  const iconElement = hideIcon ? null : onIconClick || menuHref ? (
-    <CardGlyphMenu
-      title={title}
-      icon={iconActiveState ? "lucide:check" : icon}
-      iconSize={28}
-      triggerClassName="theme-index-card-icon transition-colors hover:[background:var(--theme-frosted-control-on-panel-hover-bg)] motion-reduce:transition-none"
-      linkHref={menuHref}
-      linkLabel={titleLinkLabel ?? t("Category page")}
-      linkIcon="lucide:list"
-      onCopy={onIconClick}
-      copyLabel={iconActionLabel}
-      copyState={iconActiveState && copyState === "idle" ? "copied" : copyState}
-    />
-  ) : (
-    <div className="flex size-8 shrink-0 items-center justify-center">{glyph}</div>
-  );
-
-  if (unified) {
-    return (
-      <header>
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-          {iconElement}
-          <h2
-            id={`${resolvedContentId}-heading`}
-            className="theme-index-card-title min-w-0 flex-1 text-start text-base font-semibold leading-snug tracking-tight sm:text-lg"
-          >
-            <button
-              type="button"
-              onClick={handleToggle}
-              aria-expanded={isExpanded}
-              aria-controls={resolvedContentId}
-              aria-label={resolvedToggleLabel}
-              aria-describedby={countId}
-              data-index-card-disclosure=""
-              className={cn(
-                "theme-focus-ring flex min-h-10 w-full cursor-pointer items-start gap-2 rounded-control py-1.5 text-start transition-colors hover:[background:var(--theme-frosted-control-on-panel-hover-bg)] motion-reduce:transition-none",
-                TOUCH_PILL,
-              )}
-            >
-              <span className="min-w-0 flex-1 text-pretty">
-                <TitleWithCount title={title} count={count} countId={countId} />
-              </span>
-              <span className="theme-index-card-toggle flex h-lh min-w-8 shrink-0 items-center justify-center">
-                <ExpandIndicator isExpanded={isExpanded} iconSize={16} />
-              </span>
-            </button>
-          </h2>
-          {actions ? <div data-index-card-actions className="contents">{actions}</div> : null}
-        </div>
-        {description ? (
-          <p className="theme-text-muted mt-1 text-pretty text-xs leading-normal">{description}</p>
-        ) : null}
-      </header>
-    );
-  }
-
-  const titleElement = <TitleWithCount title={title} count={count} />;
-  const titleActionClass = cn(
-    "theme-focus-ring block max-w-full cursor-pointer rounded-chip text-start underline-offset-4 hover:[&_[data-index-card-title-text]]:underline",
-    TOUCH_HALO_Y,
-  );
-
-  return (
-    <header className="flex min-w-0 items-center gap-2.5">
-      {iconElement}
-      <div className="min-w-0 flex-1">
-        <h2 className="theme-index-card-title theme-index-card-title-accent text-pretty text-start text-base font-semibold leading-snug tracking-tight sm:text-lg">
-          {titleHref ? (
-            <SmartLink href={titleHref} className={titleActionClass}>
-              {titleElement}
-            </SmartLink>
-          ) : onTitleClick ? (
-            <button type="button" onClick={onTitleClick} className={titleActionClass}>
-              {titleElement}
-            </button>
-          ) : (
-            titleElement
-          )}
-        </h2>
-        {description ? (
-          <p className="theme-text-muted mt-1 text-pretty text-xs leading-normal">{description}</p>
-        ) : null}
-      </div>
-      {actions ? <div data-index-card-actions className="contents">{actions}</div> : null}
-      <button
-        type="button"
-        onClick={handleToggle}
-        aria-expanded={isExpanded}
-        aria-controls={resolvedContentId}
-        aria-label={resolvedToggleLabel}
-        className={cn("theme-index-card-toggle theme-focus-ring flex h-8 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-control transition-colors motion-reduce:transition-none", TOUCH_HALO)}
-      >
-        <ExpandIndicator isExpanded={isExpanded} iconSize={16} />
-      </button>
-    </header>
-  );
-}
-
-export const IndexCard = memo(function IndexCard(props: IndexCardProps) {
-  const {
-    title,
-    count,
-    children,
-    defaultExpanded = true,
-    expanded,
-    onExpandedChange,
-    contentId,
-    toggleLabel,
-    tone = "default",
-    substance,
-  } = props;
+}: IndexCardProps) {
   const t = useT();
   const generatedId = useId();
-  const [uncontrolledExpanded, setUncontrolledExpanded] =
-    useState(defaultExpanded);
-  const collapsible = !substance || count > 3;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
+  const collapsible = count >= MIN_COLLAPSIBLE_ITEMS;
   const isExpanded = !collapsible || (expanded ?? uncontrolledExpanded);
-  const resolvedContentId = contentId ?? `index-card-${generatedId}`;
-  const resolvedToggleLabel = toggleLabel ?? (isExpanded
+  const listId = contentId ?? `index-card-${generatedId}`;
+  const countId = `${listId}-count`;
+  const titleId = `${listId}-title`;
+  const total = countLabel ?? (count === 1 ? t("1 item") : t("{{count}} items", { count }));
+  const disclosure = toggleLabel ?? (isExpanded
     ? t("Collapse {{base}}", { base: title })
     : t("Expand {{base}}", { base: title }));
+  const titleAction = cn("index-card-name theme-focus-ring min-h-10 cursor-pointer rounded-chip underline-offset-4 hover:underline", TOUCH_PILL);
+  const badge = (
+    <span title={total} className="shrink-0">
+      <span aria-hidden="true" className="theme-index-card-count inline-flex min-h-5 min-w-5 items-center justify-center rounded-chip px-1.5 align-middle text-xs font-semibold leading-tight tabular-nums tracking-normal">
+        <span className="block [text-box:trim-both_cap_alphabetic]">{count}</span>
+      </span>
+      <span id={countId} className="sr-only">{total}</span>
+    </span>
+  );
 
-  const handleToggle = useCallback(() => {
-    const nextExpanded = !isExpanded;
-    if (expanded === undefined) {
-      setUncontrolledExpanded(nextExpanded);
-    }
-    onExpandedChange?.(nextExpanded);
-  }, [expanded, isExpanded, onExpandedChange]);
-
-  const Header = substance ? SubstanceCardHeader : DefaultCardHeader;
+  function toggle() {
+    if (expanded === undefined) setUncontrolledExpanded(!isExpanded);
+    onExpandedChange?.(!isExpanded);
+  }
 
   return (
     <Surface
@@ -433,31 +182,92 @@ export const IndexCard = memo(function IndexCard(props: IndexCardProps) {
       variant={tone === "dim" ? "indexDim" : "index"}
       padding="sm"
       radius="index"
-      className={cn("group w-full [overflow-wrap:break-word]", substance && "substance-card")}
+      className="index-card group w-full min-w-0 [overflow-wrap:anywhere]"
     >
       <section>
-        <Header
-          {...props}
-          collapsible={collapsible}
-          isExpanded={isExpanded}
-          resolvedContentId={resolvedContentId}
-          resolvedToggleLabel={resolvedToggleLabel}
-          handleToggle={handleToggle}
-        />
-
+        <header>
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+            {hideIcon ? null : count > 0 && copySections?.length ? (
+              <CardGlyphMenu
+                title={title}
+                icon={icon}
+                titleHref={titleHref}
+                openTitleInNewTab={openTitleInNewTab}
+                titleLinkLabel={titleLinkLabel}
+                copySections={copySections}
+              />
+            ) : (
+              <span className="index-card-menu inline-flex size-10 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-11">
+                <Icon icon={icon} size={26} className="theme-index-card-icon-glyph" />
+              </span>
+            )}
+            <h2
+              ref={heading}
+              id={`${listId}-heading`}
+              tabIndex={-1}
+              aria-labelledby={titleId}
+              aria-describedby={collapsible ? undefined : countId}
+              className="theme-index-card-title theme-focus-ring index-card-heading flex min-h-10 min-w-0 flex-1 scroll-mt-24 items-center gap-2 rounded-control text-start text-base font-semibold leading-snug tracking-tight sm:text-lg"
+            >
+              {titleHref ? (
+                <SmartLink id={titleId} href={titleHref} className={titleAction} {...(openTitleInNewTab && NEW_TAB)}>
+                  {title}{openTitleInNewTab && <>{" "}<NewTabHint /></>}
+                </SmartLink>
+              ) : onTitleClick ? (
+                <button id={titleId} type="button" onClick={onTitleClick} className={titleAction}>{title}</button>
+              ) : (
+                <span id={titleId} className="min-w-0 text-pretty">{title}</span>
+              )}
+              {collapsible ? (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-expanded={isExpanded}
+                  aria-controls={listId}
+                  aria-label={disclosure}
+                  aria-describedby={countId}
+                  data-index-card-disclosure=""
+                  className={cn(
+                    "theme-index-card-toggle theme-focus-ring flex min-h-10 shrink-0 grow cursor-pointer items-center gap-2 rounded-control transition-colors motion-reduce:transition-none",
+                    TOUCH_PILL,
+                  )}
+                >
+                  {badge}
+                  <ExpandIndicator isExpanded={isExpanded} iconSize={16} className="ms-auto" />
+                </button>
+              ) : badge}
+            </h2>
+            {actions ? <div data-index-card-actions className="contents">{actions}</div> : null}
+          </div>
+          {description && <p className="theme-text-muted mt-1 text-pretty text-xs leading-normal">{description}</p>}
+        </header>
         <div
-          id={resolvedContentId}
+          id={listId}
           aria-hidden={!isExpanded}
           inert={!isExpanded}
           className={cn(
             "grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-[var(--motion-base)] motion-reduce:transition-none",
-            isExpanded
-              ? "grid-rows-[1fr] opacity-100"
-              : "grid-rows-[0fr] opacity-0",
+            isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
-          <div className="min-h-0 overflow-hidden">
-            <div className={substance ? "mt-3" : "mt-3 border-t border-dose-divider pt-3"}>{children}</div>
+          <div className="relative min-h-0 overflow-hidden">
+            <div className="mt-3">
+              {children}
+              {visibleRowCount >= SHOW_RETURN_AFTER_ROWS && (
+                <button
+                  type="button"
+                  className={cn("theme-focus-ring theme-text-muted mt-2 inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-start text-xs underline-offset-4 hover:underline", TOUCH_PILL)}
+                  onClick={() => {
+                    if (!heading.current) return;
+                    heading.current.focus({ preventScroll: true });
+                    scrollIntoViewRespectingMotion(heading.current);
+                  }}
+                >
+                  <Icon icon="lucide:arrow-up" size={14} className="shrink-0" />
+                  {t("Back to {{category}}", { category: title })}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -465,17 +275,15 @@ export const IndexCard = memo(function IndexCard(props: IndexCardProps) {
   );
 });
 
-interface IndexCardSectionProps {
+interface IndexCardSectionProps extends HeadingLinkProps {
   id?: string;
   title?: string;
   icon?: IconName;
   count?: number;
   children: ReactNode;
-  showDivider?: boolean;
-  substance?: boolean;
-  titleHref?: string;
-  /** Prefixed to the link's accessible name, so repeated labels stay distinct. */
   parentTitle?: string;
+  sectionMeta?: ReactNode;
+  actions?: ReactNode;
 }
 
 export const IndexCardSection = memo(function IndexCardSection({
@@ -484,69 +292,33 @@ export const IndexCardSection = memo(function IndexCardSection({
   icon,
   count,
   children,
-  showDivider = false,
-  substance,
   titleHref,
+  openTitleInNewTab,
   parentTitle,
+  sectionMeta,
+  actions,
 }: IndexCardSectionProps) {
-  const linked = Boolean(titleHref) && !substance;
-  const countBadge = count === undefined ? null : substance ? (
-    <>
-      {" "}
-      <span className="theme-text-muted shrink-0 font-medium tracking-normal tabular-nums">{count}</span>
-    </>
-  ) : (
-    <IndexCardCountBadge count={count} size="sm" />
-  );
-  const label = (
-    <>
-      {icon && <Icon icon={icon} size={16} className="theme-icon-accent shrink-0" />}
-      <span data-section-title className="min-w-0 text-pretty">
-        {parentTitle && linked ? <><span className="sr-only">{`${parentTitle} —`}</span>{" "}</> : null}
-        {title}
-      </span>
-      {" "}
-      {countBadge}
-    </>
-  );
   return (
-    <div
-      id={id}
-      className={cn(
-        showDivider && !substance &&
-          cn(
-            "relative before:absolute before:left-0 before:right-0 before:top-0 before:h-px before:bg-[image:var(--theme-horizontal-divider-image)] before:content-['']",
-            linked ? "pt-3" : "pt-6",
-          ),
-        id && "scroll-mt-24",
-      )}
-    >
+    <div id={id} className={cn("index-card-section", id && "scroll-mt-24")}>
       {title && (
-        <h3 className={cn(
-          "theme-index-card-section-label type-meta-label flex min-w-0 items-center gap-x-2",
-          substance ? "mb-1 min-h-5 px-1" : linked ? "mb-0.5" : "mb-1.5 flex-wrap gap-y-1 px-1",
-        )}>
-          {linked && titleHref ? (
-            <SmartLink
-              href={titleHref}
-              className={cn(
-                "theme-focus-ring flex min-h-8 min-w-0 flex-1 items-center gap-x-2 rounded-chip px-1 py-1.5 underline-offset-4 hover:[&_[data-section-title]]:underline",
-                TOUCH_PILL,
-              )}
-            >
-              {label}
-            </SmartLink>
-          ) : substance && titleHref ? (
-            <SmartLink
-              href={titleHref}
-              className="theme-focus-ring min-w-0 rounded-chip underline-offset-4 hover:underline"
-            >
-              {label}
-            </SmartLink>
-          ) : (
-            label
-          )}
-        </h3>
+        <div className="mb-1 flex min-w-0 items-center gap-2 px-1">
+          <h3 className="theme-index-card-section-label type-meta-label flex min-h-5 min-w-0 items-center gap-2">
+            {icon && <Icon icon={icon} size={16} className="theme-icon-accent shrink-0" />}
+            {titleHref ? (
+              <SmartLink
+                href={titleHref}
+                {...(openTitleInNewTab && NEW_TAB)}
+                className={cn("theme-focus-ring flex min-w-0 items-center rounded-chip text-pretty underline-offset-4 hover:underline", TOUCH_PILL)}
+              >
+                {parentTitle && <><span className="sr-only">{parentTitle} —</span>{" "}</>}
+                {title}{openTitleInNewTab && <>{" "}<NewTabHint /></>}
+              </SmartLink>
+            ) : <span className="min-w-0 text-pretty">{title}</span>}
+            {count !== undefined && <>{" "}<span className="theme-text-muted shrink-0 font-medium tracking-normal tabular-nums">{count}</span></>}
+            {sectionMeta && <>{" "}{sectionMeta}</>}
+          </h3>
+          {actions && <div className="ms-auto shrink-0">{actions}</div>}
+        </div>
       )}
       {children}
     </div>
@@ -572,6 +344,10 @@ interface IndexCardListItemProps {
   slug?: string;
   onSelect?: (slug: string) => void;
   meta?: ReactNode;
+  labelSuffix?: ReactNode;
+  /** Additional links must sit outside the primary row link. */
+  details?: ReactNode;
+  reportSlug?: string;
   actions?: ReactNode;
   depth?: 0 | 1;
 }
@@ -585,6 +361,9 @@ export const IndexCardListItem = memo(function IndexCardListItem({
   slug,
   onSelect,
   meta,
+  labelSuffix,
+  details,
+  reportSlug,
   actions,
   depth = 0,
 }: IndexCardListItemProps) {
@@ -617,13 +396,13 @@ export const IndexCardListItem = memo(function IndexCardListItem({
           />
         )}
       </span>
-      <span className="theme-index-card-label min-w-0 text-pretty">{label}</span>
+      <span className="theme-index-card-label min-w-0 text-pretty">{label}{labelSuffix}</span>
       {meta ? <span className="index-row-meta theme-text-muted">{meta}</span> : null}
     </>
   );
 
   return (
-    <li id={id} className="index-row">
+    <li id={id} className="index-row" data-report-slug={reportSlug}>
       {href ? (
         <SmartLink href={href} className={className} data-depth={depthAttribute}>
           {content}
@@ -635,6 +414,7 @@ export const IndexCardListItem = memo(function IndexCardListItem({
       ) : (
         <span className={className} data-depth={depthAttribute}>{content}</span>
       )}
+      {details ? <div className="index-row-details theme-text-muted text-xs leading-snug">{details}</div> : null}
       {/* Public builds stub the editor actions to null. Skip their wrapper. */}
       {actions && EDITOR_BUILD ? (
         <div data-index-item-actions className="contents">{actions}</div>

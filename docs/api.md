@@ -133,8 +133,8 @@ editorial providers, page chrome, analytics, or Theme Lab, and the existing
 public artifact audit must report zero editorial browser modules.
 
 Deploy and verify the DoseWiki endpoint before releasing the Osmanthus consumer.
-Future releases require explicit operator authorization; the deployed endpoint
-and approved local-origin repair are recorded in [deployment](operations/deployment.md).
+The deployed endpoint and approved local-origin repair are recorded in
+[deployment](operations/deployment.md).
 After release, compatible carousel/viewer changes ship once with DoseWiki and
 appear in fresh embedded documents without an Osmanthus rebuild. Keep version 1
 compatible; a breaking message change needs a coordinated version change.

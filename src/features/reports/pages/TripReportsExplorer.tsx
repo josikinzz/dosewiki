@@ -46,6 +46,7 @@ import type { ReportBrowsePage } from "../domain/reportBrowsePage";
 
 interface TripReportsExplorerProps {
   browsingPage: ReportBrowsePage;
+  substanceLinks: Record<string, string>;
   locale?: string;
   reportHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
@@ -75,6 +76,7 @@ const BAND_TABS: { key: BandKey; label: string }[] = [
 
 export function TripReportsExplorer({
   browsingPage,
+  substanceLinks,
   locale,
   reportHrefPrefix,
   emptyState,
@@ -156,7 +158,8 @@ export function TripReportsExplorer({
     if (!target) return;
     setRevealGroup(null);
     target.scrollIntoView({ block: "start" });
-    target.querySelector<HTMLElement>("[data-index-card-disclosure]")?.focus({ preventScroll: true });
+    const focusTarget = target.querySelector<HTMLElement>("[data-index-card-disclosure]") ?? target.querySelector("h2");
+    focusTarget?.focus({ preventScroll: true });
   }, [revealGroup, loading, visibleReports, setRevealGroup]);
 
   useEffect(() => {
@@ -429,6 +432,7 @@ export function TripReportsExplorer({
                     key={group.anchor}
                     group={group}
                     reportHref={reportHref}
+                    substanceLinks={substanceLinks}
                     expanded={isShelfExpanded(group)}
                     onExpandedChange={(next) =>
                       setShelfOverrides((current) => ({ ...current, [group.anchor]: next }))

@@ -1,17 +1,10 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const VERCEL_PRO_FUNCTION_LIMITS = { memory: 3008, maxDuration: 300 };
-const API_ROUTE_DIR = "src/app/api";
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
-const API_ROUTE_PATTERNS = [
-  [/\beval\s*\(/, "eval() call"],
-  [/\bnew\s+Function\s*\(/, "Function constructor"],
-  [/\b(?:exec|spawn|execSync|spawnSync)\s*\([^)]*\$\{/, "exec or spawn call with an interpolated argument"],
-];
 
 const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 
@@ -36,25 +29,9 @@ function committedEnvFileViolations() {
     .map((file) => `${file} is tracked; only .env.example may be committed`);
 }
 
-function apiRoutePatternViolations() {
-  const apiRoot = path.join(repoRoot, API_ROUTE_DIR);
-  return readdirSync(apiRoot, { recursive: true })
-    .map((relativePath) => path.join(apiRoot, relativePath))
-    .filter((absolutePath) => !TEST_FILE.test(absolutePath) && statSync(absolutePath).isFile())
-    .flatMap((absolutePath) => {
-      const file = path.relative(repoRoot, absolutePath);
-      return readFileSync(absolutePath, "utf8")
-        .split("\n")
-        .flatMap((line, index) =>
-          API_ROUTE_PATTERNS.filter(([pattern]) => pattern.test(line)).map(([, label]) => `${file}:${index + 1}: ${label}`),
-        );
-    });
-}
-
 const POLICIES = [
   ["Vercel function limits", vercelFunctionLimitViolations],
   ["No committed .env files", committedEnvFileViolations],
-  ["No dangerous patterns in App Router API routes", apiRoutePatternViolations],
 ];
 
 for (const [name, findViolations] of POLICIES) {

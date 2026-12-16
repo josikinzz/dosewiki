@@ -1,6 +1,5 @@
 "use client";
 
-import "@/styles/substance-cards.css";
 import "@/styles/substance-index.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
@@ -9,12 +8,14 @@ import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { Icon } from "@/components/common/Icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
+import { CategoryGrid, type CategoryGridGroup } from "@/features/article/components/sections/CategoryGrid";
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
 import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.editor";
 import type { DosageCategoryGroup } from "../../data/builders/library";
 import type { SubstanceLookupEntry } from "../../data/LightweightDataProvider";
 import { buildSubstanceClassDetail, hasCommonShortcuts } from "@/data/builders/substanceIndexSections";
+import { classSectionHref } from "@/data/config/categoryLinks";
+import { publicHref } from "@/utils/publicHref";
 import { getSubstanceSectionIcon } from "@/data/config/categoryIcons";
 import type { CategoryLayout } from "../../hooks/useCategoryLayout";
 import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
@@ -65,13 +66,15 @@ function buildGroupsFromLayout(
   }).filter((group) => group.total > 0 || group.key === "miscellaneous");
 }
 
-function splitGroupBySections(group: DosageCategoryGroup): DosageCategoryGroup[] {
-  if (!group.sections?.length) return [{ ...group, hideIcon: true }];
+function splitGroupBySections(group: DosageCategoryGroup): CategoryGridGroup[] {
+  const parentHref = publicHref.category(group.key);
+  if (!group.sections?.length) return [{ ...group, hideIcon: true, titleHref: parentHref }];
   return group.sections.map((section) => {
     const sectionIcon = getSubstanceSectionIcon(section.name);
     return {
       key: `${group.key}-${slugify(section.name)}`,
       name: section.name,
+      titleHref: classSectionHref(section.name, parentHref),
       icon: sectionIcon ?? group.icon,
       hideIcon: !sectionIcon,
       total: section.drugs.length,

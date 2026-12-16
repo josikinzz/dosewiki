@@ -8,9 +8,6 @@ import {
 } from "../lib/source-material-resolver.mjs";
 import { normalizeArticleSourceDocument } from "../../article-source-documents/contract.mjs";
 
-const SUMMARY_OUTPUT_INSTRUCTIONS =
-  "Generate ONLY valid YAML for the top-level summary field. Do not include aliases, dosage detail, duration detail, detailed pharmacology, or legal detail.";
-
 export async function loadPromptFromSource(sourceClient, api) {
   const promptKey = sectionKeyToPromptKey("summary");
   const prompt = await sourceClient.query(api.prompts.getByKey, { key: promptKey });
@@ -84,11 +81,7 @@ export function buildSummaryQuoteUserMessage(article, quoteContent) {
 
 Generate the top-level summary using these extracted summary-focused quotes:
 
-${quoteContent}
-
-## Instructions
-
-${SUMMARY_OUTPUT_INSTRUCTIONS}`;
+${quoteContent}`;
 }
 
 export function truncateContent(content, maxChars) {
@@ -115,11 +108,7 @@ ${truncationNote}
 
 Generate the top-level summary using the following source articles:
 
-${sections.join("\n\n---\n\n")}
-
-## Instructions
-
-${SUMMARY_OUTPUT_INSTRUCTIONS}`;
+${sections.join("\n\n---\n\n")}`;
 }
 
 export async function resolveSourceMaterial({

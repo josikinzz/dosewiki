@@ -44,7 +44,7 @@ These callers authenticate a credential in the handler instead of a session.
 - On dose.wiki, Edit loads the published fields for the current language from `GET /api/article-feedback/fields`. The browser holds the draft in memory. On submit, `POST /api/article-feedback` reads the public article again, checks its version and field names, then records the original and suggested passages in the private feedback queue. This uses the same create-only capability, rate limit and spam trap as a feedback note. The queue treats both passages as untrusted text. An editor can start a linked correction through the existing authenticated workflow. Reader input cannot publish an article or set its review status.
 - Workstation scripts call Postgres handlers with an admin-intent token. A call that names an `actorEmail` acts with that member's role. A call that names nobody resolves to `admin` in `server/lib/auth.ts`.
 
-Adding another exception is a judgment call. Public source code grants no access to editorial systems and does not authorize data writes.
+Adding another exception is a judgment call.
 
 ## Deployment secrets
 

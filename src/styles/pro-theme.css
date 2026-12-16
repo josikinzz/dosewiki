@@ -876,7 +876,7 @@ html[data-visual-style="pro"] .app-footer .theme-text-primary {
   color: var(--ei-on-dark);
 }
 
-html[data-visual-style="pro"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, h2) {
+html[data-visual-style="pro"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, h2):not(:where(.index-card *)) {
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -884,7 +884,7 @@ html[data-visual-style="pro"] .prose:is(.prose-fuchsia, .prose-accent) :is(h1, h
   text-transform: none;
 }
 
-html[data-visual-style="pro"] .prose:is(.prose-fuchsia, .prose-accent) :is(h3, h4) {
+html[data-visual-style="pro"] .prose:is(.prose-fuchsia, .prose-accent) :is(h3, h4):not(:where(.index-card *)) {
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.16em;

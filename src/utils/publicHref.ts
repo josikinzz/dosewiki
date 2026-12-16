@@ -143,6 +143,10 @@ export const publicHref = {
     const segment = articleSlug ? nonEmptyPathSegment(articleSlug) : null;
     return segment ? `/changes?article=${encodeURIComponent(segment)}` : "/changes";
   },
+  feedback: (articleSlug?: string) => {
+    const segment = articleSlug ? nonEmptyPathSegment(articleSlug) : null;
+    return segment ? `/feedback?article=${encodeURIComponent(segment)}` : "/feedback";
+  },
 };
 
 export function getPublicHref(intent: PublicHrefIntent): string {

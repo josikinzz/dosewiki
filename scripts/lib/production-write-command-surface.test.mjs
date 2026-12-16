@@ -2,10 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  classifiedDirectProductionWriterPaths,
-  productionWriterClassifications,
-} from "./production-writer-inventory.mjs";
+import { exemptions, writers } from "./production-writer-inventory.mjs";
 import { detectProductionWriteSignals } from "./production-writer-detector.mjs";
 
 const repoRoot = process.cwd();
@@ -52,6 +49,11 @@ const POSTGRES_GUARDED_WRITER_PATTERN =
   /^scripts\/postgres\/(?:rehearse-[^/]+|parity[^/]*)\.ts$/;
 const REHEARSAL_PATTERN = /^scripts\/postgres\/rehearse-[^/]+\.ts$/;
 
+const writerPaths = new Set(writers.map(({ path }) => path));
+const entrypointWriters = writers.filter(({ via }) => !via).map(({ path }) => path);
+const exemptPaths = new Set(exemptions.map(({ path }) => path));
+const readSource = (path) => readFileSync(resolve(repoRoot, path), "utf8");
+
 function activeDirectMutationWriters() {
   return activeScriptDetections
     .filter(({ path }) => !SHARED_CLIENT_LIBRARIES.has(path) && !POSTGRES_GUARDED_WRITER_PATTERN.test(path))
@@ -67,34 +69,19 @@ function postgresRehearsalWriters() {
     .sort();
 }
 
-function unclassifiedRawSqlWriters(detections) {
-  const classified = new Set([
-    ...classifiedDirectProductionWriterPaths,
-    ...productionWriterClassifications.guardedIndirectEntrypoint,
-    ...productionWriterClassifications.localRehearsal,
-  ]);
+function unlistedRawSqlWriters(detections) {
   return detections
-    .filter(({ path, detection }) => detection.kinds.includes("raw-sql-write") && !classified.has(path))
+    .filter(({ path, detection }) => detection.kinds.includes("raw-sql-write") && !writerPaths.has(path))
     .map(({ path }) => path)
     .sort();
 }
 
 const INDIRECT_WRITE_KINDS = ["http-write", "library-write", "subprocess-write"];
 
-function unclassifiedIndirectWriters(detections) {
-  const classified = new Set([
-    ...classifiedDirectProductionWriterPaths,
-    ...productionWriterClassifications.guardedIndirectEntrypoint,
-    ...productionWriterClassifications.localRehearsal,
-    ...productionWriterClassifications.storageUploadEntrypoint,
-  ]);
+function unlistedIndirectWriters(detections) {
   return detections
-    .filter(({ path, detection }) => {
-      const exemption = productionWriterClassifications.detectorExemption.some(
-        ({ path: exemptPath, reason }) => exemptPath === path && reason.length > 0,
-      );
-      return detection.kinds.some((kind) => INDIRECT_WRITE_KINDS.includes(kind)) && !classified.has(path) && !exemption;
-    })
+    .filter(({ path, detection }) =>
+      detection.kinds.some((kind) => INDIRECT_WRITE_KINDS.includes(kind)) && !writerPaths.has(path) && !exemptPaths.has(path))
     .map(({ path }) => path)
     .sort();
 }
@@ -117,79 +104,86 @@ function callsProductionAuthorizer(source) {
   );
 }
 
-function hasStrongBoundary(source) {
+function callsStorageAuthorizer(source) {
   return (
-    (source.includes("production-write-command.mjs") && /authorizeProductionWrite\(|executeProductionWrite\(/.test(source)) ||
-    (source.includes("assertDataOpsWriteAllowed") &&
-      source.includes("data-ops-run-context.mjs")) ||
-    source.includes("createBatchTargetClient")
+    source.includes("storage-write-authorization.mjs") &&
+    /\bauthorizeStorageWrite\(/.test(source) &&
+    /\bassertDataWritesNotFrozen\(/.test(source)
   );
 }
 
-function sourceWithoutGuardedDryRunReadFallbacks(source) {
-  return source.replace(
-    /const\s+readUrl\s*=\s*command\.targetUrl\s*(?:\?\?|\|\|)[^;]+;/g,
-    "",
+function hasStrongBoundary(source) {
+  return (
+    (source.includes("production-write-command.mjs") &&
+      /authorizeProductionWrite\(|executeProductionWrite\(/.test(source) &&
+      !source.includes("assertProductionWriteAllowed(")) ||
+    (source.includes("assertDataOpsWriteAllowed") &&
+      source.includes("data-ops-run-context.mjs")) ||
+    source.includes("createBatchTargetClient") ||
+    callsStorageAuthorizer(source)
+  );
+}
+
+function admitsOnlyLoopbackRehearsal(source) {
+  return /resolveLocalRehearsalTarget\(/.test(source) && !/guardTarget\(|resolveTarget\(/.test(source);
+}
+
+function readsApplicationConnection(source) {
+  return /(?<!delete )process\.env\.(?:POSTGRES_POOLED_URL|POSTGRES_DIRECT_URL)(?!\s*=[^=])/.test(
+    source.replace(/const\s+readUrl\s*=\s*command\.targetUrl\s*(?:\?\?|\|\|)[^;]+;/g, ""),
   );
 }
 
 describe("production writer command surface", () => {
-  it("classifies every active direct Postgres mutation file", () => {
-    expect(activeDirectMutationWriters().filter((path) => !classifiedDirectProductionWriterPaths.includes(path))).toEqual([]);
+  it("lists every active direct Postgres mutation file", () => {
+    expect(activeDirectMutationWriters().filter((path) => !writerPaths.has(path))).toEqual([]);
   });
 
   it("holds the derived-table rebuild to the production boundary, not the rehearsal exemption", () => {
     const rebuild = "scripts/postgres/rebuild-derived-tables.ts";
     expect(POSTGRES_GUARDED_WRITER_PATTERN.test(rebuild)).toBe(false);
     expect(activeDirectMutationWriters()).toContain(rebuild);
-    expect(productionWriterClassifications.productionBoundary).toContain(rebuild);
+    expect(callsProductionAuthorizer(readSource(rebuild))).toBe(true);
   });
 
-  it("classifies every active raw SQL writer", () => {
-    expect(unclassifiedRawSqlWriters(activeScriptDetections)).toEqual([]);
+  it("lists every active raw SQL writer", () => {
+    expect(unlistedRawSqlWriters(activeScriptDetections)).toEqual([]);
   });
 
-  it("fails for a raw SQL writer that has no classification", () => {
+  it("fails for a raw SQL writer that is not listed", () => {
     const path = "scripts/fixture/unclassified-truncate.mjs";
     const detection = detectProductionWriteSignals(`await client.query("TRUNCATE x")`, path);
-    expect(unclassifiedRawSqlWriters([...activeScriptDetections, { path, detection }])).toEqual([path]);
-  });
-
-  it.each(productionWriterClassifications.localRehearsal)("%s admits only an unfrozen loopback target", (path) => {
-    expect(path).toMatch(REHEARSAL_PATTERN);
-    const source = readFileSync(resolve(repoRoot, path), "utf8");
-    expect(source).toMatch(/resolveLocalRehearsalTarget\(/);
-    expect(source).not.toMatch(/guardTarget\(|resolveTarget\(/);
+    expect(unlistedRawSqlWriters([...activeScriptDetections, { path, detection }])).toEqual([path]);
   });
 
   it.each(postgresRehearsalWriters())("%s writes only behind a Postgres target guard", (path) => {
     if (REHEARSAL_PATTERN.test(path)) {
-      expect(productionWriterClassifications.localRehearsal).toContain(path);
+      expect(writerPaths.has(path)).toBe(true);
       return;
     }
-    const source = readFileSync(resolve(repoRoot, path), "utf8");
-    expect(source).toMatch(/guardTarget\(|createDataClient\(/);
+    expect(readSource(path)).toMatch(/guardTarget\(|createDataClient\(/);
   });
 
   it.each(
     activeScriptDetections
       .map(({ path }) => path)
-      .filter((path) => REHEARSAL_PATTERN.test(path) && !productionWriterClassifications.localRehearsal.includes(path)),
-  )("%s is a read-only rehearsal outside the local rehearsal inventory", (path) => {
-    const source = readFileSync(resolve(repoRoot, path), "utf8");
-    expect(source).not.toMatch(/insertDocument|patchDocument|deleteDocument|withTransaction|spawnSync|\.mutation\(|\.sql\(/);
+      .filter((path) => REHEARSAL_PATTERN.test(path) && !writerPaths.has(path)),
+  )("%s is a read-only rehearsal outside the writer list", (path) => {
+    expect(readSource(path)).not.toMatch(/insertDocument|patchDocument|deleteDocument|withTransaction|spawnSync|\.mutation\(|\.sql\(/);
     expect(activeScriptDetections.find((entry) => entry.path === path).detection.kinds).toEqual([]);
   });
 
-  it("classifies indirect library, subprocess, and HTTP write entrypoints", () => {
-    expect(unclassifiedIndirectWriters(activeScriptDetections)).toEqual([]);
+  it("lists indirect library, subprocess, and HTTP write entrypoints", () => {
+    expect(unlistedIndirectWriters(activeScriptDetections)).toEqual([]);
   });
 
   it.each([
     "scripts/postgres/migrate.ts",
     "scripts/translation/live-mirror.ts",
     "scripts/translation/load-glosses.ts",
-    ...productionWriterClassifications.storageUploadEntrypoint,
+    "scripts/build/publishSocialCardsToR2.mjs",
+    "scripts/replications/prepare-r2-image-renditions.ts",
+    "scripts/replications/run-local-r2-upload-batches.mjs",
   ])("%s produces a write signal the inventory must answer", (path) => {
     const { detection } = activeScriptDetections.find((entry) => entry.path === path);
     expect(detection.kinds.filter((kind) => INDIRECT_WRITE_KINDS.includes(kind))).not.toEqual([]);
@@ -211,7 +205,7 @@ describe("production writer command surface", () => {
     ["scripts/fixture/method-wrapped-put.mjs", `const storage = { signed: (method, url) => fetch(url, { method }) };\nawait storage.signed("PUT", key);`],
   ])("fails admission for an unclassified write in %s", (path, source) => {
     const detection = detectProductionWriteSignals(source, path);
-    expect(unclassifiedIndirectWriters([...activeScriptDetections, { path, detection }])).toEqual([path]);
+    expect(unlistedIndirectWriters([...activeScriptDetections, { path, detection }])).toEqual([path]);
   });
 
   it.each([
@@ -233,68 +227,29 @@ describe("production writer command surface", () => {
     expect(hasStrongBoundary(AUTHORIZED_WRITER)).toBe(true);
   });
 
-  it.each(productionWriterClassifications.productionBoundary)(
-    "%s calls authorizeProductionWrite, which enforces the freeze, ceremony, and host guard",
-    (path) => {
-      const source = readFileSync(resolve(repoRoot, path), "utf8");
-      expect(
-        callsProductionAuthorizer(source),
-        `${path} must call authorizeProductionWrite before its first side effect; run node scripts/util/authorize-production-writers.mjs`,
-      ).toBe(true);
-      expect(sourceWithoutGuardedDryRunReadFallbacks(source)).not.toMatch(
-        /process\.env\.(?:POSTGRES_POOLED_URL|POSTGRES_DIRECT_URL)/,
-      );
-    },
-  );
-
-  it.each(productionWriterClassifications.dataOpsBoundary)(
-    "%s uses the shared data-ops write assertion",
-    (path) => {
-      const source = readFileSync(resolve(repoRoot, path), "utf8");
-      expect(source).toContain("assertDataOpsWriteAllowed");
-    },
-  );
-
-  it.each(productionWriterClassifications.delegatedModule)(
-    "$path is reachable only through classified guarded entrypoints",
-    ({ guardedEntrypoints }) => {
-      expect(guardedEntrypoints.length).toBeGreaterThan(0);
-      for (const entrypoint of guardedEntrypoints) {
-        if (productionWriterClassifications.localRehearsal.includes(entrypoint)) continue;
-        const source = readFileSync(resolve(repoRoot, entrypoint), "utf8");
-        expect(hasStrongBoundary(source), entrypoint).toBe(true);
-      }
-    },
-  );
-
-  it.each(productionWriterClassifications.guardedIndirectEntrypoint)(
-    "%s cannot reach its delegated write without a strong boundary",
-    (path) => {
-      const source = readFileSync(resolve(repoRoot, path), "utf8");
-      expect(hasStrongBoundary(source)).toBe(true);
-    },
-  );
-
-  it.each(productionWriterClassifications.guardedIndirectEntrypoint.filter((path) => path.startsWith("scripts/translation/")))(
-    "%s authorizes translation writes with authorizeProductionWrite",
-    (path) => {
-      expect(callsProductionAuthorizer(readFileSync(resolve(repoRoot, path), "utf8"))).toBe(true);
-    },
-  );
-
-  it.each(productionWriterClassifications.storageUploadEntrypoint)(
-    "%s calls authorizeStorageWrite and rechecks the freeze at its sinks",
-    (path) => {
-      const source = readFileSync(resolve(repoRoot, path), "utf8");
-      expect(source).toContain("storage-write-authorization.mjs");
-      expect(source).toMatch(/\bauthorizeStorageWrite\(/);
-      expect(source).toMatch(/\bassertDataWritesNotFrozen\(/);
-    },
-  );
-
-  it("never exempts a storage writer as a detector false positive", () => {
-    const exempt = new Set(productionWriterClassifications.detectorExemption.map(({ path }) => path));
-    expect(productionWriterClassifications.storageUploadEntrypoint.filter((path) => exempt.has(path))).toEqual([]);
+  it.each(entrypointWriters)("%s reaches a write guard before its first side effect", (path) => {
+    const source = readSource(path);
+    if (REHEARSAL_PATTERN.test(path)) {
+      expect(admitsOnlyLoopbackRehearsal(source), `${path} must use resolveLocalRehearsalTarget`).toBe(true);
+      return;
+    }
+    expect(hasStrongBoundary(source), `${path} must call authorizeProductionWrite or another write guard`).toBe(true);
+    if (source.includes("authorizeStorageWrite")) expect(callsStorageAuthorizer(source)).toBe(true);
+    if (path.startsWith("scripts/translation/")) expect(callsProductionAuthorizer(source)).toBe(true);
+    if (callsProductionAuthorizer(source)) expect(readsApplicationConnection(source)).toBe(false);
   });
 
+  it.each(writers.filter(({ via }) => via))("$path is reachable only through guarded entrypoints", ({ via }) => {
+    expect(via.length).toBeGreaterThan(0);
+    for (const entrypoint of via) {
+      expect(writerPaths.has(entrypoint), entrypoint).toBe(true);
+      if (REHEARSAL_PATTERN.test(entrypoint)) continue;
+      expect(hasStrongBoundary(readSource(entrypoint)), entrypoint).toBe(true);
+    }
+  });
+
+  it("never lists a file as both a writer and an exemption", () => {
+    expect([...exemptPaths].filter((path) => writerPaths.has(path))).toEqual([]);
+    expect(exemptions.every(({ reason }) => reason.length > 0)).toBe(true);
+  });
 });

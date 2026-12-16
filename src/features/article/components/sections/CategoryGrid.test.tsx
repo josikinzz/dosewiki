@@ -23,6 +23,7 @@ function group(name: string, total: number): DosageCategoryGroup {
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
+  history.replaceState(null, "", "/");
 });
 
 describe("substance category grid", () => {
@@ -51,6 +52,17 @@ describe("substance category grid", () => {
     unmount();
     render(grid("all"));
     expect(screen.getAllByRole("button", { name: /Expand .* category/ })).toHaveLength(2);
+  });
+
+  it("reveals a linked section while leaving other folds and stored settings alone", () => {
+    const storageKey = "dosewiki:index-folds:class:psychedelic";
+    const stored = JSON.stringify({ common: false, tryptamine: false });
+    sessionStorage.setItem(storageKey, stored);
+    history.replaceState(null, "", "/category/psychedelic#common-list-heading");
+    render(<CategoryGrid substanceView="class:psychedelic" groups={[group("Common", 5), group("Tryptamine", 6)]} drugHrefPrefix="/" />);
+    expect(screen.getByRole("link", { name: "Common 0" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Tryptamine 0" })).toBeNull();
+    expect(sessionStorage.getItem(storageKey)).toBe(stored);
   });
 
   it("keeps the fold action available if session storage is unavailable", async () => {

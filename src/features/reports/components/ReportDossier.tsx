@@ -4,6 +4,7 @@ import { SmartLink } from "@/components/common/SmartLink";
 import { Icon, type IconName } from "@/components/common/Icon";
 import type { TripReportSubject, TripReportSubstance } from "@/types/tripReport";
 import { substanceIconName } from "@/utils/josieIcons";
+import { reportSubstanceHref } from "../domain/tripReportIndex";
 
 interface ReportDossierProps {
   subject: TripReportSubject;
@@ -50,7 +51,7 @@ export const ReportDossier = memo(function ReportDossier({
         {hasSubstances ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {substances.map((substance, index) => {
-              const href = substanceLinks?.[substance.name];
+              const href = reportSubstanceHref(substanceLinks, substance.name);
               const substanceIcon =
                 (href ? substanceIconName(href) : undefined) ?? substanceIconName(substance.name) ?? "lucide:beaker";
               const inner: ReactNode = (

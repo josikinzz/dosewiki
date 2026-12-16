@@ -1,44 +1,12 @@
 <a id="replication-media-delivery--transcode-archive-and-repoint"></a>
 # Replication Media Delivery: Transcode, Archive, and Repoint
 
-The current runbook is [Current media origin](#current-media-origin-cloudflare-r2),
-[Urgent media withdrawal](#urgent-media-withdrawal), section 1 (how a URL
-reaches the browser), section 7 (schema limits), and section 8 (preview
-renditions). Sections 2 to 6 record the completed 2026-08 rescue from the
-retired hosted storage. They are history, not operator instructions.
-
-The replication corpus contains 247 rows: 125 raw, never-transcoded video
-masters totalling 44.62 GB and 122 images totalling 235 MB. Video playback was
-slow, and **almost none of those bytes lived on production**. This document
-records the completed rescue and historical rerun procedure. Current runtime
-metadata lives in PlanetScale Postgres; historical hosted-service operations
-below are not current operator instructions. Recovery requires a separately
-approved isolated historical checkout, never an application environment flip.
-
-Historical rescue scripts and their original write targets:
-
-| Step | Script | Writes |
-| --- | --- | --- |
-| 1. Rescue (+ encode, video only) | `scripts/replications/archive-replication-masters.mjs` | local files only |
-| 2. Encode engine | `scripts/replications/transcode-videos.mjs` | local files only |
-| 3. Upload + repoint | `scripts/replications/repoint-renditions.mjs` | **the then-production hosted database** (retired) |
-
-## Status
-
-**Done. The rescue is complete for both halves of the corpus.**
-
-| Half | Rescued | Rows repointed | Result |
-| --- | --- | ---: | --- |
-| Video | 2026-08-10 | 125 | all media and posters on the then-production deployment |
-| Image | 2026-08-11 | 106 | all media and thumbnails on the then-production deployment |
-
-Measured against production on 2026-08-11 after the image run: **0 of 247 rows
-resolve to an orphan or development host, and 0 resolve to null.** The stored
-`url` strings still name the old hosts on 172 rows; that is deliberate and is the
-rollback path (section 5).
-
-The rest of this document records the decisions behind the completed operation
-and its historical rerun requirements; it does not authorize a rerun.
+This runbook covers the current R2 media origin, urgent withdrawal, how a URL
+reaches the browser, schema limits and preview renditions. The 2026-08 rescue
+of 247 replication masters from the retired hosted storage is complete; its
+procedure is in Git history. The stored `url` strings still name the old hosts
+on 172 rows, which kept a rollback path open (see
+[open decisions](#open-decisions-for-the-owner)).
 
 ## Current media origin: Cloudflare R2
 
@@ -76,8 +44,7 @@ this migration.
 `scripts/replications/repoint-renditions.mjs` now uploads to R2 and writes
 `r2_key` and `thumbnail_r2_key` (`fieldThatWins()` returns `r2_key`) through
 `replications.updateMediaRenditions`. That handler refuses the write when the
-row's media identity changed since the reviewed plan. The `storage_id` writes
-in sections 5 and 6 describe the 2026-08 runs only.
+row's media identity changed since the reviewed plan.
 
 Urgent URL withdrawal is separate from gallery hiding and ordinary outage
 rollback. Follow [Urgent media withdrawal](#urgent-media-withdrawal) below.
@@ -202,17 +169,17 @@ The media bytes and all originals remain unchanged.
    assuming those manifests enumerate all hosts. Retain the existing `BUCKET`
    binding to private bucket `replications`. No new KV, Durable Object,
    database, public write endpoint or permission grant is required.
-2. Confirm an already-authorized operator can write and read an exact marker
+2. Confirm an approved operator can write and read an exact marker
    key through the bucket dashboard or existing bucket-scoped S3 credential.
-   Do not put that credential in Vercel public builds or browser code. Deploy
-   authorization alone does not authorize an actual withdrawal marker.
+   Do not put that credential in Vercel public builds or browser code. Writing
+   an actual withdrawal marker needs its own approval.
 3. Inventory every managed media hostname and any CDN in front of it. Direct
    public R2 bucket domains, `r2.dev`, old Workers without this check and
    retired hosted-storage URLs bypass this control. If any such URL is in the approved
    withdrawal scope, record incomplete containment until the operator supplies
    an approved non-destructive block on that exact surface. Changing bucket
    permissions or account security settings requires separate approval.
-4. Identify the zone IDs, cache-key rules and already-authorized purge
+4. Identify the zone IDs, cache-key rules and approved purge
    capability for managed cached URLs. This Worker does not use the Cache API;
    do not invent a cache to purge or claim absence of upstream caches from
    source inspection. Record a provider-confirmed no-cache disposition where
@@ -220,7 +187,7 @@ The media bytes and all originals remain unchanged.
    query/header/custom-key variants may require a different explicitly approved
    purge scope. One successful bare-URL purge is not proof all variants cleared.
 
-### Authorized incident procedure
+### Incident procedure
 
 1. Preserve the exact incident manifest described above, including all five
    rendition roles, avatars, article-body references, social composites,
@@ -277,7 +244,7 @@ Measure replication delivery against the approved Postgres reader; historical
 audit exports generated against retired hosts do not describe current
 production.
 
-## 1. How a video URL reaches the browser
+## How a video URL reaches the browser
 
 Video URLs are produced by the canonical resolver and passed to the browser
 unchanged. They do not use an image optimizer, proxy route or custom loader.
@@ -375,8 +342,7 @@ if (!url && rep.url) url = rep.url;
 In the resolver, a valid content-addressed R2 key
 wins when `REPLICATION_MEDIA_BASE_URL` is configured, followed by the old
 `storage_id` through native identity rows, then the stored `url`. Runtime
-startup requires the media base. Section 5 preserves historical recovery
-behavior, not a supported current backend switch.
+startup requires the media base.
 
 ### Consequences
 
@@ -397,348 +363,7 @@ behavior, not a supported current backend switch.
   treats only local paths as optimizable, so remote posters render through a
   plain `<img>`. The absent `images.remotePatterns` has never broken them.
 
-## 2. Historical decision: the hosted storage service was the origin
-
-This section records the superseded 2026-08-16 operating state so earlier
-performance measurements remain interpretable. The owner later selected
-Cloudflare R2, and the R2 migration completed on 2026-08-30. The limitations
-below describe the historical origin, not current R2 delivery. Sections 2–5
-and their command examples are historical evidence only; use current native
-operator contracts for ordinary work and the isolated owner-approved recovery
-procedure for any historical service restoration.
-
-### What the transcode fixes
-
-- **Bytes per view.** 44.62 GB of masters become roughly 5 GB of renditions
-  (see section 4). A p90 file drops from 984 MB to tens of MB; the 4.80 GB
-  outlier drops by well over an order of magnitude.
-- **Time to first frame.** Every rendition is written with
-  `-movflags +faststart`, so the `moov` atom leads. Measured on a proof encode:
-  a master needed 170,469,032 bytes fetched before the `moov` appeared; the
-  rendition has everything needed to start decoding within the first 6,918
-  bytes.
-- **Decodability.** Every rendition is H.264 High / yuv420p, which no browser
-  refuses. Masters in the corpus include pixel formats browsers cannot decode.
-
-### Delivery limits
-
-- **No shared cache.** The retired hosted storage returned
-  `cache-control: private, max-age=2592000` (measured on production
-  2026-08-11). `private` bars every *shared* cache (CDN edges, proxies,
-  anything between the origin and one particular browser), so **each new
-  viewer pulls the full rendition from origin**. Ten simultaneous first-time
-  viewers are ten origin fetches.
-- **Per-browser caching does work**, and it is worth being precise about this
-  rather than repeating the pessimistic version: the 30-day `max-age` means a
-  returning viewer replays from their own disk cache and does not re-download.
-  The cost falls on first views, not repeat ones.
-- **Single origin, single region.** Geographic latency is unchanged.
-- **Bandwidth cost scales with *distinct* viewers**, with no shared cache to
-  amortise it across them.
-
-Historically, transcoding removed roughly 90% of the bytes and nearly all of the
-startup stall, but each visitor's first view still came from hosted storage at
-full rendition size. R2 delivery replaced that operating model; these details
-remain historical evidence, not permission to switch the runtime backend.
-
-### Historical requirements carried into R2 delivery
-
-The following table records the superseded CDN design assumptions, not current
-delivery requirements. Current delivery requires no-store and withdrawal checks:
-
-| Header | Value | Why |
-| --- | --- | --- |
-| `Cache-Control` | `public, max-age=31536000, immutable` | The fix for the measured `private`. Safe only with content-addressed keys. |
-| `Content-Type` | `video/mp4` | Object stores often default to `application/octet-stream`, which downloads instead of playing. |
-| `Accept-Ranges` | `bytes` | Seeking. The hosted origin already answered 206, so this is parity. |
-| `Access-Control-Allow-Origin` | not required | The `<video>` elements carry no `crossorigin`, so playback is a no-CORS media fetch. |
-
-Note also that a CDN *in front of the hosted storage* did not work:
-`ctx.storage.getUrl` returns a signed, expiring URL, so the cache key is unstable
-and the cached target expires. Moving to a CDN means moving the bytes.
-
-## 3. Where the media actually lived
-
-<a id="video--measured-2026-08-10-over-the-125-video-rows"></a>
-### Video: measured 2026-08-10, over the 125 video rows
-
-| Asset | Host | Count |
-| --- | --- | ---: |
-| video | then-production deployment | 60 |
-| video | `warmhearted-mosquito-204` (orphan) | 59 |
-| video | `adept-goldfish-624` (orphan) | 6 |
-| thumbnail | then-production deployment | 60 |
-| thumbnail | `enchanted-echidna-791` (**then-development; now retired**) | 65 |
-
-The 59 + 6 = 65 orphan-hosted videos line up exactly with the 65 rows whose
-`storage_id` starts with `placeholder-`. For those rows `resolveReplicationUrls`
-can never take the storage branch, so the literal `url` string (an absolute URL
-on a deployment this project does not own) is what every visitor fetches.
-
-**By bytes the split is far worse than by count: 44.19 GB sits on the two orphan
-deployments and only 431 MB on production.** The two largest single files,
-4.80 GB `dmt-breakthrough-symmetric-vision` and 4.79 GB
-`deliriant-replication-compilation-various-artists`, each exceed everything
-production holds.
-
-`warmhearted-mosquito-204` appears nowhere in `server/`, `src/`, `lib/`,
-`scripts/`, or any config. It is not a configured fallback. It is a hostname
-sitting in production data.
-
-**Why this was urgent independent of every other decision:** there was no admin
-credential here for either orphan deployment, and `enchanted-echidna-791` was
-the development deployment at the time; it is now retired. Development
-deployments were reset as a matter of routine. HTTP GET was the only way to
-obtain those bytes. A reset or deletion would have made the files irrecoverable.
-
-<a id="images--measured-2026-08-11-over-the-122-image-rows"></a>
-### Images: measured 2026-08-11, over the 122 image rows
-
-The video rescue left this half untouched, and it was in the same danger.
-
-| Asset | Host | Count |
-| --- | --- | ---: |
-| image | `warmhearted-mosquito-204` (orphan) | 79 |
-| image | `adept-goldfish-624` (orphan) | 26 |
-| image | then-production deployment | 17 |
-
-166 MB of the 235 MB corpus sat on the two orphan deployments. All 105 endangered
-rows were reachable by HTTP GET, their recorded `file_size` matched
-`Content-Length` exactly in every case, and their recorded `format` matched the
-served `Content-Type` in every case.
-
-**A row is not the unit of risk, and this half proves it.** Counting only the
-media URL says 105 rows are endangered. Counting *assets* says 106:
-`shadow-people-figure-in-a-doorway` already resolved its image from production
-while its `thumbnail_url` still resolved from `warmhearted-mosquito-204`. A skip
-rule that asked only about the media declared that row rescued and left the
-orphan reference in place, where the gallery and `lib/public-api/v1.ts` would go
-on handing it out. `planRepoint` therefore skips a row only when **every** asset
-it references is already on production.
-
-### Two things about image rows that shape the operation
-
-- **`thumbnail_url` is normally the same stored object as `url`.** 104 of the 105
-  endangered rows held two identical URL strings. Uploading that twice would
-  double the bytes on production and leave two ids free to drift apart, so both
-  fields are pointed at one upload instead. `GalleryMediaTile` reads `url` for
-  images and `thumbnail_url` only for videos, but `replicationDetailModel`,
-  `replicationCredit`, and the public API all read `thumbnail_url`, so leaving it
-  on an orphan host would not have been cosmetic.
-- **A row's `format` can be wrong.** `shadow-people-figure-in-a-doorway` carries
-  `format: "jpg"` on a thumbnail whose stored object is a WebP. The hosted origin served
-  back whatever `Content-Type` an upload declares, so trusting the row would have
-  published a WebP as `image/jpeg`, which makes browsers download the file
-  instead of rendering it. The upload type is resolved from the file's own
-  container signature first, the source response header second, the name third.
-
-<a id="4-step-1--archive-the-masters-and-encode-renditions"></a>
-## 4. Step 1: archive the masters and encode renditions
-
-`scripts/replications/archive-replication-masters.mjs`. Local only; no database
-write. `--media-type` selects the half of the corpus; video is the default.
-
-Per row, strictly one row at a time: **fetch master to scratch → transcode →
-copy master to the archive volume → release scratch.** Peak local scratch stays
-near the largest single file (~4.8 GB) rather than the 44.6 GB corpus.
-
-### Why images skip the transcode
-
-Videos were re-encoded because the masters were undecodable in some browsers,
-multi-gigabyte, and non-faststart; a rendition fixed a measurable delivery
-problem. Images have none of those problems: 235 MB in total, and several rows
-are third-party artworks where a re-encode, a resize, or a metadata strip is an
-attribution problem as much as a quality one. **Image masters are archived and
-re-uploaded byte for byte, and the archived master is what production serves.**
-ffmpeg is never invoked on an image run, and `--output-dir` is not required.
-
-Images archive under their own `image/` prefix so an image slug can never collide
-with a video master or poster sharing the same name.
-
-### Destination
-
-`/Volumes/DeepSeek`: external drive, exFAT, 931 GB total, ~639 GB free measured
-by `statfs` against 44.62 GB of masters. There is no space pressure and
-therefore no prioritisation scheme: **archive order is plain slug order**, which
-keeps each row's video and poster adjacent and makes an interrupted run resume
-at an obvious place.
-
-The free-space machinery is kept anyway, because it is correct regardless of
-which volume is attached:
-
-- Whole-job budget check before the first fetch, holding a 1 GB reserve back so
-  a write never fails with no room to clean up after itself.
-- Real `statfs` re-measured immediately before every individual archive write;
-  the plan uses `file_size`, which is optional in the schema and unreliable.
-- Running out of room is an **orderly, resumable stop**: the fetched master is
-  left in scratch so the next run archives it without re-downloading gigabytes,
-  and the manifest names exactly what was and was not archived.
-
-Verified against the live drive: 639.1 GB free, 1.1 GB reserve, 44.62 GB to
-copy, **593.4 GB headroom, shortfall 0.**
-
-### exFAT properties handled deliberately
-
-- **Case-insensitive filenames.** exFAT preserves case but compares without it,
-  so names that differ only by case identify one file and the second write
-  destroys the first master. `detectArchiveCollisions` folds every archive path
-  and **aborts the run before fetching any bytes** when two paths collide. It
-  also catches exact duplicate slugs, which occur in the corpus. The production
-  corpus passed this check; an injected `Tracers-Chelsea-Morgan` /
-  `tracers-chelsea-morgan` pair is detected and fatal.
-- **No POSIX permissions, ownership, symlinks, or hard links** (`noowners`).
-  Nothing relies on any of them; integrity is proven by sha256 digest, not by
-  filesystem metadata.
-- **No 4 GB file-size limit**: that is FAT32, not exFAT. The 4.80 GB and 4.79 GB
-  masters write fine. This was worth confirming rather than assuming; on FAT32
-  those two files would have been unstorable.
-
-### Integrity
-
-Downloads land on `.part` and are renamed only once the byte count matches
-`Content-Length`. Archive copies land on `.part`, are sha256-compared against the
-source, and are renamed only on a match. Scratch is released only after the
-archive copy is proven. There is no path that leaves a partial file where a
-whole one is expected.
-
-### Encode settings
-
-From `transcode-videos.mjs`, unchanged: H.264 High, `-crf 21`, `-preset medium`,
-long edge capped at 1920 with no upscaling, `-pix_fmt yuv420p`, AAC-LC 128 kbps
-stereo or `-an` when the master is silent, frame rate untouched,
-`-movflags +faststart`. Three actions per file: `transcode`, lossless `remux`
-(right codec, wrong container or trailing `moov`), or verbatim `copy` (already a
-faststart web MP4). `DEFAULT_OPTIONS` in
-`scripts/replications/video-transcode-planning.mjs` owns the defaults.
-
-**Projected corpus size after transcode: roughly 3–8 GB, central ~5 GB (~9:1).**
-Output size is bitrate × duration and is independent of source size; at 1080p
-CRF 21 the encoder lands 4–6.5 Mbps, i.e. 0.5–0.8 MB per finished second. The
-unknown is total corpus duration, which the dry run computes exactly from
-`ffprobe`. The script reports a band rather than a single figure and replaces
-estimates with measured bytes as files land.
-
-<a id="5-step-2--upload-to-production-and-repoint"></a>
-## 5. Step 2: upload to production and repoint
-
-`scripts/replications/repoint-renditions.mjs`. **This is a production database
-write.** Run against video on 2026-08-10 and against images on 2026-08-11. This
-section describes the script as it ran then. It now writes R2 keys instead
-(see [Current media origin](#current-media-origin-cloudflare-r2)).
-
-For the 2026-08-10 video run, this step fixed size and faststart while retiring
-both orphan sources and the thumbnails on now-retired development deployment
-`enchanted-echidna-791`. For the 2026-08-11 image run, it performed the rescue
-without transcoding. After both runs, every served byte came from production.
-
-<a id="trap-1--writing-url-is-a-silent-no-op-on-60-rows"></a>
-### Trap 1: writing `url` is a silent no-op on 60 rows
-
-Because `storage_id` outranks `url`, the obvious move (set `url` to the new
-location, since `url` is what currently points at the orphan hosts) works for
-the 65 placeholder rows and **does nothing at all** for the 60 rows that hold a
-live `storage_id`. Those rows keep resolving through storage and keep serving the
-old file. A migration that did this and reported success would leave 60 videos
-untranscoded with no error anywhere.
-
-The script wrote **`storage_id`**, the field that won before R2, through
-`api.replications.updateStorageIds`. Its `fieldThatWins()` named that field.
-Today it returns `r2_key`, the field `resolveReplicationUrls` checks first.
-
-<a id="trap-2--the-blast-radius-is-page-removal"></a>
-### Trap 2: the blast radius is page removal
-
-Verification therefore treats a null resolved URL as a **hard stop for the whole
-run**, not a per-row warning.
-
-### Per-row self-verification
-
-Every row is checked against the resolver's own output (the same query the
-website uses) immediately after its write:
-
-1. Re-query `api.replications.getPublicReplications`.
-2. **Resolved `url` must be non-null.** Null means the page would be removed.
-3. **Resolved `url` must differ from the pre-write value.** This is the clause
-   that catches trap 1: a write that landed but changed nothing the browser sees.
-4. **Resolved host must be the expected production deployment**: not an orphan, not
-   dev.
-5. **Thumbnail must not regress from present to null.**
-6. **Resolved thumbnail host must be production**, on every row where this run
-   set a thumbnail id. Without it a run that fixed the media and quietly left the
-   thumbnail on an orphan host reports success while the rescue is half-done.
-
-All failing clauses are reported together, not just the first. Any failure stops
-the run before the next row.
-
-Before each write, the script also did a **compare-and-swap check**: it re-read
-the row and aborted if `storage_id` changed after the reviewed plan. That check
-was script-level because `updateStorageIds` has no `expectedStorageId`
-argument. The current writer, `updateMediaRenditions`, takes the expected
-media identity and compares it on the server.
-
-### Batching and rollback
-
-- `--batch-size` defaults to 5, with an explicit pause between batches to verify
-  against the live site.
-- A rollback ledger is written to disk **after every single row**, not at the
-  end, recording the previous `storage_id`, `url`, and `thumbnail_url` alongside
-  what was applied.
-- **The old `url` is deliberately left in place.** It costs nothing and it is the
-  rollback path: reversal is one `updateStorageIds` call restoring the previous
-  storage id, after which the row falls back to `url` exactly as before. Clearing
-  `url` during the migration would turn a reversible change into a one-way door.
-  A later cleanup pass can null it once the new storage has been trusted.
-- Rows without a usable upload source are skipped, never partially written;
-  repointing a row at nothing is exactly how a page gets deleted.
-- Uploads retry the **transport** only, eight times with backoff capped at 30 s,
-  each attempt on a fresh non-pooled HTTP/1.1 `undici` agent that is disposed
-  afterwards. The failure this defends against poisons the connection rather than
-  the request: a TLS `bad record mac` was followed by `ERR_HTTP2_INVALID_SESSION`
-  on every retry that reused the broken session. The image run hit one `EPIPE`
-  and recovered on the next attempt. A non-2xx response is *not* retried; that
-  is the server refusing, and hammering it would be wrong.
-
-### Ceremony
-
-Full production write boundary plus an operation-specific confirmation:
-
-```bash
---write \
---confirm-write=repoint-replication-renditions \
---confirm-repoint \
---expected-deployment=<host>/<database> \
---target=postgresql://<host>/<database>
-```
-
-Dry run is the default and prints the exact per-row verification it would apply.
-
-## 6. Rerun sequence
-
-Run repository commands from the DoseWiki repository root.
-
-1. Attach `/Volumes/DeepSeek`. Dry-run `archive-replication-masters.mjs` (add
-   `--media-type=image` for the image half); review the host breakdown, the
-   collision check, and the volume budget.
-2. Run it with `--write --confirm-archive`. This is the time-critical step: it is
-   what removes the risk of permanently losing the bytes to a deployment reset.
-3. Review the archive manifest and the corpus projection.
-4. Select the explicit Postgres target with `--target` or `TARGET_POSTGRES_URL`
-   and the matching `--expected-deployment=<host>/<database>`; a non-loopback
-   target also needs `--allow-remote` and `POSTGRES_IMPORT_CONFIRM=<host>`.
-   Follow the full [production write ceremony](data-credentials.md#literal-postgres-command-ceremony).
-   Continue only when the plan names the intended host/database. Never write
-   credentials to a tracked file.
-5. Dry-run `repoint-renditions.mjs` against that target and read the plan.
-6. Repoint in batches with the full ceremony. Verify each batch through the
-   script's own per-row readback before continuing.
-7. Run an authorized targeted revalidation of `data-public:replications`, or
-   redeploy, then verify the canonical public page. Elapsed cache time or an
-   editor-host response is not proof of public freshness
-   ([deployment](deployment.md#build-and-release-sequence)).
-8. Keep the orphan deployments for the defined rollback period.
-9. Remove any operation-scoped credentials from the shell.
-
-## 7. Current schema limits
+## Current schema limits
 
 `server/lib/effectMediaSchemaValidators.ts` defines the replication
 document registered by `server/schema.ts`. It has `width`, `height`,
@@ -747,7 +372,7 @@ bitrate, codec, rendition list, or master reference. A migration that records a
 transcoded rendition and its archived master needs new fields; both scripts'
 manifests already carry that information.
 
-## 8. Preview renditions for gallery hover playback
+## Preview renditions for gallery hover playback
 
 Added 2026-08-15 for the /replications gallery redesign: video tiles play a
 muted low-res preview instead of pulling the full rendition on hover.

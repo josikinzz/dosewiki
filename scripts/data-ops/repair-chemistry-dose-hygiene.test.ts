@@ -181,13 +181,13 @@ describe("write guard", () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
-  it("refuses a remote write target without --allow-remote", async () => {
+  it("refuses a remote write whose POSTGRES_IMPORT_CONFIRM names another host", async () => {
     const createClient = vi.fn();
-    const env = { ...base, TARGET_POSTGRES_URL: "postgresql://db.example.com/dosewiki" } as NodeJS.ProcessEnv;
+    const env = { ...base, TARGET_POSTGRES_URL: "postgresql://db.example.com/dosewiki", POSTGRES_IMPORT_CONFIRM: "other.example.com" } as NodeJS.ProcessEnv;
     await expect(runRepairChemistryDoseHygiene(
       ["--write", "--confirm-write=repair-chemistry-dose-hygiene", "--expected-deployment=db.example.com/dosewiki"],
       { env, logger: quiet, createClient },
-    )).rejects.toThrow(/--allow-remote/);
+    )).rejects.toThrow(/POSTGRES_IMPORT_CONFIRM must equal db\.example\.com/);
     expect(createClient).not.toHaveBeenCalled();
   });
 

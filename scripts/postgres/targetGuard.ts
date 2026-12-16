@@ -53,6 +53,13 @@ export function guardTarget(target: string, allowRemote: boolean, env: Record<st
   }
 }
 
+// Read-only commands need an explicit target but no write confirmation: they freeze writes for the whole process instead.
+export function guardReadTarget(argv: string[], env: Record<string, string | undefined> = process.env): string {
+  const target = resolveTarget(argv, env);
+  env.DATA_WRITES_FROZEN = "1";
+  return target;
+}
+
 export function resolveLocalRehearsalTarget(argv: string[], env: Record<string, string | undefined> = process.env): string {
   const target = resolveTarget(argv, env);
   const hostname = normalizeHostname(new URL(target).hostname);

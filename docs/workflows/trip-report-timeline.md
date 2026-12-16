@@ -30,7 +30,7 @@ Prose before the first timestamp becomes the introduction on its own, so a lead-
 
 1. Write `scripts/reports/timeline-plans/<slug>.json`. Done when every phase would hold at least one entry and you can point at the author's own words behind each boundary.
 
-2. Before any remote dry-run, follow [data credentials](../operations/data-credentials.md): authorize the exact read target, load the scoped credential without printing it, and satisfy target and remote guards. Then dry-run against that target:
+2. Dry-run against the read target. A read needs no write approval; load credentials as [data credentials](../operations/data-credentials.md) describes, without printing them:
 
    ```bash
    DATA_BACKEND=postgres TARGET_POSTGRES_URL="$POSTGRES_POOLED_URL" POSTGRES_IMPORT_CONFIRM=<region>.pg.psdb.cloud \
@@ -39,9 +39,7 @@ Prose before the first timestamp becomes the introduction on its own, so a lead-
 
    Done when it prints `reproduces the original exactly` and the previewed phases read the way the plan intended. A refusal instead is the next section.
 
-3. Before a write, confirm the command is production-allowlisted, obtain approval for the exact report and plan, run `bun run postgres:check-env-isolation`, and verify the dry-run target fingerprint. Use the scoped `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` credential; preserve freeze and confirmation gates. A refusal is a stop condition, not permission to bypass a guard.
-
-4. Apply only the separately approved plan:
+3. Get approval for the exact report and plan, then write with the scoped `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` credential. The write resolves its target separately from the dry run, so confirm it prints the same target before it writes. A refusal is a stop condition, not permission to bypass a guard.
 
    ```bash
    DATA_BACKEND=postgres TARGET_POSTGRES_URL="$POSTGRES_POOLED_URL" POSTGRES_IMPORT_CONFIRM=<region>.pg.psdb.cloud \
@@ -51,7 +49,7 @@ Prose before the first timestamp becomes the introduction on its own, so a lead-
 
    Done when it prints `stored text reproduces the original body exactly`. That line is a re-read of the database compared against the pre-write body, so it is the evidence to quote.
 
-5. If formatter or workflow code changed, run the focused formatter test and applicable package-owned workflow verification. Content-only reshaping is proved by the lossless preview and database reread, not an unrelated suite.
+4. If formatter or workflow code changed, run the focused formatter test and applicable package-owned workflow verification. Content-only reshaping is proved by the lossless preview and database reread, not an unrelated suite.
 
 ## When the formatter refuses
 
@@ -60,7 +58,7 @@ Every refusal below means the lossless claim cannot be made yet. Each is repaire
 | Refusal | What it found | Move |
 | --- | --- | --- |
 | `already has timeline entries` | The report is reshaped already. | Stop. |
-| `not separated by exactly one blank line`, `leading or trailing whitespace` | The stored body uses wider gaps or padded edges, which Postgres would trim on write. | Repairing this changes stored text: get the user's go-ahead, fix the body in the Trip Report Portal (`/dev` → Trip reports), re-run. |
+| `not separated by exactly one blank line`, `leading or trailing whitespace` | The stored body uses wider gaps or padded edges, which Postgres would trim on write. | Changing that whitespace edits the body itself, outside the lossless formatting plan. Get explicit approval for the body edit, keep a copy of the original body, fix it in the Trip Report Portal (`/dev` → Trip reports), then re-run the formatter. |
 | `no timestamped paragraph` | Either there is no inline timeline, or the labels use a style `TIME_LABEL_PATTERN` misses. | For a genuine new style, widen the pattern and add a case to the test file, keeping the author's label verbatim. |
 | `matches no timestamp`, `matches no paragraph`, `matches N paragraphs` | A plan boundary is wrong or ambiguous. | Fix the plan; lengthen `conclusionFrom` until it is unique. |
 | `changed since it was opened` | Someone edited the report between the read and the write. | Re-run from step 2. |
@@ -68,6 +66,6 @@ Every refusal below means the lossless claim cannot be made yet. Each is repaire
 
 ## After the write
 
-`/reports/<slug>` retains its historical endpoint and route name. The Postgres write path used by `/api/dev/trip-reports/record` performs matching invalidation; an operator script may not. Follow [deployment freshness](../operations/deployment.md#build-and-release-sequence): use an authorized targeted invalidation or redeployment and request the canonical public route. Confirm rendered rail/text equality against the accepted record and its current revision. Revalidation is demand-driven: elapsed cache time or a database/editor-host readback alone is not public freshness proof.
+`/reports/<slug>` retains its historical endpoint and route name. The Postgres write path used by `/api/dev/trip-reports/record` performs matching invalidation; an operator script may not. Follow [deployment freshness](../operations/deployment.md#build-and-release-sequence): use a targeted invalidation or redeployment and request the canonical public route. Confirm rendered rail/text equality against the accepted record and its current revision. Revalidation is demand-driven: elapsed cache time or a database/editor-host readback alone is not public freshness proof.
 
 The pre-write row is saved under `outputs/trip-report-reshape/`. It is the restore path if a later edit breaks the text.

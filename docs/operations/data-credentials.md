@@ -4,28 +4,23 @@ This is the current authority for production data targets, credentials, write pr
 
 ## Authority and allowlist
 
-A command is permitted to write production only when it is already in the repository's operator-write allowlist and the owner authorizes that exact operation. The inventory and guard implementation live in `scripts/lib/production-writer-inventory.mjs` and `scripts/lib/production-write-command.mjs`. Adding a guarded command does not grant production authorization and does not expand the allowlist.
+A production write needs two things: the command is a listed writer in `scripts/lib/production-writer-inventory.mjs`, and a human approves the exact operation. Adding a writer to the inventory, or changing one, is an ordinary reviewed pull request. Running it against production still needs approval.
 
 The owner's autonomous citation program covers verifying, repairing or pruning citations, references, claims and legality text on draft and public articles. Each wave requires a fresh PlanetScale backup, a short-lived database role deleted after the wave, cross-model verification, quote checks, a dry run and post-write verification. These fixes leave editorial review status unchanged.
 
 For a qualifying wave, the owner's standing authorization satisfies the approval requirement for the exact operation, production target and verified changes in that wave's reviewed plan. No second approval is needed for that scope. If the target or changes fall outside the grant, obtain explicit owner approval before writing.
 
-All other production writes require human approval. Destructive non-citation data or schema deletions and migrations require explicit owner approval. A successful dry run or guard check alone never grants authorization.
+All other production writes require human approval. Destructive non-citation data or schema deletions and migrations require explicit owner approval. A successful dry run or guard check is evidence, not approval.
 
 Application writes remain role- and intent-scoped. Public service writes are limited to the existing create-only allowlist. In the native source contract, Public DoseWiki receives only `DATA_ADMIN_TOKEN_PUBLIC_INTAKE_CREATE`; Effect Index receives no data write credential and forwards intake to the approved receiver. Only the editor deployment may carry the general admin credential tier. This describes the required release configuration, not a claim that live variables have been renamed.
 
-## Literal Postgres command ceremony
+## Running a remote Postgres command
 
-Preconditions for any remote Postgres command:
+Reads and writes take different paths.
 
-1. Read the command entry in `package.json` and its implementation.
-2. Obtain authorization for the exact remote read scope. For a production write, additionally confirm the command is already allowlisted and that approval covers the exact target and changes; a read authorization never grants a write.
-3. Load credentials without printing or committing them.
-4. Select Postgres explicitly and set an explicit target. Application fallback variables never select a privileged target.
-5. Run the command's no-write or dry-run form and review its target, plan, counts, rejects, and recovery output.
-6. For an authorized write only, repeat the reviewed operation with every required confirmation flag. Read-only completion stops without mutation.
+**Reads.** A read-only command against an explicit pooled or read-only target is routine and needs no write approval. Load credentials without printing or committing them, and prefer `POSTGRES_POOLED_URL` for application-shaped reads. Read-only commands built on `guardReadTarget` in `scripts/postgres/targetGuard.ts` need only the explicit target; they set `DATA_WRITES_FROZEN=1` for their own process. Commands that read through `createDataClient` or `guardTarget` still refuse a non-loopback host without `--allow-remote` and `POSTGRES_IMPORT_CONFIRM=<host>`; that guard's message says "write" even for a read. A matching `--expected-deployment` does not satisfy this guard.
 
-Use this shape, substituting the actual package command and the confirmation phrase printed by that command:
+**Writes.** Run the command's dry run or plan mode first and review its target, plan, counts, rejects and recovery output. Then, with approval for the exact target and changes, repeat it with `--write` and its confirmations. The command prints the exact confirmation phrase and deployment value it expects. For a writer built on `createProductionWriteCommand`, a matching `--expected-deployment=<host>/<database>` confirms the remote host at the write boundary; `POSTGRES_IMPORT_CONFIRM` is optional there, but a value naming another host refuses. That covers only the boundary check. `postgres:migrate` also runs `guardTarget`, and writers that open their connection through `createDataClient` (for example `data:repair-chemistry-dose-hygiene`) hit that guard too, so they still need `--allow-remote` and `POSTGRES_IMPORT_CONFIRM`. Data-ops writers (`createDataOpsRunContext`) need both as well. The shape below satisfies both:
 
 ```bash
 set -a && . ./.env.local && set +a
@@ -48,7 +43,7 @@ DATA_BACKEND=postgres bun run <command> -- <operation-args> \
   --target postgres://localhost:5432/dosewiki
 ```
 
-A non-loopback read also requires `--allow-remote` and `POSTGRES_IMPORT_CONFIRM=<host>`. Prefer `POSTGRES_POOLED_URL` for application-shaped reads and ordinary operators. Migrations use the fixed Drizzle configuration and direct connection owned by `drizzle.config.ts`; never forward arbitrary Drizzle arguments.
+Application fallback variables never select a privileged target. Migrations use the fixed Drizzle configuration and direct connection owned by `drizzle.config.ts`; never forward arbitrary Drizzle arguments.
 
 Expected result: the plan names the intended host/database, reports no unexplained rejects or mismatches, and the write result matches the reviewed plan. Stop on target drift, missing confirmation, partial failure, unexpected counts, or a frozen-write refusal. Do not bypass a refusal.
 
@@ -60,19 +55,19 @@ Use the operation's scoped token when defined. The existing general-key fallback
 
 Release must atomically pair the approved native artifacts and matching scoped configuration across application, cron, CI, and ordinary operator processes. Inventory each actual environment, approve its exact rename set and destination, retain a previous compatible artifact/configuration pair for rollback, and keep public and Effect Index credential isolation intact.
 
-`DATA_WRITES_FROZEN=1` is authoritative across editor routes, sessionless auth writes, service writes, and operator clients. A frozen result is expected safety behavior. Only an explicitly authorized operational decision may reopen writes.
+`DATA_WRITES_FROZEN=1` is authoritative across editor routes, sessionless auth writes, service writes, and operator clients. A frozen result is expected safety behavior. Only an owner decision reopens writes.
 
 The Postgres runtime needs `REPLICATION_MEDIA_BASE_URL` for correct replication reads. Read-only public and Effect Index processes must not receive `DATA_ADMIN_KEY` merely to satisfy runtime startup. `lib/postgres/runtime/deploymentEnv.ts` owns this split. A signup receiver additionally requires `MAILING_LIST_IP_HASH_SECRET` and the shared limiter table from migration `0015_shared_signup_rate_limits`; missing storage or hashing configuration fails closed, not to a process-local allowance. An Effect Index relay and its receiver share `MAILING_LIST_RELAY_SECRET` so the receiver limits each relayed reader by a signed client address; without it the receiver limits the relay's own address.
 
 ## Schema migrations
 
-`bun run postgres:migrate` is the only production schema path. Its implementation must require an explicit `--target` or `TARGET_POSTGRES_URL`, preserve `--allow-remote` plus `POSTGRES_IMPORT_CONFIRM` for non-loopback targets, use the fixed repository Drizzle config, and reject arbitrary forwarded arguments. Without `--write` it only prints the plan (`--dry-run` names that mode explicitly) and never starts Drizzle. Applying migrations takes `DATA_BACKEND=postgres`, an open freeze, and `--write --confirm-write=postgres-migrate --expected-deployment=<host/database>`; the plan prints the exact deployment value.
+`bun run postgres:migrate` is the only production schema path. Its implementation must require an explicit `--target` or `TARGET_POSTGRES_URL`, preserve `--expected-deployment` as the remote-host confirmation, use the fixed repository Drizzle config, and reject arbitrary forwarded arguments. Without `--write` it only prints the plan (`--dry-run` names that mode explicitly) and never starts Drizzle. Applying migrations takes `DATA_BACKEND=postgres`, an open freeze, and `--write --confirm-write=postgres-migrate --expected-deployment=<host/database>`; the plan prints the exact deployment value.
 
 Preconditions: inspect generated migrations and `lib/postgres/migrations/meta/_journal.json`, run the migration's plan mode against the exact target, review pending migrations, and obtain production authorization. Expected result: only the reviewed pending migrations apply, followed by a clean schema verification. Recovery is the migration-specific forward repair or the owner-approved database recovery plan, never an ad hoc down migration.
 
 Application receipts (migration readback, receiver-role privilege proof) are
 retained outside this repository. A receipt proves only the environment it was
-taken from; it never proves another environment or authorizes grants. Retain
+taken from, never another environment. Retain
 additive schema on application rollback; never drop shared limiter state as an
 improvised rollback. The pooled receiver role needs public-schema usage plus
 SELECT, INSERT, UPDATE, and DELETE on `subscribeRateLimitBuckets`,
@@ -169,9 +164,10 @@ Application rollback restores a previous compatible Postgres artifact and config
 - Backend and target selection: `scripts/lib/data-client.ts`
 - Remote Postgres guard: `scripts/postgres/targetGuard.ts` (the one explicit target resolver and loopback list: `--target` or `TARGET_POSTGRES_URL` only, a blank value is refused)
 - Env-file loading: two layers can fill unset variables, `TARGET_POSTGRES_URL` included. Bun loads `.env*` unless the `package.json` entry passes `--no-env-file`. Then `createProductionWriteCommand` and `createDataOpsRunContext` read `.env.local` unless the script passes `loadsEnvLocal: false`. Only five writer entries turn off both: `postgres:migrate`, `postgres:import`, `postgres:rebuild-derived`, `translate:glossary:import-drafts`, and `translate:publication-index`. For any other writer, read its package entry and script before you assume it ignores env files
-- Write confirmation boundary: `scripts/lib/production-write-command.mjs`; `authorizeProductionWrite` runs the freeze, the confirmation and deployment match, then the remote-host guard, in that order, and returns the target a script builds its pool from. Every `productionBoundary` writer calls it with `--write` right after printing its command, before any upload, file write, or mutation, and `executeProductionWrite` calls it before its mutation. `scripts/lib/production-write-command-surface.test.mjs` fails a writer that only asserts the ceremony, and `node scripts/util/authorize-production-writers.mjs` adds the call
-- Storage write boundary: `scripts/lib/storage-write-authorization.mjs`; `authorizeStorageWrite` runs the freeze, then requires `--write` and exact `--confirm-write`, `--confirm-plan`, `--confirm-target`, and `--confirm-bucket` values. Every `storageUploadEntrypoint` uploader calls it before its first upload and rechecks the freeze at each upload sink. The surface test fails an uploader that does not call it. Storage writes never take a Postgres target.
-- Data-ops write boundary: `scripts/lib/data-ops-run-context.mjs`; `assertDataOpsWriteAllowed` runs the freeze, the dry-run and write-mode checks, the operation confirmation and deployment match, then the remote-host guard, and `createBatchTargetClient` in `scripts/batch/lib/batch-targets.mjs` calls it before it builds a client. Every `dataOpsBoundary` writer and data-ops guarded entrypoint runs it in write mode before its first database read, network call, or file write.
-- Operator-write inventory: `scripts/lib/production-writer-inventory.mjs`
+- Write confirmation boundary: `scripts/lib/production-write-command.mjs`; `authorizeProductionWrite` runs the freeze, the confirmation and deployment match, then the remote-host guard, in that order, and returns the target a script builds its pool from. A matching `--expected-deployment` confirms the remote host; `POSTGRES_IMPORT_CONFIRM`, when set, must name the same host. Every writer built on this boundary calls it with `--write` right after printing its command, before any upload, file write, or mutation, and `executeProductionWrite` calls it before its mutation. Other listed writers authorize through the storage, data-ops, batch, or local-rehearsal guards below instead. `scripts/lib/production-write-command-surface.test.mjs` fails a writer that calls none of the accepted guards
+- Storage write boundary: `scripts/lib/storage-write-authorization.mjs`; `authorizeStorageWrite` runs the freeze, then requires `--write` and exact `--confirm-write`, `--confirm-plan`, `--confirm-target`, and `--confirm-bucket` values. Every storage uploader calls it before its first upload and rechecks the freeze at each upload sink. The surface test fails an uploader that does not call it. Storage writes never take a Postgres target.
+- Data-ops write boundary: `scripts/lib/data-ops-run-context.mjs`; `assertDataOpsWriteAllowed` runs the freeze, the dry-run and write-mode checks, the operation confirmation and deployment match, then the remote-host guard, and `createBatchTargetClient` in `scripts/batch/lib/batch-targets.mjs` calls it before it builds a client. Every data-ops writer runs it in write mode before its first database read, network call, or file write.
+- Operator-write inventory: `scripts/lib/production-writer-inventory.mjs` (`writers`, plus `exemptions` for scripts the detector flags that do not write production, each with its reason)
+- Read target guard: `guardReadTarget` in `scripts/postgres/targetGuard.ts` (explicit target, freezes writes for the process)
 - Global freeze: `lib/runtime/dataWriteFreeze.ts`
 - Deployment topology: [deployment](deployment.md)

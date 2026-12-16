@@ -8,12 +8,11 @@ import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.editor";
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
 import { useT } from "@/i18n/client";
-import { Icon } from "@/components/common/Icon";
-import { TOUCH_PILL } from "@/components/ui/touchTargets";
-import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
-import { balanceSubstanceColumns, reservedCardHeight, SHOW_RETURN_AFTER_ROWS } from "./substanceGridLayout";
+import { MIN_COLLAPSIBLE_ITEMS } from "@/components/common/indexCardRules";
+import { classSectionHref } from "@/data/config/categoryLinks";
+import { balanceSubstanceColumns, reservedCardHeight } from "./substanceGridLayout";
 
-const formatDrugLabel = (drug: DosageCategoryGroup["drugs"][number]) => drug.name;
+export type CategoryGridGroup = DosageCategoryGroup & { titleHref?: string };
 
 export type ColumnLayoutTable = Record<number, readonly (readonly string[])[]>;
 
@@ -51,70 +50,57 @@ export function arrangeGroupsByLayout<T extends { key: string }>(
 }
 
 interface CategoryGroupCardProps {
-  group: DosageCategoryGroup;
+  group: CategoryGridGroup;
+  listId: string;
   isExpanded: boolean;
-  copyState: "idle" | "copied" | "error";
-  substance: boolean;
   hasGuide: boolean;
-  isCategorySelectable: boolean;
   categoryHref?: string;
   onToggle: (key: string, expanded: boolean) => void;
-  onCopy: (group: DosageCategoryGroup) => void;
-  onSelectCategory: (key: string) => void;
+  onSelectCategory?: (key: string) => void;
   onSelectDrug?: (slug: string) => void;
   getDrugHref: (slug: string) => string | undefined;
-  formatLabel: (drug: DosageCategoryGroup["drugs"][number]) => string;
   tone?: "default" | "dim";
   hideIcon?: boolean;
 }
 
 const CategoryGroupCard = memo(function CategoryGroupCard({
   group,
+  listId,
   isExpanded,
-  copyState,
-  substance,
   hasGuide,
-  isCategorySelectable,
   categoryHref,
   onToggle,
-  onCopy,
   onSelectCategory,
   onSelectDrug,
   getDrugHref,
-  formatLabel,
   tone,
   hideIcon,
 }: CategoryGroupCardProps) {
   const t = useT();
   const groupName = t(group.name);
-  const toggleLabel = isExpanded
-    ? t("Collapse {{category}} category", { category: groupName })
-    : t("Expand {{category}} category", { category: groupName });
-  const listId = `${group.key}-list`;
-  const visibleSections = (group.sections ?? []).filter((section) => section.drugs.length > 0);
-  const hasSections = visibleSections.length > 0;
+  const visibleSections = group.sections?.filter((section) => section.drugs.length > 0);
+  const sections = visibleSections?.length ? visibleSections : [{ name: undefined, drugs: group.drugs }];
+  const countLabel = group.total === 1 ? t("1 substance") : t("{{count}} substances", { count: group.total });
 
   return (
     <IndexCard
-      substance={substance}
-      hasGuide={hasGuide}
       title={groupName}
       icon={group.icon}
       count={group.total}
+      countLabel={countLabel}
       expanded={isExpanded}
       onExpandedChange={(open) => onToggle(group.key, open)}
       contentId={listId}
-      titleHref={isCategorySelectable ? categoryHref : undefined}
-      onTitleClick={
-        isCategorySelectable && !categoryHref
-          ? () => onSelectCategory(group.key)
-          : undefined
-      }
-      onIconClick={() => void onCopy(group)}
-      iconActionLabel={t("Copy {{category}} list to clipboard", { category: groupName })}
-      iconActiveState={copyState === "copied"}
-      copyState={copyState}
-      toggleLabel={toggleLabel}
+      titleHref={group.titleHref ?? categoryHref}
+      titleLinkLabel={categoryHref ? (hasGuide ? t("Class guide") : t("Class list")) : undefined}
+      onTitleClick={onSelectCategory ? () => onSelectCategory(group.key) : undefined}
+      copySections={sections.map((section) => ({
+        title: section.name && t(section.name),
+        items: section.drugs.map((drug) => drug.name),
+      }))}
+      toggleLabel={isExpanded
+        ? t("Collapse {{category}} category", { category: groupName })
+        : t("Expand {{category}} category", { category: groupName })}
       tone={tone}
       hideIcon={hideIcon || group.hideIcon}
       actions={<IndexCategory group={group} />}
@@ -123,38 +109,19 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
         <p className="py-2 pl-1 text-sm italic theme-text-faint">
           {t("No missing substances right now.")}
         </p>
-      ) : hasSections ? (
-        <div className={substance ? "space-y-5" : "space-y-6 pt-1"}>
-          {visibleSections.map((section, index) => (
-            <IndexCardSection
-              key={section.name ?? `section-${index}`}
-              substance={substance}
-              title={section.name == null ? section.name : t(section.name)}
-              count={section.drugs.length}
-              showDivider={!substance && index > 0}
-            >
-              <IndexCardList>
-                {section.drugs.map((drug) => (
-                  <IndexCardListItem
-                    key={drug.slug}
-                    label={formatLabel(drug)}
-                    href={getDrugHref(drug.slug)}
-                    slug={drug.slug}
-                    onSelect={onSelectDrug}
-                    actions={<IndexItem slug={drug.slug} name={drug.name} />}
-                  />
-                ))}
-              </IndexCardList>
-            </IndexCardSection>
-          ))}
-        </div>
-      ) : (
-        <div className={substance ? undefined : "pt-1"}>
+      ) : sections.map((section, index) => (
+        <IndexCardSection
+          key={section.name ?? index}
+          title={section.name && t(section.name)}
+          titleHref={section.name && classSectionHref(section.name, categoryHref)}
+          parentTitle={groupName}
+          count={section.drugs.length}
+        >
           <IndexCardList>
-            {group.drugs.map((drug) => (
+            {section.drugs.map((drug) => (
               <IndexCardListItem
                 key={drug.slug}
-                label={formatLabel(drug)}
+                label={drug.name}
                 href={getDrugHref(drug.slug)}
                 slug={drug.slug}
                 onSelect={onSelectDrug}
@@ -162,24 +129,8 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
               />
             ))}
           </IndexCardList>
-        </div>
-      )}
-      {substance && group.drugs.length >= SHOW_RETURN_AFTER_ROWS && (
-        <button
-          type="button"
-          className={`theme-focus-ring theme-text-muted mt-2 inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-start text-xs underline-offset-4 hover:underline ${TOUCH_PILL}`}
-          onClick={() => {
-            const heading = document.getElementById(`${listId}-heading`);
-            if (heading) {
-              heading.focus({ preventScroll: true });
-              scrollIntoViewRespectingMotion(heading);
-            }
-          }}
-        >
-          <Icon icon="lucide:arrow-up" size={14} className="shrink-0" />
-          {t("Back to {{category}}", { category: groupName })}
-        </button>
-      )}
+        </IndexCardSection>
+      ))}
     </IndexCard>
   );
 });
@@ -204,7 +155,19 @@ function useCategoryFolds(groups: DosageCategoryGroup[], view?: string) {
   const foldKey = view && `dosewiki:index-folds:${view}`;
 
   useLayoutEffect(() => {
-    if (foldKey) setFolds({ expanded: readCategoryFolds(foldKey) });
+    if (!foldKey) return;
+    // Reveal the linked section without overwriting saved folds just by visiting.
+    const revealTarget = () => {
+      const key = window.location.hash.match(/^#(.+)-list-heading$/)?.[1];
+      if (!key) return;
+      setFolds((current) => current.expanded[key] === false
+        ? { expanded: { ...current.expanded, [key]: true } }
+        : current);
+    };
+    setFolds({ expanded: readCategoryFolds(foldKey) });
+    revealTarget();
+    window.addEventListener("hashchange", revealTarget);
+    return () => window.removeEventListener("hashchange", revealTarget);
   }, [foldKey]);
 
   useEffect(() => {
@@ -235,7 +198,8 @@ function useCategoryFolds(groups: DosageCategoryGroup[], view?: string) {
 }
 
 interface CategoryGridProps {
-  groups: DosageCategoryGroup[];
+  groups: CategoryGridGroup[];
+  idPrefix?: string;
   onSelectDrug?: (slug: string) => void;
   onSelectCategory?: (categoryKey: string) => void;
   drugHrefPrefix?: string;
@@ -255,6 +219,7 @@ interface CategoryGridProps {
 
 export function CategoryGrid({
   groups,
+  idPrefix = "",
   onSelectDrug,
   onSelectCategory,
   drugHrefPrefix,
@@ -311,107 +276,6 @@ export function CategoryGrid({
   }, [visibleGroups, columnCount, columnLayout, substanceView]);
 
   const { expanded, handleToggle } = useCategoryFolds(visibleGroups, substanceView);
-  const [copy, setCopy] = useState<{ key: string; state: "copied" | "error" } | null>(null);
-
-  useEffect(() => {
-    if (!copy) {
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setCopy(null);
-    }, 2000);
-
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [copy]);
-
-  const buildMarkdownForGroup = (group: DosageCategoryGroup) => {
-    const lines: string[] = [`### ${group.name}`];
-    const sections = (group.sections ?? []).filter(
-      (section) => section.drugs.length > 0,
-    );
-
-    if (sections.length > 0) {
-      sections.forEach((section) => {
-        lines.push("");
-        if (section.name) {
-          lines.push(`#### ${section.name}`);
-        }
-        section.drugs.forEach((drug) => {
-          lines.push(`- ${formatDrugLabel(drug)}`);
-        });
-      });
-    } else if (group.drugs.length > 0) {
-      lines.push("");
-      group.drugs.forEach((drug) => {
-        lines.push(`- ${formatDrugLabel(drug)}`);
-      });
-    } else {
-      lines.push("", "- _No substances_");
-    }
-
-    return lines.join("\n");
-  };
-
-  const writeToClipboard = async (text: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-
-    if (typeof document === "undefined") {
-      return false;
-    }
-
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "absolute";
-    textarea.style.left = "-9999px";
-    document.body.appendChild(textarea);
-
-    const selection = document.getSelection?.();
-    const previousRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-
-    const previouslyFocused = document.activeElement;
-    textarea.select();
-
-    let successful = false;
-    try {
-      successful = document.execCommand("copy");
-    } catch {
-      successful = false;
-    }
-
-    document.body.removeChild(textarea);
-    if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus({ preventScroll: true });
-
-    if (selection) {
-      selection.removeAllRanges();
-      if (previousRange) {
-        selection.addRange(previousRange);
-      }
-    }
-
-    return successful;
-  };
-
-  const handleCopyGroup = useCallback(async (group: DosageCategoryGroup) => {
-    try {
-      const markdown = buildMarkdownForGroup(group);
-      const copied = await writeToClipboard(markdown);
-      setCopy({ key: group.key, state: copied ? "copied" : "error" });
-    } catch {
-      setCopy({ key: group.key, state: "error" });
-    }
-  }, []);
-
-  const handleSelectCategory = useCallback((key: string) => {
-    onSelectCategory?.(key);
-  }, [onSelectCategory]);
-
   const linkableDrugSlugSet = useMemo(
     () => (linkableDrugSlugs ? new Set(linkableDrugSlugs) : null),
     [linkableDrugSlugs],
@@ -424,18 +288,6 @@ export function CategoryGrid({
         : undefined,
     [drugHrefPrefix, linkableDrugSlugSet],
   );
-
-  const getCategoryHref = useCallback(
-    (key: string) => categoryHrefPrefix ? `${categoryHrefPrefix}${key}` : undefined,
-    [categoryHrefPrefix],
-  );
-
-  const memoizedFormatDrugLabel = useCallback(
-    (drug: DosageCategoryGroup["drugs"][number]) => formatDrugLabel(drug),
-    []
-  );
-
-  const isCategorySelectable = Boolean(onSelectCategory || categoryHrefPrefix);
 
   const nonEmptyColumns = Array.from({ length: columnCount })
     .map((_, index) => ({ index, groups: groupsByColumn.get(index) ?? [] }))
@@ -450,24 +302,20 @@ export function CategoryGrid({
       {nonEmptyColumns.map((column) => (
         <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
           {column.groups.map((group, cardIndex) => {
-            const isExpanded = (Boolean(substanceView) && group.total <= 3) || (expanded[group.key] ?? defaultExpanded);
-            const categoryHref = getCategoryHref(group.key);
+            const isExpanded = group.total < MIN_COLLAPSIBLE_ITEMS || (expanded[group.key] ?? defaultExpanded);
+            const categoryHref = categoryHrefPrefix ? `${categoryHrefPrefix}${group.key}` : undefined;
             const card = (
               <CategoryGroupCard
                 key={group.key}
                 group={group}
                 isExpanded={isExpanded}
-                copyState={copy?.key === group.key ? copy.state : "idle"}
-                substance={Boolean(substanceView)}
+                listId={`${idPrefix}${group.key}-list`}
                 hasGuide={guideKeys?.includes(group.key) ?? false}
-                isCategorySelectable={isCategorySelectable}
                 categoryHref={categoryHref}
                 onToggle={handleToggle}
-                onCopy={handleCopyGroup}
-                onSelectCategory={handleSelectCategory}
+                onSelectCategory={onSelectCategory}
                 onSelectDrug={onSelectDrug}
                 getDrugHref={getDrugHref}
-                formatLabel={memoizedFormatDrugLabel}
                 tone={getCardTone?.(group)}
                 hideIcon={hideCardIcons}
               />

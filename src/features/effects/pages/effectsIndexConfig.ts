@@ -235,7 +235,7 @@ export function selectIndexEffects<T extends IndexEffectCandidate>(effects: T[])
   };
 }
 
-function normalizeCategoryLabel(label: string): string {
+export function normalizeCategoryLabel(label: string): string {
   return label.trim().toLowerCase().replace(/&/g, "and").replace(/[-\s]+/g, " ");
 }
 

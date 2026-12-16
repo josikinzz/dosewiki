@@ -2,13 +2,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { guardTarget } from "../postgres/targetGuard";
+import { guardReadTarget } from "../postgres/targetGuard";
 
 const {values}=parseArgs({options:{locale:{type:"string",default:"zh-Hans"},target:{type:"string"},"allow-remote":{type:"boolean",default:false},out:{type:"string"}}});
-const target=values.target??process.env.TARGET_POSTGRES_URL;
-if(!target)throw new Error("An explicit read target is required.");
-guardTarget(target,values["allow-remote"]);
-if(process.env.DATA_WRITES_FROZEN!=="1")throw new Error("Set DATA_WRITES_FROZEN=1 for candidate sampling.");
+const target=guardReadTarget(process.argv.slice(2));
 process.env.DATA_BACKEND="postgres";process.env.POSTGRES_POOLED_URL=target;delete process.env.POSTGRES_DIRECT_URL;
 const {getPublicDataReadAdapter}=await import("../../lib/data/publicData.reads");
 const {TRANSLATION_RECORD_KINDS,publicRecordSlugs,readTranslationRecord,segmentsOf}=await import("../../lib/translation/liveTranslation");

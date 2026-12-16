@@ -47,6 +47,11 @@ export interface SubstanceLookupRecord {
   name: string;
 }
 
+export function reportSubstanceHref(links: Record<string, string> | undefined, name: string) {
+  const key = name.trim();
+  return links && Object.prototype.hasOwnProperty.call(links, key) ? links[key] : undefined;
+}
+
 type ReportLike = Pick<
   ReportCardModel,
   "slug" | "title" | "featured" | "subject" | "substances"
