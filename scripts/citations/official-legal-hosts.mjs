@@ -315,6 +315,7 @@ const OFFICIAL_EXACT_HOSTS = new Set([
   "ferndalemi.granicus.com",
   "madison.legistar.com",
   "medfordma.api.civicclerk.com",
+  "oakland.legistar.com",
 ]);
 const OFFICIAL_HOST_PATH_PREFIXES = Object.freeze([
   { host: "legistar2.granicus.com", pathPrefix: "/seattle/" },
