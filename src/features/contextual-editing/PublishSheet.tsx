@@ -12,6 +12,46 @@ export type PublishAction = Extract<EditorVerb, "Publish" | "Submit for review">
 
 export type FieldChange = { field: string; label: string; before: ReactNode; after: ReactNode };
 
+export type PublishSheetIssue = {
+  key: string;
+  text: ReactNode;
+  severity: "error" | "warning";
+  action?: { label: string; onSelect: () => void };
+};
+
+export function issueBlocksAction(issue: PublishSheetIssue, action: PublishAction): boolean {
+  return issue.severity === "error" || action === "Publish";
+}
+
+function IssueGroup({ heading, issues, disabled }: { heading: string; issues: readonly PublishSheetIssue[]; disabled: boolean }) {
+  if (issues.length === 0) return null;
+  return <section className="space-y-2">
+    <h4 className="theme-text-primary text-sm font-semibold">{heading}</h4>
+    <ul className="space-y-2">
+      {issues.map((issue) => <li key={issue.key} className="flex flex-wrap items-start justify-between gap-2 [overflow-wrap:anywhere]">
+        <span className="min-w-0 flex-1">{issue.text}</span>
+        {issue.action ? <Button variant="outline" size="sm" disabled={disabled} onClick={issue.action.onSelect}>{issue.action.label}</Button> : null}
+      </li>)}
+    </ul>
+  </section>;
+}
+
+function IssueList({ issues, actions, disabled }: { issues: readonly PublishSheetIssue[]; actions: readonly PublishAction[]; disabled: boolean }) {
+  if (issues.length === 0) return null;
+  const errors = issues.filter((issue) => issue.severity === "error");
+  const warnings = issues.filter((issue) => issue.severity === "warning");
+  const submits = actions.includes("Submit for review");
+  const publishes = actions.includes("Publish");
+  const errorHeading = publishes && submits ? "Fix before publishing or submitting" : submits ? "Fix before submitting" : "Fix before publishing";
+  const warningHeading = publishes ? submits ? "Fix before publishing (you can still submit for review)" : "Fix before publishing" : "Warnings the reviewer will see";
+  const count = issues.length === 1 ? "1 problem" : `${issues.length} problems`;
+  return <div role="alert" data-testid="publish-sheet-issues" className="theme-text-primary space-y-3 text-sm">
+    <p className="theme-text-muted">{count} found in this change.</p>
+    <IssueGroup heading={errorHeading} issues={errors} disabled={disabled} />
+    <IssueGroup heading={warningHeading} issues={warnings} disabled={disabled} />
+  </div>;
+}
+
 const PUBLIC_LABELS: Record<PublicationReceiptState["public"], string> = {
   done: "Public: live",
   pending: "Public: pending",
@@ -64,6 +104,7 @@ export type PublishSheetProps = {
   description?: ReactNode;
   note?: { value: string; onChange: (value: string) => void; hint?: ReactNode };
   problems?: ReactNode;
+  issues?: readonly PublishSheetIssue[];
   disabled?: boolean;
   busy?: boolean;
   countLabel?: string;
@@ -79,12 +120,12 @@ export type PublishSheetProps = {
 
 export function PublishSheet({
   changes, targets, onPublish, receipt, actions = ["Publish"], heading = "Your changes", headingRef,
-  description, note, problems, disabled = false, busy = false, countLabel, onCancel, confirmDescription, confirmBody, confirmAffectedLabel, confirmDestructive = false, lead, result, children,
+  description, note, problems, issues = [], disabled = false, busy = false, countLabel, onCancel, confirmDescription, confirmBody, confirmAffectedLabel, confirmDestructive = false, lead, result, children,
 }: PublishSheetProps) {
   const noteId = useId();
   const { confirm, dialog } = useConfirm();
   const [error, setError] = useState<string | null>(null);
-  const blocked = disabled || busy || !!problems;
+  const blockedFor = (action: PublishAction) => disabled || busy || !!problems || issues.some((issue) => issueBlocksAction(issue, action));
   const primary = actions[0];
 
   const perform = async (action: PublishAction) => {
@@ -93,7 +134,7 @@ export function PublishSheet({
     catch (failure) { setError(failure instanceof Error ? failure.message : "The change was not confirmed. Your edits are retained."); }
   };
   const run = (action: PublishAction) => {
-    if (blocked) return;
+    if (blockedFor(action)) return;
     if (action !== "Publish") { void perform(action); return; }
     const noteText = note ? ` Note: "${note.value.trim() || "no note"}".` : "";
     confirm({
@@ -131,8 +172,9 @@ export function PublishSheet({
       {note.hint ? <p className="theme-text-muted text-sm">{note.hint}</p> : null}
     </div> : null}
     {problems}
+    <IssueList issues={issues} actions={actions} disabled={disabled || busy} />
     <div className="flex flex-wrap gap-2">
-      {actions.map((action, index) => <Button key={action} variant={index === 0 ? "accent" : "outline"} disabled={blocked} onClick={() => run(action)}>
+      {actions.map((action, index) => <Button key={action} variant={index === 0 ? "accent" : "outline"} disabled={blockedFor(action)} onClick={() => run(action)}>
         {action}{countLabel ? ` (${countLabel})` : ""}
       </Button>)}
       {onCancel ? <Button variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button> : null}

@@ -413,7 +413,7 @@ function ReferenceEntryCard({
   ) : content;
 }
 
-export function ReferencesFieldsRHF({ embedded = false }: { embedded?: boolean } = {}) {
+export function ReferencesFieldsRHF({ embedded = false, highlightIndex = null }: { embedded?: boolean; highlightIndex?: number | null } = {}) {
   const { control, getValues, setValue } = useFormContext<SubstanceArticle>();
   const { references, addReference, removeReference } = useArticleFormContext();
   const [copiedReferenceId, setCopiedReferenceId] = useState<string | null>(null);
@@ -507,15 +507,21 @@ export function ReferencesFieldsRHF({ embedded = false }: { embedded?: boolean }
 
       <div className="space-y-3">
         {references.fields.map((field, index) => (
-          <ReferenceEntryCard
+          <div
             key={field.id}
-            index={index}
-            control={control}
-            copiedReferenceId={copiedReferenceId}
-            onCopyTag={copyReferenceTag}
-            onRemove={(id) => confirmRemoveReference(index, id)}
-            embedded={embedded}
-          />
+            data-reference-index={index}
+            data-highlighted={highlightIndex === index ? "true" : undefined}
+            className={highlightIndex === index ? "scroll-mt-24 rounded-xl ring-2 ring-dose-warning" : "scroll-mt-24"}
+          >
+            <ReferenceEntryCard
+              index={index}
+              control={control}
+              copiedReferenceId={copiedReferenceId}
+              onCopyTag={copyReferenceTag}
+              onRemove={(id) => confirmRemoveReference(index, id)}
+              embedded={embedded}
+            />
+          </div>
         ))}
       </div>
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyArticle } from "../src/data/schema/defaults.generated";
 import { referenceSchema } from "../src/schema/substance/shared";
-import { validateArticleChange } from "../server/lib/articleLifecycleValidation";
+import { checkArticleChange, validateArticleChange } from "../server/lib/articleLifecycleValidation";
+import { normalizeIncomingReference } from "../server/lib/articleReferenceWrites";
 
 function fixture() {
   const empty = createEmptyArticle();
@@ -129,5 +130,94 @@ describe("molecular formula save gate", () => {
   it("leaves an unchanged legacy formula alone when another field changes", () => {
     const legacy = withFormula(fixture(), "C17H15C");
     expect(() => validateArticleChange(legacy, { ...legacy, title: "Renamed" })).not.toThrow();
+  });
+});
+
+describe("legacy reference tolerance and issue aggregation", () => {
+  const source = (id: string, title: string, url: string) => referenceSchema.parse({ id, title, url, sourceType: "medical_database" });
+  function legacyFixture() {
+    return {
+      ...fixture(),
+      summary: "Claim [cite:legacy id].",
+      references: [
+        source("pmid-1", "Valid source", "https://example.org/valid"),
+        source("legacy id", "Shulgin 1974", "https://example.org/legacy"),
+      ],
+    };
+  }
+  function issuesOf(run: () => unknown) {
+    try { run(); } catch (failure) { return (failure as { data: { issues: Array<{ path: string; message: string; severity: string }> } }).data; }
+    throw new Error("expected the change to be refused");
+  }
+
+  it("saves a private draft that carries an untouched legacy reference id", () => {
+    const before = legacyFixture();
+    const edited = { ...before.references[1], title: "Shulgin 1974, revised" };
+    expect(() => validateArticleChange(before, { ...before, summary: "Edited claim [cite:legacy id].", references: [before.references[0], edited] }, false)).not.toThrow();
+  });
+
+  it("saves a private draft even when a newly added reference has an unusable id", () => {
+    const before = legacyFixture();
+    const added = source("bad id", "Draft source", "https://example.org/draft");
+    const { article, issues } = checkArticleChange(before, { ...before, references: [...before.references, added] }, false);
+    expect(issues).toEqual([expect.objectContaining({ path: "references[2].id", severity: "warning", message: "That source has no usable citation id." })]);
+    expect(() => validateArticleChange(before, { ...before, references: [...before.references, added] }, false)).not.toThrow();
+    expect((article.references as unknown[]).length).toBe(3);
+  });
+
+  it("still refuses unsafe links in a private draft", () => {
+    const before = legacyFixture();
+    const unsafe = source("pmid-2", "Unsafe", "javascript:alert(1)");
+    expect(() => validateArticleChange(before, { ...before, references: [...before.references, unsafe] }, false)).toThrow(/web address/);
+  });
+
+  it("publishes past an untouched legacy reference id", () => {
+    const before = legacyFixture();
+    expect(() => validateArticleChange(before, { ...before, summary: "Edited claim [cite:legacy id]." })).not.toThrow();
+    const edited = { ...before.references[1], title: "Shulgin 1974, revised" };
+    expect(() => validateArticleChange(before, { ...before, references: [before.references[0], edited] })).not.toThrow();
+  });
+
+  it("does not blame the editor for a reference unchanged from the draft's base", () => {
+    const base = legacyFixture();
+    const published = { ...base, summary: "Claim.", references: [base.references[0]] };
+    const draft = { ...base, summary: "Draft claim [cite:legacy id]." };
+    expect(() => validateArticleChange(published, draft)).toThrow(/Reference #2 \("Shulgin 1974"\): That source has no usable citation id/);
+    expect(() => validateArticleChange(published, draft, true, false, { baseArticle: base })).not.toThrow();
+  });
+
+  it("refuses a newly added reference with an unusable id on publish", () => {
+    const before = legacyFixture();
+    const added = source("new bad id", "New source", "https://example.org/new");
+    expect(() => validateArticleChange(before, { ...before, references: [...before.references, added] })).toThrow(/references\[2\]\.id: Reference #3 \("New source"\): That source has no usable citation id\./);
+  });
+
+  it("reports every failing reference with its number and title", () => {
+    const before = legacyFixture();
+    const first = source("first bad", "First new source", "https://example.org/first");
+    const second = referenceSchema.parse({ id: "second bad", title: "", url: "https://example.org/second-source" });
+    const data = issuesOf(() => validateArticleChange(before, { ...before, references: [...before.references, first, second] }));
+    const issues = (data as unknown as { issues: Array<{ path: string; message: string; reference?: { number: number; label: string } }> }).issues;
+    expect(issues.map((issue) => [issue.path, issue.reference?.label, issue.message])).toEqual([
+      ["references[2].id", 'Reference #3 ("First new source")', "That source has no usable citation id."],
+      ["references[3].id", "Reference #4 (example.org/second-source)", "That source has no usable citation id."],
+      ["references[3].title", "Reference #4 (example.org/second-source)", "A source needs a title."],
+    ]);
+    expect((data as unknown as { message: string }).message.split("\n")).toHaveLength(3);
+  });
+
+  it("lets a submission carry citation warnings but never errors", () => {
+    const before = legacyFixture();
+    const added = source("new bad id", "New source", "https://example.org/new");
+    const proposed = { ...before, references: [...before.references, added] };
+    expect(() => validateArticleChange(before, proposed, true, false, { tolerateWarnings: true })).not.toThrow();
+    const duplicate = source("pmid-1", "Another source", "https://example.org/other");
+    expect(() => validateArticleChange(before, { ...before, references: [...before.references, duplicate] }, true, false, { tolerateWarnings: true })).toThrow(/unique stable reference ID/);
+  });
+
+  it("keeps the first-reason contract for intake callers", () => {
+    const result = normalizeIncomingReference({ id: "bad id", title: "" });
+    expect(result).toMatchObject({ ok: false, reason: "That source has no usable citation id." });
+    expect(result.ok === false && result.problems.map((problem) => problem.kind)).toEqual(["citationId", "title"]);
   });
 });

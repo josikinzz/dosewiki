@@ -8,7 +8,7 @@ import { FormProvider, useWatch, type FieldPath } from "react-hook-form";
 import type { UseArticleFormReturn } from "@/hooks/useArticleForm";
 import { buildDevTagOptions } from "@/hooks/useDevTagOptions";
 import type { SubstanceArticle } from "@/schema";
-import { articleValidationIssues, describeValidationIssue } from "./useArticleLifecycle";
+import { articleChangeIssues, articleIssueFieldPath, articleIssuesBlocking, describeArticleIssue, referenceIndexForPath } from "./articleIssues";
 import { CITE_TOKEN_PATTERN } from "@/lib/citations/citationTokens";
 import { ArticleFormProvider } from "@/features/dev/forms/ArticleFormContext";
 import { PublishedArticleProvider } from "@/features/dev/forms/PublishedArticleContext";
@@ -31,15 +31,19 @@ import type { ArticleEditorSection } from "../articleSections";
 export { ARTICLE_SECTION_LABELS, type ArticleEditorSection } from "../articleSections";
 export type SectionFormHandle = { collect: () => Promise<SubstanceArticle> };
 
-export function ArticleSectionForm({ section, article, slug, form, handleRef, advisory, published = null }: {
+type ReferenceFocus = { index: number; request: number };
+
+export function ArticleSectionForm({ section, article, slug, form, handleRef, advisory, published = null, focusReference = null }: {
   section: ArticleEditorSection; article: SubstanceArticle; slug: string;
   published?: SubstanceArticle | null;
   advisory?: AdvisoryTarget | null;
+  focusReference?: number | null;
   form: UseArticleFormReturn;
   handleRef: React.RefObject<SectionFormHandle | null>;
 }) {
   const { methods } = form;
-  const [referencesExpanded, setReferencesExpanded] = useState(false);
+  const [referencesExpanded, setReferencesExpanded] = useState(focusReference !== null);
+  const [referenceFocus, setReferenceFocus] = useState<ReferenceFocus | null>(focusReference === null ? null : { index: focusReference, request: 0 });
   const references = useWatch({ control: methods.control, name: "references" });
   const options = useMemo(() => buildDevTagOptions([article]), [article]);
   const initial = useRef(article);
@@ -68,6 +72,21 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, ad
     return () => cancelAnimationFrame(frame);
   }, [advisory, methods]);
   useEffect(() => {
+    if (focusReference !== null) setReferenceFocus((current) => ({ index: focusReference, request: (current?.request ?? 0) + 1 }));
+  }, [focusReference]);
+  useEffect(() => {
+    if (!referenceFocus) return;
+    if (section !== "references" && !referencesExpanded) { setReferencesExpanded(true); return; }
+    const frame = requestAnimationFrame(() => {
+      const card = formElement.current?.querySelector<HTMLElement>(`[data-reference-index="${referenceFocus.index}"]`);
+      if (!card) return;
+      card.scrollIntoView({ block: "center" });
+      const field = card.querySelector<HTMLElement>("input:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled])");
+      field?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [referenceFocus, referencesExpanded, section]);
+  useEffect(() => {
     handleRef.current = { collect: async () => {
       const activeField = document.activeElement;
       if (activeField instanceof HTMLElement && formElement.current?.contains(activeField)) activeField.blur();
@@ -89,10 +108,12 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, ad
         }
       }
       methods.clearErrors();
-      const issues = articleValidationIssues(next, article, false);
-      for (const issue of issues) methods.setError(issue.path as FieldPath<SubstanceArticle>, { type: "validate", message: issue.message });
-      if (issues.some(issue => issue.path === "references" || issue.path.startsWith("references."))) setReferencesExpanded(true);
-      if (issues.length) throw new Error(issues.map(describeValidationIssue).join("\n"));
+      const issues = articleIssuesBlocking(articleChangeIssues(next, article, { publication: false }), false);
+      for (const issue of issues) methods.setError(articleIssueFieldPath(issue.path) as FieldPath<SubstanceArticle>, { type: "validate", message: issue.message });
+      if (issues.some(issue => issue.path === "references" || issue.path.startsWith("references.") || issue.path.startsWith("references["))) setReferencesExpanded(true);
+      const firstReference = issues.map((issue) => referenceIndexForPath(issue.path)).find((index) => index !== null);
+      if (firstReference !== undefined && firstReference !== null) setReferenceFocus((current) => ({ index: firstReference, request: (current?.request ?? 0) + 1 }));
+      if (issues.length) throw new Error(issues.map(describeArticleIssue).join("\n"));
       return next;
     } };
   }, [article, section, methods, handleRef]);
@@ -132,10 +153,10 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, ad
             ariaControls={referencesId}
           />
           <div id={referencesId} hidden={!referencesExpanded}>
-            <ReferencesFieldsRHF embedded />
+            <ReferencesFieldsRHF embedded highlightIndex={referenceFocus?.index ?? null} />
           </div>
         </section>
-      ) : <ReferencesFieldsRHF embedded />}
+      ) : <ReferencesFieldsRHF embedded highlightIndex={referenceFocus?.index ?? null} />}
     </form>
   </ArticleFormProvider></FormProvider></PublishedArticleProvider>;
 }
