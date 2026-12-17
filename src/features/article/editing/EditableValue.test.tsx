@@ -110,3 +110,86 @@ describe("EditableValue when the stored value moved underneath it", () => {
     );
   });
 });
+
+describe("EditableValue keyboard safety", () => {
+  function renderField(as: "span" | "div" = "span") {
+    const commit = vi.fn(async (_path: string, next: EditableFieldValue) => next);
+    render(
+      <ArticleEditProvider value={{ commit }}>
+        <EditableValue path="summary" value="Original note." label="Summary" as={as}>
+          <span>Original note.</span>
+        </EditableValue>
+      </ArticleEditProvider>,
+    );
+    return { commit, user: userEvent.setup() };
+  }
+  const textbox = () => screen.getByRole("textbox", { name: "Edit Summary" });
+  const open = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("button", { name: "Edit Summary" }));
+
+  it("closes an unchanged field on the first Esc", async () => {
+    const { user, commit } = renderField();
+    await open(user);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("textbox", { name: "Edit Summary" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Restore discarded text/ })).toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("keeps changed text on one Esc and offers it back after a second Esc", async () => {
+    const { user, commit } = renderField();
+    await open(user);
+    await user.type(textbox(), " Typed by hand.");
+    await user.keyboard("{Escape}");
+    expect(textbox()).toHaveValue("Original note. Typed by hand.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Press Esc again to discard");
+
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(textbox()).toHaveValue("Original note. Typed by hand.");
+
+    await user.keyboard("{Escape}{Escape}");
+    expect(screen.queryByRole("textbox", { name: "Edit Summary" })).toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Restore discarded text/ }));
+    expect(textbox()).toHaveValue("Original note. Typed by hand.");
+    expect(screen.queryByRole("button", { name: /Restore discarded text/ })).toBeNull();
+  });
+
+  it("forgets discarded text on request", async () => {
+    const { user } = renderField();
+    await open(user);
+    await user.type(textbox(), " Gone.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Forget discarded text" }));
+    expect(screen.queryByRole("button", { name: /Restore discarded text/ })).toBeNull();
+  });
+
+  it("adds a line on Enter in prose and applies on Cmd or Ctrl+Enter", async () => {
+    const { user, commit } = renderField("div");
+    await open(user);
+    await user.type(textbox(), "{Enter}Second paragraph.");
+    expect(textbox()).toHaveValue("Original note.\nSecond paragraph.");
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Cmd\/Ctrl\+Enter applies/)).toBeInTheDocument();
+
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(commit).toHaveBeenCalledWith("summary", "Original note.\nSecond paragraph.", "Original note.");
+  });
+
+  it("applies a one-line field on Enter", async () => {
+    const { user, commit } = renderField("span");
+    await open(user);
+    await user.type(textbox(), " More.{Enter}");
+    expect(commit).toHaveBeenCalledWith("summary", "Original note. More.", "Original note.");
+  });
+
+  it("applies prose on Cmd+Enter", async () => {
+    const { user, commit } = renderField("div");
+    await open(user);
+    await user.type(textbox(), " More.");
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    expect(commit).toHaveBeenCalledWith("summary", "Original note. More.", "Original note.");
+  });
+});

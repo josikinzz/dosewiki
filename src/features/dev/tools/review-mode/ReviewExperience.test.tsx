@@ -11,6 +11,7 @@ const fixture = vi.hoisted(() => ({
   articles: [] as { slug: string; title: string; editorial_review: Record<string, unknown> }[],
   layout: { categories: [] },
   hydration: { isArticleHydrated: () => true, requestArticle: vi.fn(), failedSlugs: new Set() },
+  dirty: false,
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSelectedLayoutSegments: () => null }));
@@ -22,9 +23,17 @@ vi.mock("@/data/LightweightDataProvider", () => ({ useLightweightData: () => ({ 
 vi.mock("../../context/DevModeContext", () => ({
   useDevMode: () => ({ articles: fixture.articles, articleHydration: fixture.hydration, articlesRefreshConflict: null }),
 }));
-vi.mock("./ReviewArticleView", () => ({
-  ReviewArticleView: ({ current }: { current: { name: string } }) => <article>{current.name}</article>,
-}));
+vi.mock("./ReviewArticleView", async () => {
+  const { useEffect } = await import("react");
+  return {
+    ReviewArticleView: ({ current, inlineEdit, viewMode, onDirtyChange }: {
+      current: { name: string }; inlineEdit: boolean; viewMode: string; onDirtyChange: (dirty: boolean) => void;
+    }) => {
+      useEffect(() => { if (fixture.dirty) onDirtyChange(true); }, [onDirtyChange]);
+      return <article data-inline-edit={String(inlineEdit)} data-view-mode={viewMode}>{current.name}</article>;
+    },
+  };
+});
 
 const signed = { status: "completed", reviewed_by: "admin@example.org", reviewed_revision: "v1" };
 const revisions = { alpha: "v2", beta: "v1" };
@@ -58,6 +67,7 @@ function setup(review: Record<string, unknown>, role = "editor", firstResponse =
 }
 
 afterEach(() => {
+  fixture.dirty = false;
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -303,5 +313,28 @@ describe("Narrow dock and Notes", () => {
     await user.click(button("Delete flag"));
     expect(post()).toMatchObject({ action: "delete-flag", slug: "alpha", identity: { source: "human", label: "missing citations" } });
     expect(screen.queryByText("Check the source.")).toBeNull();
+  });
+});
+
+describe("Unsaved article edits", () => {
+  it("switches view and inline editing on the same article without asking, and asks before another article", async () => {
+    fixture.dirty = true;
+    const { user } = setup({ status: "needed" });
+    await find("Recommend as reviewed");
+    const article = screen.getByRole("article");
+    expect(article).toHaveAttribute("data-inline-edit", "false");
+
+    await user.click(button("Inline editing"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("article")).toHaveAttribute("data-inline-edit", "true");
+
+    await user.click(screen.getAllByRole("tab", { name: "Editor" })[0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("article")).toHaveAttribute("data-view-mode", "editor");
+    expect(screen.getByRole("article")).toHaveTextContent("Alpha");
+
+    key("j");
+    expect(screen.getByRole("dialog")).toHaveTextContent("Keep your article edits?");
+    expect(screen.getByRole("article", { hidden: true })).toHaveTextContent("Alpha");
   });
 });

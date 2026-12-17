@@ -14,7 +14,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }
 vi.mock("../components/ArticleLayout", () => ({
   ArticleLayout: ({ article }: { article: SubstanceArticle }) => <><article aria-label="Article preview">
     {mocks.inline ? <EditableValue path="summary" label="Preview summary" value={article.summary}>{article.summary}</EditableValue> : article.summary}
-  </article><ArticleSectionEditor section="dosage" /></>,
+    {mocks.inline ? <EditableValue path="title" label="Preview title" value={article.title}>{article.title}</EditableValue> : null}
+  </article><ArticleSectionEditor section="dosage" /><ArticleSectionEditor section="summary" /></>,
 }));
 
 const article = { id: 1, slug: "fixture", title: "Fixture", summary: "Public article", references: [] } as unknown as SubstanceArticle;
@@ -31,7 +32,7 @@ const view = (identity: ContextualEditingState, section?: "summary") => <Context
   <ArticleContextBridge slug="fixture" article={article} requestedSection={section}><p>{article.summary}</p></ArticleContextBridge>
 </ContextualEditingContext.Provider>;
 
-afterEach(() => { mocks.inline = false; cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { mocks.inline = false; cleanup(); vi.unstubAllGlobals(); window.sessionStorage.clear(); });
 
 describe("private article session boundaries", () => {
   it("undoes and redoes local edits without writing or restoring another account's history", async () => {
@@ -230,5 +231,131 @@ describe("reconciling a draft with a newer published article", () => {
     expect(posts(request)[0]).toMatchObject({ action: "publish", baseHash: "public-revision-2" });
     expect(screen.queryByTestId("article-publication-notice")).toBeNull();
     expect(screen.getByRole("article", { name: "Article preview", hidden: true }).textContent).toBe(ownerSummary);
+  });
+});
+
+describe("closing editor panels and keeping local edits", () => {
+  const editInline = async (user: ReturnType<typeof userEvent.setup>, field: string, value: string) => {
+    await user.click(screen.getByRole("button", { name: `Edit ${field}` }));
+    const input = screen.getByRole("textbox", { name: `Edit ${field}` });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByText("Unsaved local edits");
+  };
+  const editor = { ...state, role: "editor" as const };
+
+  it("closes Review without asking and keeps the article edits", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(snapshot(null))));
+    mocks.inline = true;
+    render(view(editor));
+    await screen.findByText("Published article loaded");
+    await editInline(user, "Preview title", "Renamed fixture");
+    await user.click(screen.getByRole("button", { name: /^Review/ }));
+    const review = await screen.findByRole("dialog", { name: "Review article changes" });
+    await user.click(within(review).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Review article changes" })).toBeNull());
+    expect(screen.queryByRole("dialog", { name: "Unsaved changes" })).toBeNull();
+    expect(screen.getByText("Unsaved local edits")).toBeTruthy();
+    expect(screen.getByText("Renamed fixture")).toBeTruthy();
+  });
+
+  it("closes an unchanged section without asking", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(snapshot(null))));
+    render(view(editor, "summary"));
+    const panel = await screen.findByRole("dialog", { name: "Edit summary" });
+    await screen.findByDisplayValue("Public article");
+    await user.click(within(panel).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit summary" })).toBeNull());
+    expect(screen.queryByRole("dialog", { name: /Discard edits to this section|Unsaved changes/ })).toBeNull();
+  });
+
+  it("discards only the open section's edits and keeps the rest of the article", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(snapshot(null))));
+    mocks.inline = true;
+    render(view(editor));
+    await screen.findByText("Published article loaded");
+    await editInline(user, "Preview title", "Renamed fixture");
+    await user.click(screen.getByRole("button", { name: "Edit summary" }));
+    const panel = await screen.findByRole("dialog", { name: "Edit summary" });
+    fireEvent.change(await within(panel).findByDisplayValue("Public article"), { target: { value: "Section rewrite" } });
+    await user.click(within(panel).getByRole("button", { name: "Cancel" }));
+    const prompt = await screen.findByRole("dialog", { name: "Discard edits to this section?" });
+    expect(within(prompt).getByRole("button", { name: "Keep editing" })).toBeTruthy();
+    expect(within(prompt).getByRole("button", { name: "Apply to preview" })).toBeTruthy();
+    await user.click(within(prompt).getByRole("button", { name: "Discard section edits" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit summary" })).toBeNull());
+    expect(screen.getByText("Renamed fixture")).toBeTruthy();
+    expect(screen.getByText("Public article")).toBeTruthy();
+    expect(screen.queryByText("Section rewrite")).toBeNull();
+    expect(screen.getByText("Unsaved local edits")).toBeTruthy();
+  });
+
+  it.each([
+    ["refused", 400, undefined, "Draft refused by the server."],
+    ["conflict", 409, "ARTICLE_CONFLICT", "Draft version mismatch."],
+  ])("shows a %s save failure once", async (_kind, status, code, message) => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json(snapshot(null)))
+      .mockResolvedValueOnce(Response.json({ error: message, code }, { status }))
+      .mockImplementation(async () => Response.json(snapshot(null))));
+    mocks.inline = true;
+    render(view(editor));
+    await screen.findByText("Published article loaded");
+    await editInline(user, "Preview title", "Renamed fixture");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    if (code) {
+      await screen.findByText(/Your private draft changed in another tab/);
+      expect(screen.queryByText(message)).toBeNull();
+    } else {
+      await waitFor(() => expect(screen.getAllByText(message)).toHaveLength(1));
+    }
+    expect(screen.getAllByText(/Draft refused by the server|Your private draft changed in another tab/)).toHaveLength(1);
+  });
+
+  it("backs up unsaved edits for this tab and offers them back after a reload", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(snapshot(null))));
+    mocks.inline = true;
+    const first = render(view(editor));
+    await screen.findByText("Published article loaded");
+    await editInline(user, "Preview summary", "Rewritten before the reload");
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+    await waitFor(() => expect(window.sessionStorage.getItem("dosewiki:article-local-edits:fixture")).toContain("Rewritten before the reload"));
+    first.unmount();
+
+    render(view(editor));
+    await screen.findByText("Unsaved edits from this browser session were found.");
+    expect(screen.getByText("Public article")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Restore edits" }));
+    expect(await screen.findByText("Rewritten before the reload")).toBeTruthy();
+    expect(screen.queryByText("Unsaved edits from this browser session were found.")).toBeNull();
+    expect(screen.getByText("Unsaved local edits")).toBeTruthy();
+  });
+
+  it("forgets the backup when dismissed or after the edits are saved", async () => {
+    const user = userEvent.setup();
+    const key = "dosewiki:article-local-edits:fixture";
+    window.sessionStorage.setItem(key, JSON.stringify({
+      slug: "fixture", owner: "first@example.test", baseHash: "public-revision", savedAt: "", article: { ...article, summary: "Left behind" },
+    }));
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(Response.json(snapshot(null)))
+      .mockResolvedValueOnce(Response.json({ ok: true, draftVersion: 2 }))
+      .mockImplementation(async () => Response.json(snapshot(null))));
+    mocks.inline = true;
+    render(view(editor));
+    await user.click(await screen.findByRole("button", { name: "Dismiss" }));
+    expect(window.sessionStorage.getItem(key)).toBeNull();
+    await editInline(user, "Preview summary", "Kept until saved");
+    await waitFor(() => expect(window.sessionStorage.getItem(key)).toContain("Kept until saved"));
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await screen.findByText("Private draft saved. Published content has not changed.");
+    await waitFor(() => expect(window.sessionStorage.getItem(key)).toBeNull());
   });
 });

@@ -306,8 +306,8 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const toggleInlineEdit = useCallback(() => {
     if (viewModeRef.current !== "webpage" || !canEditArticle) return;
-    articleNavigation.guard(() => updateSettings({ inlineEdit: !inlineEdit }));
-  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef, articleNavigation]);
+    updateSettings({ inlineEdit: !inlineEdit });
+  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef]);
 
   const blockArticleLinks = useCallback((event: React.MouseEvent) => {
     if (!(event.target instanceof Element)) return;
@@ -575,7 +575,7 @@ export const ReviewExperience = memo(function ReviewExperience({
       </p>
 
       <ReviewCommandBar
-        settings={{ ...settings, changeViewMode: (view) => articleNavigation.guard(() => settings.changeViewMode(view)) }}
+        settings={settings}
         queue={queueState}
         status={status}
         hints={{

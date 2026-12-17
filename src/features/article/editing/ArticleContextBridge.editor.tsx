@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { buildArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Surface } from "@/components/ui/surface";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
 import { Icon } from "@/components/common/Icon";
@@ -45,6 +46,7 @@ import { ButtonKeyCap, DockBlocker, DraftStatePhrase, SaveDock, SessionLine, Ses
 import { ARTICLE_SAVE_MODES, type ArticleSaveMode, autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
 import { ARTICLE_EDITOR_SECTIONS, articleSectionForPath, isArticleEditorSection } from "../articleSections";
 import { articleAdvisories, type AdvisoryTarget } from "./articleAdvisories";
+import { useLocalEditBackup } from "./localEditBackup";
 
 export type ArticleContextBridgeProps = {
   slug?: string; article: SubstanceArticle; children: ReactNode;
@@ -113,6 +115,31 @@ function StickyArticleEditorLayout({ actions, children, className, changed }: { 
     </div> : null}
     {children}
   </div>;
+}
+
+function SectionClosePrompt({ open, sectionLabel, applyDisabled, onKeep, onDiscard, onApply }: {
+  open: boolean;
+  sectionLabel: string;
+  applyDisabled: boolean;
+  onKeep: () => void;
+  onDiscard: () => void;
+  onApply: () => void;
+}) {
+  return <Dialog open={open} onOpenChange={(next) => { if (!next) onKeep(); }}>
+    <DialogContent className="max-w-md" showClose={false}>
+      <DialogHeader>
+        <DialogTitle>Discard edits to this section?</DialogTitle>
+        <DialogDescription className="theme-text-muted">
+          {`You changed the ${sectionLabel} section without applying it. Discarding drops only the edits in this section form; your other edits to the article stay.`}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter className="flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-10 [&>button]:whitespace-normal">
+        <Button type="button" variant="outline" onClick={onKeep}>Keep editing</Button>
+        <Button type="button" variant="destructive" onClick={onDiscard}>Discard section edits</Button>
+        <Button type="button" variant="accent" disabled={applyDisabled} onClick={onApply}>Apply to preview</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
 }
 
 function ArticleEditingSession({ slug, article, children, layoutProps, workbench = false, workbenchRole, workbenchEmail, requestedSection, onSectionClose, onDirtyChange, draftGuardRef, onOperationLockChange, chrome = "bar", onSaveModeChange, onWorkChange }: ArticleContextBridgeProps) {
@@ -240,13 +267,45 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     try { await operation(); } catch (failure) { setLocalError(failure instanceof Error ? failure.message : "The change was not confirmed. Your edits are kept."); }
   };
   const closePanel = () => { setAdvisory(null); setSection(null); setReview(false); onSectionClose?.(); };
+  const [sectionClosePrompt, setSectionClosePrompt] = useState(false);
+  const discardSectionForm = () => {
+    setSectionClosePrompt(false);
+    setFormDirty(false); setFormEpoch((value) => value + 1);
+    closePanel();
+  };
+  const requestClosePanel = () => {
+    if (section && formDirty) { setSectionClosePrompt(true); return; }
+    if (!section && review && proposalNotesDirty) {
+      confirm({
+        title: "Discard your unposted proposal notes?",
+        description: "Closing Review drops the discussion or rejection notes you have not posted. Your article edits stay.",
+        confirmLabel: "Discard notes",
+        cancelLabel: "Keep editing",
+        destructive: true,
+        onConfirm: () => { resetProposalNotes.current(); closePanel(); },
+      });
+      return;
+    }
+    closePanel();
+  };
   const leaveGuard = useUnsavedEditsGuard(formDirty || lifecycle.dirty || inlineDirty || proposalNotesDirty || operationLocked, {
     reason: proposalNotesDirty ? "Unposted discussion and rejection notes cannot be saved as an article draft." : undefined,
     onSave: operationLocked || proposalNotesDirty ? undefined : saveDraft,
     onDiscard: discardLocal,
     canDiscard: !controlsLocked,
-    warnOnUnload: false,
+    warnOnUnload: true,
   });
+  const backup = useLocalEditBackup({
+    slug: slug ?? "", owner: viewerEmail, enabled: active, loaded: lifecycle.loaded,
+    baseHash: lifecycle.publishedHash, dirty: lifecycle.dirty, article: lifecycle.article,
+  });
+  const restoreBackup = () => {
+    const found = backup.take();
+    if (!found) return;
+    lifecycle.preview(found.article, true);
+    setAutosaveHold(true);
+    setFormDirty(false); setFormEpoch((value) => value + 1);
+  };
   const localDirty = lifecycle.dirty || formDirty || inlineDirty;
   const requestDiscardLocal = () => confirm({
     title: "Discard your unsaved edits?",
@@ -453,6 +512,12 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   const articleName = lifecycle.article.title || lifecycle.article.identification?.common_name || slug || "This article";
   const issueLines = (text: string) => text.split("\n").filter(Boolean);
   const errorText = localError || lifecycle.error;
+  const failure = lifecycle.failure;
+  const barErrorText = errorText && !(failure && (!localError || errorText === failure.message || errorText === describeLifecycleFailure(failure))) ? errorText : null;
+  const backupActions = <>
+    <Button type="button" variant="outline" size="sm" disabled={!lifecycle.ready || controlsLocked} onClick={restoreBackup}>Restore edits</Button>
+    <Button type="button" variant="ghost" size="sm" onClick={backup.dismiss}>Dismiss</Button>
+  </>;
   const sectionFooter = <div className="space-y-2">
     {errorText ? <div role="alert" className="theme-danger-text space-y-1 text-sm">
       {issueLines(errorText).length > 1 ? <>
@@ -468,7 +533,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
         {!advisory && <Button variant="outline" size="sm" disabled={controlsLocked} onClick={() => { void attempt(prepareReview); }}>Review</Button>}
         <Button variant="outline" size="sm" disabled={controlsLocked} aria-keyshortcuts="Meta+S Control+S" onClick={() => { void attempt(saveDraft); }}>Save draft<ButtonKeyCap label={saveKeyLabel} /></Button>
       </>}
-      <Button variant="ghost" size="sm" disabled={operationLocked} onClick={() => leaveGuard.guard(closePanel)}>Cancel</Button>
+      <Button variant="ghost" size="sm" disabled={operationLocked} onClick={requestClosePanel}>Cancel</Button>
     </EditorToolbar>
     <p className="theme-text-muted text-xs">{armed
       ? saving.detail
@@ -593,6 +658,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   />;
   const otherPending = lifecycle.proposals.filter((proposal) => proposal.status === "submitted" && proposal._id !== pendingChipId).length;
   const dockStrip = <SessionStrip>
+    {backup.offer ? <SessionLine key="local-backup" icon="lucide:history" tone="accent" actions={backupActions}>
+      <span data-local-edit-backup>Unsaved edits from this browser session were found.</span>
+    </SessionLine> : null}
     {lifecycle.hasDraft ? <SessionLine key="draft" icon="lucide:file-pen-line" tone="accent">
       You are looking at your private draft{lifecycle.draftSavedAt ? <>, saved <RelativeDay iso={lifecycle.draftSavedAt} /></> : null}. Readers still see the published article.
     </SessionLine> : armed ? (heldCount > 0 ? <SessionLine key="held" icon="lucide:shield-alert" tone="warning">
@@ -683,6 +751,11 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </ErrorBoundary>
       {saveDock}
     </StickyArticleEditorLayout> : <StickyArticleEditorLayout changed={changedSectionIds} actions={<>
+      {backup.offer ? <div role="status" data-local-edit-backup className="theme-text-primary flex flex-wrap items-center gap-2 px-1 pb-2 text-sm">
+        <Icon icon="lucide:history" size={15} aria-hidden className="theme-icon-accent" />
+        <span className="min-w-0 flex-1">Unsaved edits from this browser session were found.</span>
+        {backupActions}
+      </div> : null}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-auto sm:gap-3">
           <p className="theme-text-primary flex shrink-0 items-center gap-2 text-sm font-semibold">
@@ -762,7 +835,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
         className="text-sm"
       /></div> : null}
       {retryControl && <div className="px-1 py-2">{retryControl}</div>}
-      {(localError || lifecycle.error) && !(lifecycle.failure && !localError) && <p className="theme-text-primary whitespace-pre-wrap px-1 py-2 text-sm" role="alert">{localError || lifecycle.error}</p>}
+      {barErrorText ? <p className="theme-text-primary whitespace-pre-wrap px-1 py-2 text-sm" role="alert">{barErrorText}</p> : null}
     </>}>
     <ErrorBoundary
       name="article-editor-preview"
@@ -779,7 +852,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </StickyArticleEditorLayout>}
     <ContextualEditorPanel title={section ? `Edit ${ARTICLE_SECTION_LABELS[section].toLowerCase()}` : "Review article changes"} open={!!section || review} onOpenChange={(open) => {
       if (open) return;
-      leaveGuard.guard(closePanel);
+      requestClosePanel();
     }}
     description={readyMode ? `${articleName}. ${saving.detail}` : "Checking article access and saving options."}
     onKeyDown={(event) => {
@@ -862,6 +935,14 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </div>
     </ContextualEditorPanel>
     {leaveGuard.dialog}
+    <SectionClosePrompt
+      open={sectionClosePrompt && !!section && formDirty}
+      sectionLabel={section ? ARTICLE_SECTION_LABELS[section].toLowerCase() : "this section"}
+      applyDisabled={controlsLocked}
+      onKeep={() => setSectionClosePrompt(false)}
+      onDiscard={discardSectionForm}
+      onApply={() => { setSectionClosePrompt(false); void attempt(preview); }}
+    />
     <ContextualEditorPanel title="Merge with the latest version" open={!!lifecycle.recovery} onOpenChange={(open) => { if (!open && !requestLocked) lifecycle.cancelRecovery(); }} description="The latest public article and saved draft have been fetched. Your local draft is still unchanged. Nothing is saved or published by this review.">
       {lifecycle.recovery && lifecycle.merge && <div className="space-y-5 overflow-y-auto">
         <p className="theme-text-muted text-sm">Your draft is compared with the latest public article from the revision you started on. A field only one of you changed is already in the merged draft. A field you both changed waits for you to choose a version. Publishing still checks the latest revision, so a change that lands after this merge is refused.</p>
