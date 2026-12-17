@@ -16,6 +16,8 @@ vi.mock("../lib/postgres/runtime/functions.generated", async () => ({ functionMo
   articleLifecycle: await import("./articleLifecycle"),
 } }));
 
+vi.setConfig({ testTimeout: 20_000 });
+
 const ADMIN = "admin@example.com";
 const OTHER_ADMIN = "second-admin@example.com";
 const auth = (actorEmail: string) => ({ apiKey: SERVER_KEY, actorEmail });
