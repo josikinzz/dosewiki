@@ -13,6 +13,7 @@ const FLAVOR_GATED_ROUTE_PREFIXES: readonly { route: FlavorGatedRoute; prefix: s
   { route: "discord", prefix: "/discord" },
   { route: "copyrightDisclaimer", prefix: "/copyright-disclaimer" },
   { route: "dev", prefix: "/dev" },
+  { route: "icons", prefix: "/about/icons" },
 ];
 
 const EFFECT_INDEX_ONLY_ROUTE_PREFIXES: readonly string[] = ["/documentation-style-guide"];
