@@ -132,7 +132,8 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
     result = { discarded: true, draft: null, draftVersion, baseHash, changeId: args.changeId };
   } else if (args.action === "saveDraft") {
     checkDraftVersion();
-    const article = validateArticleChange(before, withStoredEditorialReview(before, args.article), false);
+    const baseLookup = args.baseHash !== baseHash ? await findArticleBase(ctx, before, baseHash, args.baseHash) : null;
+    const article = validateArticleChange(before, withStoredEditorialReview(before, args.article), false, false, baseLookup?.article ? { baseArticle: baseLookup.article } : undefined);
     const version = (draft?.version ?? 0) + 1;
     const document = { slug: args.slug, ownerEmail: actor.email, article, baseHash: args.baseHash, version, updatedAt: new Date().toISOString(), ...(args.revisionOf ? { revisionOf: args.revisionOf } : {}) };
     if (draft) await ctx.db.replace(draft._id, document); else await ctx.db.insert("articleDrafts", document);
@@ -150,7 +151,13 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
       if (revisionResultHash(revision) !== baseHash) articleConflict("Newer work follows this revision. Its inverse cannot overwrite that work; open a fresh edit and reconcile the desired fields instead.");
       proposed = revision.before;
     }
-    const article = validateArticleChange(before, withStoredEditorialReview(before, proposed), true, args.action === "restore");
+    const article = validateArticleChange(
+      before,
+      withStoredEditorialReview(before, proposed),
+      true,
+      args.action === "restore",
+      { tolerateWarnings: args.action === "submit" },
+    );
     if (contentHash(article) === contentHash(before)) throw new PostgresError({ code: "ARTICLE_UNCHANGED", message: "No article content changed." });
     const feedbackRef = args.action === "restore" ? undefined : await checkedFeedbackRef(ctx, args.feedbackRef, args.slug);
     if (args.action === "submit") {

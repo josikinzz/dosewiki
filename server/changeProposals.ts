@@ -97,7 +97,7 @@ export async function submitHandler(ctx: MutationCtx, args: SubmitArgs) {
   for (const article of args.payload.articles ?? []) {
     const [target] = await deriveProposalTargets(ctx, { articles: [article] });
     const stored = target ? await ctx.db.query("substanceIndex").withIndex("by_slug", (q) => q.eq("slug", target.key)).unique() : null;
-    if (stored) validateArticleChange(articleDocument(stored), article);
+    if (stored) validateArticleChange(articleDocument(stored), article, true, false, { tolerateWarnings: true });
     else {
       const validation = validateArticleForIngestion(article);
       if (validation.ok === false) throw new PostgresError({ code: "PROPOSAL_ARTICLE_INVALID", message: `${article.title}: ${validation.message}` });

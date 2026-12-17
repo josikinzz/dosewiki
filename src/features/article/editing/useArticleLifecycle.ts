@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { PostgresError } from "@server/postgres/runtime/values";
 import { validateArticleChange, type ArticleDocument } from "../../../../server/lib/articleLifecycleValidation";
+import { articleChangeIssues, articleIssuesBlocking, describeArticleIssue } from "./articleIssues";
 import { applyEditableFieldWrite, type EditableFieldValue } from "../../../../server/lib/articleFieldWrites";
 import { readEditableFieldValue, resetPreviewField } from "./articlePreviewFields";
 import { findEquivalentReference } from "../../../../lib/citations/referenceIdentity.mjs";
@@ -294,9 +295,10 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     if (!snapshot || expired || baselineRefreshRequired || recovery || requestLock.current) throw new Error("Article saving is unavailable. Load the latest published version and merge your edits; your local changes are kept.");
     const nextArticle = candidate ?? current.current;
     if (action === "publish" || action === "submit") {
-      const problems = articlePublicationErrors(nextArticle, snapshot.article);
+      const issues = articleChangeIssues(nextArticle, snapshot.article, { publication: true, baseArticle: snapshot.draftBaseArticle ?? null });
+      const problems = articleIssuesBlocking(issues, true, action === "submit");
       if (problems.length) {
-        const text = problems.map(describeValidationIssue).join("\n");
+        const text = problems.map(describeArticleIssue).join("\n");
         setError(text); throw new Error(text);
       }
     }
@@ -452,5 +454,5 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     canUndo: history.past.length > 0, canRedo: history.future.length > 0, history: snapshot?.history ?? [],
     hasDraft: !!snapshot?.draft, draftSavedAt: snapshot?.draft?.updatedAt ?? null, pendingAction, failure, clearFailure: () => setFailure(null), publishedHash: snapshot?.baseHash, loaded: !!snapshot, expired, ready: !!snapshot && !expired && !baselineRefreshRequired, busy: busy || loading, autosaving, error, notice, publication, commit, refreshStoredValue, addReference, preview, act, discardLocal,
     dirty, load, refresh, recovery, merge, mergeChoices, chooseMerge, reconcile, cancelRecovery: () => setRecovery(null),
-    baseUnknown, draftBaseStatus: (recovery ?? snapshot)?.draftBaseStatus ?? null, recoveryFields, applySelectedRecoveryFields, discardSavedDraft, baselineRefreshRequired, getArticle, uncertain, retry, revisionOf, setRevisionOf, feedbackRef, setFeedbackRef, proposals: snapshot?.proposals ?? [], submittedProposalId };
+    baseUnknown, draftBaseStatus: (recovery ?? snapshot)?.draftBaseStatus ?? null, draftBaseArticle: (recovery ?? snapshot)?.draftBaseArticle ?? null, recoveryFields, applySelectedRecoveryFields, discardSavedDraft, baselineRefreshRequired, getArticle, uncertain, retry, revisionOf, setRevisionOf, feedbackRef, setFeedbackRef, proposals: snapshot?.proposals ?? [], submittedProposalId };
 }

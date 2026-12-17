@@ -18,7 +18,7 @@ import { ContextualEditorPanel } from "@/features/contextual-editing/ContextualE
 import { useContextualEditing, type DraftNavigationGuard } from "@/features/contextual-editing/context";
 import { EditorToolbar } from "@/features/dev/components/EditorToolbar";
 import { useConfirm } from "@/features/dev/components/ConfirmDialog";
-import { PublicationReceiptChips, PublishSheet, type PublishAction } from "@/features/contextual-editing/PublishSheet";
+import { PublicationReceiptChips, PublishSheet, type PublishAction, type PublishSheetIssue } from "@/features/contextual-editing/PublishSheet";
 import { usePublicationReceipt } from "@/features/contextual-editing/usePublicationReceipt";
 import { useUnsavedEditsGuard } from "@/features/contextual-editing/useUnsavedEditsGuard";
 import { publicationMessage } from "./publicationNotice";
@@ -34,7 +34,8 @@ import { synthesizeChangeNote } from "./changeNote";
 import { ArticleProposalReview } from "./ArticleProposalReview";
 import { ArticleMergeReview } from "./ArticleMergeReview";
 import { unresolvedConflictText } from "@/features/dev/components/MergeConflictChoices";
-import { useArticleLifecycle, articlePublicationErrors, describeValidationIssue, fieldIssueMessage, type ArticleRevision } from "./useArticleLifecycle";
+import { useArticleLifecycle, fieldIssueMessage, type ArticleRevision } from "./useArticleLifecycle";
+import { articleChangeIssues, articleIssueActionLabel, describeArticleIssue } from "./articleIssues";
 import type { SubstanceArticle } from "@/schema";
 import { CORRECTION_FEEDBACK_PARAM, CORRECTION_RETURN_PARAM, CORRECTION_SECTION_PARAM, readCorrectionParams, readCorrectionReturn } from "@/features/intake/feedbackCorrection";
 import { useArticleForm } from "@/hooks/useArticleForm";
@@ -169,6 +170,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   const lastAutosaveAt = useRef(0);
   const markEdited = useCallback(() => { setAutosaveFailed(false); setEditTick((value) => value + 1); }, []);
   const [section, setSection] = useState<ArticleEditorSection | null>(null);
+  const [focusReference, setFocusReference] = useState<number | null>(null);
   const [review, setReview] = useState(false);
   const [showChanges, setShowChanges] = useState(false);
   const [advisory, setAdvisory] = useState<AdvisoryTarget | null>(null);
@@ -266,7 +268,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     setLocalError(null);
     try { await operation(); } catch (failure) { setLocalError(failure instanceof Error ? failure.message : "The change was not confirmed. Your edits are kept."); }
   };
-  const closePanel = () => { setAdvisory(null); setSection(null); setReview(false); onSectionClose?.(); };
+  const closePanel = () => { setAdvisory(null); setFocusReference(null); setSection(null); setReview(false); onSectionClose?.(); };
   const [sectionClosePrompt, setSectionClosePrompt] = useState(false);
   const discardSectionForm = () => {
     setSectionClosePrompt(false);
@@ -343,11 +345,12 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       });
     }
   };
-  const openSection = (next: ArticleEditorSection, target: AdvisoryTarget | null = null) => {
+  const openSection = (next: ArticleEditorSection, target: AdvisoryTarget | null = null, referenceIndex: number | null = null) => {
     void attempt(async () => {
       await applyForm();
       setFormEpoch((value) => value + 1);
       setAdvisory(target);
+      setFocusReference(next === "references" ? referenceIndex : null);
       setSection(next);
       setReview(false);
     });
@@ -360,7 +363,24 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   };
   const refreshControl = lifecycle.loaded ? <Button variant="outline" size="sm" disabled={requestLocked || !!lifecycle.recovery || proposalNotesDirty} onClick={() => { void attempt(refreshBaseline); }}>Load latest published version</Button> : null;
   const changes = useMemo(() => active ? articleFieldChanges(lifecycle.published, lifecycle.article) : [], [active, lifecycle.published, lifecycle.article]);
-  const problems = useMemo(() => active ? articlePublicationErrors(lifecycle.article, lifecycle.published) : [], [active, lifecycle.article, lifecycle.published]);
+  const problems = useMemo(() => active
+    ? articleChangeIssues(lifecycle.article, lifecycle.published, { publication: true, baseArticle: lifecycle.draftBaseArticle })
+    : [], [active, lifecycle.article, lifecycle.published, lifecycle.draftBaseArticle]);
+  const sheetIssues: PublishSheetIssue[] = problems.map((problem, index) => {
+    const label = articleIssueActionLabel(problem);
+    const sectionId = problem.sectionId;
+    return {
+      key: `${problem.path}:${problem.message}:${index}`,
+      text: describeArticleIssue(problem),
+      severity: problem.severity,
+      ...(label && sectionId ? {
+        action: {
+          label,
+          onSelect: () => openSection(sectionId, null, problem.reference?.index ?? null),
+        },
+      } : {}),
+    };
+  });
   useEffect(() => {
     if (!review || summaryEdited) return;
     setSummary(synthesizeChangeNote(changes));
@@ -863,7 +883,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     }}
     footer={section ? sectionFooter : undefined}>
       <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
-        {section && <fieldset className="min-w-0" disabled={operationLocked} onInput={() => setFormDirty(true)}><ArticleSectionForm key={`${section}:${formEpoch}`} article={lifecycle.article} published={lifecycle.loaded ? lifecycle.published : null} slug={slug} section={section} advisory={advisory} form={form} handleRef={formRef} /></fieldset>}
+        {section && <fieldset className="min-w-0" disabled={operationLocked} onInput={() => setFormDirty(true)}><ArticleSectionForm key={`${section}:${formEpoch}`} article={lifecycle.article} published={lifecycle.loaded ? lifecycle.published : null} slug={slug} section={section} advisory={advisory} focusReference={section === "references" ? focusReference : null} form={form} handleRef={formRef} /></fieldset>}
         {review && <>
           {changes.length === 0 ? <section className="space-y-2">
             <h3 ref={reviewHeading} tabIndex={-1} className="theme-text-primary theme-focus-ring font-semibold">Your changes</h3>
@@ -893,10 +913,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
               onChange: (value) => { setSummary(value); setSummaryEdited(true); },
               hint: "Written from the changed fields. Edit it if the change deserves more than the diff already says.",
             }}
-            problems={problems.length > 0 ? <div role="alert" className="theme-text-primary space-y-2 text-sm">{problems.map((problem, index) => {
-              const sectionId = problem.sectionId;
-              return <div key={index} className="space-y-1"><p>{describeValidationIssue(problem)}</p>{sectionId && <Button variant="outline" size="sm" disabled={operationLocked} onClick={() => openSection(sectionId)}>Edit {ARTICLE_SECTION_LABELS[sectionId].toLowerCase()}</Button>}</div>;
-            })}</div> : undefined}
+            issues={sheetIssues}
           />}
           <section className="space-y-4">
             <ExpandButton variant="inline" className="min-h-11 w-full justify-between gap-3 text-sm font-semibold before:inset-0" isExpanded={historyExpanded} onToggle={() => setHistoryExpanded((value) => !value)} label="Article history" ariaLabel="Article history" ariaControls={historyId} />
@@ -945,18 +962,36 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     />
     <ContextualEditorPanel title="Merge with the latest version" open={!!lifecycle.recovery} onOpenChange={(open) => { if (!open && !requestLocked) lifecycle.cancelRecovery(); }} description="The latest public article and saved draft have been fetched. Your local draft is still unchanged. Nothing is saved or published by this review.">
       {lifecycle.recovery && lifecycle.merge && <div className="space-y-5 overflow-y-auto">
-        <p className="theme-text-muted text-sm">Your draft is compared with the latest public article from the revision you started on. A field only one of you changed is already in the merged draft. A field you both changed waits for you to choose a version. Publishing still checks the latest revision, so a change that lands after this merge is refused.</p>
-        <ArticleMergeReview merge={lifecycle.merge} choices={lifecycle.mergeChoices} onChoose={lifecycle.chooseMerge} />
-        {lifecycle.recovery.draft && <section className="space-y-3">
+        {!lifecycle.merge.baseUnknown && <p className="theme-text-muted text-sm">Your draft is compared with the latest public article from the revision you started on. A field only one of you changed is already in the merged draft. A field you both changed waits for you to choose a version. Publishing still checks the latest revision, so a change that lands after this merge is refused.</p>}
+        <ArticleMergeReview
+          merge={lifecycle.merge}
+          choices={lifecycle.mergeChoices}
+          onChoose={lifecycle.chooseMerge}
+          busy={requestLocked}
+          onDiscardSavedDraft={lifecycle.recovery.draft ? () => {
+            void attempt(async () => {
+              await lifecycle.discardSavedDraft();
+              setFormDirty(false); setFormEpoch((value) => value + 1);
+              onWorkChange?.();
+            });
+          } : undefined}
+          onApplySelectedFields={lifecycle.merge.baseUnknown ? () => {
+            void attempt(async () => {
+              lifecycle.applySelectedRecoveryFields();
+              setAutosaveHold(true); setFormEpoch((value) => value + 1); setReview(true);
+            });
+          } : undefined}
+        />
+        {lifecycle.recovery.draft && !lifecycle.merge.baseUnknown && <section className="space-y-3">
           <h3 className="theme-text-primary font-semibold">Latest saved private draft compared with your local draft</h3>
           <ArticleChangeDiff before={lifecycle.recovery.draft.article} after={lifecycle.article} />
         </section>}
         <div className="flex flex-wrap gap-2">
-          <Button className="h-auto min-h-11 max-w-full whitespace-normal" disabled={requestLocked || lifecycle.merge.unresolved.length > 0} onClick={() => { void attempt(async () => { lifecycle.reconcile(true); setAutosaveHold(true); setFormEpoch((value) => value + 1); setReview(true); }); }}>Use the merged draft</Button>
-          <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={requestLocked} onClick={() => { void attempt(async () => { lifecycle.reconcile(false); setFormEpoch((value) => value + 1); }); }}>{lifecycle.recovery.draft ? "Discard local edits and load saved draft" : "Discard local edits and load published article"}</Button>
+          {!lifecycle.merge.baseUnknown && <Button className="h-auto min-h-11 max-w-full whitespace-normal" disabled={requestLocked || lifecycle.merge.unresolved.length > 0} onClick={() => { void attempt(async () => { lifecycle.reconcile(true); setAutosaveHold(true); setFormEpoch((value) => value + 1); setReview(true); }); }}>Use the merged draft</Button>}
+          {(!lifecycle.merge.baseUnknown || !lifecycle.recovery.draft) && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={requestLocked} onClick={() => { void attempt(async () => { lifecycle.reconcile(false); setFormEpoch((value) => value + 1); }); }}>{lifecycle.recovery.draft ? "Discard local edits and load saved draft" : "Discard local edits and load published article"}</Button>}
           <Button variant="ghost" disabled={requestLocked} onClick={() => lifecycle.cancelRecovery()}>Keep my current version</Button>
         </div>
-        {lifecycle.merge.unresolved.length > 0 && <p className="theme-text-muted text-sm">{unresolvedConflictText(lifecycle.merge.unresolved.length)}</p>}
+        {!lifecycle.merge.baseUnknown && lifecycle.merge.unresolved.length > 0 && <p className="theme-text-muted text-sm">{unresolvedConflictText(lifecycle.merge.unresolved.length)}</p>}
         {(localError || lifecycle.error) && <p role="alert" className="theme-text-primary whitespace-pre-wrap text-sm">{localError || lifecycle.error}</p>}
       </div>}
     </ContextualEditorPanel>
