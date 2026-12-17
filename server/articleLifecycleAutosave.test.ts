@@ -83,7 +83,7 @@ describe("autosaved article publishes", () => {
     expect(rows[0].entryId).toMatch(/^article-session-/);
     expect(rows[0].markdown).toContain("summary");
     expect(rows[0].markdown).toContain("title");
-    expect(await count("articleRevisions")).toBe(2);
+    expect(await count("articleRevisions")).toBe(1);
 
     vi.setSystemTime(new Date("2026-03-01T10:04:00.000Z"));
     await write(OTHER_ADMIN, "publish", { summary: "Second admin summary" });

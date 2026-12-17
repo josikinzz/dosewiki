@@ -6,11 +6,18 @@ const NON_CONTENT_FIELDS = new Set(["_id", "_creationTime", "editorial_review", 
 
 export type MoleculeChemistry = Record<string, unknown> | null | undefined;
 
-export function articleContentFingerprint(article: Record<string, unknown>): string {
+export function articleContentForHash(article: Record<string, unknown>): Record<string, unknown> {
   const content: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(article)) {
-    if (NON_CONTENT_FIELDS.has(key) || value === null || value === undefined) continue;
-    content[key] = value;
+    if (!NON_CONTENT_FIELDS.has(key)) content[key] = value;
+  }
+  return content;
+}
+
+export function articleContentFingerprint(article: Record<string, unknown>): string {
+  const content: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(articleContentForHash(article))) {
+    if (value !== null && value !== undefined) content[key] = value;
   }
   return contentHash(content);
 }

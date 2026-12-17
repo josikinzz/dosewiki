@@ -1,5 +1,5 @@
 import { assertDataWritesNotFrozen } from "../lib/runtime/dataWriteFreeze";
-import { commitArticleChange } from "./lib/articleWrite";
+import { commitArticleChange, withStoredEditorialReview } from "./lib/articleWrite";
 import { PostgresError, v } from "../lib/postgres/runtime/values";
 import { query, type MutationCtx, type QueryCtx } from "../lib/postgres/runtime/server";
 import { mutation, internalMutation } from "./lib/indexedMutation";
@@ -7,7 +7,7 @@ import { requireRole } from "./lib/auth";
 import { contentHash } from "../lib/proposals/contentHash";
 import { substanceArticleLightValidator } from "./lib/validators";
 import { articleConflict, articleDocument, validateArticleChange } from "./lib/articleLifecycleValidation";
-import { articleBaseHash, articleRevisionResult, loadArticle } from "./lib/articleRevisionJournal";
+import { articleBaseHash, articleRevisionResult, findArticleBase, loadArticle, revisionResultHash, type ArticleBaseLookup } from "./lib/articleRevisionJournal";
 import { submitHandler } from "./changeProposals";
 import { readProposalTarget } from "./lib/changeProposalTargets";
 import type { Id } from "../lib/postgres/runtime/dataModel";
@@ -18,7 +18,7 @@ import type { FeedbackRef } from "../src/features/intake/feedbackCorrection";
 
 const authArgs = { apiKey: v.optional(v.string()), actorEmail: v.optional(v.string()) };
 export const get = query({
-  args: { ...authArgs, slug: v.string() },
+  args: { ...authArgs, slug: v.string(), baseHash: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const actor = await requireRole(ctx, { ...args, adminIntent: "editorArticleWrite" }, "editor");
     const row = await loadArticle(ctx, args.slug);
@@ -32,11 +32,19 @@ export const get = query({
         : ctx.db.query("articleProposalTargets").withIndex("by_owner_slug_created", (q) => q.eq("ownerEmail", actor.email).eq("slug", args.slug)).order("desc").take(4),
     ]);
     const proposals = await Promise.all(proposalLinks.map((link) => ctx.db.get(link.proposalId)));
+    const draftBaseHash = args.baseHash?.trim() || (draft?.article ? draft.baseHash : null);
+    const base: ArticleBaseLookup = draftBaseHash ? await findArticleBase(ctx, article, baseHash, draftBaseHash) : { status: "current", article: null };
     return {
       article, baseHash,
       draft: draft?.article ? { article: draft.article, baseHash: draft.baseHash, version: draft.version, updatedAt: draft.updatedAt, revisionOf: draft.revisionOf } : null,
       draftVersion: draft?.version ?? 0,
-      history: history.map(({ _id, actorEmail, createdAt, before, after, summary, baseHash, resultHash }) => ({ revisionId: _id, actorEmail, createdAt, before, after, summary, baseHash, resultHash })),
+      draftBaseHash: draftBaseHash ?? baseHash,
+      draftBaseStatus: base.status,
+      draftBaseArticle: base.article,
+      history: history.map((row) => ({
+        revisionId: row._id, actorEmail: row.actorEmail, createdAt: row.createdAt, before: row.before, after: row.after,
+        summary: row.summary, baseHash: row.baseHash, resultHash: revisionResultHash(row),
+      })),
       proposals: proposals.filter((proposal) => proposal && (actor.role === "admin" || proposal.proposedBy === actor.email))
         .map((proposal) => projectProposalSummary(proposal!, actor.email)),
     };
@@ -124,7 +132,7 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
     result = { discarded: true, draft: null, draftVersion, baseHash, changeId: args.changeId };
   } else if (args.action === "saveDraft") {
     checkDraftVersion();
-    const article = validateArticleChange(before, args.article, false);
+    const article = validateArticleChange(before, withStoredEditorialReview(before, args.article), false);
     const version = (draft?.version ?? 0) + 1;
     const document = { slug: args.slug, ownerEmail: actor.email, article, baseHash: args.baseHash, version, updatedAt: new Date().toISOString(), ...(args.revisionOf ? { revisionOf: args.revisionOf } : {}) };
     if (draft) await ctx.db.replace(draft._id, document); else await ctx.db.insert("articleDrafts", document);
@@ -139,10 +147,10 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
       if (!args.revisionId) throw new PostgresError({ code: "ARTICLE_REVISION_REQUIRED", message: "Choose the revision to restore." });
       const revision = await ctx.db.get(args.revisionId);
       if (!revision || revision.slug !== args.slug) throw new PostgresError({ code: "ARTICLE_REVISION_MISMATCH", message: "This revision does not belong to this article." });
-      if (revision.resultHash !== baseHash) articleConflict("Newer work follows this revision. Its inverse cannot overwrite that work; open a fresh edit and reconcile the desired fields instead.");
+      if (revisionResultHash(revision) !== baseHash) articleConflict("Newer work follows this revision. Its inverse cannot overwrite that work; open a fresh edit and reconcile the desired fields instead.");
       proposed = revision.before;
     }
-    const article = validateArticleChange(before, proposed, true, args.action === "restore");
+    const article = validateArticleChange(before, withStoredEditorialReview(before, proposed), true, args.action === "restore");
     if (contentHash(article) === contentHash(before)) throw new PostgresError({ code: "ARTICLE_UNCHANGED", message: "No article content changed." });
     const feedbackRef = args.action === "restore" ? undefined : await checkedFeedbackRef(ctx, args.feedbackRef, args.slug);
     if (args.action === "submit") {
@@ -160,7 +168,7 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
       result = await commitArticleChange(ctx, {
         row, before, after: article, actor, changeId: args.changeId, baseHash, summary,
         ...(args.action === "restore" ? { restoredFrom: args.revisionId } : {}),
-        ...(args.action === "publish" && args.autosave ? { changelogSession: true } : {}),
+        ...(args.action === "publish" && args.autosave ? { changelogSession: true, autosave: true } : {}),
       });
       if (feedbackRef) {
         await recordFeedbackCorrectionLink(ctx, { feedbackId: feedbackRef.id, slug: args.slug, actor: actor.email, change: { kind: "revision", id: String(result.revisionId) } });
