@@ -5,9 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SchemeToggle } from "@/features/appearance/SchemeToggle";
-import { StylePicker } from "@/features/appearance/StylePicker";
-import { EditorBackLink } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 import { iconSlug } from "@/utils/josieIcons";
 
@@ -24,27 +21,42 @@ async function fetchText(url: string): Promise<string> {
   return response.text();
 }
 
-async function downloadAll({ version, sprite: spriteUrl, drawings }: IconLibraryData) {
-  const [sprite, license] = await Promise.all([
-    fetchText(spriteUrl),
-    fetchText("/icons/LICENSE.txt"),
-  ]);
-  const files: Record<string, string> = { "LICENSE.txt": license };
+async function standaloneSvgs(spriteUrl: string, wanted: (slug: string) => boolean): Promise<Record<string, string>> {
+  const sprite = await fetchText(spriteUrl);
+  const files: Record<string, string> = {};
   for (const [, slug, shapes] of sprite.matchAll(/<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24">(.+)<\/symbol>/g)) {
-    if (!iconFamilyOf(slug)) continue;
+    if (!wanted(slug)) continue;
     files[`${slug}.svg`] =
       `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${shapes}</svg>\n`;
   }
-  if (Object.keys(files).length !== drawings.length + 1) throw new Error("The sprite does not match the icon catalog");
-  const url = URL.createObjectURL(zipTextFiles(files));
+  return files;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `dosewiki-icons-${version}.zip`;
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
 }
 
-function DownloadAllButton({ data }: { data: IconLibraryData }) {
+async function downloadAll({ version, sprite, drawings }: IconLibraryData) {
+  const [files, license] = await Promise.all([
+    standaloneSvgs(sprite, (slug) => iconFamilyOf(slug) !== undefined),
+    fetchText("/icons/LICENSE.txt"),
+  ]);
+  if (Object.keys(files).length !== drawings.length) throw new Error("The sprite does not match the icon catalog");
+  saveBlob(zipTextFiles({ "LICENSE.txt": license, ...files }), `dosewiki-icons-${version}.zip`);
+}
+
+async function downloadOne(sprite: string, slug: string) {
+  const svg = (await standaloneSvgs(sprite, (candidate) => candidate === slug))[`${slug}.svg`];
+  if (!svg) throw new Error(`${slug} is missing from the sprite`);
+  saveBlob(new Blob([svg], { type: "image/svg+xml" }), `${slug}.svg`);
+}
+
+function DownloadButton({ label, run }: { label: string; run: () => Promise<void> }) {
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -56,7 +68,7 @@ function DownloadAllButton({ data }: { data: IconLibraryData }) {
         onClick={async () => {
           setState("busy");
           try {
-            await downloadAll(data);
+            await run();
             setState("idle");
           } catch {
             setState("failed");
@@ -64,7 +76,7 @@ function DownloadAllButton({ data }: { data: IconLibraryData }) {
         }}
       >
         <Icon icon="lucide:download" />
-        Download all {data.drawings.length} as .zip
+        {label}
       </Button>
       <span role="status" className="text-xs text-[var(--theme-danger-text)]">
         {state === "failed" ? "The download failed. Try again." : ""}
@@ -107,7 +119,7 @@ function CopyRow({ value, note }: { value: string; note?: string }) {
   );
 }
 
-function Details({ drawing, onClose }: { drawing: IconDrawing; onClose: () => void }) {
+function Details({ drawing, sprite, onClose }: { drawing: IconDrawing; sprite: string; onClose: () => void }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => panel.current?.focus({ preventScroll: true }), []);
   const browserKey = drawing.keys.find((key) => iconSlug(key) === drawing.slug);
@@ -134,7 +146,10 @@ function Details({ drawing, onClose }: { drawing: IconDrawing; onClose: () => vo
         ))}
         <Icon icon={`josie:${drawing.slug}`} size={48} className="text-dose-accent-strong" />
       </div>
-      <div className="flex flex-col gap-1">
+      <DownloadButton label="Download SVG" run={() => downloadOne(sprite, drawing.slug)} />
+      <details className="flex flex-col gap-1">
+        <summary className="theme-focus-ring theme-text-secondary cursor-pointer rounded-control text-xs">For developers</summary>
+        <div className="mt-2 flex flex-col gap-1">
         <h3 className="type-meta-label theme-text-muted">
           {drawing.keys.length === 1 ? "Key" : `${drawing.keys.length} keys`}
         </h3>
@@ -150,14 +165,14 @@ function Details({ drawing, onClose }: { drawing: IconDrawing; onClose: () => vo
         <h3 className="type-meta-label theme-text-muted mt-2">Direct reference</h3>
         <CopyRow value={`josie:${drawing.slug}`} />
         <CopyRow value={`<Icon icon="${browserKey ?? `josie:${drawing.slug}`}" />`} />
-      </div>
+        </div>
+      </details>
     </section>
   );
 }
 
 export function IconLibrary({ data }: { data: IconLibraryData }) {
   const { drawings } = data;
-  const keyCount = useMemo(() => drawings.reduce((total, drawing) => total + drawing.keys.length, 0), [drawings]);
   const haystacks = useMemo(
     () => new Map(drawings.map((drawing) => [drawing.slug, [drawing.slug, drawing.label, ...drawing.keys].join(" ").toLowerCase()])),
     [drawings],
@@ -195,13 +210,11 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
   }
 
   return (
-    <div className="theme-text-primary min-h-dvh bg-[var(--theme-body-bg)]">
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-4 sm:px-6 lg:flex-row lg:gap-10 lg:px-8 lg:py-8">
+      <div className="theme-text-primary flex flex-col gap-6 lg:flex-row lg:gap-10">
         <aside
           aria-label="Icon library controls"
           className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:h-[calc(100dvh-var(--site-header-height)-2rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
         >
-          <EditorBackLink className="theme-focus-ring self-start rounded-control" />
           <label className="type-control-label theme-text-secondary -mb-1" htmlFor="icon-filter">Search icons</label>
           <div className="relative">
             <Icon icon="lucide:search" size={16} className="theme-text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
@@ -239,32 +252,19 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
               </Button>
             ))}
           </div>
-          <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-3 sm:max-w-[22rem] lg:grid-cols-1 lg:gap-2">
-            <StylePicker />
-            <SchemeToggle />
-          </div>
-          {selected ? <Details key={selected.slug} drawing={selected} onClose={closeDetails} /> : (
+          {selected ? <Details key={selected.slug} drawing={selected} sprite={data.sprite} onClose={closeDetails} /> : (
             <p className="theme-text-muted hidden text-xs leading-relaxed lg:block">
-              Select an icon to see its keys and sizes.
+              Select an icon to preview and download it.
             </p>
           )}
         </aside>
-        <main id="main-content" className={cn("flex min-w-0 flex-1 flex-col gap-7 pb-12", selected && "max-lg:pb-[60dvh]")}>
-          <header className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h1 className="type-doc-title">Icon library</h1>
-              <span role="status" className="theme-text-muted text-sm tabular-nums">
-                {count === drawings.length ? `${count} icons` : `${count} of ${drawings.length} icons`}
-              </span>
-            </div>
-            <p className="theme-text-secondary max-w-[72ch] text-sm leading-relaxed">
-              The dose.wiki and interface drawings in the site sprite, synced from Josie Icons {data.version}. {keyCount} keys
-              point at these drawings. ESEI and DMTx drawings are left out.
-            </p>
-            <div className="mt-2">
-              <DownloadAllButton data={data} />
-            </div>
-          </header>
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-7", selected && "max-lg:pb-[60dvh]")}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <DownloadButton label={`Download all ${drawings.length} as .zip`} run={() => downloadAll(data)} />
+            <span role="status" className="theme-text-muted text-sm tabular-nums">
+              {count === drawings.length ? `${count} icons` : `${count} of ${drawings.length} icons`}
+            </span>
+          </div>
           {shown.length === 0 ? (
             <p className="theme-text-secondary text-sm">
               No icons match “{query}”.{" "}
@@ -296,8 +296,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
               </ul>
             </section>
           ))}
-        </main>
+        </div>
       </div>
-    </div>
   );
 }
