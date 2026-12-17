@@ -430,6 +430,8 @@ describe("country codes", () => {
       expect(getCountryCode(name), name).toBe(code);
       expect(getNationalCountryCode(name), name).toBe(code);
     }
+    expect(getCountryCode("Tuvalu")).toBe("tv");
+    expect(getNationalCountryCode("Tuvalu")).toBe("tv");
   });
 
   it("keeps the United States and Tasmania fallbacks", () => {
