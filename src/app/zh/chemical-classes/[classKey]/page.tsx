@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStaticChemicalClassParams } from "@server/next/staticParams";
+import { getStaticChemicalClassParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import {
   formatChemicalClassMetadataDescription,
@@ -26,6 +26,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: LocalizedChemicalClassPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { classKey } = await params;
   const result = await loadChemicalClassDetailRoute(classKey);
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }: LocalizedChemicalClassPagePro
 export default async function LocalizedChemicalClassPage({
   params,
 }: LocalizedChemicalClassPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { classKey } = await params;
   const result = await loadChemicalClassDetailRoute(classKey);

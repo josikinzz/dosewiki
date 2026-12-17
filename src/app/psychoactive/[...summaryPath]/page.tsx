@@ -6,7 +6,7 @@ import {
   loadPsychoactiveSummaryRoute,
 } from "@server/next/routeLoaders.substances";
 import { PsychoactiveSummaryPage } from "@/features/psychoactive-summaries/PsychoactiveSummaryPage";
-import { getStaticPsychoactiveSummaryParams } from "@server/next/staticParams";
+import { getStaticPsychoactiveSummaryParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { collectionPageJsonLd } from "@server/next/jsonLd";
 import { getPublicRoutePath } from "@server/next/publicSite";
 
@@ -26,6 +26,7 @@ type PsychoactiveSummaryRoutePageProps = {
 export async function generateMetadata({
   params,
 }: PsychoactiveSummaryRoutePageProps) {
+  await renderEditorOnRequest();
   const { summaryPath } = await params;
   const result = loadPsychoactiveSummaryMetadataRoute(summaryPath);
 
@@ -42,6 +43,7 @@ export async function generateMetadata({
 export default async function PsychoactiveSummaryRoutePage({
   params,
 }: PsychoactiveSummaryRoutePageProps) {
+  await renderEditorOnRequest();
   const { summaryPath } = await params;
   const result = await loadPsychoactiveSummaryRoute(summaryPath);
 

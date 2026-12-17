@@ -6,7 +6,7 @@ import { EffectIndexArticlePage } from "@/features/articles/pages/EffectIndexArt
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
 import { t } from "@/i18n/server";
-import { getStaticArticleParams } from "@server/next/staticParams";
+import { getStaticArticleParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { articlePageJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
@@ -23,6 +23,7 @@ type ArticlePageProps = {
 };
 
 export async function generateMetadata({ params }: ArticlePageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadArticleRoute(slug);
 
@@ -39,6 +40,7 @@ export async function generateMetadata({ params }: ArticlePageProps) {
 
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadArticleRoute(slug);
 

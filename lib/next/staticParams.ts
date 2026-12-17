@@ -1,13 +1,16 @@
 import "server-only";
 
 import { cache } from "react";
+import { connection } from "next/server";
 import { resolveBuildSurface } from "../../scripts/build/build-surface.mjs";
 import { resolveSiteFlavor } from "../../src/config/siteFlavor";
 import type { LocaleCode } from "../../src/i18n/localeRegistry.mjs";
 import { getPublicSubstanceLookup } from "../data/publicData";
 import {
+  EDITOR_DYNAMIC_PROBE,
   prerendersLocale,
   resolvePrerenderPolicy,
+  selectStaticParams,
   type PrerenderBuild,
   type SubstancePrerenderPriority,
 } from "./prerenderPolicy";
@@ -16,8 +19,40 @@ import {
   getPublicRouteParams,
   getPublicRoutePlan,
   type PublicRouteFamily,
+  type PublicRoutePlan,
 } from "./publicRoutePlan";
 import { getSubstanceRouteAlias } from "./substanceRouteAliases";
+
+export { EDITOR_DYNAMIC_PROBE } from "./prerenderPolicy";
+
+export function routeStaticParams<Params>(
+  probe: Params,
+  load: () => readonly Params[] | Promise<readonly Params[]>,
+): Promise<Params[]> {
+  return selectStaticParams(resolveBuildSurface(), probe, load);
+}
+
+export async function renderEditorOnRequest(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_EDITOR_BUILD === "true") await connection();
+}
+
+type PublicRouteFamilyParams<Family extends PublicRouteFamily> =
+  PublicRoutePlan["families"][Family][number]["params"];
+
+const PUBLIC_ROUTE_FAMILY_PROBES: { readonly [Family in PublicRouteFamily]: PublicRouteFamilyParams<Family> } = {
+  substances: { slug: EDITOR_DYNAMIC_PROBE },
+  categories: { categoryKey: EDITOR_DYNAMIC_PROBE },
+  effects: { effectSlug: EDITOR_DYNAMIC_PROBE },
+  replications: { slug: EDITOR_DYNAMIC_PROBE },
+  replicationArtists: { key: EDITOR_DYNAMIC_PROBE },
+  effectCategories: { categorySlug: EDITOR_DYNAMIC_PROBE },
+  psychoactiveSummaries: { summaryPath: [EDITOR_DYNAMIC_PROBE] },
+  articles: { slug: EDITOR_DYNAMIC_PROBE },
+  reports: { slug: EDITOR_DYNAMIC_PROBE },
+  contributors: { profileKey: EDITOR_DYNAMIC_PROBE },
+  mechanisms: { mechanismSlug: EDITOR_DYNAMIC_PROBE },
+  mechanismQualifiers: { mechanismSlug: EDITOR_DYNAMIC_PROBE, qualifierSlug: EDITOR_DYNAMIC_PROBE },
+};
 
 const getStaticParamsFor = (family: PublicRouteFamily) =>
   cache(async () => getPublicRouteParams(await getPublicRoutePlan(), family));
@@ -33,10 +68,11 @@ function currentPrerenderBuild(): PrerenderBuild {
 // Contributor profiles, search results and individual replication viewers
 // stay on demand.
 const getPublicPrerenderParamsFor = <Family extends PublicRouteFamily>(family: Family) =>
-  cache(async (locale: LocaleCode = "en") => {
-    if (!prerendersLocale(locale, currentPrerenderBuild())) return [];
-    return getPublicRouteParams(await getPublicRoutePlan(), family);
-  });
+  cache((locale: LocaleCode = "en") =>
+    routeStaticParams<PublicRouteFamilyParams<Family>>(PUBLIC_ROUTE_FAMILY_PROBES[family], async () => {
+      if (!prerendersLocale(locale, currentPrerenderBuild())) return [];
+      return getPublicRouteParams(await getPublicRoutePlan(), family);
+    }));
 
 export const getStaticReportParams = getPublicPrerenderParamsFor("reports");
 export const getStaticEffectParams = getPublicPrerenderParamsFor("effects");
@@ -46,10 +82,11 @@ export const getStaticMechanismQualifierParams = getPublicPrerenderParamsFor("me
 export const getStaticPsychoactiveSummaryParams = getPublicPrerenderParamsFor("psychoactiveSummaries");
 export const getStaticArticleParams = getPublicPrerenderParamsFor("articles");
 
-export const getStaticChemicalClassParams = cache(async (locale: LocaleCode = "en") =>
-  prerendersLocale(locale, currentPrerenderBuild())
-    ? getPublicChemicalClassKeys().map((classKey) => ({ classKey }))
-    : []);
+export const getStaticChemicalClassParams = cache((locale: LocaleCode = "en") =>
+  routeStaticParams({ classKey: EDITOR_DYNAMIC_PROBE }, () =>
+    prerendersLocale(locale, currentPrerenderBuild())
+      ? getPublicChemicalClassKeys().map((classKey) => ({ classKey }))
+      : []));
 
 export type { SubstancePrerenderPriority } from "./prerenderPolicy";
 
@@ -78,9 +115,10 @@ export function selectPrerenderedSubstanceSlugs(
   return [...selected];
 }
 
-export const getStaticSubstanceParams = cache(async (locale: LocaleCode = "en") => {
-  const tiers = resolvePrerenderPolicy(locale, currentPrerenderBuild());
-  if (tiers.length === 0) return [];
-  const lookup = await getPublicSubstanceLookup();
-  return selectPrerenderedSubstanceSlugs(lookup, tiers).map((slug) => ({ slug }));
-});
+export const getStaticSubstanceParams = cache((locale: LocaleCode = "en") =>
+  routeStaticParams({ slug: EDITOR_DYNAMIC_PROBE }, async () => {
+    const tiers = resolvePrerenderPolicy(locale, currentPrerenderBuild());
+    if (tiers.length === 0) return [];
+    const lookup = await getPublicSubstanceLookup();
+    return selectPrerenderedSubstanceSlugs(lookup, tiers).map((slug) => ({ slug }));
+  }));

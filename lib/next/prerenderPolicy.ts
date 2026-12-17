@@ -60,3 +60,14 @@ export function resolvePrerenderPolicy(locale: LocaleCode, build: PrerenderBuild
 export function prerendersLocale(locale: LocaleCode, build: PrerenderBuild): boolean {
   return resolvePrerenderPolicy(locale, build).length > 0;
 }
+
+export const EDITOR_DYNAMIC_PROBE = "__editor_dynamic_probe__";
+
+export async function selectStaticParams<Params>(
+  surface: BuildSurface,
+  probe: Params,
+  load: () => readonly Params[] | Promise<readonly Params[]>,
+): Promise<Params[]> {
+  if (surface === "editor") return [probe];
+  return [...(await load())];
+}

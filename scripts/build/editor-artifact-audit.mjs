@@ -81,6 +81,27 @@ export class EditorArtifactAudit {
   }
 }
 
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+const ROOT_LAYOUT_EXEMPT_PAGES = new Set(["/_global-error"]);
+
+export function findPrerenderedEditorPages(directory) {
+  const appPaths = readJson(path.join(directory, "app-path-routes-manifest.json"));
+  const pageRoutes = new Set(
+    Object.entries(appPaths)
+      .filter(([entry, route]) => entry.endsWith("/page") && !ROOT_LAYOUT_EXEMPT_PAGES.has(route))
+      .map(([, route]) => route),
+  );
+  const prerender = readJson(path.join(directory, "prerender-manifest.json"));
+  const dynamicPages = Object.keys(prerender.dynamicRoutes ?? {}).filter((route) => pageRoutes.has(route));
+  const concretePages = Object.entries(prerender.routes ?? {})
+    .filter(([route, entry]) => pageRoutes.has(entry?.srcRoute ?? route))
+    .map(([route]) => route);
+  return [...new Set([...dynamicPages, ...concretePages])].sort();
+}
+
 export function verifyCompletedArtifact(directory, surface) {
   const manifest = JSON.parse(fs.readFileSync(path.join(directory, "server/middleware-manifest.json"), "utf8"));
   const middleware = manifest.middleware?.["/"];
@@ -99,6 +120,14 @@ export function verifyCompletedArtifact(directory, surface) {
     (surface === "public" && (audit.editorModules.length || audit.dataBrowserModules?.length))
   ) {
     throw new Error("Browser artifact does not match its declared public/editor boundary.");
+  }
+  if (surface === "editor") {
+    const prerenderedPages = findPrerenderedEditorPages(directory);
+    if (prerenderedPages.length) {
+      throw new Error(
+        `Editor artifact registered app pages as static or ISR, so they render without a per-request CSP nonce: ${prerenderedPages.join(", ")}`,
+      );
+    }
   }
   audit.middleware = { registered: true, files: middleware.files, matchers: middleware.matchers };
   fs.writeFileSync(auditPath, JSON.stringify(audit, null, 2));

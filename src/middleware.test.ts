@@ -316,6 +316,31 @@ describe("middleware role policy adapter", () => {
     expect(response.headers.get("cache-control")).toContain("private, no-store");
     expect(response.headers.get("vercel-cdn-cache-control")).toBe("no-store");
   });
+
+  it("redirects /favicon.ico to the site icon on both surfaces instead of a substance page", async () => {
+    mocks.getToken.mockResolvedValue(null);
+    const { middleware } = await import("./middleware");
+    const { SITE_FLAVOR_CONFIGS } = await import("@/config/siteFlavor");
+    const { isEditorBootstrapAsset, isPresentationAsset, legacyFaviconTarget } = await import("@server/next/editorDeliveryPolicy");
+
+    const editor = await middleware(makeRequest("/favicon.ico"));
+    expect(editor.status).toBe(307);
+    expect(new URL(editor.headers.get("location")!).pathname).toBe("/favicon.svg");
+    expect(editor.headers.get("cache-control")).toContain("private, no-store");
+    expect((await middleware(makeRequest("/favicon.svg"))).status).toBe(200);
+
+    const publicResponse = await middleware(makePublicRequest("/favicon.ico"));
+    expect(publicResponse.status).toBe(307);
+    expect(publicResponse.headers.get("location")).toBe("https://dose.wiki/favicon.svg");
+
+    for (const { faviconPath } of Object.values(SITE_FLAVOR_CONFIGS)) {
+      expect(legacyFaviconTarget("/favicon.ico", faviconPath)).toBe(faviconPath);
+      expect(isEditorBootstrapAsset(faviconPath)).toBe(true);
+      expect(isPresentationAsset(faviconPath)).toBe(true);
+    }
+    expect(legacyFaviconTarget("/favicon.svg", "/favicon.svg")).toBeNull();
+    expect(legacyFaviconTarget("/favicon.ico", "/favicon.ico")).toBeNull();
+  });
 });
 
 describe("local dev screenshot viewer", () => {

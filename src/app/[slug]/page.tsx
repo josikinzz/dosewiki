@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
-import { getStaticSubstanceParams } from "@server/next/staticParams";
+import { getStaticSubstanceParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
@@ -27,6 +27,7 @@ type SubstancePageProps = {
 };
 
 export async function generateMetadata({ params }: SubstancePageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
   const speculativeLanguages = englishPageAlternates("article", slug, speculativePath);
@@ -60,6 +61,7 @@ export async function generateMetadata({ params }: SubstancePageProps) {
 }
 
 export default async function SubstancePage({ params }: SubstancePageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadSubstanceRoute(slug);
 

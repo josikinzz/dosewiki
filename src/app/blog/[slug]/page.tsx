@@ -10,12 +10,13 @@ import { WritingBlogPostPage } from "@/features/blog/pages/WritingBlogPostPage";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import WritingContextualEditor from "@/features/dev/tools/writing/WritingContextualEditor.editor";
 import { blogPostPageJsonLd } from "@server/next/jsonLd";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return routeStaticParams({ slug: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 type BlogPostPageProps = {
@@ -25,6 +26,7 @@ type BlogPostPageProps = {
 };
 
 export async function generateMetadata({ params }: BlogPostPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = isEffectIndex()
     ? await loadBlogPostRoute(slug)
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: BlogPostPageProps) {
 }
 
 export default async function BlogPostRoute({ params }: BlogPostPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
 
   if (isEffectIndex()) {

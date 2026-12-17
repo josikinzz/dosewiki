@@ -72,3 +72,48 @@ test("release verifier rejects incomplete gates and contaminated or mismatched a
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test("editor release verifier rejects app pages registered as static or ISR", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "dosewiki-editor-prerender-"));
+  try {
+    await fs.mkdir(path.join(directory, "server"));
+    await fs.writeFile(path.join(directory, "server/middleware.js"), "");
+    const gate = { files: ["server/middleware.js"], matchers: [{ regexp: "^/.*$" }] };
+    await fs.writeFile(path.join(directory, "server/middleware-manifest.json"), JSON.stringify({ middleware: { "/": gate } }));
+    await fs.writeFile(path.join(directory, "app-path-routes-manifest.json"), JSON.stringify({
+      "/_global-error/page": "/_global-error",
+      "/_not-found/page": "/_not-found",
+      "/[slug]/page": "/[slug]",
+      "/replications/(tabs)/viewer/[slug]/page": "/replications/viewer/[slug]",
+      "/about/page": "/about",
+      "/open-data/[locale]/[dataset]/route": "/open-data/[locale]/[dataset]",
+      "/robots.txt/route": "/robots.txt",
+    }));
+    const writeArtifact = async (prerender) => {
+      await fs.writeFile(path.join(directory, "prerender-manifest.json"), JSON.stringify(prerender));
+      await fs.writeFile(path.join(directory, "editor-artifact-audit.json"), JSON.stringify({ surface: "editor", editorModules: [], dataBrowserModules: [] }));
+    };
+    const routeHandlers = {
+      routes: { "/robots.txt": { srcRoute: null }, "/_global-error": { srcRoute: "/_global-error" } },
+      dynamicRoutes: { "/open-data/[locale]/[dataset]": { fallback: null } },
+    };
+
+    await writeArtifact({ ...routeHandlers, dynamicRoutes: { ...routeHandlers.dynamicRoutes, "/[slug]": { fallback: null } } });
+    assert.throws(() => verifyCompletedArtifact(directory, "editor"), /static or ISR.*\/\[slug\]/);
+
+    await writeArtifact({ ...routeHandlers, dynamicRoutes: { ...routeHandlers.dynamicRoutes, "/replications/viewer/[slug]": { fallback: null } } });
+    assert.throws(() => verifyCompletedArtifact(directory, "editor"), /\/replications\/viewer\/\[slug\]/);
+
+    await writeArtifact({ ...routeHandlers, routes: { ...routeHandlers.routes, "/lsd": { srcRoute: "/[slug]" }, "/about": { srcRoute: null }, "/_not-found": { srcRoute: "/_not-found" } } });
+    assert.throws(() => verifyCompletedArtifact(directory, "editor"), /\/_not-found, \/about, \/lsd/);
+
+    await writeArtifact(routeHandlers);
+    verifyCompletedArtifact(directory, "editor");
+
+    await fs.writeFile(path.join(directory, "prerender-manifest.json"), JSON.stringify({ routes: {}, dynamicRoutes: { "/[slug]": {} } }));
+    await fs.writeFile(path.join(directory, "editor-artifact-audit.json"), JSON.stringify({ surface: "public", editorModules: [], dataBrowserModules: [] }));
+    verifyCompletedArtifact(directory, "public");
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

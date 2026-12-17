@@ -9,12 +9,13 @@ import {
   getSubstancesIndexMetadata,
   SubstancesIndexRoute,
 } from "../../_components/SubstancesIndexRoute";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug }));
+  return routeStaticParams({ groupSlug: EDITOR_DYNAMIC_PROBE }, () => SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug })));
 }
 
 type SubstanceGroupPageProps = {
@@ -22,6 +23,7 @@ type SubstanceGroupPageProps = {
 };
 
 export async function generateMetadata({ params }: SubstanceGroupPageProps) {
+  await renderEditorOnRequest();
   const { groupSlug } = await params;
   const initialView = substanceIndexViewFromSlug(groupSlug);
   if (!initialView) {
@@ -31,6 +33,7 @@ export async function generateMetadata({ params }: SubstanceGroupPageProps) {
 }
 
 export default async function SubstanceGroupPage({ params }: SubstanceGroupPageProps) {
+  await renderEditorOnRequest();
   const { groupSlug } = await params;
   const initialView = substanceIndexViewFromSlug(groupSlug);
   if (!initialView) {

@@ -12,6 +12,7 @@ import {
   EffectsIndexRoute,
   getEffectsIndexMetadata,
 } from "../../../../effects/_components/EffectsIndexRoute";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 21600;
 export const dynamicParams = false;
@@ -19,7 +20,7 @@ export const dynamicParams = false;
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 
 export function generateStaticParams() {
-  return EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug }));
+  return routeStaticParams({ groupSlug: EDITOR_DYNAMIC_PROBE }, () => EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug })));
 }
 
 type LocalizedEffectGroupPageProps = {
@@ -27,6 +28,7 @@ type LocalizedEffectGroupPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedEffectGroupPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { groupSlug } = await params;
   const initialView = effectIndexViewFromSlug(groupSlug);
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: LocalizedEffectGroupPageProps
 }
 
 export default async function LocalizedEffectGroupPage({ params }: LocalizedEffectGroupPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { groupSlug } = await params;
   const initialView = effectIndexViewFromSlug(groupSlug);

@@ -14,6 +14,7 @@ import {
   effectCategoryCopyKey,
   getEffectCategoryDescriptions,
 } from "@server/next/effectCategoryCopy";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -21,7 +22,7 @@ export const dynamicParams = false;
 const EFFECT_CATEGORY_COPY_KEYS = getCopyKeysByPrefix("effects-category-");
 
 export async function generateStaticParams() {
-  return loadTaxonomyStaticParams(effectCategoryRouteDescriptor);
+  return routeStaticParams({ categorySlug: EDITOR_DYNAMIC_PROBE }, () => loadTaxonomyStaticParams(effectCategoryRouteDescriptor));
 }
 
 type EffectCategoryPageProps = {
@@ -31,6 +32,7 @@ type EffectCategoryPageProps = {
 };
 
 export async function generateMetadata({ params }: EffectCategoryPageProps) {
+  await renderEditorOnRequest();
   const { categorySlug } = await params;
   const result = await loadEffectCategoryRoute(categorySlug);
 
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: EffectCategoryPageProps) {
 }
 
 export default async function EffectCategoryPage({ params }: EffectCategoryPageProps) {
+  await renderEditorOnRequest();
   const { categorySlug } = await params;
   const [result, copy] = await Promise.all([
     loadEffectCategoryRoute(categorySlug),

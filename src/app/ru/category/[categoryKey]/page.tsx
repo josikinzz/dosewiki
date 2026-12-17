@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getStaticCategoryParams } from "@server/next/staticParams";
+import { getStaticCategoryParams, renderEditorOnRequest } from "@server/next/staticParams";
 
 import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryPage";
 import { UiLocaleProvider } from "@/i18n/client"
@@ -26,6 +26,7 @@ type LocalizedCategoryPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedCategoryPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { categoryKey } = await params;
   const result = await loadCategoryMetadataRoute(categoryKey);
@@ -45,6 +46,7 @@ export async function generateMetadata({ params }: LocalizedCategoryPageProps) {
 }
 
 export default async function LocalizedCategoryPage({ params }: LocalizedCategoryPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { categoryKey } = await params;
   const result = await loadCategoryRoute(categoryKey, LOCALE);

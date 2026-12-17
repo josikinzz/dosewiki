@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStaticEffectParams } from "@server/next/staticParams";
+import { getStaticEffectParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
@@ -39,6 +39,7 @@ type EffectPageProps = {
 };
 
 export async function generateMetadata({ params }: EffectPageProps) {
+  await renderEditorOnRequest();
   const { effectSlug } = await params;
   const speculativePath = getPublicRoutePath({ family: "effect", params: { effectSlug } });
   const speculativeLanguages = englishPageAlternates("effect", effectSlug, speculativePath);
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: EffectPageProps) {
 }
 
 export default async function EffectPage({ params }: EffectPageProps) {
+  await renderEditorOnRequest();
   const { effectSlug } = await params;
   const result = await loadEffectRoute(effectSlug);
 

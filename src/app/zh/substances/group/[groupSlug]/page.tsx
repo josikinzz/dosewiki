@@ -12,6 +12,7 @@ import {
   getSubstancesIndexMetadata,
   SubstancesIndexRoute,
 } from "../../../../substances/_components/SubstancesIndexRoute";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -19,7 +20,7 @@ export const dynamicParams = false;
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 
 export function generateStaticParams() {
-  return SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug }));
+  return routeStaticParams({ groupSlug: EDITOR_DYNAMIC_PROBE }, () => SUBSTANCE_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug })));
 }
 
 type LocalizedSubstanceGroupPageProps = {
@@ -27,6 +28,7 @@ type LocalizedSubstanceGroupPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedSubstanceGroupPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { groupSlug } = await params;
   const initialView = substanceIndexViewFromSlug(groupSlug);
@@ -42,6 +44,7 @@ export async function generateMetadata({ params }: LocalizedSubstanceGroupPagePr
 export default async function LocalizedSubstanceGroupPage({
   params,
 }: LocalizedSubstanceGroupPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { groupSlug } = await params;
   const initialView = substanceIndexViewFromSlug(groupSlug);

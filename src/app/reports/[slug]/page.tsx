@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { buildPublicPageMetadata, getPublicRoutePath } from "@server/next/publicSite";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { loadReportRoute, REPORT_FALLBACK_METADATA } from "@server/next/routeLoaders.reports";
-import { getStaticReportParams } from "@server/next/staticParams";
+import { getStaticReportParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { reportPageJsonLd } from "@server/next/jsonLd";
@@ -20,6 +20,7 @@ type ReportPageProps = {
 };
 
 export async function generateMetadata({ params }: ReportPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadReportRoute(slug);
 
@@ -43,6 +44,7 @@ export async function generateMetadata({ params }: ReportPageProps) {
 }
 
 export default async function ReportPage({ params }: ReportPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadReportRoute(slug);
 

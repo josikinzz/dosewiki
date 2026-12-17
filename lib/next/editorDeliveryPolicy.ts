@@ -42,7 +42,13 @@ export function isEditorBootstrapAsset(pathname: string): boolean {
     || /^\/icons\/josie\.[0-9a-f]{8,}\.svg$/.test(pathname)
     || /^\/appearance-chroma-(?:fun|pro|wiki)-(?:dark|light)\.css$/.test(pathname)
     || ["/pro-theme.css", "/wiki-theme.css", "/theme-light-mode.css",
-      "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/icon-192.png",
+      "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png",
       "/icon-512.png", "/dosewiki-logo.png", "/effectindex/logo.svg", "/effectindex/icon.png",
       "/effectindex/favicon.png", "/manifest.webmanifest"].includes(pathname);
+}
+
+export const LEGACY_FAVICON_PATH = "/favicon.ico";
+
+export function legacyFaviconTarget(pathname: string, faviconPath: string): string | null {
+  return pathname === LEGACY_FAVICON_PATH && faviconPath !== LEGACY_FAVICON_PATH ? faviconPath : null;
 }
