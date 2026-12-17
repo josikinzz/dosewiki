@@ -2,7 +2,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { SubstanceArticle } from "@/schema";
-import { useArticleLifecycle } from "./useArticleLifecycle";
+import { restoreChanges, revisionChanges, useArticleLifecycle, type ArticleRevision } from "./useArticleLifecycle";
 import { resetPreviewField } from "./articlePreviewFields";
 
 const first = { min: 1, max: 2, unit: "test" };
@@ -177,4 +177,13 @@ it("merges against the exact base the server found, keeping only the editor's ow
   expect(merge.conflicts).toEqual([]);
   act(() => result.current.reconcile(true));
   expect(result.current.article).toEqual({ ...live, summary: "Draft summary" });
+});
+
+it("reads revision changes from the slim payload and from legacy whole articles, and reverses them for restore", () => {
+  const revision = { revisionId: "r", actorEmail: "a@example.test", createdAt: "", summary: "", baseHash: "b", resultHash: "c" };
+  const slim: ArticleRevision = { ...revision, changes: [{ path: "summary", before: "Original", after: "Edited" }] };
+  const legacy: ArticleRevision = { ...revision, before: article, after: { ...article, summary: "Edited" } };
+  expect(revisionChanges(slim)).toEqual([{ path: "summary", before: "Original", after: "Edited" }]);
+  expect(revisionChanges(legacy)).toEqual(revisionChanges(slim));
+  expect(restoreChanges(slim)).toEqual([{ path: "summary", before: "Edited", after: "Original" }]);
 });

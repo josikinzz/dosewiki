@@ -211,7 +211,7 @@ export const REVIEW_SHORTCUTS: readonly DevShortcut[] = [
   { keys: "F", label: "Notes and flags" },
   { keys: "M", label: "Molecule depiction panel" },
   { keys: "C", label: "Citation palette" },
-  { keys: "E", label: "Inline editing" },
+  { keys: "E", label: "Edit the article in place" },
   { keys: "?", label: "This panel" },
   { keys: "Esc", label: "Close notes, a menu or this panel" },
 ];

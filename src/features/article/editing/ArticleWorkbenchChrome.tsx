@@ -112,3 +112,60 @@ export function DockBlocker({ children, action }: { children: ReactNode; action?
   );
 }
 
+
+export function SaveModeSwitch({ live, paused, disabled, onChange, title }: {
+  live: boolean;
+  paused: boolean;
+  disabled?: boolean;
+  onChange: (live: boolean) => void;
+  title?: string;
+}) {
+  const label = !live ? "Private draft" : paused ? "Live paused" : "Editing live";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={live}
+      aria-label={`Save mode: ${label}`}
+      disabled={disabled}
+      title={title}
+      data-save-mode={!live ? "draft" : paused ? "paused" : "live"}
+      onClick={() => onChange(!live)}
+      className={cn(
+        "theme-focus-ring inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        live && !paused
+          ? "border-[color:var(--theme-warning-border)] theme-warning-text"
+          : "border-[var(--theme-border-subtle)] theme-text-primary",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors",
+          live ? "[background:var(--theme-selected-control-bg)] ring-1 ring-[var(--theme-selected-control-border)]" : "bg-[var(--theme-surface-muted)] ring-1 ring-[var(--theme-border-subtle)]",
+        )}
+      >
+        <span className={cn("absolute size-3 rounded-full bg-current transition-[left] motion-reduce:transition-none", live ? "left-3.5" : "left-0.5")} />
+      </span>
+      <Icon icon={!live ? "lucide:file-pen-line" : paused ? "lucide:circle-pause" : "lucide:zap"} size={14} aria-hidden />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function LivePausedStrip({ children, actions, compact = false }: { children: ReactNode; actions?: ReactNode; compact?: boolean }) {
+  return (
+    <div
+      role="status"
+      data-live-paused
+      className={cn(
+        "theme-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm",
+        compact ? "mt-1.5 border-t border-[var(--theme-border-subtle)] px-1 pt-1.5 text-xs" : undefined,
+      )}
+    >
+      <Icon icon="lucide:circle-pause" size={14} className="theme-warning-text shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1 basis-56">{children}</span>
+      {actions ? <span className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</span> : null}
+    </div>
+  );
+}

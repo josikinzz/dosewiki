@@ -17,7 +17,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TOUCH_ICON, TOUCH_PILL } from "@/components/ui/touchTargets";
-import { PublicSegmentedTabs } from "@/components/layout/PublicSegmentedTabs";
 import { TagToken } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
 import {
@@ -31,7 +30,7 @@ import {
 } from "./ReviewBarChrome";
 import { ReviewOverflowSheet } from "./ReviewOverflowSheet";
 import { ReviewQueueSettingsPanel } from "./ReviewQueueSettingsPanel";
-import { REVIEW_SETTINGS_DEFAULTS, type ReviewViewMode } from "./reviewSettings";
+import { REVIEW_SETTINGS_DEFAULTS } from "./reviewSettings";
 import { ReviewSubstancePicker } from "./ReviewSubstancePicker";
 import { ReviewTrophyShelf } from "./ReviewTrophyShelf";
 import type { ReviewQueueState } from "./useReviewQueue";
@@ -98,7 +97,6 @@ export function ReviewCommandBar({
     },
     effectiveFlagGroupBy,
     updateSettings,
-    changeViewMode,
   } = settingsState;
   const {
     statsState,
@@ -146,12 +144,8 @@ export function ReviewCommandBar({
     flagLabels.length > 0 ||
     flagSeverity !== null ||
     flagGroupBy !== "none";
-  const inlineEditActive = inlineEdit && viewMode === "webpage" && canEditArticle;
-  const inlineEditReason = !canEditArticle
-    ? "Editor role required"
-    : viewMode !== "webpage"
-      ? "Inline editing applies to the Webpage view"
-      : null;
+  const inlineEditActive = inlineEdit && canEditArticle;
+  const inlineEditReason = canEditArticle ? null : "Editor role required";
 
   const resetSettings = () =>
     updateSettings({
@@ -187,28 +181,11 @@ export function ReviewCommandBar({
     />
   );
 
-  const renderViewTabs = (onAfterChange?: () => void, { compact = false }: { compact?: boolean } = {}) => (
-    <PublicSegmentedTabs<ReviewViewMode>
-      ariaLabel="Review view"
-      listClassName="flex-nowrap"
-      value={viewMode}
-      onValueChange={(view) => {
-        changeViewMode(view);
-        onAfterChange?.();
-      }}
-      items={[
-        {
-          id: "webpage",
-          label: compact ? <span className="sr-only xl:not-sr-only">Webpage</span> : "Webpage",
-          icon: "lucide:globe",
-        },
-        {
-          id: "editor",
-          label: compact ? <span className="sr-only xl:not-sr-only">Editor</span> : "Editor",
-          icon: "lucide:file-edit",
-        },
-      ]}
-    />
+  const renderEditState = () => (
+    <p className="theme-text-muted flex items-center gap-1.5 text-xs">
+      <Icon icon={inlineEditActive ? "lucide:pencil-line" : "lucide:globe"} size={13} aria-hidden />
+      {inlineEditActive ? "Editing: tapping article text edits it." : "Reading the article as published."}
+    </p>
   );
 
   const openElsewhereItems = <OpenElsewhereItems slug={current?.slug} />;
@@ -290,11 +267,25 @@ export function ReviewCommandBar({
             ) : null}
           </nav>
 
-          <div className="ml-auto hidden items-center gap-1.5 lg:flex">
-            {renderViewTabs(undefined, { compact: true })}
+          <Button
+            variant={inlineEditActive ? "accent" : "outline"}
+            size="sm"
+            className={cn("ml-auto shrink-0", toolButton, TOUCH_PILL)}
+            onClick={toggleInlineEdit}
+            disabled={!current || inlineEditReason !== null}
+            aria-pressed={inlineEditActive}
+            aria-keyshortcuts="e"
+            title={
+              inlineEditReason
+                ?? (inlineEditActive ? "Editing is on: clicking article text edits it. Press E to stop." : "Edit this article in place (E)")
+            }
+          >
+            <Icon icon={inlineEditActive ? "lucide:check" : "lucide:pencil-line"} size={15} aria-hidden />
+            Edit
+            <Kbd className="hidden xl:inline">E</Kbd>
+          </Button>
 
-            <span aria-hidden className="mx-1 h-6 w-px bg-[var(--theme-border-subtle)]" />
-
+          <div className="hidden items-center gap-1.5 lg:flex">
             <Button
               variant={moleculePanelOpen ? "pillActive" : "ghost"}
               size="sm"
@@ -327,25 +318,6 @@ export function ReviewCommandBar({
               <span className="sr-only xl:not-sr-only">Citation</span>
               <span className="sr-only"> palette</span>
               <Kbd className="hidden xl:inline">C</Kbd>
-            </Button>
-
-            <Button
-              variant={inlineEditActive ? "iconWarning" : "ghost"}
-              size="sm"
-              className={cn(toolButton, TOUCH_PILL)}
-              onClick={toggleInlineEdit}
-              disabled={!current || inlineEditReason !== null}
-              aria-pressed={inlineEditActive}
-              aria-label="Inline editing"
-              aria-keyshortcuts="e"
-              title={
-                inlineEditReason
-                  ?? (inlineEditActive ? "Inline editing is on: clicking article text edits it (E)" : "Edit article text in place (E)")
-              }
-            >
-              <Icon icon="lucide:pencil-line" size={15} />
-              <span className="hidden xl:inline">Inline editing</span>
-              <Kbd className="hidden xl:inline">E</Kbd>
             </Button>
 
             <span aria-hidden className="mx-1 h-6 w-px bg-[var(--theme-border-subtle)]" />
@@ -418,7 +390,7 @@ export function ReviewCommandBar({
             total={queue.length}
             progressFlourish={progressFlourish}
             hasCurrent={current !== null}
-            renderViewTabs={renderViewTabs}
+            renderViewTabs={renderEditState}
             moleculePanelOpen={moleculePanelOpen}
             citationPanelOpen={citationPanelOpen}
             toggleMoleculePanel={toggleMoleculePanel}
@@ -463,7 +435,7 @@ export function ReviewCommandBar({
       {inlineEditActive ? (
         <p className="theme-review-inline-edit-banner flex items-center gap-1.5 px-3 pb-1.5 text-xs lg:hidden">
           <Icon icon="lucide:pencil-line" size={12} aria-hidden />
-          Inline editing is on: tapping article text edits it.
+          Editing is on: tapping article text edits it.
         </p>
       ) : null}
 

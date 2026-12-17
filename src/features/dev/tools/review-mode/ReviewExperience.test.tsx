@@ -51,13 +51,13 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const find = (name: string | RegExp) => screen.findByRole("button", { name });
 const key = (value: string) => fireEvent.keyDown(window, { key: value });
 
-function setup(review: Record<string, unknown>, role = "editor", firstResponse = Promise.resolve(ok({ revisions }))) {
+function setup(review: Record<string, unknown>, role = "editor", firstResponse = Promise.resolve(ok({ revisions })), path = "/review/alpha") {
   fixture.role = role;
   fixture.articles = [
     { slug: "alpha", title: "Alpha", editorial_review: review },
     { slug: "beta", title: "Beta", editorial_review: signed },
   ];
-  window.history.replaceState(null, "", "/review/alpha");
+  window.history.replaceState(null, "", path);
   vi.stubGlobal("scrollTo", vi.fn());
   const fetch = vi.fn<typeof globalThis.fetch>().mockReturnValueOnce(firstResponse);
   vi.stubGlobal("fetch", fetch);
@@ -317,24 +317,37 @@ describe("Narrow dock and Notes", () => {
 });
 
 describe("Unsaved article edits", () => {
-  it("switches view and inline editing on the same article without asking, and asks before another article", async () => {
+  it("toggles editing on the same article with one control and no view tabs, and asks before another article", async () => {
     fixture.dirty = true;
     const { user } = setup({ status: "needed" });
     await find("Recommend as reviewed");
+    expect(screen.queryByRole("tab", { name: /Webpage|Editor/ })).toBeNull();
     const article = screen.getByRole("article");
     expect(article).toHaveAttribute("data-inline-edit", "false");
+    expect(article).toHaveAttribute("data-view-mode", "webpage");
 
-    await user.click(button("Inline editing"));
+    await user.click(button("Edit"));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button("Edit")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("article")).toHaveAttribute("data-inline-edit", "true");
-
-    await user.click(screen.getAllByRole("tab", { name: "Editor" })[0]);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("article")).toHaveAttribute("data-view-mode", "editor");
+    expect(screen.getByRole("article")).toHaveAttribute("data-view-mode", "webpage");
     expect(screen.getByRole("article")).toHaveTextContent("Alpha");
 
     key("j");
     expect(screen.getByRole("dialog")).toHaveTextContent("Keep your article edits?");
     expect(screen.getByRole("article", { hidden: true })).toHaveTextContent("Alpha");
+  });
+
+  it("opens a bookmarked editor view as the page with editing on, and drops the view parameter", async () => {
+    window.localStorage.clear();
+    const { user } = setup({ status: "needed" }, "editor", Promise.resolve(ok({ revisions })), "/review/alpha?view=editor");
+    await find("Recommend as reviewed");
+    await waitFor(() => expect(screen.getByRole("article")).toHaveAttribute("data-inline-edit", "true"));
+    expect(screen.getByRole("article")).toHaveAttribute("data-view-mode", "webpage");
+    expect(window.location.search).not.toContain("view=");
+    expect(button("Edit")).toHaveAttribute("aria-pressed", "true");
+    await user.click(button("Edit"));
+    expect(screen.getByRole("article")).toHaveAttribute("data-inline-edit", "false");
+    expect(window.location.search).not.toContain("view=");
   });
 });

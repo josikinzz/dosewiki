@@ -15,13 +15,21 @@ import { articleSectionForPath, type ArticleEditorSection } from "../articleSect
 import { placeWords } from "./changeNote";
 import { classifyLifecycleFailure, rebaseOntoSaved, type LifecycleAction, type LifecycleFailure } from "./articleSessionModel";
 import type { FeedbackRef } from "@/features/intake/feedbackCorrection";
-import { articleArrayIdentity } from "../../../../lib/proposals/articlePatch";
+import { articleArrayIdentity, articleFieldChanges, type ArticleFieldChange } from "../../../../lib/proposals/articlePatch";
 import { mergeOntoLatest, mergeThreeWay, sameValue, type MergeSide } from "../../../../lib/proposals/threeWayMerge";
 
 export type ArticleRevision = {
-  revisionId: string; actorEmail: string; createdAt: string; before: SubstanceArticle;
-  after: SubstanceArticle; summary: string; baseHash: string; resultHash: string;
+  revisionId: string; actorEmail: string; createdAt: string; changes?: ArticleFieldChange[];
+  before?: SubstanceArticle; after?: SubstanceArticle; summary: string; baseHash: string; resultHash: string;
 };
+
+export function revisionChanges(revision: ArticleRevision): ArticleFieldChange[] {
+  return revision.changes ?? articleFieldChanges(revision.before, revision.after);
+}
+
+export function restoreChanges(revision: ArticleRevision): ArticleFieldChange[] {
+  return revisionChanges(revision).map((change) => ({ path: change.path, before: change.after, after: change.before }));
+}
 export type ArticleBaseStatus = "current" | "exact" | "unknown";
 type Snapshot = {
   article: SubstanceArticle & { slug?: string }; baseHash: string;
@@ -43,8 +51,8 @@ export function articleAtRevision(hash: string, snapshots: Array<Snapshot | null
     if (candidate.baseHash === hash) return candidate.article;
     if (candidate.draftBaseHash === hash && candidate.draftBaseStatus === "exact" && candidate.draftBaseArticle) return candidate.draftBaseArticle;
     for (const entry of candidate.history ?? []) {
-      if (entry.resultHash === hash) return entry.after;
-      if (entry.baseHash === hash) return entry.before;
+      if (entry.after && entry.resultHash === hash) return entry.after;
+      if (entry.before && entry.baseHash === hash) return entry.before;
     }
   }
   return null;

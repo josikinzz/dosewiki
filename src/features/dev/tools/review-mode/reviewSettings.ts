@@ -9,6 +9,10 @@ export function crossedMilestone(previous: number, next: number): number | null 
 
 export type ReviewViewMode = "webpage" | "editor";
 
+export function normalizeReviewView(view: ReviewViewMode | null | undefined): { viewMode: "webpage"; inlineEdit: boolean } {
+  return { viewMode: "webpage", inlineEdit: view === "editor" };
+}
+
 export interface ReviewSettings {
   order: ReviewQueueOrder;
   unreviewedOnly: boolean;
@@ -62,14 +66,12 @@ function parseSettings(
       typeof parsed.changedSinceReview === "boolean"
         ? parsed.changedSinceReview
         : REVIEW_SETTINGS_DEFAULTS.changedSinceReview,
-    viewMode:
-      parsed.viewMode === "editor" || parsed.viewMode === "webpage"
-        ? parsed.viewMode
-        : REVIEW_SETTINGS_DEFAULTS.viewMode,
+    viewMode: "webpage",
     inlineEdit:
-      typeof parsed.inlineEdit === "boolean"
+      parsed.viewMode === "editor" ||
+      (typeof parsed.inlineEdit === "boolean"
         ? parsed.inlineEdit
-        : REVIEW_SETTINGS_DEFAULTS.inlineEdit,
+        : REVIEW_SETTINGS_DEFAULTS.inlineEdit),
     groupByCategory:
       typeof parsed.groupByCategory === "boolean"
         ? parsed.groupByCategory

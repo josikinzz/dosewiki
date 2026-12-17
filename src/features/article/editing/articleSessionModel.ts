@@ -143,7 +143,7 @@ export const ARTICLE_SAVE_MODES = {
     icon: "lucide:file-pen-line",
   },
   proposal: {
-    label: "Private draft",
+    label: "Private draft · Admin review",
     detail: "Save draft keeps edits private. Submit for review sends a proposal to an admin for approval.",
     shortcut: "Save your private draft",
     leave: "Save a private draft or discard your unsaved edits. Neither action submits the proposal.",
@@ -153,3 +153,19 @@ export const ARTICLE_SAVE_MODES = {
 } as const;
 
 export type ArticleSaveMode = keyof typeof ARTICLE_SAVE_MODES;
+
+export type LivePauseResume = "discardDraft" | "resume" | "discardEdits";
+export type LivePause = { reason: string; resume: LivePauseResume };
+
+export function describeLivePause({ wantsLive, canPublish, ready, armed, hasDraft, hold, changeCount }: {
+  wantsLive: boolean; canPublish: boolean; ready: boolean; armed: boolean; hasDraft: boolean; hold: boolean; changeCount: number;
+}): LivePause | null {
+  if (!wantsLive || !canPublish || !ready || armed) return null;
+  if (hasDraft) {
+    return { reason: "Live editing is paused while you have a saved private draft. Publish or discard it to edit live again.", resume: "discardDraft" };
+  }
+  if (hold && changeCount === 0) {
+    return { reason: "Live editing is paused. Nothing is waiting to publish, so you can edit live again.", resume: "resume" };
+  }
+  return { reason: "Live editing is paused until you publish or discard the edits already here.", resume: "discardEdits" };
+}

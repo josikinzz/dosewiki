@@ -11,7 +11,7 @@ import { Surface } from "@/components/ui/surface";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
 import { Icon } from "@/components/common/Icon";
 import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { ContextualEditorPanel } from "@/features/contextual-editing/ContextualEditorPanel";
@@ -34,17 +34,17 @@ import { synthesizeChangeNote } from "./changeNote";
 import { ArticleProposalReview } from "./ArticleProposalReview";
 import { ArticleMergeReview } from "./ArticleMergeReview";
 import { unresolvedConflictText } from "@/features/dev/components/MergeConflictChoices";
-import { useArticleLifecycle, fieldIssueMessage, type ArticleRevision } from "./useArticleLifecycle";
+import { useArticleLifecycle, fieldIssueMessage, restoreChanges, revisionChanges, type ArticleRevision } from "./useArticleLifecycle";
 import { articleChangeIssues, articleIssueActionLabel, describeArticleIssue } from "./articleIssues";
 import type { SubstanceArticle } from "@/schema";
 import { CORRECTION_FEEDBACK_PARAM, CORRECTION_RETURN_PARAM, CORRECTION_SECTION_PARAM, readCorrectionParams, readCorrectionReturn } from "@/features/intake/feedbackCorrection";
 import { useArticleForm } from "@/hooks/useArticleForm";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
-import { Notice, SaveLine } from "@/features/dev/components";
+import { Notice, SaveLine, useWriteFreeze } from "@/features/dev/components";
 import { RelativeDay } from "@/features/dev/tools/home/homeParts";
 import { useModifierKeyLabel } from "@/features/dev/pages/DevCommandPalette";
-import { ButtonKeyCap, DockBlocker, DraftStatePhrase, SaveDock, SessionLine, SessionLink, SessionStrip } from "./ArticleWorkbenchChrome";
-import { ARTICLE_SAVE_MODES, type ArticleSaveMode, autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
+import { ButtonKeyCap, DockBlocker, DraftStatePhrase, LivePausedStrip, SaveDock, SaveModeSwitch, SessionLine, SessionLink, SessionStrip } from "./ArticleWorkbenchChrome";
+import { ARTICLE_SAVE_MODES, type ArticleSaveMode, autosaveCandidate, countChanges, describeAutosaveState, describeChangedSections, describeDraftState, describeLifecycleFailure, describeLivePause, PENDING_WORDS, safetyChanges } from "./articleSessionModel";
 import { ARTICLE_EDITOR_SECTIONS, articleSectionForPath, isArticleEditorSection } from "../articleSections";
 import { articleAdvisories, type AdvisoryTarget } from "./articleAdvisories";
 import { useLocalEditBackup } from "./localEditBackup";
@@ -63,6 +63,7 @@ export type ArticleContextBridgeProps = {
   chrome?: "bar" | "dock";
   onSaveModeChange?: (mode: ArticleSaveMode | null) => void;
   onWorkChange?: () => void;
+  compact?: boolean;
 };
 
 const AUTOSAVE_STORAGE_KEY = "dosewiki:article-autosave";
@@ -77,7 +78,7 @@ export default function ArticleContextBridge(props: ArticleContextBridgeProps) {
   return <ArticleEditingSession key={`${props.slug ?? ""}:${owner.current ?? ""}`} {...props} />;
 }
 
-function StickyArticleEditorLayout({ actions, children, className, changed }: { changed: ReadonlySet<ArticleEditorSection>; actions: ReactNode | null; children: ReactNode; className?: string }) {
+function StickyArticleEditorLayout({ actions, children, className, changed, compact = false }: { changed: ReadonlySet<ArticleEditorSection>; actions: ReactNode | null; children: ReactNode; className?: string; compact?: boolean }) {
   const scopeRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   useEditedSections(scopeRef, changed);
@@ -109,8 +110,8 @@ function StickyArticleEditorLayout({ actions, children, className, changed }: { 
   }, []);
 
   return <div ref={scopeRef} className={`theme-article-editor-scope min-w-0 ${className ?? ""}`}>
-    {actions !== null ? <div ref={barRef} className="theme-article-editor-bar theme-chrome-dark sticky z-40 shadow-[inset_0_-2px_var(--theme-accent-muted)] mx-[calc(50%-50vw)]">
-      <div className="mx-auto max-w-[1500px] px-[max(1rem,env(safe-area-inset-left))] py-2 pr-[max(1rem,env(safe-area-inset-right))] sm:px-6">
+    {actions !== null ? <div ref={barRef} data-compact={compact || undefined} className={`theme-article-editor-bar theme-chrome-dark sticky z-40 mx-[calc(50%-50vw)] ${compact ? "shadow-[inset_0_-1px_var(--theme-accent-muted)]" : "shadow-[inset_0_-2px_var(--theme-accent-muted)]"}`}>
+      <div className={`mx-auto max-w-[1500px] px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 ${compact ? "py-1.5" : "py-2"}`}>
         {actions}
       </div>
     </div> : null}
@@ -143,7 +144,7 @@ function SectionClosePrompt({ open, sectionLabel, applyDisabled, onKeep, onDisca
   </Dialog>;
 }
 
-function ArticleEditingSession({ slug, article, children, layoutProps, workbench = false, workbenchRole, workbenchEmail, requestedSection, onSectionClose, onDirtyChange, draftGuardRef, onOperationLockChange, chrome = "bar", onSaveModeChange, onWorkChange }: ArticleContextBridgeProps) {
+function ArticleEditingSession({ slug, article, children, layoutProps, workbench = false, workbenchRole, workbenchEmail, requestedSection, onSectionClose, onDirtyChange, draftGuardRef, onOperationLockChange, chrome = "bar", onSaveModeChange, onWorkChange, compact = false }: ArticleContextBridgeProps) {
   const dock = chrome === "dock";
   const saveKeyLabel = useModifierKeyLabel("S");
   const context = useContextualEditing();
@@ -316,20 +317,24 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     destructive: true,
     onConfirm: discardLocal,
   });
-  const requestDiscardDraft = () => confirm({
+  const confirmDiscardDraft = (resumeLive: boolean) => confirm({
     title: "Discard your private article draft?",
     description: proposalNotesDirty
       ? "Post or discard the unposted proposal notes before discarding the draft."
-      : "This removes your saved draft and local edits, then loads the current published article. Published content remains unchanged.",
-    ...(proposalNotesDirty ? {} : { confirmLabel: "Discard private draft", destructive: true }),
+      : resumeLive
+        ? "This removes your saved draft and local edits, then loads the current published article and goes back to live editing. Published content remains unchanged."
+        : "This removes your saved draft and local edits, then loads the current published article. Published content remains unchanged.",
+    ...(proposalNotesDirty ? {} : { confirmLabel: resumeLive ? "Discard draft and resume live" : "Discard private draft", destructive: true }),
     onConfirm: () => attempt(async () => {
       await lifecycle.act("discardDraft");
       for (const draft of inlineDrafts.current.values()) draft.discard();
       inlineDrafts.current.clear(); setInlineDirty(false);
       setFormDirty(false); setFormEpoch((value) => value + 1);
+      if (resumeLive) setAutosaveHold(false);
       onWorkChange?.();
     }),
   });
+  const requestDiscardDraft = () => confirmDiscardDraft(false);
   const preview = async () => {
     await applyForm(); setFormEpoch((value) => value + 1); closePanel();
   };
@@ -408,10 +413,11 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     if (next && (changes.length > 0 || lifecycle.dirty)) setAutosaveHold(true);
     try { window.localStorage.setItem(AUTOSAVE_STORAGE_KEY, next ? "on" : "off"); } catch { return; }
   };
-  const autosavePausedReason = !autosavePref || role !== "admin" || !lifecycle.ready || armed ? null
-    : lifecycle.revisionOf ? "Autosave is off while you revise a proposal."
-      : lifecycle.hasDraft ? "Autosave is paused while you have a saved private draft. Publish or discard it to resume."
-        : "Autosave is paused until you publish or discard the edits already here.";
+  const livePause = describeLivePause({
+    wantsLive: autosavePref, canPublish, ready: active && lifecycle.ready, armed,
+    hasDraft: lifecycle.hasDraft, hold: autosaveHold, changeCount: changes.length,
+  });
+  const writesFrozen = useWriteFreeze().frozen;
   const sheetActions: PublishAction[] = canPublish ? ["Publish", "Submit for review"] : ["Submit for review"];
   const countLabel = changes.length === 1 ? "1 change" : `${changes.length} changes`;
   const submitted = () => {
@@ -528,7 +534,23 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </Surface>
     {children}
   </>;
-  const autosaveToggle = role === "admin" ? <DropdownMenuCheckboxItem className="min-h-11" checked={autosavePref} onCheckedChange={(checked) => toggleAutosave(checked === true)}>Save edits live as I make them</DropdownMenuCheckboxItem> : null;
+  const modeControl = canPublish && !writesFrozen
+    ? <SaveModeSwitch
+      live={autosavePref}
+      paused={!!livePause}
+      disabled={controlsLocked || !lifecycle.ready}
+      onChange={toggleAutosave}
+      title={autosavePref ? ARTICLE_SAVE_MODES.live.detail : ARTICLE_SAVE_MODES.private.detail}
+    />
+    : <SaveLine model={armed ? "instant" : "record"} destination={canPublish ? "live" : "proposal"} copy={saving} />;
+  const livePausedActions = livePause ? <>
+    {livePause.resume !== "resume" ? <Button type="button" variant="accent" size="sm" disabled={controlsLocked || proposalNotesDirty} title="Review the changes, then publish them" onClick={() => { void attempt(prepareReview); }}>{livePause.resume === "discardDraft" ? "Publish draft" : "Publish edits"}</Button> : null}
+    {livePause.resume === "discardDraft"
+      ? <Button type="button" variant="outline" size="sm" disabled={controlsLocked} onClick={() => confirmDiscardDraft(true)}>Discard draft & resume live</Button>
+      : livePause.resume === "resume"
+        ? <Button type="button" variant="outline" size="sm" disabled={controlsLocked} onClick={() => setAutosaveHold(false)}>Resume live</Button>
+        : <Button type="button" variant="ghost" size="sm" disabled={controlsLocked || !localDirty} onClick={requestDiscardLocal}>Discard edits</Button>}
+  </> : null;
   const articleName = lifecycle.article.title || lifecycle.article.identification?.common_name || slug || "This article";
   const issueLines = (text: string) => text.split("\n").filter(Boolean);
   const errorText = localError || lifecycle.error;
@@ -591,7 +613,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       ? <DockBlocker>Article saving is paused. Your edits stay here; nothing is saved or published on its own.</DockBlocker>
       : proposalNotesDirty
         ? <DockBlocker action={<Button type="button" variant="link" size="quiet" onClick={() => { void attempt(prepareReview); }}>Open the notes</Button>}>Post or discard your proposal notes in Review before saving a draft.</DockBlocker>
-        : null;
+        : livePause
+          ? <LivePausedStrip actions={livePausedActions}>{livePause.reason}</LivePausedStrip>
+          : null;
   const draftState = describeDraftState({ busy: pendingText, localDirty, hasDraft: lifecycle.hasDraft, changeCount: changes.length });
   const problemSections = new Set(problems.map((problem) => problem.sectionId).filter(Boolean));
   const changedSectionIds = new Set(changes.map((change) => articleSectionForPath(change.path)).filter(isArticleEditorSection));
@@ -656,9 +680,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
           <Button type="button" variant="ghost" size="icon" className={`sm:ms-auto ${TOUCH_ICON}`} aria-label="Editing options" title="Editing options"><Icon icon="lucide:ellipsis" size={16} /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" collisionPadding={16} className="w-72 max-w-[calc(100vw-2rem)]">
-          <p className="theme-text-primary px-2 py-2 text-sm">{status}</p>
-          {autosavePausedReason ? <p className="theme-text-muted px-2 pb-2 text-sm">{autosavePausedReason}</p> : null}
-          {autosaveToggle}
+          <p className="theme-text-muted px-2 py-2 text-xs">{status}</p>
           {lifecycle.loaded && <>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="min-h-11" disabled={requestLocked || autosaving || !!lifecycle.recovery || proposalNotesDirty} onSelect={() => { void attempt(refreshBaseline); }}><Icon icon="lucide:refresh-cw" size={16} />Load latest published version</DropdownMenuItem>
@@ -670,11 +692,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </DropdownMenu>
     </>}
     state={armed ? <DraftStatePhrase text={autosaveState.text} unsaved={autosaveState.unsaved} /> : <DraftStatePhrase text={draftState.text} unsaved={draftState.unsaved} />}
-    saveLine={readyMode ? <SaveLine
-      model={armed ? "instant" : "record"}
-      destination={canPublish ? "live" : "proposal"}
-      copy={{ ...saving, label: mode === "proposal" ? "Private draft · Admin review" : saving.label }}
-    /> : null}
+    saveLine={readyMode ? modeControl : null}
   />;
   const otherPending = lifecycle.proposals.filter((proposal) => proposal.status === "submitted" && proposal._id !== pendingChipId).length;
   const dockStrip = <SessionStrip>
@@ -688,7 +706,6 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
     </SessionLine> : null) : changes.length > 0 ? <SessionLine key="preview" icon="lucide:eye" tone="accent">
       This page shows your edits. Readers still see the published article.
     </SessionLine> : null}
-    {autosavePausedReason && !lifecycle.hasDraft ? <SessionLine key="autosave-paused" icon="lucide:circle-pause">{autosavePausedReason}</SessionLine> : null}
     {lifecycle.revisionOf ? <SessionLine key="revision" icon="lucide:git-branch">
       This draft revises proposal #{lifecycle.revisionOf.slice(0, 6)}, so it goes to review when you submit it.
     </SessionLine> : null}
@@ -770,7 +787,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
         {articleView}
       </ErrorBoundary>
       {saveDock}
-    </StickyArticleEditorLayout> : <StickyArticleEditorLayout changed={changedSectionIds} actions={<>
+    </StickyArticleEditorLayout> : <StickyArticleEditorLayout changed={changedSectionIds} compact={compact} actions={<>
       {backup.offer ? <div role="status" data-local-edit-backup className="theme-text-primary flex flex-wrap items-center gap-2 px-1 pb-2 text-sm">
         <Icon icon="lucide:history" size={15} aria-hidden className="theme-icon-accent" />
         <span className="min-w-0 flex-1">Unsaved edits from this browser session were found.</span>
@@ -778,9 +795,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </div> : null}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-auto sm:gap-3">
-          <p className="theme-text-primary flex shrink-0 items-center gap-2 text-sm font-semibold">
-            <Icon icon={armed ? "lucide:circle-alert" : "lucide:pencil-line"} className={armed ? "theme-warning-text" : "theme-icon-accent"} size={16} />
-            {armed ? "Editing live" : changes.length > 0 ? "Private preview" : "Editing"}</p>
+          {modeControl}
           {changes.length > 0 && <Button type="button" variant="ghost" size="sm" className="max-sm:px-1" aria-expanded={showChanges}
             onClick={() => setShowChanges((open) => !open)}>
             {countLabel}<Icon icon={showChanges ? "lucide:chevron-up" : "lucide:chevron-down"} size={14} />
@@ -819,14 +834,9 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
               <Button variant="ghost" size="icon" aria-label="Editing options" title="Editing options"><Icon icon="lucide:ellipsis" size={16} /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" collisionPadding={16} className="w-72 max-w-[calc(100vw-2rem)]">
-              <p className="theme-text-primary px-2 py-2 text-sm">{status}</p>
-              <p className="theme-text-muted px-2 pb-2 text-sm">{armed
-                ? "Each edit saves to the live article when you click away. Dose, duration and interaction changes wait for your review first."
-                : autosavePausedReason ?? "Nothing publishes automatically. Save a private draft, or review the changed fields before submitting or publishing."}</p>
-              {autosaveToggle}
               {!armed && localDirty && <DropdownMenuItem className="min-h-11 sm:hidden" disabled={controlsLocked} onSelect={requestDiscardLocal}>Discard unsaved edits</DropdownMenuItem>}
               {lifecycle.loaded && <>
-                <DropdownMenuSeparator />
+                {!armed && localDirty ? <DropdownMenuSeparator className="sm:hidden" /> : null}
                 <DropdownMenuItem className="min-h-11" disabled={requestLocked || autosaving || !!lifecycle.recovery || proposalNotesDirty} onSelect={() => { void attempt(refreshBaseline); }}><Icon icon="lucide:refresh-cw" size={16} />Load latest published version</DropdownMenuItem>
               </>}
               {lifecycle.ready && lifecycle.hasDraft && <DropdownMenuItem className="min-h-11" disabled={controlsLocked} onSelect={requestDiscardDraft}><Icon icon="lucide:trash-2" size={16} />Discard saved draft</DropdownMenuItem>}
@@ -835,6 +845,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
           </DropdownMenu>
         </div>
       </div>
+      {livePause ? <LivePausedStrip compact actions={livePausedActions}>{livePause.reason}</LivePausedStrip> : null}
       {showChanges && changes.length > 0 && <div className="mt-2 max-h-[42dvh] overflow-y-auto border-t border-dose-border py-3">
         <ArticleChangeDiff changes={changes} />
       </div>}
@@ -922,7 +933,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
             {lifecycle.history.map((revision) => <div key={revision.revisionId} className="space-y-3 border-b border-dose-border pb-5 last:border-0 last:pb-0">
               <p className="theme-text-primary text-sm font-medium">{revision.summary}</p>
               <p className="theme-text-muted text-xs">{revision.actorEmail === viewerEmail ? "You" : revision.actorEmail}, <span title={new Date(revision.createdAt).toLocaleString()}><RelativeDay iso={revision.createdAt} /></span></p>
-              <ArticleChangeDiff before={revision.before} after={revision.after} />
+              <ArticleChangeDiff changes={revisionChanges(revision)} />
               {role === "admin" && <Button variant="outline" size="sm" disabled={operationLocked || lifecycle.dirty || formDirty || proposalNotesDirty || revision.resultHash !== lifecycle.publishedHash} onClick={() => setRestore(revision)}>Review restore</Button>}
               {revision.resultHash !== lifecycle.publishedHash && <p className="theme-text-muted text-sm">Newer work prevents restoring this change directly.</p>}
             </div>)}
@@ -996,7 +1007,7 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
       </div>}
     </ContextualEditorPanel>
     <ContextualEditorPanel title="Confirm live article restore" open={!!restore} onOpenChange={(open) => { if (!open) setRestore(null); }} description="Restore creates a new attributed revision. It cannot overwrite a newer article revision.">
-      {restore && <div className="space-y-5 overflow-y-auto"><ArticleChangeDiff before={lifecycle.published} after={restore.before} /><Button disabled={operationLocked || role !== "admin" || restore.resultHash !== lifecycle.publishedHash} onClick={() => { void attempt(async () => { await lifecycle.act("restore", `Undo ${restore.revisionId}`, restore.revisionId); router.refresh(); setRestore(null); }); }}>Restore the state before this change</Button>{localError && <p role="alert">{localError}</p>}</div>}
+      {restore && <div className="space-y-5 overflow-y-auto"><ArticleChangeDiff changes={restoreChanges(restore)} /><Button disabled={operationLocked || role !== "admin" || restore.resultHash !== lifecycle.publishedHash} onClick={() => { void attempt(async () => { await lifecycle.act("restore", `Undo ${restore.revisionId}`, restore.revisionId); router.refresh(); setRestore(null); }); }}>Restore the state before this change</Button>{localError && <p role="alert">{localError}</p>}</div>}
       {retryControl}
     </ContextualEditorPanel>
     {confirmDialog}

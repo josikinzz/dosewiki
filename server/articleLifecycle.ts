@@ -12,6 +12,7 @@ import { submitHandler } from "./changeProposals";
 import { readProposalTarget } from "./lib/changeProposalTargets";
 import type { Id } from "../lib/postgres/runtime/dataModel";
 import { projectProposalSummary } from "../lib/proposals/proposalPublic";
+import { articleFieldChanges } from "../lib/proposals/articlePatch";
 import { recordFeedbackCorrectionLink } from "./articleFeedback";
 import { isArticleEditorSection } from "../src/features/article/articleSections";
 import type { FeedbackRef } from "../src/features/intake/feedbackCorrection";
@@ -42,7 +43,7 @@ export const get = query({
       draftBaseStatus: base.status,
       draftBaseArticle: base.article,
       history: history.map((row) => ({
-        revisionId: row._id, actorEmail: row.actorEmail, createdAt: row.createdAt, before: row.before, after: row.after,
+        revisionId: row._id, actorEmail: row.actorEmail, createdAt: row.createdAt, changes: articleFieldChanges(row.before, row.after),
         summary: row.summary, baseHash: row.baseHash, resultHash: revisionResultHash(row),
       })),
       proposals: proposals.filter((proposal) => proposal && (actor.role === "admin" || proposal.proposedBy === actor.email))

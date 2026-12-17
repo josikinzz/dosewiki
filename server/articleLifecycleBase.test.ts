@@ -132,11 +132,27 @@ describe("server-side draft base lookup", () => {
     expect(lookup.draftBaseStatus).toBe("exact");
     expect(lookup.draftBaseArticle?.title).toBe("LSD-25");
     const first = lookup.history[lookup.history.length - 1];
-    const legacy = contentHash({ article: first.after, revision: first.revisionId });
+    const stored = (await revisions()).find((row) => row._id === first.revisionId)!;
+    const legacy = contentHash({ article: stored.after, revision: first.revisionId });
     await database.query(`UPDATE "articleRevisions" SET "resultHash" = $1 WHERE "_id" = $2`, [legacy, first.revisionId]);
     const legacyLookup = await load(ADMIN, legacy);
     expect(legacyLookup.draftBaseStatus).toBe("exact");
     expect(legacyLookup.draftBaseArticle?.title).toBe("LSD-25");
+  });
+});
+
+describe("lifecycle history payload", () => {
+  it("serves each revision as its changed fields, without whole before and after articles", async () => {
+    await write(OTHER_ADMIN, "publish", { change: { title: "LSD-25" } });
+    await write(ADMIN, "publish", { change: { summary: "Second summary" } });
+    const state = await load();
+    expect(state.history).toHaveLength(2);
+    for (const entry of state.history) {
+      expect(entry).not.toHaveProperty("before");
+      expect(entry).not.toHaveProperty("after");
+    }
+    expect(state.history[0].changes).toEqual([{ path: "summary", before: "Stored summary", after: "Second summary" }]);
+    expect(state.history[1].changes).toEqual([{ path: "title", before: "LSD", after: "LSD-25" }]);
   });
 });
 
