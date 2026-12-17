@@ -1,4 +1,5 @@
 import { PostgresError } from "../../lib/postgres/runtime/values"
+import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
 import type { MutationCtx, QueryCtx } from "../../lib/postgres/runtime/server"
 import {
   requireAdminIntent,
@@ -293,6 +294,86 @@ export async function approveReviewRecommendationsHandler(
     await ctx.db.patch(article._id, { editorial_review: editorialReview });
     await clearInboxClaim(ctx, "review-recommendations", item.slug);
     outcome.approved.push(item.slug);
+  }
+  return outcome;
+}
+
+export const REVIEW_SIGN_OFF_BATCH_MAX = 50;
+
+export type ReviewSignOffSkip = { slug: string; reason: string };
+
+export type ReviewSignOffOutcome = {
+  signed: string[];
+  skipped: ReviewSignOffSkip[];
+  reviews: Record<string, Record<string, unknown>>;
+};
+
+export async function signOffEditorialReviewsHandler(
+  ctx: MutationCtx,
+  args: { apiKey?: string; actorEmail?: string; items: Array<{ slug: string; publishedRevision: string }> },
+): Promise<ReviewSignOffOutcome> {
+  assertDataWritesNotFrozen("substanceIndex:signOffEditorialReviews");
+  const actor = await requireRole(ctx, {
+    apiKey: args.apiKey,
+    actorEmail: args.actorEmail,
+    adminIntent: "editorArticleWrite",
+  }, "admin");
+  if (args.items.length === 0 || args.items.length > REVIEW_SIGN_OFF_BATCH_MAX) {
+    throw new PostgresError({
+      code: "INVALID_REVIEW_SIGN_OFF",
+      message: `Confirm between 1 and ${REVIEW_SIGN_OFF_BATCH_MAX} articles at a time.`,
+    });
+  }
+  const outcome: ReviewSignOffOutcome = { signed: [], skipped: [], reviews: {} };
+  const seen = new Set<string>();
+  const now = new Date(Date.now()).toISOString();
+  for (const item of args.items) {
+    if (seen.has(item.slug)) continue;
+    seen.add(item.slug);
+    const article = await ctx.db
+      .query("substanceIndex")
+      .withIndex("by_slug", (query) => query.eq("slug", item.slug))
+      .first();
+    if (!article) {
+      outcome.skipped.push({ slug: item.slug, reason: "The article no longer exists." });
+      continue;
+    }
+    const published = await publishedArticleRevision(ctx, item.slug);
+    if (published !== item.publishedRevision) {
+      outcome.skipped.push({ slug: item.slug, reason: "The article changed after you loaded it. Review the new version." });
+      continue;
+    }
+    const existing = storedReview(article);
+    if (existing.status === "completed" && existing.reviewed_revision === published) {
+      outcome.skipped.push({ slug: item.slug, reason: "Already reviewed at this version." });
+      continue;
+    }
+    if (existing.status === "in_progress") {
+      outcome.skipped.push({ slug: item.slug, reason: "On hold. Release the hold first." });
+      continue;
+    }
+    await journalStoredArticle(ctx, item.slug, actor);
+    const { recommendation, recommendation_note: _earlierNote, recommended_by: _earlierBy, recommended_at: _earlierAt, ...rest } = existing;
+    const answered = isStoredRecommendation(recommendation) && recommendation.revision === published ? recommendation : null;
+    const editorialReview: Record<string, unknown> = {
+      ...rest,
+      status: "completed",
+      notes: typeof existing.notes === "string" ? existing.notes : "",
+      reviewed_by: actor.email,
+      reviewed_at: now,
+      reviewed_revision: published,
+      ...(answered
+        ? {
+            recommended_by: answered.recommended_by,
+            recommended_at: answered.recommended_at,
+            ...(answered.note ? { recommendation_note: answered.note } : {}),
+          }
+        : {}),
+    };
+    await ctx.db.patch(article._id, { editorial_review: editorialReview });
+    await clearInboxClaim(ctx, "review-recommendations", item.slug);
+    outcome.signed.push(item.slug);
+    outcome.reviews[item.slug] = editorialReview;
   }
   return outcome;
 }

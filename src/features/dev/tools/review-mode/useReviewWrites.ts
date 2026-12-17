@@ -14,6 +14,7 @@ import type { SubstanceArticle } from "@/schema";
 import {
   editorialReviewSchema,
   isRecommendationStale,
+  type EditorialReview,
   type ReviewRecommendation,
 } from "@/schema/substance/editorial";
 import type { ReviewStatus } from "../substance-editor/types";
@@ -29,7 +30,12 @@ import type {
 } from "./reviewQueue";
 import { devPost } from "../devFetch";
 import { crossedMilestone } from "./reviewSettings";
-import { describeReviewRefusal, ReviewWriteRefusal, type ReviewRefusalKind } from "./reviewDockModel";
+import {
+  BATCH_SIGN_OFF_CHUNK,
+  describeReviewRefusal,
+  ReviewWriteRefusal,
+  type ReviewRefusalKind,
+} from "./reviewDockModel";
 
 const UNDO_WINDOW_MS = 30_000;
 const MILESTONE_MS = 4000;
@@ -107,7 +113,6 @@ export function useReviewStatusWrites({
   canSignOff,
   canRecommend = false,
   currentHydrated,
-  comparisonReady,
   queue,
 }: {
   current: ReviewQueueEntry | null;
@@ -118,7 +123,6 @@ export function useReviewStatusWrites({
   canSignOff: boolean;
   canRecommend?: boolean;
   currentHydrated: boolean;
-  comparisonReady: boolean;
   queue: ReviewQueueEntry[];
 }): ReviewStatusWrites {
   const [isTicking, setIsTicking] = useState(false);
@@ -248,7 +252,7 @@ export function useReviewStatusWrites({
     return raw === "in_progress" || raw === "completed" ? raw : "needed";
   }, [typedArticles]);
 
-  const canDecide = currentHydrated && !isTicking && (current?.status !== "stale" || comparisonReady);
+  const canDecide = currentHydrated && !isTicking;
   const toggleReviewed = useCallback(() => {
     if (!current?.publishedRevision || !canDecide || !canSignOff) return;
     const signing = current.status !== "completed";
@@ -359,4 +363,110 @@ export function useReviewStatusWrites({
     undoLastTick,
     dismissCelebration,
   };
+}
+
+export interface BatchSignOffItem {
+  slug: string;
+  name: string;
+  publishedRevision: string;
+}
+
+export interface BatchSignOffResult {
+  signed: string[];
+  skipped: Array<{ slug: string; name: string; reason: string }>;
+}
+
+async function postBatchSignOff(items: readonly BatchSignOffItem[]) {
+  const failure = "Unable to confirm these reviews. Try again.";
+  const payload = await devPost("/api/dev/review/batch-sign-off", {
+    items: items.map(({ slug, publishedRevision }) => ({ slug, publishedRevision })),
+  }, {
+    messages: { failure, network: failure },
+    onError: (status, data) => new ReviewWriteRefusal(describeReviewRefusal(status, data, failure)),
+  });
+  const signed = Array.isArray(payload.signed) ? payload.signed.filter((slug: unknown): slug is string => typeof slug === "string") : [];
+  const skipped = Array.isArray(payload.skipped)
+    ? payload.skipped.flatMap((entry: unknown) => {
+        if (!entry || typeof entry !== "object") return [];
+        const { slug, reason } = entry as { slug?: unknown; reason?: unknown };
+        return typeof slug === "string" ? [{ slug, reason: typeof reason === "string" ? reason : "Not confirmed." }] : [];
+      })
+    : [];
+  const reviews = payload.reviews && typeof payload.reviews === "object" ? payload.reviews as Record<string, unknown> : {};
+  return { signed, skipped, reviews };
+}
+
+export interface ReviewBatchSignOff {
+  running: boolean;
+  result: BatchSignOffResult | null;
+  error: string | null;
+  errorKind: ReviewRefusalKind | null;
+  signOff: (items: readonly BatchSignOffItem[]) => Promise<void>;
+  clear: () => void;
+}
+
+export function useReviewBatchSignOff({
+  typedArticles,
+  setOverrides,
+  canSignOff,
+}: {
+  typedArticles: SubstanceArticle[];
+  setOverrides: ReviewOverlays["setOverrides"];
+  canSignOff: boolean;
+}): ReviewBatchSignOff {
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<BatchSignOffResult | null>(null);
+  const [error, setError] = useState<{ message: string; kind: ReviewRefusalKind } | null>(null);
+
+  const signOff = useCallback(async (items: readonly BatchSignOffItem[]) => {
+    if (!canSignOff || items.length === 0) return;
+    setRunning(true);
+    setError(null);
+    setResult(null);
+    const names = new Map(items.map((item) => [item.slug, item.name]));
+    const outcome: BatchSignOffResult = { signed: [], skipped: [] };
+    try {
+      for (let start = 0; start < items.length; start += BATCH_SIGN_OFF_CHUNK) {
+        const chunk = items.slice(start, start + BATCH_SIGN_OFF_CHUNK);
+        const revisions = new Map(chunk.map((item) => [item.slug, item.publishedRevision]));
+        const { signed, skipped, reviews } = await postBatchSignOff(chunk);
+        const confirmed: Record<string, EditorialReview> = {};
+        for (const slug of signed) {
+          const review = editorialReviewSchema.safeParse(reviews[slug]);
+          if (!revisions.has(slug) || !review.success || review.data.status !== "completed" || review.data.reviewed_revision !== revisions.get(slug)) {
+            outcome.skipped.push({ slug, name: names.get(slug) ?? slug, reason: "Saved, but not verified. Reload to check its status." });
+            continue;
+          }
+          confirmed[slug] = review.data;
+          outcome.signed.push(slug);
+        }
+        for (const entry of skipped) outcome.skipped.push({ ...entry, name: names.get(entry.slug) ?? entry.slug });
+        setOverrides((previous) => {
+          const next = { ...previous };
+          for (const [slug, review] of Object.entries(confirmed)) {
+            const record = typedArticles.find((candidate) => resolveEditorArticleSlug(candidate) === slug);
+            const raw = record?.editorial_review?.status;
+            const baseStatus: ReviewStatus = raw === "in_progress" || raw === "completed" ? raw : "needed";
+            next[slug] = { status: "completed", baseStatus, review };
+          }
+          return next;
+        });
+      }
+    } catch (failure) {
+      setError({
+        message: failure instanceof Error ? failure.message : "Unable to confirm these reviews.",
+        kind: failure instanceof ReviewWriteRefusal ? failure.kind : "failed",
+      });
+    } finally {
+      setResult(outcome.signed.length > 0 || outcome.skipped.length > 0 ? outcome : null);
+      setRunning(false);
+    }
+  }, [canSignOff, setOverrides, typedArticles]);
+
+  const clear = useCallback(() => {
+    setResult(null);
+    setError(null);
+  }, []);
+
+  return { running, result, error: error?.message ?? null, errorKind: error?.kind ?? null, signOff, clear };
 }

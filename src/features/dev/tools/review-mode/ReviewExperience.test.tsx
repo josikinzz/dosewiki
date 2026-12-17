@@ -51,11 +51,18 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const find = (name: string | RegExp) => screen.findByRole("button", { name });
 const key = (value: string) => fireEvent.keyDown(window, { key: value });
 
-function setup(review: Record<string, unknown>, role = "editor", firstResponse = Promise.resolve(ok({ revisions })), path = "/review/alpha") {
+function setup(
+  review: Record<string, unknown>,
+  role = "editor",
+  firstResponse = Promise.resolve(ok({ revisions })),
+  extra: { slug: string; title: string; editorial_review: Record<string, unknown> }[] = [],
+  path = "/review/alpha",
+) {
   fixture.role = role;
   fixture.articles = [
     { slug: "alpha", title: "Alpha", editorial_review: review },
     { slug: "beta", title: "Beta", editorial_review: signed },
+    ...extra,
   ];
   window.history.replaceState(null, "", path);
   vi.stubGlobal("scrollTo", vi.fn());
@@ -91,7 +98,7 @@ describe("Revision evidence", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     fetch.mockResolvedValueOnce(ok({ revisions }));
     fireEvent.click(button("Retry revisions"));
-    expect(await find("Show changes")).toBeEnabled();
+    expect(await find(role === "admin" ? "Confirm reviewed" : "Recommend as reviewed")).toBeEnabled();
     expect(screen.getByTestId("review-progress-text")).toHaveTextContent("1 of 2 reviewed");
   });
 
@@ -111,26 +118,10 @@ describe("Revision evidence", () => {
     expect(button("Review unavailable")).not.toHaveAttribute("aria-keyshortcuts");
   });
 
-  it("only offers a recommendation after rendering the matching comparison", async () => {
+  it("lets an editor recommend a changed article without opening the comparison", async () => {
     const { fetch, post } = setup({ ...signed, flags });
-    await find("Show changes");
-    let finish!: (value: Response) => void;
-    fetch.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    key("r");
-    expect(button("Loading changes")).toBeDisabled();
-    key("r");
-    expect(fetch).toHaveBeenCalledTimes(2);
-    await act(async () => finish(failed()));
-    expect(button("Retry comparison")).toHaveAttribute("aria-keyshortcuts", "r");
-    fetch.mockResolvedValueOnce(ok({ ...changes, publishedRevision: "v3" }));
-    key("r");
-    await screen.findByText(/comparison does not match/);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    fetch.mockResolvedValueOnce(ok(changes));
-    fireEvent.click(button("Retry comparison"));
-    await find("Recommend as reviewed");
-    expect(screen.getByText("New text")).toBeInTheDocument();
-    expect(screen.queryByText(/mark it reviewed/i)).toBeNull();
+    expect(await find("Recommend as reviewed")).toBeEnabled();
+    expect(screen.getByRole("region", { name: "Changed since review" })).toHaveTextContent("optional");
     key("r");
     expect(screen.getByRole("dialog")).toHaveTextContent("Recommend Alpha as reviewed?");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: {
@@ -139,62 +130,125 @@ describe("Revision evidence", () => {
     fireEvent.click(button("Recommend reviewed"));
     await screen.findByText(/You recommended this version/);
     expect(post()).toEqual({ action: "recommend", slug: "alpha", revision: "v2", note: "" });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("does not count a hidden response and resets when a signed revision changes", async () => {
-    const { fetch, rerender } = setup(signed, "admin");
-    await find("Show changes");
+  it("shows the changes on request from the dock and keeps the decision available while they load", async () => {
+    const { fetch } = setup(signed, "admin");
+    await find("Confirm reviewed");
     let finish!: (value: Response) => void;
     fetch.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    fireEvent.click(button("Show changes since review"));
-    fireEvent.click(button("Hide changes since review"));
+    fireEvent.click(button("View changes"));
+    expect(button("Confirm reviewed")).toBeEnabled();
     await act(async () => finish(ok(changes)));
-    fireEvent.click(button("Show changes"));
+    expect(await screen.findByText("New text")).toBeInTheDocument();
     expect(button("Confirm reviewed")).toBeEnabled();
-    fireEvent.click(button("Hide changes since review"));
-    expect(button("Confirm reviewed")).toBeEnabled();
+  });
+
+  it("drops a shown comparison when the signed revision changes", async () => {
+    const { fetch, rerender } = setup(signed, "admin");
+    await find("Confirm reviewed");
+    fetch.mockResolvedValueOnce(ok(changes));
+    fireEvent.click(button("Show changes since review"));
+    expect(await screen.findByText("New text")).toBeInTheDocument();
     fixture.articles = [{ ...fixture.articles[0], editorial_review: { ...signed, reviewed_revision: "v0" } }, fixture.articles[1]];
     rerender(<ReviewExperience />);
-    expect(button("Show changes")).toBeEnabled();
+    expect(button("Confirm reviewed")).toBeEnabled();
     expect(screen.queryByText("New text")).toBeNull();
   });
 
   it("ignores a late comparison after navigating away and returning", async () => {
     const { fetch } = setup(signed);
-    await find("Show changes");
+    await find("Recommend as reviewed");
     let finish!: (value: Response) => void;
     fetch.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    key("r");
+    fireEvent.click(button("View changes"));
     key("j");
     key("k");
     await act(async () => finish(ok(changes)));
-    expect(button("Show changes")).toBeEnabled();
+    expect(button("Recommend as reviewed")).toBeEnabled();
     expect(screen.queryByText("New text")).toBeNull();
   });
 
-  it("requires another comparison after the published revision changes", async () => {
+  it("drops a shown comparison after the published revision changes", async () => {
     const { fetch } = setup(signed, "admin", Promise.resolve(ok({ revisions: { alpha: "v2" } })));
-    await find("Show changes");
-    fetch.mockResolvedValueOnce(ok(changes));
-    key("r");
     await find("Confirm reviewed");
+    fetch.mockResolvedValueOnce(ok(changes));
+    fireEvent.click(button("View changes"));
+    expect(await screen.findByText("New text")).toBeInTheDocument();
     fetch.mockResolvedValueOnce(ok({ revisions: { ...revisions, alpha: "v3" } }));
     fireEvent.click(button("Retry revisions"));
-    expect(await find("Show changes")).toBeEnabled();
-    expect(screen.queryByText("New text")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("New text")).toBeNull());
+    expect(button("Confirm reviewed")).toBeEnabled();
   });
 
-  it("pins admin confirmation to the displayed published version", async () => {
+  it("lets an admin confirm a changed article in one step, pinned to the displayed published version", async () => {
     const { fetch, post } = setup(signed, "admin");
-    await find("Show changes");
-    fetch.mockResolvedValueOnce(ok(changes));
-    key("r");
-    await find("Confirm reviewed");
+    expect(await find("Confirm reviewed")).toHaveAttribute("aria-keyshortcuts", "r");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: { ...signed, reviewed_revision: "v2" } }));
     key("r");
     await find("Undo");
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(post()).toEqual({ slug: "alpha", status: "completed", revision: "v2" });
     expect(screen.getByTestId("review-progress-text")).toHaveTextContent("All 2 reviewed");
+  });
+});
+
+describe("Batch sign-off", () => {
+  const gamma = { slug: "gamma", title: "Gamma", editorial_review: { status: "needed" } };
+  const withGamma = () => Promise.resolve(ok({ revisions: { ...revisions, gamma: "v1" } }));
+
+  it("confirms every waiting article in the view after an explicit admin confirmation", async () => {
+    const { fetch, post } = setup(signed, "admin", withGamma(), [gamma]);
+    await find("Confirm reviewed");
+    expect(screen.getByTestId("review-progress-text")).toHaveTextContent("1 of 3 reviewed");
+    fireEvent.click(await find("Confirm all 2 waiting reviewed…"));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Confirm 2 articles reviewed?");
+    expect(dialog).toHaveTextContent("Alpha");
+    expect(dialog).toHaveTextContent("Gamma");
+    expect(dialog).toHaveTextContent("1 changed since their last sign-off");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fetch.mockResolvedValueOnce(ok({
+      signed: ["alpha", "gamma"],
+      skipped: [],
+      reviews: {
+        alpha: { status: "completed", notes: "", reviewed_by: "admin@example.org", reviewed_revision: "v2" },
+        gamma: { status: "completed", notes: "", reviewed_by: "admin@example.org", reviewed_revision: "v1" },
+      },
+    }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm 2 reviewed" }));
+    await screen.findByText(/Confirmed 2 articles reviewed/);
+    expect(String(fetch.mock.calls[1]?.[0])).toBe("/api/dev/review/batch-sign-off");
+    expect(post().items).toEqual(expect.arrayContaining([
+      { slug: "alpha", publishedRevision: "v2" },
+      { slug: "gamma", publishedRevision: "v1" },
+    ]));
+    expect(post().items).toHaveLength(2);
+    expect(screen.getByTestId("review-progress-text")).toHaveTextContent("All 3 reviewed");
+    expect(screen.queryByRole("button", { name: /Confirm all/ })).toBeNull();
+  });
+
+  it("reports an article the server skipped and leaves it waiting", async () => {
+    const { fetch } = setup(signed, "admin", withGamma(), [gamma]);
+    fireEvent.click(await find("Confirm all 2 waiting reviewed…"));
+    fetch.mockResolvedValueOnce(ok({
+      signed: ["gamma"],
+      skipped: [{ slug: "alpha", reason: "The article changed after you loaded it. Review the new version." }],
+      reviews: { gamma: { status: "completed", notes: "", reviewed_by: "admin@example.org", reviewed_revision: "v1" } },
+    }));
+    fireEvent.click(button("Confirm 2 reviewed"));
+    await screen.findByText(/Confirmed 1 article reviewed\. Skipped 1\./);
+    expect(screen.getByText(/changed after you loaded it/)).toBeInTheDocument();
+    expect(screen.getByTestId("review-progress-text")).toHaveTextContent("2 of 3 reviewed");
+    expect(await find("Confirm all 1 waiting reviewed…")).toBeEnabled();
+  });
+
+  it("never offers batch sign-off to an editor", async () => {
+    setup(signed, "editor", withGamma(), [gamma]);
+    await find("Recommend as reviewed");
+    expect(screen.queryByRole("button", { name: /Confirm all/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Confirm reviews in bulk" })).toBeNull();
   });
 });
 
@@ -239,14 +293,14 @@ describe("Role and recovery", () => {
 
   it("lets an admin restore the actual signed revision after an intentional hold", async () => {
     const { fetch, post } = setup(signed, "admin");
-    await find("Show changes");
+    await find("Confirm reviewed");
     key("h");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: { status: "in_progress" } }));
     fireEvent.click(button("Remove sign-off and hold"));
     await find("Undo");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: signed }));
     key("u");
-    await find("Show changes");
+    await find("Confirm reviewed");
     expect(post()).toEqual({ slug: "alpha", status: "completed", revision: "v1" });
   });
 
@@ -340,7 +394,7 @@ describe("Unsaved article edits", () => {
 
   it("opens a bookmarked editor view as the page with editing on, and drops the view parameter", async () => {
     window.localStorage.clear();
-    const { user } = setup({ status: "needed" }, "editor", Promise.resolve(ok({ revisions })), "/review/alpha?view=editor");
+    const { user } = setup({ status: "needed" }, "editor", Promise.resolve(ok({ revisions })), [], "/review/alpha?view=editor");
     await find("Recommend as reviewed");
     await waitFor(() => expect(screen.getByRole("article")).toHaveAttribute("data-inline-edit", "true"));
     expect(screen.getByRole("article")).toHaveAttribute("data-view-mode", "webpage");
