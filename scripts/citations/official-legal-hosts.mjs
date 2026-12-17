@@ -299,6 +299,27 @@ const OFFICIAL_HOST_SUFFIXES = Object.freeze([
   "sluzbenilist.me",
   "srilankalaw.lk",
   "stj.cv",
+  "cityofarcata.org",
+  "cityofmadison.com",
+  "cityofypsilanti.com",
+  "denvergov.org",
+  "ksrevisor.org",
+  "palegis.us",
+  "sfbos.org",
+  "tnsosfiles.com",
+]);
+const OFFICIAL_EXACT_HOSTS = new Set([
+  "a2gov.legistar.com",
+  "cityofpt.granicus.com",
+  "denver.legistar1.com",
+  "ferndalemi.granicus.com",
+  "madison.legistar.com",
+  "medfordma.api.civicclerk.com",
+]);
+const OFFICIAL_HOST_PATH_PREFIXES = Object.freeze([
+  { host: "legistar2.granicus.com", pathPrefix: "/seattle/" },
+  { host: "webapi.legistar.com", pathPrefix: "/v1/seattle/" },
+  { host: "cms4files1.revize.com", pathPrefix: "/hazelparkmi/" },
 ]);
 const US_STATE_GOVERNMENT_PATTERN = /(?:^|\.)state\.[a-z]{2}\.us$/;
 const NON_LEGAL_GOVERNMENT_HOSTS = Object.freeze([
@@ -336,10 +357,26 @@ export function archivedTargetUrl(value) {
 
 export function isOfficialLegalHost(host) {
   if (!host || NON_LEGAL_GOVERNMENT_HOSTS.some((suffix) => onSuffix(host, suffix))) return false;
+  if (OFFICIAL_EXACT_HOSTS.has(host)) return true;
   const labels = host.split(".");
   if (labels.length >= 2 && GOVERNMENT_TOP_LEVEL.has(labels.at(-1))) return true;
   if (US_STATE_GOVERNMENT_PATTERN.test(host)) return true;
   return OFFICIAL_HOST_SUFFIXES.some((suffix) => onSuffix(host, suffix));
+}
+
+function isOfficialTenantPath(urlValue) {
+  if (typeof urlValue !== "string") return false;
+  try {
+    const parsed = new URL(urlValue.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    const pathname = parsed.pathname.toLowerCase();
+    return OFFICIAL_HOST_PATH_PREFIXES.some(
+      (entry) => entry.host === host && pathname.startsWith(entry.pathPrefix),
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function officialLegalLinkHost(reference) {
@@ -348,5 +385,5 @@ export function officialLegalLinkHost(reference) {
     : reference?.archiveUrl;
   const target = archivedTargetUrl(link) ?? link;
   const host = hostOf(target);
-  return { host: host || null, official: isOfficialLegalHost(host) };
+  return { host: host || null, official: isOfficialLegalHost(host) || isOfficialTenantPath(target) };
 }
