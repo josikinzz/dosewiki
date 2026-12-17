@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStaticEffectParams } from "@server/next/staticParams";
+import { getStaticEffectParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { localeUrlForCode } from "@server/public-api/locales";
@@ -28,6 +28,7 @@ type LocalizedEffectPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedEffectPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { effectSlug } = await params;
   const speculativePath = getPublicRoutePath({ family: "effect", params: { effectSlug } });
@@ -48,6 +49,7 @@ export async function generateMetadata({ params }: LocalizedEffectPageProps) {
 }
 
 export default async function LocalizedEffectPage({ params }: LocalizedEffectPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { effectSlug } = await params;
   const result = await loadEffectRoute(effectSlug, LOCALE);

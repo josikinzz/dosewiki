@@ -52,9 +52,9 @@ import { useDevRailBadgeReadings, useDevRailBadges } from "./useDevRailBadges";
 const TOOL_GROUPS: readonly { id: DevToolGroup; label: string; tabs: readonly DevTabDescriptor[] }[] = (
   [
     { id: "entry", label: "Start" },
-    { id: "content", label: "Content" },
-    { id: "intake", label: "Intake" },
-    { id: "site", label: "Site" },
+    { id: "editorial", label: "Editorial" },
+    { id: "community", label: "Community & content" },
+    { id: "operations", label: "Operations & site" },
   ] as const
 ).map((group) => ({ ...group, tabs: DEV_TAB_REGISTRY.filter((tab) => tab.group === group.id) }));
 
@@ -525,7 +525,7 @@ export function DevModePageChrome({
           className={RAIL_STRIP_CLASS}
         >
           {railGroups.map((group, index) => {
-            const inline = group.id === "entry" || group.id === "content" || keepFlat;
+            const inline = group.id === "entry" || group.id === "editorial" || keepFlat;
             return inline ? (
               <RailInlineGroup
                 key={group.id}

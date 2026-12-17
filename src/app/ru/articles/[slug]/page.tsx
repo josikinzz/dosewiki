@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStaticArticleParams } from "@server/next/staticParams";
+import { getStaticArticleParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadArticleRoute } from "@server/next/routeLoaders.publications";
 import { EffectIndexArticlePage } from "@/features/articles/pages/EffectIndexArticlePage";
@@ -25,6 +25,7 @@ type LocalizedArticlePageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedArticlePageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadArticleRoute(slug, LOCALE);
@@ -42,6 +43,7 @@ export async function generateMetadata({ params }: LocalizedArticlePageProps) {
 }
 
 export default async function LocalizedArticlePage({ params }: LocalizedArticlePageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadArticleRoute(slug, LOCALE);

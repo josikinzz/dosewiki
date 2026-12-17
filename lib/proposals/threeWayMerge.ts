@@ -12,6 +12,7 @@ export type ThreeWayMerge<T> = {
   unresolved: string[];
   mine: ArticleFieldChange[];
   theirs: ArticleFieldChange[];
+  baseUnknown?: true;
 };
 
 export type MergeOptions = {
@@ -141,4 +142,21 @@ export function mergeThreeWay<T = unknown>(base: unknown, mine: unknown, theirs:
     mine: mineChanges,
     theirs: theirChanges,
   };
+}
+
+export function mergeOntoLatest<T = unknown>(mine: unknown, theirs: unknown, options: { choices?: MergeChoices; ignore?: readonly string[] } = {}): ThreeWayMerge<T> {
+  const choices = options.choices ?? {};
+  const ignore = new Set(options.ignore ?? []);
+  const local = isRecord(mine) ? mine : {};
+  const latest = isRecord(theirs) ? theirs : {};
+  const merged: Record<string, unknown> = { ...latest };
+  const conflicts: MergeConflict[] = [];
+  for (const key of [...Object.keys(latest), ...Object.keys(local).filter((key) => !(key in latest))]) {
+    if (ignore.has(key) || sameValue(local[key], latest[key])) continue;
+    conflicts.push({ path: key, base: undefined, mine: local[key], theirs: latest[key] });
+    if (choices[key] !== "mine") continue;
+    if (local[key] === undefined) delete merged[key];
+    else merged[key] = local[key];
+  }
+  return { merged: merged as T, conflicts, unresolved: [], mine: [], theirs: [], baseUnknown: true };
 }

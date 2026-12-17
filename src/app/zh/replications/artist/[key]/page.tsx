@@ -7,12 +7,13 @@ import {
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 21600;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return routeStaticParams({ key: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
@@ -22,12 +23,14 @@ type LocalizedArtistPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedArtistPageProps): Promise<Metadata> {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { key } = await params;
   return getReplicationArtistMetadata(key, LOCALE);
 }
 
 export default async function LocalizedReplicationArtistPage({ params }: LocalizedArtistPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { key } = await params;
   return (

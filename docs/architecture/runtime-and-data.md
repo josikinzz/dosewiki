@@ -616,7 +616,7 @@ An editor session sees the same commit panel, but its primary action reads
    Loading a proposal into the editor is refused while article or layout drafts
    contain unsaved changes, so preparing a revision cannot overwrite other work.
 
-`/dev/queue` appears under Intake as **Change Review** for admins and **My
+`/dev/queue` appears under Editorial as **Change Review** for admins and **My
 submissions** for editors. The handler scopes list, count, detail, and comments to
 the editor's own proposals; admins see the global queue. Default lists retain
 all active proposals plus bounded terminal history. Pending count badges refresh

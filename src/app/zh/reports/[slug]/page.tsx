@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadReportRoute } from "@server/next/routeLoaders.reports";
-import { getStaticReportParams } from "@server/next/staticParams";
+import { getStaticReportParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { TripReportDetailPage } from "@/features/reports/pages/TripReportDetailPage";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale } from "@/i18n/server";
@@ -25,6 +25,7 @@ type LocalizedReportPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedReportPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReportRoute(slug, LOCALE);
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: LocalizedReportPageProps) {
 }
 
 export default async function LocalizedReportPage({ params }: LocalizedReportPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReportRoute(slug, LOCALE);

@@ -22,7 +22,6 @@ interface ReviewChanges {
   current: SubstanceArticle;
 }
 
-export type ComparisonPhase = "idle" | "loading" | "failed" | "ready";
 export interface ComparisonControl { show: () => void }
 
 function isArticle(value: unknown, slug: string): value is SubstanceArticle {
@@ -38,11 +37,10 @@ export interface ReviewChangesSinceReviewProps {
   recommendedBy?: string;
   publishedRevision: string;
   ref: Ref<ComparisonControl>;
-  onPhaseChange: (phase: ComparisonPhase) => void;
 }
 
 export function ReviewChangesSinceReview({
-  slug, name, reviewedRevision, publishedRevision, reviewedBy, reviewedAt, recommendedBy, ref, onPhaseChange,
+  slug, name, reviewedRevision, publishedRevision, reviewedBy, reviewedAt, recommendedBy, ref,
 }: ReviewChangesSinceReviewProps) {
   const credit = signOffCredit({ reviewedBy, recommendedBy });
   const [open, setOpen] = useState(false);
@@ -56,7 +54,6 @@ export function ReviewChangesSinceReview({
   const fail = (message: string) => {
     setChanges(null);
     setError(message);
-    onPhaseChange("failed");
   };
   const load = async () => {
     if (request.current) return;
@@ -64,7 +61,6 @@ export function ReviewChangesSinceReview({
     request.current = controller;
     setLoading(true);
     setError(null);
-    onPhaseChange("loading");
     const failure = "Unable to load the changes since review.";
     try {
       const params = new URLSearchParams({ slug, since: reviewedRevision });
@@ -77,8 +73,6 @@ export function ReviewChangesSinceReview({
         throw new Error("The comparison does not match this version. Reload the article to check the latest changes.");
       }
       if (!isArticle(payload.signed, slug) || !isArticle(payload.current, slug)) throw new Error(failure);
-      // A collapsed panel can cache the response. Only the rendered diff reports readiness.
-      onPhaseChange("idle");
       setChanges({ signed: payload.signed, current: payload.current });
     } catch (loadError) {
       if (!controller.signal.aborted) fail(loadError instanceof Error ? loadError.message : failure);
@@ -118,7 +112,7 @@ export function ReviewChangesSinceReview({
             </p>
             <p className="theme-text-muted">
               {reviewedAt ? <>Signed off <RelativeDay iso={reviewedAt} />. </> : null}
-              Check what changed before deciding.
+              Looking at the changes is optional. Decide on the current version whenever you are ready.
             </p>
           </div>
         </div>
@@ -145,7 +139,7 @@ export function ReviewChangesSinceReview({
         {error ? <LoadErrorState what="the changes since review" message={error} onRetry={() => void load()} /> : null}
         {open && changes ? (
           <ErrorBoundary name="review-comparison" fallback={() => <ComparisonFailed onFailed={fail} />}>
-            <ChangesSinceSignOff {...changes} onPhaseChange={onPhaseChange} />
+            <ChangesSinceSignOff {...changes} />
           </ErrorBoundary>
         ) : null}
       </div>
@@ -158,8 +152,7 @@ function ComparisonFailed({ onFailed }: { onFailed: (message: string) => void })
   return null;
 }
 
-function ChangesSinceSignOff({ signed, current, onPhaseChange }: ReviewChanges & Pick<ReviewChangesSinceReviewProps, "onPhaseChange">) {
-  useEffect(() => onPhaseChange("ready"), [onPhaseChange]);
+function ChangesSinceSignOff({ signed, current }: ReviewChanges) {
   const all = articleFieldChanges(signed, current);
   const safety = safetyChanges(all);
   return (

@@ -13,6 +13,7 @@ import {
 import type { ReviewQueueEntry } from "./reviewQueue";
 import {
   loadReviewSettings,
+  normalizeReviewView,
   REVIEW_SETTINGS_DEFAULTS,
   saveReviewSettings,
   type ReviewSettings,
@@ -65,9 +66,16 @@ export function useReviewSettings({
   useEffect(() => {
     const stored = loadReviewSettings();
     const fromUrl = parseReviewLocation(window.location.href);
+    const initial = normalizeReviewView(resolveInitialView(fromUrl.view, stored.viewMode));
+    if (fromUrl.view) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("view");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
     setSettings({
       ...stored,
-      viewMode: resolveInitialView(fromUrl.view, stored.viewMode),
+      viewMode: initial.viewMode,
+      inlineEdit: stored.inlineEdit || initial.inlineEdit,
       flagLabels: fromUrl.flagLabels ?? stored.flagLabels,
       flagSeverity: fromUrl.flagSeverity ?? stored.flagSeverity,
       flagGroupBy: fromUrl.flagGroupBy ?? stored.flagGroupBy,
@@ -82,7 +90,7 @@ export function useReviewSettings({
         const next = { ...previous, ...patch };
         saveReviewSettings(next);
         const location = parseReviewLocation(window.location.href);
-        window.history.replaceState(window.history.state, "", buildReviewUrl({ slug: location.slug, view: location.view ?? next.viewMode, flagLabels: next.flagLabels, flagSeverity: next.flagSeverity, flagGroupBy: next.flagGroupBy }));
+        window.history.replaceState(window.history.state, "", buildReviewUrl({ slug: location.slug, flagLabels: next.flagLabels, flagSeverity: next.flagSeverity, flagGroupBy: next.flagGroupBy }));
         return next;
       });
     },
@@ -104,19 +112,20 @@ export function useReviewSettings({
       view: viewMode,
     });
     entryIndexRef.current = seed.index;
+    const seeded = normalizeReviewView(seed.view);
     if (seed.adopted) {
       if (seed.slug !== currentSlugRef.current) setCurrentSlug(seed.slug);
       setSettings((previous) =>
-        previous.viewMode === seed.view
+        previous.viewMode === seeded.viewMode && (!seeded.inlineEdit || previous.inlineEdit)
           ? previous
-          : { ...previous, viewMode: seed.view },
+          : { ...previous, viewMode: seeded.viewMode, inlineEdit: previous.inlineEdit || seeded.inlineEdit },
       );
       return;
     }
     window.history.replaceState(
-      buildReviewHistoryState({ slug: seed.slug, view: seed.view, index: 0 }),
+      buildReviewHistoryState({ slug: seed.slug, view: seeded.viewMode, index: 0 }),
       "",
-      buildReviewUrl({ slug: seed.slug, view: seed.view, flagLabels: effectiveFlagLabels, flagSeverity: effectiveFlagSeverity, flagGroupBy: effectiveFlagGroupBy }),
+      buildReviewUrl({ slug: seed.slug, flagLabels: effectiveFlagLabels, flagSeverity: effectiveFlagSeverity, flagGroupBy: effectiveFlagGroupBy }),
     );
   }, [currentSlug, settingsRestored, viewMode, effectiveFlagLabels, effectiveFlagSeverity, effectiveFlagGroupBy]);
 
@@ -132,8 +141,8 @@ export function useReviewSettings({
       if (!replace) {
         entryIndexRef.current = index;
       }
-      const state = buildReviewHistoryState({ slug, view, index });
-      const url = buildReviewUrl({ slug, view, flagLabels: effectiveFlagLabels, flagSeverity: effectiveFlagSeverity, flagGroupBy: effectiveFlagGroupBy });
+      const state = buildReviewHistoryState({ slug, view: normalizeReviewView(view).viewMode, index });
+      const url = buildReviewUrl({ slug, flagLabels: effectiveFlagLabels, flagSeverity: effectiveFlagSeverity, flagGroupBy: effectiveFlagGroupBy });
       if (replace || index === 0) {
         window.history.replaceState(state, "", url);
       } else {
@@ -145,12 +154,9 @@ export function useReviewSettings({
 
   const changeViewMode = useCallback(
     (view: ReviewViewMode) => {
-      if (view === viewModeRef.current) return;
-      updateSettings({ viewMode: view });
-      const slug = currentSlugRef.current;
-      if (slug) pushLocation(slug, view);
+      if (normalizeReviewView(view).inlineEdit) updateSettings({ viewMode: "webpage", inlineEdit: true });
     },
-    [pushLocation, updateSettings],
+    [updateSettings],
   );
 
   return {
@@ -235,10 +241,11 @@ export function useReviewNavigation({
       entryIndexRef.current = index;
       clearTickError();
       setCurrentSlug(targetSlug);
+      const traversed = normalizeReviewView(target.view);
       setSettings((previous) =>
-        previous.viewMode === target.view
+        previous.viewMode === traversed.viewMode && (!traversed.inlineEdit || previous.inlineEdit)
           ? previous
-          : { ...previous, viewMode: target.view },
+          : { ...previous, viewMode: traversed.viewMode, inlineEdit: previous.inlineEdit || traversed.inlineEdit },
       );
       if (changedArticle) {
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });

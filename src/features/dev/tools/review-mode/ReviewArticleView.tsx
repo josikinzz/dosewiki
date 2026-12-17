@@ -18,9 +18,10 @@ import type { AppRole } from "@/lib/auth/roles";
 import type { DraftNavigationGuard } from "@/features/contextual-editing/context";
 
 const BANNERS_HIDDEN_NOTICE = (
-  <Notice
-    tone="neutral" icon="lucide:eye-off" message="Warning banners are hidden in review."
-  />
+  <p data-review-banners-hidden className="theme-text-faint flex items-center gap-1.5 text-xs">
+    <Icon icon="lucide:eye-off" size={12} aria-hidden />
+    Warning banners are hidden in review.
+  </p>
 );
 
 interface ReviewArticleViewProps {
@@ -179,6 +180,7 @@ export function ReviewArticleView({
               onDirtyChange={onDirtyChange}
               draftGuardRef={draftGuardRef}
               onOperationLockChange={onOperationLockChange}
+              compact
               requestedSection={citationPanelOpen ? "references" : null}
               onSectionClose={closeCitationPanel}
               layoutProps={{ moleculeOverrideUrl, warningBannerNotice: BANNERS_HIDDEN_NOTICE }}

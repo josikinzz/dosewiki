@@ -10,12 +10,13 @@ import { msg, setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { PageTranslationNotice } from "@/features/article/components/MachineTranslationNotice";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 21600;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return routeStaticParams({ slug: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
@@ -27,6 +28,7 @@ type LocalizedReplicationPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedReplicationPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReplicationRoute(slug, LOCALE);
@@ -52,6 +54,7 @@ export async function generateMetadata({ params }: LocalizedReplicationPageProps
 }
 
 export default async function LocalizedReplicationPage({ params }: LocalizedReplicationPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadReplicationRoute(slug, LOCALE);

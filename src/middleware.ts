@@ -10,7 +10,7 @@ import {
   normalizeHost,
 } from "@server/next/publicHostPolicy";
 import { stripPreviewPrefix } from "@/utils/previewPath";
-import { isEffectIndex } from "@/config/siteFlavor";
+import { isEffectIndex, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import {
   CSP_ENFORCEMENT_HEADER,
   CSP_NONCE_REQUEST_HEADER,
@@ -37,6 +37,7 @@ import {
   isEditorAuthBootstrapPath,
   isEditorBootstrapAsset,
   isPresentationAsset,
+  legacyFaviconTarget,
   PRIVATE_CACHE_HEADERS,
 } from "@server/next/editorDeliveryPolicy";
 import { isReplicationEmbedPath } from "@server/next/replicationEmbedPolicy";
@@ -500,6 +501,10 @@ export async function middleware(request: NextRequest) {
       plainUrl.pathname = `${OPEN_DATA_UNCOMPRESSED_PREFIX}${requestPath.slice("/open-data".length)}`;
       return browserPolicy.secure(NextResponse.rewrite(plainUrl, { request: { headers: browserPolicy.requestHeaders } }));
     }
+  }
+  const faviconTarget = legacyFaviconTarget(requestPath, SITE_FLAVOR_CONFIG.faviconPath);
+  if (faviconTarget) {
+    return browserPolicy.secure(NextResponse.redirect(new URL(faviconTarget, request.url), 307));
   }
   if (delivery === "public" ? isPresentationAsset(requestPath) : isEditorBootstrapAsset(requestPath)) {
     return browserPolicy.secure(NextResponse.next());

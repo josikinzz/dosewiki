@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getStaticMechanismQualifierParams } from "@server/next/staticParams";
+import { getStaticMechanismQualifierParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { buildMechanismQualifierItemListSchema } from "@server/next/taxonomyItemListSchema";
 import {
@@ -23,6 +23,7 @@ type MechanismQualifierPageProps = {
 };
 
 export async function generateMetadata({ params }: MechanismQualifierPageProps) {
+  await renderEditorOnRequest();
   const { mechanismSlug, qualifierSlug } = await params;
   const result = await loadMechanismQualifierRoute(mechanismSlug, qualifierSlug);
 
@@ -40,6 +41,7 @@ export async function generateMetadata({ params }: MechanismQualifierPageProps) 
 }
 
 export default async function MechanismQualifierPage({ params }: MechanismQualifierPageProps) {
+  await renderEditorOnRequest();
   const { mechanismSlug, qualifierSlug } = await params;
   const result = await loadMechanismQualifierRoute(mechanismSlug, qualifierSlug);
 

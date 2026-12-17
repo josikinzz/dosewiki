@@ -44,6 +44,7 @@ import {
   recommendEditorialReviewHandler,
   replaceAgentReviewFlagsHandler,
   setEditorialReviewHandler,
+  signOffEditorialReviewsHandler,
 } from "./lib/substanceReviewHandlers";
 import {
   deleteSubstanceHandler,
@@ -490,6 +491,15 @@ export const approveReviewRecommendations = mutation({
     items: v.array(v.object({ slug: v.string(), revision: v.string() })),
   },
   handler: approveReviewRecommendationsHandler,
+});
+
+export const signOffEditorialReviews = mutation({
+  args: {
+    apiKey: v.optional(v.string()),
+    actorEmail: v.optional(v.string()),
+    items: v.array(v.object({ slug: v.string(), publishedRevision: v.string() })),
+  },
+  handler: signOffEditorialReviewsHandler,
 });
 
 export const listReviewRecommendations = query({

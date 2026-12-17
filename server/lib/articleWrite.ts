@@ -4,7 +4,7 @@ import type { Doc, Id } from "../../lib/postgres/runtime/dataModel";
 import type { AuthorizedActor } from "./auth";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
 import { contentHash } from "../../lib/proposals/contentHash";
-import { articleChangePatch, articleConflict, articleDocument, validateArticleChange } from "./articleLifecycleValidation";
+import { articleChangePatch, articleConflict, articleDocument, validateArticleChange, type ArticleDocument } from "./articleLifecycleValidation";
 import { articleBaseHash, loadArticle, recordArticleRevision } from "./articleRevisionJournal";
 import { ingestSubstanceArticle, type SubstanceIngestionOutcome, toSubstanceSnapshot } from "./substanceIngestion";
 import { projectPublicArticle } from "../../src/data/projections/substanceReadProjections";
@@ -18,6 +18,12 @@ export function requireArticleChangeId(changeId: string): void {
   if (!/^[A-Za-z0-9][A-Za-z0-9:_-]{7,159}$/.test(changeId)) {
     throw new PostgresError({ code: "ARTICLE_CHANGE_ID", message: "Supply one stable change ID for this operation and retain it when retrying." });
   }
+}
+
+export function withStoredEditorialReview<T>(before: ArticleDocument, input: T): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const { editorial_review: _incoming, ...rest } = input as Record<string, unknown>;
+  return (before.editorial_review === undefined ? rest : { ...rest, editorial_review: before.editorial_review }) as T;
 }
 
 export async function commitArticleChange(ctx: MutationCtx, input: RevisionInput & { row: Doc<"substanceIndex"> }) {
@@ -58,7 +64,7 @@ export async function writeArticle(ctx: MutationCtx, actor: Actor, command: Arti
   const row = await loadArticle(ctx, slug);
   const before = articleDocument(row);
   if (command.baseHash !== await articleBaseHash(ctx, before)) articleConflict();
-  const after = validateArticleChange(before, { ...command.article, section_gaps: before.section_gaps }, true, options.restoring);
+  const after = validateArticleChange(before, withStoredEditorialReview(before, { ...command.article, section_gaps: before.section_gaps }), true, options.restoring);
   const unchanged = contentHash(before) === contentHash(after);
   const revision = unchanged ? null : await commitArticleChange(ctx, {
     row, before, after, actor, baseHash: command.baseHash, ...options,

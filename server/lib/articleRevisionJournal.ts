@@ -5,13 +5,18 @@ import type { AuthorizedActor } from "./auth";
 import { contentHash } from "../../lib/proposals/contentHash";
 import { deriveSubmittedBy } from "../../lib/changelog/submitterStamp";
 import { articleChangePatch, articleDocument, type ArticleDocument } from "./articleLifecycleValidation";
-import { articleContentFingerprint, articleFingerprintOf, articleReviewRevision } from "./articleReviewRevision";
+import { articleContentFingerprint, articleContentForHash, articleFingerprintOf, articleReviewRevision } from "./articleReviewRevision";
 import { encodeFieldPathKey, getArticleValueByPath } from "../../src/data/schema/fieldPath";
 import { REVIEW_INITIAL_REVISION, deriveReviewState, type ReviewState } from "../../src/schema/substance/editorial";
 import { articleFieldChanges } from "../../lib/proposals/articlePatch";
 import { synthesizeChangeNote } from "../../src/features/article/editing/changeNote";
 
 export const CHANGELOG_SESSION_WINDOW_MS = 10 * 60 * 1000;
+export const AUTOSAVE_COALESCE_WINDOW_MS = CHANGELOG_SESSION_WINDOW_MS;
+export const AUTOSAVE_COALESCE_MAX_AGE_MS = 60 * 60 * 1000;
+export const ARTICLE_BASE_LOOKUP_LIMIT = 200;
+const ARTICLE_BASE_LOOKUP_PAGE = 25;
+const AUTOSAVE_CHANGE_PREFIX = "autosave-";
 const CHANGELOG_SESSION_PREFIX = "article-session-";
 const CHANGELOG_SESSION_SCAN_LIMIT = 8;
 
@@ -39,9 +44,63 @@ export async function loadArticle(ctx: QueryCtx | MutationCtx, slug: string) {
   return rows[0];
 }
 
+export function articleRevisionHash(article: Record<string, unknown>, revision: string | null): string {
+  return contentHash({ article: articleContentForHash(article), revision });
+}
+
+export function revisionResultHash(revision: Pick<Doc<"articleRevisions">, "_id" | "after">): string {
+  return articleRevisionHash(revision.after as Record<string, unknown>, revision._id);
+}
+
 export async function articleBaseHash(ctx: QueryCtx | MutationCtx, article: ArticleDocument): Promise<string> {
   const latest = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", article.slug!)).order("desc").first();
-  return contentHash({ article, revision: latest?._id ?? null });
+  return articleRevisionHash(article, latest?._id ?? null);
+}
+
+export type ArticleBaseStatus = "current" | "exact" | "unknown";
+export type ArticleBaseLookup = { status: ArticleBaseStatus; article: ArticleDocument | null };
+
+export async function findArticleBase(
+  ctx: QueryCtx | MutationCtx,
+  current: ArticleDocument,
+  currentHash: string,
+  target: string,
+  limit = ARTICLE_BASE_LOOKUP_LIMIT,
+): Promise<ArticleBaseLookup> {
+  if (target === currentHash) return { status: "current", article: null };
+  let cursor: string | null = null;
+  let scanned = 0;
+  let newer: Doc<"articleRevisions"> | null = null;
+  const beforeMatches = (row: Doc<"articleRevisions">, olderId: string | null) =>
+    articleRevisionHash(row.before as Record<string, unknown>, olderId) === target;
+  while (scanned < limit) {
+    const page = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", current.slug!)).order("desc")
+      .paginate({ cursor, numItems: Math.min(ARTICLE_BASE_LOOKUP_PAGE, limit - scanned) });
+    for (const row of page.page) {
+      if (scanned === 0 && contentHash({ article: current, revision: row._id }) === target) return { status: "exact", article: current };
+      if (newer && beforeMatches(newer, row._id)) return { status: "exact", article: newer.before as ArticleDocument };
+      scanned += 1;
+      if (row.resultHash === target || revisionResultHash(row) === target) return { status: "exact", article: row.after as ArticleDocument };
+      if (row.baseHash === target) return { status: "exact", article: row.before as ArticleDocument };
+      newer = row;
+    }
+    if (page.isDone) {
+      if (newer && beforeMatches(newer, null)) return { status: "exact", article: newer.before as ArticleDocument };
+      break;
+    }
+    cursor = page.continueCursor;
+  }
+  return { status: "unknown", article: null };
+}
+
+async function coalescibleAutosave(ctx: MutationCtx, slug: string, actorEmail: string, baseHash: string, now: Date) {
+  const latest = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", slug)).order("desc").first();
+  if (!latest || latest.actorEmail !== actorEmail || latest.restoredFrom || !latest.changeId.startsWith(AUTOSAVE_CHANGE_PREFIX)) return null;
+  if (revisionResultHash(latest) !== baseHash) return null;
+  const idle = now.getTime() - Date.parse(latest.createdAt);
+  const age = now.getTime() - latest._creationTime;
+  if (!(idle >= 0 && idle <= AUTOSAVE_COALESCE_WINDOW_MS) || !(age >= 0 && age <= AUTOSAVE_COALESCE_MAX_AGE_MS)) return null;
+  return latest;
 }
 
 async function markChangedArticleEvidence(ctx: MutationCtx, before: ArticleDocument, after: ArticleDocument, actorEmail: string, changedSections: string[]) {
@@ -98,23 +157,46 @@ async function markChangedArticleEvidence(ctx: MutationCtx, before: ArticleDocum
 export async function recordArticleRevision(ctx: MutationCtx, input: {
   before: ArticleDocument; after: ArticleDocument; actor: Pick<AuthorizedActor, "email" | "role">;
   changeId: string; baseHash: string; summary: string; restoredFrom?: Id<"articleRevisions">; publicChangelog?: boolean;
-  markEvidence?: boolean; changelogSession?: boolean;
+  markEvidence?: boolean; changelogSession?: boolean; autosave?: boolean;
 }) {
   const started = new Date();
   const now = started.toISOString();
   const changed = Object.keys(articleChangePatch(input.before, input.after));
   if (input.markEvidence !== false) await markChangedArticleEvidence(ctx, input.before, input.after, input.actor.email, changed);
-  const session = input.changelogSession && input.publicChangelog !== false
+  const head = input.autosave && !input.restoredFrom
+    ? await coalescibleAutosave(ctx, input.after.slug!, input.actor.email, input.baseHash, started)
+    : null;
+  const session = (input.changelogSession || head) && input.publicChangelog !== false
     ? await openChangelogSession(ctx, input.after.slug!, input.actor.email, started)
     : null;
+  const articles = [{ id: input.after.id ?? 0, title: input.after.title, slug: input.after.slug! }];
+  if (head) {
+    const resultHash = articleRevisionHash(input.after, head._id);
+    await ctx.db.patch(head._id, { after: input.after, resultHash, summary: input.summary, createdAt: now });
+    if (input.publicChangelog !== false) {
+      const entryId = `${CHANGELOG_SESSION_PREFIX}${head._id}`;
+      const entry = session?.entry ?? await ctx.db.query("changelog").withIndex("by_entry_id", (q) => q.eq("entryId", entryId)).first();
+      const sessionBefore = session?.before ?? head.before as ArticleDocument;
+      const sessionChanged = Object.keys(articleChangePatch(sessionBefore, input.after));
+      const note = {
+        createdAt: now,
+        message: synthesizeChangeNote(articleFieldChanges(sessionBefore, input.after)) || input.summary,
+        markdown: changedFieldsLine(sessionChanged.length ? sessionChanged : changed, input.after.title),
+        articles,
+      };
+      if (entry) await ctx.db.patch(entry._id, note);
+      else await ctx.db.insert("changelog", { entryId, submittedBy: deriveSubmittedBy(input.actor.email), ...note });
+    }
+    return { revisionId: head._id, article: input.after, baseHash: resultHash, changeId: input.changeId };
+  }
   const revisionId = await ctx.db.insert("articleRevisions", {
-    slug: input.after.slug!, changeId: input.changeId, actorEmail: input.actor.email, actorRole: input.actor.role,
+    slug: input.after.slug!, changeId: input.autosave ? `${AUTOSAVE_CHANGE_PREFIX}${input.changeId}` : input.changeId,
+    actorEmail: input.actor.email, actorRole: input.actor.role,
     before: input.before, after: input.after, baseHash: input.baseHash, resultHash: "", summary: input.summary,
     createdAt: now, ...(input.restoredFrom ? { restoredFrom: input.restoredFrom } : {}),
   });
-  const resultHash = contentHash({ article: input.after, revision: revisionId });
+  const resultHash = articleRevisionHash(input.after, revisionId);
   await ctx.db.patch(revisionId, { resultHash });
-  const articles = [{ id: input.after.id ?? 0, title: input.after.title, slug: input.after.slug! }];
   if (session) {
     const sessionChanged = Object.keys(articleChangePatch(session.before, input.after));
     await ctx.db.patch(session.entry._id, {
@@ -135,7 +217,7 @@ export async function recordArticleRevision(ctx: MutationCtx, input: {
 }
 
 export function articleRevisionResult(revision: Doc<"articleRevisions">) {
-  return { revisionId: revision._id, article: revision.after, baseHash: revision.resultHash, changeId: revision.changeId };
+  return { revisionId: revision._id, article: revision.after, baseHash: revisionResultHash(revision), changeId: revision.changeId };
 }
 
 const REVIEW_REVISION_SCAN_LIMIT = 1000;

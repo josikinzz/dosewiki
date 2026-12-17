@@ -24,12 +24,20 @@ import { useDevMode } from "../../context/DevModeContext";
 import type { SubstanceEditorTabProps } from "../substance-editor/types";
 import { applyReviewArticleOverlay } from "./reviewArticleOverlay";
 import { ReviewArticleView } from "./ReviewArticleView";
-import { ReviewChangesSinceReview, type ComparisonControl, type ComparisonPhase } from "./ReviewChangesSinceReview";
+import { ReviewBatchSignOff } from "./ReviewBatchSignOff";
+import { ReviewChangesSinceReview, type ComparisonControl } from "./ReviewChangesSinceReview";
 import { Kbd, MarkReviewedControl } from "./ReviewBarChrome";
 import { ReviewClassCelebration } from "./ReviewClassCelebration";
 import { ReviewCommandBar } from "./ReviewCommandBar";
 import { ReviewDock } from "./ReviewDock";
-import { describeReviewRole, describeStatusChange, reviewAction, type RecommendationState } from "./reviewDockModel";
+import {
+  batchSignOffCandidates,
+  describeReviewRole,
+  describeStatusChange,
+  offerBatchSignOff,
+  reviewAction,
+  type RecommendationState,
+} from "./reviewDockModel";
 import { isEmptyNotesDraft, NOTES_PANEL_ID, ReviewNotesPanel, type NotesDraft } from "./ReviewNotesPanel";
 import { resolveOverriddenEditorialReview, signOffCredit } from "./reviewQueue";
 import { STATUS_DOT } from "./ReviewSubstancePicker";
@@ -38,6 +46,7 @@ import { usePublishedRevisions } from "./useReviewRevisions";
 import { useReviewNavigation, useReviewSettings } from "./useReviewSettings";
 import {
   hasSignOff,
+  useReviewBatchSignOff,
   useReviewOverlays,
   useReviewStatusWrites,
 } from "./useReviewWrites";
@@ -110,6 +119,7 @@ export const ReviewExperience = memo(function ReviewExperience({
   });
   const {
     queue,
+    flagFilteredQueue,
     visibleQueue,
     queueGroups,
     position,
@@ -172,15 +182,9 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const decisionKey = JSON.stringify([current?.slug, current?.status, current?.reviewedRevision, current?.publishedRevision]);
   const comparisonRef = useRef<ComparisonControl>(null);
-  const [comparison, setComparison] = useState<{ key: string; phase: ComparisonPhase } | null>(null);
-  const phase = comparison?.key === decisionKey ? comparison.phase : "idle";
-  const reportComparison = useCallback((next: ComparisonPhase) => {
-    setComparison({ key: decisionKey, phase: next });
-  }, [decisionKey]);
   const [prompt, setPrompt] = useState<{ key: string; type: "hold" | "recommend" } | null>(null);
   const decision = prompt?.key === decisionKey ? prompt.type : null;
   useEffect(() => {
-    setComparison(null);
     setPrompt(null);
   }, [decisionKey]);
 
@@ -193,9 +197,14 @@ export const ReviewExperience = memo(function ReviewExperience({
     canSignOff,
     canRecommend,
     currentHydrated: currentReadable && !articlesRefreshConflict,
-    comparisonReady: phase === "ready",
     queue,
   });
+  const batch = useReviewBatchSignOff({ typedArticles, setOverrides: overlays.setOverrides, canSignOff });
+  const batchCandidates = useMemo(
+    () => canSignOff && revisions.state === "ready" ? batchSignOffCandidates(flagFilteredQueue) : [],
+    [canSignOff, flagFilteredQueue, revisions.state],
+  );
+  const batchFiltered = flagFilteredQueue.length < queue.length;
   const { lastTick, lastRecommended, milestone, celebration, toggleReviewed, toggleHold, undoLastTick, canUndo, isTicking } =
     status;
   const { frozen } = useWriteFreeze();
@@ -213,16 +222,18 @@ export const ReviewExperience = memo(function ReviewExperience({
     status: current?.status,
     canSignOff,
     recommendation: recommendationState,
-    comparison: phase,
     available: Boolean(current?.publishedRevision && status.currentHydrated),
     saving: isTicking,
   });
   const pressReviewed = useCallback(() => {
     if (action.disabled) return;
-    if (action.kind === "compare") comparisonRef.current?.show();
-    else if (action.kind === "recommend") setPrompt({ key: decisionKey, type: "recommend" });
+    if (action.kind === "recommend") setPrompt({ key: decisionKey, type: "recommend" });
     else toggleReviewed();
   }, [action.disabled, action.kind, decisionKey, toggleReviewed]);
+  const canViewChanges = Boolean(current?.status === "stale" && current.reviewedRevision && current.publishedRevision);
+  const viewChanges = useCallback(() => {
+    comparisonRef.current?.show();
+  }, []);
   const requestHold = useCallback(() => {
     if (!canHold) return;
     if (signed) setPrompt({ key: decisionKey, type: "hold" });
@@ -306,8 +317,8 @@ export const ReviewExperience = memo(function ReviewExperience({
 
   const toggleInlineEdit = useCallback(() => {
     if (viewModeRef.current !== "webpage" || !canEditArticle) return;
-    articleNavigation.guard(() => updateSettings({ inlineEdit: !inlineEdit }));
-  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef, articleNavigation]);
+    updateSettings({ inlineEdit: !inlineEdit });
+  }, [canEditArticle, inlineEdit, updateSettings, viewModeRef]);
 
   const blockArticleLinks = useCallback((event: React.MouseEvent) => {
     if (!(event.target instanceof Element)) return;
@@ -433,8 +444,7 @@ export const ReviewExperience = memo(function ReviewExperience({
     : articlesRefreshConflict ? "Reload the current article before reviewing it."
     : !current.publishedRevision ? null
     : current.status === "unverified" ? "The earlier sign-off has no recorded version. Review the full article."
-    : action.kind === "compare" && phase === "failed" ? "The comparison failed. Retry to see what changed."
-    : action.kind === "compare" ? "Check the changes since sign-off before deciding."
+    : current.status === "stale" && action.kind === "sign" ? "Changed since its last sign-off. Confirming signs off the current version; viewing the changes is optional."
     : describeReviewRole(recommendationState, currentRecommendation?.recommendation.recommended_by, session.data?.user?.email);
   const roleLine = tickReason || (isHeld && flagCount === 0) ? (
     <>
@@ -558,6 +568,18 @@ export const ReviewExperience = memo(function ReviewExperience({
         ) : null}
         <Kbd className="max-sm:hidden">F</Kbd>
       </Button>
+      {canViewChanges ? (
+        <Button
+          type="button"
+          variant="outline"
+          className={cn("gap-2 max-sm:px-3", TOUCH_PILL)}
+          onClick={viewChanges}
+          aria-controls="review-changes-since-review"
+        >
+          <Icon icon="lucide:git-compare" size={15} />
+          <span className="max-sm:sr-only">View changes</span>
+        </Button>
+      ) : null}
       <MarkReviewedControl
         action={action}
         justTicked={lastTick?.status === "completed" && lastTick.slug === current.slug}
@@ -575,7 +597,7 @@ export const ReviewExperience = memo(function ReviewExperience({
       </p>
 
       <ReviewCommandBar
-        settings={{ ...settings, changeViewMode: (view) => articleNavigation.guard(() => settings.changeViewMode(view)) }}
+        settings={settings}
         queue={queueState}
         status={status}
         hints={{
@@ -631,6 +653,13 @@ export const ReviewExperience = memo(function ReviewExperience({
         } : null}
       />
       <div className="flex-1">
+        <ReviewBatchSignOff
+          candidates={batchCandidates}
+          offer={offerBatchSignOff({ canSignOff, candidates: batchCandidates.length, visible: flagFilteredQueue.length, total: queue.length })}
+          filtered={batchFiltered}
+          frozen={frozen}
+          batch={batch}
+        />
         {current?.status === "stale" && current.reviewedRevision && current.publishedRevision ? (
           <div className="mx-auto w-full max-w-[1500px] px-4 pt-4 sm:px-6">
             <ReviewChangesSinceReview
@@ -643,7 +672,6 @@ export const ReviewExperience = memo(function ReviewExperience({
               reviewedAt={current.reviewedAt}
               recommendedBy={current.recommendedBy}
               publishedRevision={current.publishedRevision}
-              onPhaseChange={reportComparison}
             />
           </div>
         ) : null}

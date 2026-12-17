@@ -31,8 +31,53 @@ export function articleChangePatch(before: ArticleDocument, after: ArticleDocume
 export function articleConflict(message = "Published content changed. Your draft is preserved; reload and reconcile before trying again."): never {
   throw new PostgresError({ code: "ARTICLE_CONFLICT", message });
 }
+export type ArticleIssueSeverity = "error" | "warning";
+export type ArticleIssueReference = { index: number; number: number; id: string; label: string };
+export type ArticleChangeIssue = { path: string; message: string; severity: ArticleIssueSeverity; reference?: ArticleIssueReference };
+export type ArticleChangeOptions = { baseArticle?: ArticleDocument | null; tolerateWarnings?: boolean };
+export type ArticleChangeCheck = { article: ArticleDocument; issues: ArticleChangeIssue[] };
+
+const REFERENCE_LABEL_LENGTH = 80;
+function clip(text: string, length: number): string {
+  return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
+}
+export function referenceIssueLabel(index: number, reference: unknown): string {
+  const entry = isRecord(reference) ? reference : {};
+  const title = typeof entry.title === "string" ? entry.title.trim() : "";
+  if (title) return `Reference #${index + 1} ("${clip(title, REFERENCE_LABEL_LENGTH)}")`;
+  const url = typeof entry.url === "string" ? entry.url.trim().replace(/^https?:\/\/(www\.)?/i, "") : "";
+  if (url) return `Reference #${index + 1} (${clip(url, REFERENCE_LABEL_LENGTH)})`;
+  const id = typeof entry.id === "string" ? entry.id.trim() : "";
+  return id ? `Reference #${index + 1} (${clip(id, REFERENCE_LABEL_LENGTH)})` : `Reference #${index + 1}`;
+}
+function referenceIssue(index: number, reference: unknown, message: string, severity: ArticleIssueSeverity, field = ""): ArticleChangeIssue {
+  const id = isRecord(reference) && typeof reference.id === "string" ? reference.id : "";
+  return { path: `references[${index}]${field}`, message, severity, reference: { index, number: index + 1, id, label: referenceIssueLabel(index, reference) } };
+}
+export function describeArticleChangeIssue(issue: ArticleChangeIssue): string {
+  return issue.reference ? `${issue.reference.label}: ${issue.message}` : issue.message;
+}
+export function articleIssueLine(issue: ArticleChangeIssue): string {
+  return `${issue.path}: ${describeArticleChangeIssue(issue)}`;
+}
+function invalidArticle(issues: ArticleChangeIssue[]): PostgresError {
+  return new PostgresError({ code: "ARTICLE_INVALID", message: issues.map(articleIssueLine).join("\n"), path: issues[0].path, issues });
+}
 function invalid(path: string, message: string): never {
-  throw new PostgresError({ code: "ARTICLE_INVALID", message: `${path}: ${message}`, path });
+  throw invalidArticle([{ path, message, severity: "error" }]);
+}
+function thrownIssues(failure: unknown): ArticleChangeIssue[] | null {
+  if (!(failure instanceof PostgresError) || !isRecord(failure.data) || failure.data.code !== "ARTICLE_INVALID") return null;
+  return Array.isArray(failure.data.issues) ? failure.data.issues as ArticleChangeIssue[] : null;
+}
+function capture(issues: ArticleChangeIssue[], run: () => void): boolean {
+  try { run(); return true; }
+  catch (failure) {
+    const found = thrownIssues(failure);
+    if (!found) throw failure;
+    issues.push(...found);
+    return false;
+  }
 }
 type FieldSchema = { safeParse: (value: unknown) => { success: boolean; data?: unknown; error?: { issues: { path: PropertyKey[]; message: string }[] } } };
 function parseChanged(schema: FieldSchema, before: unknown, value: unknown, path: string): unknown {
@@ -92,14 +137,16 @@ function walk(value: unknown, before: unknown, path: string, visit: (value: unkn
   if (Array.isArray(value)) value.forEach((entry, index) => walk(entry, Array.isArray(before) ? before[index] : undefined, `${path}[${index}]`, visit));
   else if (isRecord(value)) for (const [key, entry] of Object.entries(value)) walk(entry, isRecord(before) ? before[key] : undefined, path ? `${path}.${key}` : key, visit);
 }
-function validateChangedRanges(value: unknown, before: unknown, path: string, duration: boolean) {
+function validateChangedRanges(value: unknown, before: unknown, path: string, duration: boolean, issues: ArticleChangeIssue[]) {
   walk(value, before, path, (range, old, field) => {
     if (!isRecord(range) || !("min" in range) || !("max" in range) || !("unit" in range) || same(range, old)) return;
+    capture(issues, () => {
     const { min, max, unit } = range as { min: number | null; max: number | null; unit: string };
     if ((min !== null && (!Number.isFinite(min) || min < 0)) || (max !== null && (!Number.isFinite(max) || max < 0))) invalid(field, "Bounds must be finite non-negative numbers or empty.");
     if (min !== null && max !== null && min > max) invalid(field, "Minimum cannot exceed maximum.");
     if ((min !== null || max !== null) && !unit.trim()) invalid(`${field}.unit`, "A populated range needs a unit.");
     if (duration && (min !== null || max !== null) && !/^(s|sec|secs|second|seconds|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|week|weeks)$/i.test(unit.trim())) invalid(`${field}.unit`, "Duration requires a time unit, not a dose unit.");
+    });
   });
 }
 
@@ -117,42 +164,80 @@ function validateDoseLadder(tiers: DoseTiers, path: string) {
   }
 }
 
-export function validateArticleChange(before: ArticleDocument, input: unknown, publication = true, restoring = false): ArticleDocument {
-  if (!isRecord(input)) invalid("article", "An article document is required.");
+function referenceList(value: unknown): Reference[] {
+  return (Array.isArray(value) ? value : []) as Reference[];
+}
+function parseReferences(before: unknown, value: unknown, issues: ArticleChangeIssue[], malformed: Set<number>): unknown {
+  if (same(before, value) || !Array.isArray(value)) return parseSection("references", before, value, substanceArticleStorageSchema.shape.references);
+  const old = Array.isArray(before) ? before : [];
+  return value.map((reference, index) => {
+    try {
+      return parseChanged(referenceSchema, old.find((entry) => entry?.id === reference?.id), reference, `references[${index}]`);
+    } catch (failure) {
+      const found = thrownIssues(failure);
+      if (!found) throw failure;
+      malformed.add(index);
+      const detail = found.map((issue) => issue.message).join("; ");
+      issues.push(referenceIssue(index, reference, `That source is not a valid reference entry (${detail}).`, "error"));
+      return reference;
+    }
+  });
+}
+
+export function checkArticleChange(before: ArticleDocument, input: unknown, publication = true, restoring = false, options: ArticleChangeOptions = {}): ArticleChangeCheck {
+  const issues: ArticleChangeIssue[] = [];
+  if (!isRecord(input)) return { article: before, issues: [{ path: "article", message: "An article document is required.", severity: "error" }] };
   const article = { ...before };
+  const malformed = new Set<number>();
   for (const [key, schema] of Object.entries(substanceArticleStorageSchema.shape)) {
-    const value = parseSection(key, before[key], input[key], schema);
-    if (value === undefined) delete article[key]; else article[key] = value;
+    capture(issues, () => {
+      const value = key === "references" ? parseReferences(before[key], input[key], issues, malformed) : parseSection(key, before[key], input[key], schema);
+      if (value === undefined) delete article[key]; else article[key] = value;
+    });
   }
-  if (article.id !== before.id || article.slug !== before.slug) invalid("identity", "Article id and slug cannot change in a contextual edit.");
-  if (!same(article.editorial_review, before.editorial_review)) invalid("editorial_review", "Review status and flags belong to the review workbench, not a content edit.");
-  if (!same(article.title, before.title) && !article.title.trim()) invalid("title", "A canonical substance name is required.");
-  const references = (Array.isArray(article.references) ? article.references : []) as Reference[];
-  const oldReferences = (Array.isArray(before.references) ? before.references : []) as Reference[];
+  if (article.id !== before.id || article.slug !== before.slug) issues.push({ path: "identity", message: "Article id and slug cannot change in a contextual edit.", severity: "error" });
+  if (!same(article.editorial_review, before.editorial_review)) issues.push({ path: "editorial_review", message: "Review status and flags belong to the review workbench, not a content edit.", severity: "error" });
+  if (!same(article.title, before.title) && !article.title.trim()) issues.push({ path: "title", message: "A canonical substance name is required.", severity: "error" });
+  const references = referenceList(article.references);
+  const oldReferences = referenceList(before.references);
+  const baseReferences = options.baseArticle && options.baseArticle !== before ? referenceList(options.baseArticle.references) : [];
+  const comparable = (index: number) => !malformed.has(index) && isRecord(references[index]);
   const referencesChanged = !same(references, oldReferences);
-  if (referencesChanged && references.length > MAX_ARTICLE_REFERENCES) invalid("references", `Keep at most ${MAX_ARTICLE_REFERENCES} sources per article.`);
-  const ids = new Set(references.map((reference) => reference.id));
+  if (referencesChanged && references.length > MAX_ARTICLE_REFERENCES) issues.push({ path: "references", message: `Keep at most ${MAX_ARTICLE_REFERENCES} sources per article.`, severity: "error" });
+  const ids = new Set(references.map((reference) => (isRecord(reference) ? reference.id : undefined)));
   const oldIds = new Set(oldReferences.map((reference) => reference.id));
+  const knownIds = new Set([...oldIds, ...baseReferences.map((reference) => reference?.id)]);
+  const integrity: ArticleIssueSeverity = publication ? "error" : "warning";
   if (referencesChanged) {
     const unchangedReferenceCounts = new Map<string, number>();
     for (const ref of oldReferences) {
       const hash = contentHash(ref);
       unchangedReferenceCounts.set(hash, (unchangedReferenceCounts.get(hash) ?? 0) + 1);
     }
+    const baseHashes = new Set(baseReferences.map((ref) => contentHash(ref)));
     for (const [index, ref] of references.entries()) {
+      if (!comparable(index)) continue;
       const hash = contentHash(ref);
       const unchangedCount = unchangedReferenceCounts.get(hash) ?? 0;
       if (unchangedCount > 0) {
         unchangedReferenceCounts.set(hash, unchangedCount - 1);
         continue;
       }
+      if (baseHashes.has(hash)) continue;
       const old = oldReferences.find((entry) => entry.id === ref.id);
-      const normalized = normalizeIncomingReference(ref);
-      if (normalized.ok === false) invalid(`references[${index}]`, normalized.reason);
-      if (references.some((entry, other) => other !== index && entry.id === ref.id)) invalid(`references[${index}].id`, "Use a unique stable reference ID.");
-      if (old && !haveCompatibleReferenceIdentity(old, ref)) invalid(`references[${index}].id`, "This ID already names another source. Add a new reference ID instead.");
-      const equivalent = references.find((entry, other) => other !== index && entry.id !== ref.id && haveCompatibleReferenceIdentity(entry, ref) && referenceIdentitiesOverlap(entry, ref));
-      if (equivalent) invalid(`references[${index}].id`, `Keep canonical source ID ${equivalent.id}.`);
+      const normalized = normalizeIncomingReference(ref, { tolerate: ["citationId", "title"] });
+      if (normalized.ok === false) {
+        for (const problem of normalized.problems) issues.push(referenceIssue(index, ref, problem.reason, "error"));
+        continue;
+      }
+      for (const problem of normalized.tolerated) {
+        if (problem.kind === "citationId" && knownIds.has(ref.id)) continue;
+        issues.push(referenceIssue(index, ref, problem.reason, "warning", problem.kind === "citationId" ? ".id" : `.${problem.kind}`));
+      }
+      if (references.some((entry, other) => other !== index && comparable(other) && entry.id === ref.id)) issues.push(referenceIssue(index, ref, "Use a unique stable reference ID.", integrity, ".id"));
+      if (old && !haveCompatibleReferenceIdentity(old, ref)) issues.push(referenceIssue(index, ref, "This ID already names another source. Add a new reference ID instead.", integrity, ".id"));
+      const equivalent = references.find((entry, other) => other !== index && comparable(other) && entry.id !== ref.id && haveCompatibleReferenceIdentity(entry, ref) && referenceIdentitiesOverlap(entry, ref));
+      if (equivalent) issues.push(referenceIssue(index, ref, `Keep canonical source ID ${equivalent.id}.`, integrity, ".id"));
       if (!restoring) {
         let previousSource = old;
         if (!previousSource) {
@@ -171,10 +256,10 @@ export function validateArticleChange(before: ArticleDocument, input: unknown, p
     if (typeof value !== "string" && !(path.endsWith("reference_ids") && Array.isArray(value))) return;
     const changed = !same(value, old);
     for (const token of extractCitationTokens(value)) {
-      if (!ids.has(token.id) && (changed || oldIds.has(token.id))) invalid(path, `Citation ${token.id} has no reference. Add the source or remove its marker.`);
+      if (!ids.has(token.id) && (changed || oldIds.has(token.id))) issues.push({ path, message: `Citation ${token.id} has no reference. Add the source or remove its marker.`, severity: "warning" });
     }
     if (path.endsWith("reference_ids") && Array.isArray(value)) for (const id of value) {
-      if (!ids.has(id) && (changed || oldIds.has(id))) invalid(path, `Reference ${id} does not exist.`);
+      if (!ids.has(id) && (changed || oldIds.has(id))) issues.push({ path, message: `Reference ${id} does not exist.`, severity: "warning" });
     }
   });
   for (const section of ["dosage", "duration"] as const) {
@@ -184,51 +269,67 @@ export function validateArticleChange(before: ArticleDocument, input: unknown, p
     for (const [index, route] of routes.entries()) {
       const old = oldRoutes.find((entry) => entry.route === route.route);
       if (same(old, route)) continue;
-      const key = route.route.trim().toLowerCase();
-      if (!key || routes.some((entry, other) => other !== index && entry.route.trim().toLowerCase() === key)) invalid(`${section}.routes[${index}].route`, "Name a distinct route of administration.");
-      validateChangedRanges(route, old, `${section}.routes[${index}]`, section === "duration");
-      if (section === "dosage") {
-        const tiers = (route as SubstanceArticle["dosage"]["routes"][number]).dose_ranges;
-        const priorTiers = (old as SubstanceArticle["dosage"]["routes"][number])?.dose_ranges;
-        if (!same(tiers, priorTiers)) {
-          const units = new Set(Object.values(tiers).filter((range) => range.min !== null || range.max !== null).map((range) => range.unit.trim().replace(/μ/g, "µ").toLowerCase()));
-          if (units.size > 1) invalid(`dosage.routes[${index}].dose_ranges`, "All populated tiers in one route must use the same unit. No automatic conversion is performed.");
-          validateDoseLadder(tiers, `dosage.routes[${index}].dose_ranges`);
+      capture(issues, () => {
+        const key = route.route.trim().toLowerCase();
+        if (!key || routes.some((entry, other) => other !== index && entry.route.trim().toLowerCase() === key)) invalid(`${section}.routes[${index}].route`, "Name a distinct route of administration.");
+        validateChangedRanges(route, old, `${section}.routes[${index}]`, section === "duration", issues);
+        if (section === "dosage") {
+          const tiers = (route as SubstanceArticle["dosage"]["routes"][number]).dose_ranges;
+          const priorTiers = (old as SubstanceArticle["dosage"]["routes"][number])?.dose_ranges;
+          if (!same(tiers, priorTiers)) {
+            const units = new Set(Object.values(tiers).filter((range) => range.min !== null || range.max !== null).map((range) => range.unit.trim().replace(/μ/g, "µ").toLowerCase()));
+            if (units.size > 1) invalid(`dosage.routes[${index}].dose_ranges`, "All populated tiers in one route must use the same unit. No automatic conversion is performed.");
+            validateDoseLadder(tiers, `dosage.routes[${index}].dose_ranges`);
+          }
         }
-      }
+      });
     }
-    if (section === "dosage") validateChangedRanges(article.dosage.plateau_dosing, before.dosage?.plateau_dosing, "dosage.plateau_dosing", false);
+    if (section === "dosage") validateChangedRanges(article.dosage.plateau_dosing, before.dosage?.plateau_dosing, "dosage.plateau_dosing", false, issues);
   }
   const formula = article.identification?.molecular_formula;
   if (typeof formula === "string" && !same(formula, before.identification?.molecular_formula)) {
     const check = checkMolecularFormula(formula, article.identification?.smiles ?? "");
-    if (check.ok === false) invalid("identification.molecular_formula", check.reason);
+    if (check.ok === false) issues.push({ path: "identification.molecular_formula", message: check.reason, severity: "error" });
   }
   if (publication && !same(article.legality?.countries, before.legality?.countries)) {
     const countries = article.legality.countries as Record<string, CountryLegality>;
     for (const [country, entry] of Object.entries(countries)) {
       if (same(before.legality?.countries?.[country], entry)) continue;
-      const previous = before.legality?.countries?.[country];
-      const path = `legality.countries.${country}`;
-      if (!entry.status.trim() || !entry.canonicalStatus) invalid(`${path}.canonicalStatus`, "Choose the canonical legal status.");
-      const classificationChanged = entry.status !== previous?.status
-        || entry.canonicalStatus !== previous?.canonicalStatus
-        || entry.designation !== previous?.designation
-        || entry.citationNeeded !== previous?.citationNeeded;
-      if (!entry.instrument?.trim()) invalid(`${path}.instrument`, "Name the legal instrument.");
-      let hasSources = false;
-      for (const field of ["status", "notes", "instrument"] as const) {
-        const sources = extractCitationTokens(entry[field] ?? "");
-        hasSources ||= sources.length > 0;
-        if (!classificationChanged && entry[field] === previous?.[field]) continue;
-        for (const source of sources) {
-          const ref = references.find((row) => row.id === source.id);
-          if (!ref || ref.sourceType !== "government_or_regulatory") invalid(`${path}.${field}`, `Reference ${source.id} must identify a government or regulatory primary legal source.`);
-        }
-      }
-      if (!hasSources) invalid(`${path}.notes`, "Cite a primary legal source with a [cite:reference-id] marker.");
-      if ((classificationChanged || entry.notes !== previous?.notes) && /\b(refuter|research pass|worker output|proposal artifact|citation audit|source search)\b/i.test(entry.notes)) invalid(`${path}.notes`, "Keep research-process notes in private evidence; public notes must describe the law.");
+      capture(issues, () => validateCountryChange(country, entry, before.legality?.countries?.[country], references));
     }
   }
-  return restoring ? input as ArticleDocument : article;
+  return { article: restoring ? input as ArticleDocument : article, issues };
+}
+
+function validateCountryChange(country: string, entry: CountryLegality, previous: CountryLegality | undefined, references: Reference[]) {
+  const path = `legality.countries.${country}`;
+  if (!entry.status.trim() || !entry.canonicalStatus) invalid(`${path}.canonicalStatus`, "Choose the canonical legal status.");
+  const classificationChanged = entry.status !== previous?.status
+    || entry.canonicalStatus !== previous?.canonicalStatus
+    || entry.designation !== previous?.designation
+    || entry.citationNeeded !== previous?.citationNeeded;
+  if (!entry.instrument?.trim()) invalid(`${path}.instrument`, "Name the legal instrument.");
+  let hasSources = false;
+  for (const field of ["status", "notes", "instrument"] as const) {
+    const sources = extractCitationTokens(entry[field] ?? "");
+    hasSources ||= sources.length > 0;
+    if (!classificationChanged && entry[field] === previous?.[field]) continue;
+    for (const source of sources) {
+      const ref = references.find((row) => isRecord(row) && row.id === source.id);
+      if (!ref || ref.sourceType !== "government_or_regulatory") invalid(`${path}.${field}`, `Reference ${source.id} must identify a government or regulatory primary legal source.`);
+    }
+  }
+  if (!hasSources) invalid(`${path}.notes`, "Cite a primary legal source with a [cite:reference-id] marker.");
+  if ((classificationChanged || entry.notes !== previous?.notes) && /\b(refuter|research pass|worker output|proposal artifact|citation audit|source search)\b/i.test(entry.notes)) invalid(`${path}.notes`, "Keep research-process notes in private evidence; public notes must describe the law.");
+}
+
+export function blockingArticleIssues(issues: readonly ArticleChangeIssue[], publication = true, tolerateWarnings = false): ArticleChangeIssue[] {
+  return issues.filter((issue) => issue.severity === "error" || (publication && !tolerateWarnings));
+}
+
+export function validateArticleChange(before: ArticleDocument, input: unknown, publication = true, restoring = false, options: ArticleChangeOptions = {}): ArticleDocument {
+  const { article, issues } = checkArticleChange(before, input, publication, restoring, options);
+  const blocking = blockingArticleIssues(issues, publication, options.tolerateWarnings);
+  if (blocking.length > 0) throw invalidArticle(blocking);
+  return article;
 }

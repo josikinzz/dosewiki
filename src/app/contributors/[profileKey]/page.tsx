@@ -3,12 +3,13 @@ import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contribu
 import { ContributorRoutePage } from "@/components/pages/ContributorRoutePage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import { contributorPageJsonLd } from "@server/next/jsonLd";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return routeStaticParams({ profileKey: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 type ContributorPageProps = {
@@ -18,6 +19,7 @@ type ContributorPageProps = {
 };
 
 export async function generateMetadata({ params }: ContributorPageProps) {
+  await renderEditorOnRequest();
   const { profileKey } = await params;
   const result = await loadContributorIdentityRoute(profileKey);
 
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
 }
 
 export default async function ContributorPage({ params }: ContributorPageProps) {
+  await renderEditorOnRequest();
   const { profileKey } = await params;
   const identity = await loadContributorIdentityRoute(profileKey);
   return (

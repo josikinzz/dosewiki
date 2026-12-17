@@ -13,7 +13,7 @@ import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
 import { ingestSubstanceArticle, ingestSubstanceArticles } from "./substanceIngestion";
 import { contentHash } from "../../lib/proposals/contentHash";
 import { articleConflict, articleDocument, validateArticleChange } from "./articleLifecycleValidation";
-import { articleBaseHash, loadArticle } from "./articleRevisionJournal";
+import { articleBaseHash, loadArticle, revisionResultHash } from "./articleRevisionJournal";
 import { commitArticleChange } from "./articleWrite";
 
 type EditorArgs = { apiKey?: string; actorEmail?: string };
@@ -103,8 +103,8 @@ export async function setArticleFieldHandler(
         contentHash({ ...prior.before, [replay.topLevelKey]: replay.topLevelValue }) !== contentHash(prior.after)) {
       throw new PostgresError({ code: "ARTICLE_CHANGE_REUSED", message: "That change ID already names another edit." });
     }
-    if (aliasAppend && await articleBaseHash(ctx, before) !== prior.resultHash) articleConflict();
-    return { slug: args.slug, path: args.path, value: args.value, topLevelKey: replay.topLevelKey, topLevelValue: replay.topLevelValue, id: article.id, title: article.title, baseHash: prior.resultHash };
+    if (aliasAppend && await articleBaseHash(ctx, before) !== revisionResultHash(prior)) articleConflict();
+    return { slug: args.slug, path: args.path, value: args.value, topLevelKey: replay.topLevelKey, topLevelValue: replay.topLevelValue, id: article.id, title: article.title, baseHash: revisionResultHash(prior) };
   }
   if (args.baseHash !== await articleBaseHash(ctx, before)) articleConflict();
   if (!args.changeId.trim()) throw new PostgresError({ code: "ARTICLE_CHANGE_ID", message: "A stable change ID is required." });

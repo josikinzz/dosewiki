@@ -6,12 +6,13 @@ import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { ReplicationDetailPage } from "@/features/effects/pages/ReplicationDetailPage";
 import { buildReplicationSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  return [];
+  return routeStaticParams({ slug: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 type ReplicationPageProps = {
@@ -21,6 +22,7 @@ type ReplicationPageProps = {
 };
 
 export async function generateMetadata({ params }: ReplicationPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadReplicationRoute(slug);
 
@@ -45,6 +47,7 @@ export async function generateMetadata({ params }: ReplicationPageProps) {
 }
 
 export default async function ReplicationPage({ params }: ReplicationPageProps) {
+  await renderEditorOnRequest();
   const { slug } = await params;
   const result = await loadReplicationRoute(slug);
 

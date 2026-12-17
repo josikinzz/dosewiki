@@ -29,11 +29,12 @@ import {
   type EditableValueInput,
 } from "./ArticleEditContext";
 import { CitePopover } from "./CitePopover";
-import { FieldConflictPanel, FinishButtons } from "./EditableValueControls";
+import { ConvertLinksButton, EscapeConfirm, FieldConflictPanel, FinishButtons, MULTILINE_APPLY_HINT, RestoreDiscardedChip } from "./EditableValueControls";
 import {
   parseCitationMarkers,
   type CitationMarkerSpan,
 } from "@/lib/citations/citationTokens";
+import { findInlineCitationLinks, resolveInlineCitationLinks } from "@/lib/citations/bulkCitationPaste";
 import { useT, type MessageValues } from "@/i18n/client";
 import type { Reference } from "@/schema";
 import { findEquivalentReference } from "../../../../lib/citations/referenceIdentity.mjs";
@@ -135,6 +136,12 @@ export function EditableValue<T extends EditableValueInput = string>({
   const [citeOpen, setCiteOpen] = useState(false);
   const pendingReferencesRef = useRef<Reference[]>([]);
   const [lookupWarning, setLookupWarning] = useState("");
+  const [converting, setConverting] = useState(false);
+  const convertingRef = useRef(false);
+  const [convertStatus, setConvertStatus] = useState("");
+  const openedTextRef = useRef(text);
+  const [escapeArmed, setEscapeArmed] = useState(false);
+  const [discarded, setDiscarded] = useState<{ draft: string; parts: RangeInput | null } | null>(null);
 
   useEffect(() => {
     if (!isEditing) setDraft(text);
@@ -195,9 +202,11 @@ export function EditableValue<T extends EditableValueInput = string>({
   );
 
   const finish = useCallback(() => {
+    setEscapeArmed(false);
     setParts(null);
     pendingReferencesRef.current = [];
     setLookupWarning("");
+    setConvertStatus("");
     restoreFocusRef.current =
       document.activeElement === document.body ||
       !!editorRef.current?.contains(document.activeElement);
@@ -227,7 +236,7 @@ export function EditableValue<T extends EditableValueInput = string>({
 
   const commitDraft = useCallback(
     (next: string) => {
-      if (!editing || isPending) return;
+      if (!editing || isPending || convertingRef.current) return;
       if (next === baseText && !invalid) {
         setError(null);
         finish();
@@ -249,6 +258,7 @@ export function EditableValue<T extends EditableValueInput = string>({
         )
         .then(() => {
           commitPendingReferences(next);
+          setDiscarded(null);
           setStatus(t("Applied"), true);
           finish();
         })
@@ -344,6 +354,19 @@ export function EditableValue<T extends EditableValueInput = string>({
     finish,
   ]);
 
+  const flushOnUnmount = useRef<() => void>(() => {});
+  flushOnUnmount.current = () => {
+    if (!commit || !isEditing || isPending || cancelledRef.current || invalid || draft === baseText) return;
+    const parsed = parse ? parse(draft) : (draft as T);
+    if (parsed === null) return;
+    void commit(path, parsed as EditableFieldValue, baseValue as EditableFieldValue)
+      .then(() => commitPendingReferences(draft), () => {});
+  };
+  useEffect(() => {
+    const flush = flushOnUnmount;
+    return () => flush.current();
+  }, []);
+
   const focusOnMount = useCallback((node: HTMLTextAreaElement | null) => {
     textareaRef.current = node;
     if (!node) return;
@@ -359,9 +382,12 @@ export function EditableValue<T extends EditableValueInput = string>({
 
   const startEditing = useCallback(() => {
     setParts(typeof value === "string" ? null : rangeInput(value));
+    openedTextRef.current = text;
+    setEscapeArmed(false);
     cancelledRef.current = false;
     pendingReferencesRef.current = [];
     setLookupWarning("");
+    setConvertStatus("");
     setDraft(text);
     setStatus("");
     setError(null);
@@ -370,9 +396,12 @@ export function EditableValue<T extends EditableValueInput = string>({
   }, [setStatus, text, value]);
   const citeAtMarker = useCallback(
     (marker: CitationMarkerSpan) => {
+      openedTextRef.current = text;
+      setEscapeArmed(false);
       cancelledRef.current = false;
       pendingReferencesRef.current = [];
       setLookupWarning("");
+      setConvertStatus("");
       setDraft(text);
       setStatus("");
       setError(null);
@@ -415,6 +444,83 @@ export function EditableValue<T extends EditableValueInput = string>({
     setStatus(t("Edit cancelled."));
     finish();
   };
+  const discardEditing = () => {
+    setDiscarded({ draft, parts });
+    cancelEditing();
+  };
+  const requestCancel = (source: "escape" | "button") => {
+    if (convertingRef.current) return;
+    if (draft === openedTextRef.current && !invalid) {
+      cancelEditing();
+      return;
+    }
+    if (source === "escape" && !escapeArmed) {
+      setEscapeArmed(true);
+      return;
+    }
+    discardEditing();
+  };
+  const restoreDiscarded = () => {
+    if (!discarded) return;
+    openedTextRef.current = text;
+    cancelledRef.current = false;
+    pendingReferencesRef.current = [];
+    pendingCaretRef.current = null;
+    setLookupWarning("");
+    setConvertStatus("");
+    setParts(discarded.parts);
+    setDraft(discarded.draft);
+    setDiscarded(null);
+    setStatus("");
+    setError(null);
+    setConflict(null);
+    setEscapeArmed(false);
+    setIsEditing(true);
+  };
+  const canCite = !!editing?.addReference && !conflict && !parse;
+  const inlineLinkCount = useMemo(
+    () => (isEditing && canCite ? findInlineCitationLinks(draft).length : 0),
+    [canCite, draft, isEditing],
+  );
+  const convertInlineLinks = async () => {
+    if (!editing || convertingRef.current || inlineLinkCount === 0) return;
+    const source = draft;
+    convertingRef.current = true;
+    setConverting(true);
+    setConvertStatus("");
+    setLookupWarning("");
+    try {
+      const result = await resolveInlineCitationLinks({
+        text: source,
+        references: [...(editing.references ?? []), ...pendingReferencesRef.current],
+        addReference: addDraftReference,
+      });
+      textareaRef.current?.focus();
+      setDraft((current) => (current === source ? result.text : current));
+      setEscapeArmed(false);
+      setConvertStatus(
+        t(result.replacedCount === 1 ? "Converted 1 link ({{added}} added, {{reused}} reused)." : "Converted {{count}} links ({{added}} added, {{reused}} reused).", {
+          count: result.replacedCount,
+          added: result.addedCount,
+          reused: result.reusedCount,
+        }),
+      );
+      if (result.failedLookups.length > 0) {
+        setLookupWarning(
+          t("Metadata could not be loaded for {{count}} sources: {{sources}}. They were cited and need review.", {
+            count: result.failedLookups.length,
+            sources: result.failedLookups.join(", "),
+          }),
+        );
+      }
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : t("Unable to convert these links."));
+    } finally {
+      convertingRef.current = false;
+      setConverting(false);
+    }
+  };
+  const multiline = !parse && (as === "div" || draft.includes("\n"));
 
   if (!editing) {
     return <ReaderValue path={path} as={as}>{children}</ReaderValue>;
@@ -454,7 +560,7 @@ export function EditableValue<T extends EditableValueInput = string>({
           aria-busy={isPending}
           onBlur={(event) => {
             if (event.currentTarget.contains(event.relatedTarget)) return;
-            if (cancelledRef.current || isPending || conflict || citeOpen) return;
+            if (cancelledRef.current || isPending || conflict || citeOpen || convertingRef.current) return;
             commitDraft(draft);
           }}
         >
@@ -469,10 +575,10 @@ export function EditableValue<T extends EditableValueInput = string>({
                 if (event.key !== "Enter" && event.key !== "Escape") return;
                 event.preventDefault();
                 event.stopPropagation();
-                if (event.key === "Escape") cancelEditing();
+                if (event.key === "Escape") requestCancel("escape");
                 else commitDraft(draft);
               }}
-              onChange={(next) => { setError(null); setParts(next); setDraft(rangeText(next)); }} />
+              onChange={(next) => { setError(null); setEscapeArmed(false); setParts(next); setDraft(rangeText(next)); }} />
           </span> : <Textarea
             ref={focusOnMount}
             aria-label={editLabel}
@@ -483,17 +589,19 @@ export function EditableValue<T extends EditableValueInput = string>({
             rows={rowsFor(draft)}
             value={draft}
             disabled={isPending}
+            readOnly={converting}
             onClick={(event) => event.stopPropagation()}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => { setEscapeArmed(false); setDraft(event.target.value); }}
             onKeyDown={(event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === "Escape") {
                 event.preventDefault();
                 event.stopPropagation();
-                cancelEditing();
+                requestCancel("escape");
                 return;
               }
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "Enter" && !event.shiftKey) {
+              if (event.key !== "Enter") return;
+              if (event.metaKey || event.ctrlKey || (!multiline && !event.shiftKey)) {
                 event.preventDefault();
                 commitDraft(draft);
               }
@@ -503,10 +611,10 @@ export function EditableValue<T extends EditableValueInput = string>({
             <span id={`${fieldId}-hint`} className={frame.hint}>
               {isPending
                 ? t("Applying to preview…")
-                : <span className="[@media(pointer:coarse)]:hidden">{t("Enter applies · Esc cancels")}</span>}
+                : <span className="[@media(pointer:coarse)]:hidden">{multiline ? MULTILINE_APPLY_HINT : t("Enter applies · Esc cancels")}</span>}
               {parse && editing.addReference ? <span className="block">{citeHint}</span> : null}
             </span>
-            {editing.addReference && !conflict && !parse ? (
+            {canCite ? (
               <CitePopover
                 open={citeOpen}
                 onOpenChange={setCiteOpen}
@@ -514,16 +622,48 @@ export function EditableValue<T extends EditableValueInput = string>({
                 addReference={addDraftReference}
                 onLookupWarning={setLookupWarning}
                 onInsert={insertAtCaret}
+                disabled={isPending || converting}
+              />
+            ) : null}
+            {canCite && (inlineLinkCount > 0 || converting) ? (
+              <ConvertLinksButton
+                busy={converting}
                 disabled={isPending}
+                onConvert={() => { void convertInlineLinks(); }}
+                label={
+                  converting
+                    ? t("Converting links…")
+                    : inlineLinkCount === 1
+                      ? t("Convert 1 link to a citation")
+                      : t("Convert {{count}} links to citations", { count: inlineLinkCount })
+                }
               />
             ) : null}
             <FinishButtons
               showApply={!conflict}
-              isPending={isPending}
+              isPending={isPending || converting}
               onApply={() => commitDraft(draft)}
-              onCancel={cancelEditing}
+              onCancel={() => requestCancel("button")}
             />
           </span>
+          {escapeArmed ? (
+            <EscapeConfirm
+              onKeep={() => {
+                setEscapeArmed(false);
+                textareaRef.current?.focus();
+              }}
+              onDiscard={discardEditing}
+            />
+          ) : null}
+          {convertStatus ? (
+            <span
+              role="status"
+              data-convert-status
+              className="theme-text-muted mt-1 block text-sm leading-snug"
+            >
+              {convertStatus}
+            </span>
+          ) : null}
           {lookupWarning ? (
             <span
               role="status"
@@ -624,6 +764,9 @@ export function EditableValue<T extends EditableValueInput = string>({
           className={frame.pen}
         />
       </Wrapper>
+      {discarded ? (
+        <RestoreDiscardedChip onRestore={restoreDiscarded} onForget={() => setDiscarded(null)} />
+      ) : null}
       {changed && editing.resetField && (
         <button type="button" className={frame.reset} aria-label={t("Undo") + " · " + fieldLabel}
           onClick={() => editing.resetField?.(path, value as EditableFieldValue)}>

@@ -7,7 +7,7 @@ import {
 } from "@server/next/routeLoaders.taxonomy";
 import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
-import { getStaticCategoryParams } from "@server/next/staticParams";
+import { getStaticCategoryParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { categoryBreadcrumbJsonLd } from "@server/next/jsonLd";
 
 export const revalidate = 86400;
@@ -24,6 +24,7 @@ type CategoryPageProps = {
 };
 
 export async function generateMetadata({ params }: CategoryPageProps) {
+  await renderEditorOnRequest();
   const { categoryKey } = await params;
   const result = await loadCategoryMetadataRoute(categoryKey);
 
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: CategoryPageProps) {
 }
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
+  await renderEditorOnRequest();
   const { categoryKey } = await params;
   const result = await loadCategoryRoute(categoryKey);
 

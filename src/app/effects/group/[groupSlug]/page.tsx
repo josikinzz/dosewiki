@@ -9,12 +9,13 @@ import {
   EffectsIndexRoute,
   getEffectsIndexMetadata,
 } from "../../_components/EffectsIndexRoute";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug }));
+  return routeStaticParams({ groupSlug: EDITOR_DYNAMIC_PROBE }, () => EFFECT_INDEX_VIEW_PARAMS.map(({ slug }) => ({ groupSlug: slug })));
 }
 
 type EffectGroupPageProps = {
@@ -22,6 +23,7 @@ type EffectGroupPageProps = {
 };
 
 export async function generateMetadata({ params }: EffectGroupPageProps) {
+  await renderEditorOnRequest();
   const { groupSlug } = await params;
   const initialView = effectIndexViewFromSlug(groupSlug);
   if (!initialView) {
@@ -31,6 +33,7 @@ export async function generateMetadata({ params }: EffectGroupPageProps) {
 }
 
 export default async function EffectGroupPage({ params }: EffectGroupPageProps) {
+  await renderEditorOnRequest();
   const { groupSlug } = await params;
   const initialView = effectIndexViewFromSlug(groupSlug);
   if (!initialView) {

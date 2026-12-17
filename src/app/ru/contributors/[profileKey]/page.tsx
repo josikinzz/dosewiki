@@ -6,6 +6,7 @@ import { msg, setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contributors";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 21600;
 export const dynamicParams = true;
@@ -17,10 +18,11 @@ type ContributorPageProps = {
 };
 
 export async function generateStaticParams() {
-  return [];
+  return routeStaticParams({ profileKey: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 export async function generateMetadata({ params }: ContributorPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { profileKey } = await params;
   const result = await loadContributorIdentityRoute(profileKey, LOCALE);
@@ -45,6 +47,7 @@ export async function generateMetadata({ params }: ContributorPageProps) {
 }
 
 export default async function ContributorPage({ params }: ContributorPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { profileKey } = await params;
 

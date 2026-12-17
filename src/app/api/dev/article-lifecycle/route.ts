@@ -12,14 +12,19 @@ import { readFeedbackRef, type FeedbackRef } from "@/features/intake/feedbackCor
 
 export const runtime = "nodejs";
 const slugPattern = /^[a-z0-9][a-z0-9-]*$/;
+const baseHashPattern = /^[a-f0-9]{64}$/;
 export const GET = protectedRouteOperation({
   auth: "editor", rateLimit: "diagnosticRead", capabilities: [{ type: "dataWrite" }],
   unexpectedErrorLabel: "Failed to read private article lifecycle:", unexpectedErrorMessage: "Unable to load this article draft and history.",
   operation: async ({ request, actorEmail, dataWrite }) => {
-    const slug = new URL(request.url).searchParams.get("slug") ?? "";
+    const params = new URL(request.url).searchParams;
+    const slug = params.get("slug") ?? "";
     if (!slugPattern.test(slug)) throw new JsonBodyError(400, "A valid article slug is required.");
+    const baseHash = params.get("baseHash");
+    if (baseHash !== null && !baseHashPattern.test(baseHash)) throw new JsonBodyError(400, "The base revision hash is not valid.");
     const state = await dataWrite!.client.query(api.articleLifecycle.get, {
       apiKey: dataWrite!.getAdminIntentToken?.("editorArticleWrite") ?? dataWrite!.adminKey, actorEmail, slug,
+      ...(baseHash ? { baseHash } : {}),
     });
     return NextResponse.json({ ok: true, ...state });
   },

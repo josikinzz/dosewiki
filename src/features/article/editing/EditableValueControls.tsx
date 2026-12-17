@@ -50,6 +50,107 @@ export function FinishButtons({
   );
 }
 
+export function ConvertLinksButton({
+  label,
+  busy,
+  disabled,
+  onConvert,
+}: {
+  label: string;
+  busy: boolean;
+  disabled: boolean;
+  onConvert: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="glass"
+      size="quiet"
+      className="min-h-11 [@media(pointer:fine)]:min-h-0"
+      disabled={disabled || busy}
+      aria-busy={busy}
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onConvert();
+      }}
+    >
+      <Icon
+        icon={busy ? "lucide:loader-circle" : "lucide:link-2"}
+        size={14}
+        className={busy ? "animate-spin motion-reduce:animate-none" : undefined}
+      />
+      {label}
+    </Button>
+  );
+}
+
+export const MULTILINE_APPLY_HINT = "Cmd/Ctrl+Enter applies · Enter adds a line · Esc cancels";
+
+export function EscapeConfirm({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  return (
+    <span role="alert" className="theme-warning-text mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug">
+      <span>Press Esc again to discard your changes to this field.</span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onPointerDown={(event) => event.preventDefault()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onKeep();
+        }}
+      >
+        Keep editing
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onPointerDown={(event) => event.preventDefault()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDiscard();
+        }}
+      >
+        Discard
+      </Button>
+    </span>
+  );
+}
+
+export function RestoreDiscardedChip({ onRestore, onForget }: { onRestore: () => void; onForget: () => void }) {
+  return (
+    <span data-restore-discarded className="ms-1.5 inline-flex items-center gap-0.5 align-middle">
+      <Button
+        type="button"
+        variant="outline"
+        size="chip"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRestore();
+        }}
+      >
+        <Icon icon="lucide:undo-2" size={14} aria-hidden />
+        Restore discarded text
+      </Button>
+      <Button
+        type="button"
+        variant="iconGhost"
+        size="icon"
+        aria-label="Forget discarded text"
+        title="Forget discarded text"
+        onClick={(event) => {
+          event.stopPropagation();
+          onForget();
+        }}
+      >
+        <Icon icon="lucide:x" size={14} aria-hidden />
+      </Button>
+    </span>
+  );
+}
+
 export function FieldConflictPanel({
   storedText,
   isPending,

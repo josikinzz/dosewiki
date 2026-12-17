@@ -3,7 +3,7 @@ import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@serv
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { translatedPageIndexing } from "@server/next/translatedPageIndexing";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
-import { getStaticSubstanceParams } from "@server/next/staticParams";
+import { getStaticSubstanceParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale, t } from "@/i18n/server";
@@ -27,6 +27,7 @@ type LocalizedSubstancePageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedSubstancePageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: LocalizedSubstancePageProps) 
 }
 
 export default async function LocalizedSubstancePage({ params }: LocalizedSubstancePageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
   const result = await loadSubstanceRoute(slug, LOCALE);

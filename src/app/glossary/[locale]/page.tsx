@@ -6,12 +6,13 @@ import { buildPublicPageMetadata, PUBLIC_SITE } from "@server/next/publicSite";
 import { glossaryAlternateTypes } from "@/lib/glossary/glossaryMachineAccess";
 import { msg } from "@/i18n/messages";
 import { translateMessage } from "@/i18n/serverMessages";
+import { renderEditorOnRequest, routeStaticParams, EDITOR_DYNAMIC_PROBE } from "@server/next/staticParams";
 
 export const revalidate = 60;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return routeStaticParams({ locale: EDITOR_DYNAMIC_PROBE }, () => []);
 }
 
 type GlossaryLocalePageProps = {
@@ -23,6 +24,7 @@ function rendersInPlace(locale: string) {
 }
 
 export async function generateMetadata({ params }: GlossaryLocalePageProps) {
+  await renderEditorOnRequest();
   const { locale } = await params;
   if (!rendersInPlace(locale)) return {};
   const metadata = buildPublicPageMetadata({
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: GlossaryLocalePageProps) {
 }
 
 export default async function Page({ params }: GlossaryLocalePageProps) {
+  await renderEditorOnRequest();
   const { locale } = await params;
   if (locale !== "en" && !glossaryLanguage(locale)) notFound();
   if (!rendersInPlace(locale)) permanentRedirect(glossaryHref(locale));

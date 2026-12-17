@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getStaticPsychoactiveSummaryParams } from "@server/next/staticParams";
+import { getStaticPsychoactiveSummaryParams, renderEditorOnRequest } from "@server/next/staticParams";
 
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import {
@@ -27,6 +27,7 @@ type LocalizedPsychoactiveSummaryPageProps = {
 };
 
 export async function generateMetadata({ params }: LocalizedPsychoactiveSummaryPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { summaryPath } = await params;
   const result = loadPsychoactiveSummaryMetadataRoute(summaryPath);
@@ -45,6 +46,7 @@ export async function generateMetadata({ params }: LocalizedPsychoactiveSummaryP
 export default async function LocalizedPsychoactiveSummaryPage({
   params,
 }: LocalizedPsychoactiveSummaryPageProps) {
+  await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { summaryPath } = await params;
   const result = await loadPsychoactiveSummaryRoute(summaryPath, LOCALE);

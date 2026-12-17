@@ -1,4 +1,3 @@
-import type { ComparisonPhase } from "./ReviewChangesSinceReview";
 import { WRITE_FREEZE_CODE } from "../../components/writeFreeze";
 import { REVIEW_STATUS_NAMES, type QueueStatus } from "./reviewStatusNames";
 
@@ -59,12 +58,11 @@ export interface ReviewAction {
 }
 
 export function reviewAction({
-  status, canSignOff, recommendation, comparison, available, saving,
+  status, canSignOff, recommendation, available, saving,
 }: {
   status: QueueStatus | undefined;
   canSignOff: boolean;
   recommendation: RecommendationState;
-  comparison: ComparisonPhase;
   available: boolean;
   saving: boolean;
 }): ReviewAction {
@@ -75,10 +73,6 @@ export function reviewAction({
   if (recommendation === "pending") return { kind: "pending", label: "Recommended", disabled: true };
   if (saving) return { kind: "saving", label: "Saving", disabled: true };
   if (!available || (!canSignOff && !recommendation)) return { kind: "unavailable", label: "Review unavailable", disabled: true };
-  if (status === "stale" && comparison !== "ready") {
-    if (comparison === "loading") return { kind: "compare", label: "Loading changes", disabled: true };
-    return { kind: "compare", label: comparison === "failed" ? "Retry comparison" : "Show changes" };
-  }
   if (canSignOff) return { kind: "sign", label: status === "stale" ? "Confirm reviewed" : "Mark as reviewed" };
   return { kind: "recommend", label: recommendation === "stale" ? "Recommend again" : "Recommend as reviewed", compact: "Recommend" };
 }
@@ -89,7 +83,7 @@ export function describeReviewRole(recommendation: RecommendationState, author?:
     const mine = email?.trim() && author?.trim().toLowerCase() === email.trim().toLowerCase();
     return mine ? "You recommended this version. Awaiting admin approval." : "Awaiting admin approval.";
   }
-  if (recommendation === "stale") return "The article changed after the last recommendation. Check this version before recommending again.";
+  if (recommendation === "stale") return "The article changed after the last recommendation. Recommending again covers this version.";
   return "An admin approves recommendations in Change Review.";
 }
 
@@ -97,4 +91,33 @@ export function describeStatusChange(status: "completed" | "needed" | "in_progre
   if (status === "completed") return `Marked ${name} reviewed.`;
   if (status === "in_progress") return `Held ${name}.`;
   return `Marked ${name} not reviewed.`;
+}
+
+export interface BatchSignOffCandidate {
+  slug: string;
+  name: string;
+  status: QueueStatus;
+  publishedRevision?: string;
+}
+
+export function batchSignOffCandidates<T extends BatchSignOffCandidate>(entries: readonly T[]): Array<T & { publishedRevision: string }> {
+  return entries.filter((entry): entry is T & { publishedRevision: string } =>
+    Boolean(entry.publishedRevision) && (entry.status === "stale" || entry.status === "needed" || entry.status === "unverified"));
+}
+
+export const BATCH_SIGN_OFF_CHUNK = 50;
+
+export function offerBatchSignOff({ canSignOff, candidates, visible, total }: {
+  canSignOff: boolean;
+  candidates: number;
+  visible: number;
+  total: number;
+}): boolean {
+  if (!canSignOff || candidates === 0) return false;
+  return visible < total || candidates <= BATCH_SIGN_OFF_CHUNK;
+}
+
+export function describeBatchSignOffResult(signed: number, skipped: number): string {
+  const head = signed === 0 ? "No articles were confirmed." : `Confirmed ${signed.toLocaleString()} ${signed === 1 ? "article" : "articles"} reviewed.`;
+  return skipped === 0 ? head : `${head} Skipped ${skipped.toLocaleString()}.`;
 }

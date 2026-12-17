@@ -6,7 +6,7 @@ import {
 } from "@server/next/routeLoaders.taxonomy";
 import { MechanismDetailPage } from "@/components/pages/MechanismDetailPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
-import { getStaticMechanismParams } from "@server/next/staticParams";
+import { getStaticMechanismParams, renderEditorOnRequest } from "@server/next/staticParams";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -22,6 +22,7 @@ type MechanismPageProps = {
 };
 
 export async function generateMetadata({ params }: MechanismPageProps) {
+  await renderEditorOnRequest();
   const { mechanismSlug } = await params;
   const result = await loadMechanismRoute(mechanismSlug);
 
@@ -39,6 +40,7 @@ export async function generateMetadata({ params }: MechanismPageProps) {
 }
 
 export default async function MechanismPage({ params }: MechanismPageProps) {
+  await renderEditorOnRequest();
   const { mechanismSlug } = await params;
   const result = await loadMechanismRoute(mechanismSlug);
 
