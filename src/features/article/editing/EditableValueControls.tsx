@@ -50,6 +50,41 @@ export function FinishButtons({
   );
 }
 
+export function ConvertLinksButton({
+  label,
+  busy,
+  disabled,
+  onConvert,
+}: {
+  label: string;
+  busy: boolean;
+  disabled: boolean;
+  onConvert: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="glass"
+      size="quiet"
+      className="min-h-11 [@media(pointer:fine)]:min-h-0"
+      disabled={disabled || busy}
+      aria-busy={busy}
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onConvert();
+      }}
+    >
+      <Icon
+        icon={busy ? "lucide:loader-circle" : "lucide:link-2"}
+        size={14}
+        className={busy ? "animate-spin motion-reduce:animate-none" : undefined}
+      />
+      {label}
+    </Button>
+  );
+}
+
 export const MULTILINE_APPLY_HINT = "Cmd/Ctrl+Enter applies · Enter adds a line · Esc cancels";
 
 export function EscapeConfirm({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {

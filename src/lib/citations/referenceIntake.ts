@@ -152,13 +152,30 @@ export function createEmptyReference(): Reference {
   };
 }
 
-export type QuickAddReferenceInput = {
+export type ReferenceMetadata = Pick<Reference, "title" | "authors" | "year" | "url"> &
+  Partial<Pick<
+    Reference,
+    | "date"
+    | "containerTitle"
+    | "publisher"
+    | "siteName"
+    | "volume"
+    | "issue"
+    | "pages"
+    | "articleNumber"
+    | "doi"
+    | "pmid"
+  >>;
+
+export type QuickAddReferenceInput = Partial<Omit<ReferenceMetadata, "title">> & {
   detection: QuickAddReferenceDetection;
   title: string;
-  authors?: string[];
-  year?: Reference["year"];
-  url?: string | null;
 };
+
+function present(value: string | null | undefined): string | null {
+  const text = value?.trim();
+  return text ? text : null;
+}
 
 export function buildQuickAddReference({
   detection,
@@ -166,29 +183,65 @@ export function buildQuickAddReference({
   authors = [],
   year = null,
   url = null,
+  date = null,
+  containerTitle = null,
+  publisher = null,
+  siteName = null,
+  volume = null,
+  issue = null,
+  pages = null,
+  articleNumber = null,
+  doi = null,
+  pmid = null,
 }: QuickAddReferenceInput): Reference {
   return {
     ...createEmptyReference(),
     id: detection.id,
     type: detection.type,
     title,
-    authors,
-    year,
-    url: url?.trim() || detection.url || null,
-    doi: detection.doi ?? null,
-    pmid: detection.pmid ?? null,
+    authors: authors.map((author) => author.trim()).filter(Boolean),
+    year: typeof year === "string" ? present(year) : year,
+    date: present(date),
+    containerTitle: present(containerTitle),
+    publisher: present(publisher),
+    siteName: present(siteName),
+    volume: present(volume),
+    issue: present(issue),
+    pages: present(pages),
+    articleNumber: present(articleNumber),
+    url: present(url) || detection.url || null,
+    doi: detection.doi ?? (normalizeDoi(doi) || null),
+    pmid: detection.pmid ?? (normalizePmid(pmid) || null),
     isbn: detection.isbn ?? null,
     sourceType: detection.sourceType,
     supportStatus: "needs_review",
   };
 }
 
-export type ReferenceMetadata = Pick<Reference, "title" | "authors" | "year" | "url">;
-
 function rememberLookedUpTitles(kind: QuickAddReferenceKind, identifier: string, source: LookedUpTitles["source"], titles: unknown[]) {
   const clean = titles.filter((title): title is string => typeof title === "string" && title.trim().length > 0);
   lookedUpTitles.set(lookupKey(kind, identifier), { source, titles: clean });
 }
+
+function firstText(...values: unknown[]): string | null {
+  for (const value of values) {
+    const candidate = Array.isArray(value) ? value[0] : value;
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (typeof candidate === "number") return String(candidate);
+  }
+  return null;
+}
+
+function crossrefDate(parts: number[] | undefined): string | null {
+  const [year, month, day] = parts ?? [];
+  if (!year) return null;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  if (!month) return String(year);
+  if (!day) return `${year}-${pad(month)}`;
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+type CrossrefDateParts = { "date-parts"?: number[][] };
 
 async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
   const response = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
@@ -197,11 +250,23 @@ async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
     title?: string[];
     "original-title"?: string[];
     author?: Array<{ given?: string; family?: string; name?: string }>;
-    issued?: { "date-parts"?: number[][] };
-    published?: { "date-parts"?: number[][] };
+    issued?: CrossrefDateParts;
+    published?: CrossrefDateParts;
+    "published-print"?: CrossrefDateParts;
+    "published-online"?: CrossrefDateParts;
+    "container-title"?: string[];
+    "short-container-title"?: string[];
+    publisher?: string;
+    volume?: string;
+    issue?: string;
+    page?: string;
+    "article-number"?: string;
     URL?: string;
   };
-  const year = message.issued?.["date-parts"]?.[0]?.[0] ?? message.published?.["date-parts"]?.[0]?.[0];
+  const dateParts = [message.issued, message.published, message["published-print"], message["published-online"]]
+    .map((entry) => entry?.["date-parts"]?.[0])
+    .find((parts) => typeof parts?.[0] === "number");
+  const year = dateParts?.[0];
   rememberLookedUpTitles("doi", doi, "DOI", [...(message.title ?? []), ...(message["original-title"] ?? [])]);
 
   return {
@@ -210,6 +275,14 @@ async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
       .map((author) => author.name ?? [author.given, author.family].filter(Boolean).join(" "))
       .filter(Boolean),
     year: year ? String(year) : null,
+    date: crossrefDate(dateParts),
+    containerTitle: firstText(message["container-title"], message["short-container-title"]),
+    publisher: firstText(message.publisher),
+    volume: firstText(message.volume),
+    issue: firstText(message.issue),
+    pages: firstText(message.page),
+    articleNumber: firstText(message["article-number"]),
+    doi,
     url: message.URL ?? `https://doi.org/${doi}`,
   };
 }
@@ -223,16 +296,33 @@ async function fetchPmidMetadata(pmid: string): Promise<ReferenceMetadata> {
     vernaculartitle?: string;
     booktitle?: string;
     error?: string;
-    authors?: Array<{ name?: string }>;
+    authors?: Array<{ name?: string; authtype?: string }>;
     pubdate?: string;
+    fulljournalname?: string;
+    source?: string;
+    publishername?: string;
+    volume?: string;
+    issue?: string;
+    pages?: string;
+    articleids?: Array<{ idtype?: string; value?: string }>;
   } | undefined;
   if (!result || result.error) throw new Error("PubMed metadata was unavailable");
   rememberLookedUpTitles("pmid", pmid, "PubMed", [result.title, result.vernaculartitle, result.booktitle]);
 
   return {
     title: result.title ?? "",
-    authors: (result.authors ?? []).map((author) => author.name ?? "").filter(Boolean),
+    authors: (result.authors ?? [])
+      .filter((author) => !author.authtype || author.authtype === "Author")
+      .map((author) => author.name ?? "")
+      .filter(Boolean),
     year: result.pubdate?.match(/\b(\d{4})\b/)?.[1] ?? null,
+    containerTitle: firstText(result.fulljournalname, result.source),
+    publisher: firstText(result.publishername),
+    volume: firstText(result.volume),
+    issue: firstText(result.issue),
+    pages: firstText(result.pages),
+    doi: firstText(result.articleids?.find((entry) => entry.idtype === "doi")?.value),
+    pmid,
     url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}`,
   };
 }

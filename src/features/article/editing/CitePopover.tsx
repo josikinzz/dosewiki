@@ -12,6 +12,7 @@ import {
   detectQuickAddReference,
   fetchReferenceMetadata,
   hasReferenceMetadataLookup,
+  type ReferenceMetadata,
 } from "@/lib/citations/referenceIntake";
 import type { Reference } from "@/schema";
 
@@ -62,16 +63,17 @@ export function CitePopover({ references, addReference, onInsert, open, onOpenCh
   const addPasted = async () => {
     if (!detection || busy) return;
     setBusy(true);
-    let metadataTitle = detection.title ?? "";
+    let metadata: ReferenceMetadata | null = null;
     if (hasReferenceMetadataLookup(detection)) {
       try {
-        const metadata = await fetchReferenceMetadata(detection);
-        if (metadata?.title) metadataTitle = metadata.title;
+        metadata = await fetchReferenceMetadata(detection);
       } catch {
         onLookupWarning?.("Metadata could not be loaded. The citation still applies and the source needs review.");
       }
     }
+    const { title: metadataTitle = "", ...fields } = metadata ?? {};
     const reference = buildQuickAddReference({
+      ...fields,
       detection,
       title: metadataTitle.trim() || detection.title?.trim() || query.trim(),
     });
