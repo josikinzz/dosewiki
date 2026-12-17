@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,6 +14,10 @@ import {
 } from "react";
 
 import { Icon } from "@/components/common/Icon";
+import { clickedCaret } from "../clickedCaret";
+import { invalidRange, rangeInput, RangeInputs, rangeText, type RangeInput } from "../RangeInputs";
+import { ReaderValue } from "../EditSlots";
+import frame from "../InlineField.module.css";
 import { Textarea } from "@/components/ui/textarea";
 import { TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
@@ -24,7 +29,7 @@ import {
   type EditableValueInput,
 } from "./ArticleEditContext";
 import { CitePopover } from "./CitePopover";
-import { FieldConflictPanel, TouchFinishButtons } from "./EditableValueControls";
+import { FieldConflictPanel, FinishButtons } from "./EditableValueControls";
 import {
   parseCitationMarkers,
   type CitationMarkerSpan,
@@ -101,6 +106,9 @@ export function EditableValue<T extends EditableValueInput = string>({
   const text = toText(value);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(text);
+  const [parts, setParts] = useState<RangeInput | null>(null);
+  const invalid = !!parts && draft !== text && invalidRange(parts);
+  const isRange = parts !== null;
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatusState] = useState({ text: "", shown: false });
@@ -187,6 +195,7 @@ export function EditableValue<T extends EditableValueInput = string>({
   );
 
   const finish = useCallback(() => {
+    setParts(null);
     pendingReferencesRef.current = [];
     setLookupWarning("");
     restoreFocusRef.current =
@@ -219,12 +228,12 @@ export function EditableValue<T extends EditableValueInput = string>({
   const commitDraft = useCallback(
     (next: string) => {
       if (!editing || isPending) return;
-      if (next === baseText) {
+      if (next === baseText && !invalid) {
         setError(null);
         finish();
         return;
       }
-      const parsed = parse ? parse(next) : (next as T);
+      const parsed = invalid ? null : parse ? parse(next) : (next as T);
       if (parsed === null) {
         setError(parseError);
         return;
@@ -274,6 +283,7 @@ export function EditableValue<T extends EditableValueInput = string>({
     },
     [
       baseText,
+      invalid,
       baseValue,
       commitPendingReferences,
       editing,
@@ -287,11 +297,12 @@ export function EditableValue<T extends EditableValueInput = string>({
       toText,
     ],
   );
+  const { registerDraft, commit } = editing ?? {};
   useEffect(() => {
-    if (!editing?.registerDraft || !isEditing || draft === baseText) return;
-    return editing.registerDraft(path, {
+    if (!registerDraft || !commit || !isEditing || (draft === baseText && !invalid)) return;
+    return registerDraft(path, {
       save: async () => {
-        const parsed = parse ? parse(draft) : (draft as T);
+        const parsed = invalid ? null : parse ? parse(draft) : (draft as T);
         if (parsed === null)
           throw new Error(
             parseErrorLabel === undefined
@@ -300,7 +311,7 @@ export function EditableValue<T extends EditableValueInput = string>({
                 })
               : parseError,
           );
-        await editing.commit(
+        await commit(
           path,
           parsed as EditableFieldValue,
           baseValue as EditableFieldValue,
@@ -315,9 +326,10 @@ export function EditableValue<T extends EditableValueInput = string>({
       },
     });
   }, [
-    editing?.registerDraft,
-    editing?.commit,
+    registerDraft,
+    commit,
     isEditing,
+    invalid,
     draft,
     baseText,
     baseValue,
@@ -341,7 +353,12 @@ export function EditableValue<T extends EditableValueInput = string>({
     node.setSelectionRange(at, at);
   }, []);
 
+  useLayoutEffect(() => {
+    if (isEditing && isRange) editorRef.current?.querySelector("input")?.focus();
+  }, [isEditing, isRange]);
+
   const startEditing = useCallback(() => {
+    setParts(typeof value === "string" ? null : rangeInput(value));
     cancelledRef.current = false;
     pendingReferencesRef.current = [];
     setLookupWarning("");
@@ -350,7 +367,7 @@ export function EditableValue<T extends EditableValueInput = string>({
     setError(null);
     setConflict(null);
     setIsEditing(true);
-  }, [setStatus, text]);
+  }, [setStatus, text, value]);
   const citeAtMarker = useCallback(
     (marker: CitationMarkerSpan) => {
       cancelledRef.current = false;
@@ -400,7 +417,7 @@ export function EditableValue<T extends EditableValueInput = string>({
   };
 
   if (!editing) {
-    return <>{children}</>;
+    return <ReaderValue path={path} as={as}>{children}</ReaderValue>;
   }
 
   const fieldLabel = label ?? path;
@@ -432,10 +449,7 @@ export function EditableValue<T extends EditableValueInput = string>({
           ref={(node) => {
             editorRef.current = node;
           }}
-          className={cn(
-            className,
-            "block min-w-0 text-base font-normal leading-normal tracking-normal [font-family:var(--font-family-body)] md:text-sm",
-          )}
+          className={cn(className, frame.field)}
           data-editable-path={path}
           aria-busy={isPending}
           onBlur={(event) => {
@@ -444,7 +458,22 @@ export function EditableValue<T extends EditableValueInput = string>({
             commitDraft(draft);
           }}
         >
-          <Textarea
+          <span className={frame.heading}>
+            <Icon icon="lucide:pencil-line" size={16} />
+            {fieldLabel}
+          </span>
+          {parts ? <span role="group" aria-label={editLabel}>
+            <RangeInputs value={parts} disabled={isPending} invalid={invalid}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key !== "Enter" && event.key !== "Escape") return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.key === "Escape") cancelEditing();
+                else commitDraft(draft);
+              }}
+              onChange={(next) => { setError(null); setParts(next); setDraft(rangeText(next)); }} />
+          </span> : <Textarea
             ref={focusOnMount}
             aria-label={editLabel}
             aria-describedby={`${fieldId}-hint${error ? ` ${fieldId}-error` : ""}`}
@@ -469,19 +498,14 @@ export function EditableValue<T extends EditableValueInput = string>({
                 commitDraft(draft);
               }
             }}
-          />
-          <span
-            id={`${fieldId}-hint`}
-            className="theme-text-faint mt-1 block text-sm leading-snug"
-          >
-            {isPending
-              ? t("Applying to preview…")
-              : t("Enter applies · Esc cancels")}
-            {parse && editing.addReference ? (
-              <span className="block">{citeHint}</span>
-            ) : null}
-          </span>
-          <span className="mt-2 flex flex-wrap items-center gap-2">
+          />}
+          <span className={frame.actions}>
+            <span id={`${fieldId}-hint`} className={frame.hint}>
+              {isPending
+                ? t("Applying to preview…")
+                : <span className="[@media(pointer:coarse)]:hidden">{t("Enter applies · Esc cancels")}</span>}
+              {parse && editing.addReference ? <span className="block">{citeHint}</span> : null}
+            </span>
             {editing.addReference && !conflict && !parse ? (
               <CitePopover
                 open={citeOpen}
@@ -493,7 +517,7 @@ export function EditableValue<T extends EditableValueInput = string>({
                 disabled={isPending}
               />
             ) : null}
-            <TouchFinishButtons
+            <FinishButtons
               showApply={!conflict}
               isPending={isPending}
               onApply={() => commitDraft(draft)}
@@ -508,7 +532,7 @@ export function EditableValue<T extends EditableValueInput = string>({
               {lookupWarning}
             </span>
           ) : null}
-          {error ? (
+          {error && !invalid ? (
             <span
               id={`${fieldId}-error`}
               role="alert"
@@ -524,6 +548,7 @@ export function EditableValue<T extends EditableValueInput = string>({
               onApplyMine={() => commitDraft(draft)}
               onUseStored={() => {
                 setDraft(conflict.storedText);
+                if (typeof conflict.stored !== "string") setParts(rangeInput(conflict.stored));
                 setError(null);
                 textareaRef.current?.focus();
               }}
@@ -552,12 +577,11 @@ export function EditableValue<T extends EditableValueInput = string>({
         data-editable-affordance="resting"
         data-changed={changed || undefined}
         className={cn(
-          "group relative cursor-text rounded-[3px] underline decoration-dashed decoration-transparent underline-offset-4 outline-1 outline-offset-1 outline-dashed transition-colors duration-150",
-          issue ? "outline-dose-danger" : "outline-dose-border-strong",
-          "hover:decoration-current focus-visible:decoration-current focus-visible:ring-1 focus-visible:ring-current",
+          "group relative cursor-text rounded-control transition-colors duration-150",
+          frame.target,
           "motion-reduce:transition-none",
           TOUCH_PILL,
-          "[@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:py-2 [@media(pointer:coarse)]:decoration-current",
+          "[@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:py-2",
           as === "span" ? "[@media(pointer:coarse)]:inline-block" : "pe-5",
           className,
         )}
@@ -570,6 +594,7 @@ export function EditableValue<T extends EditableValueInput = string>({
             return;
           }
           event.stopPropagation();
+          pendingCaretRef.current = typeof value === "string" ? clickedCaret(event, text) : null;
           startEditing();
         }}
         onKeyDown={(event: ReactKeyboardEvent<HTMLElement>) => {
@@ -589,33 +614,22 @@ export function EditableValue<T extends EditableValueInput = string>({
           )}
         </FieldMarkerProvider>
         {changed ? (
-          <>
-            <span
-              aria-hidden
-              data-changed-dot
-              className={cn(
-                "inline-block size-1.5 rounded-full bg-dose-accent",
-                as === "div"
-                  ? "absolute -start-2.5 top-2"
-                  : "ms-1 align-middle",
-              )}
-            />
-            <span id={`${fieldId}-changed`} className="sr-only">
-              {t("Changed from the published article")}
-            </span>
-          </>
+          <span id={`${fieldId}-changed`} className="sr-only">
+            {t("Changed from the published article")}
+          </span>
         ) : null}
         <Icon
           icon="lucide:pencil-line"
           size={12}
-          className={cn(
-            "opacity-0 transition-opacity duration-150 group-hover:opacity-60 group-focus-visible:opacity-60 [@media(pointer:coarse)]:opacity-60 motion-reduce:transition-none",
-            as === "div"
-              ? "absolute end-0 top-1 [@media(pointer:coarse)]:top-3"
-              : "ml-1 inline-block align-baseline",
-          )}
+          className={frame.pen}
         />
       </Wrapper>
+      {changed && editing.resetField && (
+        <button type="button" className={frame.reset} aria-label={t("Undo") + " · " + fieldLabel}
+          onClick={() => editing.resetField?.(path, value as EditableFieldValue)}>
+          {t("Edited")} · {t("Undo")}
+        </button>
+      )}
       {statusMessage}
       {issue ? (
         <span

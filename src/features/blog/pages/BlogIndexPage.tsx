@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 import { StateCard } from "@/components/common/StateCard";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -35,10 +34,10 @@ export function BlogIndexPage({ posts, emptyState }: BlogIndexPageProps) {
           actions={
             <>
               <Button asChild>
-                <Link href={publicHref.effects()}>Browse the effect index</Link>
+                <SmartLink href={publicHref.effects()}>Browse the effect index</SmartLink>
               </Button>
               <Button asChild variant="secondary">
-                <Link href="/articles">Read the articles</Link>
+                <SmartLink href="/articles">Read the articles</SmartLink>
               </Button>
             </>
           }

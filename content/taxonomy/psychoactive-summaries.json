@@ -304,7 +304,7 @@
     "title": "Subjective Effects of Dissociatives",
     "metadataTitle": "Dissociative Effects",
     "metadataDescription": "A curated guide to the disconnective, sensory, cognitive, and physical effects of dissociatives.",
-    "icon": "lucide:unlink",
+    "icon": "class:dissociative",
     "intro": [
       {
         "html": "<strong>Dissociatives</strong> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs."
@@ -401,7 +401,7 @@
     "title": "Subjective Effects of Deliriants",
     "metadataTitle": "Deliriant Effects",
     "metadataDescription": "A curated guide to the visual, auditory, tactile, multisensory, cognitive, physical, and uncomfortable effects of deliriants.",
-    "icon": "tabler:spider",
+    "icon": "class:deliriant",
     "image": {
       "src": "https://dosewiki-media.gremblinzuwu.workers.dev/media/sha256/cc/cc7abaacd147c43cb10107de4718c18155d4058511d9d0376be613d4fe92a5f4.png",
       "title": "700mg of DPH",

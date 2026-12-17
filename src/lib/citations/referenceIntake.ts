@@ -5,6 +5,7 @@ import {
   normalizeIsbn,
   normalizePmid,
 } from "../../../lib/citations/referenceIdentity.mjs";
+import { titleTokenOverlap } from "../../../lib/citations/referenceIdentityVerification.mjs";
 
 export type QuickAddReferenceKind = "doi" | "pmid" | "isbn" | "url" | "title";
 
@@ -18,8 +19,37 @@ export type QuickAddReferenceDetection = {
   isbn?: string;
   url?: string;
   title?: string;
+  titleWarning?: string;
   id: string;
 };
+
+const TITLE_MATCH_THRESHOLD = 0.8;
+const DOI_ATTEMPT = /^(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/|10\.\d+\/)/i;
+const PMID_ATTEMPT = /^(?:pmid|pubmed(?:\s+id)?)\s*:?\s*\d/i;
+
+type LookedUpTitles = { source: "DOI" | "PubMed"; titles: string[] };
+
+const lookedUpTitles = new Map<string, LookedUpTitles>();
+
+function lookupKey(kind: QuickAddReferenceKind, identifier: string | undefined): string {
+  return identifier ? `${kind}:${identifier}` : "";
+}
+
+export function quickAddTitleWarning(
+  detection: Pick<QuickAddReferenceDetection, "kind" | "doi" | "pmid">,
+  title: string,
+): string | null {
+  const typedTitle = title.trim();
+  const lookup = lookedUpTitles.get(lookupKey(detection.kind, detection.doi ?? detection.pmid));
+  if (!typedTitle || !lookup || lookup.titles.length === 0) return null;
+  const best = Math.max(...lookup.titles.map((candidate) => titleTokenOverlap(typedTitle, candidate)));
+  return best >= TITLE_MATCH_THRESHOLD ? null : `Title differs from the ${lookup.source} record: "${lookup.titles[0]}"`;
+}
+
+function withTitleWarning(detection: QuickAddReferenceDetection, title: string): QuickAddReferenceDetection {
+  const titleWarning = quickAddTitleWarning(detection, title);
+  return titleWarning ? { ...detection, titleWarning, label: `${detection.label} · ${titleWarning}` } : detection;
+}
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -36,7 +66,7 @@ export function detectQuickAddReference(value: string, title = ""): QuickAddRefe
 
   const doi = normalizeDoi(input);
   if (doi) {
-    return {
+    return withTitleWarning({
       kind: "doi",
       label: "Journal article · DOI detected",
       type: "journal_article",
@@ -44,12 +74,13 @@ export function detectQuickAddReference(value: string, title = ""): QuickAddRefe
       doi,
       url: `https://doi.org/${doi}`,
       id: deterministicReferenceId({ doi }),
-    };
+    }, title);
   }
+  if (DOI_ATTEMPT.test(input)) return null;
 
   const pmid = normalizePmid(input);
   if (pmid) {
-    return {
+    return withTitleWarning({
       kind: "pmid",
       label: "Journal article · PMID detected",
       type: "journal_article",
@@ -57,8 +88,9 @@ export function detectQuickAddReference(value: string, title = ""): QuickAddRefe
       pmid,
       url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}`,
       id: deterministicReferenceId({ pmid }),
-    };
+    }, title);
   }
+  if (PMID_ATTEMPT.test(input)) return null;
 
   const isbn = normalizeIsbn(input);
   if (isbn) {
@@ -153,17 +185,24 @@ export function buildQuickAddReference({
 
 export type ReferenceMetadata = Pick<Reference, "title" | "authors" | "year" | "url">;
 
+function rememberLookedUpTitles(kind: QuickAddReferenceKind, identifier: string, source: LookedUpTitles["source"], titles: unknown[]) {
+  const clean = titles.filter((title): title is string => typeof title === "string" && title.trim().length > 0);
+  lookedUpTitles.set(lookupKey(kind, identifier), { source, titles: clean });
+}
+
 async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
   const response = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
   if (!response.ok) throw new Error("Crossref metadata request failed");
   const message = (await response.json()).message as {
     title?: string[];
+    "original-title"?: string[];
     author?: Array<{ given?: string; family?: string; name?: string }>;
     issued?: { "date-parts"?: number[][] };
     published?: { "date-parts"?: number[][] };
     URL?: string;
   };
   const year = message.issued?.["date-parts"]?.[0]?.[0] ?? message.published?.["date-parts"]?.[0]?.[0];
+  rememberLookedUpTitles("doi", doi, "DOI", [...(message.title ?? []), ...(message["original-title"] ?? [])]);
 
   return {
     title: message.title?.[0] ?? "",
@@ -181,10 +220,14 @@ async function fetchPmidMetadata(pmid: string): Promise<ReferenceMetadata> {
   if (!response.ok) throw new Error("PubMed metadata request failed");
   const result = (await response.json()).result?.[pmid] as {
     title?: string;
+    vernaculartitle?: string;
+    booktitle?: string;
+    error?: string;
     authors?: Array<{ name?: string }>;
     pubdate?: string;
   } | undefined;
-  if (!result) throw new Error("PubMed metadata was unavailable");
+  if (!result || result.error) throw new Error("PubMed metadata was unavailable");
+  rememberLookedUpTitles("pmid", pmid, "PubMed", [result.title, result.vernaculartitle, result.booktitle]);
 
   return {
     title: result.title ?? "",

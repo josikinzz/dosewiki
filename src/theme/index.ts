@@ -1,23 +1,24 @@
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { LEGACY_ACCENT_TO_HUE } from "./accents";
+import type { AppearancePolicy } from "./appearancePolicy";
 import { BASE_SURFACE_ID, LEGACY_SURFACE_TO_HUE } from "./surfaces";
 import {
   ACCENT_HUE_PROPERTY,
   ACCENT_LEVEL_PROPERTY,
-  CHROMA_STYLESHEET_HREF,
-  CHROMA_STYLESHEET_LINK_ID,
+  CHROMA_DEFAULT_VALUE,
+  CHROMA_STYLESHEET_ID_PREFIX,
+  CHROMA_STYLESHEET_VERSION,
   CHROMA_SUPPORT_PROBE,
   DEFAULT_APPEARANCE_COLORS,
   SURFACE_HUE_PROPERTY,
   SURFACE_LEVEL_PROPERTY,
 } from "./appearanceChroma";
 import {
-  LIGHT_MODE_STYLESHEET_ANCHOR_IDS,
+  LIGHT_MODE_STYLESHEET_ANCHOR,
   LIGHT_MODE_STYLESHEET_HREF,
   LIGHT_MODE_STYLESHEET_LINK_ID,
-  PRO_THEME_STYLESHEET_ANCHOR_IDS,
-  PRO_THEME_STYLESHEET_HREF,
-  PRO_THEME_STYLESHEET_LINK_ID,
+  LIGHT_MODE_STYLESHEET_REQUIRED,
+  VISUAL_STYLE_STYLESHEETS,
 } from "./appearanceSheets";
 import {
   READER_LEADING_ATTRIBUTE,
@@ -36,7 +37,7 @@ export type ColorScheme = "light" | "dark";
 
 export type ColorSchemePreference = ColorScheme | "system";
 
-export type VisualStyle = "fun" | "pro";
+export type VisualStyle = "fun" | "pro" | "wiki";
 
 export type FontPreference =
   | "standard"
@@ -76,6 +77,7 @@ export const DEFAULT_VISUAL_STYLE = THEME_TOKEN_INTERFACE.defaultVisualStyle as 
 
 export const COLOR_SCHEME_STORAGE_KEY = THEME_TOKEN_INTERFACE.colorSchemeStorageKey;
 export const VISUAL_STYLE_STORAGE_KEY = THEME_TOKEN_INTERFACE.visualStyleStorageKey;
+export const LEGACY_WIKI_SKIN_STORAGE_KEY = THEME_TOKEN_INTERFACE.legacyWikiSkinStorageKey;
 export const FONT_STORAGE_KEY = THEME_TOKEN_INTERFACE.fontStorageKey;
 export const TEXT_SIZE_STORAGE_KEY = THEME_TOKEN_INTERFACE.textSizeStorageKey;
 export const LETTER_SPACING_STORAGE_KEY = THEME_TOKEN_INTERFACE.letterSpacingStorageKey;
@@ -111,15 +113,7 @@ export function isFontPreference(value: string | null | undefined): value is Fon
   );
 }
 
-export type AppearancePolicy = {
-  readonly defaultColorScheme: ColorScheme;
-  readonly showColorSchemeToggle: boolean;
-  readonly defaultVisualStyle: VisualStyle;
-  readonly showVisualStyleToggle: boolean;
-  readonly showSurfacePicker: boolean;
-  readonly showAccentPicker: boolean;
-  readonly showFontToggle: boolean;
-};
+export type { AppearancePolicy } from "./appearancePolicy";
 
 export function getAppearanceMetaColor({
   colorScheme,
@@ -171,6 +165,15 @@ function buildAxisResolution({
 }
 
 export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR_CONFIG): string {
+  const wikiSkinMigration = policy.showVisualStyleToggle
+    ? `  try {
+    if (window.localStorage.getItem(${JSON.stringify(LEGACY_WIKI_SKIN_STORAGE_KEY)}) === "wiki") {
+      window.localStorage.setItem(${JSON.stringify(VISUAL_STYLE_STORAGE_KEY)}, "wiki");
+    }
+    window.localStorage.removeItem(${JSON.stringify(LEGACY_WIKI_SKIN_STORAGE_KEY)});
+  } catch {}
+`
+    : "";
   const visualStyle = buildAxisResolution({
     variable: "style",
     fallback: policy.defaultVisualStyle,
@@ -285,41 +288,58 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
           legacyHues: LEGACY_ACCENT_TO_HUE,
         })}`,
   ].join("");
-  const lightSheetNeeded = policy.showColorSchemeToggle && policy.defaultColorScheme !== "light";
-  const proSheetNeeded = policy.showVisualStyleToggle && policy.defaultVisualStyle !== "pro";
-  const sheetWrite =
-    !lightSheetNeeded && !proSheetNeeded
+  const lightSheetNeeded =
+    LIGHT_MODE_STYLESHEET_REQUIRED && policy.showColorSchemeToggle && policy.defaultColorScheme !== "light";
+  const styleSheetsNeeded = policy.showVisualStyleToggle
+    ? SUPPORTED_VISUAL_STYLES.filter(
+        (style) => style !== policy.defaultVisualStyle && VISUAL_STYLE_STYLESHEETS[style] !== null,
+      )
+    : [];
+  const chromaUnlocked = !(surfaceLocked && accentLocked);
+  const addSheet =
+    !lightSheetNeeded && styleSheetsNeeded.length === 0 && !chromaUnlocked
       ? ""
-      : `\n\n  const addSheet = (id, href, anchorIds) => {
+      : `\n\n  const addSheet = (id, href, anchor, blocksFirstPaint) => {
     try {
       if (document.getElementById(id)) return;
       const link = document.createElement("link");
       link.id = id;
       link.rel = "stylesheet";
+      if (blocksFirstPaint) link.setAttribute("blocking", "render");
       link.href = href;
-      let anchor = null;
-      for (const anchorId of anchorIds) {
-        anchor = document.getElementById(anchorId);
-        if (anchor) break;
-      }
-      document.head.insertBefore(link, anchor);
+      const before = anchor ? document.querySelector(anchor) : null;
+      document.head.insertBefore(link, before && before.parentNode === document.head ? before : null);
     } catch {}
-  };${
+  };`;
+  const sheetWrite = `${addSheet}${
           lightSheetNeeded
             ? `
-  if (scheme === "light") addSheet(${JSON.stringify(LIGHT_MODE_STYLESHEET_LINK_ID)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_HREF)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_ANCHOR_IDS)});`
+  if (scheme === "light") addSheet(${JSON.stringify(LIGHT_MODE_STYLESHEET_LINK_ID)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_HREF)}, ${JSON.stringify(LIGHT_MODE_STYLESHEET_ANCHOR)}, true);`
             : ""
-        }${
-          proSheetNeeded
-            ? `
-  if (style === "pro") addSheet(${JSON.stringify(PRO_THEME_STYLESHEET_LINK_ID)}, ${JSON.stringify(PRO_THEME_STYLESHEET_HREF)}, ${JSON.stringify(PRO_THEME_STYLESHEET_ANCHOR_IDS)});`
-            : ""
-        }`;
+        }${styleSheetsNeeded
+          .map((style) => {
+            const sheet = VISUAL_STYLE_STYLESHEETS[style];
+            return sheet
+              ? `
+  if (style === ${JSON.stringify(style)}) addSheet(${JSON.stringify(sheet.id)}, ${JSON.stringify(sheet.href)}, ${JSON.stringify(sheet.anchor)}${sheet.blocksFirstPaint ? ", true" : ""});`
+              : "";
+          })
+          .join("")}`;
   const chromaWrite =
     surfaceLocked && accentLocked
       ? ""
-      : `\n\n  if (typeof CSS !== "undefined" && CSS.supports("color", ${JSON.stringify(CHROMA_SUPPORT_PROBE)})) {
-    root.dataset.chroma = "";${
+      : `\n\n  if (typeof CSS !== "undefined" && CSS.supports("color", ${JSON.stringify(CHROMA_SUPPORT_PROBE)})) {${
+      surfaceLocked || accentLocked
+        ? `
+    const baked = false;`
+        : `
+    const FUN_DARK = DEFAULTS.fun.dark;
+    // Fun dark at its defaults is painted by the generated defaults block; no sheet.
+    const baked = style === "fun" && scheme === "dark" &&
+      chromaSurface === FUN_DARK.surfaceLevel && hueSurface === FUN_DARK.surfaceHue &&
+      chromaAccent === FUN_DARK.accentLevel && hueAccent === FUN_DARK.accentHue;`
+    }
+    root.dataset.chroma = baked ? ${JSON.stringify(CHROMA_DEFAULT_VALUE)} : "";${
       surfaceLocked
         ? ""
         : `
@@ -332,15 +352,9 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
     root.style.setProperty(${JSON.stringify(ACCENT_LEVEL_PROPERTY)}, "" + chromaAccent);
     root.style.setProperty(${JSON.stringify(ACCENT_HUE_PROPERTY)}, "" + hueAccent);`
     }
-    try {
-      if (!document.getElementById(${JSON.stringify(CHROMA_STYLESHEET_LINK_ID)})) {
-        const link = document.createElement("link");
-        link.id = ${JSON.stringify(CHROMA_STYLESHEET_LINK_ID)};
-        link.rel = "stylesheet";
-        link.href = ${JSON.stringify(CHROMA_STYLESHEET_HREF)};
-        document.head.appendChild(link);
-      }
-    } catch {}
+    // Any look the generated defaults block does not paint blocks first paint on its sheet.
+    const chromaId = ${JSON.stringify(CHROMA_STYLESHEET_ID_PREFIX)} + style + "-" + scheme;
+    if (!baked) addSheet(chromaId, "/" + chromaId + ".css?v=${CHROMA_STYLESHEET_VERSION}", "", true);
   }`;
   const fontWrite = !policy.showFontToggle
     ? ""
@@ -396,7 +410,7 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
 
   return `(() => {
   const COLORS = ${JSON.stringify(APPEARANCE_META_COLORS)};
-${visualStyle}
+${wikiSkinMigration}${visualStyle}
 ${colorScheme}${colorDefaults}${surface}${chromaResolution}
 
   const root = document.documentElement;

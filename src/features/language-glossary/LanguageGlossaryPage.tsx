@@ -8,10 +8,11 @@ import {
   useMemo,
   useState,
 } from "react";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { StateCard } from "@/components/common/StateCard";
 import { SmartLink } from "@/components/common/SmartLink";
-import { GlossaryUsageDisclosure } from "@/components/glossary/GlossaryUsageDisclosure";
+import { GlossaryUsageToggle } from "@/components/glossary/GlossaryUsageDisclosure";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TranslationCredits } from "./TranslationCredits";
 import type { PublicTranslationCredit } from "@/data/content/translationCredits";
@@ -69,6 +70,7 @@ const BADGE_TONE: Record<PublicGlossaryProvenance, string> = {
 };
 
 type ExamplesLoad = "idle" | "loading" | "ready" | "error";
+type GlossaryStatusFilter = PublicGlossaryProvenance | "all" | "needs-review";
 
 function useGlossaryExamples(locale: string, enabled: boolean) {
   const [examples, setExamples] = useState<Readonly<Record<string, GlossaryExample>>>({});
@@ -105,7 +107,7 @@ export function LanguageGlossaryPage({
 }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
-  const [status, setStatus] = useState<PublicGlossaryProvenance | "all">("all");
+  const [status, setStatus] = useState<GlossaryStatusFilter>("all");
   const [openTerm, setOpenTerm] = useState<string | null>(null);
   const t = useT();
   const entries = useMemo(() => unpackGlossary(packedEntries), [packedEntries]);
@@ -124,6 +126,17 @@ export function LanguageGlossaryPage({
     (term: string) => setOpenTerm((current) => (current === term ? null : term)),
     [],
   );
+  // The page owns every row's usage state, so a closed row holds none.
+  const [openUsage, setOpenUsage] = useState<ReadonlySet<string>>(() => new Set());
+  const onToggleUsage = useCallback(
+    (term: string) =>
+      setOpenUsage((current) => {
+        const next = new Set(current);
+        if (!next.delete(term)) next.add(term);
+        return next;
+      }),
+    [],
+  );
   const deferredSearch = useDeferredValue(search);
   const query = deferredSearch.trim().toLocaleLowerCase(language.code);
   const visible = useMemo(
@@ -131,7 +144,7 @@ export function LanguageGlossaryPage({
       entries.filter(
         (entry, index) =>
           (category === "all" || categoryForKind(entry.kind).id === category) &&
-          (status === "all" || entry.provenance === status) &&
+          (status === "all" || (status === "needs-review" ? needsHumanReview(entry) : entry.provenance === status)) &&
           searchTexts[index].includes(query),
       ),
     [entries, searchTexts, category, status, query],
@@ -253,7 +266,7 @@ export function LanguageGlossaryPage({
             <Select
               value={status}
               onValueChange={(value) =>
-                setStatus(value as PublicGlossaryProvenance | "all")
+                setStatus(value as GlossaryStatusFilter)
               }
             >
               <SelectTrigger id="glossary-status">
@@ -262,6 +275,9 @@ export function LanguageGlossaryPage({
               <SelectContent>
                 <SelectItem value="all">
                   {t("languageGlossary.status.all")}
+                </SelectItem>
+                <SelectItem value="needs-review">
+                  {t("Needs a person")}
                 </SelectItem>
                 {PUBLIC_GLOSSARY_PROVENANCES.map((item) => (
                   <SelectItem key={item} value={item}>
@@ -319,6 +335,8 @@ export function LanguageGlossaryPage({
                     language={language}
                     open={openTerm === entry.term}
                     onToggle={onToggle}
+                    usageOpen={openUsage.has(entry.term)}
+                    onToggleUsage={onToggleUsage}
                   />
                 ))}
               </dl>
@@ -377,6 +395,8 @@ const TermRow = memo(function TermRow({
   language,
   open,
   onToggle,
+  usageOpen,
+  onToggleUsage,
 }: {
   entry: PublicGlossaryEntry;
   anchor: string | undefined;
@@ -385,6 +405,8 @@ const TermRow = memo(function TermRow({
   language: (typeof glossaryLanguages)[number];
   open: boolean;
   onToggle: (term: string) => void;
+  usageOpen: boolean;
+  onToggleUsage: (term: string) => void;
 }) {
   const t = useT();
   const english = reference ? undefined : "en";
@@ -418,7 +440,9 @@ const TermRow = memo(function TermRow({
                 {t("Also written")} <bdi>{entry.variants.join(" · ")}</bdi>
               </small>
             ) : null}
+            <ExpandIndicator isExpanded={open} className="absolute end-2 top-2.5" />
             <span>
+              <Icon icon="lucide:message-square-plus" size={12} className="shrink-0" />
               {entry.target
                 ? t("languageGlossary.suggest.better")
                 : t("Suggest a translation")}
@@ -459,10 +483,12 @@ const TermRow = memo(function TermRow({
           ) : null}
           <span>{t(categoryForKind(entry.kind).label)}</span>
         </div>
-        <GlossaryUsageDisclosure
+        <GlossaryUsageToggle
           term={entry.term}
           kind={entry.kind}
-          compactLabelledBy={anchor ? `${USAGE_LABEL_ID} ${anchor}` : USAGE_LABEL_ID}
+          labelledBy={anchor ? `${USAGE_LABEL_ID} ${anchor}` : USAGE_LABEL_ID}
+          expanded={usageOpen}
+          onToggle={onToggleUsage}
         />
         {!reference && open && entry.version ? (
           <div id={panelId}>

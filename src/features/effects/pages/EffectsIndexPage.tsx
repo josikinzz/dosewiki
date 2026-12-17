@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 import { AppImage } from "@/components/common/AppImage";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -6,8 +6,9 @@ import { SEIRoadmapNotice } from "@/components/common/SEIRoadmapNotice";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { icons } from "@/utils/iconNames";
 import { EffectsIndexExplorer } from "./EffectsIndexExplorer";
+import { buildEffectIndexMembership } from "./effectsIndexMembership";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
-import type { TabId } from "./effectsIndexConfig";
+import { selectIndexEffects, type TabId } from "./effectsIndexConfig";
 import {
   EFFECT_INDEX_DEFAULT_VIEW,
   type EffectIndexView,
@@ -37,6 +38,7 @@ export function EffectsIndexPage({
   initialView = EFFECT_INDEX_DEFAULT_VIEW,
 }: EffectsIndexPageProps) {
   const seiTitle = t("Subjective Effect Index");
+  const { effects: eligibleEffects } = selectIndexEffects(effects);
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full px-4 pb-20 pt-12 2xl:px-8">
       <div className="mx-auto max-w-3xl md:max-w-4xl">
@@ -46,7 +48,7 @@ export function EffectsIndexPage({
         />
 
         <div className="-mt-14 mb-12 flex flex-col items-center gap-2 relative z-10">
-          <Link
+          <SmartLink
             href="/contributors/josie"
             className="group inline-flex items-center gap-2 py-1 transition-colors"
           >
@@ -64,7 +66,7 @@ export function EffectsIndexPage({
               </span>
               {t(", 2011")}
             </span>
-          </Link>
+          </SmartLink>
           <SEIRoadmapNotice shimmer className="text-center" />
         </div>
       </div>
@@ -72,7 +74,8 @@ export function EffectsIndexPage({
       <EffectsIndexExplorer
         key={initialView}
         initialView={initialView}
-        effects={effects}
+        effects={eligibleEffects.map(({ slug, name }) => ({ slug, name }))}
+        membership={buildEffectIndexMembership(eligibleEffects)}
         effectHrefPrefix={effectHrefPrefix}
         emptyState={emptyState}
         introCopy={introCopy}

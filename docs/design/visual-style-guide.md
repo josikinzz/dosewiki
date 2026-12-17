@@ -6,16 +6,18 @@ This page lists the visual tokens dose.wiki uses and where each one lives. The [
 
 `src/styles/site-colors.css` holds every shared color. Each `--theme-*` variable has a dark value on `:root` and a light value on `html[data-theme="light"]`, side by side. `src/styles/*-tokens.generated.css` holds the compiled surface and accent layers, and `bun run generate:appearance-css` rebuilds them after a palette source changes. `src/theme/theme-token-interface.json` lists the `dose-*` Tailwind aliases.
 
-Surface and Accent are independent appearance axes, and both work in Vivid and Clinical. Surface owns the canvas, panels, fields, borders, and material depth. Unsaved, every combination rests on neutral surfaces, and Clinical uses restrained material tints. Accent owns brand and interactive emphasis. Each visual style and color scheme pair has its own resting accent in `DEFAULT_APPEARANCE_COLORS` (`src/theme/appearanceChroma.ts`): Vivid dark rests on orchid, and Vivid light and Clinical rest on teal. Accented elements read `--theme-accent*`, so they follow whichever accent is live. Success, information, caution, unsafe, danger, evidence, and interaction colors do not follow the Accent control.
+Surface and Accent are independent appearance axes, and both work in Vivid, Clinical, and Wiki. Surface owns the canvas, panels, fields, borders, and material depth. Unsaved, every combination rests on neutral surfaces, and Clinical uses restrained material tints. Accent owns brand and interactive emphasis. Each visual style and color scheme pair has its own resting accent in `DEFAULT_APPEARANCE_COLORS` (`src/theme/appearanceChroma.ts`): Vivid dark rests on orchid, Vivid light and Clinical rest on teal, and Wiki rests on its link blue. Accented elements read `--theme-accent*`, so they follow whichever accent is live. Success, information, caution, unsafe, danger, evidence, and interaction colors do not follow the Accent control.
+
+Wiki keeps its own palette in `src/styles/wiki-theme.css`. The `--w-seed-*` values are the authored colors, and the Surface and Accent controls derive the live `--w-*` values from them: Accent rotates and scales the link and fill family, and Surface mixes the paper, cell, and rule family toward the chosen hue. `src/theme/wikiPalette.ts` names the seeds each control owns, and `bun run generate:appearance-css` fails when the stylesheet lacks one.
 
 | Role | Tokens | Typical use |
 | --- | --- | --- |
-| Page canvas | `--theme-body-bg`, `--theme-page-start`, `--theme-page-mid`, `--theme-page-end` | Body backdrop and page gradient |
+| Page canvas | `--theme-body-bg`, `--theme-page-start`, `--theme-page-mid`, `--theme-page-end` | Base color and the light Vivid page gradient |
 | Chrome rails | `--theme-frosted-control-on-panel-*`, `--theme-chrome-*` | Header, footer, mobile navigation |
 | Selected controls | `--theme-selected-control-*` | Active routes, tabs, exclusive choices |
 | Inline references | `--theme-inline-reference-*` | Citation markers and linked reference numbers |
 | Passive information | `--theme-article-neutral-panel-*` | Reagent rows, table of contents, duration rows, data chips |
-| Panels | `--theme-surface-*`, `--theme-frosted-panel-*`, `bg-dose-surface*` | Cards and primary surfaces |
+| Panels | `--theme-frosted-panel-bg`, `--theme-nested-panel-bg`, `--theme-frosted-panel-border` | Reading cards and nested groups |
 | Compact controls | `--theme-frosted-control-*`, `--theme-frosted-control-on-panel-*` | Pills, chips, badges, nested controls |
 | Accent and text | `--theme-accent-*`, `--theme-text-*`, matching `text-dose-*` aliases | Brand hierarchy, links, icons, emphasis |
 | Evidence and risk | `--theme-evidence-*`, `--theme-success-*`, `--theme-semantic-*`, `--theme-danger-*`, `--theme-warning-*` | Evidence, success, interaction severity, warnings |
@@ -33,15 +35,15 @@ Raw `black/*` utilities appear only in media scrims over imagery. The dose and p
 
 ## Geometry
 
-Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values.
+Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css` sets the Clinical values. Wiki squares every corner in `src/styles/wiki-theme.css`, except 2px fields and round indicators.
 
-| Role | Used by | Vivid | Clinical |
-| --- | --- | --- | --- |
-| `rounded-chip` | Name chips, small tags | 4px | 3px |
-| `rounded-control` | Buttons, fields, tabs, menu items | 5px | 4px |
-| `rounded-card` | Cards, dialogs, popovers | 6px | 4px |
-| `rounded-panel` | State and hero panels | 12px | 6px |
-| `rounded-pill` | Capsules | 9999px | 9999px |
+| Role | Used by | Vivid | Clinical | Wiki |
+| --- | --- | --- | --- | --- |
+| `rounded-chip` | Name chips, small tags | 4px | 3px | 0px |
+| `rounded-control` | Buttons, fields, tabs, menu items | 5px | 4px | 0px, 2px for fields |
+| `rounded-card` | Cards, dialogs, popovers | 6px | 4px | 0px |
+| `rounded-panel` | State and hero panels | 12px | 6px | 0px |
+| `rounded-pill` | Capsules | 9999px | 9999px | 0px |
 
 The roles nest in order, chip, control, card, panel, so an inner corner is never rounder than its container.
 
@@ -62,7 +64,18 @@ Chips and pills pin their height with `h-*`, so a ring or border does not change
 
 ## Light and material
 
-Light comes from the upper left. Frosted surfaces place their radial highlight at `circle at 12% 0%`, blur with `--frost-blur` (14px), and take inset top highlights from the `--theme-frosted-*` recipes. Gradients run top-left to bottom-right (`135deg`, `to-br`). Drop shadows cast straight down with no x offset. Floating panels (Popover, DropdownMenu, Select, Dialog, Command) share `rounded-card` and `--theme-elevation-overlay`. Dialogs dim the page with `.theme-scrim`.
+Give each surface one visible edge. A second inset highlight makes the top heavier than the sides. A transparent border between a ring and a highlight splits that edge in two.
+
+| Surface | Treatment |
+| --- | --- |
+| Reading card | Solid fill, one thin border and no resting shadow. The shared `--theme-frosted-*` names still supply these matte colors. |
+| Nested group | A small change in fill and a quieter border. A top-level index card keeps the main card treatment. |
+| Count or status | A compact tint. Keep the label and the semantic color visible. |
+| Button or navigation tile | Vivid tiles use a soft upper-left light across a single border. Clinical tiles use a solid border. Wiki uses a flat fill and a single accent border for selection. In dark Vivid, primary actions use a softer solid fill at rest and the full accent on hover. |
+| Input | Vivid and Clinical use a shallow inset shadow. Wiki keeps fields flat. Invalid fields get one stronger error border. |
+| Floating layer | Popovers, menus, selects, dialogs and command palettes use `--theme-elevation-overlay`. Dialogs also dim the page with `.theme-scrim`. |
+
+Keep keyboard focus visible independently of the resting edge. Check the same component at rest, on hover, when selected and during keyboard navigation across Vivid, Clinical and Wiki in both color schemes.
 
 `src/styles/base.css` sets `accent-color`, the caret, `::selection`, `::placeholder` (faint tier at full opacity), and scrollbars from the palette.
 
@@ -93,4 +106,4 @@ Menu highlights are instant so they keep pace with arrow keys. `Button` settles 
 
 ## Icons
 
-`Icon` from `src/components/common/Icon.tsx` renders Iconify names such as `lucide:search` and local `custom:` icons. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.
+`Icon` from `src/components/common/Icon.tsx` renders the self-hosted Josie Icons sprite. Use `josie:site-search` or a local alias such as `lucide:search`. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.

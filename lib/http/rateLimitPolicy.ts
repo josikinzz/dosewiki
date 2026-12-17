@@ -13,7 +13,8 @@ export type RateLimitPolicyName =
   | "editorPolledRead"
   | "publicSearchRead"
   | "publicContentApiRead"
-  | "authCredentialAttempt";
+  | "authCredentialAttempt"
+  | "authCredentialUsername";
 
 export type RateLimitPolicy = {
   name: RateLimitPolicyName;
@@ -39,6 +40,7 @@ const rateLimitPolicies = {
   publicSearchRead: { windowMs: ONE_MINUTE_MS, max: 30 },
   publicContentApiRead: { windowMs: ONE_MINUTE_MS, max: 120 },
   authCredentialAttempt: { windowMs: 10 * ONE_MINUTE_MS, max: 10 },
+  authCredentialUsername: { windowMs: 60 * ONE_MINUTE_MS, max: 20 },
 } satisfies Record<RateLimitPolicyName, Omit<RateLimitPolicy, "name">>;
 
 export function isRateLimitPolicyName(value: unknown): value is RateLimitPolicyName {

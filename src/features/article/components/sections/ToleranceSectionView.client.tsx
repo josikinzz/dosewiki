@@ -1,17 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Masonry from "react-masonry-css";
-import {
-  ArticleInfoCard,
-  ArticleSection,
-} from "@/components/common/ArticleSection";
+import { ArticleSection } from "@/components/common/ArticleSection";
 import type { IconName } from "@/components/common/Icon";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
 import { useT } from "@/i18n/client";
 import { ArticleDisclaimer } from "./ArticleDisclaimer";
+import { SafetyMasonry } from "./harm-potential/SafetyMasonry";
 
-const MASONRY_BREAKPOINTS = { default: 2, 640: 1 };
 export interface ToleranceCardViewModel {
   key: string;
   label: string;
@@ -38,24 +34,22 @@ export function ToleranceSectionView({
       heading={t("Tolerance")}
     >
       <ArticleDisclaimer text={t(disclaimer)} />
-      <Masonry
-        breakpointCols={MASONRY_BREAKPOINTS}
-        className="flex w-full gap-4"
-        columnClassName="flex flex-col gap-4"
-      >
-        {cards.map(({ key, label, icon, content }) => (
-          <ArticleInfoCard
-            key={key}
-            icon={icon}
-            padding="sm"
-            variant="nested"
-            title={t(label)}
-            tone="accent"
-          >
-            {content}
-          </ArticleInfoCard>
-        ))}
-      </Masonry>
+      <div className="theme-safety-cards">
+        <SafetyMasonry count={cards.length}>
+          {cards.map(({ key, label, icon, content }) => (
+            <ArticleSection.Group
+              key={key}
+              icon={icon}
+              heading={t(label)}
+              className="min-w-0 space-y-1 wrap-anywhere"
+            >
+              <div className="theme-text-primary text-sm leading-relaxed">
+                {content}
+              </div>
+            </ArticleSection.Group>
+          ))}
+        </SafetyMasonry>
+      </div>
       {emptySlots}
     </ArticleSection>
   );

@@ -33,6 +33,11 @@ export function useReplicationSelection({
     [rows, selection],
   );
 
+  const hiddenIds = useMemo(() => {
+    const visible = new Set(visibleIds);
+    return new Set(selectedRows.filter((row) => !visible.has(row.id)).map((row) => row.id));
+  }, [selectedRows, visibleIds]);
+
   const selectOnly = useCallback((id: string) => {
     setSelection(new Set([id]));
     setAnchor(id);
@@ -153,6 +158,7 @@ export function useReplicationSelection({
     selection,
     anchor,
     selectedRows,
+    hiddenIds,
     guardDraft,
     pendingDiscard: pendingDiscard !== null,
     confirmDiscard,

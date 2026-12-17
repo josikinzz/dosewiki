@@ -85,10 +85,6 @@ export function articleWithRoutes(
   };
 }
 
-export function tabNames(): string[] {
-  return screen.queryAllByRole("tab").map((tab) => tab.getAttribute("aria-label") ?? "");
-}
-
 export function renderEditing(
   article: SubstanceArticle,
   commit: ArticleEditContextValue["commit"] = vi.fn(
@@ -118,5 +114,15 @@ export function stageLabels(container: HTMLElement): string[] {
 
 export async function openEditor(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole("button", { name: `Edit ${name}` }));
-  return screen.getByRole("textbox", { name: `Edit ${name}` });
+  const min = screen.getByLabelText("Minimum");
+  const max = screen.getByLabelText("Maximum");
+  const unit = screen.getByLabelText("Unit");
+  async function fill(lower: string, upper: string, units: string) {
+    for (const [input, value] of [[min, lower], [max, upper], [unit, units]] as const) {
+      await user.clear(input);
+      if (value) await user.type(input, value);
+    }
+    await user.keyboard("{Enter}");
+  }
+  return { min, max, unit, fill };
 }

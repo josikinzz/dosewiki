@@ -504,7 +504,7 @@
         "6": 3
       },
       "drugs": [],
-      "iconKey": "mynaui:danger-hexagon",
+      "iconKey": "opioid",
       "key": "opioid",
       "label": "Opioid",
       "sections": [
@@ -625,7 +625,7 @@
         "zolpidem",
         "zopiclone"
       ],
-      "iconKey": "hallucinogen",
+      "iconKey": "atypical-hallucinogen",
       "key": "hallucinogen",
       "label": "A-typical Hallucinogen",
       "sections": []

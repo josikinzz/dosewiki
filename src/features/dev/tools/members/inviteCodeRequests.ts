@@ -1,23 +1,27 @@
-import type { ManagedRole } from "@/lib/auth/roles";
+import { z } from "zod";
+import { MANAGED_ROLES, type ManagedRole } from "@/lib/auth/roles";
 import { devFetch } from "@/features/dev/tools/devFetch";
 
 export type InviteCodeRole = ManagedRole;
-export type InviteCodeStatus = "active" | "expired" | "exhausted" | "revoked";
 
-export type InviteCodeSummary = {
-  id: string;
-  role: InviteCodeRole;
-  glossaryLocales?: string[];
-  proofreadLocales?: string[];
-  createdBy: string;
-  createdAt: string;
-  expiresAt: string;
-  maxUses: number;
-  redemptions: { email: string; at: string }[];
-  revokedAt?: string;
-  note?: string;
-  status: InviteCodeStatus;
-};
+const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
+const inviteSummary = z.object({
+  id: z.string().min(1),
+  role: z.enum(MANAGED_ROLES),
+  glossaryLocales: z.array(z.string()).optional(),
+  proofreadLocales: z.array(z.string()).optional(),
+  createdBy: z.string().min(1),
+  createdAt: timestamp,
+  expiresAt: timestamp,
+  maxUses: z.int().positive(),
+  redemptions: z.array(z.object({ email: z.string().min(1), at: timestamp })),
+  revokedAt: timestamp.optional(),
+  note: z.string().optional(),
+  status: z.enum(["active", "expired", "exhausted", "revoked"]),
+});
+
+export type InviteCodeSummary = z.infer<typeof inviteSummary>;
+export type InviteCodeStatus = InviteCodeSummary["status"];
 
 export type MintInviteInput = {
   role: InviteCodeRole;
@@ -35,10 +39,12 @@ export type MintedInvite = {
 
 const BASE_PATH = "/api/dev/invites";
 
-export type InviteCodePage = {
-  invites: InviteCodeSummary[];
-  continuationCursor: string | null;
-};
+const invitePage = z.object({
+  invites: z.array(inviteSummary),
+  continuationCursor: z.string().min(1).nullable(),
+});
+
+export type InviteCodePage = z.infer<typeof invitePage>;
 
 export async function fetchInviteCodes(cursor?: string): Promise<InviteCodePage> {
   const url = cursor ? `${BASE_PATH}?cursor=${encodeURIComponent(cursor)}` : BASE_PATH;
@@ -46,11 +52,9 @@ export async function fetchInviteCodes(cursor?: string): Promise<InviteCodePage>
     network: "Network error while loading invite codes.",
     failure: "Unable to load invite codes.",
   });
-  return {
-    invites: Array.isArray(payload.invites) ? (payload.invites as InviteCodeSummary[]) : [],
-    continuationCursor:
-      typeof payload.continuationCursor === "string" ? payload.continuationCursor : null,
-  };
+  const result = invitePage.safeParse(payload);
+  if (!result.success) throw new Error("The server returned incomplete invite history.");
+  return result.data;
 }
 
 export async function mintInviteCode(input: MintInviteInput): Promise<MintedInvite> {
@@ -66,10 +70,11 @@ export async function mintInviteCode(input: MintInviteInput): Promise<MintedInvi
       failure: "Unable to mint an invite code.",
     },
   );
-  if (typeof payload.code !== "string" || typeof payload.invite !== "object" || payload.invite === null) {
+  const invite = inviteSummary.safeParse(payload.invite);
+  if (typeof payload.code !== "string" || !payload.code || !invite.success) {
     throw new Error("The invite route returned an unexpected response.");
   }
-  return { code: payload.code, invite: payload.invite as InviteCodeSummary };
+  return { code: payload.code, invite: invite.data };
 }
 
 export async function revokeInviteCode(id: string): Promise<void> {

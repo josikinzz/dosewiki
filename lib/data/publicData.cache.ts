@@ -23,6 +23,14 @@ function getPostgresCacheTarget(): string {
   return postgresTargetIdentity;
 }
 
+let bypassForCorpusCapture = false;
+
+// The corpus snapshot script runs these readers outside Next, where
+// unstable_cache has no incremental cache to write to.
+export function setPublicDataCacheBypassForCorpusCapture(enabled: boolean): void {
+  bypassForCorpusCapture = enabled;
+}
+
 type PublicCachedValue<Result> =
   | { cacheable: true; value: Result }
   | { cacheable: false };
@@ -39,6 +47,7 @@ export function publicDataCache<Args extends unknown[], Result>(
   const callbackKey = callback.toString();
   const { awaitRefresh, ...cacheOptions } = options;
   return async (...args) => {
+    if (bypassForCorpusCapture) return callback(...args);
     const target = getPostgresCacheTarget();
     const tags = typeof options.tags === "function" ? options.tags(...args) : options.tags;
     let currentRead: Promise<Result> | undefined;
@@ -76,21 +85,20 @@ const getPublicLibraryRevision = publicDataCache(
   },
 );
 
+export const PUBLIC_SEARCH_SOURCE_TAGS = [
+  PUBLIC_DATA_CACHE_TAGS.all,
+  PUBLIC_SUBSTANCE_CONTENT_TAG,
+  PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_DATA_CACHE_TAGS.layouts,
+  PUBLIC_DATA_CACHE_TAGS.effects,
+  PUBLIC_DATA_CACHE_TAGS.reports,
+  PUBLIC_DATA_CACHE_TAGS.contributors,
+];
+
 const getPublicSearchRevision = publicDataCache(
   async () => randomUUID(),
   ["data-public-derived-search-revision-v2"],
-  {
-    revalidate: false,
-    tags: [
-      PUBLIC_DATA_CACHE_TAGS.all,
-      PUBLIC_SUBSTANCE_CONTENT_TAG,
-      PUBLIC_SUBSTANCE_LISTS_TAG,
-      PUBLIC_DATA_CACHE_TAGS.layouts,
-      PUBLIC_DATA_CACHE_TAGS.effects,
-      PUBLIC_DATA_CACHE_TAGS.reports,
-      PUBLIC_DATA_CACHE_TAGS.contributors,
-    ],
-  },
+  { revalidate: false, tags: PUBLIC_SEARCH_SOURCE_TAGS },
 );
 
 export async function getPublicDerivedCacheIdentity(

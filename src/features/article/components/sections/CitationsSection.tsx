@@ -1,8 +1,10 @@
 import { memo } from "react";
-import type { CitationBacklink } from "@/components/common/ReferenceList";
 import { CITE_TOKEN_PATTERN } from "@/lib/citations/citationTokens";
 import { getArticleCitationModel } from "@/lib/citations/referenceModel";
-import { projectSubstanceCitations } from "@/lib/citationProjection";
+import {
+  projectSubstanceCitations,
+  type CitationProjectionGroup,
+} from "@/lib/citationProjection";
 import type { SubstanceArticle } from "@/schema";
 import { CitationsSectionView } from "./CitationsSectionView.client";
 
@@ -10,21 +12,13 @@ interface CitationsSectionProps {
   article: SubstanceArticle;
 }
 
-function collectArticleReferenceUses(article: SubstanceArticle) {
-  const uses: Record<string, CitationBacklink[]> = {};
-  const countsByReferenceId = new Map<string, number>();
+/** Uses per reference id. The client derives each return link from the count. */
+function countArticleReferenceUses(article: SubstanceArticle) {
+  const uses: Record<string, number> = {};
 
-  const addUse = (referenceId: string, href = "#sources") => {
+  const addUse = (referenceId: string) => {
     if (!referenceId.trim()) return;
-    const count = (countsByReferenceId.get(referenceId) ?? 0) + 1;
-    countsByReferenceId.set(referenceId, count);
-    uses[referenceId] ??= [];
-    uses[referenceId].push({
-      href,
-      label: String(count),
-      occurrenceIndex: count - 1,
-      referenceId,
-    });
+    uses[referenceId] = (uses[referenceId] ?? 0) + 1;
   };
 
   const visit = (value: unknown, seen: WeakSet<object>) => {
@@ -75,10 +69,18 @@ export const CitationsSection = memo(function CitationsSection({
 
   if (projection.isEmpty) return null;
 
+  // Only the item lists cross into the client view.
+  const group = ({ role, title, items }: CitationProjectionGroup) => ({
+    role,
+    title,
+    items,
+  });
   return (
     <CitationsSectionView
-      projection={projection}
-      initialBacklinks={collectArticleReferenceUses(article)}
+      references={group(projection.references)}
+      primarySources={group(projection.primarySources)}
+      furtherReading={group(projection.furtherReading)}
+      initialUseCounts={countArticleReferenceUses(article)}
     />
   );
 });

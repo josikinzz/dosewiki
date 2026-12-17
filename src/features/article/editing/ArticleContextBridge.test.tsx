@@ -5,13 +5,16 @@ import userEvent from "@testing-library/user-event";
 import { ContextualEditingContext, type ContextualEditingState } from "@/features/contextual-editing/context";
 import type { SubstanceArticle } from "@/schema";
 import ArticleContextBridge from "./ArticleContextBridge.editor";
+import { EditableValue } from "./EditableValue";
 import ArticleSectionEditor from "./ArticleSectionEditor.editor";
 import { autosaveCandidate, rebaseOntoSaved } from "./articleSessionModel";
 
-const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), inline: false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }), useSelectedLayoutSegments: () => [] }));
 vi.mock("../components/ArticleLayout", () => ({
-  ArticleLayout: ({ article }: { article: SubstanceArticle }) => <><article aria-label="Article preview">{article.summary}</article><ArticleSectionEditor section="dosage" /></>,
+  ArticleLayout: ({ article }: { article: SubstanceArticle }) => <><article aria-label="Article preview">
+    {mocks.inline ? <EditableValue path="summary" label="Preview summary" value={article.summary}>{article.summary}</EditableValue> : article.summary}
+  </article><ArticleSectionEditor section="dosage" /></>,
 }));
 
 const article = { id: 1, slug: "fixture", title: "Fixture", summary: "Public article", references: [] } as unknown as SubstanceArticle;
@@ -28,9 +31,37 @@ const view = (identity: ContextualEditingState, section?: "summary") => <Context
   <ArticleContextBridge slug="fixture" article={article} requestedSection={section}><p>{article.summary}</p></ArticleContextBridge>
 </ContextualEditingContext.Provider>;
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { mocks.inline = false; cleanup(); vi.unstubAllGlobals(); });
 
 describe("private article session boundaries", () => {
+  it("undoes and redoes local edits without writing or restoring another account's history", async () => {
+    const user = userEvent.setup();
+    const request = vi.fn().mockResolvedValueOnce(Response.json(snapshot(null)))
+      .mockResolvedValueOnce(Response.json(snapshot(null)));
+    vi.stubGlobal("fetch", request);
+    mocks.inline = true;
+    const editor = { ...state, role: "editor" as const };
+    const rendered = render(view(editor));
+    await screen.findByText("Published article loaded");
+    await user.click(screen.getByRole("button", { name: "Edit Preview summary" }));
+    const input = screen.getByRole("textbox", { name: "Edit Preview summary" });
+    fireEvent.change(input, { target: { value: "Private wording" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled());
+    expect(await screen.findByText("Private wording")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByText("Public article")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Redo" }));
+    expect(screen.getByText("Private wording")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Undo · Preview summary" }));
+    expect(await screen.findByText("Public article")).toBeVisible();
+    rendered.rerender(view({ ...editor, email: "second@example.test" }));
+    await screen.findByText("Published article loaded");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("conceals the previous account's draft immediately and loads only the new account's state", async () => {
     const request = vi.fn().mockResolvedValueOnce(Response.json(snapshot(ownerSummary)))
       .mockResolvedValueOnce(Response.json(snapshot(null)));

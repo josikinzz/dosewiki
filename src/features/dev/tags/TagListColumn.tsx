@@ -65,7 +65,10 @@ export const TagListColumn = forwardRef<HTMLElement, TagListColumnProps>(functio
     <section
       ref={ref}
       aria-labelledby="tag-list-heading"
-      className="min-w-0 scroll-mt-24 space-y-3 lg:sticky lg:top-24"
+      className={cn(
+        "min-w-0 scroll-mt-24 space-y-3",
+        reload !== "failed" && "lg:[@media(min-height:40rem)]:sticky lg:top-24",
+      )}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 id="tag-list-heading" className="type-meta-label theme-text-muted">
@@ -174,7 +177,7 @@ export const TagListColumn = forwardRef<HTMLElement, TagListColumnProps>(functio
           <TagRow usage={usage} active={selected} changed={changedKeys.has(usageKey(usage))} query={query} />
         )}
         estimateRowHeight={ROW_ESTIMATE}
-        maxHeight="min(calc(100dvh - 26rem), 34rem)"
+        maxHeight="clamp(9rem, calc(100dvh - 26rem), 34rem)"
         emptyText={query ? `No tag in ${fieldLabel} matches that.` : `No tags in ${fieldLabel} yet.`}
         label={`${fieldLabel} tags`}
       />

@@ -1,3 +1,4 @@
+import { localeDirection } from "@/i18n/localeDirection";
 import names from "@/i18n/translationLocaleNames.json";
 import {
   GLOSSARY_CATEGORIES,
@@ -25,7 +26,7 @@ export const glossaryLanguages = Object.entries(names).map(([code, name]) => ({
   code,
   name,
   nativeName: nativeNames[code as keyof typeof names],
-  direction: code === "ar" ? ("rtl" as const) : ("ltr" as const),
+  direction: localeDirection(code),
 }));
 export function glossaryLanguage(code: string) {
   return glossaryLanguages.find((language) => language.code === code);
@@ -216,10 +217,10 @@ export function projectGlossary(
   return [...entries.values()].sort((a, b) => a.term.localeCompare(b.term));
 }
 const REVIEW_PRIORITY: Record<PublicGlossaryProvenance, number> = {
-  missing: 0,
-  machine_suggestion: 1,
-  legacy_unverified: 2,
-  human_review: 3,
+  human_review: 0,
+  legacy_unverified: 1,
+  machine_suggestion: 2,
+  missing: 3,
 };
 const REVIEW_TIERS: readonly (readonly string[])[] = [
   ["register", "enum:dose-tier", "enum:duration-stage", "enum:interaction-tier", "enum:risk-level", "enum:legal-status", "enum:evidence-level", "enum:carcinogenicity-level", "route", "frequency", "psychoactive-class"],
@@ -239,13 +240,15 @@ export function needsHumanReview(entry: Pick<PublicGlossaryEntry, "provenance">)
 }
 export function sortByReviewPriority<T extends Pick<PublicGlossaryEntry, "provenance" | "term" | "kind">>(
   entries: readonly T[],
+  contributors?: ReadonlyMap<string, number>,
 ): T[] {
   return [...entries].sort((a, b) => {
     const rankA = kindRank(a.kind);
     const rankB = kindRank(b.kind);
     return (
-      rankA.tier - rankB.tier ||
       REVIEW_PRIORITY[a.provenance] - REVIEW_PRIORITY[b.provenance] ||
+      (contributors?.get(b.term) ?? 0) - (contributors?.get(a.term) ?? 0) ||
+      rankA.tier - rankB.tier ||
       rankA.position - rankB.position ||
       a.term.localeCompare(b.term, "en")
     );
@@ -267,14 +270,14 @@ export function glossarySections<
     }));
   return [
     {
-      id: "needs-review",
-      label: msg("Needs a person"),
-      rows: sorted.filter(needsHumanReview),
-    },
-    {
       id: "checked",
       label: msg("languageGlossary.status.human_review"),
       rows: sorted.filter((entry) => !needsHumanReview(entry)),
+    },
+    {
+      id: "needs-review",
+      label: msg("Needs a person"),
+      rows: sorted.filter(needsHumanReview),
     },
   ];
 }

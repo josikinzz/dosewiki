@@ -9,6 +9,25 @@ production build, and verified domain binding before it can serve readers.
 The translator review UI and release checks are documented in the
 [translation workbench runbook](../workflows/translation-workbench.md).
 
+## Public reader paths
+
+A registry entry with a null `publicHost` and a `/read/<code>` prefix uses the
+shared `src/app/read/[language]` routes on dose.wiki. The URL holds the reader's
+choice, including for shared links and reloads. The language picker lists
+the reader paths alongside English and the two host mirrors. Each language
+loads its own interface catalog. Articles use the existing Postgres translation
+overlay, English fallback and review notices. The library needs its compact
+publication index for each code. The generated interface catalogs retain their
+actual verification status.
+
+Reader paths are public with `noindex, follow`. They do not add mirror hosts,
+search alternates, scheduled translation jobs or API v1 locales. Adding a
+hosted mirror still follows [Adding a language](#adding-a-language). For a
+reader release, test language switching, glossary links, localized search,
+an article with its English source link, and report pagination. Check RTL
+and compact phone layouts. Verify each new homepage and glossary against the
+deployed revision after the normal public warm.
+
 ## What it is and is not
 
 - **Not a parallel database.** There is no Chinese copy of any record. The
@@ -258,8 +277,8 @@ machine text at lock time; a paragraph that later shows machine text on a
 locked page (new or changed English) is an Inbox item until someone approves
 it. Re-apply is admin only
 and runs under the same write freeze as every other write. From the workstation
-it has its own write phrase, `--confirm-write=live-mirror-reapply`;
-`live-mirror-enqueue` does not authorize it. A bulk worker does not share a
+it has its own write phrase, `--confirm-write=live-mirror-reapply`,
+separate from `live-mirror-enqueue`. A bulk worker does not share a
 finished translation with a job requested later in the same run, so a re-apply
 during a run is not answered from that run's earlier result.
 
@@ -281,8 +300,7 @@ untouched, and locked pages are left out. The dry run, the default, prints the
 failed jobs by lane and state, how each lane is handled, the segment count and
 the cost estimate from `scripts/translation/model-pricing.mjs`. A write takes
 `DATA_BACKEND=postgres --write --confirm-write=live-mirror-retry-failed
---expected-deployment=<host/database>`; `live-mirror-enqueue` does not
-authorize it. Use it after a change that fixes why pages failed; otherwise the
+--expected-deployment=<host/database>`. Use it after a change that fixes why pages failed; otherwise the
 same pages fail again.
 
 Within a record, accepted segments are written as soon as their answer is
@@ -396,24 +414,14 @@ write takes `DATA_BACKEND=postgres --write
 --expected-deployment=<host/database> --confirm-plan=<planDigest>` and
 `OPENROUTER_API_KEY` for the balance.
 
-`bun run translate:date-token-trial --target <url> --allow-remote [--locale
-zh-Hans|ru] [--limit 5]` only reads. For the first paragraphs left for
+`bun run translate:date-token-trial --target <url> [--locale zh-Hans|ru]
+[--limit 5]` only reads, with writes frozen. For the first paragraphs left for
 retranslation it prints the English, the stored text, the segment as the model
 receives it, and with `OPENROUTER_API_KEY` set the model's raw output, the
 rendered result and the validator verdict (one attempt, no retries, nothing
 stored). Dates written day-month-year with hyphens (`16-Sep-2023`) are a
 recognised source date, so they reach the model as one token and the repair
 can fix them.
-
-### Rollout order
-
-Segment stamps ship with migrations `0031` to `0034` as one release; follow
-[Release rollout for migrations 0030 to 0034](#release-rollout-for-migrations-0030-to-0034).
-In short: migrate, grant, preflight, drain the old workers and deploy the
-editor, then run the backfill. The new editor's guard refuses approvals while
-unstamped current rows exist, so deploying it before the backfill is safe and
-no row turns stale; the old editor has no guard, so the backfill no longer
-runs before the deploy.
 
 ## Human-approved text and page locks
 
@@ -908,15 +916,14 @@ approved rows are public.
 drafts for one language with a read-only command. It prints JSON to stdout,
 or writes `--out <file>`. It never writes and sets `DATA_WRITES_FROZEN=1`
 itself. Like every remote read it needs an explicit target (`--target` or
-`TARGET_POSTGRES_URL`) and, for a remote host, `--allow-remote` with
-`POSTGRES_IMPORT_CONFIRM` set to that host, as in
+`TARGET_POSTGRES_URL`); `guardReadTarget` needs no remote confirmation, as in
 [data credentials](data-credentials.md). A read-only connection string is
 enough:
 
 ```sh
-bun run translate:glossary:snapshot -- --allow-remote --locale zh-Hans
-bun run translate:glossary:snapshot -- --allow-remote --locale ru --term tolerance
-bun run translate:glossary:snapshot -- --allow-remote --locale zh-Hans --status draft --out tmp/zh-drafts.json
+bun run translate:glossary:snapshot -- --locale zh-Hans
+bun run translate:glossary:snapshot -- --locale ru --term tolerance
+bun run translate:glossary:snapshot -- --locale zh-Hans --status draft --out tmp/zh-drafts.json
 ```
 
 For approved rows only, no credentials are needed: use
@@ -1227,160 +1234,13 @@ translator of the language decides.
   and waiting. Make translator adds the Translator role for that language,
   after the usual confirmation.
 
-Rollout: migration `0033` adds three tables, five indexes, a nullable
-`proofreadLocales` column on `memberships` and `inviteCodes`, the nullable
-`approved_by` column on `translationReviewEntries`, and backfills
-`approved_by` from each current approval's latest approve history row. It ships
-with `0030` through `0032` and `0034`; follow
-[Release rollout for migrations 0030 to 0034](#release-rollout-for-migrations-0030-to-0034).
-An editor deployed before the migration fails approvals, because they write
-`approved_by`. A public build deployed before the grant renders pages without
-reviewer names and logs once.
+## Migrations 0030 to 0034
 
-## Release rollout for migrations 0030 to 0034
-
-Segment stamps (`0030`), page reviews (`0031`), consistency checks (`0032`),
-community proofreading (`0033`) and worker spend (`0034`) ship as one release.
-A rehearsal on a copy of production data validated this order. Every step
-that writes to production needs its own human approval and the ceremony in
-[data-credentials.md](data-credentials.md); a passing dry run or preflight is
-not that approval. The queries below are read-only. Angle-bracket names stand
-for the real database, branch and roles, which this document does not name.
-
-1. **Backup.** Take a branch backup before any DDL:
-   `pscale backup create <database> <branch> --name pre-0030-0034`.
-   Verify: `pscale backup list <database> <branch> --format json` shows the
-   backup with `state` `success`.
-2. **Apply `0030` to `0034` in one run** with the temporary migration role
-   (`bun run postgres:migrate`, plan first, then `--write
-   --confirm-write=postgres-migrate`). Their journal `when` values increase
-   strictly, and `drizzle-kit migrate` skips any migration older than the last
-   one applied, so never apply them one release at a time out of order.
-   Verify: the plan rerun lists nothing pending, and
-
-   ```sql
-   SELECT count(*) FROM drizzle.__drizzle_migrations;
-   SELECT to_regclass('public."translationRecordSegments"') IS NOT NULL AS stamps,
-          to_regclass('public."translationPageReviews"') IS NOT NULL AS reviews,
-          to_regclass('public."translationCheckRuns"') IS NOT NULL AS checks,
-          to_regclass('public."translationSuggestions"') IS NOT NULL AS proofreading,
-          EXISTS (SELECT 1 FROM information_schema.columns
-                  WHERE table_name = 'translationWorkerRuns' AND column_name = 'usage_by_run') AS spend;
-   ```
-
-   returns five more migrations than before and `true` in every column.
-3. **Grant privileges in the same session**, while the temporary role still
-   owns the new tables. Grant exact lists, never `ALL`:
-
-   ```sql
-   GRANT INSERT, UPDATE, DELETE ON
-     "translationRecordSegments", "translationSegmentBackfills",
-     "translationPageReviews", "translationPageReviewHistory",
-     "translationCheckFindings", "translationSuggestions",
-     "translationApprovalChanges", "translationCreditNames"
-     TO "<editor runtime role>";
-   GRANT INSERT, UPDATE ON "translationCheckRuns" TO "<editor runtime role>";
-   GRANT USAGE ON SEQUENCE "translationSuggestions_id_seq",
-     "translationApprovalChanges_id_seq" TO "<editor runtime role>";
-   ```
-
-   The public runtime role and the read-only role the release build uses
-   (`POSTGRES_POOLED_READONLY_URL`) need `SELECT` on `translationCreditNames`
-   when they do not already read every table; they get no write grant.
-   Verify:
-
-   ```sql
-   SELECT grantee, table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
-   FROM information_schema.role_table_grants
-   WHERE table_name IN ('translationRecordSegments', 'translationSegmentBackfills',
-     'translationPageReviews', 'translationPageReviewHistory', 'translationCheckFindings',
-     'translationCheckRuns', 'translationSuggestions', 'translationApprovalChanges',
-     'translationCreditNames')
-   GROUP BY grantee, table_name ORDER BY grantee, table_name;
-   SELECT has_sequence_privilege('<editor runtime role>', 'public."translationSuggestions_id_seq"', 'USAGE'),
-          has_sequence_privilege('<editor runtime role>', 'public."translationApprovalChanges_id_seq"', 'USAGE');
-   ```
-
-   lists exactly the privileges above for the editor runtime role and `true`
-   twice. Without the sequence grant a suggestion or an approval change fails
-   to insert.
-4. **Localization preflight** for both surfaces, each with that surface's
-   runtime credential: `bun run deploy:localization-preflight --surface
-   editor` and `--surface public`. Verify: the last line of each is
-   `"check":"language-runtime-preflight","ok":true` with no `failures`. The
-   editor check also fails on an unexpected privilege, which is how a grant of
-   `ALL` shows up.
-5. **Delete the temporary migration role** with the table owner as successor
-   (`pscale role delete <database> <branch> <temporary role> --successor
-   <table owner>`), then rerun the editor preflight from step 4, because
-   ownership moved. Verify:
-
-   ```sql
-   SELECT count(*) FROM pg_roles WHERE rolname = '<temporary role>';
-   SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> '<table owner>';
-   ```
-
-   both return `0`, and the editor preflight again ends `"ok":true`.
-6. **Drain the old workers, then deploy the editor, before the backfill.**
-   Let any translation run finish, then release the editor build. The new editor is safe before the backfill: its
-   approval guard refuses glossary, gloss and style-guide approvals as a
-   storage upgrade while unstamped current rows exist, so unstamped rows stay
-   protected. The old editor has no guard, which is why it must not run past
-   the migration longer than needed. Verify the drain with
-
-   ```sql
-   SELECT count(*) FROM "translationWorkerLeases"
-   WHERE "expires_at" > (extract(epoch FROM now()) * 1000)::bigint;
-   ```
-
-   returning `0` (no worker holds a live lease; `live-mirror.ts status` shows
-   the same), and
-   the deploy with the deployment's own evidence (its deployment id and the
-   commit it serves), never with a local build.
-7. **Backfill**, `bun run translate:segment-stamps -- --locale=all --target
-   ...`: the dry run first, review it, then the write with
-   `--confirm-plan=<planDigest>` and the ceremony. If it exits with status 2 (a
-   record changed under the run and stayed superseded after the in-run retry),
-   rerun it the same way. Verify:
-
-   ```sql
-   SELECT "locale", "language_version", "records", "completed_at" FROM "translationSegmentBackfills" ORDER BY "locale";
-   ```
-
-   has one row per language with stored translations, and a further dry run
-   prints `Guard ... no unstamped current rows remain; approvals are open` for
-   each language and reports almost nothing to write.
-8. **Approvals resume by themselves.** Nothing to switch: the guard is
-   computed from the stored rows. Verify: a translator's glossary approval no
-   longer answers "Translation storage upgrade in progress".
-9. **Deploy the public and Effect Index builds** at any time after step 4.
-   They read no table the editor writes for the first time here, apart from
-   the credit names, which degrade to no names until the grant exists.
-   Verify with each deployment's own evidence.
-10. **Interface catalog build.** Run the report mode,
-    `translate:ui --locale=<code> --live-copy --report`, then the online build
-    and its review, as in step 5 of
-    [Adding a language](#adding-a-language). It calls the model and needs its
-    own approval.
-
-Rolling the editor back is safe only until the first glossary or style-guide
-approval under the new code. That approval changes the language digest, and
-the old editor judges every row by that digest alone, so after it every
-stored row would read stale to the old editor and its workers would
-retranslate the whole language. After that point, fix forward.
-
-Out of order:
-- Deploying the editor before step 2 makes the new reads and writes fail
-  loudly; approvals fail because they write `approved_by`.
-- Skipping step 3 or deploying before it makes suggestions, approval changes,
-  page locks, check runs and record links fail to write; the preflight in
-  step 4 names each missing privilege.
-- Running the backfill before the editor deploy also works, but any approval
-  in the old editor until the deploy changes the language digest, and rows old
-  workers write after it read stale (cost, not wrong text). Rerun the
-  backfill after the deploy in that case.
-- A public build deployed before the `translationCreditNames` grant renders
-  pages without reviewer names and logs once.
+Segment stamps, page reviews, consistency checks, community proofreading and
+worker spend shipped together in migrations `0030` to `0034`. Fix forward
+rather than rolling the editor back: an older editor judges stored rows by the
+language digest alone and would retranslate a whole language after the first
+new glossary or style-guide approval.
 
 ## Deferred GT inputs
 
@@ -1596,10 +1456,10 @@ its own bounded approved plan.
 ## Finding what is still English
 
 Two read-only lenses in `scripts/translation/mirror-coverage.ts` write JSON
-reports and exit 1 when coverage is missing. Neither lens authorizes a write.
+reports and exit 1 when coverage is missing. Neither lens writes.
 
 ```bash
-# Store lens. Use an explicit isolated or separately authorized read target.
+# Store lens. Use an explicit read target.
 DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/mirror-coverage.ts store --target "$TARGET_POSTGRES_URL"
 DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/mirror-coverage.ts store --target "$TARGET_POSTGRES_URL" --kind report --verbose
 # Render lens against the mirror host.
@@ -1625,6 +1485,34 @@ stored roles, reagent descriptions) are translated inside the shared component
 that renders them, never by the caller: `CategoryGrid` translates group and
 section names for every page that mounts it. A caller-side `t()` map covers
 one route and leaves the next one English.
+
+## Client message packs
+
+Server components translate through the full catalogs in
+`src/i18n/serverMessages.ts`. Client components never import a full catalog.
+They read compact packs from `src/i18n/packs/<locale>.<pack>.generated.json`:
+
+- `core`, loaded by `ChineseMessagesProvider` or `RussianMessagesProvider` on
+  every mirror page. It holds the keys of the document chrome (header, footer,
+  search, appearance, error and not-found pages), the shared vocabulary
+  (glossary terms, classification and chemical class labels, field labels,
+  `UI_MESSAGE_DEFINITIONS`), and live copy text that matches no local copy block.
+- One pack per route family (`routeMessagePack` in
+  `src/i18n/routeMessagePacks.ts` maps the mirror path to `home`, `article`,
+  `effects`, `indexes`, `replications`, `reports`, `glossary`, `docs` or
+  `site`). `LocaleRouteMessages` in each mirror layout loads it as its own
+  chunk, merges it over `core`, and is preloaded during server rendering.
+
+`scripts/translation/ui-client-packs.ts` (`bun run translate:ui:packs --write`)
+walks the imports from each mirror page and layout. A pack takes every string
+literal in modules reached through a client boundary, every literal in server
+modules except direct `t()` arguments, the copy blocks those modules name, and
+the data families their consumers reach. Every catalog build that writes
+regenerates the packs; `verify:checkout` fails if they are stale, and
+`scripts/translation/ui-client-packs.test.ts` checks that no client module
+imports a full catalog and that every client `t()`/`msg()` literal on a mirror
+route is in `core` or that route's pack. A string that reaches a client `t()`
+only through runtime data must belong to a family the generator assigns.
 
 ## Compact publication indexes
 
@@ -1765,7 +1653,7 @@ every public record, so the estimate takes a while; the corpus count is reused
 for ten minutes within one server instance. Neither the key nor the balance
 reaches a non-admin.
 
-Add `--allow-remote` only for a separately authorized non-local target.
+Add `--allow-remote` and `POSTGRES_IMPORT_CONFIRM=<host>` for a non-local target.
 Every command reports only by default, and `status` never writes. A write
 by `import`, `backfill`, `enqueue`, `run`, or `stale` repeats the reviewed
 report under `DATA_BACKEND=postgres` with `--write`,
@@ -1774,8 +1662,8 @@ report under `DATA_BACKEND=postgres` with `--write`,
 `--confirm-write=live-mirror-reapply`), and
 `--expected-deployment=<host/database>`. The script refuses before connecting
 when any of these is missing or wrong, or while `DATA_WRITES_FROZEN` is set.
-`--write` alone is not authorization: the owner approves each production
-write as described in the credentials runbook.
+Production writes need approval as [data credentials](data-credentials.md)
+describes.
 
 `enqueue --all --bulk` queues the same main run as the workbench's "Run the
 main translation again": every public record of every kind, in bulk mode
@@ -1836,11 +1724,9 @@ operator commands in this release.
 
 The legacy `translate:glossary` command's production drafting branch is closed.
 `scripts/translation/build-glossary.mjs` does not expose the central target,
-confirmation and write controls. Do not invent unsupported flags or treat
-`DATA_BACKEND=postgres` as authorization. Reopening requires reviewed source,
-guard and production-allowlist ownership. Its count/export modes are read-only
-descriptions, not automatically authorized remote reads: verify their client and
-target behavior first. Local model artifacts may be prepared for the separate
+confirmation and write controls. Do not invent unsupported flags. Reopening requires reviewed source,
+guard and production-allowlist ownership. Its count/export modes are read-only;
+verify their client and target behavior before a remote read. Local model artifacts may be prepared for the separate
 guarded importer below; approved editor review remains a distinct role-gated path.
 
 ### Importing generated glossary drafts
@@ -1858,16 +1744,15 @@ DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 \
 ```
 
 Select locales from the source registry and the exact approved artifact plan.
-Set `TARGET_POSTGRES_URL` explicitly and `POSTGRES_IMPORT_CONFIRM` to its host
-as described in the credentials runbook. The plan reports file hashes,
+Set `TARGET_POSTGRES_URL` explicitly as described in
+[data credentials](data-credentials.md). The plan reports file hashes,
 existing-row and missing-key digests, counts, and `planDigest`. After owner
 approval, the write invocation replaces `--dry-run` with `--write` and adds
 `--confirm-write=import-glossary-drafts`, `--expected-deployment=<host/database>`,
 `--confirm-plan=<planDigest>`, `--actor-email=<registered-admin>`, and
 `--recovery-out=<new-file.jsonl>`. It requires the scoped
 `DATA_ADMIN_TOKEN_EDITOR_ARTICLE_WRITE` credential and an open write gate;
-there is no legacy-token fallback. Do not reopen a production freeze without
-separate authorization.
+there is no legacy-token fallback.
 
 The importer validates all inputs before a single insert-only transaction.
 Rows retain `status=draft`, `source=model`, and empty review metadata. A
@@ -1886,7 +1771,7 @@ or durations.
 
 After a UI string change, inspect `scripts/translation/ui-catalog.ts` and its
 package command. Review generated catalog changes through the producer-owned
-workflow; remote reads and provider/model calls retain their own authorization.
+workflow.
 Run the build with `--report` first: it lists every string the build would send
 to the model and why (a glossary rename recorded in
 `src/i18n/catalogProvenance/<locale>.json`, a changed declared source, or a
@@ -1917,10 +1802,10 @@ English, keeps the previous text and is reported. The rules are in the
   by the hourly ISR cache, so the required post-deploy warm in
   [deployment](deployment.md#build-and-release-sequence) is what puts the
   mirror in front of a reader warm. Route files under `src/app/zh/` own other
-  static/dynamic choices. During an authorized build, verify the actual output
+  static/dynamic choices. During a build, verify the actual output
   with `bun run build:census` rather than copying a page count. Mirror pages
   use a locale constant, never request APIs that make static paths dynamic.
-- When warming after an authorized release, inspect the `mirror:warm` package
+- When warming after a release, inspect the `mirror:warm` package
   command for current bounds, path filters and target options. Verify canonical
   responses and run both coverage lenses; elapsed time and a historical warm
   duration do not establish rendered coverage.
@@ -1970,8 +1855,7 @@ English, keeps the previous text and is reported. The rules are in the
 ## Adding a language
 
 Work through these in order. Each step names where it is checked, so a second
-mirror follows the same path as the first. Nothing here authorizes a production
-write; every write step keeps its own ceremony in
+mirror follows the same path as the first. Write steps follow
 [data credentials](data-credentials.md).
 
 1. **Registry and routes.** Add the language to
@@ -2003,10 +1887,13 @@ write; every write step keeps its own ceremony in
    interface catalog does not treat their mentions in prose as disagreements.
 4. **Style guide.** The translators write the language's style guide in the
    workbench and approve it. Every request carries the approved guide; a later
-   change does not rewrite stored text by itself.
+   change does not rewrite stored text by itself. `formatMessage` has no plural
+   forms, so in a language whose nouns inflect with number (Russian), write
+   count strings in a count-neutral form with the count after a label:
+   "Работ: {{count}}", "Статьи о веществах ({{count}})", "(всего {{count}})".
 5. **Interface catalog.** First run the report mode,
-   `translate:ui --locale=<code> --live-copy --report`, against an authorized
-   read target. It calls no model and writes nothing, and lists every string
+   `translate:ui --locale=<code> --live-copy --report`, against a read
+   target. It calls no model and writes nothing, and lists every string
    the build would re-queue and why. Expect zero or near zero re-queued (the
    missing strings it lists are new, not re-queues); a large count means
    something is wrong with the catalog provenance, so stop and find out why
@@ -2015,6 +1902,10 @@ write; every write step keeps its own ceremony in
    changed string before committing (see
    [the interface catalog review rule](../workflows/translation-workbench.md#waiting-for-glossary-refresh)),
    and have the translators approve the short labels in the UI labels list.
+   Add the locale to `CLIENT_MESSAGE_LOCALES` in
+   `src/i18n/routeMessagePacks.ts`, give it a core provider and route pack
+   loaders in `src/i18n/LocaleRouteMessages.tsx`, mount `LocaleRouteMessages`
+   in its mirror layout, and run `translate:ui:packs --write`.
 6. **First bulk run, with a cost estimate.** Before queuing, run the dry run of
    `live-mirror.ts enqueue --all --bulk --locale=<code>` and read its segment
    count. For scale: the full zh-Hans rerun on 2026-11-28 sent 38,061 segments
@@ -2043,93 +1934,3 @@ write; every write step keeps its own ceremony in
    that matter for the language: Google Search Console and Bing Webmaster Tools
    for every language, plus Baidu Webmaster Tools for Chinese and Yandex
    Webmaster for Russian. Submit the mirror's `/sitemap.xml`.
-
-### Russian: state on 2026-11-28
-
-Observed from the checkout and read-only production queries:
-
-- **Routes and host.** `ru` is in the locale registry with host `ru.dose.wiki`
-  and prefix `/ru`. `src/app/ru/` has the same 32 page routes as `src/app/zh/`,
-  and `lib/next/prerenderPolicy.ts` renders them on demand. The host answers
-  with `lang="ru"` pages marked `noindex, follow`, like the Chinese mirror.
-- **Interface catalog.** `content/i18n/messages/ru.json` has 2,594 entries
-  (zh-Hans has 2,645). Its record in `src/i18n/catalogPublication.json` is an
-  offline build (`offline-unverified`), so it has not been checked against
-  current approvals or built with `--live-copy`.
-- **Glossary.** 693 approved terms and no drafts (zh-Hans: 697).
-- **Style guide.** None approved for `ru`.
-- **Translators.** One account carries `ru` in its glossary languages; no
-  Russian narrative reviews exist, so no Russian page is human-reviewed.
-- **Content.** 40,894 Russian segments are stored, all on the current Russian
-  prompt version, last written 2026-10-28. The main run left 114 jobs open and
-  364 completed with rejected segments, which still show English. The compact
-  publication index has 9 clean rows, as for zh-Hans.
-- **Not done.** Steps 2 (a second translator), 4, 5 (online catalog build and
-  review), 7, and 9 above. Step 8 needs no separate action: the indexing rule
-  covers Russian from the release that ships it.
-
-### Russian: failed pages on 2026-11-29
-
-Read-only production data: 114 `ru` jobs had exhausted their attempts (106 from
-the September bulk run, 8 incremental), 364 more had finished with rejected
-segments, and `translationRejections` held 1,705 `ru` rows and none for
-zh-Hans. Almost every rejection was a legality citation (a statute name, its
-section and its `[cite:...]` markers), and 1,686 of the 1,705 carried
-`UNTRANSLATED`.
-
-- **The untranslated check could not be satisfied.** For languages without the
-  Chinese script gate it compared Latin words of the source with the
-  translation, counting the citation markers and statute names that the prompt
-  requires to stay in Latin script. Replaying the 1,705 sources with their
-  stored zh-Hans translations as a stand-in for a faithful translation (Han runs
-  replaced by Cyrillic), the old check rejected all of them and the current
-  check rejects none. The check now follows the locale's `script` in
-  `scripts/translation/locales.mjs`. For Cyrillic, Arabic, Devanagari, Japanese
-  and Korean, a source with translatable English prose must come back with at
-  least one word in that script that the source does not already contain. For
-  Latin-script languages, a copy identical to the source is rejected, and so is a
-  longer source whose prose words are more than 90% carried over. Translatable
-  prose means an English function word plus a lowercase prose word, a short
-  predicate such as "Listed in" or "Similar to", or, outside citation context
-  (a `[cite:...]` marker, a section sign, or a word such as Act, Schedule,
-  Convention or List), any plain word of four or more letters. Copied syntax
-  (citation markers, link targets, placeholders, URLs, markup) never counts. So a
-  source that is only a statute title, a citation, a drug name or a number stays
-  passable in Latin script. Of the 375 stored `ru` sources over 40 characters
-  that the first version of this check let through when copied unchanged, 31
-  still pass: 29 statute, convention or registry titles that the prompt keeps in
-  Latin script, and 2 artwork titles. 32 stored `ru` translations would fail it
-  if they were produced again, all titles of artworks, videos or songs kept in
-  English; zh-Hans translates the same titles.
-- **Why the pages timed out.** Each rejected segment was retried up to eleven
-  times, one segment after another, inside its batch, and nothing in the batch
-  was stored until all retries ended. Legality-heavy pages (on average 154
-  segments, 29 missing) kept exceeding the 200 second run budget with nothing
-  stored, so each run spent an attempt. Chinese passed the same segments on the
-  first try. The engine now stores segments as they pass and stops retrying at
-  the run deadline (see [Durable refresh and rollout](#durable-refresh-and-rollout)).
-- **Glossary misses.** Exact matching ignored Russian case endings: 43,243 of
-  51,426 glossary checks over the stored `ru` rows missed, 21,640 with the
-  inflection rule (20,697 where a check folds case). Most remaining misses are
-  ordinary-word rows (High, Visual, Low, Drug, Other) that the Russian
-  translators can mark label only.
-
-After the fix is deployed, `live-mirror.ts enqueue --retry-failed --locale=ru`
-(see [Retrying failed pages](#retrying-failed-pages)) queues the 360 affected
-pages; on 2026-11-29 its dry run counted 3,941 segments to send, about 0.77 USD
-at list price.
-
-The interface catalog (2,640 entries, the same key set as its source inventory)
-had one mechanical defect: the "Browse all replications" link used ICU plural
-syntax, which `formatMessage` does not support, so every language showed the raw
-pattern. It now uses `{{count}}`, with seeds for zh-Hans and ru.
-
-The catalog build of 2026-11-30 translated the Russian link labels that had
-been left in English (names, addresses and licence titles stay in Latin) and
-reworded every Russian string that put a count variable directly before a noun
-into a count-neutral form ("Работ: {{count}}", "Статьи о веществах
-({{count}})", "(всего {{count}})"), because `formatMessage` has no plural
-forms. Keep that form for new Russian strings. One count stays outside the
-catalog's reach: `GlossaryUsageDisclosure.tsx` prints a number before the
-"matching source locations" label, so its Russian noun agrees only with some
-counts until the component puts the number after a label.

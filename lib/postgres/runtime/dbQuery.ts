@@ -65,7 +65,7 @@ class Query implements AsyncIterable<Doc> {
     return this.filters.every((f) => evaluate(f, doc) === true);
   }
 
-  private async *rows(startAfter?: Doc, wanted?: number): AsyncGenerator<Doc> {
+  private async *rows(startAfter?: Doc, wanted?: number, unbounded = false): AsyncGenerator<Doc> {
     const fetch: Fetch = { where: [], params: [] };
     for (const bound of this.range?.bounds ?? []) boundToSql(this.table, bound, fetch);
     const direction = this.orderDirection === "asc" ? "ASC" : "DESC";
@@ -110,10 +110,19 @@ class Query implements AsyncIterable<Doc> {
     const orderBy = keys.map((k) => `${columnExpr(this.table, k).sql} ${direction}`).join(", ");
     const where = fetch.where.length ? `WHERE ${fetch.where.join(" AND ")}` : "";
     if (this.projection && this.filters.length) throw new Error(`${this.table}: select() cannot be combined with filter()`);
+    const select = this.projection ? projectedSelectList(this.table, this.projection) : losslessSelectList(this.table);
+    if (unbounded) {
+      const result = await this.client.query(`SELECT ${select} FROM ${quote(this.table)} ${where} ORDER BY ${orderBy}`, fetch.params);
+      for (const row of result.rows) {
+        const doc = this.decode(row as Record<string, unknown>);
+        this.onRow(doc._id, this.table);
+        if (this.matches(doc)) yield doc;
+      }
+      return;
+    }
     let offset = 0;
     let limit = wanted === undefined ? 128 : this.filters.length ? Math.max(16, wanted * 4) : wanted;
     for (;;) {
-      const select = this.projection ? projectedSelectList(this.table, this.projection) : losslessSelectList(this.table);
       const sql = `SELECT ${select} FROM ${quote(this.table)} ${where} ORDER BY ${orderBy} LIMIT ${limit} OFFSET ${offset}`;
       const result = await this.client.query(sql, fetch.params);
       for (const row of result.rows) {
@@ -133,7 +142,7 @@ class Query implements AsyncIterable<Doc> {
 
   async collect(): Promise<Doc[]> {
     const out: Doc[] = [];
-    for await (const doc of this.rows()) out.push(doc);
+    for await (const doc of this.rows(undefined, undefined, this.filters.length === 0)) out.push(doc);
     return out;
   }
 

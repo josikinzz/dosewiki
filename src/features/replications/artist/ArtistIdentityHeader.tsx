@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
@@ -23,6 +23,8 @@ export interface ArtistIdentityHeaderProps {
   bio?: ReactNode;
   links: readonly { label: string; url: string }[];
   counts: { count: number; imageCount: number; videoCount: number };
+  /** Linked totals for non-art contributions listed below the showcase. */
+  contributionCounts?: ReactNode;
 }
 
 export function ArtistIdentityHeader({
@@ -36,6 +38,7 @@ export function ArtistIdentityHeader({
   bio,
   links,
   counts,
+  contributionCounts,
 }: ArtistIdentityHeaderProps) {
   const t = useT();
   const storedRole = role?.trim() ?? "";
@@ -48,7 +51,7 @@ export function ArtistIdentityHeader({
       className="space-y-5"
     >
       <div className="px-1">
-        <Link
+        <SmartLink
           href={browseAllHref}
           className={cn(
             "theme-back-link group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium",
@@ -61,7 +64,7 @@ export function ArtistIdentityHeader({
             className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
           />
           {t("All artists")}
-        </Link>
+        </SmartLink>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4 px-1 sm:gap-x-6">
@@ -73,11 +76,11 @@ export function ArtistIdentityHeader({
             lifted
           />
         ) : null}
-        <div className="min-w-0">
-          <h1 className="theme-accent-heading font-display break-words text-3xl font-bold tracking-tight sm:text-4xl">
+        <div className="min-w-0 max-w-full">
+          <h1 className="theme-accent-heading font-display break-words [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">
             {name}
           </h1>
-          <p className="theme-text-muted mt-1.5 text-sm font-medium tabular-nums">
+          <p className="theme-text-muted mt-1.5 break-words text-sm font-medium tabular-nums [overflow-wrap:anywhere]">
             {trimmedRole ? (
               <>
                 <span data-testid="contributor-role">{trimmedRole}</span>
@@ -88,6 +91,7 @@ export function ArtistIdentityHeader({
             ) : null}
             {formatArtistWorksLine(counts, t)}
           </p>
+          {contributionCounts}
           {approvedReplicator || verifiedReplicator ? (
             <div className="mt-2 flex flex-wrap gap-2">
               {approvedReplicator ? (

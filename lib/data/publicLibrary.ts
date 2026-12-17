@@ -42,12 +42,12 @@ import {
   getPublicSubstanceSearchSummaries,
 } from "./publicData";
 import type { PublicationSource, PublicationTarget } from "../next/publicationWire";
-import { getPublicDerivedCacheIdentity } from "./publicData.cache";
+import { getPublicDerivedCacheIdentity, PUBLIC_SEARCH_SOURCE_TAGS, publicDataCache } from "./publicData.cache";
+import { PUBLIC_TRANSLATIONS_TAG } from "./publicData.cacheTags";
 import { buildSearchSourceSignature } from "./publicSearchSignature";
 import { projectArticleNormalization } from "../../src/data/builders/articleNormalization";
-import { projectManualIndexes } from "../../src/data/builders/manualIndexProjection";
-import { buildCategorySystem } from "../../src/data/builders/libraryBuilderCategories";
-import { buildEffectData, buildMechanismData } from "../../src/data/builders/libraryBuilderTaxonomy";
+import { buildCategorySystem, resolveSubstanceClassDetail } from "../../src/data/builders/libraryBuilderCategories";
+import { buildEffectData, buildMechanismData, resolveArticleClassCategory } from "../../src/data/builders/libraryBuilderTaxonomy";
 import { createEffectDetailResolvers, createMechanismDetailResolvers } from "../../src/data/builders/libraryBuilderDetails";
 import { createManualLayoutTaxonomy, normalizeTaxonomyKey } from "../../src/data/builders/taxonomy";
 import { buildSubstanceRecord, type SubstanceRecord } from "../../src/data/builders/contentBuilder";
@@ -115,6 +115,12 @@ type EffectMembership = {
 let effectMembershipCache: { identity: string; expiresAt: number; value: EffectMembership } | null = null;
 const effectMembershipInFlight = new Map<string, Promise<EffectMembership>>();
 
+type TaxonomySource = Awaited<ReturnType<typeof buildPublicTaxonomySource>>;
+type MechanismMembership = ReturnType<typeof buildMechanismData>;
+let taxonomySourceCache: { identity: string; expiresAt: number; value: TaxonomySource } | null = null;
+const taxonomySourceInFlight = new Map<string, Promise<TaxonomySource>>();
+const mechanismMembershipBySource = new WeakMap<TaxonomySource, MechanismMembership>();
+
 export function invalidatePublicDerivedDataCache(
   invalidation: PublicDerivedDataCacheInvalidation = { source: "manual" },
 ) {
@@ -138,6 +144,7 @@ export function invalidatePublicDerivedDataCache(
     libraryGeneration += 1;
     publicLibraryCache = null;
     effectMembershipCache = null;
+    taxonomySourceCache = null;
   }
   if (invalidatesSearch) {
     searchGeneration += 1;
@@ -345,9 +352,20 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
   return localizeSearchIndex(canonicalIndex, locale, localizedEntries);
 }
 
-export const getPublicSearchManifest = cache(
-  async (locale = "en"): Promise<SearchManifest> =>
+// A new serverless instance would otherwise rebuild the library and search
+// index (about 3.6 s) before it could answer its first search.
+const readPublicSearchManifest = publicDataCache(
+  async (locale: string): Promise<SearchManifest> =>
     createSearchManifest(await getPublicLocalizedSearchIndex(locale), locale),
+  ["public-search-manifest-v1"],
+  {
+    revalidate: LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS / 1000,
+    tags: (locale) => locale === "en" ? PUBLIC_SEARCH_SOURCE_TAGS : [...PUBLIC_SEARCH_SOURCE_TAGS, PUBLIC_TRANSLATIONS_TAG],
+  },
+);
+
+export const getPublicSearchManifest = cache(
+  async (locale = "en"): Promise<SearchManifest> => readPublicSearchManifest(locale),
 );
 
 export const getPublicSearchMatches = cache(async (query: string, limit = 20, locale = "en") => {
@@ -373,12 +391,35 @@ export const getPublicSearchSuggestions = cache(
   },
 );
 
-const getPublicTaxonomySource = cache(async () => {
+async function buildPublicTaxonomySource() {
   const [articles, psychoactive] = await Promise.all([
     getRawSubstances(),
     getNormalizedLayout("psychoactive"),
   ]);
   return { ...projectArticleNormalization(articles), psychoactive };
+}
+
+const getPublicTaxonomySource = cache(async (): Promise<TaxonomySource> => {
+  const readTarget = getPublicServerReadTarget().selectedUrl;
+  const revision = await getPublicDerivedCacheIdentity("library");
+  const generation = libraryGeneration;
+  const identity = `${readTarget ?? ""}\u0000${revision}\u0000${generation}`;
+  if (taxonomySourceCache?.identity === identity && taxonomySourceCache.expiresAt > Date.now()) {
+    return taxonomySourceCache.value;
+  }
+  const existing = taxonomySourceInFlight.get(identity);
+  if (existing) return existing;
+  const pending = buildPublicTaxonomySource().then((value) => {
+    if (libraryGeneration === generation) {
+      taxonomySourceCache = { identity, value, expiresAt: Date.now() + LIBRARY_CACHE_TTL_MS };
+    }
+    return value;
+  });
+  taxonomySourceInFlight.set(identity, pending);
+  void pending.finally(() => {
+    if (taxonomySourceInFlight.get(identity) === pending) taxonomySourceInFlight.delete(identity);
+  }).catch(() => undefined);
+  return pending;
 });
 
 function buildDetailContext(
@@ -392,23 +433,10 @@ function buildDetailContext(
 }
 
 export const getPublicCategoryDetail = cache(async (categoryKey: string): Promise<CategoryDetail | null> => {
-  const { psychoactive, substanceBySlug } = await getPublicTaxonomySource();
-  const identifier = createManualLayoutTaxonomy(psychoactive).identifiers
-    .find((entry) => entry.aliases.includes(normalizeTaxonomyKey(categoryKey)));
-  if (!identifier) return null;
-  const categories = psychoactive.categories.filter((category) => category.normalizedKey === identifier.key);
-  const selectedLayout = { ...psychoactive, categories };
-  const emptyLayout: NormalizedManualIndexConfig = {
-    version: psychoactive.version,
-    categories: [],
-    categoryMap: new Map(),
-  };
-  return projectManualIndexes({
-    substanceBySlug,
-    configs: { psychoactive: selectedLayout, chemical: emptyLayout, mechanism: emptyLayout },
-    autoChemicalClassIndexGroups: [],
-    autoMechanismIndexGroups: [],
-  }).getCategoryDetail(categoryKey);
+  const { psychoactive, substanceBySlug, substanceRecords } = await getPublicTaxonomySource();
+  const category = createManualLayoutTaxonomy(psychoactive).categoryLookup.get(normalizeTaxonomyKey(categoryKey));
+  if (!category) return resolveArticleClassCategory(categoryKey, substanceRecords);
+  return resolveSubstanceClassDetail(category, substanceBySlug);
 });
 
 const getPublicEffectMembership = cache(async (): Promise<EffectMembership> => {
@@ -452,8 +480,14 @@ export const getPublicEffectDetail = cache(async (effectSlug: string): Promise<E
   ).getEffectDetail(effectSlug);
 });
 
-const getPublicMechanismMembership = cache(async () =>
-  buildMechanismData((await getPublicTaxonomySource()).substanceRecords));
+const getPublicMechanismMembership = cache(async (): Promise<MechanismMembership> => {
+  const source = await getPublicTaxonomySource();
+  const cached = mechanismMembershipBySource.get(source);
+  if (cached) return cached;
+  const value = buildMechanismData(source.substanceRecords);
+  mechanismMembershipBySource.set(source, value);
+  return value;
+});
 
 export const getPublicMechanismDetail = cache(async (
   mechanismSlug: string,

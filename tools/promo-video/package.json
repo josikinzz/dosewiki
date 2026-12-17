@@ -1,0 +1,17 @@
+{
+  "name": "dosewiki-promo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node scripts/capture-site.mjs",
+    "stills": "node scripts/render.mjs stills",
+    "render": "node scripts/render.mjs video",
+    "mix": "node scripts/mix-audio.mjs",
+    "check": "node scripts/check-clearance.mjs",
+    "build": "node scripts/render.mjs video && node scripts/mix-audio.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.63.0",
+    "three": "^0.170.0"
+  }
+}

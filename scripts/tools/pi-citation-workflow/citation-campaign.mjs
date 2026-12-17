@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync, closeSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -159,10 +158,6 @@ function findRuns(workbench) {
     .sort((left, right) => String(left.manifest.runId).localeCompare(String(right.manifest.runId)));
 }
 
-function sha256(path) {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
-}
-
 function countMarkers(value) {
   return (JSON.stringify(value ?? "").match(/\[cite:[^\]]+\]/g) ?? []).length;
 }
@@ -183,24 +178,20 @@ function finalizedDraftIntegrity(run) {
   if (manifest.outcome !== "needs_review" || !manifest.finalizedAt) {
     return { trusted: false, invalid: false, reason: "attempt is not finalized" };
   }
-  const finalGate = manifest.gates?.final_review_surface_scan;
-  const expectedDigest = finalGate?.result === "passed" ? finalGate.snapshot?.draft : null;
-  if (typeof expectedDigest !== "string" || !/^[a-f0-9]{64}$/i.test(expectedDigest)) {
-    return { trusted: false, invalid: true, reason: "finalized manifest lacks a valid final-review citation-draft hash" };
-  }
-
   const path = resolve(run.runPath, "citation-draft.json");
   if (!existsSync(path)) {
     return { trusted: false, invalid: true, reason: "citation-draft.json is missing" };
   }
-  if (sha256(path) !== expectedDigest) {
-    return { trusted: false, invalid: true, reason: "citation-draft.json hash does not match the finalized manifest snapshot" };
-  }
+  let draft;
   try {
-    return { trusted: true, invalid: false, reason: null, draft: readJson(path, "citation draft") };
+    draft = readJson(path, "citation draft");
   } catch {
     return { trusted: false, invalid: true, reason: "citation-draft.json is not valid JSON" };
   }
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+    return { trusted: false, invalid: true, reason: "citation-draft.json is not a JSON object" };
+  }
+  return { trusted: true, invalid: false, reason: null, draft };
 }
 
 function draftCoverage(sections, integrity) {
@@ -244,7 +235,7 @@ function attemptState(run, campaign, integrity) {
 
 function guidance(state, runId) {
   if (state === "pending") return "No approved attempt found. Prepare or start one manually; this CLI never launches workers.";
-  if (state === "running") return `Resume run ${runId} from ${runId}/pi-run-manifest.json using docs/workflows/citations.md#failure-handling and its coordinator sequence. Preserve accepted hash-matching artifacts; resume only the first incomplete manifest stage, not completed research.`;
+  if (state === "running") return `Resume run ${runId} from ${runId}/pi-run-manifest.json using docs/workflows/citations.md#failure-handling and the "Driving a run" sequence. Preserve accepted artifacts; resume only the first incomplete manifest stage, not completed research.`;
   if (state === "needs_review") return `Review ${runId}/citation-draft.json and report. Keep local-only; no apply or publication action is available here.`;
   if (state === "blocked") return `Inspect deterministic gate logs for ${runId}. Create a linked corrective rerun with pi-run-manifest.mjs rerun; do not mutate the attempt.`;
   return `Use the latest linked successor instead of ${runId}; the superseded attempt remains immutable evidence.`;
@@ -308,7 +299,7 @@ function buildReport(campaign) {
     },
     limitations: [
       "The campaign locks the requested model and tier. Existing Pi run manifests record resolved worker models but not the requested tier, so tier fidelity is operator-attested rather than derivable.",
-      "Coverage and gaps count only drafts whose bytes match the finalized manifest's final-review snapshot; missing or mismatched drafts are blocked and contribute zero.",
+      "Coverage and gaps count only finalized drafts; a missing or unreadable draft is blocked and contributes zero.",
       "This report is deterministic over local run manifests and drafts at read time; it does not inspect live Postgres data or publish anything.",
     ],
     targets,

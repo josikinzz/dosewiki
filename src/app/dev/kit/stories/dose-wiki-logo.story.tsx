@@ -17,7 +17,7 @@ export const doseWikiLogoStory: StoryDef = {
       label: "Sizes",
       note: "width and height are required (they annotate the box); set the rendered size via style. The class does not size itself.",
       render: () => (
-        <div className="flex items-end gap-6">
+        <div className="flex flex-wrap items-end gap-6">
           <DoseWikiLogo width={96} height={24} style={{ width: 96, height: 24 }} />
           <DoseWikiLogo width={140} height={36} style={{ width: 140, height: 36 }} />
           <DoseWikiLogo width={200} height={52} style={{ width: 200, height: 52 }} />

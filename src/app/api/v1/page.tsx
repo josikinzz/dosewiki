@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { buildPageMetadata } from "@server/next/metadata";
 import { getCopyByKeys } from "@server/next/copyBlocks";
@@ -78,6 +78,36 @@ const endpoints = [
   },
   {
     method: "GET",
+    path: "/api/v1/effects",
+    description: "A cursor-paginated collection of subjective effect summaries.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/effects/{slug}",
+    description: "One subjective effect article with its source markup, citations, and links. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/reports",
+    description: "A cursor-paginated collection of experience report summaries.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/reports/{slug}",
+    description: "One experience report with its subject details, substances, timeline, and license. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/articles/{slug}",
+    description: "One published Effect Index article with its source markup and citations. Accepts the same locale parameter.",
+  },
+  {
+    method: "GET",
+    path: "/api/v1/categories/{key}",
+    description: "One substance category with its grouped substances. A locale translates the category and group names.",
+  },
+  {
+    method: "GET",
     path: "/api/v1/effects/{slug}/replications",
     description: "All image and video replications associated with one subjective effect.",
   },
@@ -119,16 +149,16 @@ export default function PublicApiPage() {
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <Button asChild variant="default">
-            <Link href="/api/v1/openapi.json">
+            <SmartLink href="/api/v1/openapi.json">
               <Icon icon="lucide:file-json-2" size={16} aria-hidden="true" />
               OpenAPI specification
-            </Link>
+            </SmartLink>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/api/v1/substances?limit=5">
+            <SmartLink href="/api/v1/substances?limit=5">
               <Icon icon="lucide:database" size={16} aria-hidden="true" />
               View sample response
-            </Link>
+            </SmartLink>
           </Button>
         </div>
       </header>
@@ -255,7 +285,7 @@ export default function PublicApiPage() {
             or media outside the core article dataset.
           </p>
           <Button asChild variant="link" className="mt-3 px-0">
-            <Link href="/docs/license">Read licensing and reuse terms</Link>
+            <SmartLink href="/docs/license">Read licensing and reuse terms</SmartLink>
           </Button>
         </ContentCard>
       </section>

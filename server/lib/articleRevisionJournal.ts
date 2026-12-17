@@ -7,7 +7,7 @@ import { deriveSubmittedBy } from "../../lib/changelog/submitterStamp";
 import { articleChangePatch, articleDocument, type ArticleDocument } from "./articleLifecycleValidation";
 import { articleContentFingerprint, articleFingerprintOf, articleReviewRevision } from "./articleReviewRevision";
 import { encodeFieldPathKey, getArticleValueByPath } from "../../src/data/schema/fieldPath";
-import { REVIEW_INITIAL_REVISION } from "../../src/schema/substance/editorial";
+import { REVIEW_INITIAL_REVISION, deriveReviewState, type ReviewState } from "../../src/schema/substance/editorial";
 import { articleFieldChanges } from "../../lib/proposals/articlePatch";
 import { synthesizeChangeNote } from "../../src/features/article/editing/changeNote";
 
@@ -147,6 +147,17 @@ async function moleculeChemistry(ctx: QueryCtx | MutationCtx, slug: string) {
 export async function publishedArticleRevision(ctx: QueryCtx | MutationCtx, slug: string): Promise<string> {
   const article = await loadArticle(ctx, slug);
   return articleReviewRevision(articleDocument(article), await moleculeChemistry(ctx, slug));
+}
+
+export type PublicReviewFields = { review_state: ReviewState; reviewed_revision?: string };
+
+export async function publicReviewFields(ctx: QueryCtx | MutationCtx, slug: string, status: unknown): Promise<PublicReviewFields> {
+  if (status !== "completed") return { review_state: deriveReviewState({ status }, "") };
+  const article = await loadArticle(ctx, slug);
+  const review = article.editorial_review as { status?: unknown; reviewed_revision?: unknown } | undefined;
+  const revision = articleReviewRevision(articleDocument(article), await moleculeChemistry(ctx, slug));
+  const signed = review?.reviewed_revision;
+  return { review_state: deriveReviewState(review, revision), ...(typeof signed === "string" ? { reviewed_revision: signed } : {}) };
 }
 
 async function articleRevisionsOldestFirst(ctx: QueryCtx | MutationCtx, slug: string) {

@@ -10,44 +10,119 @@ import {
   MOLECULE_ALT_MESSAGE,
 } from "@/data/builders/articleChemistryPresentation";
 import { useT } from "@/i18n/client";
-import { getCategoryIcon } from "@/data/config/categoryIcons";
+import {
+  getCategoryIcon,
+  getChemicalClassIcon,
+} from "@/data/config/categoryIcons";
+import { ChemicalClassName } from "@/features/chemical-classes/components/ChemicalClassLabel";
 import type { SubstanceArticle } from "@/schema";
 import type { ArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { MoleculeAsset } from "@/types/content";
+import { iconSlug } from "@/utils/josieIcons";
 import { isPlainLeftClick } from "@/utils/navigation";
 import { publicHref } from "@/utils/publicHref";
-import { EditableSlot, EditableValue } from "../../editing";
-import {
-  DesktopMoleculeImage,
-  MobileMoleculeImage,
-} from "./heroMoleculeImages.client";
+import { EditableSlot, EditableValue, useArticleEdit } from "../../editing";
+import { HeroMoleculeImage } from "./heroMoleculeImages.client";
+import { useEditSlots } from "../../EditSlots";
+import { ArticleOpening, useArticleInfobox } from "../ArticleReadingFlow.client";
 import { useHeroTitleFit } from "./heroTitleFit.client";
 
 const MAX_VISIBLE_NAMES = 5;
 
-function getIconKeyFromClass(className: string): string {
-  return className
-    .replace(/\s*\([^)]*\)\s*$/, "")
-    .trim()
-    .toLowerCase();
+// Only subscript atom counts in plain molecular formulas. Leave charges,
+// hydrates and preformatted identifiers exactly as the editor supplied them.
+function renderFormula(value: string) {
+  if (!/^(?:[A-Z][a-z]?\d*)+$/.test(value)) return value;
+  return value.split(/(\d+)/).map((part, index) =>
+    index % 2 ? <sub key={index}>{part}</sub> : part,
+  );
 }
 
-function getClassificationHref(
-  type: "psychoactive" | "chemical",
-  label: string,
-) {
-  return publicHref.classification(type, label);
+function StructureCaption({
+  identifiers,
+  toggle,
+  expanded,
+  panelId,
+}: {
+  identifiers: ArticleChemistryPresentation["identifiers"];
+  toggle: ReactNode;
+  expanded: boolean;
+  panelId: string;
+}) {
+  const t = useT();
+  const field = useEditSlots()?.field;
+  const formula = identifiers.find((item) => item.key === "molecular_formula");
+  const weight = identifiers.find((item) => item.key === "molecular_weight");
+  const details = identifiers.filter((item) => item !== formula && item !== weight);
+  return (
+    <div className="theme-structure-caption">
+      <div className="theme-structure-summary">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          {formula && (
+            <span className="theme-text-primary text-sm font-medium">
+              <span className="sr-only">{t(formula.label)} </span>
+              {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
+            </span>
+          )}
+          {weight && (
+            <span className="theme-text-muted text-xs tabular-nums">
+              <span className="sr-only">{t(weight.label)} </span>
+              {field?.("identification.molecular_weight", weight.value) ?? weight.value}
+            </span>
+          )}
+        </div>
+        {details.length > 0 && toggle}
+      </div>
+      {details.length > 0 && (
+        <dl id={panelId} hidden={!expanded} className="theme-structure-details">
+          {details.map((item) => (
+            <div key={item.key}>
+              <dt className="theme-fact-label">{t(item.label)}</dt>
+              <dd dir="auto" className="theme-text-secondary">
+                {field?.("identification." + item.key, item.value) ?? (item.format === "code" ? <code>{item.value}</code> : item.value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+// Keep the full translated term for assistive technology. Only the
+// shared English suffix can be safely abbreviated on small screens.
+function ClassLabel({ label }: { label: string }) {
+  const [name, suffix] = label.split(/( Class)$/);
+  return (
+    <dt className="theme-fact-label">
+      {name}
+      {suffix && <span className="sr-only md:not-sr-only">{suffix}</span>}
+    </dt>
+  );
+}
+
+function getChemicalClassChips(labels: readonly string[]) {
+  const seen = new Set<string>();
+  return labels.map((label) => {
+    const icon = getChemicalClassIcon(label);
+    const slug = icon && iconSlug(icon);
+    if (!slug || seen.has(slug)) return { label, icon: undefined };
+    seen.add(slug);
+    return { label, icon };
+  });
 }
 
 export interface HeroSectionViewProps {
   title: SubstanceArticle["title"];
   identification: SubstanceArticle["identification"];
   classification: SubstanceArticle["classification"];
+  priority: SubstanceArticle["priority"];
   indexCategories: SubstanceArticle["index_categories"];
   chemistryPresentation: ArticleChemistryPresentation;
   moleculeAsset?: MoleculeAsset;
   moleculeAssets?: MoleculeAsset[];
   summaryContent: ReactNode;
+  dosageSection?: ReactNode;
   hasSummary: boolean;
   stubBanner: ReactNode;
   onSelectCategory?: (categoryKey: string) => void;
@@ -62,11 +137,13 @@ export const HeroSectionView = memo(function HeroSectionView({
   title,
   identification,
   classification,
+  priority,
   indexCategories,
   chemistryPresentation,
   moleculeAsset,
   moleculeAssets,
   summaryContent,
+  dosageSection,
   stubBanner,
   hasSummary,
   onSelectCategory,
@@ -75,6 +152,9 @@ export const HeroSectionView = memo(function HeroSectionView({
   showPreviewBadge = true,
 }: HeroSectionViewProps) {
   const t = useT();
+  const infobox = useArticleInfobox();
+  const editing = useArticleEdit();
+  const field = useEditSlots()?.field;
   const moleculeAlt = chemistryPresentation.molecule.hasLookupTitle
     ? t(MOLECULE_ALT_MESSAGE, {
         title: chemistryPresentation.molecule.lookupTitle,
@@ -83,17 +163,18 @@ export const HeroSectionView = memo(function HeroSectionView({
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [namesExpanded, setNamesExpanded] = useState(false);
-  const alternativeNamesPanelId = "hero-alternative-names";
+  const [moleculeEnlarged, setMoleculeEnlarged] = useState(false);
+  const alternativeNamesPanelId = "hero-extra-names";
   const chemistryDetailsPanelId = "hero-chemistry-details";
   const resolvedMoleculeAsset = moleculeAsset ?? moleculeAssets?.[0];
-  const heroRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moleculeUrl = resolvedMoleculeAsset?.url ?? null;
-  const { moleculeBelowTitle, titleFitPx } =
-    useHeroTitleFit({ heroRef, titleRef, moleculeUrl, title });
+  const titleFitPx = useHeroTitleFit({ titleRef, title, infobox });
 
   const hasTitle = title.trim().length > 0;
   const hasIdentification =
+    identification.alternative_names?.length ||
+    identification.botanical_name ||
     identification.common_name ||
     identification.substitutive_name ||
     identification.iupac_name ||
@@ -102,38 +183,52 @@ export const HeroSectionView = memo(function HeroSectionView({
     classification.psychoactive_class.length > 0 ||
     classification.chemical_class.length > 0;
   const hasCategories = indexCategories.length > 0;
+  const visibility = { indexCategories, priority };
   const hasExpandableDetails = chemistryPresentation.hasIdentifiers;
 
-  if (!hasTitle && !hasIdentification && !hasClassification && !hasSummary) {
-    return null;
+  if (
+    !hasTitle &&
+    !hasIdentification &&
+    !hasClassification &&
+    !hasSummary &&
+    !moleculeUrl &&
+    !hasCategories &&
+    !hasExpandableDetails
+  ) {
+    return <ArticleOpening dosageSection={dosageSection} />;
   }
 
-  return (
-    <div
-      id="introduction"
-      ref={heroRef}
-      className="theme-article-hero relative scroll-mt-6 overflow-hidden rounded-2xl p-6 shadow-[var(--theme-elevation-2xl)] sm:p-8"
-    >
+  const chemistryToggle = hasExpandableDetails ? (
+    <ExpandButton
+      isExpanded={isExpanded}
+      onToggle={() => setIsExpanded(!isExpanded)}
+      label={t("Chemistry")}
+      variant="inline"
+      className="theme-accent-emphasis"
+      ariaLabel={
+        isExpanded
+          ? t("Collapse chemistry details")
+          : t("Expand chemistry details")
+      }
+      ariaControls={chemistryDetailsPanelId}
+    />
+  ) : null;
+  const heading = (
+    <>
       {showPreviewBadge && (
         <div className="type-chip-label theme-badge-surface absolute right-4 top-4 flex items-center gap-1.5 rounded-full px-2.5 py-1">
           <Icon icon="lucide:eye" size={12} />
           {t("Preview")}
         </div>
       )}
-      {moleculeUrl && !moleculeBelowTitle && (
-        <DesktopMoleculeImage
-          key={`desktop:${moleculeUrl}`}
-          src={moleculeUrl}
-          alt={moleculeAlt}
-          placement="top"
-        />
-      )}
-
-      {hasTitle && (
+      {hasTitle ? (
         <h1
           ref={titleRef}
+          data-hero-title
+          aria-label={field ? title : undefined}
+          data-unbroken-title={/^\p{L}+$/u.test(title) || undefined}
           data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
-          className="type-page-title theme-accent-heading text-4xl sm:text-5xl md:text-6xl"
+          className="type-page-title theme-accent-heading"
           style={
             titleFitPx === null ? undefined : { fontSize: `${titleFitPx}px` }
           }
@@ -142,16 +237,7 @@ export const HeroSectionView = memo(function HeroSectionView({
             {title}
           </EditableValue>
         </h1>
-      )}
-      {moleculeUrl && moleculeBelowTitle && (
-        <DesktopMoleculeImage
-          key={`desktop:${moleculeUrl}`}
-          src={moleculeUrl}
-          alt={moleculeAlt}
-          placement="below-title"
-        />
-      )}
-      {!hasTitle && (
+      ) : (
         <EditableSlot
           emptyLabel="Add a title"
           label="Title"
@@ -159,19 +245,21 @@ export const HeroSectionView = memo(function HeroSectionView({
           value={title ?? ""}
         />
       )}
-      {stubBanner}
-
-      {moleculeUrl && (
-        <MobileMoleculeImage key={`mobile:${moleculeUrl}`} src={moleculeUrl} alt={moleculeAlt} />
-      )}
-
-      {identification.substitutive_name && (
+    </>
+  );
+  const names = identification.alternative_names ?? [];
+  const visibleNames = names.slice(0, MAX_VISIBLE_NAMES).join(", ");
+  const showSubstitutiveName = editing || field || identification.substitutive_name !== title;
+  const facts = (
+    <div className="theme-article-facts">
+      {identification.substitutive_name && showSubstitutiveName && (
         <div className="type-supporting-copy theme-text-secondary mt-3 flex items-start gap-3 type-reading-measure">
           <Icon
             icon="lucide:book-open-text"
             size={20}
             className="theme-icon-accent mt-0.5 flex-shrink-0"
           />
+          <span className="theme-fact-label">{t("Substitutive name")}</span>
           <span>
             <EditableValue
               label="Substitutive name"
@@ -193,58 +281,39 @@ export const HeroSectionView = memo(function HeroSectionView({
         />
       )}
 
-      {identification.alternative_names &&
-        identification.alternative_names.length > 0 &&
-        (() => {
-          const names = identification.alternative_names;
-          const hasMore = names.length > MAX_VISIBLE_NAMES;
-          const visibleNames = namesExpanded
-            ? names
-            : names.slice(0, MAX_VISIBLE_NAMES);
-
-          return (
-            <div className="type-supporting-copy theme-text-secondary mt-3 flex items-start gap-3 type-reading-measure">
-              <Icon
-                icon="lucide:message-square-quote"
-                size={20}
-                className="theme-icon-accent mt-0.5 flex-shrink-0"
-              />
-              <span
-                id={alternativeNamesPanelId}
-                className="flex flex-wrap items-center gap-1"
-              >
-                {visibleNames.map((name, index) => (
-                  <span
-                    key={`name-${name}-${index}`}
-                    className={
-                      index >= MAX_VISIBLE_NAMES
-                        ? "theme-reveal-enter"
-                        : undefined
-                    }
-                  >
-                    {name}
-                    {index < visibleNames.length - 1 ? ", " : ""}
-                  </span>
-                ))}
-                {hasMore && (
-                  <ExpandButton
-                    isExpanded={namesExpanded}
-                    onToggle={() => setNamesExpanded(!namesExpanded)}
-                    variant="count"
-                    count={names.length - MAX_VISIBLE_NAMES}
-                    className="type-chip-label ml-2"
-                    ariaLabel={
-                      namesExpanded
-                        ? t("Collapse alternative names")
-                        : t("Expand alternative names")
-                    }
-                    ariaControls={alternativeNamesPanelId}
-                  />
-                )}
-              </span>
-            </div>
-          );
-        })()}
+      {names.length > 0 && (
+        <div className="type-supporting-copy theme-text-secondary mt-3 flex items-start gap-3 type-reading-measure">
+          <Icon
+            icon="lucide:message-square-quote"
+            size={20}
+            className="theme-icon-accent mt-0.5 flex-shrink-0"
+          />
+          <span className="theme-fact-label">{t("Alternative names")}</span>
+          <span id="hero-alternative-names">
+            {field?.("identification.alternative_names", names.join(", ")) ?? visibleNames}
+            {!field && names.length > MAX_VISIBLE_NAMES && (
+              <>
+                <ExpandButton
+                  isExpanded={namesExpanded}
+                  onToggle={() => setNamesExpanded(!namesExpanded)}
+                  variant="count"
+                  count={names.length - MAX_VISIBLE_NAMES}
+                  className="type-chip-label"
+                  ariaLabel={
+                    namesExpanded
+                      ? t("Collapse alternative names")
+                      : t("Expand alternative names")
+                  }
+                  ariaControls={alternativeNamesPanelId}
+                />
+                <span id={alternativeNamesPanelId} hidden={!namesExpanded}>
+                  {names.slice(MAX_VISIBLE_NAMES).join(", ")}
+                </span>
+              </>
+            )}
+          </span>
+        </div>
+      )}
 
       {identification.botanical_name && (
         <div className="type-supporting-copy theme-text-secondary mt-3 flex items-start gap-3 type-reading-measure">
@@ -253,6 +322,7 @@ export const HeroSectionView = memo(function HeroSectionView({
             size={20}
             className="theme-icon-accent mt-0.5 flex-shrink-0"
           />
+          <span className="theme-fact-label">{t("Botanical name")}</span>
           <span className="italic">
             <EditableValue
               label="Botanical name"
@@ -275,66 +345,23 @@ export const HeroSectionView = memo(function HeroSectionView({
       )}
 
       {hasClassification && (
-        <div className="mt-6 space-y-4">
+        <dl className="theme-article-classes">
           {classification.psychoactive_class.length > 0 && (
-            <div className="flex items-start gap-3">
-              <Icon
-                icon="lucide:brain-cog"
-                size={20}
-                className="theme-icon-accent mt-0.5 flex-shrink-0"
-              />
-              <div>
-                <span className="type-meta-label theme-text-faint mb-2 block">
-                  {t("Psychoactive Class")}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {classification.psychoactive_class.map((cls) => {
-                    const iconName = getCategoryIcon(getIconKeyFromClass(cls));
-                    return (
-                      <PublicNameChip
-                        as={SmartLink}
-                        key={cls}
-                        href={getClassificationHref("psychoactive", cls)}
-                        onClick={
-                          onSelectClassification
-                            ? (event) => {
-                                if (!isPlainLeftClick(event)) {
-                                  return;
-                                }
-
-                                event.preventDefault();
-                                onSelectClassification("psychoactive", cls);
-                              }
-                            : undefined
-                        }
-                        icon={iconName}
-                        interactive
-                      >
-                        {t(cls)}
-                      </PublicNameChip>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-          {classification.chemical_class.length > 0 && (
-            <div className="flex items-start gap-3">
-              <Icon
-                icon="lucide:flask-conical"
-                size={20}
-                className="theme-icon-accent mt-0.5 flex-shrink-0"
-              />
-              <div>
-                <span className="type-meta-label theme-text-faint mb-2 block">
-                  {t("Chemical Class")}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {classification.chemical_class.map((cls) => (
+            <div>
+              <ClassLabel label={t("Psychoactive Class")} />
+              <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+                {classification.psychoactive_class.map((cls, index) => {
+                  if (field) return <span key={cls}>{field(`classification.psychoactive_class[${index}]`, t(cls))}</span>;
+                  const iconName = getCategoryIcon(cls);
+                  return (
                     <PublicNameChip
                       as={SmartLink}
                       key={cls}
-                      href={getClassificationHref("chemical", cls)}
+                      href={publicHref.classification(
+                        "psychoactive",
+                        cls,
+                        visibility,
+                      )}
                       onClick={
                         onSelectClassification
                           ? (event) => {
@@ -343,34 +370,63 @@ export const HeroSectionView = memo(function HeroSectionView({
                               }
 
                               event.preventDefault();
-                              onSelectClassification("chemical", cls);
+                              onSelectClassification("psychoactive", cls);
+                            }
+                          : undefined
+                      }
+                      icon={iconName}
+                      className="max-w-full wrap-anywhere"
+                      interactive
+                    >
+                      {t(cls)}
+                    </PublicNameChip>
+                  );
+                })}
+              </dd>
+            </div>
+          )}
+          {classification.chemical_class.length > 0 && (
+            <div>
+              <ClassLabel label={t("Chemical Class")} />
+              <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+                {getChemicalClassChips(classification.chemical_class).map(
+                  ({ label, icon }, index) => field ? (
+                    <span key={label}>{field(`classification.chemical_class[${index}]`, t(label))}</span>
+                  ) : (
+                    <PublicNameChip
+                      as={SmartLink}
+                      key={label}
+                      href={publicHref.classification(
+                        "chemical",
+                        label,
+                        visibility,
+                      )}
+                      icon={icon}
+                      className="max-w-full"
+                      onClick={
+                        onSelectClassification
+                          ? (event) => {
+                              if (!isPlainLeftClick(event)) {
+                                return;
+                              }
+
+                              event.preventDefault();
+                              onSelectClassification("chemical", label);
                             }
                           : undefined
                       }
                       interactive
                     >
-                      {t(cls)}
+                      <span className="min-w-0 text-balance wrap-anywhere">
+                        <ChemicalClassName label={t(label)} />
+                      </span>
                     </PublicNameChip>
-                  ))}
-                  {hasExpandableDetails && (
-                    <ExpandButton
-                      isExpanded={isExpanded}
-                      onToggle={() => setIsExpanded(!isExpanded)}
-                      label={t("Details")}
-                      className="type-chip-label"
-                      ariaLabel={
-                        isExpanded
-                          ? t("Collapse chemistry details")
-                          : t("Expand chemistry details")
-                      }
-                      ariaControls={chemistryDetailsPanelId}
-                    />
-                  )}
-                </div>
-              </div>
+                  ),
+                )}
+              </dd>
             </div>
           )}
-        </div>
+        </dl>
       )}
 
       {identification.common_name && identification.common_name !== title && (
@@ -397,31 +453,6 @@ export const HeroSectionView = memo(function HeroSectionView({
           path="identification.common_name"
           value={identification.common_name ?? ""}
         />
-      )}
-
-      {isExpanded && hasExpandableDetails && (
-        <div
-          id={chemistryDetailsPanelId}
-          className="theme-reveal-enter numeric-tabular mt-3 space-y-1"
-        >
-          {chemistryPresentation.identifiers.map((identifier) => (
-            <p
-              key={identifier.key}
-              className="type-detail-copy theme-text-muted"
-            >
-              <span className="theme-text-secondary font-semibold">
-                {t(identifier.label)}:
-              </span>{" "}
-              {identifier.format === "code" ? (
-                <code className="theme-chemistry-identifier-code theme-public-card-subtle break-all rounded px-1 py-0.5 font-mono text-xs">
-                  {identifier.value}
-                </code>
-              ) : (
-                identifier.value
-              )}
-            </p>
-          ))}
-        </div>
       )}
 
       {hasCategories && (
@@ -465,8 +496,45 @@ export const HeroSectionView = memo(function HeroSectionView({
           })}
         </div>
       )}
-
-      {summaryContent}
     </div>
+  );
+
+  return (
+    <ArticleOpening
+      title={title || t("Identification")}
+      heading={heading}
+      facts={
+        <>
+          {(moleculeUrl || hasExpandableDetails) && (
+            <div className="theme-article-structure">
+              {moleculeUrl && (
+                <HeroMoleculeImage
+                  src={moleculeUrl}
+                  alt={moleculeAlt}
+                  enlarged={moleculeEnlarged}
+                  onEnlargedChange={setMoleculeEnlarged}
+                />
+              )}
+              {hasExpandableDetails && (
+                <StructureCaption
+                  identifiers={chemistryPresentation.identifiers}
+                  toggle={chemistryToggle}
+                  expanded={isExpanded}
+                  panelId={chemistryDetailsPanelId}
+                />
+              )}
+            </div>
+          )}
+          {facts}
+        </>
+      }
+      summary={
+        <>
+          {stubBanner}
+          {summaryContent}
+        </>
+      }
+      dosageSection={dosageSection}
+    />
   );
 });

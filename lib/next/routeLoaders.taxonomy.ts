@@ -149,6 +149,10 @@ export const loadCategoryRoute = cache(async (
   categoryKey: string,
   locale: LiveLocale | null = null,
 ): Promise<CategoryRouteResult> => {
+  const previewsRead = getPublicEffects();
+  const artistCreditRowsRead = getPublicArtistCreditRows();
+  void previewsRead.catch(() => undefined);
+  void artistCreditRowsRead.catch(() => undefined);
   const result = await loadCategoryMetadataRoute(categoryKey);
 
   if (result.kind !== "ok") {
@@ -159,7 +163,7 @@ export const loadCategoryRoute = cache(async (
   if (!content?.sections?.length) {
     return { ...result, effects: [], artistCreditLinks: new Map() };
   }
-  const previews = await getPublicEffects();
+  const previews = await previewsRead;
   const sections = resolveDrugClassSections(content, previews);
   const selectedSlugs = new Set(sections.flatMap(({ effects }) => effects.map(({ slug }) => slug)));
   const summarySlugs = [...new Set(sections
@@ -167,7 +171,7 @@ export const loadCategoryRoute = cache(async (
     .flatMap(({ effects }) => effects.map(({ slug }) => slug)))];
   const [summaries, artistCreditRows] = await Promise.all([
     getPublicEffectSummariesBySlugs(summarySlugs),
-    summarySlugs.length > 0 ? getPublicArtistCreditRows() : Promise.resolve([]),
+    summarySlugs.length > 0 ? artistCreditRowsRead : Promise.resolve([]),
   ]);
   const canonicalEffects = enrichEffectPreviews(
     previews.filter(({ slug }) => selectedSlugs.has(slug)),

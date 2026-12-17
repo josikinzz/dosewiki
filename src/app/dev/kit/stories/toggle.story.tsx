@@ -1,5 +1,4 @@
-import { Bold, Italic, Underline } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Toggle } from "@/components/ui/toggle";
 
 import type { StoryDef } from "../registry/types";
@@ -21,10 +20,10 @@ export const toggleStory: StoryDef = {
       render: () => (
         <>
           <Toggle defaultPressed aria-label="Toggle bold">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
           <Toggle aria-label="Toggle italic">
-            <Italic />
+            <Icon icon="lucide:italic" />
           </Toggle>
         </>
       ),
@@ -50,13 +49,13 @@ export const toggleStory: StoryDef = {
       render: () => (
         <>
           <Toggle size="sm" aria-label="Small">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
           <Toggle size="default" aria-label="Default">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
           <Toggle size="lg" aria-label="Large">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
         </>
       ),
@@ -65,7 +64,7 @@ export const toggleStory: StoryDef = {
       label: "With label and icon",
       render: () => (
         <Toggle defaultPressed>
-          <Underline />
+          <Icon icon="lucide:underline" />
           Underline
         </Toggle>
       ),
@@ -76,10 +75,10 @@ export const toggleStory: StoryDef = {
       render: () => (
         <>
           <Toggle disabled aria-label="Disabled off">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
           <Toggle disabled defaultPressed aria-label="Disabled on">
-            <Bold />
+            <Icon icon="lucide:bold" />
           </Toggle>
         </>
       ),

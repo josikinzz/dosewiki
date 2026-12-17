@@ -27,6 +27,7 @@ import {
   OpenElsewhereItems,
   ProgressStrip,
   ReviewHelpPanel,
+  type ReviewDecisionHints,
 } from "./ReviewBarChrome";
 import { ReviewOverflowSheet } from "./ReviewOverflowSheet";
 import { ReviewQueueSettingsPanel } from "./ReviewQueueSettingsPanel";
@@ -56,6 +57,7 @@ interface ReviewCommandBarProps {
   setHelpOpen: Dispatch<SetStateAction<boolean>>;
   pickerOpen?: boolean;
   setPickerOpen?: (open: boolean) => void;
+  hints: ReviewDecisionHints;
   onLeave: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
@@ -78,6 +80,7 @@ export function ReviewCommandBar({
   setHelpOpen,
   pickerOpen,
   setPickerOpen,
+  hints,
   onLeave,
 }: ReviewCommandBarProps) {
   const {
@@ -211,7 +214,7 @@ export function ReviewCommandBar({
   const openElsewhereItems = <OpenElsewhereItems slug={current?.slug} />;
   const activeFilters: Array<{ key: string; label: string; removeLabel: string; remove: () => void }> = [
     ...(unreviewedOnly ? [{ key: "unreviewed", label: "Unreviewed only", removeLabel: "Show reviewed articles again", remove: () => updateSettings({ unreviewedOnly: false }) }] : []),
-    ...(changedSinceReview ? [{ key: "changed", label: "Changed since review", removeLabel: "Stop filtering to changed articles", remove: () => updateSettings({ changedSinceReview: false }) }] : []),
+    ...(changedSinceReview ? [{ key: "changed", label: changedSinceReviewCount === null ? "Changed since review (filter paused)" : "Changed since review", removeLabel: "Stop filtering to changed articles", remove: () => updateSettings({ changedSinceReview: false }) }] : []),
     ...(flagSeverity ? [{ key: "severity", label: `${flagSeverity.charAt(0).toUpperCase()}${flagSeverity.slice(1)} flags`, removeLabel: "Show every flag severity", remove: () => updateSettings({ flagSeverity: null }) }] : []),
     ...flagLabels.map((label) => ({ key: `label:${label}`, label: `Flag: ${label}`, removeLabel: `Stop filtering by the flag ${label}`, remove: () => updateSettings({ flagLabels: flagLabels.filter((value) => value !== label) }) })),
   ];
@@ -428,13 +431,13 @@ export function ReviewCommandBar({
             settingsPanel={settingsPanel}
             settingsChanged={settingsChanged}
             onLeave={onLeave}
-            recommend={status.canRecommend}
+            hints={hints}
           />
           <PopoverAnchor asChild>
             <span aria-hidden className="w-0 self-end" />
           </PopoverAnchor>
           <PopoverContent align="end" collisionPadding={8} className="max-h-[min(80dvh,40rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto">
-            <ReviewHelpPanel recommend={status.canRecommend} />
+            <ReviewHelpPanel hints={hints} />
           </PopoverContent>
         </div>
       </Popover>

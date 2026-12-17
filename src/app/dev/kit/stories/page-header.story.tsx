@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/PageHeader";
+import { icons } from "@/utils/iconNames";
 
 import type { StoryDef } from "../registry/types";
 
@@ -28,7 +29,7 @@ export const pageHeaderStory: StoryDef = {
     },
     {
       label: "With an accent icon",
-      note: "Pass an Iconify name to prefix the title with a tinted icon.",
+      note: "Pass a local icon key to prefix the title with a tinted icon.",
       background: "subtle",
       full: true,
       render: () => (
@@ -48,7 +49,7 @@ export const pageHeaderStory: StoryDef = {
       render: () => (
         <PageHeader
           className="mb-0"
-          icon="lucide:flask-conical"
+          icon={icons.substanceIndex}
           title="Substances"
         />
       ),
@@ -104,7 +105,7 @@ export const pageHeaderStory: StoryDef = {
       name: "icon",
       type: "IconName (string)",
       description:
-        'Optional Iconify/custom icon name (e.g. "lucide:sparkles"). Hung off the left edge of the title text at low accent opacity, out of flow, so the title centres on its letters alone.',
+        'Optional local icon key (e.g. "lucide:sparkles"). Hung off the left edge of the title text at low accent opacity, out of flow, so the title centres on its letters alone.',
     },
     {
       name: "descriptionClassName",

@@ -19,6 +19,19 @@ export type SegmentDataset<Item = Record<string, unknown>> = {
   generatedAt?: string;
 };
 
+/**
+ * A segment that rendered its English source on a localized page: never
+ * translated, or its markup body failed reconciliation. `source` is the
+ * English text; for a markup span it is the raw span, not a whole field.
+ */
+export type FallbackSegment = {
+  slug: string;
+  path: string;
+  pointer: (string | number)[];
+  source: string;
+  markup?: true;
+};
+
 export function segmentHash(text: string): string;
 export function isTranslatableValue(value: unknown): boolean;
 export function extractSegments(dataset: SegmentDataset, corpus?: unknown): { segments: Segment[]; counts: Record<string, unknown> };
@@ -32,4 +45,4 @@ export function assembleLocaleDataset<Item>(
   segments: readonly Segment[],
   translationsByHash: Map<string, string>,
   options?: { locale?: string; corpus?: unknown; parse?: unknown },
-): { dataset: SegmentDataset<Item> & { locale?: string }; applied: number; missing: number };
+): { dataset: SegmentDataset<Item> & { locale?: string }; applied: number; missing: number; fallback: FallbackSegment[] };

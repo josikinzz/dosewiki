@@ -1,4 +1,5 @@
 import { ExpandableList, ExpandableText } from "@/components/common/ArticleExpandable";
+import { PublicNameChip } from "@/components/common/PublicTokens";
 
 import type { StoryDef } from "../registry/types";
 
@@ -32,7 +33,7 @@ export const articleExpandableStory: StoryDef = {
     'import { ExpandableList, ExpandableText } from "@/components/common/ArticleExpandable";',
   exports: ["ExpandableList", "ExpandableText"],
   intents: [
-    { family: "expand", need: "A whole section's text or list that opens in place", policy: "#expand-affordance-policy" },
+    { family: "expand", need: "A whole section's text or list that opens in place", policy: "#disclosure" },
   ],
   examples: [
     {
@@ -42,6 +43,8 @@ export const articleExpandableStory: StoryDef = {
       render: () => (
         <ExpandableList
           ariaLabelBase="subjective effects"
+          className="w-full"
+          toggleClassName="justify-start"
           items={EFFECTS}
           collapsedCount={5}
           listType="ul"
@@ -53,23 +56,20 @@ export const articleExpandableStory: StoryDef = {
     },
     {
       label: "ExpandableList: custom children render",
-      note: "The children render-prop receives list state for fully custom layouts.",
+      note: "The renderer receives the preview first and a separate slice after the button on expansion.",
       background: "card",
       render: () => (
         <ExpandableList
-          ariaLabelBase="related compounds"
+          ariaLabelBase="related effects"
+          className="w-full"
+          toggleClassName="justify-start"
           items={EFFECTS}
           collapsedCount={4}
         >
           {(state) => (
             <div className="flex flex-wrap gap-2">
               {state.items.map((item) => (
-                <span
-                  key={item}
-                  className="rounded-full bg-[var(--theme-surface-subtle)] px-3 py-1 text-xs text-[var(--theme-text-secondary)]"
-                >
-                  {item}
-                </span>
+                <PublicNameChip key={item}>{item}</PublicNameChip>
               ))}
             </div>
           )}
@@ -77,15 +77,17 @@ export const articleExpandableStory: StoryDef = {
       ),
     },
     {
-      label: "ExpandableList: collapsed toggle content",
-      note: "collapsedToggleContent labels the +N toggle; defaultExpanded starts open.",
+      label: "ExpandableList: persistent toggle label",
+      note: "The toggleContent prop adds context to the count.",
       background: "card",
       render: () => (
         <ExpandableList
-          ariaLabelBase="contraindications"
+          ariaLabelBase="effects"
+          className="w-full"
+          toggleClassName="justify-start"
           items={EFFECTS}
           collapsedCount={6}
-          collapsedToggleContent="more effects"
+          toggleContent="effects"
           renderItem={(effect, index) => (
             <span className="text-sm text-[var(--theme-text-secondary)]">
               {index + 1}. {effect}
@@ -135,12 +137,12 @@ export const articleExpandableStory: StoryDef = {
     {
       name: "visibleItems (ExpandableList)",
       type: "readonly T[]",
-      description: "Alternative to collapsedCount: supply the exact collapsed slice yourself.",
+      description: "Alternative to collapsedCount: supply the initial slice yourself.",
     },
     {
       name: "renderItem / children (ExpandableList)",
       type: "(item, index, state) => ReactNode / (state) => ReactNode",
-      description: "Use renderItem for ol/ul rows, or children for a fully custom collapsed body.",
+      description: "Use renderItem for ol/ul rows, or children to render each slice with its own items and startIndex.",
     },
     {
       name: "listType (ExpandableList)",

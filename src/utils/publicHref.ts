@@ -1,6 +1,7 @@
 import { slugify } from "./slug";
 import { getPublicRoutePath } from "./publicRouteIdentity";
 import { resolveChemicalClassKey } from "@/data/indexes/chemicalClassLookup";
+import { substanceVisibility, type SubstanceVisibilitySource } from "@/schema/substance/substanceVisibilityPolicy";
 import {
   parseLegacySubstanceIndexHash,
   substanceIndexViewPath,
@@ -84,18 +85,32 @@ export const publicHref = {
   },
   mechanismFromLabel: (label: string, qualifierLabel?: string) =>
     publicHref.mechanism(slugify(label), qualifierLabel ? slugify(qualifierLabel) : undefined),
-  classification: (type: PublicClassificationType, slugOrLabel: string) => {
+  classification: (
+    type: PublicClassificationType,
+    slugOrLabel: string,
+    article?: SubstanceVisibilitySource,
+  ): string => {
     if (type === "chemical") {
       const key = resolveChemicalClassKey(slugOrLabel);
-      return key ? getPublicRoutePath({ family: "chemicalClass", params: { classKey: key } }) : "/chemical-classes";
+      if (key) return getPublicRoutePath({ family: "chemicalClass", params: { classKey: key } });
+    } else {
+      const slug = slugify(slugOrLabel.replace(/\s*\([^)]*\)\s*$/, ""));
+      const tab = Object.prototype.hasOwnProperty.call(PSYCHOACTIVE_TAB_ALIASES, slug)
+        ? PSYCHOACTIVE_TAB_ALIASES[slug]
+        : slug;
+      const view = parseLegacySubstanceIndexHash(tab);
+      if (view) return substanceIndexViewPath(view);
     }
 
-    const base = slugOrLabel.replace(/\s*\([^)]*\)\s*$/, "");
-    const slug = slugify(base);
-    const view = parseLegacySubstanceIndexHash(
-      PSYCHOACTIVE_TAB_ALIASES[slug] ?? slug,
-    );
-    return view ? substanceIndexViewPath(view) : "/substances";
+    if (article) {
+      const indexCategories = article.indexCategories?.map(slugify) ?? [];
+      const labelKey = slugify(slugOrLabel);
+      const visibility = substanceVisibility({ indexCategories, priority: article.priority });
+      if (labelKey && visibility === "public" && !indexCategories.includes("obscure")) {
+        return publicHref.category(`${type}-${labelKey}`);
+      }
+    }
+    return type === "chemical" ? "/chemical-classes" : "/substances";
   },
   reports: () => "/reports",
   reportSubmission: () => "/reports/submit",
@@ -127,6 +142,10 @@ export const publicHref = {
   changes: (articleSlug?: string) => {
     const segment = articleSlug ? nonEmptyPathSegment(articleSlug) : null;
     return segment ? `/changes?article=${encodeURIComponent(segment)}` : "/changes";
+  },
+  feedback: (articleSlug?: string) => {
+    const segment = articleSlug ? nonEmptyPathSegment(articleSlug) : null;
+    return segment ? `/feedback?article=${encodeURIComponent(segment)}` : "/feedback";
   },
 };
 

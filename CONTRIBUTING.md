@@ -1,8 +1,7 @@
 # Contributing to dose.wiki
 
 Thank you for helping build a harm-reduction knowledge base. This page covers
-the mechanics of a contribution. The rules every change follows are the table
-in [AGENTS.md](AGENTS.md). Editorial questions, such as what an article may
+setup and verification. Editorial questions, such as what an article may
 claim, how it is cited, and how legality is researched, live under
 [docs/workflows/](docs/README.md#workflows).
 
@@ -139,9 +138,8 @@ complete example of a guarded read and write.
 5. Run `bun run lint`. The rule `vercel-guardrails/require-route-access`
    fails an exported handler that reaches neither `protectedRouteOperation`
    nor a recognized guard factory. A route that takes no session needs an
-   entry in `routeAccessExceptions` in `eslint.config.mjs`. A route that a
-   credential alone authorizes is an exception in the AGENTS.md rule table,
-   and adding one is a judgment call for the owner.
+   entry in `routeAccessExceptions` in `eslint.config.mjs`. See [auth and roles](docs/architecture/auth.md#token-checked-exceptions)
+   for the scope of credential-only routes. The owner decides on new exceptions.
 
 ## Verify
 
@@ -152,32 +150,31 @@ tracked files for secrets before install. `bun run verify` runs all three.
 All three set the job's `DATA_BACKEND=postgres` and `DATA_WRITES_FROZEN=1`
 themselves, overriding whatever your shell holds. The job has no inline
 checks, so `bun run verify` reproduces it. Pull request CI does not build.
-Locally, run the tests that cover your change and the type check, or the whole
-graph.
+For quick feedback, choose the checks that cover your change. Both test runners
+discover tests by filename. For example, `src/utils/search.test.ts` runs with
+`bun run test` and `scripts/build/search.test.mjs` with `bun run test:workflow`.
 
 | Command | Covers |
 | --- | --- |
 | `bun run test -- <path>` | One Vitest file under `src/`, `lib/`, or `server/`. Files run in Node. A test that renders or reads `document`, `window`, or `localStorage` starts with `// @vitest-environment jsdom`, and without it fails with `document is not defined` |
 | `bun run test:workflow` | Every script and tool test under `scripts/` |
 | `bun run test:workflow -- <path>...` | Only the named `scripts/` test files, each through its own runner (`node:test` or Vitest); an unknown path fails before anything runs |
-| `bun run test:evidence -- --runs <n>` | Reruns every suite `n` times and writes `.test-evidence/report.{json,md}`; exits 1 if any file failed or had every test skipped in any run, or if a file in `scripts/test/test-policy.json` did not run |
+| `bun run test:evidence -- --runs <n>` | Reruns every suite `n` times and writes `.test-evidence/report.{json,md}`; exits 1 if any file failed or had every test skipped in any run, or if a first-party test file was missing from the results |
 | `bun run typecheck` | Generates `next-env.d.ts` and the route types with `next typegen`, then runs the application type check with strict null checks on |
-| `bun run lint` | ESLint over the repository, then `scripts/lint/check-css-comments.mjs` and `scripts/lint/check-em-dashes.mjs` |
-| `bun run lint:files -- <path>...` | The `lint` checks on only the named files: ESLint on JavaScript and TypeScript, and each scanner on the files inside its CI scope |
+| `bun run lint` | ESLint over the repository; `vercel-guardrails/no-unsafe-api-patterns` fails a file under an `api/` path that calls `eval`, `new Function`, or `exec`/`spawn` with an interpolated template |
+| `bun run lint:files -- <path>...` | ESLint for the selected paths |
 | `bun run schema:check` | Fails when the `src/data/schema/` helpers drift from `bun run generate:schema`, or when a field override or section list names an unknown or malformed path; writes nothing |
 | `bun run check:function-references` | Fails when a call site names an owned Postgres function this checkout does not define |
 | `bun run check:build-wiring` | Fails when `vercel.json`, `build:vercel`, or `.vercelignore` break the Vercel build chain |
-| `bun run check:test-policy` | Fails when a first-party test file has no category in `scripts/test/test-policy.json`, or when the manifest names a file that no longer exists. Privacy tests count as secrets, publication-visibility tests as auth and roles, and a test that fits no category is a named exception with a reason |
-| `bun run check:repository-policy` | Fails when a `vercel.json` function exceeds the Pro plan memory or duration limit, a tracked file other than `.env.example` is named `.env*`, or a non-test file under `src/app/api/` calls `eval`, `new Function`, or `exec`/`spawn` with an interpolated template |
-| `bun run check:command-catalog` | Fails when the command catalog in `scripts/README.md` misses a `package.json` script, lists one twice, or names one that does not exist |
-| `bun run verify:checkout` | CI's checkout-safe graph: `openchemlib:verify`, the full `test` and `test:workflow` suites, `typecheck`, `lint`, `typecheck:scripts`, `typecheck:handlers`, `provenance:check`, `schema:check`, and the five `check:` entries |
+| `bun run check:repository-policy` | Fails when a `vercel.json` function exceeds the Pro plan memory or duration limit, or a tracked file other than `.env.example` is named `.env*` |
+| `bun run verify:checkout` | CI checks for the chemistry fork, app and workflow tests, types, lint, generated data, build wiring, security and translation coverage |
 | `bun run verify:drift` | CI's migration and Drizzle schema drift checks |
 | `bun run security:check` | CI's secret scan over every tracked file |
 | `bun run verify` | `security:check`, `verify:checkout`, then `verify:drift` |
 
-`package.json` lists every other command. The pre-commit hook in `.husky/`
-runs `scripts/security/scan-secrets.mjs --staged` on the exact staged blobs,
-then `scripts/security/check-staged-files.mjs`. That script blocks any staged
-file named `.env*` other than `.env.example`, renames included, and runs
-the `lint:files` checks on the staged paths. Those checks read the working tree,
-not the staged blobs.
+The pre-commit hook scans the staged content for secrets and blocks `.env*`
+files other than `.env.example`, including renames. CI runs ESLint.
+
+If you find a vulnerability, or a secret that has already reached Git, do not
+open a public issue. Report it privately as described in
+[SECURITY.md](SECURITY.md).

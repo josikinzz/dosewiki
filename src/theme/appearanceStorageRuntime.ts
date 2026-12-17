@@ -10,6 +10,7 @@ import {
   SURFACE_CHROMA_STORAGE_KEY,
   SURFACE_HUE_STORAGE_KEY,
   SURFACE_STORAGE_KEY,
+  SUPPORTED_VISUAL_STYLES,
   TEXT_SIZE_STORAGE_KEY,
   VISUAL_STYLE_STORAGE_KEY,
   isColorScheme,
@@ -46,6 +47,8 @@ export const EMPTY_CHROMA_SLOTS: ChromaSlots = {
   surfaceHue: null,
   accentHue: null,
 };
+
+const LOOKS_RESTORING_STORED_COLORS: readonly VisualStyle[] = ["wiki"];
 
 export function persistPreference(storageKey: string, value: string) {
   if (typeof window === "undefined") return;
@@ -242,7 +245,25 @@ export function hydrateStoredAppearance(options: HydrationOptions): HydratedAppe
       removeStoredKey(ACCENT_CHROMA_STORAGE_KEY);
       removeStoredKey(ACCENT_STORAGE_KEY);
     }
-    result.savedChroma = { fun, pro: { ...EMPTY_CHROMA_SLOTS } };
+    const savedChroma: Record<string, ChromaSlots> = { fun };
+    for (const look of SUPPORTED_VISUAL_STYLES) {
+      if (look === "fun") continue;
+      const slots = { ...EMPTY_CHROMA_SLOTS };
+      if (!LOOKS_RESTORING_STORED_COLORS.includes(look)) {
+        savedChroma[look] = slots;
+        continue;
+      }
+      if (!options.isSurfaceLocked) {
+        slots.surfaceHue = resolveStoredHue(`${SURFACE_HUE_STORAGE_KEY}-${look}`);
+        slots.surfaceChroma = resolveStoredChroma(`${SURFACE_CHROMA_STORAGE_KEY}-${look}`);
+      }
+      if (!options.isAccentLocked) {
+        slots.accentHue = resolveStoredHue(`${ACCENT_HUE_STORAGE_KEY}-${look}`);
+        slots.accentChroma = resolveStoredChroma(`${ACCENT_CHROMA_STORAGE_KEY}-${look}`);
+      }
+      savedChroma[look] = slots;
+    }
+    result.savedChroma = savedChroma;
   }
 
   return result;

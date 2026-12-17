@@ -15,7 +15,13 @@ function LibraryPanelSection({ panel }: { panel: LibraryPanel }) {
         {panel.groups.map((group, index) => (
           <div key={group.label ?? index}>
             {group.label ? (
-              <h3 className="theme-text-secondary text-sm font-semibold">{t(group.label)}</h3>
+              <h3 className="theme-text-secondary text-sm font-semibold">
+                {group.href ? (
+                  <SmartLink href={group.href} className="theme-focus-ring rounded-chip underline-offset-4 hover:underline">
+                    {t(group.label)}
+                  </SmartLink>
+                ) : t(group.label)}
+              </h3>
             ) : null}
             {group.note ? (
               <p className="theme-text-muted mt-0.5 text-xs leading-5">{t(group.note)}</p>
@@ -29,7 +35,7 @@ function LibraryPanelSection({ panel }: { panel: LibraryPanel }) {
                   >
                     <span className="theme-accent-heading text-[0.9375rem] font-medium leading-6 transition group-hover:opacity-90">
                       {t(item.title)}
-                    </span>
+                    </span>{" "}
                     {item.description ? (
                       <span className="theme-text-muted line-clamp-2 text-xs leading-5">
                         {t(item.description)}

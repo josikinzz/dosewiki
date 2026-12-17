@@ -93,19 +93,26 @@ export function FeedbackTab({
 
   const sourceFilter = (guard: FeedbackDraftGuard) => (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-    <EditorSegmentedControl
-      label="Feedback source"
-      options={SOURCE_OPTIONS.map((option) => {
-        const pending = pendingBySource?.[option.value];
-        return pending === undefined ? option : { ...option, badge: String(pending) };
-      })}
-      value={source}
-      onChange={(value) => {
-        if (value !== source) {
-          guard(() => selectSource(value as FeedbackSource));
-        }
-      }}
-    />
+      <EditorSegmentedControl
+        label="Feedback source"
+        className="max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:rounded-card max-sm:[&_button]:h-auto max-sm:[&_button]:flex-col max-sm:[&_button]:rounded-control max-sm:[&_button]:px-1 max-sm:[&_button]:py-1"
+        options={SOURCE_OPTIONS.map((option) => {
+          const pending = pendingBySource?.[option.value];
+          if (pending === undefined) return option;
+          const total = `${pending} unresolved`;
+          return {
+            value: option.value,
+            label: <>{option.label}<span className="sr-only">{`, ${total}`}</span></>,
+            badge: <span aria-hidden>{total}</span>,
+          };
+        })}
+        value={source}
+        onChange={(value) => {
+          if (value !== source) {
+            guard(() => selectSource(value as FeedbackSource));
+          }
+        }}
+      />
       <p className="theme-text-muted min-w-0 text-sm">{SOURCE_DESCRIPTION[source]}</p>
     </div>
   );

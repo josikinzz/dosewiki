@@ -13,6 +13,7 @@ interface HeroSectionProps {
   moleculeAsset?: MoleculeAsset;
   moleculeAssets?: MoleculeAsset[];
   summaryContent?: ReactNode;
+  dosageSection?: ReactNode;
   onSelectCategory?: (categoryKey: string) => void;
   onSelectClassification?: (
     type: "psychoactive" | "chemical",
@@ -28,6 +29,7 @@ export const HeroSection = memo(function HeroSection({
   moleculeAsset,
   moleculeAssets,
   summaryContent,
+  dosageSection,
   onSelectCategory,
   onSelectClassification,
   linkableCategoryKeys,
@@ -40,9 +42,11 @@ export const HeroSection = memo(function HeroSection({
 
   return (
     <HeroSectionView
+      dosageSection={dosageSection}
       title={article.title}
       identification={article.identification}
       classification={article.classification}
+      priority={article.priority}
       indexCategories={article.index_categories}
       chemistryPresentation={chemistryPresentation}
       moleculeAsset={moleculeAsset}

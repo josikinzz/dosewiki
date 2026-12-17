@@ -1,108 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { loadIcon } from "@iconify/react";
-
+import { isKnownWarningBannerIcon } from "@/data/warningBannerIconCatalog";
+import { useId } from "react";
+import iconOptions from "@/components/common/iconData.editor.generated.json";
 import { Icon } from "@/components/common/Icon";
-import { customIcons } from "@/components/common/customIcons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  WARNING_BANNER_ICON_PATTERN,
   WARNING_BANNER_ICON_SUGGESTIONS,
   WARNING_BANNER_LIMITS,
 } from "@/data/substanceWarningBanners";
 import { EditorField } from "@/features/dev/components";
 
-type IconResolution = "empty" | "malformed" | "checking" | "valid" | "unknown";
-
-const CUSTOM_PREFIX = "custom:";
-
-const RESOLVE_DEBOUNCE_MS = 350;
+const bannerIcons = Object.entries(iconOptions).filter(([name]) => isKnownWarningBannerIcon(name));
 
 export type BannerIconFieldProps = {
   value: string;
+  showError?: boolean;
+  onBlur?: () => void;
   onChange: (icon: string) => void;
-  onValidityChange: (valid: boolean) => void;
 };
 
-export function BannerIconField({ value, onChange, onValidityChange }: BannerIconFieldProps) {
-  const [resolution, setResolution] = useState<IconResolution>("checking");
+export function BannerIconField({ value, onChange, showError = true, onBlur }: BannerIconFieldProps) {
+  const listId = useId();
   const trimmed = value.trim();
+  const issue = !trimmed
+    ? "Choose an icon for this banner."
+    : !isKnownWarningBannerIcon(trimmed)
+      ? "This name is missing from Josie Icons. Choose a local icon from the list."
+      : null;
 
-  useEffect(() => {
-    if (!trimmed) {
-      setResolution("empty");
-      return;
-    }
-
-    if (!WARNING_BANNER_ICON_PATTERN.test(trimmed)) {
-      setResolution("malformed");
-      return;
-    }
-
-    if (trimmed.startsWith(CUSTOM_PREFIX)) {
-      setResolution(customIcons[trimmed.slice(CUSTOM_PREFIX.length)] ? "valid" : "unknown");
-      return;
-    }
-
-    setResolution("checking");
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      loadIcon(trimmed).then(
-        () => {
-          if (!cancelled) {
-            setResolution("valid");
-          }
-        },
-        () => {
-          if (!cancelled) {
-            setResolution("unknown");
-          }
-        },
-      );
-    }, RESOLVE_DEBOUNCE_MS);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [trimmed]);
-
-  useEffect(() => {
-    onValidityChange(resolution === "valid");
-  }, [resolution, onValidityChange]);
-
-  const error =
-    resolution === "malformed" ? (
-      <>
-        {"An Iconify id looks like "}
-        <code className="font-mono">lucide:wind</code>
-        {", or "}
-        <code className="font-mono">custom:benzene</code>
-        {" for one of this repo's own glyphs."}
-      </>
-    ) : resolution === "unknown" ? (
-      <>
-        {"No icon called "}
-        <code className="font-mono">{trimmed}</code>
-        {". Check the spelling or browse icones.js.org."}
-      </>
-    ) : resolution === "empty" ? (
-      "The gutter glyph cannot be blank."
-    ) : null;
-
+  const error = showError ? issue : null;
   return (
     <EditorField
       label="Icon"
-      description="Any Iconify id, resolved for real before it can be saved."
-      counter={
-        resolution === "checking"
-          ? "checking"
-          : resolution === "valid"
-            ? "resolved"
-            : `${trimmed.length}/${WARNING_BANNER_LIMITS.iconMaxLength}`
-      }
+      description="Search Josie Icons or enter a saved icon name."
+      counter={issue ? `${trimmed.length}/${WARNING_BANNER_LIMITS.iconMaxLength}` : "Available locally"}
       error={error}
       tone={error ? "danger" : "default"}
     >
@@ -110,6 +43,8 @@ export function BannerIconField({ value, onChange, onValidityChange }: BannerIco
         <div className="space-y-2">
           <Input
             {...controlProps}
+            data-banner-field="icon"
+            onBlur={onBlur}
             value={value}
             inputSize="sm"
             variant={error ? "error" : "default"}
@@ -118,10 +53,14 @@ export function BannerIconField({ value, onChange, onValidityChange }: BannerIco
             autoCapitalize="none"
             autoCorrect="off"
             className="font-mono"
+            list={listId}
             placeholder="lucide:wind"
             onChange={(event) => onChange(event.target.value)}
           />
 
+          <datalist id={listId}>
+            {bannerIcons.map(([name, label]) => <option key={name} value={name} label={label} />)}
+          </datalist>
           <div className="flex flex-wrap gap-1.5">
             {WARNING_BANNER_ICON_SUGGESTIONS.map((suggestion) => (
               <Button

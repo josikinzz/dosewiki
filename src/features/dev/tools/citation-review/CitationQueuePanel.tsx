@@ -213,8 +213,8 @@ export function CitationQueuePanel({
 
       <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
         <kbd className="theme-dev-kbd">j</kbd> <kbd className="theme-dev-kbd">k</kbd> move,{" "}
-        <kbd className="theme-dev-kbd">o</kbd> next unread row, <kbd className="theme-dev-kbd">a</kbd> approve,{" "}
-        <kbd className="theme-dev-kbd">r</kbd> reject, <kbd className="theme-dev-kbd">?</kbd> every key
+        <kbd className="theme-dev-kbd">o</kbd> next unread ready row, <kbd className="theme-dev-kbd">a</kbd> approve,{" "}
+        <kbd className="theme-dev-kbd">r</kbd> reject the focused open row, <kbd className="theme-dev-kbd">?</kbd> every key
       </p>
     </section>
   );
@@ -245,11 +245,11 @@ function QueueRow({
           <span className="flex shrink-0 items-center gap-1.5">
             {blocking > 0 ? (
               <EditorStatusPill inline tone="danger">
-                {blocking} blocking
+                {formatCitationCount(blocking, "blocking gap")}
               </EditorStatusPill>
             ) : null}
             {entry.supportedCount > 0 ? (
-              <EditorStatusPill inline tone="success">
+              <EditorStatusPill inline tone="info">
                 {entry.supportedCount} ready
               </EditorStatusPill>
             ) : null}

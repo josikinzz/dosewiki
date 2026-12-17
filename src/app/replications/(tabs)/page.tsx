@@ -3,7 +3,7 @@ import {
   ReplicationsGalleryRoute,
 } from "./_components/ReplicationsGalleryRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export function generateMetadata() {
   return getReplicationsGalleryMetadata(null);

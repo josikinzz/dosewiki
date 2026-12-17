@@ -45,6 +45,7 @@ export type ProjectedCitation = {
   anchorId: string;
   from?: string;
   referenceId?: string;
+  archiveUrl?: string;
 };
 
 export type CitationProjectionGroup = {
@@ -89,6 +90,14 @@ const EMPTY_GROUP_TITLES: Record<CitationRole, string> = {
   reference: msg("References"),
   "external-link": msg("External Links"),
   "internal-link": msg("See Also"),
+};
+
+// Only numbered research citations own `cite-*`. The other lists share the
+// page and must never answer an inline marker.
+const LIST_ANCHOR_PREFIXES: Record<Exclude<CitationRole, "reference" | "internal-link">, string> = {
+  "primary-source": "source",
+  "further-reading": "reading",
+  "external-link": "external",
 };
 
 function normalizeText(value: unknown): string {
@@ -191,7 +200,7 @@ function projectUrlCitation(
     url,
     favicon: url ? getFaviconForUrl(url) : null,
     number,
-    anchorId: from ? `cite-${from}` : `cite-${number}`,
+    anchorId: role === "reference" ? `cite-${from || number}` : `${LIST_ANCHOR_PREFIXES[role]}-${number}`,
     ...(from ? { from } : {}),
   };
 }
@@ -249,15 +258,21 @@ export function projectSubstanceCitations({
     sourceCitations,
     citations,
   });
-  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => ({
-    role: "reference",
-    label: reference.apaTextResolved,
-    url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
-    favicon: reference.url ? getFaviconForUrl(reference.url) : null,
-    number: reference.number,
-    anchorId: reference.anchorId,
-    referenceId: reference.id,
-  }));
+  const structuredReferences: ProjectedCitation[] = numbering.numberedReferences.map((reference): ProjectedCitation => {
+    const storedArchiveUrl = reference.archiveUrl?.trim() ?? "";
+    const archiveUrl =
+      /^https?:\/\//i.test(storedArchiveUrl) && normalizeExternalCitationUrl(storedArchiveUrl) ? storedArchiveUrl : "";
+    return {
+      role: "reference",
+      label: reference.apaTextResolved,
+      url: reference.url ?? (normalizeDoi(reference.doi) ? `https://doi.org/${normalizeDoi(reference.doi)}` : ""),
+      favicon: reference.url ? getFaviconForUrl(reference.url) : null,
+      number: reference.number,
+      anchorId: reference.anchorId,
+      referenceId: reference.id,
+      ...(archiveUrl ? { archiveUrl } : {}),
+    };
+  });
 
   const primarySources = dedupeByUrl(
     compatibility.sourceCitations
@@ -277,6 +292,65 @@ export function projectSubstanceCitations({
   });
 }
 
+type EffectReferenceIndex = {
+  items: ProjectedCitation[];
+  byKey: Map<string, ProjectedCitation>;
+};
+
+function anchorKey(value: string) {
+  return value.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Markers point at a citation's `from` key, or at its position when it has
+// none. Duplicate URLs collapse into the first entry, and every key keeps
+// resolving to the row that is actually shown.
+function indexEffectReferences(citations: RawEffectCitation[]): EffectReferenceIndex {
+  const items: ProjectedCitation[] = [];
+  const byKey = new Map<string, ProjectedCitation>();
+  const byUrl = new Map<string, ProjectedCitation>();
+  const usedAnchors = new Set<string>();
+  const positional: Array<[string, ProjectedCitation]> = [];
+
+  citations.forEach((raw, index) => {
+    const projected = projectUrlCitation(raw, "reference", index, `Reference ${index + 1}`);
+    if (!projected) return;
+    const urlKey = normalizeCitationUrl(projected.url).toLowerCase();
+    let citation = urlKey ? byUrl.get(urlKey) : undefined;
+    if (!citation) {
+      const number = items.length + 1;
+      const key = anchorKey(projected.from ?? "") || String(number);
+      let anchorId = `cite-${key}`;
+      for (let suffix = 2; usedAnchors.has(anchorId); suffix += 1) anchorId = `cite-${key}-${suffix}`;
+      usedAnchors.add(anchorId);
+      citation = { ...projected, number, anchorId, referenceId: anchorId.slice("cite-".length) };
+      items.push(citation);
+      if (urlKey) byUrl.set(urlKey, citation);
+    }
+    if (projected.from && !byKey.has(projected.from)) byKey.set(projected.from, citation);
+    positional.push([String(index + 1), citation]);
+  });
+  // An explicit `from` key wins over a position with the same spelling.
+  for (const [key, citation] of positional) if (!byKey.has(key)) byKey.set(key, citation);
+
+  return { items, byKey };
+}
+
+const effectReferenceIndexes = new WeakMap<RawEffectCitation[], EffectReferenceIndex>();
+
+function getEffectReferenceIndex(citations: RawEffectCitation[] | null | undefined): EffectReferenceIndex {
+  if (!citations) return indexEffectReferences([]);
+  let index = effectReferenceIndexes.get(citations);
+  if (!index) {
+    index = indexEffectReferences(citations);
+    effectReferenceIndexes.set(citations, index);
+  }
+  return index;
+}
+
+export function hasEffectResearchCitations(citations: RawEffectCitation[] | null | undefined): boolean {
+  return getEffectReferenceIndex(citations).items.length > 0;
+}
+
 export function projectEffectCitations({
   citations = [],
   externalLinks = [],
@@ -291,11 +365,7 @@ export function projectEffectCitations({
       .map((link, index) => projectUrlCitation(link, "external-link", index, `External link ${index + 1}`))
       .filter((citation): citation is ProjectedCitation => citation !== null),
   );
-  const references = dedupeByUrl(
-    (citations ?? [])
-      .map((citation, index) => projectUrlCitation(citation, "reference", index, `Reference ${index + 1}`))
-      .filter((citation): citation is ProjectedCitation => citation !== null),
-  );
+  const references = getEffectReferenceIndex(citations).items;
 
   return emptyProjection({
     "internal-link": makeGroup("internal-link", internalRelatedLinks, true),
@@ -304,20 +374,32 @@ export function projectEffectCitations({
   });
 }
 
+export type EffectReferenceTarget = {
+  anchorId: string;
+  number: number | string;
+  label: string;
+  referenceId?: string;
+};
+
 export function getEffectReferenceTarget(
   to: string,
   citations: RawEffectCitation[] = [],
-): { anchorId: string; number: number | string; label: string } {
-  const projection = projectEffectCitations({ citations, expandedReferences: true });
-  const citation = projection.references.items.find((item) => item.from === to);
-  const parsedNumber = Number.parseInt(to, 10);
-  const fallbackNumber = Number.isFinite(parsedNumber) ? parsedNumber : to;
-  const number = citation?.number ?? fallbackNumber;
-  const anchorId = citation?.anchorId ?? `cite-${number}`;
+): EffectReferenceTarget {
+  const citation = getEffectReferenceIndex(citations).byKey.get(to.trim());
+  if (citation) {
+    return {
+      anchorId: citation.anchorId,
+      number: citation.number,
+      label: citation.label,
+      referenceId: citation.referenceId,
+    };
+  }
 
+  const parsedNumber = Number.parseInt(to, 10);
+  const number = Number.isFinite(parsedNumber) ? parsedNumber : to;
   return {
-    anchorId,
+    anchorId: `cite-${anchorKey(String(number)) || "missing"}`,
     number,
-    label: citation?.label ?? `Reference ${to}`,
+    label: `Reference ${to}`,
   };
 }

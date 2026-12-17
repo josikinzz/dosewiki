@@ -81,7 +81,7 @@ export function SaveDock({ result, pending, blocker, actions, state, saveLine }:
   return (
     <footer
       aria-label="Save"
-      className="theme-portal-rule sticky bottom-0 z-30 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-5"
+      className="theme-portal-rule [@media(min-height:24rem)]:sticky bottom-0 z-30 space-y-1 sm:space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-5 sm:pt-3"
     >
       {result}
       {pending ? (
@@ -91,12 +91,12 @@ export function SaveDock({ result, pending, blocker, actions, state, saveLine }:
         </p>
       ) : null}
       {blocker}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-2 max-sm:[&>button]:min-h-11 max-sm:[&>button]:px-2 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:h-auto max-sm:[&>button:first-child]:grow">
         {actions}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <div className="flex items-center justify-between gap-x-3 gap-y-1.5 sm:flex-wrap">
         {state}
-        {saveLine ? <span className="min-w-0 max-w-full [&_*]:max-w-full">{saveLine}</span> : null}
+        {saveLine ? <span className="min-w-0 max-w-full max-sm:max-w-[55%] max-sm:shrink-0 [&_*]:max-w-full">{saveLine}</span> : null}
       </div>
     </footer>
   );

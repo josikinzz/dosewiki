@@ -54,7 +54,7 @@ const DOCS_HOW_COPY_KEYS = [
   ...getCopyKeysByPrefix("docs-how-"),
 ];
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateMetadata() {
   const copy = await getCopyByKeys(DOCS_HOW_COPY_KEYS);

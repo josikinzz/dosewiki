@@ -19,7 +19,7 @@ import { describeDay } from "@/features/dev/tools/home/homeModel";
 import { feedbackTaskHref } from "@/features/dev/tools/feedback/feedbackTaskLink";
 import { viewToPath } from "@/utils/routing";
 import { ArticleChangeDiff } from "@/features/article/editing/ArticleChangeDiff";
-import { ARTICLE_SECTION_LABELS, isArticleEditorSection } from "@/features/article/editing/articleSections";
+import { ARTICLE_SECTION_LABELS, isArticleEditorSection } from "@/features/article/articleSections";
 import {
   diffWithoutArticles,
   describeDrift,
@@ -95,7 +95,7 @@ export function ProposalFacts({
     facts.push({ label: "Proposed by", value: proposal.proposerName });
     facts.push({ label: "Submitted", value: <ProposalTime iso={proposal.createdAt} /> });
   }
-  if (proposal.reviewerName) {
+  if (proposal.reviewerName && !proposal.reviewNotes) {
     facts.push({
       label: "Reviewed",
       value: (
@@ -126,7 +126,7 @@ export function ProposalFacts({
   }
   if (facts.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-6 gap-y-3 text-sm">
+    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-x-6 gap-y-3 text-sm">
       {facts.map((fact) => (
         <div key={fact.label} className="min-w-0 space-y-0.5">
           <dt className="type-meta-label theme-text-muted">{fact.label}</dt>
@@ -185,9 +185,9 @@ export function ProposalTargets({
             className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm"
             data-testid="proposal-target"
           >
-            <span className="min-w-0 flex-1">
-              <span className="type-meta-label theme-text-muted mr-2">{TARGET_KIND_LABELS[target.kind]}</span>
-              <span className="theme-text-primary font-medium">{target.key}</span>
+            <span className="flex min-w-0 max-w-full grow basis-auto flex-wrap items-baseline gap-x-2 wrap-anywhere">
+              <span className="type-meta-label theme-text-muted">{TARGET_KIND_LABELS[target.kind]}</span>
+              <span className="theme-text-primary min-w-0 font-medium">{target.key}</span>
             </span>
             {open ? target.drifted ? (
               <EditorStatusPill tone="caution" icon="lucide:triangle-alert">
@@ -206,12 +206,25 @@ export function ProposalTargets({
   );
 }
 
-export function ProposalChanges({ proposal, headingLevel = "h4" }: { proposal: ProposalDetail; headingLevel?: SectionHeadingLevel }) {
+export function ProposalChanges({ proposal, headingLevel: Heading = "h4", headingRef, action }: {
+  proposal: ProposalDetail;
+  headingLevel?: SectionHeadingLevel;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
+  action?: ReactNode;
+}) {
   const articlePatches = proposal.comparisonMode === "unavailable" ? [] : proposal.articlePatches ?? [];
-  const otherDiff = diffWithoutArticles(proposal.diff, articlePatches.map((patch) => patch.slug));
+  const otherDiff = diffWithoutArticles(proposal.diff, articlePatches.map((patch) => patch.slug))
+    .replace(/^# indexLayout: ([^\n/]+?)(?: \/ (.+))?$/gm, (_, key, path) =>
+      [TARGET_KIND_LABELS.indexLayout, key, path].filter(Boolean).join(" · "),
+    );
   return (
     <section className="space-y-2">
-      <SectionHeading as={headingLevel}>What changed</SectionHeading>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <Heading ref={headingRef} tabIndex={-1} className="theme-accent-heading theme-focus-ring scroll-mt-24 text-sm font-semibold">
+          What changed
+        </Heading>
+        {action}
+      </div>
       {proposal.comparisonMode === "unavailable" ? (
         <Notice tone="warning" title="Historical comparison unavailable" message={proposal.comparisonNote ?? "This older submission has no verifiable comparison. Prepare a new submission from the current editor before approval."} />
       ) : (
@@ -269,7 +282,7 @@ export function ProposalOtherEditors({ proposal, headingLevel = "h4" }: { propos
     <section className="space-y-3">
       <SectionHeading as={headingLevel}>Prepare a new submission</SectionHeading>
       <p className="theme-text-secondary max-w-prose text-sm leading-6">
-        About, Copy and Writing changes cannot be loaded from this view. Open the relevant editor, use the changes and feedback below to update its current content, and submit a new proposal. It will not automatically replace this submission.
+        About, Copy and Writing changes cannot be loaded from this view. Open the relevant editor. Use this feedback and comparison to update its current content, then submit a new proposal. It will not automatically replace this submission.
       </p>
       <EditorActionGroup label="Open the relevant editor">
         {otherEditors.map((target) => (

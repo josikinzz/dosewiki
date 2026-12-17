@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { isDialogOpen } from "@/features/dev/components/devShortcuts";
+
 import type {
   ReplicationGridHandle,
   StudioGridDensity,
@@ -114,7 +116,7 @@ export function useLibraryController({
 
 export type LibraryController = ReturnType<typeof useLibraryController>;
 
-export function useLibraryKeys(library: LibraryController, selection: ReplicationSelection) {
+export function useLibraryKeys(library: LibraryController, selection: ReplicationSelection, enabled: boolean) {
   const { searchRef, gridRef, setFiltersOpen, visibleIds } = library;
   const { clearSelection, step } = selection;
   const selectionSize = selection.selection.size;
@@ -130,6 +132,7 @@ export function useLibraryKeys(library: LibraryController, selection: Replicatio
   }, [searchRef, setFiltersOpen]);
 
   useEffect(() => {
+    if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -138,8 +141,8 @@ export function useLibraryKeys(library: LibraryController, selection: Replicatio
       const onPage = !target || target === document.body || target === document.documentElement;
       const inGrid = Boolean(target?.closest?.("[data-studio-grid]"));
       const inInspector = Boolean(target?.closest?.("[data-studio-inspector]"));
-      if (event.defaultPrevented) return;
-      if (event.key === "/" && !typing) {
+      if (event.defaultPrevented || isDialogOpen()) return;
+      if (event.key === "/" && !typing && !inInspector) {
         event.preventDefault();
         focusSearch();
         return;
@@ -167,7 +170,7 @@ export function useLibraryKeys(library: LibraryController, selection: Replicatio
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [clearSelection, focusSearch, gridRef, selectionSize, step, visibleIds]);
+  }, [enabled, clearSelection, focusSearch, gridRef, selectionSize, step, visibleIds]);
 }
 
 function useMediaMatch(media: string) {

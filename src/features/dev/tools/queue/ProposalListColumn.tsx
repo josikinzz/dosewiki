@@ -83,7 +83,7 @@ export function ProposalListColumn(props: ProposalListColumnProps) {
 
   return (
     <section ref={listRef} aria-labelledby={headingId} className="scroll-mt-24 space-y-3 lg:sticky lg:top-24">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id={headingId} className="type-meta-label theme-text-muted">
           {canApprove ? "Proposals" : "Your proposals"}
         </h3>
@@ -116,6 +116,11 @@ export function ProposalListColumn(props: ProposalListColumnProps) {
           value={view ?? "all"}
           onChange={(value) => onViewChange(value === "mine" ? "mine" : null)}
         />
+        {myPendingCount ? (
+          <p className="theme-text-muted text-xs">
+            My pending includes your proposals awaiting review or needing revision. The navigation count shows only those awaiting review.
+          </p>
+        ) : null}
       </div>
 
       <div className="relative">
@@ -272,7 +277,7 @@ function ProposalRow({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "theme-dev-link-row flex min-h-11 w-full flex-col gap-1 rounded-control px-2.5 py-2.5 text-left text-sm transition-colors disabled:cursor-wait motion-reduce:transition-none",
+        "theme-dev-link-row flex min-h-11 w-full wrap-anywhere flex-col gap-1 rounded-control px-2.5 py-2.5 text-left text-sm transition-colors disabled:cursor-wait motion-reduce:transition-none",
         active && "theme-dev-link-lead",
       )}
     >

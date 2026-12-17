@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { getRequestLocale, t } from "@/i18n/server";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { proseLinkClassName } from "@/components/common/ProseLink";
@@ -47,7 +47,7 @@ export async function EffectReplicationsSection({
               collectionSource={{ kind: "effect", slug: effectSlug }}
             />
             <p className="mt-4 text-sm">
-              <Link
+              <SmartLink
                 href={buildReplicationViewerUrl(
                   publicHref.effect(effectSlug),
                   works[0].slug,
@@ -57,7 +57,7 @@ export async function EffectReplicationsSection({
                 {t("Browse all replications ({{count}})", {
                   count: works.length,
                 })}
-              </Link>
+              </SmartLink>
             </p>
           </>
         ) : null}

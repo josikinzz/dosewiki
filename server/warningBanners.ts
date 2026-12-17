@@ -10,6 +10,7 @@ import {
   substanceClassValues,
   MAX_ENABLED_SLUGS,
   WARNING_BANNER_ICON_PATTERN,
+  isWarningBannerIcon,
   WARNING_BANNER_KEY_PATTERN,
   WARNING_BANNER_LIMITS,
 } from "../src/data/substanceWarningBanners";
@@ -149,7 +150,7 @@ export const upsertPreset = mutation({
     const icon = args.icon.trim();
     if (!icon) {
       reject(
-        "A banner preset needs an icon: an Iconify id like `lucide:wind`, or a `custom:` key.",
+        "Choose a local icon for this preset.",
       );
     }
     if (icon.length > WARNING_BANNER_LIMITS.iconMaxLength) {
@@ -157,10 +158,8 @@ export const upsertPreset = mutation({
         `A banner icon id must be ${WARNING_BANNER_LIMITS.iconMaxLength} characters or fewer.`,
       );
     }
-    if (!WARNING_BANNER_ICON_PATTERN.test(icon)) {
-      reject(
-        `Banner icon "${icon}" is not a valid Iconify id: expected \`collection:name\` or \`custom:name\`, lower-case with hyphens.`,
-      );
+    if (!WARNING_BANNER_ICON_PATTERN.test(icon) || (args.scope === "preset" && !isWarningBannerIcon(icon))) {
+      reject(`Banner icon "${icon}" is unavailable. Choose a name from Josie Icons.`);
     }
 
     const severityLabel = args.severityLabel.replace(/\s+/g, " ").trim();

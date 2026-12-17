@@ -5,14 +5,15 @@ import { getStaticSubstanceParams } from "@server/next/staticParams";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
-import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { buildSubstanceSchema } from "@/utils/seo/structuredData";
+import { serializeJsonLdNode, substanceBreadcrumbJsonLd } from "@server/next/jsonLd";
 import { isEffectIndex } from "@/config/siteFlavor";
 import {
   SUBSTANCE_SOCIAL_CARD_SIZE,
   substanceSocialCardUrl,
 } from "@/data/mappings/substanceSocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -27,6 +28,8 @@ type SubstancePageProps = {
 
 export async function generateMetadata({ params }: SubstancePageProps) {
   const { slug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
+  const speculativeLanguages = englishPageAlternates("article", slug, speculativePath);
   const result = await loadSubstanceMetadataRoute(slug);
 
   if (result.kind === "not-found") {
@@ -36,8 +39,9 @@ export async function generateMetadata({ params }: SubstancePageProps) {
   const socialCardPath =
     result.kind === "ok" && !isEffectIndex() ? substanceSocialCardUrl(slug) : null;
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
   const languages = result.kind === "ok"
-    ? await englishPageAlternates("article", slug, getPublicRoutePath(result.canonicalRoute))
+    ? await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("article", slug, canonicalPath))
     : undefined;
 
   return buildPublicPageMetadata({
@@ -68,7 +72,8 @@ export default async function SubstancePage({ params }: SubstancePageProps) {
   }
 
   const canonicalUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
-  const jsonLd = serializeJsonLd(buildSubstanceSchema(result.pageProps.article, canonicalUrl));
+  const article = buildSubstanceSchema(result.pageProps.article, canonicalUrl);
+  const jsonLd = serializeJsonLdNode([article, substanceBreadcrumbJsonLd(article.name, slug)]);
 
   return (
     <>

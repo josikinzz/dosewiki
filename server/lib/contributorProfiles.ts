@@ -243,9 +243,14 @@ export function sanitizeLinks(links: ProfileLink[]): ProfileLink[] {
   return sanitizeContributorLinks(links);
 }
 
+export function isLegacyCredentialEmail(email: string): boolean {
+  return normalizeEmail(email).endsWith(LEGACY_CREDENTIAL_EMAIL_DOMAIN);
+}
+
 export function canClaimContributorProfile(args: {
   actorEmail: string;
   targetKey: string;
+  profileExists: boolean;
   existingMembershipEmail?: string;
 }): boolean {
   const actorEmail = normalizeEmail(args.actorEmail);
@@ -253,12 +258,9 @@ export function canClaimContributorProfile(args: {
   const existingMembershipEmail = args.existingMembershipEmail
     ? normalizeEmail(args.existingMembershipEmail)
     : undefined;
-  const derivedKey = deriveProfileKeyFromEmail(actorEmail);
-
-  return (
-    targetKey === derivedKey &&
-    (!existingMembershipEmail || existingMembershipEmail === actorEmail)
-  );
+  if (targetKey !== deriveProfileKeyFromEmail(actorEmail)) return false;
+  if (existingMembershipEmail) return existingMembershipEmail === actorEmail;
+  return !args.profileExists || isLegacyCredentialEmail(actorEmail);
 }
 
 export function canEditContributorProfile({
@@ -282,6 +284,7 @@ export function canEditContributorProfile({
     canClaimContributorProfile({
       actorEmail: normalizedActorEmail,
       targetKey,
+      profileExists: existingProfile !== null,
       existingMembershipEmail,
     })
   );
@@ -331,6 +334,7 @@ export function buildStoredProfile(
     canClaimContributorProfile({
       actorEmail: normalizedActorEmail,
       targetKey: key,
+      profileExists: existing !== null,
       existingMembershipEmail,
     }) || existingMembershipEmail === normalizedActorEmail
       ? normalizedActorEmail

@@ -321,27 +321,25 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
   async getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]> {
     if (names.length === 0) return [];
     const lowerNames = new Set(names.map((name) => name.toLowerCase()));
-    const state = await this.client.query(
-      'SELECT "version", "ready" FROM "publicReadIndexState" WHERE "name" = $1 ORDER BY "_creationTime" ASC LIMIT 2',
-      ["tripReports"],
+    const result = await this.client.query(
+      `WITH state AS MATERIALIZED (
+         SELECT count(*) = 1 AND COALESCE(bool_and("version" = 1 AND "ready"), false) AS ready
+         FROM (SELECT "version", "ready" FROM "publicReadIndexState" WHERE "name" = $1 ORDER BY "_creationTime" ASC LIMIT 2) candidates
+       )
+       SELECT true AS "indexReady", r."_id", r."_creationTime", r."slug", r."title", r."featured", r."subject", r."substances", r."attribution_review"
+       FROM "tripReports" r
+       WHERE (SELECT ready FROM state) AND EXISTS (SELECT 1 FROM "tripReportSubstances" s WHERE s."report_id" = r."_id" AND s."name_lower" = ANY($2::text[]))
+       UNION ALL
+       SELECT false AS "indexReady", "_id", "_creationTime", "slug", "title", "featured", "subject", "substances", "attribution_review"
+       FROM "tripReports"
+       WHERE NOT (SELECT ready FROM state)
+       ORDER BY "_creationTime" ASC, "_id" ASC`,
+      ["tripReports", [...lowerNames]],
     );
-    const indexReady =
-      state.rows.length === 1 &&
-      state.rows[0]?.version === 1 &&
-      state.rows[0]?.ready === true;
-    const result = indexReady
-      ? await this.client.query(
-          'SELECT r."_id", r."_creationTime", r."slug", r."title", r."featured", r."subject", r."substances", r."attribution_review" FROM "tripReports" r WHERE EXISTS (SELECT 1 FROM "tripReportSubstances" s WHERE s."report_id" = r."_id" AND s."name_lower" = ANY($1::text[])) ORDER BY r."_creationTime" ASC, r."_id" ASC',
-          [[...lowerNames]],
-        )
-      : await this.client.query(
-          'SELECT "_id", "_creationTime", "slug", "title", "featured", "subject", "substances", "attribution_review" FROM "tripReports" ORDER BY "_creationTime" ASC, "_id" ASC',
-        );
-    const rows = result.rows as PublicTripReportPreviewRow[];
-    return indexReady
-      ? rows
-      : rows.filter((report) =>
-          report.substances.some((substance) => lowerNames.has(substance.name.toLowerCase())),
-        );
+    const rows: PublicTripReportPreviewRow[] = [];
+    for (const { indexReady, ...row } of result.rows as Array<PublicTripReportPreviewRow & { indexReady: boolean }>) {
+      if (indexReady || row.substances.some((substance) => lowerNames.has(substance.name.toLowerCase()))) rows.push(row);
+    }
+    return rows;
   }
 }

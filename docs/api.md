@@ -133,8 +133,8 @@ editorial providers, page chrome, analytics, or Theme Lab, and the existing
 public artifact audit must report zero editorial browser modules.
 
 Deploy and verify the DoseWiki endpoint before releasing the Osmanthus consumer.
-Future releases require explicit operator authorization; the deployed endpoint
-and approved local-origin repair are recorded in [deployment](operations/deployment.md).
+The deployed endpoint and approved local-origin repair are recorded in
+[deployment](operations/deployment.md).
 After release, compatible carousel/viewer changes ship once with DoseWiki and
 appear in fresh embedded documents without an Osmanthus rebuild. Keep version 1
 compatible; a breaking message change needs a coordinated version change.
@@ -154,15 +154,23 @@ After images 68, and Tracers 135. The mixed-effect inline union matched too.
 | `GET`  | `/substances/{slug}/replications`  | Cursor-paginated canonical substance article replication collection    |
 | `GET`  | `/replications`                    | Cursor-paginated image/video replication gallery                      |
 | `GET`  | `/replications/{slug}`             | One replication and its rights metadata                               |
+| `GET`  | `/effects`                         | Cursor-paginated subjective effect previews                           |
+| `GET`  | `/effects/{slug}`                  | One subjective effect article                                         |
 | `GET`  | `/effects/{slug}/replications`     | All replications associated with one subjective-effect slug           |
+| `GET`  | `/reports`                         | Cursor-paginated experience report previews                           |
+| `GET`  | `/reports/{slug}`                  | One experience report                                                 |
+| `GET`  | `/articles/{slug}`                 | One published Effect Index article                                    |
+| `GET`  | `/categories/{key}`                | One substance category with its grouped substances                    |
 | `GET`  | `/molecules/{slug}.svg`            | Sandboxed molecule SVG in one of three visual schemes                 |
 | `GET`  | `/search`                          | Search across public records, including glossary aliases per language |
 | `GET`  | `/glossary`                        | Approved translation glossary, per language                           |
 | `GET`  | `/openapi.json`                    | Machine-readable OpenAPI 3.1 contract                                 |
 
-`/substances/{slug}`, `/replications/{slug}`, and `/search` accept a `locale` parameter. See [Languages](#languages).
+`/substances/{slug}`, `/replications/{slug}`, `/effects/{slug}`, `/reports/{slug}`, `/articles/{slug}`, `/categories/{key}`, and `/search` accept a `locale` parameter. See [Languages](#languages).
 
-Substance and effect slugs use lowercase letters, numbers, and hyphens, for example `mdma` or `2c-b`.
+Substance and effect slugs use lowercase letters, numbers, and hyphens, for example `mdma` or `2c-b`. Report slugs and category keys may also contain underscores.
+
+Any other path under `/api/v1`, for any method, returns `404` with the JSON error shape below (`error.code` `not_found`) and a `Link: <https://dose.wiki/api/v1/openapi.json>; rel="service-desc"` header, never an HTML page.
 
 ## Recommended integration flow
 
@@ -211,7 +219,7 @@ Every record in every response lists `available_languages`, one entry per publis
 ]
 ```
 
-`GET /substances/{slug}?locale=zh-Hans` and `GET /replications/{slug}?locale=zh-Hans` return the record as the mirror renders it: stored translations spliced over the English record, human-approved paragraphs over machine output, and English for anything not translated. Identity fields (`slug`, `url`, numbers, citations, media URLs) stay canonical. The record gains a `translation` object and `meta.locale`:
+`GET /substances/{slug}?locale=zh-Hans`, and the same parameter on `/replications/{slug}`, `/effects/{slug}`, `/reports/{slug}`, and `/articles/{slug}`, return the record as the mirror renders it: stored translations spliced over the English record, human-approved paragraphs over machine output, and English for anything not translated. Identity fields (`slug`, `url`, numbers, citations, media URLs) stay canonical. The record gains a `translation` object and `meta.locale`:
 
 ```json
 "translation": {
@@ -227,11 +235,11 @@ Every record in every response lists `available_languages`, one entry per publis
 
 `status` is `human_reviewed` only when every paragraph has a current human approval for that language; `machine_translated` when anything less is translated (the counts say how much is reviewed); `untranslated` when nothing is stored. `human_needs_recheck` counts paragraphs whose approved human text is shown but whose English neighbours changed after approval. `reviewed_at` is the latest human approval on the record. The English record is the reference.
 
-`locale` matching is case-insensitive. An unsupported value returns `400` with `error.code` `unsupported_locale` and `error.supported_locales`. List endpoints (`/substances`, `/replications`, collections) return English previews with `available_languages`; fetch the detail endpoint for translated text.
+`locale` matching is case-insensitive. An unsupported value returns `400` with `error.code` `unsupported_locale` and `error.supported_locales`. `/categories/{key}?locale=` translates the category and group names from the site's interface catalog and sets `meta.locale`, but returns no `translation` object, because category names are interface strings rather than translated records. List endpoints (`/substances`, `/effects`, `/reports`, `/replications`, collections) return English previews with `available_languages`; fetch the detail endpoint for translated text.
 
 ### Search
 
-`GET /search?q=<text>&locale=<code>&limit=<1-50>` searches substances, effects, categories, reports, and contributors with the site's own index. With a mirror locale it searches translated labels and also matches the approved glossary rendering and accepted variants of each term, and the translated names of each substance, so a Chinese street name or variant spelling resolves to the canonical page. Each result has `type`, `slug`, `label`, `aliases`, `url` (on the requested language's host), `api_url` for substances, and `available_languages`. `q` is required and at most 120 characters. The endpoint uses the search rate limit (30 requests per minute per IP).
+`GET /search?q=<text>&locale=<code>&limit=<1-50>` searches substances, effects, categories, reports, and contributors with the site's own index. With a mirror locale it searches translated labels and also matches the approved glossary rendering and accepted variants of each term, and the translated names of each substance, so a Chinese street name or variant spelling resolves to the canonical page. Each result has `type`, `slug`, `label`, `aliases`, `url` (on the requested language's host), `api_url` for substances, effects, reports, and categories (`null` for contributors), and `available_languages`. `q` is required and at most 120 characters. The endpoint uses the search rate limit (30 requests per minute per IP).
 
 ### Glossary
 
@@ -342,9 +350,23 @@ The response is a public-safe projection of the canonical article. Editor-only r
 - identity/index fields: `slug`, `id`, `title`, `priority`, `index_categories`, `summary`;
 - article sections: `identification`, `classification`, `dosage`, `duration`, `subjective_effects`, `comparisons`, `pharmacology`, `interactions`, `reagent_testing`, `tolerance`, `harm_potential`, `history_culture`, and `legality`;
 - provenance: `references`, `source_citations`, and `citations`;
-- API enrichments: `reagent_testing_normalized`, `molecule`, and `url`.
+- API enrichments: `reagent_testing_normalized`, `molecule`, and `url`;
+- review status: `expert_reviewed`, `review_state`, and `reviewed_revision`.
 
 Some fields are optional, nullable, empty, or retained in a legacy-compatible shape. Render defensively.
+
+### Review status
+
+`expert_reviewed` is `true` whenever the article's editorial review is signed off, including a sign-off that predates later edits. It is kept for compatibility. Read `review_state` to tell whether that sign-off still covers what you are reading:
+
+| `review_state` | Meaning |
+| -------------- | ------- |
+| `needed`       | No review has been signed off. |
+| `in_progress`  | An editor is reviewing the article. |
+| `completed`    | The sign-off covers the current published revision. |
+| `stale`        | The article or its molecule changed after the sign-off. Treat it as not reviewed until an editor signs off again. |
+
+`reviewed_revision` is the published revision the sign-off covered. It is present only on a signed-off review that recorded one, and it is an opaque identifier, not the page's `publicRevision`. Both fields are on the detail endpoint only; list endpoints do not carry review status. A content edit purges the cached article as usual, so `stale` shows as soon as the edit does. A re-sign-off, or a molecule change that leaves the article text alone, does not purge it, and shows once the public caches next refresh.
 
 ### `identification`
 
@@ -852,6 +874,16 @@ type Replication = {
 
 `url`, `thumbnail_url`, and `preview_url` are storage URLs and may be time-sensitive. Refresh the API record before display instead of persisting those URLs as permanent identifiers; video preview renditions may receive a new URL when regenerated. Never infer permission from public availability. If `rights.status` is `unknown`, treat reuse rights as unknown. Keep `artist`, `credit_line`, and applicable source/license links with the media.
 
+## Effects, reports, articles, and categories
+
+These endpoints mirror the public pages. Each projection is an allow-list, so editorial fields (attribution review, reviewer identities, drafts, record ids) never appear. Every record carries the English `url` and `api_url` plus `available_languages`.
+
+- `GET /effects` and `GET /reports` page like `/substances`: `limit` (1-100, default 25), an opaque `cursor`, `pagination`, and `meta.total`. Effect previews have `slug`, `name`, `summary`, `tags`, and `featured`. Report previews have `slug`, `title`, `author`, `author_profile_key` when known, `featured`, `substances` (`name`, `dose`, `roa`), a `summary` excerpt of the introduction, and `published_at` when known.
+- `GET /effects/{slug}` returns the effect article. Fields ending in `_raw` (`description_raw`, `long_summary_raw`, `analysis_raw`, `style_variations_raw`, `personal_commentary_raw`) are DoseWiki VCode source markup. It also lists `see_also`, `external_links`, `subarticles`, `contributors`, `citations`, and `replications_api_url`.
+- `GET /reports/{slug}` returns the report: `subject` (name and any published details such as `trip_date`, `age`, `setting`), `substances`, `introduction`, the `onset`, `peak`, and `offset` timelines, `conclusion`, `tags`, and `license` (`author-retained` or `public-domain`). Respect the license before republishing a report.
+- `GET /articles/{slug}` returns a published Effect Index article: `title`, `authors`, `author_profile_keys`, `body_format` (`vcode` or `markdown`), `body_raw`, `citations`, and optional `short_description`, `teaser`, `publication_date`, and `cover_image_url`. Drafts and blog posts return `404`.
+- `GET /categories/{key}` returns a substance category: `key`, `name`, `classification` when known, `total`, and `groups`, each with a `name` and its `substances` (`slug`, `name`, `alias` when shown, `url`, `api_url`). Search results of type `category` give the key.
+
 ## Errors and retries
 
 JSON errors use this shape:
@@ -873,7 +905,7 @@ Known error codes are:
 - `invalid_request`: malformed slug, filter, limit, or molecule scheme;
 - `invalid_cursor`: malformed or out-of-range cursor; substance collections also reject cursors for another substance or an older collection revision;
 - `unsupported_locale`: `locale` names a language the API does not serve; `error.supported_locales` lists the valid codes;
-- `not_found`: requested substance, replication, or molecule does not exist;
+- `not_found`: the requested record does not exist, or no endpoint matches the path;
 - `service_unavailable`: an upstream/runtime read failed.
 
 Handle status codes as follows:
@@ -887,7 +919,11 @@ Handle status codes as follows:
 | `429`  | Rate limited              | Back off with jitter and retry later    |
 | `503`  | Temporary data failure    | Retry with bounded exponential backoff  |
 
-Do not assume every error response is JSON (infrastructure-generated `429` or gateway errors can differ). Check `response.ok` and `Content-Type` before parsing.
+An application `429` is JSON in the standard error shape with code `rate_limited`, and carries `Retry-After`, `RateLimit` and `RateLimit-Policy` headers. Wait at least `Retry-After` seconds. Still, do not assume every error response is JSON (gateway errors can differ). Check `response.ok` and `Content-Type` before parsing.
+
+## Markdown page views
+
+Public record and index pages also have a Markdown view for agents and fetch tools. Append `.md` to the page path (`https://dose.wiki/lsd.md`, `https://zh.dose.wiki/lsd.md`, `https://dose.wiki/read/ar/lsd.md`, `https://effectindex.com/effects/visual-drifting.md`), or request the HTML path with an `Accept` header that prefers `text/markdown`. A Markdown view starts with YAML front matter (`title`, `canonical`, `english_url`, `locale`, translation status, `api_url`, `license`, `disclaimer`), followed by the page sections and numbered citations. Responses carry `X-Robots-Tag: noindex`, a `Link: rel="canonical"` header to the HTML page, `Vary: Accept` and `Content-Language`, and share the content rate limit. HTML pages advertise their Markdown and JSON alternates in `<link rel="alternate">` and in a `Link` response header. `/llms.txt`, `/llms-full.txt`, `/.well-known/api-catalog` (RFC 9727) and `/opensearch.xml` describe the site for crawlers and agents.
 
 ## Caching and synchronization
 
@@ -906,9 +942,7 @@ There are no API webhooks, delta feeds, write endpoints, or guaranteed `ETag` wo
 
 The public website contains more database-backed surfaces than API v1 currently exposes. In particular, API v1 does **not** currently provide:
 
-- standalone subjective-effect article bodies or an effect index (only effect-linked replications; translated effect bodies are in `/open-data/{locale}/EffectIndex.json`);
-- trip reports or trip-report listings;
-- category, chemical-class, mechanism, contributor, or site-configuration indexes;
+- a category index, or chemical-class, mechanism, contributor, blog, or site-configuration endpoints;
 - editor metadata, citation evidence, drafts, queues, or moderation data;
 - molecule MOL blocks or molecule editing operations;
 - writes of any kind.
@@ -920,6 +954,7 @@ Do not call similarly named `/api/dev/*`, `/api/reagent-proxy`, `/api/molecules/
 The implementation lives in these files:
 
 - public API projection, envelopes, CORS, caching, and cursor rules: `lib/public-api/v1.ts`;
+- effect, report, article, and category projections: `lib/public-api/content.ts`; shared route helpers for rate limits, locales, paging, and detail envelopes: `lib/public-api/routeKit.ts`;
 - languages, `available_languages`, and the `translation` object: `lib/public-api/locales.ts` and `lib/public-api/translations.ts`; review counts come from `lib/translation/pageReview.ts`;
 - public glossary data: `lib/translation/publicGlossaryData.ts`; translated and glossary downloads: `lib/open-data/localizedDatasets.ts`;
 - canonical substance media adapter and revision-bound cursor rules: `lib/public-api/substanceReplications.ts`;

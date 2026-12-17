@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
@@ -98,12 +97,12 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
 
             <p className="theme-text-muted mt-8 text-xs leading-5">
               {termsBefore}
-              <Link
+              <SmartLink
                 href="/docs/license#replication-media-terms"
                 className={proseLinkClassName}
               >
                 {t("licensing terms")}
-              </Link>
+              </SmartLink>
               {termsAfter}
             </p>
           </SectionCard>

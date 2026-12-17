@@ -20,6 +20,8 @@ Two language grants sit beside the role on `memberships`. `glossaryLocales` list
 
 ## Accounts
 
+Browser sign-in requires both a username and a password. Password-only sign-in and OAuth providers are outside this account model.
+
 Accounts come from two paths.
 
 - `scripts/auth/seed-admin-accounts.mjs` seeds the first admins from a workstation. Only that script or an existing admin grants `admin`.
@@ -35,13 +37,14 @@ An admin manages roles, bans, and password-reset links in `/dev/people`, beside 
 
 These callers authenticate a credential in the handler instead of a session.
 
-- `/api/dev/revalidate-article` accepts a bearer `citationEvidenceWrite` admin-intent token, checked by `validateAdminIntentToken`. `src/middleware.ts` lets only its POST past the editor session gate.
+- `/api/dev/revalidate-article` accepts only a bearer `articleRevalidate` admin-intent token (`DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE`), checked by `validateAdminIntentToken` with `allowLegacyFallback: false`, so `DATA_ADMIN_KEY` and every other scoped token are refused. It fails closed when that variable is unset. `src/middleware.ts` lets only its POST past the editor session gate.
 - The cron routes under `src/app/api/cron/` and `src/app/api/warm/route.ts` accept `CRON_SECRET` through `cronRoute` in `lib/http/cronAuthorization.ts`. `src/middleware.ts` lets the service cron GETs listed in `lib/http/serviceCronPaths.ts` past the editor session gate.
 - `/api/public-cache/revalidate` runs on public hosts and accepts a body signed with the publication secret. It can only expire caches.
 - The public intake routes take anonymous reader posts: `/api/article-feedback`, `/api/site-feedback`, `/api/glossary-feedback` (comments and reactions), `/api/trip-report-submissions`, and `/api/subscribe`. Each writes through `getPublicIntakeWriteCapability` in `lib/data/serverWriteCapability.ts`, which holds the server's `DATA_ADMIN_TOKEN_PUBLIC_INTAKE_CREATE`. The feedback and submission handlers check that token as the `publicIntakeCreate` intent. `mailingList:subscribe` checks no token itself. Its only caller is `/api/subscribe`, which answers 503 when the capability is missing. `mutationAsService` refuses any mutation outside `SERVICE_MUTATION_NAMES`: these creates, `mailingList:subscribe`, and the two publication-delivery mutations the cron calls.
+- On dose.wiki, Edit loads the published fields for the current language from `GET /api/article-feedback/fields`. The browser holds the draft in memory. On submit, `POST /api/article-feedback` reads the public article again, checks its version and field names, then records the original and suggested passages in the private feedback queue. This uses the same create-only capability, rate limit and spam trap as a feedback note. The queue treats both passages as untrusted text. An editor can start a linked correction through the existing authenticated workflow. Reader input cannot publish an article or set its review status.
 - Workstation scripts call Postgres handlers with an admin-intent token. A call that names an `actorEmail` acts with that member's role. A call that names nobody resolves to `admin` in `server/lib/auth.ts`.
 
-Adding another exception is a judgment call. Public source code grants no access to editorial systems and does not authorize data writes.
+Adding another exception is a judgment call.
 
 ## Deployment secrets
 

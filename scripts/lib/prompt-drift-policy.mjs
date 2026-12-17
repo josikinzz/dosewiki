@@ -14,12 +14,7 @@ export const PROMPT_DRIFT_STATUS = Object.freeze({
   MISSING_IN_SOURCE: "missing-in-source",
   MISSING_IN_TARGET: "missing-in-target",
   CONTENT_DIFFERENT: "content-different",
-  SAFE_POLICY_DIFFERENCE: "safe-policy-difference",
-  REVIEW_REQUIRED: "review-required",
 });
-
-export const META_COMMENTARY_RULE =
-  "- Do not reference or comment on sources; present information directly without meta-commentary";
 
 export function sectionFileToPromptKey(fileName) {
   const seedPath = path.join(SECTION_PROMPTS_DIR, fileName);
@@ -62,7 +57,7 @@ function composeGeneratorPrompt(seed, prompts) {
   const defaults = projectPublicArticle(createEmptyArticle());
   return `# Dose.wiki whole-article generation contract
 
-Composed by scripts/lib/prompt-drift-policy.mjs from the registry-owned generator seed's shared guidance and unsectioned field contracts, registered section seeds, and src/data/schema/defaults.generated.ts. The defaults are produced by scripts/generate/generateSchemaUtils.ts from the substance schema; refresh them through that producer when the schema changes. The seed's old whole-article schema, superseded section definitions, checklist, and tag inventory are not generation authorities.
+Composed by scripts/lib/prompt-drift-policy.mjs from the registry-owned generator seed's shared guidance and unsectioned field contracts, registered section seeds, and src/data/schema/defaults.generated.ts. The defaults are produced by scripts/generate/generateSchemaUtils.ts from the substance schema; refresh them through that producer when the schema changes.
 
 You receive all instructions and evidence in this conversation. You have no tools, filesystem, or web access. Source paths below identify provenance, not files to open. Read every supplied source excerpt; missing or unreadable sources remain evidence gaps.
 
@@ -76,7 +71,7 @@ ${retainedFields}
 
 ## Current section contracts
 
-Apply each contract to its own fields. Their section-only output instructions define the section boundary, not separate replies. Use their current vocabulary rather than the legacy generator tag list. Examples are not evidence. The article evidence-only rule remains strict: do not infer, extrapolate, or manufacture missing values. Current section contracts own populated field shapes and meaning; the generated defaults supply the article's empty root structure. Evidence/empty-value rules still apply.
+Apply each contract to its own fields. Their section-only output instructions define the section boundary, not separate replies. Examples are not evidence. The article evidence-only rule remains strict: do not infer, extrapolate, or manufacture missing values. Current section contracts own populated field shapes and meaning; the generated defaults supply the article's empty root structure. Evidence/empty-value rules still apply.
 
 ${contracts.join("\n\n---\n\n")}
 
@@ -140,53 +135,8 @@ export function collectDataPromptInventory(records) {
   ]));
 }
 
-function classifyPromptContentDrift(source, target, policyRules = defaultPromptDriftPolicyRules) { if (source.content === target.content) {
-  return {
-    status: PROMPT_DRIFT_STATUS.IDENTICAL,
-    recommendation: "identical",
-  };
-}
-
-for (const rule of policyRules) {
-  const result = rule(source, target);
-  if (result) return result;
-}
-
-return {
-  status: PROMPT_DRIFT_STATUS.CONTENT_DIFFERENT,
-  recommendation: "review-required",
-  policy: null,
-}; }
-
-function metaCommentaryRuleDifference(source, target) { const sourceHasRule = source.content.includes(META_COMMENTARY_RULE);
-const targetHasRule = target.content.includes(META_COMMENTARY_RULE);
-const charDiff = source.content.length - target.content.length;
-
-if (sourceHasRule && !targetHasRule && charDiff > 0 && charDiff < 200) {
-  return {
-    status: PROMPT_DRIFT_STATUS.SAFE_POLICY_DIFFERENCE,
-    recommendation: "safe-to-sync",
-    policy: "meta-commentary-rule-added-locally",
-  };
-}
-
-if (!sourceHasRule && targetHasRule) {
-  return {
-    status: PROMPT_DRIFT_STATUS.REVIEW_REQUIRED,
-    recommendation: "review-required",
-    policy: "meta-commentary-rule-missing-locally",
-  };
-}
-
-return null; }
-
-const defaultPromptDriftPolicyRules = [
-  metaCommentaryRuleDifference,
-]
-
 export function comparePromptInventories(sourcePrompts, targetPrompts, {
   targetFilter = (prompt) => prompt.kind !== "runtime",
-  policyRules = defaultPromptDriftPolicyRules,
 } = {}) {
   const targetRemaining = new Map(targetPrompts);
   const drift = [];
@@ -205,13 +155,12 @@ export function comparePromptInventories(sourcePrompts, targetPrompts, {
       continue;
     }
 
-    const classification = classifyPromptContentDrift(source, target, policyRules);
     drift.push({
       key,
       kind: source.kind,
-      status: classification.status,
-      recommendation: classification.recommendation,
-      policy: classification.policy,
+      status: source.content === target.content
+        ? PROMPT_DRIFT_STATUS.IDENTICAL
+        : PROMPT_DRIFT_STATUS.CONTENT_DIFFERENT,
       source,
       target,
     });

@@ -198,13 +198,33 @@ export function copySearchMatch(block: CopyStudioBlock, query: string): CopySear
   const needle = query.trim().toLowerCase();
   if (!needle) return null;
   if (block.key.toLowerCase().includes(needle) || block.label.toLowerCase().includes(needle)) return "name";
-  const text = blockCurrentText(block);
-  if (text.toLowerCase().includes(needle)) return "text";
-  if (!text && block.source === "data" && block.fallback) {
-    const fallback = draftToText(block.kind, block.fallback);
-    if (fallback.toLowerCase().includes(needle)) return "default";
-  }
-  return null;
+  const hit = findBodyMatch(block, needle);
+  return hit ? (hit.defaultMatch ? "default" : "text") : null;
+}
+
+function findBodyMatch(block: CopyStudioBlock, needle: string) {
+  // Catalogue rows can contain just the metadata for edited blocks.
+  const current = blockCurrentText(block);
+  const defaultMatch = !current && block.source === "data" && !!block.fallback;
+  const text = defaultMatch && block.fallback ? draftToText(block.kind, block.fallback) : current;
+  const index = text.toLowerCase().indexOf(needle);
+  return index < 0 ? null : { text, index, defaultMatch };
+}
+
+export function copySearchExcerpt(block: CopyStudioBlock, query: string) {
+  const phrase = query.trim();
+  const hit = phrase && findBodyMatch(block, phrase.toLowerCase());
+  if (!hit) return null;
+  const { text, index, defaultMatch } = hit;
+  const end = index + phrase.length;
+  const before = text.slice(0, index);
+  const after = text.slice(end);
+  return {
+    defaultMatch,
+    before: before.length > 40 ? "…" + before.slice(-40).replace(/^\S*\s/, "") : before,
+    match: text.slice(index, end),
+    after: after.length > 50 ? after.slice(0, 50).replace(/\s\S*$/, "") + "…" : after,
+  };
 }
 
 const COPY_FLAVOR_LABELS: Record<string, string> = {
@@ -327,9 +347,9 @@ export function countSectionBlocks(section: CopyStudioSection): number {
 }
 
 export function describeCopySource(block: Pick<CopyStudioBlock, "source" | "fallback">): string {
-  if (block.source === "default") return "Shows its checked-in default. Nothing is stored for it.";
-  if (!block.fallback) return "Stored copy with no checked-in default, so there is nothing to go back to.";
-  return "Shows stored copy. Its checked-in default is kept to go back to.";
+  if (block.source === "default") return "This block uses the default wording.";
+  if (!block.fallback) return "This block has no default wording.";
+  return "Compare the saved text with the default wording before replacing your draft.";
 }
 
 export type CopyProposalRow = {

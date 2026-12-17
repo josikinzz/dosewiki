@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,15 +38,44 @@ if (build.includes(WRAPPER) || build.includes("build:vercel")) {
 }
 
 const { default: createIgnoreMatcher } = await import("ignore");
-const WRAPPER_EXECUTION_CHAIN = [
-  WRAPPER,
-  "scripts/build/build-surface.mjs",
-  "scripts/build/prerender-census.lib.mjs",
-  "scripts/build/check-function-references.mjs",
-  "scripts/lib/data-drift-report.mjs",
-  "scripts/lib/data-app-callsites.mjs",
-  "scripts/lib/data-function-inventory.mjs",
-];
+const { default: ts } = await import("typescript");
+
+// The wrapper reaches other scripts through imports and through repo-relative
+// paths it spawns or reads ("scripts/perf/budgets.json"). Follow both, within
+// scripts/, so every file the Vercel build command needs is checked.
+const SCRIPT_PATH_LITERAL = /["'](?:\.\/)?(scripts\/[\w./-]+\.(?:[cm]?js|ts|json))["']/g;
+const RESOLVE_SUFFIXES = ["", ".ts", ".mjs", ".js", "/index.ts", "/index.mjs", "/index.js"];
+
+function resolveScriptImport(fromFile, specifier) {
+  if (!specifier.startsWith(".")) return null;
+  const base = path.posix.join(path.posix.dirname(fromFile), specifier);
+  return RESOLVE_SUFFIXES.map((suffix) => base + suffix).find(isRepoFile) ?? null;
+}
+
+function isRepoFile(file) {
+  try {
+    return statSync(path.join(REPO_ROOT, file)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function wrapperExecutionChain() {
+  const chain = new Set([WRAPPER]);
+  for (const file of chain) {
+    if (file.endsWith(".json")) continue;
+    const source = readFileSync(path.join(REPO_ROOT, file), "utf8");
+    const imports = ts.preProcessFile(source, true, true).importedFiles
+      .map(({ fileName }) => resolveScriptImport(file, fileName));
+    const literals = [...source.matchAll(SCRIPT_PATH_LITERAL)].map((match) => match[1]);
+    for (const next of [...imports, ...literals]) {
+      if (next?.startsWith("scripts/") && isRepoFile(next)) chain.add(next);
+    }
+  }
+  return [...chain];
+}
+
+const WRAPPER_EXECUTION_CHAIN = wrapperExecutionChain();
 try {
   const vercelignore = readFileSync(path.join(REPO_ROOT, ".vercelignore"), "utf8");
   const matcher = createIgnoreMatcher().add(vercelignore);

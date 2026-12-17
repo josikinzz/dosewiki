@@ -1,6 +1,6 @@
 import { glossaryLanguage } from "../../src/features/language-glossary/languageGlossary";
 import manifest from "../../src/data/publicRouteAvailability.generated.json";
-import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
+import { isReservedRootSegment } from "../../src/utils/publicRouteSegments";
 
 const substanceSlugs = new Set<string>(manifest.substances);
 const replicationSlugs = new Set<string>(manifest.replications);
@@ -11,50 +11,6 @@ const REPLICATION_STATIC_SEGMENTS = new Set([
   "more-info",
   "tutorials",
 ]);
-
-const ROOT_ROUTE_SEGMENTS = new Set([
-  "about",
-  "api",
-  "articles",
-  "blog",
-  "category",
-  "changes",
-  "chemical",
-  "chemical-classes",
-  "contact",
-  "contributors",
-  "copyright-disclaimer",
-  "data",
-  "dev",
-  "discord",
-  "docs",
-  "documentation-style-guide",
-  "donate",
-  "china",
-  "effect",
-  "effects",
-  "glossary",
-  "interactions",
-  "invite",
-  "mantras",
-  "mechanism",
-  "open-data",
-  "psychoactive",
-  "replications",
-  "reset-password",
-  "reports",
-  "review",
-  "search",
-  "sign-in",
-  "subscribe",
-  "substances",
-  "unauthorized",
-  "under-construction",
-]);
-
-for (const { pathPrefix } of PUBLIC_LOCALES) {
-  if (pathPrefix) ROOT_ROUTE_SEGMENTS.add(pathPrefix.slice(1));
-}
 
 function decodeSegment(value: string): string | null {
   try {
@@ -78,12 +34,15 @@ export function isUnavailablePublicDynamicPath(pathname: string): boolean {
     );
   }
 
+  const artistMatch = pathname.match(/^\/replications\/artist\/([^/]+)\/?$/);
+  if (artistMatch && decodeSegment(artistMatch[1]) === null) return true;
+
   const rootMatch = pathname.match(/^\/([^/]+)\/?$/);
   if (!rootMatch) return false;
   const slug = decodeSegment(rootMatch[1]);
   if (!slug) return true;
   if (slug.includes(".")) return false;
-  return !ROOT_ROUTE_SEGMENTS.has(slug) && !substanceSlugs.has(slug);
+  return !isReservedRootSegment(slug) && !substanceSlugs.has(slug);
 }
 
 export function publicSubstanceSlugForPath(pathname: string): string | null {

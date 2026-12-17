@@ -20,7 +20,7 @@ export function safeAuthReturnPath(value: unknown, fallback = FALLBACK_RETURN_PA
     if (code < 32 || code === 127) return fallback;
   }
   const parsed = new URL(value, "https://return.invalid");
-  if (parsed.origin !== "https://return.invalid") return fallback;
+  if (parsed.origin !== "https://return.invalid" || parsed.pathname.startsWith("//")) return fallback;
   if ([decoded, parsed.pathname].some((pathname) => /^\/(?:sign-in|unauthorized|api\/auth)(?:\/|$)/.test(pathname))) return fallback;
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }

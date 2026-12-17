@@ -10,7 +10,7 @@ import { describeDay } from "@/features/dev/tools/home/homeModel";
 import {
   ARTICLE_SECTION_LABELS,
   type ArticleEditorSection,
-} from "@/features/article/editing/articleSections";
+} from "@/features/article/articleSections";
 import {
   CORRECTION_STATE_LABEL,
   CORRECTION_STATE_TONE,
@@ -47,18 +47,20 @@ export function FeedbackCorrectionPanel<Row extends { id: string }>({
   feedbackId,
   slug,
   category,
+  initialSection,
   onLinked,
 }: {
   feedbackId: string;
   slug: string;
   category?: string;
+  initialSection?: ArticleEditorSection;
   onLinked?: (row: Row) => void;
 }) {
   const headingId = useId();
   const sectionId = useId();
   const pickerId = useId();
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [section, setSection] = useState<string>(CATEGORY_SECTION[category ?? ""] ?? WHOLE_ARTICLE);
+  const [section, setSection] = useState<string>(initialSection ?? CATEGORY_SECTION[category ?? ""] ?? WHOLE_ARTICLE);
   const [picking, setPicking] = useState(false);
   const [choice, setChoice] = useState<string>("");
   const [linking, setLinking] = useState(false);
@@ -140,8 +142,7 @@ export function FeedbackCorrectionPanel<Row extends { id: string }>({
           Correction
         </h4>
         <p className="theme-text-muted mt-0.5 max-w-prose text-xs">
-          Advisory. A linked change never gates its own review or publication, and this feedback&apos;s status stays
-          your decision.
+          Linking a change leaves this report open for your decision. Review and publication are separate.
         </p>
       </div>
 

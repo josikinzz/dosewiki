@@ -3,13 +3,10 @@ import type { SubstanceArticle } from "@/schema";
 import { hasHarmPotentialContent } from "@server/article/normalization.mjs";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
-import { HarmPotentialSectionView } from "./HarmPotentialSectionView.client";
+import { HarmPotentialSectionView } from "./articleSectionViews.editor";
 import { AddictionSubsection } from "./harm-potential/AddictionSubsection";
 import { normalizeHarmPotential } from "./harm-potential/HarmPotentialUtils";
-import {
-  PsychosisRiskSubsection,
-  SeizureRiskSubsection,
-} from "./harm-potential/RisksSubsection";
+import { RisksSubsection } from "./harm-potential/RisksSubsection";
 import { ToxicitySubsection } from "./harm-potential/ToxicitySubsection";
 
 interface HarmPotentialSectionProps {
@@ -50,14 +47,18 @@ export const HarmPotentialSection = memo(function HarmPotentialSection({
     <HarmPotentialSectionView
       summary={
         summary ? (
-          <ArticleText text={summary} article={article} tone="muted" />
+          <ArticleText
+            text={summary}
+            article={article}
+            tone="muted"
+            className="flow-root wrap-anywhere"
+          />
         ) : undefined
       }
     >
       <AddictionSubsection addiction={normalized.addiction} article={article} />
       <ToxicitySubsection toxicity={normalized.toxicity} article={article} />
-      <PsychosisRiskSubsection risks={normalized.risks} article={article} />
-      <SeizureRiskSubsection risks={normalized.risks} article={article} />
+      <RisksSubsection risks={normalized.risks} article={article} />
     </HarmPotentialSectionView>
   );
 });

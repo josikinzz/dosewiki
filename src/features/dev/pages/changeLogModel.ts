@@ -1,4 +1,4 @@
-import { describeChange, fieldWords } from "@/data/changelog/articleRecentChanges";
+import { describeChange, fieldWords, sliceArticleDiff } from "@/data/changelog/articleRecentChanges";
 import type { ChangeLogArticleSummary, ChangeLogEntry } from "@/data/changelog/changeLog";
 
 import { CHANGELOG_FEED_MAX_ROWS, type ChangelogFeedWindow } from "./useDevChangelogFeed";
@@ -11,6 +11,40 @@ export type EntrySummary = {
   linesAdded: number;
   linesRemoved: number;
 };
+
+export const CHANGE_TYPE_LABELS = {
+  source: "Source changes",
+  prose: "Text edits",
+  bulk: "Bulk updates",
+} satisfies Record<EntrySummary["kind"], string>;
+
+export type SaveDiff = {
+  entryId: string;
+  createdAt: string;
+  slug: string;
+  label: string;
+  text: string;
+};
+
+export function getSaveDiff(entry: ChangeLogEntry, selected: ChangeLogArticleSummary | null): SaveDiff | null {
+  const save = { entryId: entry.id, createdAt: entry.createdAt };
+  if (selected) {
+    // The shared slicer treats an unsectioned or single-section diff as one article.
+    // That fallback cannot safely identify an excerpt from a multi-article save.
+    if ((entry.markdown.match(/^# .+$/gm)?.length ?? 0) < 2) return null;
+    const text = sliceArticleDiff(entry.markdown, selected);
+    return text ? { ...save, slug: selected.slug, label: `${selected.title} diff`, text } : null;
+  }
+
+  const count = entry.articles.length;
+  const article = count === 1 ? entry.articles[0] : null;
+  return {
+    ...save,
+    slug: article?.slug ?? (count > 1 ? `full-save-${count}-articles` : "full-save"),
+    label: count > 1 ? `full save (${count} articles)` : "diff",
+    text: entry.markdown,
+  };
+}
 
 export function summarizeEntry(entry: ChangeLogEntry): EntrySummary {
   const description = describeChange(entry.commit?.message ?? "", entry.markdown);

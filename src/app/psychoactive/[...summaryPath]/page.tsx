@@ -6,12 +6,15 @@ import {
   loadPsychoactiveSummaryRoute,
 } from "@server/next/routeLoaders.substances";
 import { PsychoactiveSummaryPage } from "@/features/psychoactive-summaries/PsychoactiveSummaryPage";
+import { getStaticPsychoactiveSummaryParams } from "@server/next/staticParams";
+import { collectionPageJsonLd } from "@server/next/jsonLd";
+import { getPublicRoutePath } from "@server/next/publicSite";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticPsychoactiveSummaryParams();
 }
 
 type PsychoactiveSummaryRoutePageProps = {
@@ -46,5 +49,10 @@ export default async function PsychoactiveSummaryRoutePage({
     notFound();
   }
 
-  return <PsychoactiveSummaryPage {...result.pageProps} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: collectionPageJsonLd({ path: getPublicRoutePath(result.canonicalRoute), name: result.metadata.title, description: result.metadata.description, trail: [["Effects", "/effects"]] }) }} />
+      <PsychoactiveSummaryPage {...result.pageProps} />
+    </>
+  );
 }

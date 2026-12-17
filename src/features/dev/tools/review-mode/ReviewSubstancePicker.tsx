@@ -21,15 +21,15 @@ import { StatusBadge, type StatusBadgeTone } from "@/components/common/StatusBad
 import { HighlightedText } from "@/components/common/HighlightedText";
 import { TOUCH_HALO } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
-import type { ReviewState } from "@/schema/substance/editorial";
 import {
   type ReviewQueueEntry,
   type ReviewQueueGroup,
 } from "./reviewQueue";
-import { REVIEW_STATUS_NAMES } from "./reviewStatusNames";
+import { REVIEW_STATUS_NAMES, type QueueStatus } from "./reviewStatusNames";
 import { REVIEW_STATE_TONE } from "./reviewDockModel";
 
-export const STATUS_DOT: Record<ReviewState, { className: string; label: string }> = {
+export const STATUS_DOT: Record<QueueStatus, { className: string; label: string }> = {
+  unverified: { className: "theme-review-status-needed", label: REVIEW_STATUS_NAMES.unverified },
   completed: { className: "theme-review-status-completed", label: REVIEW_STATUS_NAMES.completed },
   stale: { className: "theme-review-status-stale", label: REVIEW_STATUS_NAMES.stale },
   in_progress: { className: "theme-review-status-in-progress", label: REVIEW_STATUS_NAMES.in_progress },
@@ -308,6 +308,7 @@ export function ReviewSubstancePicker({
         <Button
           variant="ghost"
           size="auto"
+          // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls at runtime
           role="combobox"
           aria-expanded={open}
           aria-label={
@@ -389,7 +390,7 @@ export function ReviewSubstancePicker({
                       <DisclosureRow
                         expanded={groupOpen}
                         onToggle={() => toggle(group.key)}
-                        icon={getCategoryIcon(group.iconKey ?? group.key)}
+                        icon={getCategoryIcon(group.iconKey ?? group.key, group.key)}
                         label={group.label}
                         reviewed={reviewedCount(groupEntries)}
                         total={group.count}

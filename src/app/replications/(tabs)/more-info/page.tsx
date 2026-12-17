@@ -3,7 +3,7 @@ import {
   ReplicationsInfoRoute,
 } from "../_components/ReplicationsInfoRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export function generateMetadata() {
   return getReplicationsInfoMetadata();

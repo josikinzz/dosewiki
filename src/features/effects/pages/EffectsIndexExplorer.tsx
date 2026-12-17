@@ -1,25 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IndexPanelGrid, INDEX_PANEL_STACK_CLASS_NAME } from "@/components/common/IndexPanelLayout";
 import { StateCard } from "@/components/common/StateCard";
 import { PublicSegmentedTabs } from "@/components/layout/PublicSegmentedTabs";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import { useLegacyIndexHashRoute } from "@/hooks/useLegacyIndexHashRoute";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
-import { EffectCategoryCard } from "../components/EffectCategoryCard";
-import {
-  ParentCategoryCard,
-  type PreparedParentSubcategory,
-} from "../components/ParentCategoryCard";
+import { EffectCategoryCard, type EffectCardSection } from "../components/EffectCategoryCard";
 import { SEIIntroSection } from "../components/SEIIntroSection";
 import type { SEIIntroCopy } from "../components/seiIntroCopy";
 import {
   FLAT_CATEGORIES,
   PARENT_CATEGORIES,
   TABS,
+  UNCATEGORIZED_CATEGORY,
   type ParentCategoryConfig,
   type TabId,
 } from "./effectsIndexConfig";
@@ -32,21 +32,16 @@ import {
   type EffectIndexView,
 } from "@/utils/indexViewRoutes";
 import { replaceCurrentIndexViewPath } from "@/utils/navigation";
-import { publicHref } from "@/utils/publicHref";
-import {
-  getNormalizedEffectTags,
-  resolveSubcategorySlug,
-} from "./effectCategoryGroups";
-import { useEffectCategoryExport } from "./useEffectCategoryExport";
-
-interface EffectSummary {
-  slug: string;
-  name: string;
-  tags: string[];
-}
+import { effectCategoryHref, effectSubcategoryHref } from "./effectCategoryLinks";
+import type {
+  EffectIndexEntry,
+  EffectIndexMembership,
+} from "./effectsIndexMembership";
 
 interface EffectsIndexExplorerProps {
-  effects: EffectSummary[];
+  effects: EffectIndexEntry[];
+  /** Precomputed on the server, so the client never needs each effect's tags. */
+  membership: EffectIndexMembership;
   effectHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
   introCopy?: SEIIntroCopy;
@@ -54,25 +49,55 @@ interface EffectsIndexExplorerProps {
   initialView?: EffectIndexView;
 }
 
-type EffectWithLowerTags = EffectSummary & {
-  lowerTags: Set<string>;
-};
-
-type ParentCategoryModel = Omit<ParentCategoryConfig, "subcategories"> & {
-  subcategories: PreparedParentSubcategory[];
-  totalEffects: number;
-};
-
-type FlatCategoryModel = (typeof FLAT_CATEGORIES)[number] & {
-  effects: EffectSummary[];
-};
-
-function matchesTags(effect: EffectWithLowerTags, lowerTags: string[]) {
-  return lowerTags.every((tag) => effect.lowerTags.has(tag));
+interface EffectPanel extends Pick<ParentCategoryConfig, "key" | "title" | "icon"> {
+  displayTitle?: string;
+  href?: string;
+  columns?: ParentCategoryConfig["columns"];
+  count: number;
+  sections: EffectCardSection[];
 }
 
+const UNCATEGORIZED_COLUMNS = { "1": 0, "2": 1, "3": 2, "4": 3, "5": 3, "6": 3 };
+
+/**
+ * Radix owns the desktop tab ids, so the panel reads them from the active tab.
+ * Phones use pressed buttons instead of tabs, so the panel role is dropped there.
+ */
+function useActiveTabPanel(activeTab: string) {
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const hasTabs = useMediaQuery("(min-width: 40rem)");
+  const [panelMap, setPanelMap] = useState<{
+    active: { panelId: string; tabId: string } | null;
+    inactive: Array<{ panelId: string; tabId: string }>;
+  }>({ active: null, inactive: [] });
+
+  useEffect(() => {
+    const triggers = Array.from(
+      tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [],
+    );
+    let active: { panelId: string; tabId: string } | null = null;
+    const inactive: Array<{ panelId: string; tabId: string }> = [];
+    for (const trigger of triggers) {
+      const panelId = trigger.getAttribute("aria-controls");
+      if (!panelId || !trigger.id) continue;
+      if (trigger.getAttribute("aria-selected") === "true") {
+        active = { panelId, tabId: trigger.id };
+      } else {
+        inactive.push({ panelId, tabId: trigger.id });
+      }
+    }
+    setPanelMap({ active, inactive });
+  }, [activeTab]);
+
+  const panelProps = hasTabs && panelMap.active
+    ? { id: panelMap.active.panelId, role: "tabpanel", "aria-labelledby": panelMap.active.tabId }
+    : {};
+  const inactivePanels = hasTabs ? panelMap.inactive : [];
+  return { tabsRef, panelProps, inactivePanels };
+}
 export function EffectsIndexExplorer({
   effects,
+  membership,
   effectHrefPrefix,
   emptyState,
   introCopy,
@@ -80,6 +105,7 @@ export function EffectsIndexExplorer({
   initialView = EFFECT_INDEX_DEFAULT_VIEW,
 }: EffectsIndexExplorerProps) {
   const router = useRouter();
+  const locale = useUiLocale();
   const t = useT();
   const [activeTab, setActiveTab] = useState<TabId>(initialView);
 
@@ -91,8 +117,8 @@ export function EffectsIndexExplorer({
     return view ? { view, pathname: effectIndexViewPath(view) } : null;
   }, []);
   const redirectLegacyHash = useCallback(
-    (pathname: string) => router.replace(pathname),
-    [router],
+    (pathname: string) => router.replace(readerHref(pathname, locale)),
+    [locale, router],
   );
   useLegacyIndexHashRoute<EffectIndexView>({
     value: activeTab,
@@ -103,165 +129,117 @@ export function EffectsIndexExplorer({
   });
 
   const { count: columnCount, gate: columnGate, ref: panelRef } = useResponsiveColumnCount();
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { tabsRef, panelProps, inactivePanels } = useActiveTabPanel(activeTab);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const activeTabConfig = TABS.find((tab) => tab.id === activeTab);
 
-  const effectsWithLowerTags = useMemo<EffectWithLowerTags[]>(
-    () =>
-      effects.map((effect) => ({
-        ...effect,
-        lowerTags: getNormalizedEffectTags(effect.tags),
-      })),
+  const pick = useCallback(
+    (positions: readonly number[] | undefined) =>
+      (positions ?? []).flatMap((position) => effects[position] ?? []),
     [effects],
   );
 
   const filteredEffects = useMemo(() => {
     const tab = TABS.find((candidate) => candidate.id === activeTab);
     if (!tab || tab.filterTags.length === 0) {
-      return effectsWithLowerTags;
+      return effects;
     }
+    return pick(membership.tabs[tab.id]);
+  }, [effects, membership, pick, activeTab]);
 
-    return effectsWithLowerTags.filter((effect) =>
-      tab.filterTags.some((tag) => effect.lowerTags.has(tag)),
-    );
-  }, [effectsWithLowerTags, activeTab]);
-
-  const parentCategoryModels = useMemo<ParentCategoryModel[]>(() => {
-    return PARENT_CATEGORIES.map((category) => {
-      const uniqueSlugs = new Set<string>();
-      const subcategories = category.subcategories
-        .map((subcategory) => {
-          const lowerTags = subcategory.tags.map((tag) => tag.toLowerCase());
-          const matchingEffects = effectsWithLowerTags.filter((effect) =>
-            matchesTags(effect, lowerTags),
-          );
-          for (const effect of matchingEffects) {
-            uniqueSlugs.add(effect.slug);
-          }
-
-          const subcategorySlug = resolveSubcategorySlug(
-            subcategory.tags,
-            category.routeSlug,
-          );
-          return {
-            ...subcategory,
-            title: subcategory.title ? t(subcategory.title) : undefined,
-            effects: matchingEffects,
-            href: subcategorySlug
-              ? publicHref.effectCategory(subcategorySlug)
-              : undefined,
-          };
-        })
-        .filter((subcategory) => subcategory.effects.length > 0);
-
-      return {
-        ...category,
-        subcategories,
-        totalEffects: uniqueSlugs.size,
-      };
-    }).filter((category) => category.totalEffects > 0);
-  }, [effectsWithLowerTags, t]);
-
-  const categoriesByColumn = useMemo(() => {
-    if (activeTab !== "all") return new Map<number, ParentCategoryModel[]>();
-
-    const columns = new Map<number, ParentCategoryModel[]>();
-
-    for (let i = 0; i < columnCount; i++) {
-      columns.set(i, []);
-    }
-
-    parentCategoryModels.forEach((category, index) => {
-      const targetColumn =
-        category.columns && category.columns[String(columnCount)] !== undefined
-          ? category.columns[String(columnCount)] % columnCount
-          : index % columnCount;
-      columns.get(targetColumn)?.push(category);
-    });
-
-    return columns;
-  }, [activeTab, parentCategoryModels, columnCount]);
-
-  const flatCategoriesWithEffects = useMemo<FlatCategoryModel[]>(() => {
-    if (activeTab === "all") return [];
-
-    return FLAT_CATEGORIES
-      .filter((category) => category.tab === activeTab)
-      .map((category) => {
-        const lowerTags = category.tags.map((tag) => tag.toLowerCase());
-        const matchingEffects = filteredEffects.filter((effect) =>
-          matchesTags(effect, lowerTags),
-        );
-
+  const panels = useMemo<EffectPanel[]>(() => {
+    if (activeTab !== "all") {
+      return FLAT_CATEGORIES.filter((category) => category.tab === activeTab).map((category) => {
+        const entries = pick(membership.flats[category.key]);
         return {
-          ...category,
-          effects: matchingEffects,
+          key: category.key,
+          title: t(category.title),
+          icon: category.icon,
+          href: effectCategoryHref(category.routeSlug, category.anchor),
+          count: entries.length,
+          sections: [{ key: category.key, effects: entries }],
         };
-      })
-      .filter((category) => category.effects.length > 0);
-  }, [filteredEffects, activeTab]);
-
-  const flatCategoriesByColumn = useMemo(() => {
-    if (activeTab === "all") return new Map<number, typeof flatCategoriesWithEffects>();
-
-    const columns = new Map<number, typeof flatCategoriesWithEffects>();
-
-    for (let i = 0; i < columnCount; i++) {
-      columns.set(i, []);
-    }
-
-    flatCategoriesWithEffects.forEach((category, index) => {
-      const targetColumn = index % columnCount;
-      columns.get(targetColumn)?.push(category);
-    });
-
-    return columns;
-  }, [flatCategoriesWithEffects, activeTab, columnCount]);
-  const { copiedKey, handleCopyFlatCategory, handleCopyParentCategory } =
-    useEffectCategoryExport(effectsWithLowerTags);
-
-  const visibleCardKeys = useMemo(() => {
-    if (activeTab === "all") {
-      return parentCategoryModels.map((category) => category.key);
-    }
-
-    return flatCategoriesWithEffects.map((category) => category.key);
-  }, [activeTab, flatCategoriesWithEffects, parentCategoryModels]);
-
-  useEffect(() => {
-    setExpanded((previous) => {
-      const nextState: Record<string, boolean> = {};
-      visibleCardKeys.forEach((key) => {
-        nextState[key] = previous[key] ?? true;
       });
-      return nextState;
+    }
+
+    const categories = PARENT_CATEGORIES.map((category): EffectPanel => {
+      const uniqueSlugs = new Set<string>();
+      const sections = category.subcategories.map((sub, index) => {
+        const entries = pick(membership.parents[category.key]?.[index]);
+        for (const effect of entries) uniqueSlugs.add(effect.slug);
+        return {
+          key: sub.key,
+          title: sub.title ? t(sub.title) : undefined,
+          href: effectSubcategoryHref(category.routeSlug, sub),
+          effects: entries,
+        };
+      }).filter((section) => section.effects.length > 0);
+      return {
+        key: category.key,
+        title: t(category.title),
+        displayTitle: category.displayTitle ? t(category.displayTitle) : undefined,
+        icon: category.icon,
+        columns: category.columns,
+        href: effectCategoryHref(category.routeSlug),
+        count: uniqueSlugs.size,
+        sections,
+      };
     });
-  }, [visibleCardKeys]);
 
+    const uncategorized = pick(membership.uncategorized);
+    categories.push({
+      ...UNCATEGORIZED_CATEGORY,
+      title: t(UNCATEGORIZED_CATEGORY.title),
+      columns: UNCATEGORIZED_COLUMNS,
+      count: uncategorized.length,
+      sections: [{ key: UNCATEGORIZED_CATEGORY.key, effects: uncategorized }],
+    });
+    return categories;
+  }, [activeTab, membership, pick, t]);
 
+  const columns = useMemo(() => {
+    const result = Array.from({ length: columnCount }, (): EffectPanel[] => []);
+    panels.filter((panel) => panel.count > 0).forEach((panel, index) => {
+      const column = (panel.columns?.[String(columnCount)] ?? index) % columnCount;
+      result[column].push(panel);
+    });
+    return result.filter((column) => column.length > 0);
+  }, [columnCount, panels]);
+
+  // Keyed by view as well as card: "auditory" is a card in both All Effects and Sensory.
+  const isExpanded = (key: string) => !collapsed[`${activeTab}:${key}`];
   const handleToggle = useCallback((key: string) => {
-    setExpanded((previous) => ({
-      ...previous,
-      [key]: !(previous[key] ?? true),
-    }));
-  }, []);
-
-  const getCategoryHref = useCallback(
-    (routeSlug: string) => `/effects/category/${routeSlug}`,
-    [],
-  );
+    const stateKey = `${activeTab}:${key}`;
+    setCollapsed((previous) => ({ ...previous, [stateKey]: !previous[stateKey] }));
+  }, [activeTab]);
 
   const handleTabChange = (value: string) => {
     const nextView = value as EffectIndexView;
     setActiveTab(nextView);
     replaceCurrentIndexViewPath(effectIndexViewPath(nextView));
+    window.requestAnimationFrame(() => {
+      const tabs = tabsRef.current;
+      if (tabs && tabs.getBoundingClientRect().top < 0) {
+        tabs.scrollIntoView({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" });
+      }
+    });
   };
+
+  const toggleLabel = (key: string, title: string) =>
+    isExpanded(key)
+      ? t("Collapse {{category}} category", { category: title })
+      : t("Expand {{category}} category", { category: title });
 
   return (
     <>
       <div className="mx-auto max-w-3xl md:max-w-4xl">
-        <div data-nosnippet>
+        <div
+          ref={tabsRef}
+          data-nosnippet
+          className="scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap,0px)+1rem)]"
+        >
           <PublicSegmentedTabs
             value={activeTab}
             onValueChange={handleTabChange}
@@ -276,123 +254,77 @@ export function EffectsIndexExplorer({
             ariaLabel={t("Effect categories")}
           />
         </div>
-
-        {activeTab === "info" ? (
-          <SEIIntroSection effectCount={effects.length} copy={introCopy} />
-        ) : activeTab !== "all" ? (
-          <SEIIntroSection
-            effectCount={effects.length}
-            copy={introCopy}
-            tabBlob={tabBlobs?.[activeTab] ?? activeTabConfig?.blob}
-          />
-        ) : null}
       </div>
 
-      <div key={activeTab} className="theme-tab-panel-enter">
-      {activeTab === "all" && (() => {
-        const nonEmptyColumns = Array.from({ length: columnCount })
-          .map((_, index) => ({ index, categories: categoriesByColumn.get(index) ?? [] }))
-          .filter((column) => column.categories.length > 0);
-
-        if (nonEmptyColumns.length === 0) {
-          return null;
-        }
-
-        return (
-          <div className="mt-6 sm:mt-10">
-            <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
-              {nonEmptyColumns.map((column) => (
-                <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                  {column.categories.map((category) => (
-                    <ParentCategoryCard
-                      key={category.key}
-                      title={t(category.displayTitle ?? category.title)}
-                      icon={category.icon}
-                      subcategories={category.subcategories}
-                      totalEffects={category.totalEffects}
-                      effectHrefPrefix={effectHrefPrefix}
-                      expanded={expanded[category.key] ?? true}
-                      onExpandedChange={() => handleToggle(category.key)}
-                      contentId={`${category.key}-list`}
-                      titleHref={getCategoryHref(category.routeSlug)}
-                      onIconClick={() => void handleCopyParentCategory(category)}
-                      iconActionLabel={t("Copy {{category}} list to clipboard", {
-                        category: t(category.title),
-                      })}
-                      iconActiveState={copiedKey === category.key}
-                      toggleLabel={
-                        (expanded[category.key] ?? true)
-                          ? t("Collapse {{category}} category", { category: t(category.title) })
-                          : t("Expand {{category}} category", { category: t(category.title) })
-                      }
-                    />
-                  ))}
-                </div>
-              ))}
-            </IndexPanelGrid>
-          </div>
-        );
-      })()}
-
-      {activeTab === "library" && (
-        <EffectsLibraryPanels />
-      )}
-
-      {activeTab !== "all" && activeTab !== "library" && (() => {
-        const nonEmptyColumns = Array.from({ length: columnCount })
-          .map((_, index) => ({ index, categories: flatCategoriesByColumn.get(index) ?? [] }))
-          .filter((column) => column.categories.length > 0);
-
-        if (nonEmptyColumns.length === 0) {
-          return null;
-        }
-
-        return (
-          <IndexPanelGrid ref={panelRef} columns={nonEmptyColumns.length} gate={columnGate}>
-            {nonEmptyColumns.map((column) => (
-              <div key={column.index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-                {column.categories.map((category) => (
-                  <EffectCategoryCard
-                    key={category.key}
-                    title={t(category.title)}
-                    icon={category.icon}
-                    effects={category.effects}
-                    effectHrefPrefix={effectHrefPrefix}
-                    expanded={expanded[category.key] ?? true}
-                    onExpandedChange={() => handleToggle(category.key)}
-                    contentId={`${category.key}-list`}
-                    titleHref={getCategoryHref(category.routeSlug)}
-                    onIconClick={() => void handleCopyFlatCategory(category)}
-                    iconActionLabel={t("Copy {{category}} list to clipboard", {
-                      category: t(category.title),
-                    })}
-                    iconActiveState={copiedKey === category.key}
-                    toggleLabel={
-                      (expanded[category.key] ?? true)
-                        ? t("Collapse {{category}} category", { category: t(category.title) })
-                        : t("Expand {{category}} category", { category: t(category.title) })
-                    }
-                  />
-                ))}
-              </div>
-            ))}
-          </IndexPanelGrid>
-        );
-      })()}
-
-      {activeTab !== "library" && filteredEffects.length === 0 && (
-        <StateCard
-          badge={emptyState?.badge ?? "No effects"}
-          badgeVariant="secondary"
-          title={emptyState?.title ?? "No effects found"}
-          description={
-              emptyState?.description ??
-              "No subjective effects are published yet. They will appear here once the index is available."
-            }
-          icon={emptyState?.icon ?? "lucide:search-x"}
-          tone="neutral"
+      {inactivePanels.map((panel) => (
+        <div
+          key={panel.panelId}
+          id={panel.panelId}
+          role="tabpanel"
+          aria-labelledby={panel.tabId}
+          hidden
         />
-      )}
+      ))}
+
+      <div {...panelProps}>
+        {activeTab !== "all" ? (
+          <div className="mx-auto max-w-3xl md:max-w-4xl">
+            <SEIIntroSection
+              effectCount={effects.length}
+              copy={introCopy}
+              tabBlob={activeTab === "info" ? undefined : (tabBlobs?.[activeTab] ?? activeTabConfig?.blob)}
+            />
+          </div>
+        ) : null}
+
+        <div key={activeTab} className="theme-tab-panel-enter">
+          {activeTab === "library" && <EffectsLibraryPanels />}
+
+          {columns.length > 0 && (
+            <div className={activeTab === "all" ? "mt-6 sm:mt-10" : undefined}>
+              <IndexPanelGrid
+                ref={panelRef}
+                columns={columns.length}
+                gate={columnGate}
+              >
+                {columns.map((column, columnIndex) => (
+                  <div key={columnIndex} className={INDEX_PANEL_STACK_CLASS_NAME}>
+                    {column.map((panel, panelIndex) => (
+                      <EffectCategoryCard
+                        key={panel.key}
+                        deferOffscreen={panelIndex > 0}
+                        title={panel.displayTitle ?? panel.title}
+                        titleHref={panel.href}
+                        icon={panel.icon}
+                        count={panel.count}
+                        sections={panel.sections}
+                        effectHrefPrefix={effectHrefPrefix}
+                        expanded={isExpanded(panel.key)}
+                        onExpandedChange={() => handleToggle(panel.key)}
+                        contentId={`${panel.key}-list`}
+                        toggleLabel={toggleLabel(panel.key, panel.title)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </IndexPanelGrid>
+            </div>
+          )}
+
+          {activeTab !== "library" && filteredEffects.length === 0 && (
+            <StateCard
+              badge={emptyState?.badge ?? "No effects"}
+              badgeVariant="secondary"
+              title={emptyState?.title ?? "No effects found"}
+              description={
+                emptyState?.description ??
+                "No subjective effects are published yet. They will appear here once the index is available."
+              }
+              icon={emptyState?.icon ?? "lucide:search-x"}
+              tone="neutral"
+            />
+          )}
+        </div>
       </div>
     </>
   );

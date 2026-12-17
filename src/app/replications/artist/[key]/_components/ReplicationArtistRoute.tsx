@@ -1,7 +1,7 @@
 import { parseUiLocale } from "@/i18n/messages";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 
 import { ArtistIdentityHeader } from "@/features/replications/artist/ArtistIdentityHeader";
 import { ArtistShowcase } from "@/features/replications/artist/ArtistShowcase";
@@ -29,6 +29,13 @@ import {
   UNATTRIBUTED_KEY,
 } from "@/features/effects/gallery/galleryArtistIdentity";
 import { ProfileBioMarkdown } from "@/components/pages/ProfileBioMarkdown";
+import { ProfileContributionCounts } from "@/components/pages/ProfileContributionCounts";
+import { UserProfilePage } from "@/components/pages/UserProfilePage";
+import type { NormalizedUserProfile } from "@/data/userProfiles";
+import {
+  loadContributorAdditionalContributions,
+  type ContributorAdditionalContributions,
+} from "@server/next/routeLoaders.contributors";
 import type { ContributorDirectory } from "@server/contributorDirectory";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
 import {
@@ -40,7 +47,7 @@ import {
   getLocalizedEffectNames,
   getLocalizedPublicContributorByKey,
 } from "@server/translation/localizedRecords";
-import type { LiveLocale } from "@server/next/localeHostPolicy";
+import { readerLocale, type LiveLocale } from "@server/next/localeHostPolicy";
 import {
   buildPublicPageMetadata,
   getPublicRoutePath,
@@ -96,17 +103,63 @@ const loadArtistFocus = cache(async (
   };
 });
 
-function forwardRetiredKeyOr404(key: string): never {
+function redirectToArtist(key: string, locale: LiveLocale | null): never {
+  const prefix = locale ? readerLocale(locale.code)?.pathPrefix ?? "" : "";
+  permanentRedirect(prefix + getPublicRoutePath({ family: "replicationArtist", params: { key } }));
+}
+
+function forwardRetiredKeyOr404(key: string, locale: LiveLocale | null): never {
   const aliasTarget = getReplicationArtistRouteAlias(key);
   if (aliasTarget) {
-    permanentRedirect(
-      getPublicRoutePath({
-        family: "replicationArtist",
-        params: { key: aliasTarget },
-      }),
-    );
+    redirectToArtist(aliasTarget, locale);
   }
   notFound();
+}
+
+async function ArtistContributionCounts({
+  contributions,
+  name,
+}: {
+  contributions: Promise<ContributorAdditionalContributions>;
+  name: string;
+}) {
+  const { tripReports, effectArticles, reviewedArticles, history } = await contributions;
+  return (
+    <ProfileContributionCounts
+      name={name}
+      className="mt-1.5"
+      totals={{
+        tripReports: tripReports.length,
+        effectArticles: effectArticles.length,
+        reviewedArticles: reviewedArticles.length,
+        history: history.length,
+      }}
+    />
+  );
+}
+
+/** Non-art work stays reachable below the gallery; empty sections render nothing. */
+export async function ArtistAdditionalContributions({
+  profile,
+  contributions,
+}: {
+  profile: NormalizedUserProfile;
+  contributions: Promise<ContributorAdditionalContributions>;
+}) {
+  const { tripReports, effectArticles, reviewedArticles, history } = await contributions;
+  return (
+    <UserProfilePage
+      profile={profile}
+      history={history}
+      tripReports={tripReports}
+      effectArticles={effectArticles}
+      reviewedArticles={reviewedArticles}
+      reportHrefPrefix="/reports/"
+      sectionsOnly
+      hideBio
+      showEmptyState={false}
+    />
+  );
 }
 
 export async function getReplicationArtistMetadata(
@@ -116,7 +169,7 @@ export async function getReplicationArtistMetadata(
   const { focus, contributorDirectory } = await loadArtistFocus(key, locale);
 
   if (!focus) {
-    forwardRetiredKeyOr404(key);
+    forwardRetiredKeyOr404(key, locale);
   }
 
   const attributed = focus.group.key !== UNATTRIBUTED_KEY;
@@ -150,17 +203,12 @@ export async function ReplicationArtistRoute({
   const { effects, contributorDirectory, focus } = await loadArtistFocus(key, locale);
 
   if (!focus) {
-    forwardRetiredKeyOr404(key);
+    forwardRetiredKeyOr404(key, locale);
   }
 
   const canonicalRedirectKey = canonicalArtistPageRedirectKey(key, focus);
   if (canonicalRedirectKey) {
-    permanentRedirect(
-      getPublicRoutePath({
-        family: "replicationArtist",
-        params: { key: canonicalRedirectKey },
-      }),
-    );
+    redirectToArtist(canonicalRedirectKey, locale);
   }
 
   const profileKey = resolveArtistPageProfileKey(
@@ -175,6 +223,10 @@ export async function ReplicationArtistRoute({
         getPublicContributorIdentity(profileKey),
       ])
     : [null, null];
+
+  const contributions = profile
+    ? loadContributorAdditionalContributions(profile.key, locale)
+    : null;
 
   const attributed = focus.group.key !== UNATTRIBUTED_KEY;
   const effectName = effectNameLookup(effects);
@@ -246,6 +298,13 @@ export async function ReplicationArtistRoute({
             imageCount: focus.group.imageCount,
             videoCount: focus.group.videoCount,
           }}
+          contributionCounts={
+            contributions ? (
+              <Suspense fallback={null}>
+                <ArtistContributionCounts contributions={contributions} name={focus.label} />
+              </Suspense>
+            ) : null
+          }
         />
         {locale ? null : (
           <ArtistProfileEditor profileKey={profile?.key ?? null} attributed={attributed} counts={{ count: focus.group.count, imageCount: focus.group.imageCount, videoCount: focus.group.videoCount }} verifiedReplicator={identity?.verified_replicator === true} />
@@ -258,6 +317,11 @@ export async function ReplicationArtistRoute({
           sourcePath={sourcePath}
           artistKey={focus.key}
         />
+        {profile && contributions ? (
+          <Suspense fallback={null}>
+            <ArtistAdditionalContributions profile={profile} contributions={contributions} />
+          </Suspense>
+        ) : null}
       </div>
     </main>
   );

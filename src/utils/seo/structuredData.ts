@@ -33,6 +33,7 @@ interface ArticleSchema {
   creativeWorkStatus?: string;
   isAccessibleForFree: boolean;
   dateModified?: string;
+  license?: string;
   author: {
     "@type": "Organization";
     name: string;
@@ -94,6 +95,7 @@ interface ItemListSchema {
   name: string;
   description?: string;
   url: string;
+  inLanguage: string;
   numberOfItems: number;
   mainEntityOfPage: {
     "@type": "WebPage";
@@ -189,6 +191,11 @@ function getSchemaSiteUrl(url: string, config: SiteFlavorConfig): string {
   } catch {
     return config.launchSiteUrl;
   }
+}
+
+function articleLicense(config: SiteFlavorConfig, siteUrl: string): string {
+  const href = config.footer.licence.linkHref;
+  return /^https?:\/\//i.test(href) ? href : new URL(href, siteUrl).toString();
 }
 
 function unique(values: string[]): string[] {
@@ -378,6 +385,7 @@ export function buildSubstanceSchema(
     keywords: unique(keywords).length > 0 ? unique(keywords) : undefined,
     ...translationFields(translation),
     isAccessibleForFree: true,
+    license: articleLicense(config, siteUrl),
     author: {
       "@type": "Organization",
       name: config.organization.contributorsName,
@@ -432,6 +440,7 @@ export function buildSubjectiveEffectSchema(
     keywords: keywords.length > 0 ? keywords : undefined,
     ...translationFields(translation),
     isAccessibleForFree: true,
+    license: articleLicense(config, siteUrl),
     author: {
       "@type": "Organization",
       name: config.organization.contributorsName,
@@ -451,6 +460,7 @@ export function buildItemListSchema(input: {
   description?: string;
   items: ItemListEntry[];
   idSuffix?: string;
+  inLanguage?: string;
 }): ItemListSchema {
   const items = input.items.filter((item) => cleanText(item.name) && cleanText(item.url));
 
@@ -461,6 +471,7 @@ export function buildItemListSchema(input: {
     name: input.name,
     description: cleanText(input.description),
     url: input.url,
+    inLanguage: input.inLanguage ?? SOURCE_LANGUAGE,
     numberOfItems: items.length,
     mainEntityOfPage: {
       "@type": "WebPage",

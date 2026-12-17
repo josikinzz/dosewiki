@@ -14,7 +14,7 @@ export const externalSourcePillStory: StoryDef = {
     'import { ExternalSourcePill } from "@/components/common/ExternalSourcePill";',
   exports: ["ExternalSourcePill"],
   intents: [
-    { family: "pills", need: "Attribution to an external source, with its favicon", policy: "#name-chip-policy" },
+    { family: "pills", need: "Attribution to an external source, with its favicon", policy: "#name-chips-and-pills" },
   ],
   examples: [
     {
@@ -34,7 +34,7 @@ export const externalSourcePillStory: StoryDef = {
         <ExternalSourcePill
           label="Wikipedia"
           href="https://en.wikipedia.org/"
-          faviconSrc="https://en.wikipedia.org/static/favicon/wikipedia.ico"
+          faviconSrc="/favicons/wikipedia.png"
           faviconAlt="Wikipedia"
         />
       ),
@@ -53,12 +53,12 @@ export const externalSourcePillStory: StoryDef = {
     },
     {
       label: "Static (no href)",
-      note: "Without href the overlay anchor is omitted, but the external-link glyph still renders.",
+      note: "A static credit omits both the link and the outbound arrow.",
       render: () => <ExternalSourcePill prefix="Source" label="Erowid" />,
     },
     {
       label: "Credit variant",
-      note: "Stacks the prefix above the source on narrow viewports; collapses to an inline pill at sm and up.",
+      note: "The credit stays on one line when it fits and wraps before the byline on narrower screens.",
       background: "card",
       full: true,
       render: () => (
@@ -81,7 +81,7 @@ export const externalSourcePillStory: StoryDef = {
         <ExternalSourcePill
           label="DrugBank"
           href="https://go.drugbank.com/"
-          faviconSrc="https://go.drugbank.com/favicon.ico"
+          faviconSrc="/favicons/drugbank.png"
           faviconAlt="DrugBank"
         />
       ),
@@ -162,7 +162,7 @@ export const externalSourcePillStory: StoryDef = {
   ],
   notes: [
     'Defaults target="_blank" with rel="noopener noreferrer"; the overlay anchor covers the full pill and shows a focus-visible ring.',
-    "The external-link glyph renders even without an href, signalling an outbound source.",
-    'The "credit" variant is responsive: it stacks on small screens and becomes an inline pill at the sm breakpoint.',
+    "The outbound arrow appears only for linked credits.",
+    'The "credit" variant keeps the source and byline together when they fit. The byline can move to the next line as a unit.',
   ],
 };

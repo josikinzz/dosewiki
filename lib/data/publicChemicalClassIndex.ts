@@ -7,7 +7,10 @@ import { buildChemicalClassTree } from "../../src/data/builders/chemicalClassTre
 import { getCategoryIcon } from "../../src/data/config/categoryIcons";
 import { normalizeTaxonomyKey, parseQualifiedTaxonomyLabel } from "../../src/data/builders/taxonomy";
 import type { SubstanceRecord } from "../../src/data/builders/contentBuilder";
-import type { DosageCategoryGroup, DrugListEntry } from "../../src/data/builders/library";
+import { resolveArticleClassCategory } from "../../src/data/builders/libraryBuilderTaxonomy";
+import { structurePanelHref } from "../../src/data/config/categoryLinks";
+import { publicHref } from "../../src/utils/publicHref";
+import type { DrugListEntry } from "../../src/data/builders/library";
 import type {
   ChemicalClassDetail,
   ChemicalClassIndexEntry,
@@ -42,6 +45,10 @@ interface ChemicalClassComputation {
 const MANUAL_CLASSES = chemicalIndexManual.classes as ManualChemicalClass[];
 const MANUAL_CLASS_BY_KEY = new Map(MANUAL_CLASSES.map((cls) => [cls.key, cls]));
 const CHEMICAL_CLASS_TREE = buildChemicalClassTree(MANUAL_CLASSES);
+
+export function getPublicChemicalClassKeys(): string[] {
+  return [...MANUAL_CLASS_BY_KEY.keys()];
+}
 
 const PSYCHOACTIVE_PANEL_DROP = new Set(["hallucinogen", "entheogen", "not-psychoactive"]);
 
@@ -125,7 +132,16 @@ function buildAliasToClassKey() {
   return aliasToClassKey;
 }
 
-function buildPanels(records: SubstanceRecord[]): DosageCategoryGroup[] {
+function panelHref(key: string, records: SubstanceRecord[]) {
+  if (key === "other") return undefined;
+  const href = structurePanelHref(key);
+  if (href) return href;
+  // Only offer an article-derived class when a public member defines this exact route.
+  const category = `psychoactive-${key}`;
+  return resolveArticleClassCategory(category, records) ? publicHref.category(category) : undefined;
+}
+
+function buildPanels(records: SubstanceRecord[]): ChemicalClassIndexEntry["panels"] {
   const panelMap = new Map<string, { label: string; drugs: Map<string, DrugListEntry> }>();
   for (const record of records) {
     for (const bucket of resolvePanelBuckets(record)) {
@@ -138,6 +154,7 @@ function buildPanels(records: SubstanceRecord[]): DosageCategoryGroup[] {
     .map(([key, panel]) => ({
       key,
       name: panel.label,
+      titleHref: panelHref(key, records),
       icon: getCategoryIcon(key),
       total: panel.drugs.size,
       drugs: Array.from(panel.drugs.values()).sort((a, b) => a.name.localeCompare(b.name)),

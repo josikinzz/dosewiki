@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEditSlots } from "@/features/article/EditSlots";
 import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
-import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
+import { NewTabHint } from "@/components/common/NewTabHint";
+import { proseLinkUnderlineClassName } from "@/components/common/ProseLink";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import type { ProjectedCitation } from "@/lib/citationProjection";
@@ -18,70 +20,143 @@ export type CitationBacklink = {
   referenceId: string;
 };
 
-function expandCollapsedArticleControls() {
-  const buttons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]'),
-  ).filter((button) => button.getAttribute("aria-label")?.startsWith("Expand "));
-
-  for (const button of buttons) {
-    button.click();
+function revealMarker(target: HTMLAnchorElement) {
+  // Follow ownership, never labels. An article can contain nested disclosures,
+  // inactive route tabs, and several translated uses of the same citation.
+  const panels = new Set<string>();
+  for (let node = target.parentElement; node; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement) node.open = true;
+    if (node.id && node.matches("[hidden], [inert], [aria-hidden=true]")) {
+      panels.add(node.id);
+    }
   }
+  if (panels.size) {
+    for (const control of document.querySelectorAll<HTMLButtonElement>(
+      "button[aria-controls][aria-expanded=false], button[role=tab][aria-selected=false]",
+    )) {
+      if (!panels.has(control.getAttribute("aria-controls") ?? "")) continue;
+      if (control.getAttribute("role") === "tab") {
+        // Radix tabs activate on keydown or pointer down, not synthetic click.
+        control.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      } else {
+        control.click();
+      }
+    }
+  }
+
+  // Allow the owners to commit the reveal before focusing the passage.
+  window.requestAnimationFrame(() => {
+    if (!target.isConnected || window.location.hash !== `#${target.id}`) return;
+    target.focus({ preventScroll: true });
+    scrollIntoViewRespectingMotion(target, { block: "center" });
+    if (!prefersReducedMotion() && typeof target.animate === "function") {
+      target.animate(
+        [
+          { backgroundColor: "color-mix(in srgb, var(--theme-accent) 14%, transparent)" },
+          { backgroundColor: "transparent" },
+        ],
+        { duration: 700, easing: "ease-out" },
+      );
+    }
+  });
+}
+
+const CITATION_MARKER_SELECTOR = "a.theme-citation-marker[data-reference-id]";
+
+export function getCitationUseId(referenceId: string, occurrenceIndex: number) {
+  const stableReferenceId = referenceId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return `cite-use-${stableReferenceId || "reference"}-${occurrenceIndex + 1}`;
+}
+
+/**
+ * Gives every inline citation marker outside the reference list a stable id
+ * in document order, and returns how many uses each reference has. Called on
+ * demand, never on every DOM change.
+ */
+export function assignCitationUseIds(sourceSection = document.getElementById("sources")) {
+  const root =
+    sourceSection?.closest("main") ??
+    document.getElementById("main-content") ??
+    document.body;
+  const counts: Record<string, number> = Object.create(null);
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(CITATION_MARKER_SELECTOR)) {
+    if (sourceSection?.contains(link)) continue;
+    const referenceId = link.dataset.referenceId;
+    if (!referenceId) continue;
+    const occurrence = counts[referenceId] ?? 0;
+    counts[referenceId] = occurrence + 1;
+    if (link.id) continue;
+    let index = occurrence;
+    let id = getCitationUseId(referenceId, index);
+    while (document.getElementById(id)) id = getCitationUseId(referenceId, ++index);
+    link.id = id;
+  }
+  return counts;
 }
 
 export function scrollToReferenceUse(referenceId: string, occurrenceIndex: number, href: string) {
-  const scroll = () => {
-    const markers = Array.from(
-      document.querySelectorAll<HTMLAnchorElement>(
-        `a.theme-citation-marker[data-reference-id="${CSS.escape(referenceId)}"]`,
-      ),
-    ).filter((marker) => !document.getElementById("sources")?.contains(marker));
-    const target = markers[occurrenceIndex] ?? markers[0] ?? document.querySelector<HTMLElement>(href);
+  assignCitationUseIds();
+  const linked = document.getElementById(href.slice(1));
+  const target =
+    linked instanceof HTMLAnchorElement && linked.dataset.referenceId === referenceId
+      ? linked
+      : Array.from(document.querySelectorAll<HTMLAnchorElement>(
+          CITATION_MARKER_SELECTOR,
+        )).filter((marker) => marker.dataset.referenceId === referenceId)[occurrenceIndex];
+  if (!target?.id) return;
 
-    if (target) {
-      scrollIntoViewRespectingMotion(target, { block: "center" });
-      if (!prefersReducedMotion() && typeof target.animate === "function") {
-        target.animate(
-          [
-            { backgroundColor: "color-mix(in srgb, var(--theme-accent) 14%, transparent)" },
-            { backgroundColor: "transparent" },
-          ],
-          { duration: 700, easing: "ease-out" },
-        );
-      }
-      return;
-    }
-
-    const sources = document.getElementById("sources");
-    if (sources) scrollIntoViewRespectingMotion(sources);
-  };
-
-  expandCollapsedArticleControls();
-  window.requestAnimationFrame(() => window.requestAnimationFrame(scroll));
+  const hash = `#${target.id}`;
+  if (window.location.hash !== hash) {
+    window.history.pushState(window.history.state, "", hash);
+  }
+  revealMarker(target);
 }
 
-function ReferenceLabel({ label }: { label: string }) {
-  const linkMatch = label.match(/(https?:\/\/\S+)$/);
+function ReferenceLabel({ citation }: { citation: ProjectedCitation }) {
+  const slots = useEditSlots();
+  const inputs = citation.referenceId && slots?.reference?.(citation.referenceId);
+  const t = useT();
+  const { url } = citation;
+  if (inputs) return <>
+    {inputs}
+    {url && <a href={url} target="_blank" rel="noopener noreferrer" className={REFERENCE_LINK_CLASS_NAME}>
+      {t("Open source")}<NewTabHint />
+    </a>}
+  </>;
+  const label = citation.label || url;
+  const linkMatch = url && label.match(/(https?:\/\/\S+)$/);
+  const text = linkMatch ? label.slice(0, linkMatch.index).trimEnd() : label;
+  const content = (
+    <span className="theme-reference-label transition-colors">{text}</span>
+  );
 
-  if (linkMatch?.index === undefined) {
-    return <>{label}</>;
-  }
-
-  const text = label.slice(0, linkMatch.index).trimEnd();
-  const url = linkMatch[0];
-
+  if (!url) return content;
   return (
-    <>
-      {text}{" "}
-      <span
-        className={cn(
-          "break-all hyphens-none",
-          "font-medium text-[color:var(--theme-accent-strong)] underline decoration-[color:color-mix(in_srgb,var(--theme-accent)_36%,transparent)] underline-offset-[0.18em]",
-          "transition-colors group-hover:text-[color:var(--theme-accent)] group-hover:decoration-[color:color-mix(in_srgb,var(--theme-accent)_62%,transparent)]",
-        )}
-      >
-        {url}
-      </span>
-    </>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "theme-reference-link theme-focus-ring group/source transition-colors",
+        !linkMatch && proseLinkUnderlineClassName,
+      )}
+    >
+      {content}
+      {linkMatch ? (
+        <>
+          {text && <br />}
+          <span className="theme-accent-underline wrap-anywhere hyphens-none font-medium text-dose-accent-strong underline decoration-1 underline-offset-[0.18em] transition-colors group-hover/source:decoration-current">
+            {linkMatch[0]}
+          </span>
+        </>
+      ) : null}
+      <NewTabHint />
+    </a>
   );
 }
 
@@ -96,7 +171,7 @@ function CitationUseBacklinks({
   if (!links || links.length === 0) return null;
 
   const handleBacklinkClick = (
-    event: MouseEvent<HTMLAnchorElement>,
+    event: ReactMouseEvent<HTMLAnchorElement>,
     link: CitationBacklink,
   ) => {
     if (!isPlainLeftClick(event)) return;
@@ -106,32 +181,30 @@ function CitationUseBacklinks({
 
   return (
     <span
-      className={cn(
-        "theme-citation-marker relative -top-[0.28em] ml-1.5 inline-flex h-[1em] max-w-full items-center gap-[0.3em] rounded-[0.12rem] px-[0.32em] align-baseline [@media(pointer:coarse)]:gap-[0.6em]",
-        "text-[0.68em] font-semibold leading-none tabular-nums",
-      )}
+      role="group"
+      className="mt-1 flex flex-wrap items-center gap-1 text-xs font-medium leading-none tabular-nums"
       aria-label={t("Uses of citation {{number}}", { number: citation.number })}
     >
-      <Icon icon="lucide:arrow-up" size="0.95em" className="shrink-0" />
+      <Icon icon="lucide:arrow-up" size="1.15em" className="theme-icon-muted shrink-0" />
       {links.map((link) => (
         <a
           key={`${citation.referenceId ?? citation.anchorId}-${link.label}`}
           href={link.href}
           onClick={(event) => handleBacklinkClick(event, link)}
-          className={cn(
-            "inline-flex h-[1.12em] min-w-[1.12em] items-center justify-center rounded-[0.12rem] px-[0.22em] [@media(pointer:coarse)]:px-[0.5em]",
-            TOUCH_HALO_Y,
-            "text-current transition-colors hover:bg-[color:color-mix(in_srgb,var(--theme-accent-soft)_18%,var(--theme-body-bg))]",
-            "theme-focus-ring",
-          )}
+          className="theme-focus-ring inline-flex min-h-6 min-w-6 items-center justify-center rounded-chip hover:bg-dose-surface-muted hover:underline [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
           aria-label={t("Go to use {{label}} of citation {{number}}", { label: link.label, number: citation.number })}
         >
-          {link.label}
+          <span className="theme-citation-marker theme-reference-return">{link.label}</span>
         </a>
       ))}
     </span>
   );
 }
+
+const REFERENCE_LINK_CLASS_NAME = cn(
+  "theme-reference-link theme-focus-ring transition-colors",
+  proseLinkUnderlineClassName,
+);
 
 export function ReferenceListItem({
   citation,
@@ -142,46 +215,43 @@ export function ReferenceListItem({
   backlinks?: CitationBacklink[];
   reveal?: boolean;
 }) {
-  const content = (
-    <span className="theme-reference-label hyphenate transition-colors">
-      <ReferenceLabel label={citation.label} />
-    </span>
-  );
-
+  const t = useT();
   return (
     <li
       id={citation.anchorId}
+      tabIndex={-1}
       className={cn(
-        "theme-navigation-target group grid max-w-full scroll-mt-20 grid-cols-[2rem_minmax(0,1fr)] gap-2.5",
-        "text-[13px] leading-[1.55] sm:text-sm",
+        "theme-navigation-target grid max-w-full scroll-mt-20 grid-cols-[2.3em_minmax(0,1fr)] gap-2",
+        "text-sm leading-relaxed",
       )}
     >
       <span
         className={cn(
-          "inline-flex h-5 min-w-5 items-center justify-center justify-self-end rounded-chip px-1 text-[11px] font-semibold leading-none tabular-nums",
+          "inline-flex min-h-6 min-w-6 items-center justify-center place-self-start rounded-chip px-1 text-xs font-semibold leading-none tabular-nums",
           "theme-reference-number",
           reveal && "theme-reveal-enter",
         )}
-        aria-hidden="true"
       >
         {citation.number}
       </span>
-      <span className={cn("hyphenate min-w-0 max-w-full sm:max-w-[82ch]", reveal && "theme-reveal-enter")}>
-        {citation.url ? (
-          <a
-            href={citation.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "theme-reference-link hyphenate underline underline-offset-[0.18em]",
-              "transition-colors focus-visible:outline-none",
-            )}
-          >
-            {content}
-          </a>
-        ) : (
-          content
-        )}
+      <span className={cn("hyphenate min-w-0 max-w-[76ch] text-pretty wrap-anywhere", reveal && "theme-reveal-enter")}>
+        <ReferenceLabel citation={citation} />
+        {citation.archiveUrl ? (
+          <>
+            {" "}
+            <a
+              href={citation.archiveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={REFERENCE_LINK_CLASS_NAME}
+            >
+              <span className="theme-reference-label transition-colors">
+                {t("Archived copy")}
+              </span>
+              <NewTabHint />
+            </a>
+          </>
+        ) : null}
         <CitationUseBacklinks citation={citation} links={backlinks} />
       </span>
     </li>
@@ -206,84 +276,102 @@ export function ReferenceCitationList({
     () => new Set(citations.slice(visibleLimit).map((citation) => citation.anchorId)),
     [citations, visibleLimit],
   );
-  const visibleCitations = isCollapsible && !isExpanded
-    ? citations.slice(0, visibleLimit)
-    : citations;
+  const renderCitation = (citation: ProjectedCitation, reveal: boolean) => (
+    <ReferenceListItem
+      key={citation.anchorId}
+      citation={citation}
+      reveal={reveal}
+      backlinks={citation.referenceId ? referenceBacklinks?.[citation.referenceId] : undefined}
+    />
+  );
 
+  useEffect(() => {
+    const followMarkerHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!id.startsWith("cite-use-")) return;
+      if (!document.getElementById(id)) assignCitationUseIds();
+      const marker = document.getElementById(id);
+      if (marker instanceof HTMLAnchorElement && marker.dataset.referenceId) revealMarker(marker);
+    };
+    const frame = window.requestAnimationFrame(followMarkerHash);
+    window.addEventListener("hashchange", followMarkerHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", followMarkerHash);
+    };
+  }, []);
+
+  // A saved hash must not steal focus when a reader manually reopens the list.
+  const requestedCitation = useRef<string | null>(null);
   useEffect(() => {
     if (!isCollapsible) return;
 
-    const anchorIdFromHash = () => {
-      const hash = window.location.hash.slice(1);
-      if (!hash) return null;
-      try {
-        return decodeURIComponent(hash);
-      } catch {
-        return hash;
-      }
-    };
-
     const revealFromHash = () => {
-      const anchorId = anchorIdFromHash();
-      if (anchorId && hiddenAnchorIds.has(anchorId)) {
-        setIsExpanded(true);
-      }
+      const id = window.location.hash.slice(1);
+      if (!hiddenAnchorIds.has(id) || document.getElementById(id)) return;
+      requestedCitation.current = id;
+      setIsExpanded(true);
     };
 
-    const handleClick = (event: Event) => {
+    const revisitHash = (event: MouseEvent) => {
+      // Clicking a link to the existing hash does not fire a hashchange.
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href^='#']");
-      if (!link) return;
-      const anchorId = link.getAttribute("href")?.slice(1);
-      if (anchorId && hiddenAnchorIds.has(anchorId)) {
-        setIsExpanded(true);
-      }
+      if (link?.hash === window.location.hash) revealFromHash();
     };
 
     revealFromHash();
     window.addEventListener("hashchange", revealFromHash);
-    document.addEventListener("click", handleClick);
+    document.addEventListener("click", revisitHash);
     return () => {
       window.removeEventListener("hashchange", revealFromHash);
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", revisitHash);
     };
   }, [hiddenAnchorIds, isCollapsible]);
 
   useEffect(() => {
-    if (!isExpanded) return;
-    const anchorId = window.location.hash.slice(1);
-    if (!anchorId || !hiddenAnchorIds.has(anchorId)) return;
+    const anchorId = requestedCitation.current;
+    if (!isExpanded || !anchorId) return;
+    requestedCitation.current = null;
+    if (window.location.hash !== `#${anchorId}`) return;
     const target = document.getElementById(anchorId);
     if (!target) return;
+    target.focus({ preventScroll: true });
     scrollIntoViewRespectingMotion(target, { block: "center" });
-  }, [hiddenAnchorIds, isExpanded]);
+  }, [isExpanded]);
 
   return (
     <div className="max-w-full">
-      <ol id={listId} className="max-w-full list-none space-y-3 p-0">
-        {visibleCitations.map((citation, index) => (
-          <ReferenceListItem
-            key={`${citation.anchorId}-${citation.referenceId ?? citation.url}`}
-            citation={citation}
-            reveal={index >= visibleLimit}
-            backlinks={citation.referenceId ? referenceBacklinks?.[citation.referenceId] : undefined}
-          />
-        ))}
+      {/* Safari drops list semantics from list-none lists without an explicit role. */}
+      <ol role="list" className="max-w-full list-none space-y-4 p-0">
+        {citations.slice(0, visibleLimit).map((citation) => renderCitation(citation, false))}
       </ol>
       {isCollapsible ? (
-        <div className="mt-4 flex justify-center">
-          <ExpandButton
-            isExpanded={isExpanded}
-            onToggle={() => setIsExpanded((value) => !value)}
-            variant="count"
-            count={hiddenCount}
-            ariaControls={listId}
-            ariaLabel={
-              isExpanded
-                ? t("Show only the first {{count}} citations", { count: visibleLimit })
-                : t("Show {{count}} more citations", { count: hiddenCount })
-            }
-          />
-        </div>
+        <>
+          <div className="mt-4 flex justify-center">
+            <ExpandButton
+              isExpanded={isExpanded}
+              onToggle={() => setIsExpanded((value) => !value)}
+              variant="count"
+              count={hiddenCount}
+              ariaControls={listId}
+              ariaLabel={
+                isExpanded
+                  ? t("Show only the first {{count}} citations", { count: visibleLimit })
+                  : t("Show {{count}} more citations", { count: hiddenCount })
+              }
+            />
+          </div>
+          <ol
+            role="list"
+            id={listId}
+            start={visibleLimit + 1}
+            hidden={!isExpanded}
+            className="mt-4 max-w-full list-none space-y-4 p-0"
+          >
+            {isExpanded && citations.slice(visibleLimit).map((citation) => renderCitation(citation, true))}
+          </ol>
+        </>
       ) : null}
     </div>
   );

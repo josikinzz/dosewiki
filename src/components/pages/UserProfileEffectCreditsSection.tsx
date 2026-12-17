@@ -2,6 +2,7 @@
 
 import { ExpandableList } from "@/components/common/ArticleExpandable";
 import { PublicPill } from "@/components/common/PublicTokens";
+import { SmartLink } from "@/components/common/SmartLink";
 import { PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
 import { focusRingClassName } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
@@ -25,20 +26,22 @@ function EffectCreditTags({
   ariaLabel?: string;
 }) {
   return (
-    <ul aria-label={ariaLabel} className="flex list-none flex-wrap gap-1.5">
+    <ul aria-label={ariaLabel} className="flex list-none flex-wrap gap-2">
       {credits.map((credit) => (
-        <li key={credit.slug} className="min-w-0">
-          <PublicPill
-            as="a"
+        <li key={credit.slug} className="min-w-0 max-w-full">
+          <SmartLink
             href={publicHref.effect(credit.slug)}
-            size="sm"
+            data-testid="effect-credit-link"
             className={cn(
-              "max-w-full cursor-pointer transition-opacity hover:opacity-90",
+              "inline-flex min-h-8 max-w-full items-center rounded-xl border border-dose-accent/30 bg-dose-accent/5 px-3 py-1.5",
+              "text-sm font-medium leading-snug tracking-normal normal-case text-dose-accent-strong",
+              "whitespace-normal break-words [overflow-wrap:anywhere]",
+              "transition-colors hover:bg-dose-accent/10",
               focusRingClassName,
             )}
           >
-            <span className="truncate">{credit.name}</span>
-          </PublicPill>
+            {credit.name}
+          </SmartLink>
         </li>
       ))}
     </ul>

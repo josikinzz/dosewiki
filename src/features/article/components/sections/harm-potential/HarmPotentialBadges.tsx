@@ -6,9 +6,9 @@ import {
   RISK_LEVEL_CONFIG,
 } from "./harmPotentialLabels";
 import { useT } from "@/i18n/client";
+import type { Translate } from "@/i18n/messages";
 
-export function RiskLevelBadge({ level }: { level: RiskLevel | null | undefined }) {
-  const t = useT();
+export function RiskLevelBadge({ level, t }: { level: RiskLevel | null | undefined; t: Translate }) {
   if (!level) return null;
   const config = RISK_LEVEL_CONFIG[level];
   if (!config) return null;
@@ -37,7 +37,7 @@ export function EvidenceLevelIndicator({ level, label }: { level: EvidenceLevel 
   const config = EVIDENCE_LEVEL_CONFIG[level];
   if (!config) return null;
   return (
-    <div className="flex items-center justify-between text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
       <span className="theme-text-muted">{label}</span>
       <span className={config.color}>{t(config.label)}</span>
     </div>

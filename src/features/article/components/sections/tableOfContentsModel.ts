@@ -1,9 +1,10 @@
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/publicTableOfContentsItem";
 import type { SubstanceArticle } from "@/schema";
 import {
   ALWAYS_RENDERED_PUBLIC_SECTION_IDS,
   getPublicTocSectionEntries,
 } from "@/schema/substance/sectionManifest";
+import { substanceIconName } from "@/utils/josieIcons";
 
 export interface ArticleTocPresence {
   hasExternalReagentData?: boolean;
@@ -27,12 +28,16 @@ export function buildArticleTableOfContentsItems(
     )
     .map((item) => ({
       id: item.id,
-      label: t(item.label),
+      label: item.id === "sources" ? t("References") : t(item.label),
       icon: item.icon,
     }));
 
   return [
-    { id: "introduction", label: t("Introduction"), icon: "lucide:file-text" },
+    {
+      id: "introduction",
+      label: t("Introduction"),
+      icon: substanceIconName(article.title) ?? "lucide:file-text",
+    },
     ...articleItems,
     {
       id: "article-status",
@@ -41,7 +46,7 @@ export function buildArticleTableOfContentsItems(
     },
     {
       id: "feedback",
-      label: t("Feedback"),
+      label: t("Suggest an edit"),
       icon: "lucide:message-square-plus",
     },
   ];

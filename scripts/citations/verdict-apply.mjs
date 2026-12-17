@@ -510,6 +510,7 @@ export async function main(argv = process.argv.slice(2)) {
   assertDataOpsWriteAllowed(runContext);
   printDataOpsRunContext(runContext);
   const adminToken = requireAdminIntentToken("citationEvidenceWrite");
+  const revalidateToken = requireAdminIntentToken("articleRevalidate", { allowLegacy: false });
   const { path: auditLogPath } = writeAuditLog({
     operation: "citation-verdict-apply",
     intent: "citationEvidenceWrite",
@@ -555,7 +556,7 @@ export async function main(argv = process.argv.slice(2)) {
     slug,
     plan,
     articleForWrite,
-    token: adminToken.token,
+    token: revalidateToken.token,
     revalidateBaseUrl,
     verifyPublicBaseUrl,
   });

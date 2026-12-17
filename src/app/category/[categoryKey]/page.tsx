@@ -7,12 +7,14 @@ import {
 } from "@server/next/routeLoaders.taxonomy";
 import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
+import { getStaticCategoryParams } from "@server/next/staticParams";
+import { categoryBreadcrumbJsonLd } from "@server/next/jsonLd";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticCategoryParams();
 }
 
 type CategoryPageProps = {
@@ -60,6 +62,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: itemListJsonLd }}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: categoryBreadcrumbJsonLd(result.detail.definition.name, result.detail.definition.key) }} />
       <CategoryDetailPage
         detail={result.detail}
         effects={result.effects}

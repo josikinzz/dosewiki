@@ -26,7 +26,7 @@ import AboutBlock from "@/features/dev/tools/about/AboutBlock.editor";
 import CopyBlock from "@/features/dev/tools/copy-studio/CopyBlock.editor";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const OWNS_ABOUT_PROSE = SITE_FLAVOR_CONFIG.about.missionMarkdown !== null;
 

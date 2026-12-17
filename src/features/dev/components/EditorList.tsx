@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/common/Icon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -386,11 +387,7 @@ function TickBox<T>({ item, itemKey, multiSelect }: { item: T; itemKey: string; 
             : "theme-list-tick",
         )}
       >
-        {checked ? (
-          <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.5}>
-            <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        ) : null}
+        {checked ? <Icon icon="lucide:check" size={12} /> : null}
       </span>
     </span>
   );

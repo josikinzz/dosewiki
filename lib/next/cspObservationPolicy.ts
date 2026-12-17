@@ -16,15 +16,10 @@ export interface BrowserSecurityPolicyInput {
   nonce?: string;
   r2UploadOrigin?: string | null;
   isDevelopment: boolean;
+  editorOrigin?: boolean;
 }
 
 export type ResponseHeader = { key: string; value: string };
-
-const ICONIFY_API_SOURCES = [
-  "https://api.iconify.design",
-  "https://api.unisvg.com",
-  "https://api.simplesvg.com",
-];
 
 const REFERENCE_METADATA_API_SOURCES = [
   "https://api.crossref.org",
@@ -36,9 +31,15 @@ const TURNSTILE_SOURCE = "https://challenges.cloudflare.com";
 export const ZOD_JITLESS_BOOTSTRAP_CSP_HASH =
   "'sha256-iBFdfuGT0De586Hk5F1vEPXiYlo70p9qtlKCG8zhnV4='";
 
+const READING_LAYOUT_BOOTSTRAP_CSP_HASH =
+  "'sha256-O0YRO58dyEKhMkEUNgpCSC+8GlWdvBft2xWeAYqE8Es='";
+
+export const SPECULATION_RULES_CSP_HASH =
+  "'sha256-azTqU/5hPLcR+1lRWnc0EOzImfaTvGiWlFQneJ67hQw='";
+
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-frc8twF2gFze0mkO3wlfqK5kFaXx0cgbt23utlLECO4='",
-  effectindex: "'sha256-eeEVo6InNy2QhM27eJaw7/nyhFIbb6ATzjYbCwJds0w='",
+  dosewiki: "'sha256-3Jvae29fC5D5NTbRpQXLdk+Ab57nYwoCd1Ufi7p4Uq8='",
+  effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
 };
 
 export const THEME_BOOTSTRAP_CSP_HASH = THEME_BOOTSTRAP_CSP_HASHES[SITE_FLAVOR];
@@ -95,30 +96,38 @@ export function shouldApplyDocumentCsp(pathname: string): boolean {
   return !pathname.startsWith("/api/");
 }
 
+export function usesNonceScriptPolicy(pathname: string, editorOrigin: boolean): boolean {
+  return editorOrigin || pathname.startsWith("/dev");
+}
+
 export function getBrowserSecurityHeaders({
   host,
   pathname,
   nonce,
   r2UploadOrigin,
   isDevelopment,
+  editorOrigin = false,
 }: BrowserSecurityPolicyInput): ResponseHeader[] {
   const normalizedHost = normalizeHost(host);
   const isDevRoute = pathname.startsWith("/dev");
-  const isReplicationEmbed = isReplicationEmbedPath(pathname);
+  const isReplicationEmbed = !editorOrigin && isReplicationEmbedPath(pathname);
   let scriptSources: string[];
 
-  if (isDevRoute) {
+  if (usesNonceScriptPolicy(pathname, editorOrigin)) {
     if (!nonce) {
-      throw new Error("Dev route browser security policy requires a nonce.");
+      throw new Error("Editor-origin and dev route browser security policy requires a nonce.");
     }
     assertSafeNonce(nonce);
     scriptSources = [
       "'self'",
       `'nonce-${nonce}'`,
       ZOD_JITLESS_BOOTSTRAP_CSP_HASH,
+      READING_LAYOUT_BOOTSTRAP_CSP_HASH,
+      SPECULATION_RULES_CSP_HASH,
       THEME_BOOTSTRAP_CSP_HASH,
       ...(SITE_FLAVOR === "dosewiki" ? [themeLabBootstrapHash.hash] : []),
       "'wasm-unsafe-eval'",
+      ...(isDevRoute ? [] : [TURNSTILE_SOURCE]),
     ];
   } else {
     scriptSources = [
@@ -133,7 +142,6 @@ export function getBrowserSecurityHeaders({
   }
   const connectSources = [
     "'self'",
-    ...ICONIFY_API_SOURCES,
     ...REFERENCE_METADATA_API_SOURCES,
   ];
   const uploadOrigin = isDevRoute ? getR2UploadOrigin(r2UploadOrigin, isDevelopment) : undefined;

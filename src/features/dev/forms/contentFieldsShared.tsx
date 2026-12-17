@@ -24,9 +24,9 @@ export const toleranceLabels: Array<{
   label: string;
   icon: string;
 }> = [
-  { key: "full_tolerance", label: "Full Tolerance", icon: "lucide:arrow-up-wide-narrow" },
-  { key: "half_tolerance", label: "Half Tolerance", icon: "lucide:circle-slash-2" },
-  { key: "baseline_tolerance", label: "Baseline Reset", icon: "lucide:arrow-down-wide-narrow" },
+  { key: "full_tolerance", label: "Full Tolerance", icon: "tolerance:full" },
+  { key: "half_tolerance", label: "Half Tolerance", icon: "tolerance:half" },
+  { key: "baseline_tolerance", label: "Baseline Reset", icon: "tolerance:baseline-reset" },
 ];
 
 const RISK_LEVEL_OPTIONS: Array<{ value: RiskLevel | ""; label: string }> = [

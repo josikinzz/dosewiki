@@ -4,6 +4,7 @@ import type {
   ReportViewMode,
   TripReport,
 } from "@/types/tripReport";
+import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
 import { tripDateSortValue } from "@/utils/tripReportDate";
 import { formatMessage, msg, type Translate } from "@/i18n/messages";
@@ -39,10 +40,16 @@ export interface PreparedSubstanceTripReports<TReport> extends SubstanceTripRepo
 export interface ReportBackTarget {
   href: string;
   label: string;
+  substanceSlug?: string;
 }
 
 export interface SubstanceLookupRecord {
   name: string;
+}
+
+export function reportSubstanceHref(links: Record<string, string> | undefined, name: string) {
+  const key = name.trim();
+  return links && Object.prototype.hasOwnProperty.call(links, key) ? links[key] : undefined;
 }
 
 type ReportLike = Pick<
@@ -75,6 +82,7 @@ export function groupTripReports<TReport extends ReportLike>(
   sortDirection: ReportSortDirection,
   sortKey: ReportSortKey = "alphabetical",
 ): TripReportGroup<TReport>[] {
+  const memberDirection = sortKey === "date" ? sortDirection : "asc";
   if (viewMode === "title") {
     return orderGroups(
       Object.entries(
@@ -99,7 +107,7 @@ export function groupTripReports<TReport extends ReportLike>(
         name,
         anchor: `author-${slugify(name) || "unattributed"}`,
         kind: "author" as const,
-        reports: sortWithinGroup(groupReports, sortKey, "asc"),
+        reports: sortWithinGroup(groupReports, sortKey, memberDirection),
       })),
       sortKey,
       sortDirection,
@@ -115,7 +123,7 @@ export function groupTripReports<TReport extends ReportLike>(
         name,
         anchor: `substance-${slugify(name)}`,
         kind: "substance" as const,
-        reports: sortWithinGroup(groupReports, sortKey, "asc"),
+        reports: sortWithinGroup(groupReports, sortKey, memberDirection),
       })),
     sortKey,
     sortDirection,
@@ -126,7 +134,7 @@ export function groupTripReports<TReport extends ReportLike>(
       name: COMBINATIONS_GROUP_NAME,
       anchor: "substance-combinations",
       kind: "mixed",
-      reports: sortWithinGroup(combinationReports, sortKey, "asc"),
+      reports: sortWithinGroup(combinationReports, sortKey, memberDirection),
     });
   }
 
@@ -205,11 +213,18 @@ function sortWithinGroup<TReport extends ReportLike>(
     return sortByTitle(reports, direction);
   }
 
-  const factor = direction === "asc" ? 1 : -1;
-  return [...reports].sort((left, right) => {
-    const delta = reportDateValue(left) - reportDateValue(right);
-    return delta !== 0 ? factor * delta : left.title.localeCompare(right.title);
-  });
+  return [...reports].sort(
+    (left, right) =>
+      compareDatedLast(tripDateSortValue(left.subject.trip_date), tripDateSortValue(right.subject.trip_date), direction) ||
+      left.title.localeCompare(right.title),
+  );
+}
+
+function compareDatedLast(left: number | null, right: number | null, direction: ReportSortDirection): number {
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return direction === "asc" ? left - right : right - left;
 }
 
 function orderGroups<TReport extends ReportLike>(
@@ -223,19 +238,23 @@ function orderGroups<TReport extends ReportLike>(
     return groups.sort((left, right) => factor * left.name.localeCompare(right.name));
   }
 
+  if (sortKey === "count") {
+    return groups.sort((left, right) =>
+      left.reports.length === right.reports.length
+        ? left.name.localeCompare(right.name)
+        : factor * (left.reports.length - right.reports.length),
+    );
+  }
+
   return groups
-    .map((group) => ({
-      group,
-      rank:
-        sortKey === "count"
-          ? group.reports.length
-          : group.reports.reduce((newest, report) => Math.max(newest, reportDateValue(report)), 0),
-    }))
-    .sort((left, right) =>
-      left.rank === right.rank
-        ? left.group.name.localeCompare(right.group.name)
-        : factor * (left.rank - right.rank),
-    )
+    .map((group) => {
+      const dates = group.reports
+        .map((report) => tripDateSortValue(report.subject.trip_date))
+        .filter((value): value is number => value !== null);
+      const rank = dates.length === 0 ? null : direction === "asc" ? Math.min(...dates) : Math.max(...dates);
+      return { group, rank };
+    })
+    .sort((left, right) => compareDatedLast(left.rank, right.rank, direction) || left.group.name.localeCompare(right.group.name))
     .map((entry) => entry.group);
 }
 
@@ -280,95 +299,45 @@ export function prepareSubstanceTripReports<TReport extends Pick<TripReport, "fe
   };
 }
 
-export function getVisibleSubstanceTripReports<TReport>(
-  prepared: Pick<PreparedSubstanceTripReports<TReport>, "singleSubstanceReports" | "combinationReports" | "hasMore">,
-  options: {
-    collapsedLimit: number;
-    isExpanded: boolean;
-  },
-): Pick<SubstanceTripReportGroups<TReport>, "singleSubstanceReports" | "combinationReports"> {
-  if (options.isExpanded || !prepared.hasMore) {
-    return {
-      singleSubstanceReports: prepared.singleSubstanceReports,
-      combinationReports: prepared.combinationReports,
-    };
-  }
-
-  const singleCount = Math.min(prepared.singleSubstanceReports.length, options.collapsedLimit);
-  const remainingSlots = options.collapsedLimit - singleCount;
-
-  return {
-    singleSubstanceReports: prepared.singleSubstanceReports.slice(0, singleCount),
-    combinationReports: prepared.combinationReports.slice(0, remainingSlots),
-  };
-}
-
 export function getReportBackTarget({
-  report,
   substanceBySlug,
   fromSubstanceSlug,
   translate = formatMessage,
 }: {
-  report?: Pick<TripReport, "substances"> | null;
   substanceBySlug: Record<string, SubstanceLookupRecord> | Map<string, SubstanceLookupRecord>;
-  fromSubstanceSlug?: string;
+  fromSubstanceSlug?: string | null;
   translate?: Translate;
 }): ReportBackTarget {
+  const slug = fromSubstanceSlug?.trim();
   const lookup = substanceBySlug instanceof Map ? substanceBySlug : new Map(Object.entries(substanceBySlug));
-  const normalizedFromSlug = fromSubstanceSlug?.trim() || undefined;
-  const href = normalizedFromSlug ? `/${normalizedFromSlug}` : "/reports";
-  const backToSubstance = getBackSubstanceName({ report, lookup, fromSubstanceSlug: normalizedFromSlug });
+  const substance = slug ? lookup.get(slug) : undefined;
 
-  return {
-    href,
-    label: backToSubstance
-      ? translate(msg("Back to {{substance}}"), { substance: backToSubstance })
-      : translate(msg("Back to Reports")),
-  };
+  return slug && substance
+    ? {
+        href: publicHref.substance(slug),
+        label: translate(msg("Back to {{substance}}"), { substance: substance.name }),
+        substanceSlug: slug,
+      }
+    : { href: publicHref.reports(), label: translate(msg("Back to Reports")) };
 }
 
-function getBackSubstanceName({
-  report,
-  lookup,
-  fromSubstanceSlug,
-}: {
-  report?: Pick<TripReport, "substances"> | null;
-  lookup: Map<string, SubstanceLookupRecord>;
-  fromSubstanceSlug?: string;
-}): string | null {
-  if (fromSubstanceSlug) {
-    const substance = lookup.get(fromSubstanceSlug);
-    if (substance) {
-      return substance.name;
-    }
-  }
+export function splitReportParagraphs(content: string): string[] {
+  return content
+    .replace(/\r\n?/g, "\n")
+    .split(/\n(?:[^\S\n]*\n)+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+}
 
-  if (!report || report.substances.length === 0) {
-    return null;
-  }
-
-  const lookupByNameKey = new Map<string, SubstanceLookupRecord>();
-  for (const substanceRecord of lookup.values()) {
-    for (const key of getNameMatchKeys(substanceRecord.name)) {
-      lookupByNameKey.set(key, substanceRecord);
-    }
-  }
-
-  for (const reportSubstance of report.substances) {
-    const bySlug = lookup.get(slugify(reportSubstance.name));
-    if (bySlug) {
-      return bySlug.name;
-    }
-
-    for (const key of getNameMatchKeys(reportSubstance.name)) {
-      const byName = lookupByNameKey.get(key);
-      if (byName) {
-        return byName.name;
-      }
-    }
-  }
-
-  return null;
+export function distinctiveReportTags(
+  tags: readonly string[],
+  shown: { authorName?: string; substances?: readonly Pick<TripReport["substances"][number], "name" | "roa">[] },
+): string[] {
+  const repeated = new Set(
+    [shown.authorName, ...(shown.substances ?? []).flatMap((substance) => [substance.name, substance.roa])]
+      .flatMap((value) => (value ? getNameMatchKeys(value) : [])),
+  );
+  return tags.filter((tag) => !getNameMatchKeys(tag).some((key) => repeated.has(key)));
 }
 
 function uniqueTrimmed(values: Array<string | null | undefined>): string[] {

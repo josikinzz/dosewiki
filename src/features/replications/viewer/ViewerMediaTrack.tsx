@@ -281,6 +281,7 @@ function ViewerSlide({
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         ref={attachVideo}
+        aria-label={replication?.title}
         playsInline
         preload={active ? (saveData ? "metadata" : "auto") : preparation === "none" ? "none" : "auto"}
         className={cn("absolute object-contain", mediaGeometryClassName, !source && "hidden")}

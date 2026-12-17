@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 import { StateCard } from "@/components/common/StateCard";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -36,10 +35,10 @@ export function WritingBlogIndexPage({ posts, emptyState }: WritingBlogIndexPage
           actions={
             <>
               <Button asChild>
-                <Link href={publicHref.substances()}>Browse substances</Link>
+                <SmartLink href={publicHref.substances()}>Browse substances</SmartLink>
               </Button>
               <Button asChild variant="secondary">
-                <Link href="/articles">Read the articles</Link>
+                <SmartLink href="/articles">Read the articles</SmartLink>
               </Button>
             </>
           }

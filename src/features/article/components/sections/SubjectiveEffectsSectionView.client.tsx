@@ -11,12 +11,10 @@ import {
 } from "@/components/common/ArticleSection";
 import { GuideLinkLine } from "@/features/articles/components/GuideLinkLine";
 import {
-  ARTICLE_GUIDES_BY_CLASS,
   buildSummaryCaption,
-  resolveGuideClass,
-  resolveSubstanceGuide,
-} from "@/features/articles/domain/articleGuides";
-import { slugify } from "@/utils/slug";
+  type ArticleGuideLink,
+  type ClassGuides,
+} from "@/features/articles/domain/articleGuideLinks";
 import { buildFieldPath } from "../../editing";
 import {
   SUBJECTIVE_EFFECTS_STUB_MAX_EFFECTS,
@@ -32,12 +30,16 @@ import {
   SENSORY_CATEGORIES,
 } from "./subjectiveEffectsShared";
 import { msg, useT } from "@/i18n/client";
+import { useBalancedMasonryColumns } from "@/hooks/useBalancedMasonryColumns";
+
+export interface SubjectiveEffectsGuideLinks {
+  guides: ClassGuides;
+  guide?: ArticleGuideLink;
+}
 
 interface SubjectiveEffectsSectionViewProps {
-  projection: Pick<
-    SubstanceArticle,
-    "subjective_effects" | "classification" | "title"
-  >;
+  projection: Pick<SubstanceArticle, "subjective_effects">;
+  guideLinks?: SubjectiveEffectsGuideLinks;
   onSelectEffect?: (effect: string) => void;
   attributionSection?: ReactNode;
   overviewContent: ReactNode;
@@ -67,6 +69,7 @@ export function SubjectiveEffectsOverviewFallback() {
 export const SubjectiveEffectsSectionView = memo(
   function SubjectiveEffectsSectionView({
     projection,
+    guideLinks,
     onSelectEffect,
     attributionSection,
     replicationShowcaseSection,
@@ -79,6 +82,7 @@ export const SubjectiveEffectsSectionView = memo(
     const t = useT();
     const { subjective_effects } = projection;
     const [expandedEffect, setExpandedEffect] = useState<string | null>(null);
+    const masonryRef = useBalancedMasonryColumns<HTMLDivElement>();
 
     const toggleEffect = (effectName: string) => {
       setExpandedEffect((prev) => (prev === effectName ? null : effectName));
@@ -92,28 +96,16 @@ export const SubjectiveEffectsSectionView = memo(
     const hasComparisons = Boolean(comparisonsContent);
     const isFlaggedStub = subjective_effects.is_stub === true;
 
-    const hasAnySensory = SENSORY_CATEGORIES.some(({ key }) =>
-      hasSenseEffects(
-        subjective_effects.sensory[
-          key as keyof typeof subjective_effects.sensory
-        ],
-      ),
-    );
-
     const hasStubNotice =
       isFlaggedStub ||
       countVisibleEffects(subjective_effects) <=
         SUBJECTIVE_EFFECTS_STUB_MAX_EFFECTS;
 
-    const guideClass = resolveGuideClass(
-      projection.classification?.psychoactive_class ?? [],
-    );
-    const guides = guideClass ? ARTICLE_GUIDES_BY_CLASS[guideClass] : undefined;
-    const guideLine = guides ? (
+    const guideLine = guideLinks ? (
       <GuideLinkLine
-        scale={guides.scale}
-        guide={resolveSubstanceGuide(guides, slugify(projection.title))}
-        summaryCaption={buildSummaryCaption(t, guides)}
+        scale={guideLinks.guides.scale}
+        guide={guideLinks.guide}
+        summaryCaption={buildSummaryCaption(t, guideLinks.guides)}
       />
     ) : null;
 
@@ -141,143 +133,149 @@ export const SubjectiveEffectsSectionView = memo(
 
         {overviewContent}
 
-        <div className="space-y-8">
-          {hasPhysical && (
-            <ArticleSectionGroup
-              heading={t("Physical")}
-              icon="lucide:hand"
-              spacing="loose"
-              className={effectFamilyGroupClassName}
-              headingClassName={effectFamilyHeadingClassName}
-              iconClassName={effectFamilyIconClassName}
-            >
-              {physicalNoteContent}
-              <CategoryEffects
-                location="physical"
-                category={subjective_effects.physical}
-                expandedEffect={expandedEffect}
-                notePathBase={PHYSICAL_NOTE_PATH_BASE}
-                onToggleEffect={toggleEffect}
-                onSelectEffect={onSelectEffect}
-              />
-            </ArticleSectionGroup>
-          )}
+        <div className="theme-effects-measure">
+          <div ref={masonryRef} className="theme-effects-masonry space-y-4">
+            {hasPhysical && (
+              <ArticleSectionGroup
+                heading={t("Physical")}
+                icon="lucide:hand"
+                spacing="compact"
+                className={effectFamilyGroupClassName}
+                headingClassName={effectFamilyHeadingClassName}
+                iconClassName={effectFamilyIconClassName}
+              >
+                {physicalNoteContent}
+                <CategoryEffects
+                  location="physical"
+                  category={subjective_effects.physical}
+                  expandedEffect={expandedEffect}
+                  notePathBase={PHYSICAL_NOTE_PATH_BASE}
+                  onToggleEffect={toggleEffect}
+                  onSelectEffect={onSelectEffect}
+                />
+              </ArticleSectionGroup>
+            )}
 
-          {hasCognitive && (
-            <ArticleSectionGroup
-              heading={t("Cognitive")}
-              icon="fluent:thinking-24-regular"
-              spacing="loose"
-              className={effectFamilyGroupClassName}
-              headingClassName={effectFamilyHeadingClassName}
-              iconClassName={effectFamilyIconClassName}
-            >
-              {cognitiveNoteContent}
-              <CategoryEffects
-                location="cognitive"
-                category={subjective_effects.cognitive}
-                expandedEffect={expandedEffect}
-                notePathBase={COGNITIVE_NOTE_PATH_BASE}
-                onToggleEffect={toggleEffect}
-                onSelectEffect={onSelectEffect}
-              />
-            </ArticleSectionGroup>
-          )}
+            {hasCognitive && (
+              <ArticleSectionGroup
+                heading={t("Cognitive")}
+                icon="fluent:thinking-24-regular"
+                spacing="compact"
+                className={effectFamilyGroupClassName}
+                headingClassName={effectFamilyHeadingClassName}
+                iconClassName={effectFamilyIconClassName}
+              >
+                {cognitiveNoteContent}
+                <CategoryEffects
+                  location="cognitive"
+                  category={subjective_effects.cognitive}
+                  expandedEffect={expandedEffect}
+                  notePathBase={COGNITIVE_NOTE_PATH_BASE}
+                  onToggleEffect={toggleEffect}
+                  onSelectEffect={onSelectEffect}
+                />
+              </ArticleSectionGroup>
+            )}
 
-          {hasProgressiveStages && subjective_effects.progressive_stages && (
-            <ArticleSectionGroup
-              heading={t("Progressive Stages")}
-              icon="lucide:list-ordered"
-              spacing="loose"
-              className={effectFamilyGroupClassName}
-              headingClassName={effectFamilyHeadingClassName}
-              iconClassName={effectFamilyIconClassName}
-            >
-              <div>
-                {getSubcategories(subjective_effects.progressive_stages).map(
-                  (stageName) => {
-                    const stageData = getSubcategoryData(
-                      subjective_effects.progressive_stages!,
-                      stageName,
-                    );
-                    return (
-                      <CollapsibleStage
-                        key={stageName}
-                        name={stageName}
-                        note={stageData.note}
-                        isExpanded={expandedEffect === stageName}
-                        notePath={buildFieldPath(
-                          "subjective_effects",
-                          "progressive_stages",
-                          stageName,
-                          "note",
-                        )}
-                        onToggle={() => toggleEffect(stageName)}
-                      />
-                    );
-                  },
-                )}
-              </div>
-            </ArticleSectionGroup>
-          )}
+            {hasProgressiveStages && subjective_effects.progressive_stages && (
+              <ArticleSectionGroup
+                heading={t("Progressive Stages")}
+                icon="lucide:list-ordered"
+                spacing="compact"
+                className={effectFamilyGroupClassName}
+                headingClassName={effectFamilyHeadingClassName}
+                iconClassName={effectFamilyIconClassName}
+              >
+                <div>
+                  {getSubcategories(subjective_effects.progressive_stages).map(
+                    (stageName) => {
+                      const stageData = getSubcategoryData(
+                        subjective_effects.progressive_stages!,
+                        stageName,
+                      );
+                      return (
+                        <CollapsibleStage
+                          key={stageName}
+                          name={stageName}
+                          note={stageData.note}
+                          isExpanded={expandedEffect === stageName}
+                          notePath={buildFieldPath(
+                            "subjective_effects",
+                            "progressive_stages",
+                            stageName,
+                            "note",
+                          )}
+                          onToggle={() => toggleEffect(stageName)}
+                        />
+                      );
+                    },
+                  )}
+                </div>
+              </ArticleSectionGroup>
+            )}
 
-          {SENSORY_CATEGORIES.map(
-            ({ key, label: rawLabel, icon: senseIcon }) => {
-              const label = t(rawLabel);
-              const senseCategory =
-                subjective_effects.sensory[
-                  key as keyof typeof subjective_effects.sensory
-                ];
-              if (!hasSenseEffects(senseCategory)) return null;
+            {SENSORY_CATEGORIES.map(
+              ({ key, label: rawLabel, icon: senseIcon }) => {
+                const label = t(rawLabel);
+                const senseCategory =
+                  subjective_effects.sensory[
+                    key as keyof typeof subjective_effects.sensory
+                  ];
+                if (!hasSenseEffects(senseCategory)) return null;
 
-              return (
-                <ArticleSectionGroup
-                  key={key}
-                  heading={label}
-                  icon={senseIcon ?? undefined}
-                  spacing="loose"
-                  className={effectFamilyGroupClassName}
-                  headingClassName={effectFamilyHeadingClassName}
-                  iconClassName={effectFamilyIconClassName}
-                >
-                  {sensoryNoteContent[key]}
-                  <CategoryEffects
-                    location={`sensory.${key}`}
-                    category={senseCategory.subcategories}
-                    expandedEffect={expandedEffect}
-                    notePathBase={[
-                      "subjective_effects",
-                      "sensory",
-                      key,
-                      "subcategories",
-                    ]}
-                    onToggleEffect={toggleEffect}
-                    onSelectEffect={onSelectEffect}
-                  />
-                </ArticleSectionGroup>
-              );
-            },
-          )}
+                return (
+                  <ArticleSectionGroup
+                    key={key}
+                    heading={label}
+                    icon={senseIcon ?? undefined}
+                    spacing="compact"
+                    className={effectFamilyGroupClassName}
+                    headingClassName={effectFamilyHeadingClassName}
+                    iconClassName={effectFamilyIconClassName}
+                  >
+                    {sensoryNoteContent[key]}
+                    <CategoryEffects
+                      location={`sensory.${key}`}
+                      category={senseCategory.subcategories}
+                      expandedEffect={expandedEffect}
+                      notePathBase={[
+                        "subjective_effects",
+                        "sensory",
+                        key,
+                        "subcategories",
+                      ]}
+                      onToggleEffect={toggleEffect}
+                      onSelectEffect={onSelectEffect}
+                    />
+                  </ArticleSectionGroup>
+                );
+              },
+            )}
 
-          {hasComparisons && (
-            <ArticleSectionGroup
-              heading={t("Comparisons")}
-              icon="lucide:git-compare-arrows"
-              spacing="loose"
-              className={effectFamilyGroupClassName}
-              headingClassName={effectFamilyHeadingClassName}
-              iconClassName={effectFamilyIconClassName}
-            >
-              {comparisonsContent}
-            </ArticleSectionGroup>
-          )}
+            {hasComparisons && (
+              <ArticleSectionGroup
+                heading={t("Comparisons")}
+                icon="lucide:git-compare-arrows"
+                spacing="compact"
+                className={effectFamilyGroupClassName}
+                headingClassName={effectFamilyHeadingClassName}
+                iconClassName={effectFamilyIconClassName}
+              >
+                {comparisonsContent}
+              </ArticleSectionGroup>
+            )}
+          </div>
         </div>
 
         {attributionSection}
 
         {guideLine}
 
-        {replicationShowcaseSection ?? null}
+        {replicationShowcaseSection && (
+          <div className="theme-effects-media">
+            {replicationShowcaseSection}
+          </div>
+        )}
       </ArticleSection>
     );
   },

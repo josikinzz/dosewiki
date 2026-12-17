@@ -1,0 +1,5 @@
+Contact: mailto:contact@dose.wiki
+Contact: https://github.com/josikinzz/dosewiki/security/advisories/new
+Expires: 2027-12-10T00:00:00.000Z
+Policy: https://github.com/josikinzz/dosewiki/blob/main/SECURITY.md
+Preferred-Languages: en

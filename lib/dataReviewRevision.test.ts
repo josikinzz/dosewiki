@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeHandler } from "../server/articleLifecycle";
-import { articleBaseHash, loadArticle, publishedArticleRevision } from "../server/lib/articleRevisionJournal";
+import { articleBaseHash, loadArticle, publicReviewFields, publishedArticleRevision } from "../server/lib/articleRevisionJournal";
 import { articleDocument } from "../server/lib/articleLifecycleValidation";
 import { addHumanReviewFlagHandler, setEditorialReviewHandler } from "../server/lib/substanceReviewHandlers";
 import { saveSubstancesHandler, setIupacNameHandler } from "../server/lib/substanceWriteHandlers";
@@ -84,6 +84,18 @@ describe("review sign-off revision", () => {
     await publish(ctx, "Edited after review", "change-after-0001");
 
     expect(deriveReviewState(storedReview(rowsOf), await publishedArticleRevision(ctx, "lsd"))).toBe("stale");
+  });
+
+  it("tells public readers when a sign-off no longer covers the published article", async () => {
+    const { ctx, rowsOf } = createCtx({ memberships: [admin], substanceIndex: [storedLsd] });
+    expect(await publicReviewFields(ctx, "lsd", "needed")).toEqual({ review_state: "needed" });
+    await setEditorialReviewHandler(ctx, { ...asAdmin, slug: "lsd", status: "completed" });
+    const signed = storedReview(rowsOf).reviewed_revision;
+    expect(await publicReviewFields(ctx, "lsd", "completed")).toEqual({ review_state: "completed", reviewed_revision: signed });
+
+    await publish(ctx, "Edited after review", "change-after-0002");
+
+    expect(await publicReviewFields(ctx, "lsd", "completed")).toEqual({ review_state: "stale", reviewed_revision: signed });
   });
 
   it("refuses a revision that is not a published state of the article", async () => {

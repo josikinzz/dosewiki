@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 
 import { Icon } from "@/components/common/Icon";
@@ -16,6 +16,7 @@ import type { ReportBrowsePage } from "../domain/reportBrowsePage";
 
 interface TripReportsPageProps {
   browsingPage: ReportBrowsePage;
+  substanceLinks: Record<string, string>;
   locale?: string;
   reportHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
@@ -24,6 +25,7 @@ interface TripReportsPageProps {
 
 export function TripReportsPage({
   browsingPage,
+  substanceLinks,
   locale,
   reportHrefPrefix,
   emptyState,
@@ -48,6 +50,7 @@ export function TripReportsPage({
         key={initialView}
         initialView={initialView}
         browsingPage={browsingPage}
+        substanceLinks={substanceLinks}
         locale={locale}
         reportHrefPrefix={reportHrefPrefix}
         emptyState={emptyState}
@@ -60,10 +63,10 @@ export function TripReportsPage({
           data-nosnippet
         >
           <Button variant="pill" size="pill" asChild>
-            <Link href={publicHref.reportSubmission()}>
+            <SmartLink href={publicHref.reportSubmission()}>
               <Icon icon="lucide:file-pen-line" size={16} />
               {t("Submit a report")}
-            </Link>
+            </SmartLink>
           </Button>
           <Button variant="quiet" size="quiet" asChild>
             <a href="#main-content">

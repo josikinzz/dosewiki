@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getReportBrowsePage } from "@server/next/reportBrowse";
-import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+import { LIVE_LOCALES, readerLocale } from "@server/next/localeHostPolicy";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 
 const PAGE_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600";
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const view = params.get("view") ?? "substance";
   const locale = params.get("locale");
-  if (!["substance", "title", "author"].includes(view) || (locale && !Object.values(LIVE_LOCALES).some((entry) => entry.code === locale))) {
+  if (!["substance", "title", "author"].includes(view) || (locale && !readerLocale(locale) && !Object.values(LIVE_LOCALES).some((entry) => entry.code === locale))) {
     return NextResponse.json({ error: "Invalid report view" }, { status: 400, headers: REFUSAL_HEADERS });
   }
   if ((params.get("q")?.length ?? 0) > 500 || (params.get("substance")?.length ?? 0) > 256 || (params.get("cursor")?.length ?? 0) > 4096) {

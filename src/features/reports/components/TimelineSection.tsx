@@ -2,6 +2,7 @@ import { memo } from "react";
 import { msg, type Translate } from "@/i18n/messages";
 import { Icon, type IconName } from "@/components/common/Icon";
 import type { TimelineEntry } from "@/types/tripReport";
+import { ReportProse } from "./ReportProse";
 
 type TimelinePhase = "onset" | "peak" | "offset";
 
@@ -52,27 +53,21 @@ export const TimelineSection = memo(function TimelineSection({
 
   return (
     <section className="relative">
-      <h2 id={id} className={`theme-navigation-target relative flex scroll-mt-24 items-center gap-2.5 rounded-lg text-xl font-bold tracking-tight ${config.timeColor}`}>
+      <h2 id={id} className={`theme-navigation-target relative flex scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)] items-center gap-2.5 rounded-lg text-xl font-bold tracking-tight ${config.timeColor}`}>
         <span className={`theme-report-rail-marker absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${config.dotColor}`} />
         <Icon icon={config.icon} size={22} />
         {t(config.label)}
       </h2>
-      <ol className="mt-5 space-y-6">
+      <ol data-report-timeline className="mt-5 flex flex-col gap-8">
         {entries.map((entry, index) => (
-          <li key={`${phase}-${index}`} className="relative">
+          <li key={`${phase}-${index}`} data-report-timeline-entry className="relative flex flex-col gap-1.5">
             <span className={`theme-report-rail-marker theme-report-rail-marker-sm absolute top-[0.45rem] h-2 w-2 rounded-full ${config.dotColor}`} />
             {entry.time ? (
               <p className={`font-mono text-xs font-medium ${config.timeColor}`}>
                 {entry.time}
               </p>
             ) : null}
-            <p
-              className={`theme-text-secondary whitespace-pre-line text-[0.9375rem] leading-[1.75] ${
-                entry.time ? "mt-1.5" : ""
-              }`}
-            >
-              {entry.description}
-            </p>
+            <ReportProse content={entry.description} />
           </li>
         ))}
       </ol>

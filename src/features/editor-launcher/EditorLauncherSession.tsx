@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SessionProvider, useSession } from "next-auth/react";
-import { Eye, Pencil, Wrench } from "lucide-react";
+import { Icon } from "@/components/common/Icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
@@ -98,8 +98,8 @@ function Launcher({ pathname, target, outlet, onIdentityChange, contextualEnable
       ) : null}
       {editable ? (
         <div role="group" aria-label="Page editing mode" className="flex gap-1">
-          <Button size="icon" variant="ghost" className="theme-selected-control border border-transparent" data-state={mode === "view" ? "active" : "inactive"} aria-label="View" title="View without editing controls" aria-pressed={mode === "view"} onClick={() => onModeChange("view")}><Eye aria-hidden="true" /></Button>
-          <Button size="icon" variant="ghost" className="theme-selected-control border border-transparent" data-state={mode === "edit" ? "active" : "inactive"} aria-label="Edit page" aria-pressed={mode === "edit"} aria-describedby={modeHintId} title="Show editing controls on this page. Press E to toggle editing. Nothing is published by switching modes." onClick={() => onModeChange("edit")}><Pencil aria-hidden="true" /></Button>
+          <Button size="icon" variant="ghost" className="theme-selected-control border border-transparent" data-state={mode === "view" ? "active" : "inactive"} aria-label="View" title="View without editing controls" aria-pressed={mode === "view"} onClick={() => onModeChange("view")}><Icon icon="lucide:eye" /></Button>
+          <Button size="icon" variant="ghost" className="theme-selected-control border border-transparent" data-state={mode === "edit" ? "active" : "inactive"} aria-label="Edit page" aria-pressed={mode === "edit"} aria-describedby={modeHintId} title="Show editing controls on this page. Press E to toggle editing. Nothing is published by switching modes." onClick={() => onModeChange("edit")}><Icon icon="lucide:pencil" /></Button>
           <span id={modeHintId} className="sr-only">Show editing controls on this page. Press E to toggle editing. Nothing is published by switching modes.</span>
         </div>
       ) : null}
@@ -108,7 +108,7 @@ function Launcher({ pathname, target, outlet, onIdentityChange, contextualEnable
           <Button
             variant="secondary" size="icon" aria-label="Open dev tools" title="Dev tools"
           >
-            <Wrench aria-hidden="true" />
+            <Icon icon="lucide:wrench" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

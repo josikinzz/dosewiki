@@ -7,7 +7,7 @@ import { ReplicationDetailPage } from "@/features/effects/pages/ReplicationDetai
 import { buildReplicationSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

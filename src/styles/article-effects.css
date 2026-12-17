@@ -1,0 +1,152 @@
+/* Each block gets the width available where it starts. In particular the
+   gallery can span the page even if the effects began beside the fact sheet. */
+.theme-effects-measure {
+  display: flow-root;
+  container: effects / inline-size;
+  font-size: max(1rem, var(--text-base));
+}
+
+.theme-effects-media {
+  display: flow-root;
+}
+
+.theme-effects-masonry {
+  --masonry-max-columns: 1;
+  column-gap: 0.875rem;
+}
+
+.theme-effects-masonry > .theme-section-group-divider:not(:first-child) {
+  padding-block-start: 1rem;
+}
+
+.theme-effects-masonry .theme-name-chip {
+  white-space: normal;
+  text-align: left;
+}
+
+.theme-effects-masonry p {
+  line-height: 1.5;
+}
+
+.theme-effect-note:not([data-measuring]) > [aria-hidden="true"] {
+  display: none;
+}
+
+.theme-effect-note[data-measuring] > .theme-prose-disclosure {
+  position: absolute;
+}
+
+/* em uses the reader's scale on the measuring container. Start with two
+   columns before hydration. Only a good measured fit earns a third. */
+@media (min-width: 1024px) {
+  @container effects (min-width: 36em) {
+    .theme-effects-masonry:has(> section + section) {
+      --masonry-max-columns: 2;
+      columns: 2;
+    }
+
+    .theme-effects-masonry[data-masonry-columns="2"] > [data-column-start] {
+      break-before: column;
+    }
+
+    .theme-effects-masonry > section {
+      break-inside: avoid;
+      min-width: 0;
+    }
+
+    html:not([data-visual-style="wiki"]) .theme-effects-masonry > section {
+      margin: 0 0 0.875rem;
+      padding: 0.875rem 1rem 1rem;
+      border: 1px solid var(--theme-card-border, var(--theme-field-border));
+      border-radius: var(--radius-card);
+      background: var(--theme-panel-base, transparent);
+    }
+
+    .theme-effects-masonry > section::before,
+    .theme-effects-masonry > section::after {
+      display: none;
+    }
+
+    .theme-effects-masonry > section .theme-effect-subcategory {
+      padding-inline-start: 0;
+      padding-block-start: 0;
+    }
+
+    .theme-effects-masonry
+      > section
+      .theme-effect-subcategory
+      + .theme-effect-subcategory {
+      background: var(--theme-horizontal-divider-image) top / 100% 1px no-repeat;
+      padding-block-start: 0.75rem;
+    }
+
+    /* Only fold long introductions in the multi-column layout. */
+    .theme-effects-masonry:has(> section + section) .theme-effect-note {
+      --note-lines: 6;
+    }
+
+    html[data-visual-style="wiki"]
+      #subjective-effects
+      .theme-effects-masonry
+      > section {
+      margin-block: 0 1rem !important;
+    }
+  }
+
+  @container effects (min-width: 56em) {
+    .theme-effects-masonry:has(> section + section + section) {
+      --masonry-max-columns: 3;
+    }
+
+    .theme-effects-masonry[data-masonry-columns="3"]:has(
+        > section + section + section
+      ) {
+      column-count: 3;
+    }
+
+    .theme-effects-masonry[data-masonry-columns="3"] > [data-column-start] {
+      break-before: column;
+    }
+  }
+}
+
+/* Wiki renders entries as a bulleted list. Reserve room for an independent
+   button alongside the wrapping link, including at the larger touch size. */
+html[data-visual-style="wiki"] #subjective-effects .theme-effects-masonry {
+  & .flex.flex-wrap.gap-2 {
+    column-width: 11em;
+    column-count: auto;
+
+    /* Keep bullets in reading order as the active entry spans its row. */
+    &:has(> .theme-article-detail-chip[data-expanded]) {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+      align-items: start;
+    }
+
+    & > .theme-article-detail-chip[data-expanded] {
+      display: grid !important;
+      align-items: center;
+
+      & > a {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    @media (pointer: coarse) {
+      & > .theme-name-chip::before {
+        top: calc(1.375rem - 2.5px) !important;
+      }
+
+      & > .theme-name-chip:not([data-expanded]) {
+        display: flex !important;
+        min-height: 2.75rem !important;
+        align-items: center;
+      }
+    }
+  }
+
+  & h4 {
+    font-size: var(--text-sm) !important;
+  }
+}

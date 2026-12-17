@@ -10,17 +10,17 @@ export const disclosureCardStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Native-<details> expandable card with the summary-pill-in-frame look: zero client JS, consistent 20px content inset when open.",
+    "A native disclosure with three fixed dots and an animated chevron. The summary and body share a 20px inset.",
   source: "src/components/common/DisclosureCard.tsx",
   importLine: 'import { DisclosureCard } from "@/components/common/DisclosureCard";',
   exports: ["DisclosureCard"],
   intents: [
-    { family: "expand", need: "A card whose header opens more detail", policy: "#expand-affordance-policy" },
+    { family: "expand", need: "A card whose header opens more detail", policy: "#disclosure" },
   ],
   examples: [
     {
       label: "Default (card variant)",
-      note: "Closed by default. The chevron rotates and the frame border strengthens when open.",
+      note: "Closed by default. The chevron points up and the border strengthens when open.",
       background: "plain",
       full: true,
       render: () => (
@@ -65,7 +65,7 @@ export const disclosureCardStory: StoryDef = {
           {["Extraction prompt: summary (12 KB)", "Extraction prompt: dosage (9 KB)"].map(
             (label) => (
               <DisclosureCard key={label} summary={label} variant="subtle" className="w-full">
-                <pre className="theme-text-secondary overflow-x-auto rounded-xl border border-dose-divider bg-dose-surface-muted p-4 font-mono text-[13px] leading-6 whitespace-pre-wrap">
+                <pre className="theme-text-secondary overflow-x-auto rounded-control border border-dose-divider bg-dose-surface-muted p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap">
                   {"You are an excerpt-extraction assistant.\nCopy passages verbatim…"}
                 </pre>
               </DisclosureCard>
@@ -79,7 +79,7 @@ export const disclosureCardStory: StoryDef = {
     {
       name: "summary",
       type: "ReactNode",
-      description: "Label rendered inside the clickable summary pill, next to the chevron.",
+      description: "Label for the native summary beside the disclosure indicator.",
     },
     {
       name: "children",

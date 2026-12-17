@@ -1,10 +1,14 @@
 import "server-only";
 
+import { substanceVisibility } from "@/schema/substance/substanceVisibilityPolicy";
+import { slugify } from "@/utils/slug";
+
 import {
   getPublicCategoryLayout,
-  getPublicSubstanceLookup,
+  getPublicSubstances,
   type PublicCategoryLayout,
   type PublicSubstanceLookupEntry,
+  type PublicSubstancePreview,
 } from "@server/data/publicData";
 
 export type PublicRouteEmptyState = {
@@ -56,8 +60,16 @@ export const blogIndexEmptyState: PublicRouteEmptyState = {
   icon: "lucide:file-search",
 };
 
+export function listedSubstances(entries: readonly PublicSubstancePreview[]): PublicSubstanceLookupEntry[] {
+  // Only the preview records carry the categories needed to screen public links.
+  return entries
+    .filter((entry) => substanceVisibility(entry) === "public"
+      && !entry.indexCategories.some((category) => slugify(category) === "obscure"))
+    .map(({ slug, title, priority }) => ({ slug, name: title, priority }));
+}
+
 export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayoutRouteOutcome> {
-  const [layout, substances] = await Promise.all([getPublicCategoryLayout(), getPublicSubstanceLookup()]);
+  const [layout, entries] = await Promise.all([getPublicCategoryLayout(), getPublicSubstances()]);
 
   if (!layout) {
     return {
@@ -67,5 +79,5 @@ export async function getSubstancesLayoutRouteOutcome(): Promise<SubstancesLayou
     };
   }
 
-  return { route: "substances", state: "found", layout, substances };
+  return { route: "substances", state: "found", layout, substances: listedSubstances(entries) };
 }

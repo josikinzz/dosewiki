@@ -169,6 +169,15 @@ export function OclEditor({
           ?.shadowRoot;
         const toolbar = shadow?.querySelector<HTMLCanvasElement>("canvas:not([tabindex])") ?? null;
         const drawing = shadow?.querySelector<HTMLCanvasElement>('canvas[tabindex="0"]') ?? null;
+        if (toolbar && drawing?.parentElement) {
+          // The fixed-height native palette can be taller than the drawing.
+          // Keep its lower tools reachable without scrolling the molecule.
+          const rail = document.createElement("div");
+          Object.assign(rail.style, { flex: "none", maxHeight: "100%", overflowY: "auto" });
+          toolbar.before(rail);
+          rail.append(toolbar);
+          drawing.parentElement.style.minWidth = "0";
+        }
         setCanvases(toolbar && drawing ? { toolbar, editor: drawing } : null);
         setReady(true);
       } catch (err) {
@@ -467,8 +476,8 @@ export function OclEditor({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <EditorToolbar label="Drawing tools" variant="compact" className="shrink-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 [&_button]:shrink-0">
-        <EditorActionGroup label="Draw" className="max-sm:flex-nowrap">
+      <EditorToolbar label="Drawing tools" variant="compact" className="shrink-0 gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 [&_button]:shrink-0">
+        <EditorActionGroup label="Draw" className="gap-1.5 max-sm:flex-nowrap sm:contents">
           <span aria-hidden="true" className={GROUP_LABEL_CLASS}>
             Draw
           </span>
@@ -478,6 +487,7 @@ export function OclEditor({
               <Button
                 key={tool.id}
                 variant={active ? "accent" : "outline"}
+                className="gap-1.5 px-2"
                 size="sm"
                 aria-pressed={active}
                 disabled={!canvases}

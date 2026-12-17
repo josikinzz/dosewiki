@@ -27,10 +27,10 @@ type Scope = Pick<WarningBannerPreset, "enabled" | "allSubstances" | "enabledSlu
 export function presetStateLabel(preset: Scope): string {
   const state = warningBannerPresetState(preset);
   if (state === "off") return "Off";
-  if (state === "dormant") return "Renders nowhere";
-  return preset.allSubstances ? "Live everywhere" : `Live on ${countNoun(preset.enabledSlugs.length, "substance")}`;
+  if (state === "dormant") return "On · No assignments";
+  return preset.allSubstances ? "On · Sitewide" : `On · ${preset.enabledSlugs.length} assigned`;
 }
 
 export function presetReachLabel(preset: Scope): string {
-  return preset.allSubstances ? "Every article" : countNoun(preset.enabledSlugs.length, "substance");
+  return preset.allSubstances ? "Sitewide" : countNoun(preset.enabledSlugs.length, "substance");
 }

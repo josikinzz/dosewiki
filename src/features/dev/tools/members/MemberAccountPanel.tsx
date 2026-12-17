@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
-import { ROLE_DESCRIPTIONS } from "@/lib/auth/roleDescriptions";
 import { EditorStatusPill, useUnsavedWork, type EditorStatusPillTone } from "@/features/dev/components";
 import { approvedGlossaryLocales, approvedProofreadLocales, getRoleDisplayName, isManagedRole, roleMeetsFloor, type AppRole, type ManagedRole } from "@/lib/auth/roles";
 
 import { describeDay } from "../home/homeModel";
-import { MemberPermissionFields, type MemberPermissionChange } from "./MemberPermissionFields";
+import { MemberPermissionFields, usePermissionDraft, type MemberPermissionChange, type ShowRoles } from "./MemberPermissionFields";
 import { MemberCreditName } from "./MemberCreditName";
 import { ProofreadingRecord } from "./ProofreadingRecord";
 import { describePermissionChange, formatLocaleNames, formatSeen, memberRowLock, type MemberRow } from "./membersModel";
@@ -35,7 +34,7 @@ type MemberAccountPanelProps = {
   onChangeRole: (row: MemberRow, change: MemberPermissionChange) => void;
   onToggleBan: (row: MemberRow) => void;
   onIssueReset: (row: MemberRow) => void;
-  onShowRoles?: () => void;
+  onShowRoles?: ShowRoles;
   nameOf?: (email: string) => string;
 };
 
@@ -142,19 +141,15 @@ function MemberAccountControls({
 }: Omit<MemberAccountPanelProps, "self" | "pending" | "nameOf"> & { busy: boolean }) {
   const label = row.username ?? row.email;
   const savedRole: ManagedRole = isManagedRole(row.role) ? row.role : "contributor";
-  const [role, setRole] = useState<ManagedRole>(savedRole);
-  const [glossaryLocales, setGlossaryLocales] = useState<string[]>(approvedGlossaryLocales(row));
-  const [proofreadLocales, setProofreadLocales] = useState<string[]>(approvedProofreadLocales(row));
-  const changed = role !== row.role
-    || glossaryLocales.join(",") !== approvedGlossaryLocales(row).join(",")
-    || proofreadLocales.join(",") !== approvedProofreadLocales(row).join(",");
-  const missingLanguages = (roleMeetsFloor(role, "translator") && glossaryLocales.length === 0) || (role === "proofreader" && proofreadLocales.length === 0);
-  const change: MemberPermissionChange = { role, glossaryLocales, proofreadLocales };
-  const discard = () => {
-    setRole(savedRole);
-    setGlossaryLocales(approvedGlossaryLocales(row));
-    setProofreadLocales(approvedProofreadLocales(row));
-  };
+  const permissions = usePermissionDraft({
+    role: savedRole,
+    glossaryLocales: approvedGlossaryLocales(row),
+    proofreadLocales: approvedProofreadLocales(row),
+  });
+  const { grant: change, hint, discard } = permissions;
+  const changed = change.role !== row.role
+    || change.glossaryLocales.join(",") !== approvedGlossaryLocales(row).join(",")
+    || change.proofreadLocales.join(",") !== approvedProofreadLocales(row).join(",");
   useUnsavedWork({
     kind: "discard-only",
     because: "Confirm this account change from the tool.",
@@ -167,32 +162,20 @@ function MemberAccountControls({
   return (
     <>
       <section className="space-y-3 theme-divider-border border-t pt-4" aria-label="Permissions">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h5 className="theme-text-secondary text-sm font-semibold">Permissions</h5>
-          {onShowRoles ? (
-            <Button type="button" variant="link" size="auto" className="text-xs" onClick={onShowRoles}>
-              What each role can do
-            </Button>
-          ) : null}
-        </div>
+        <h5 className="theme-text-secondary text-sm font-semibold">Permissions</h5>
         <MemberPermissionFields
           label={`Permissions for ${label}`}
-          role={role}
-          glossaryLocales={glossaryLocales}
-          proofreadLocales={proofreadLocales}
+          permissions={permissions}
           disabled={busy}
-          onChange={(next) => { setRole(next.role); setGlossaryLocales(next.glossaryLocales); setProofreadLocales(next.proofreadLocales); }}
+          onShowRoles={onShowRoles}
         />
-        <p className="theme-text-muted text-xs">
-          <span className="theme-text-secondary font-medium">{`${getRoleDisplayName(role)}: `}</span>
-          {ROLE_DESCRIPTIONS[role].summary}
-        </p>
+        {hint ? <p role="status" className="theme-warning-text-strong text-xs">{hint}</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
           <Button
             type="button"
             variant="accent"
             size="sm"
-            disabled={!changed || missingLanguages || busy}
+            disabled={!changed || !!hint || busy}
             onClick={() => onChangeRole(row, change)}
           >
             Save permissions

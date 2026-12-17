@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { SmartLink } from "@/components/common/SmartLink";
+import { useChromePathname } from "@/utils/chromePathname";
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -30,7 +30,7 @@ export function ReplicationsTabNav({
   className?: string;
   trailing?: ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const t = useT();
 
   return (
@@ -49,7 +49,7 @@ export function ReplicationsTabNav({
             const isActive = pathname === tab.href;
 
             return (
-              <Link
+              <SmartLink
                 key={tab.href}
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
@@ -69,7 +69,7 @@ export function ReplicationsTabNav({
                   <Icon icon={tab.icon} size={17} />
                 </span>
                 {t(tab.label)}
-              </Link>
+              </SmartLink>
             );
           })}
 

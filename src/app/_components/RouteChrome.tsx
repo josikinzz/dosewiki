@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import { useChromePathname } from "@/utils/chromePathname";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { RouteAnnouncer } from "@/components/common/RouteAnnouncer";
+import { LiveSearchQueryContext } from "@/components/common/LiveSearchQuery";
 import { NavigationProgress } from "./NavigationProgress";
 import {
   beginPendingNavigation,
@@ -14,7 +25,8 @@ import {
 import { isHomePathname, viewToPath } from "@/utils/routing";
 import { getRouteChromeModel } from "@/utils/routeChrome";
 import { isEffectIndex, SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 
 function getWindowSearchQuery() {
   if (typeof window === "undefined") {
@@ -25,7 +37,7 @@ function getWindowSearchQuery() {
 }
 
 function useRouteChromeModel() {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const t = useT();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -40,13 +52,35 @@ function useRouteChromeModel() {
     };
   }, [pathname]);
 
-  return {
-    model: useMemo(
-      () => getRouteChromeModel(pathname, searchQuery, SITE_FLAVOR_CONFIG, t),
-      [pathname, searchQuery, t],
-    ),
-    setSearchQuery,
-  };
+  const model = useMemo(
+    () => getRouteChromeModel(pathname, searchQuery, SITE_FLAVOR_CONFIG, t),
+    [pathname, searchQuery, t],
+  );
+
+  return useMemo(() => ({ model, setSearchQuery }), [model]);
+}
+
+type RouteChromeModelState = ReturnType<typeof useRouteChromeModel>;
+
+const RouteChromeModelContext = createContext<RouteChromeModelState | null>(null);
+
+export function RouteChromeModelProvider({ children }: { children: ReactNode }) {
+  const value = useRouteChromeModel();
+  const { currentView } = value.model;
+  const liveSearchQuery = currentView.type === "search" && currentView.query ? currentView.query : null;
+  return (
+    <RouteChromeModelContext.Provider value={value}>
+      <LiveSearchQueryContext.Provider value={liveSearchQuery}>{children}</LiveSearchQueryContext.Provider>
+    </RouteChromeModelContext.Provider>
+  );
+}
+
+function useSharedRouteChromeModel(): RouteChromeModelState {
+  const value = useContext(RouteChromeModelContext);
+  if (!value) {
+    throw new Error("RouteChrome and RouteFooter must render inside RouteChromeModelProvider.");
+  }
+  return value;
 }
 
 const useIsomorphicLayoutEffect =
@@ -62,14 +96,9 @@ const READER_TAKEOVER_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"]
 function schedulePostNavigationScrollReset() {
   resetDocumentScroll();
 
-  const timeoutIds = [0, 50, 150].map((delay) => window.setTimeout(resetDocumentScroll, delay));
-  const frameId = window.requestAnimationFrame?.(() => {
-    resetDocumentScroll();
-  });
+  const frameId = window.requestAnimationFrame?.(resetDocumentScroll);
 
   const stopResetting = () => {
-    timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
-
     if (frameId !== undefined) {
       window.cancelAnimationFrame?.(frameId);
     }
@@ -138,8 +167,9 @@ export function isChromelessAddress(pathname: string): boolean {
 
 export function RouteChrome() {
   const router = useRouter();
-  const pathname = usePathname();
-  const { model, setSearchQuery } = useRouteChromeModel();
+  const locale = useUiLocale();
+  const pathname = useChromePathname();
+  const { model, setSearchQuery } = useSharedRouteChromeModel();
   const liveSearchOriginViewRef = useRef<Parameters<typeof viewToPath>[0] | null>(null);
   const [isProgrammaticNavigationPending, startProgrammaticNavigation] = useTransition();
   const programmaticTransitionRef = useRef<NavigationTransitionId | null>(null);
@@ -170,7 +200,7 @@ export function RouteChrome() {
     disabled: isSelfScrollingRoute(pathname),
   });
 
-  const navigationHref = (view: Parameters<typeof viewToPath>[0]) => viewToPath(view);
+  const navigationHref = (view: Parameters<typeof viewToPath>[0]) => readerHref(viewToPath(view), locale);
 
   const pushView = (nextView: Parameters<typeof viewToPath>[0]) => {
     if (nextView.type === "search") {
@@ -207,17 +237,11 @@ export function RouteChrome() {
   };
 
   if (isChromelessAddress(pathname)) {
-    return (
-      <>
-        <RouteAnnouncer message={model.pageTitle} />
-        <NavigationProgress />
-      </>
-    );
+    return <NavigationProgress />;
   }
 
   return (
     <>
-      <RouteAnnouncer message={model.pageTitle} />
       <NavigationProgress />
       <Header
         model={model}
@@ -232,8 +256,8 @@ export function RouteChrome() {
 }
 
 export function RouteFooter() {
-  const pathname = usePathname();
-  const { model } = useRouteChromeModel();
+  const pathname = useChromePathname();
+  const { model } = useSharedRouteChromeModel();
 
   const suppressHomeFooter = isHomePathname(pathname) && !isEffectIndex();
 

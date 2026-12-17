@@ -8,6 +8,13 @@ name: Remote Build
 # no step assigns an alias or promotes. Promotion stays in the manual release
 # ceremony in docs/operations/deployment.md.
 #
+# Two jobs keep the requested ref away from the deploy token. "prepare" has no
+# environment, so no Vercel secret exists in it. It runs only scripts from
+# this workflow's own commit (trusted/) against the requested ref (target/),
+# and packs the staged tree as an artifact. "deploy" selects the environment,
+# never checks out or runs code from the ref, installs the pinned Vercel CLI
+# before the token is in scope, and uploads the packed tree.
+#
 # Capabilities and limits are described in docs/operations/security-ci.md
 # under "Remote build workflow".
 
@@ -56,21 +63,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build ${{ inputs.surface }} on Vercel
+  prepare:
+    name: Prepare ${{ inputs.surface }} source
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    env:
-      VERCEL_CLI: vercel@59.25.4
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      resolved_ref: ${{ steps.source.outputs.resolved_ref }}
+      surface: ${{ steps.artifact.outputs.surface }}
+      flavor: ${{ steps.artifact.outputs.flavor }}
+      archive_sha256: ${{ steps.pack.outputs.archive_sha256 }}
 
     steps:
+      - name: Checkout this workflow's commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
       - name: Checkout the requested ref
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.ref || github.ref }}
+          path: target
+          persist-credentials: false
 
-      - name: Check for secrets in codebase
-        run: node scripts/security/scan-secrets.mjs --tracked
+      - name: Record the source commit
+        id: source
+        working-directory: target
+        env:
+          RESOLVED_REF: ${{ inputs.ref || github.ref }}
+        run: |
+          commit="$(git rev-parse HEAD)"
+          printf 'commit=%s\nresolved_ref=%s\n' "$commit" "$RESOLVED_REF" >> "$GITHUB_OUTPUT"
+
+      - name: Check for secrets in the requested ref
+        working-directory: target
+        run: node "$GITHUB_WORKSPACE/trusted/scripts/security/scan-secrets.mjs" --tracked
 
       # The surface input names an artifact. scripts/build/build-surface.mjs, the
       # module next.config.ts reads, derives its build surface and flavor from
@@ -80,72 +109,153 @@ jobs:
         id: artifact
         env:
           ARTIFACT: ${{ inputs.surface }}
-        run: node scripts/build/build-surface-cli.mjs outputs "$ARTIFACT" | tee -a "$GITHUB_OUTPUT"
+        run: node "$GITHUB_WORKSPACE/trusted/scripts/build/build-surface-cli.mjs" outputs "$ARTIFACT" | tee -a "$GITHUB_OUTPUT"
 
       # The root vercel.json lists every project's cron jobs. Keep only the
       # jobs this artifact's project owns, so writer jobs never reach a public
       # deployment. The staged file is part of the upload.
       - name: Stage this artifact's cron jobs
-        run: node scripts/deploy/stage-vercel-crons.mjs "${{ inputs.surface }}"
+        env:
+          ARTIFACT: ${{ inputs.surface }}
+        run: node "$GITHUB_WORKSPACE/trusted/scripts/deploy/stage-vercel-crons.mjs" "$ARTIFACT" "$GITHUB_WORKSPACE/target/vercel.json"
 
       - name: Print the upload plan (dry run)
         if: ${{ inputs.dry_run }}
+        env:
+          ARTIFACT: ${{ inputs.surface }}
+          TARGET: ${{ inputs.target }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+          SURFACE: ${{ steps.artifact.outputs.surface }}
+          FLAVOR: ${{ steps.artifact.outputs.flavor }}
         run: |
           {
-            echo "## Dry run: ${{ inputs.surface }} on Vercel"
+            echo "## Dry run: $ARTIFACT on Vercel"
             echo
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Commit | \`$(git rev-parse HEAD)\` |"
-            echo "| Surface / flavor | ${{ steps.artifact.outputs.surface }} / ${{ steps.artifact.outputs.flavor }} |"
-            echo "| Target | ${{ inputs.target }} |"
+            echo "| Commit | \`$COMMIT\` |"
+            echo "| Surface / flavor | $SURFACE / $FLAVOR |"
+            echo "| Target | $TARGET |"
             echo
             echo "Staged cron paths:"
             echo
             echo '```'
-            node -e 'for (const c of require("./vercel.json").crons) console.log(c.schedule + "  " + c.path)'
+            node -e 'for (const c of JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).crons) console.log(c.schedule + "  " + c.path)' "$GITHUB_WORKSPACE/target/vercel.json"
             echo '```'
             echo
             echo "Nothing was uploaded or built."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # vercel deploy uploads the checkout (minus .vercelignore) and Vercel runs
-      # vercel.json's buildCommand (bun run build:vercel) with the project's
-      # environment, so the function-reference check and the artifact audit run
-      # there. The platform assigns the deployment ID that skew protection uses.
-      # RELEASE_BUILD_ENABLED is the same explicit gate the policy workflow uses.
-      - name: Upload the source for a Vercel build
+      # The archive holds the requested tree as checked out, plus the staged
+      # vercel.json, without .git. vercel deploy applies .vercelignore when it
+      # uploads, so the archive does not filter. A single tarball also keeps
+      # dotfiles such as .vercelignore, which upload-artifact would drop.
+      - name: Pack the prepared source
         if: ${{ !inputs.dry_run }}
+        id: pack
+        run: |
+          archive="$RUNNER_TEMP/remote-build-source.tgz"
+          tar --create --gzip --file "$archive" --exclude=.git --directory "$GITHUB_WORKSPACE/target" .
+          sha="$(sha256sum "$archive" | cut -d' ' -f1)"
+          printf 'archive_sha256=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          echo "Packed $(du -h "$archive" | cut -f1) archive, sha256 $sha"
+
+      - name: Upload the prepared source
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: remote-build-source
+          path: ${{ runner.temp }}/remote-build-source.tgz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  deploy:
+    name: Build ${{ inputs.surface }} on Vercel
+    needs: prepare
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      VERCEL_CLI: vercel@59.25.4
+
+    steps:
+      - name: Check the selected environment enables release builds
+        env:
+          RELEASE_BUILD_ENABLED: ${{ vars.RELEASE_BUILD_ENABLED }}
+        run: test "$RELEASE_BUILD_ENABLED" = "true" || { echo "::error::Selected environment must explicitly enable release builds"; exit 1; }
+
+      - name: Download the prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: remote-build-source
+          path: ${{ runner.temp }}/remote-build-download
+
+      - name: Unpack the prepared source
+        env:
+          ARCHIVE_SHA256: ${{ needs.prepare.outputs.archive_sha256 }}
+        run: |
+          archive="$RUNNER_TEMP/remote-build-download/remote-build-source.tgz"
+          echo "$ARCHIVE_SHA256  $archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/source"
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/source" --no-same-owner
+          rm -rf "$RUNNER_TEMP/remote-build-download"
+
+      # Installed into its own prefix, outside the unpacked tree, so no file
+      # from the requested ref (an .npmrc, for instance) shapes the install,
+      # and before any step that holds the token.
+      - name: Install the pinned Vercel CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vercel-cli" --no-save --no-audit --no-fund --ignore-scripts "$VERCEL_CLI"
+          "$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel" --version
+
+      # vercel deploy uploads the prepared tree (minus .vercelignore) and Vercel
+      # runs vercel.json's buildCommand (bun run build:vercel) with the
+      # project's environment, so the function-reference check and the
+      # artifact audit run there. The platform assigns the deployment ID that
+      # skew protection uses. The CLI reads VERCEL_TOKEN from the environment,
+      # so the token never appears in argv.
+      - name: Upload the source for a Vercel build
         id: deploy
+        working-directory: ${{ runner.temp }}/source
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          RELEASE_BUILD_ENABLED: ${{ vars.RELEASE_BUILD_ENABLED }}
+          TARGET: ${{ inputs.target }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
-          test "$RELEASE_BUILD_ENABLED" = "true" || { echo "::error::Selected environment must explicitly enable release builds"; exit 1; }
           test -n "$VERCEL_TOKEN" || { echo "::error::VERCEL_TOKEN is required in the selected environment"; exit 1; }
           test -n "$VERCEL_ORG_ID" || { echo "::error::VERCEL_ORG_ID is required in the selected environment"; exit 1; }
           test -n "$VERCEL_PROJECT_ID" || { echo "::error::VERCEL_PROJECT_ID is required in the selected environment"; exit 1; }
           # --archive=tgz: the source tree exceeds the 15000-file upload limit.
           prod_flags=""
-          if [ "${{ inputs.target }}" = "production" ]; then prod_flags="--prod --skip-domain"; fi
-          url="$(npx --yes "$VERCEL_CLI" deploy --archive=tgz --yes $prod_flags --token="$VERCEL_TOKEN")"
+          if [ "$TARGET" = "production" ]; then prod_flags="--prod --skip-domain"; fi
+          url="$("$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel" deploy --archive=tgz --yes $prod_flags --meta "sourceCommit=$COMMIT")"
           test -n "$url" || { echo "::error::vercel deploy printed no deployment URL"; exit 1; }
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
 
       - name: Publish the job summary
-        if: ${{ !inputs.dry_run && always() }}
+        if: ${{ always() }}
+        env:
+          ARTIFACT: ${{ inputs.surface }}
+          TARGET: ${{ inputs.target }}
+          RESOLVED_REF: ${{ needs.prepare.outputs.resolved_ref }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+          SURFACE: ${{ needs.prepare.outputs.surface }}
+          FLAVOR: ${{ needs.prepare.outputs.flavor }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
           {
-            echo "## Remote build: ${{ inputs.surface }} on Vercel"
+            echo "## Remote build: $ARTIFACT on Vercel"
             echo
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Ref | \`${{ inputs.ref || github.ref }}\` at \`$(git rev-parse HEAD)\` |"
-            echo "| Surface / flavor | ${{ steps.artifact.outputs.surface }} / ${{ steps.artifact.outputs.flavor }} |"
-            echo "| Target | ${{ inputs.target }} |"
-            echo "| Deployment | ${{ steps.deploy.outputs.url || 'not deployed (see the failed step)' }} |"
+            echo "| Ref | \`$RESOLVED_REF\` at \`$COMMIT\` |"
+            echo "| Surface / flavor | $SURFACE / $FLAVOR |"
+            echo "| Target | $TARGET |"
+            echo "| Deployment | ${DEPLOY_URL:-not deployed (see the failed step)} |"
             echo
             echo "No alias was assigned. Promotion is a separate, manual step."
             echo "The build log, census, and elapsed time are on the Vercel deployment."

@@ -4,8 +4,9 @@
   "supportedColorSchemes": ["light", "dark"],
   "colorSchemeStorageKey": "dosewiki-theme",
   "defaultVisualStyle": "fun",
-  "supportedVisualStyles": ["fun", "pro"],
+  "supportedVisualStyles": ["fun", "pro", "wiki"],
   "visualStyleStorageKey": "dosewiki-visual-style",
+  "legacyWikiSkinStorageKey": "dosewiki-skin",
   "baseSurface": "orchid",
   "supportedSurfaces": ["orchid", "abyss", "canopy", "garnet", "sunset", "graphite", "lagoon"],
   "surfaceStorageKey": "dosewiki-surface",
@@ -30,6 +31,10 @@
     "pro": {
       "light": "#f8f4ea",
       "dark": "#131313"
+    },
+    "wiki": {
+      "light": "#f6f6f6",
+      "dark": "#161616"
     }
   },
   "cssVariables": {
@@ -51,6 +56,7 @@
       "--theme-chrome-rail-base",
       "--theme-chrome-rail-bg",
       "--theme-frosted-panel-bg",
+      "--theme-nested-panel-bg",
       "--theme-frosted-control-bg",
       "--theme-frosted-control-hover-bg",
       "--theme-frosted-control-on-panel-bg",
@@ -84,7 +90,6 @@
     "selection": [
       "--theme-selected-control-base",
       "--theme-selected-control-border",
-      "--theme-selected-control-highlight",
       "--theme-selected-control-primary",
       "--theme-selected-control-secondary",
       "--theme-selected-control-bg",

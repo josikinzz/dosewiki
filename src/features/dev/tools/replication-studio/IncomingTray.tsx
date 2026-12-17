@@ -11,9 +11,10 @@ import {
   EditorPanelHeader,
   EditorSelect,
 } from "@/features/dev/components";
+import { cn } from "@/lib/utils";
 import { isReplicationSourceUrl, replicationProvenanceGaps } from "@/types/replications";
 
-import { ReplicationThumb } from "./ReplicationThumb";
+import { ReplicationMediaPreview } from "./ReplicationThumb";
 import {
   LOW_RESOLUTION_MIN_EDGE,
   RIGHTS_STATUS_LABELS,
@@ -119,7 +120,7 @@ export function IncomingTray({
       <EditorPanelHeader
         eyebrow="Upload"
         title="Incoming"
-        description="Uploading adds the file to the library unpublished; no public page shows it. Publish it once its rights status is known and its source is set."
+        description="Uploads stay unpublished. Set the rights status and source before choosing Publish."
         meta={<Badge variant="secondary">{items.length + waiting.length}</Badge>}
         actions={
           items.length > 0 ? (
@@ -148,17 +149,23 @@ export function IncomingTray({
           return (
             <div
               key={item.id}
-              className="grid gap-3 rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-muted-panel p-3 sm:grid-cols-[8rem_1fr_auto]"
+              className={cn(
+                "grid min-w-0 gap-3 rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-muted-panel p-3",
+                item.type === "image" ? "sm:grid-cols-[8rem_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]",
+              )}
             >
-              <ReplicationThumb
-                row={{
-                  slug: item.name,
-                  title: item.name,
-                  type: item.type,
-                  thumbnail_url: item.type === "image" ? item.previewUrl : null,
-                }}
-                className="aspect-[4/3]"
-              />
+              <div className={item.type === "image" ? undefined : "col-span-full min-w-0"}>
+                <ReplicationMediaPreview
+                  local
+                  row={{
+                    slug: item.name,
+                    title: item.name,
+                    type: item.type,
+                    url: item.previewUrl,
+                    thumbnail_url: null,
+                  }}
+                />
+              </div>
 
               <div className="min-w-0 space-y-3">
                 <div className="theme-text-faint truncate font-mono text-xs">

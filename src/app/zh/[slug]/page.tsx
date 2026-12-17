@@ -13,7 +13,7 @@ import { buildSubstanceSchema, serializeJsonLd } from "@/utils/seo/structuredDat
 import { localeUrlForCode } from "@server/public-api/locales";
 import { pageTranslationStatus } from "@server/translation/pageReview";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
@@ -29,16 +29,20 @@ type LocalizedSubstancePageProps = {
 export async function generateMetadata({ params }: LocalizedSubstancePageProps) {
   setRequestLocale(LOCALE.code);
   const { slug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "substance", params: { slug } });
+  const speculativeIndexing = translatedPageIndexing("article", slug, LOCALE, speculativePath);
   const result = await loadSubstanceMetadataRoute(slug, LOCALE);
 
   if (result.kind === "not-found") {
     notFound();
   }
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    ...(await translatedPageIndexing("article", slug, LOCALE, getPublicRoutePath(result.canonicalRoute))),
+    ...(await (canonicalPath === speculativePath ? speculativeIndexing : translatedPageIndexing("article", slug, LOCALE, canonicalPath))),
   });
 }
 

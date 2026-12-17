@@ -11,20 +11,52 @@ export type PrerenderBuild = {
 
 export type PrerenderPolicy = readonly SubstancePrerenderPriority[];
 
-const ENGLISH_PUBLIC_TIERS: PrerenderPolicy = Object.freeze(["high", "normal"]);
+// Release builds read the public corpus from a single-transaction snapshot,
+// so prebuilding every public knowledge page no longer costs database load.
+const EVERY_TIER: PrerenderPolicy = Object.freeze(["high", "normal", "low"]);
 
 const ON_DEMAND: PrerenderPolicy = Object.freeze([]);
 
 const PUBLIC_DOSEWIKI_POLICY: Readonly<Record<LocaleCode, PrerenderPolicy>> = Object.freeze({
-  en: ENGLISH_PUBLIC_TIERS,
+  en: EVERY_TIER,
+  "zh-Hans": EVERY_TIER,
+  ru: EVERY_TIER,
+  nl: ON_DEMAND,
+  ar: ON_DEMAND,
+  cs: ON_DEMAND,
+  de: ON_DEMAND,
+  es: ON_DEMAND,
+  fr: ON_DEMAND,
+  hi: ON_DEMAND,
+  ja: ON_DEMAND,
+  ko: ON_DEMAND,
+  pl: ON_DEMAND,
+  pt: ON_DEMAND,
+});
+
+const EFFECT_INDEX_POLICY: Readonly<Record<LocaleCode, PrerenderPolicy>> = Object.freeze({
+  en: EVERY_TIER,
   "zh-Hans": ON_DEMAND,
   ru: ON_DEMAND,
   nl: ON_DEMAND,
+  ar: ON_DEMAND,
+  cs: ON_DEMAND,
+  de: ON_DEMAND,
+  es: ON_DEMAND,
+  fr: ON_DEMAND,
+  hi: ON_DEMAND,
+  ja: ON_DEMAND,
+  ko: ON_DEMAND,
+  pl: ON_DEMAND,
+  pt: ON_DEMAND,
 });
 
 export function resolvePrerenderPolicy(locale: LocaleCode, build: PrerenderBuild): PrerenderPolicy {
-  if (build.surface === "editor" || build.flavor === "effectindex") {
-    return ON_DEMAND;
-  }
-  return PUBLIC_DOSEWIKI_POLICY[locale] ?? ON_DEMAND;
+  if (build.surface === "editor") return ON_DEMAND;
+  const policy = build.flavor === "effectindex" ? EFFECT_INDEX_POLICY : PUBLIC_DOSEWIKI_POLICY;
+  return policy[locale] ?? ON_DEMAND;
+}
+
+export function prerendersLocale(locale: LocaleCode, build: PrerenderBuild): boolean {
+  return resolvePrerenderPolicy(locale, build).length > 0;
 }

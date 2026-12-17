@@ -5,6 +5,7 @@ import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs
 import path from "node:path";
 import sharp from "sharp";
 
+import { iconSnapshotDigest } from "../../lib/josieIconMarkup";
 import {
   PAGE_SOCIAL_CARD_RENDER_VERSION,
   readChinaDatasetCounts,
@@ -71,6 +72,8 @@ async function writeAtomic(targetPath: string, content: string | Buffer): Promis
 async function rendererDigest(key: string, counts?: GalleryCounts): Promise<string> {
   const hash = createHash("sha256")
     .update(PAGE_SOCIAL_CARD_RENDER_VERSION)
+    .update("\0")
+    .update(iconSnapshotDigest)
     .update("\0")
     .update(key);
   if (counts) hash.update("\0").update(JSON.stringify(counts));

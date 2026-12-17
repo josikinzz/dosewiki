@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 import { HighlightedText } from "@/components/common/HighlightedText";
 import { Icon, type IconName } from "@/components/common/Icon";
@@ -12,8 +12,7 @@ import { useT } from "@/i18n/client";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { publicHref } from "@/utils/publicHref";
 import { icons } from "@/utils/iconNames";
-
-const SUBSTANCE_INDEX_ICON = "streamline-ultimate:science-molecule-strucutre-bold" satisfies IconName;
+import { effectIconName, substanceIconName } from "@/utils/josieIcons";
 
 interface FocusedSearchResultsPageProps {
   query: string;
@@ -41,11 +40,11 @@ const getMatchHref = (match: SearchSuggestion) => {
 const getSuggestionIcon = (match: SearchSuggestion): IconName => {
   switch (match.type) {
     case "substance":
-      return SUBSTANCE_INDEX_ICON;
+      return substanceIconName(match.slug) ?? icons.substanceIndex;
     case "category":
       return match.icon ?? "lucide:layers";
     case "effect":
-      return icons.subjectiveEffectIndex;
+      return effectIconName(match.slug) ?? icons.subjectiveEffectIndex;
     case "report":
       return match.icon ?? icons.fileSignature;
     case "profile":
@@ -75,6 +74,21 @@ const SEARCH_RESULT_GROUPS: Array<{
   { type: "category" },
 ];
 
+const groupHeading = (type: SearchEntryType, t: ReturnType<typeof useT>) => {
+  switch (type) {
+    case "substance":
+      return t("Substances");
+    case "report":
+      return t("Trip reports");
+    case "effect":
+      return t("Effects");
+    case "profile":
+      return t("Contributors");
+    case "category":
+      return t("Categories");
+  }
+};
+
 const groupSearchResults = (results: SearchSuggestion[]) => {
   const resultsByType = new Map<SearchEntryType, SearchSuggestion[]>(
     SEARCH_RESULT_GROUPS.map(({ type }) => [type, []]),
@@ -94,6 +108,7 @@ export function FocusedSearchResultsPage({
   isLoading = false,
 }: FocusedSearchResultsPageProps) {
   const t = useT();
+  const headingIdPrefix = useId();
   const trimmed = query.trim();
   const [visibleResults, setVisibleResults] = useState(results);
   const resultRegionRef = useRef<HTMLDivElement>(null);
@@ -107,6 +122,7 @@ export function FocusedSearchResultsPage({
   const resultGroups = groupSearchResults(displayedResults);
   const highlightQuery = isLoading ? "" : trimmed;
   const bestMatchId = isLoading ? null : displayedResults[0]?.id ?? null;
+  const showsEmptyState = !isLoading && displayedResults.length === 0;
 
   useEffect(() => {
     const region = resultRegionRef.current;
@@ -133,6 +149,9 @@ export function FocusedSearchResultsPage({
       className="theme-page-shell theme-search-page-shell min-h-screen px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
     >
       <section className="mx-auto flex w-full max-w-[62rem] flex-col gap-4">
+        {showsEmptyState ? null : (
+          <h1 className="sr-only">{t("Results for “{{query}}”", { query: trimmed })}</h1>
+        )}
         <div role="status" aria-live="polite" aria-atomic="true" className="theme-search-suggestion-secondary min-h-10 text-sm leading-5">
           {isLoading
             ? displayedResults.length > 0
@@ -140,7 +159,10 @@ export function FocusedSearchResultsPage({
               : t("Searching for “{{query}}”", { query: trimmed })
             : displayedResults.length === 0
               ? t("No matches for “{{query}}”", { query: trimmed })
-              : t("Results for “{{query}}”", { query: trimmed })}
+              : t(
+                  displayedResults.length === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”",
+                  { count: displayedResults.length, query: trimmed },
+                )}
         </div>
         <div ref={resultRegionRef} aria-busy={isLoading} className="flex flex-col gap-4">
         {isLoading && displayedResults.length === 0 ? (
@@ -148,7 +170,7 @@ export function FocusedSearchResultsPage({
             variant="public"
             padding="none"
             radius="xl"
-            className="p-2 pr-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
+            className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
           >
             <SearchingIndicator className="theme-feedback-enter px-6 py-10" />
           </Surface>
@@ -157,7 +179,7 @@ export function FocusedSearchResultsPage({
             variant="public"
             padding="none"
             radius="xl"
-            className="p-2 pr-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
+            className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
           >
             <SearchEmptyState
               icon="lucide:search-x"
@@ -176,9 +198,12 @@ export function FocusedSearchResultsPage({
               variant="public"
               padding="none"
               radius="xl"
-              className="p-2 pr-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
+              className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
             >
-              <ul>
+              <h2 id={`${headingIdPrefix}-${group.type}`} className="sr-only">
+                {groupHeading(group.type, t)}
+              </h2>
+              <ul aria-labelledby={`${headingIdPrefix}-${group.type}`}>
                 {group.results.map((match, index) => {
                   const aliasPreview = getAliasPreview(match);
                   const descriptionText = getDescriptionText(match);
@@ -190,7 +215,7 @@ export function FocusedSearchResultsPage({
                       ) : null}
                       <SmartLink
                         href={getMatchHref(match)}
-                        className="theme-search-suggestion flex h-auto w-full flex-col items-stretch justify-start gap-2.5 whitespace-normal rounded-xl border border-transparent bg-transparent px-4 py-4 text-left text-sm transition-[background-color,border-color,box-shadow,color] duration-200 theme-focus-ring sm:px-5"
+                        className="theme-search-suggestion flex h-auto w-full flex-col items-stretch justify-start gap-2.5 whitespace-normal rounded-xl border border-transparent bg-transparent px-4 py-4 text-start text-sm transition-[background-color,border-color,box-shadow,color] duration-200 theme-focus-ring sm:px-5"
                         data-highlighted={isBestMatch}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -223,7 +248,7 @@ export function FocusedSearchResultsPage({
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex min-w-0 flex-col gap-0.5 pl-9">
+                        <div className="flex min-w-0 flex-col gap-0.5 ps-9">
                           {descriptionText ? (
                             <HighlightedText
                               text={descriptionText}

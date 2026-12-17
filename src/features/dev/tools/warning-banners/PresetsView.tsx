@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode, type RefObject } from "react";
 
+import type { PublishBlocker } from "./presetDrafts";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import { presetStateLabel, STATE_PILL_TONE, TONE_LABEL } from "./bannerLabels";
 import type { CapSuppression } from "./bannerCoverage";
 import type { EnablementChange } from "./enablement";
 import type { DrawerPreview } from "./PresetDrawer";
+import { HiddenArticles } from "./HiddenArticles";
 import { PresetPane } from "./PresetPane";
 
 export type BannerIconSizeControl = {
@@ -55,13 +57,14 @@ export type PresetsViewProps = {
   isDirty: boolean;
   saveState: EditorActionStatusState | "idle";
   iconValid: boolean;
+  blocker: PublishBlocker;
+  invalidAttempts: number;
   notice: NoticeMessage | null;
   onDismissNotice: () => void;
   saveKeyLabel: string;
   listRef: RefObject<HTMLElement | null>;
   paneRef: RefObject<HTMLElement | null>;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onOpen: (preset: WarningBannerPreset) => void;
   onCreate: () => void;
@@ -86,13 +89,14 @@ export function PresetsView({
   isDirty,
   saveState,
   iconValid,
+  blocker,
+  invalidAttempts,
   notice,
   onDismissNotice,
   saveKeyLabel,
   listRef,
   paneRef,
   titleRef,
-  onIconValidityChange,
   onDraftChange,
   onOpen,
   onCreate,
@@ -154,13 +158,12 @@ export function PresetsView({
                     meta={<span className="theme-text-muted">Not published yet</span>}
                     isOpen
                     isDirty
-                    onOpen={() => titleRef.current?.focus()}
+                    onOpen={() => paneRef.current?.querySelector<HTMLInputElement>('[data-banner-field="key"]')?.focus()}
                   />
                 </li>
               ) : null}
               {presets.map((preset) => {
                 const isOpen = preset.key === openKey;
-                const hidden = capped?.byKey.get(preset.key) ?? 0;
                 return (
                   <li key={preset.key} data-preset={preset.key}>
                     <PresetRow
@@ -173,15 +176,13 @@ export function PresetsView({
                           <EditorStatusPill inline tone={STATE_PILL_TONE[warningBannerPresetState(preset)]}>
                             {presetStateLabel(preset)}
                           </EditorStatusPill>
-                          {hidden > 0 ? (
-                            <span className="text-dose-warning">{`Hidden on ${hidden} by the cap`}</span>
-                          ) : null}
                         </>
                       }
                       isOpen={isOpen}
                       isDirty={isOpen && isDirty}
                       onOpen={() => (isOpen ? titleRef.current?.focus() : onOpen(preset))}
                     />
+                    {capped && <HiddenArticles capped={capped} presetKey={preset.key} targets={targets} onInspect={onInspectCoverage} />}
                   </li>
                 );
               })}
@@ -199,12 +200,14 @@ export function PresetsView({
       >
         {draft ? (
           <PresetPane
-            key={saved?.key ?? "new"}
+            key={saved?.key ?? "new:"}
             draft={draft}
             saved={saved}
             isDirty={isDirty}
             saveState={saveState}
             iconValid={iconValid}
+            blocker={blocker}
+            invalidAttempts={invalidAttempts}
             iconSizeControl={iconSizeControl}
             targets={targets}
             notice={notice}
@@ -212,7 +215,6 @@ export function PresetsView({
             titleRef={titleRef}
             renderPreview={renderPreview}
             onDismissNotice={onDismissNotice}
-            onIconValidityChange={onIconValidityChange}
             onDraftChange={onDraftChange}
             onSave={onSave}
             onDiscard={onDiscard}

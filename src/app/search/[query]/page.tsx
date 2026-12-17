@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type SearchPageProps = {
   params: Promise<{

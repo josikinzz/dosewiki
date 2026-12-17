@@ -5,6 +5,7 @@ import { findTerm } from "../../scripts/translation/term-match.mjs";
 import { acceptedRenderings, isExactTerm, type MatchCase } from "../../scripts/translation/glossary-use.mjs";
 import type { GlossaryExample } from "../../src/features/language-glossary/languageGlossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
+import { activeBuildCorpusSnapshot } from "../postgres/runtime/buildCorpusSnapshot";
 import { getGlossaryExampleCandidates, type GlossaryExampleCandidate, type GlossaryUsageReads } from "./glossaryUsage";
 
 const ENGLISH_RADIUS = 60;
@@ -81,6 +82,17 @@ function glossaryExample(
   };
 }
 
+async function readExampleTranslations(locale: string, hashes: readonly string[]): Promise<Map<string, string>> {
+  if (hashes.length === 0) return new Map();
+  const snapshot = activeBuildCorpusSnapshot();
+  if (snapshot) return snapshot.lookupTranslations(locale, hashes);
+  const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
+    'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+    [locale, [...hashes]],
+  );
+  return new Map(rows.map((row) => [row.hash, row.target]));
+}
+
 export async function readGlossaryExamples(
   locale: string,
   entries: readonly GlossaryExampleEntry[],
@@ -88,13 +100,7 @@ export async function readGlossaryExamples(
 ): Promise<Map<string, GlossaryExample>> {
   const candidates = await getGlossaryExampleCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })), sources);
   const hashes = [...new Set(Object.values(candidates).flat().map((candidate) => candidate.hash))];
-  const rows = hashes.length
-    ? await getPostgresClient().sql<{ hash: string; target: string }>(
-        'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
-        [locale, hashes],
-      )
-    : [];
-  const translations = new Map(rows.map((row) => [row.hash, row.target]));
+  const translations = await readExampleTranslations(locale, hashes);
   const examples = new Map<string, GlossaryExample>();
   for (const entry of entries) {
     const example = buildGlossaryExample(entry, candidates[entry.term] ?? [], translations);

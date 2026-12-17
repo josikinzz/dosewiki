@@ -4,10 +4,13 @@ import funTokens from "./surfaceFunTokens.generated.json";
 
 export const SURFACE_ATTRIBUTE = "data-surface";
 
-export const SURFACE_STYLESHEET_PATH = "src/styles/surface-tokens.generated.css";
+export const SURFACE_STYLESHEET_PATHS = {
+  dark: "src/styles/surface-tokens.generated.css",
+  light: "src/styles/surface-tokens-light.generated.css",
+} as const;
 
 export function surfaceBaseBlockSelector(theme: string): string {
-  return `html:not([${SURFACE_ATTRIBUTE}])[data-theme="${theme}"]:where(:not([data-visual-style="pro"]))`;
+  return `html:not([${SURFACE_ATTRIBUTE}])[data-theme="${theme}"]:where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"]))`;
 }
 
 type SchemeTokens = Readonly<Record<string, string>>;
@@ -30,12 +33,10 @@ function schemeBlocks(selector: string, tokens: SchemeTokens, fallbacks: SchemeT
     : base;
 }
 
-export function buildSurfaceStylesheetCss(): string {
+/** Dark tokens ship in the main bundle; light ones join the light-scheme sheet. */
+export function buildSurfaceStylesheetCss(theme: "dark" | "light"): string {
   const base = funTokens.orchid as Record<"dark" | "light", SchemeTokens>;
   const fallbacks = funTokenFallbacks.orchid as Record<"dark" | "light", SchemeTokens>;
-  const body = (["dark", "light"] as const)
-    .map((theme) => schemeBlocks(surfaceBaseBlockSelector(theme), base[theme], fallbacks[theme]))
-    .filter(Boolean)
-    .join("\n");
+  const body = schemeBlocks(surfaceBaseBlockSelector(theme), base[theme], fallbacks[theme]);
   return `/* GENERATED FILE. Source: src/theme/surfaces.ts. Regenerate: npm run generate:surface-css */\n\n/* Orchid */\n${body}`;
 }

@@ -1,6 +1,6 @@
 import { getAuthPostgresClient, getPostgresClient } from "../postgres/runtime/backend";
 import { onCommittedMutation } from "../postgres/runtime/mutationEvents";
-import type { PostgresClient } from "../postgres/runtime/client";
+import type { PostgresRuntimeClient } from "../postgres/runtime/client";
 import { makeFunctionReference } from "../postgres/runtime/api";
 import type { AppRole, ManagedRole } from "../../src/lib/auth/roles";
 import { getServerDataAdminKey } from "../data/serverWriteHealth";
@@ -66,7 +66,7 @@ const redeemInviteMutation = makeFunctionReference<
   RedeemedInvite
 >("inviteCodes:redeem");
 
-function getDataClient(): PostgresClient {
+function getDataClient(): PostgresRuntimeClient {
   return getPostgresClient();
 }
 

@@ -1,4 +1,5 @@
 import { buildCitationPromotionPlan } from "./citation-promotion-applicator.mjs";
+import { assertChangedReferenceIdentities } from "./reference-identity-gate.mjs";
 
 export function buildFormalCitationPromotionPlan({
   draft,
@@ -36,4 +37,37 @@ export function buildFormalCitationPromotionPlan({
       articleChanges: draft.changes?.length ?? 0,
     },
   });
+}
+
+export async function assertFormalCitationReferenceIdentities({
+  liveArticle,
+  draft,
+  verifyIdentity = null,
+  verifyOptions = {},
+}) {
+  const verified = await assertChangedReferenceIdentities({
+    liveReferences: liveArticle?.references ?? [],
+    storedReferences: draft?.article?.references ?? [],
+    verifyIdentity,
+    verifyOptions,
+  });
+  return verified.map(({ reference }) => reference.id);
+}
+
+export async function buildVerifiedFormalCitationPromotionPlan({
+  liveArticle,
+  draft,
+  slug = draft?.slug,
+  approvedWriteMode = "preserve",
+  verifyIdentity = null,
+  verifyOptions = {},
+}) {
+  const promotionPlan = buildFormalCitationPromotionPlan({ draft, slug, approvedWriteMode });
+  const checkedReferenceIds = await assertFormalCitationReferenceIdentities({
+    liveArticle,
+    draft: promotionPlan,
+    verifyIdentity,
+    verifyOptions,
+  });
+  return { promotionPlan, checkedReferenceIds };
 }

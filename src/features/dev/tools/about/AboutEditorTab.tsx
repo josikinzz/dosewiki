@@ -14,8 +14,6 @@ import {
   LoadErrorState,
   Notice,
   SaveLine,
-  useConfirm,
-  useDevShortcuts,
   type NoticeMessage,
   type SaveLineCopy,
 } from "@/features/dev/components";
@@ -24,11 +22,11 @@ import type { NormalizedUserProfile } from "@/data/userProfiles";
 import { normalizeWhitespace } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { viewToPath } from "@/utils/routing";
-import { useModifierKeyLabel } from "../../pages/DevCommandPalette";
+import { JumpToPreview, useWritingShortcut } from "../writing/WritingControls";
 import { LINK_LIST_CLASS, RelativeDay } from "../home/homeParts";
 import { joinWords } from "../writing/writingEditorModel";
 import {
-  ABOUT_COPY_BLOCKS,
+  ABOUT_COPY_GROUPS,
   resizeTextareaToContent,
   resolveAboutPlaceholders,
   stripDiffHeading,
@@ -64,7 +62,6 @@ export const ABOUT_PUBLISH_SAVE_COPY: SaveLineCopy = {
 };
 
 const FREEZE_REFUSAL = "Writes are paused, so your changes were not published.";
-const SAVE_SHORTCUTS = [{ keys: "Cmd+S", label: "Publish or submit the About page (asks first)" }] as const;
 
 type AboutView = "write" | "preview" | "both";
 
@@ -92,13 +89,15 @@ export const AboutEditorTab = memo(function AboutEditorTab({
   titleRef,
   onBackToList,
 }: AboutEditorTabProps) {
-  const { confirm, dialog } = useConfirm();
   const controller = useAboutEditorController({ canApprove });
   const {
     isLoaded,
     draft,
     original,
     isDirty,
+    submitted,
+    matchesSubmission,
+    differsFromLive,
     saveState,
     publicationUncertain,
     copyNotice,
@@ -122,28 +121,30 @@ export const AboutEditorTab = memo(function AboutEditorTab({
     save,
   } = controller;
   const headingId = useId();
-  const saveKeyLabel = useModifierKeyLabel("S");
+  const previewId = useId();
   const frozen = useWriteFreeze().frozen;
   const [view, setView] = useState<AboutView>(() => (wideScreen() ? "both" : "write"));
 
   useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
+    onDirtyChange?.(isDirty || saveState === "saving" || publicationUncertain);
+  }, [isDirty, saveState, publicationUncertain, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   useEffect(() => { onCanDiscardChange?.(!publicationUncertain && saveState !== "saving"); }, [onCanDiscardChange, publicationUncertain, saveState]);
   useEffect(() => () => onCanDiscardChange?.(true), [onCanDiscardChange]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const subtitleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const isMarkdownDirty = normalizeWhitespace(draft.markdown) !== normalizeWhitespace(original.markdown);
-  const isSubtitleDirty = normalizeWhitespace(draft.subtitle) !== normalizeWhitespace(original.subtitle);
+  const editBase = submitted?.draft ?? original;
+  const isMarkdownDirty = draft.markdown !== editBase.markdown;
+  const isSubtitleDirty = draft.subtitle !== editBase.subtitle;
   const subtitleLength = normalizeWhitespace(draft.subtitle).length;
 
   const currentFounderSet = useMemo(() => new Set(draft.founderKeys), [draft.founderKeys]);
   const originalFounderSet = useMemo(() => new Set(original.founderKeys), [original.founderKeys]);
   const addedFounders = useMemo(() => draft.founderKeys.filter((key) => !originalFounderSet.has(key)), [draft.founderKeys, originalFounderSet]);
   const removedFounders = useMemo(() => original.founderKeys.filter((key) => !currentFounderSet.has(key)), [currentFounderSet, original.founderKeys]);
-  const isFounderSelectionDirty = addedFounders.length > 0 || removedFounders.length > 0;
+  const foundersDifferFromLive = addedFounders.length > 0 || removedFounders.length > 0;
+  const isFounderSelectionDirty = JSON.stringify(draft.founderKeys) !== JSON.stringify(editBase.founderKeys);
   const isTranslationCreditsDirty = useMemo(
     () => JSON.stringify(draft.translationCredits) !== JSON.stringify(original.translationCredits),
     [draft.translationCredits, original.translationCredits],
@@ -165,10 +166,10 @@ export const AboutEditorTab = memo(function AboutEditorTab({
   );
 
   useEffect(() => {
-    resizeTextareaToContent(textareaRef.current, AUTO_RESIZE_MIN_HEIGHT, textareaViewportCap());
+    if (view !== "preview") resizeTextareaToContent(textareaRef.current, AUTO_RESIZE_MIN_HEIGHT, textareaViewportCap());
   }, [draft.markdown, view, isLoaded]);
   useEffect(() => {
-    resizeTextareaToContent(subtitleTextareaRef.current, SUBTITLE_MIN_HEIGHT, textareaViewportCap());
+    if (view !== "preview") resizeTextareaToContent(subtitleTextareaRef.current, SUBTITLE_MIN_HEIGHT, textareaViewportCap());
   }, [draft.subtitle, view, isLoaded]);
 
   const handleTextareaChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -199,7 +200,19 @@ export const AboutEditorTab = memo(function AboutEditorTab({
   const primaryLabel = canApprove ? "Publish About page" : "Submit for review";
   const changes = joinWords(changedParts);
 
-  const askSave = () => {
+  const review = (
+    <ChangesBody
+      markdownDiff={draft.markdown !== original.markdown ? stripDiffHeading(markdownDiff) : null}
+      subtitleDiff={subtitleHasChanges ? stripDiffHeading(subtitleDiff) : null}
+      founders={foundersDifferFromLive ? { added: formatFounderList(addedFounders), removed: formatFounderList(removedFounders) } : null}
+      credits={isTranslationCreditsDirty}
+    />
+  );
+  const { confirm, dialog, hint } = useWritingShortcut({
+    canApprove, enabled: canPress, loaded: isLoaded, page: "the About page", review, onSave: askSave,
+  });
+
+  function askSave() {
     if (!canPress) return;
     if (!canApprove) {
       void save();
@@ -210,26 +223,19 @@ export const AboutEditorTab = memo(function AboutEditorTab({
       description: publicationUncertain
         ? "The last publication was not confirmed. Retrying sends exactly the same publication; if it already went through, nothing publishes twice."
         : `${changes ? `You changed ${changes}. ` : ""}It goes live on /about, in its search description and on the language pages that show the credits, as soon as it saves.`,
-      body: publicationUncertain ? undefined : (
-        <ChangesBody
-          markdownDiff={isMarkdownDirty ? stripDiffHeading(markdownDiff) : null}
-          subtitleDiff={subtitleHasChanges ? stripDiffHeading(subtitleDiff) : null}
-          founders={isFounderSelectionDirty ? { added: formatFounderList(addedFounders), removed: formatFounderList(removedFounders) } : null}
-          credits={isTranslationCreditsDirty}
-        />
-      ),
+      body: publicationUncertain ? undefined : review,
       wide: true,
       confirmLabel: publicationUncertain ? "Retry publication" : primaryLabel,
       onConfirm: () => {
         void save();
       },
     });
-  };
+  }
   const askDiscard = () => {
     if (!isDirty || saving || publicationUncertain) return;
     confirm({
       title: "Discard your edits to the About page?",
-      description: `You changed ${changes}. Discarding returns every part to the published version. The live page does not change.`,
+      description: `You changed ${changes}. Discarding returns every part to the ${submitted ? "submitted" : "published"} version. The live page does not change.`,
       confirmLabel: "Discard edits",
       cancelLabel: "Keep editing",
       destructive: true,
@@ -246,24 +252,11 @@ export const AboutEditorTab = memo(function AboutEditorTab({
     });
   };
 
-  const askSaveRef = useRef(askSave);
-  askSaveRef.current = askSave;
-  useDevShortcuts(SAVE_SHORTCUTS, isLoaded);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "s") return;
-      event.preventDefault();
-      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) askSaveRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const locked = publicationUncertain || controller.loadingLatest;
   const textLocked = locked && !saving;
 
   return (
-    <EditorPanel className="overflow-visible" data-testid="about-pane" aria-labelledby={headingId} role="region">
+    <EditorPanel className="overflow-visible" data-testid="about-pane" aria-labelledby={headingId} role="region" aria-keyshortcuts="Meta+S Control+S">
       <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
         {onBackToList ? (
           <div className="lg:hidden">
@@ -321,98 +314,97 @@ export const AboutEditorTab = memo(function AboutEditorTab({
                   { value: "both", label: "Both", icon: "lucide:columns-2" },
                 ]}
               />
+              {view === "both" ? <JumpToPreview id={previewId} /> : null}
               <p className="theme-text-faint min-w-0 flex-1 basis-56 text-xs">
                 {view === "write" ? "The preview is hidden. Switch to Preview or Both to see the page as readers will." : "The preview follows as you type, with live counts filled in."}
               </p>
             </div>
 
             <div className={cn(view === "both" && "grid gap-8 xl:grid-cols-2 xl:items-start")}>
-              {view !== "preview" ? (
-                <fieldset disabled={textLocked} className="min-w-0 space-y-8">
-                  <AboutPaneSection
-                    title="Page text"
-                    note="One Markdown document. Text before the first heading is the Introduction; ## Sources and review starts the sources section, and ## Project history the history above the contributor cards."
-                    aside={
-                      <>
-                        <ChangedMark changed={isMarkdownDirty} />
-                        {isMarkdownDirty ? (
-                          <Button type="button" variant="ghost" size="sm" onClick={resetMarkdown}>
-                            <Icon icon="lucide:rotate-ccw" size={14} />
-                            Reset text
-                          </Button>
-                        ) : null}
-                      </>
-                    }
-                  >
-                    <EditorField label="Markdown source" htmlFor="about-markdown-editor">
-                      {(control) => (
-                        <Textarea
-                          {...control}
-                          ref={textareaRef}
-                          className="min-h-[240px] resize-none whitespace-pre-wrap font-mono leading-6"
-                          value={draft.markdown}
-                          onChange={handleTextareaChange}
-                        />
-                      )}
-                    </EditorField>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={copyMarkdown}>
-                        <Icon icon="lucide:copy" size={14} />
-                        Copy Markdown
-                      </Button>
-                      <CopyResult notice={copyNotice} target="markdown" onDismiss={dismissCopyNotice} />
-                    </div>
-                    <LiveCounts values={placeholderValues} onInsert={insertToken} disabled={textLocked} />
-                  </AboutPaneSection>
+              <fieldset hidden={view === "preview"} disabled={textLocked} className="min-w-0 space-y-8">
+                <AboutPaneSection
+                  title="Page text"
+                  note="One Markdown document. Text before the first heading is the Introduction; ## Sources and review starts the sources section, and ## Project history the history above the contributor cards."
+                  aside={
+                    <>
+                      <ChangedMark changed={isMarkdownDirty} />
+                      {isMarkdownDirty ? (
+                        <Button type="button" variant="ghost" size="sm" onClick={resetMarkdown}>
+                          <Icon icon="lucide:rotate-ccw" size={14} />
+                          Reset text
+                        </Button>
+                      ) : null}
+                    </>
+                  }
+                >
+                  <EditorField label="Markdown source" htmlFor="about-markdown-editor">
+                    {(control) => (
+                      <Textarea
+                        {...control}
+                        ref={textareaRef}
+                        className="min-h-[240px] resize-none whitespace-pre-wrap font-mono leading-6"
+                        value={draft.markdown}
+                        onChange={handleTextareaChange}
+                      />
+                    )}
+                  </EditorField>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={copyMarkdown}>
+                      <Icon icon="lucide:copy" size={14} />
+                      Copy Markdown
+                    </Button>
+                    <CopyResult notice={copyNotice} target="markdown" onDismiss={dismissCopyNotice} />
+                  </div>
+                  <LiveCounts values={placeholderValues} onInsert={insertToken} disabled={textLocked} />
+                </AboutPaneSection>
 
-                  <AboutPaneSection
-                    title="Subtitle"
-                    note="Shown under the About heading and as the page's description in search results. Live counts work here too."
-                    aside={
-                      <>
-                        <ChangedMark changed={isSubtitleDirty} />
-                        {isSubtitleDirty ? (
-                          <Button type="button" variant="ghost" size="sm" onClick={resetSubtitle}>
-                            <Icon icon="lucide:rotate-ccw" size={14} />
-                            Reset subtitle
-                          </Button>
-                        ) : null}
-                      </>
+                <AboutPaneSection
+                  title="Subtitle"
+                  note="Shown under the About heading and as the page's description in search results. Live counts work here too."
+                  aside={
+                    <>
+                      <ChangedMark changed={isSubtitleDirty} />
+                      {isSubtitleDirty ? (
+                        <Button type="button" variant="ghost" size="sm" onClick={resetSubtitle}>
+                          <Icon icon="lucide:rotate-ccw" size={14} />
+                          Reset subtitle
+                        </Button>
+                      ) : null}
+                    </>
+                  }
+                >
+                  <EditorField
+                    label="Subtitle and search description"
+                    htmlFor="about-subtitle-editor"
+                    counter={
+                      <span className={cn("tabular-nums", resolvedSubtitle.length > SEARCH_DESCRIPTION_GUIDE && "theme-warning-text")}>
+                        {`${subtitleLength.toLocaleString()} characters, ${resolvedSubtitle.length.toLocaleString()} with counts filled in`}
+                      </span>
                     }
+                    description={`Search results show about ${SEARCH_DESCRIPTION_GUIDE} characters before cutting it short.`}
                   >
-                    <EditorField
-                      label="Subtitle and search description"
-                      htmlFor="about-subtitle-editor"
-                      counter={
-                        <span className={cn("tabular-nums", resolvedSubtitle.length > SEARCH_DESCRIPTION_GUIDE && "theme-warning-text")}>
-                          {`${subtitleLength.toLocaleString()} characters, ${resolvedSubtitle.length.toLocaleString()} with counts filled in`}
-                        </span>
-                      }
-                      description={`Search results show about ${SEARCH_DESCRIPTION_GUIDE} characters before cutting it short.`}
-                    >
-                      {(control) => (
-                        <Textarea
-                          {...control}
-                          ref={subtitleTextareaRef}
-                          className="min-h-[80px] resize-none whitespace-pre-wrap leading-6"
-                          value={draft.subtitle}
-                          onChange={handleSubtitleTextareaChange}
-                        />
-                      )}
-                    </EditorField>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={copySubtitle}>
-                        <Icon icon="lucide:copy" size={14} />
-                        Copy subtitle
-                      </Button>
-                      <CopyResult notice={copyNotice} target="subtitle" onDismiss={dismissCopyNotice} />
-                    </div>
-                  </AboutPaneSection>
-                </fieldset>
-              ) : null}
+                    {(control) => (
+                      <Textarea
+                        {...control}
+                        ref={subtitleTextareaRef}
+                        className="min-h-[80px] resize-none whitespace-pre-wrap leading-6"
+                        value={draft.subtitle}
+                        onChange={handleSubtitleTextareaChange}
+                      />
+                    )}
+                  </EditorField>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={copySubtitle}>
+                      <Icon icon="lucide:copy" size={14} />
+                      Copy subtitle
+                    </Button>
+                    <CopyResult notice={copyNotice} target="subtitle" onDismiss={dismissCopyNotice} />
+                  </div>
+                </AboutPaneSection>
+              </fieldset>
 
               {view !== "write" ? (
-                <div className={cn("min-w-0", view === "both" && "xl:sticky xl:top-24 xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto")}>
+                <div id={previewId} tabIndex={-1} className={cn("theme-focus-ring min-w-0 scroll-mt-24", view === "both" && "xl:sticky xl:top-24 xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto")}>
                   <AboutPreviewSection
                     resolvedPreviewMarkdown={resolvedPreviewMarkdown}
                     resolvedSubtitle={resolvedSubtitle}
@@ -453,16 +445,9 @@ export const AboutEditorTab = memo(function AboutEditorTab({
             <AboutPaneSection
               className="theme-portal-rule border-t pt-6"
               title="Changes"
-              note={isDirty ? "Against what is live now. Removed lines start with −, added lines with +." : undefined}
+              note={differsFromLive ? "Against what is live now. Removed lines start with −, added lines with +." : undefined}
             >
-              {isDirty ? (
-                <ChangesBody
-                  markdownDiff={isMarkdownDirty ? stripDiffHeading(markdownDiff) : null}
-                  subtitleDiff={subtitleHasChanges ? stripDiffHeading(subtitleDiff) : null}
-                  founders={isFounderSelectionDirty ? { added: formatFounderList(addedFounders), removed: formatFounderList(removedFounders) } : null}
-                  credits={isTranslationCreditsDirty}
-                />
-              ) : (
+              {differsFromLive ? review : (
                 <p className="theme-text-faint text-sm">No changes yet. Edit any part above and the difference shows here.</p>
               )}
             </AboutPaneSection>
@@ -472,23 +457,28 @@ export const AboutEditorTab = memo(function AboutEditorTab({
               title="More About wording, in Copy"
               note="These parts of the public About page are Copy blocks, not part of this document. Each opens in Copy."
             >
-              <ul aria-label="About copy blocks" className={LINK_LIST_CLASS}>
-                {ABOUT_COPY_BLOCKS.map((block) => (
-                  <li key={block.key}>
-                    <a
-                      href={viewToPath({ type: "dev", tab: "copy-studio", slug: block.key })}
-                      className="theme-dev-link-row group flex min-h-11 items-center gap-3 rounded-control px-2.5 py-2 text-sm"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="theme-text-primary block font-medium">{block.label}</span>
-                        <span className="sr-only">, </span>
-                        <span className="theme-text-faint block truncate font-mono text-xs">{block.key}</span>
-                      </span>
-                      <Icon icon="lucide:chevron-right" size={16} className="theme-dev-link-row-chevron shrink-0" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {ABOUT_COPY_GROUPS.map((group) => (
+                <div key={group.title} className="space-y-1">
+                  <h5 className="type-meta-label theme-text-muted">{group.title}</h5>
+                  <ul aria-label={group.title} className={LINK_LIST_CLASS}>
+                    {group.blocks.map((block) => (
+                      <li key={block.key}>
+                        <a
+                          href={viewToPath({ type: "dev", tab: "copy-studio", slug: block.key })}
+                          className="theme-dev-link-row group flex min-h-11 items-center gap-3 rounded-control px-2.5 py-2 text-sm"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="theme-text-primary block font-medium">{block.label}</span>
+                            <span className="sr-only">, </span>
+                            <span className="theme-text-faint block truncate font-mono text-xs">{block.key}</span>
+                          </span>
+                          <Icon icon="lucide:chevron-right" size={16} className="theme-dev-link-row-chevron shrink-0" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </AboutPaneSection>
           </>
         )}
@@ -498,7 +488,7 @@ export const AboutEditorTab = memo(function AboutEditorTab({
         aria-label="Save"
         className="theme-portal-rule sticky bottom-0 z-10 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 backdrop-blur sm:px-5"
       >
-        <AboutDockNotice notice={controller.notice} failure={controller.saveFailure} frozen={frozen} onDismiss={controller.dismissNotice} onLoadLatest={askLoadLatest} />
+        <AboutDockNotice notice={submitted && controller.notice?.tone === "success" ? null : controller.notice} failure={controller.saveFailure} frozen={frozen} onDismiss={controller.dismissNotice} onLoadLatest={askLoadLatest} />
         {publicationUncertain ? (
           <p role="alert" className="theme-warning-text flex items-start gap-2 text-xs">
             <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
@@ -514,29 +504,39 @@ export const AboutEditorTab = memo(function AboutEditorTab({
             size="sm"
             disabled={!canPress}
             aria-busy={saving || undefined}
-            aria-keyshortcuts="Meta+S Control+S"
             onClick={askSave}
           >
             <Icon icon={canApprove ? "lucide:upload" : "lucide:send"} size={15} />
             {primaryLabel}
-            <span aria-hidden className="[@media(pointer:coarse)]:hidden">
-              <kbd className="theme-dev-kbd !text-current opacity-70">{saveKeyLabel}</kbd>
-            </span>
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={!isDirty || saving || publicationUncertain} onClick={askDiscard}>
             Discard edits
           </Button>
-          <p role="status" className={cn("flex min-w-0 items-center gap-2 text-xs", isDirty ? "theme-text-secondary" : "theme-text-faint")}>
+          {hint}
+          <p role="status" className={cn("flex min-w-0 flex-wrap items-center gap-2 text-xs", isDirty ? "theme-text-secondary" : "theme-text-faint")}>
             {saving ? (
               canApprove ? "Publishing" : "Submitting"
+            ) : matchesSubmission ? (
+              "Submitted for review"
             ) : isDirty ? (
               <>
                 <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
-                {`${canApprove ? "Unpublished changes" : "Changes to propose"}: ${changes}`}
+                {`${canApprove ? "Unpublished changes" : submitted ? "Unsent changes" : "Changes to propose"}: ${changes}`}
               </>
             ) : (
-              "No changes yet"
+              submitted ? "Matches the live page" : "No changes yet"
             )}
+            {submitted ? (
+              <a
+                className="theme-focus-ring theme-accent-underline inline-flex min-h-11 items-center rounded-control font-medium text-dose-accent-strong hover:underline sm:min-h-0"
+                href={viewToPath({ type: "dev", tab: "queue", slug: encodeURIComponent(submitted.proposalId) })}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {`Open #${submitted.proposalId.slice(-6)} in Change Review`}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
           </p>
           <span className="min-w-0 sm:ml-auto">
             <SaveLine model="record" destination={canApprove ? "live" : "proposal"} copy={canApprove ? ABOUT_PUBLISH_SAVE_COPY : undefined} />

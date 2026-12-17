@@ -20,6 +20,7 @@ import { DiffPreview } from "@/features/dev/components/DiffPreview";
 import { cn } from "@/lib/utils";
 
 import { RelativeDay } from "../home/homeParts";
+import { copyPlacement } from "./copyPlacements";
 import { CopyBlockFields } from "./CopyBlockFields";
 import {
   COPY_PREVIEW_PLACEHOLDER_VALUES,
@@ -101,6 +102,7 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
   } = props;
   const headingId = useId();
   const flavor = copyBlockFlavorLabel(block.flavor);
+  const placement = copyPlacement(block.key);
   const publishLabel = canApprove ? "Publish copy" : "Submit for review";
 
   return (
@@ -117,7 +119,7 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
         >
           <Icon icon="lucide:x" size={18} />
         </Button>
-        <div className="pr-12 lg:hidden">
+        <div className="pr-12">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
             <Icon icon="lucide:arrow-left" size={14} />
             Back to list
@@ -127,11 +129,29 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
           id={headingId}
           ref={titleRef}
           tabIndex={-1}
-          className="theme-accent-heading min-w-0 break-words text-xl font-semibold leading-tight outline-none lg:pr-12"
+          className="theme-accent-heading min-w-0 scroll-mt-28 break-words text-xl font-semibold leading-tight outline-none lg:pr-12"
         >
-          <span className="sr-only">Editing </span>
+          <span className="sr-only">Editing</span>{" "}
           {block.label}
         </h3>
+        <p className="theme-text-muted text-sm">
+          {placement ? (
+            <>
+              <span className="theme-text-primary font-medium">Used on</span>{" "}
+              {placement.href ? (
+                <a
+                  href={placement.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dose-accent-strong theme-accent-underline underline underline-offset-4"
+                >
+                  {placement.label}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : placement.label}
+              {placement.detail ? " · " + placement.detail : null}
+            </>
+          ) : "Public placement unverified."}
+        </p>
         <p className="theme-text-faint flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <span className="break-all font-mono">{block.key}</span>
           <span aria-hidden>·</span>
@@ -152,7 +172,6 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
             {block.source === "data" ? (block.fallback ? "Edited" : "Stored, no default") : "Default wording"}
           </EditorStatusPill>
           {pending ? <EditorStatusPill tone="info">Proposal pending</EditorStatusPill> : null}
-          <span className="sr-only">{describeCopySource(block)}</span>
         </div>
         <TwinLine block={block} twin={props.twin} onOpenTwin={props.onOpenTwin} />
         {props.proposal ? (
@@ -176,7 +195,7 @@ export function CopyBlockPane(props: CopyBlockPaneProps) {
           <Notice tone="loading" message="Loading the stored copy for this block. Editing unlocks when it arrives." />
         ) : null}
 
-        {loadError ? null : (
+        {loadError || loading ? null : (
         <>
         <div className="space-y-3">
           <fieldset disabled={locked} className="min-w-0">
@@ -316,26 +335,18 @@ function Placeholders({ placeholders, delta }: { placeholders: readonly Placehol
 
 function TwinLine({ block, twin, onOpenTwin }: { block: CopyStudioBlock; twin: CopyStudioBlock | null; onOpenTwin: (key: string) => void }) {
   const flavor = copyBlockFlavorLabel(block.flavor);
-  if (!flavor && !twin) return null;
+  if (!twin) return null;
   return (
     <p className="theme-text-muted text-sm">
-      {flavor ? (
-        <>
-          Shows on the {flavor} build only. {twin ? <>dose.wiki reads <code className="font-mono text-xs">{twin.key}</code></> : "dose.wiki reads the key without the suffix"}, and neither falls back to the other.{" "}
-        </>
-      ) : (
-        <>{copyBlockFlavorLabel(twin?.flavor) ?? "Another build"} has its own wording of this block.{" "}</>
-      )}
-      {twin ? (
-        <Button type="button" variant="link" size="auto" className={cn("text-sm", TOUCH_HALO)} onClick={() => onOpenTwin(twin.key)}>
-          {flavor ? "Open the dose.wiki wording" : `Open the ${copyBlockFlavorLabel(twin.flavor) ?? "other"} wording`}
-        </Button>
-      ) : null}
+      Each site has separate wording.{" "}
+      <Button type="button" variant="link" size="auto" className={cn("text-sm", TOUCH_HALO)} onClick={() => onOpenTwin(twin.key)}>
+        {flavor ? "Open the dose.wiki wording" : `Open the ${copyBlockFlavorLabel(twin.flavor) ?? "other"} wording`}
+      </Button>
     </p>
   );
 }
 
-function DefaultWording({ block, canApprove, canReset, uncertain, saving, onLoadDefault, onRemove }: CopyBlockPaneProps) {
+function DefaultWording({ block, canApprove, canReset, locked, onLoadDefault, onRemove }: CopyBlockPaneProps) {
   const resetHelpId = useId();
   const removeHelpId = useId();
   const defaultId = useId();
@@ -370,7 +381,7 @@ function DefaultWording({ block, canApprove, canReset, uncertain, saving, onLoad
           type="button"
           variant="outline"
           size="sm"
-          disabled={!canReset || uncertain || saving}
+          disabled={!canReset || locked}
           onClick={onLoadDefault}
           aria-describedby={resetHelpId}
         >
@@ -379,10 +390,12 @@ function DefaultWording({ block, canApprove, canReset, uncertain, saving, onLoad
         </Button>
         <p id={resetHelpId} className="theme-text-faint min-w-0 flex-1 basis-60 text-xs">
           {!block.fallback
-            ? "Off: this block has no checked-in default."
-            : canReset
-              ? `Puts the checked-in wording in your draft. Nothing changes on the site until you ${canApprove ? "publish" : "submit"} it.`
-              : "Off: the editor already holds the checked-in wording."}
+            ? "This block has no default wording."
+            : !canReset
+              ? "Your draft already uses the default wording."
+              : canApprove
+                ? "Replaces the draft only. Publish to change the site."
+                : "Replaces the draft only. An admin must approve your proposal before it goes live."}
         </p>
       </div>
       {canRemove ? (
@@ -402,15 +415,15 @@ function DefaultWording({ block, canApprove, canReset, uncertain, saving, onLoad
           <div id={removeId} hidden={!showRemove} className="space-y-2">
             <p id={removeHelpId} className="theme-text-muted max-w-[75ch] text-xs">
               {block.fallback
-                ? "Remove stored copy deletes the saved wording, so the public pages show the checked-in default right away. The stored wording cannot be recovered."
-                : "Remove stored copy deletes the saved wording for good. This block has no checked-in default, so the public pages have nothing to show for it afterwards."}
+                ? "Remove stored copy deletes the saved wording, so the public pages show the default wording right away. The stored wording cannot be recovered."
+                : "Remove stored copy deletes the saved wording for good. This block has no default wording, so the public pages have nothing to show for it afterwards."}
             </p>
             <Button
               type="button"
               variant="ghostDestructive"
               size="sm"
               className="-ml-2"
-              disabled={saving || uncertain}
+              disabled={locked}
               aria-describedby={removeHelpId}
               onClick={onRemove}
             >

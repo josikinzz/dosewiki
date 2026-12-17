@@ -5,7 +5,7 @@ import {
   type SiteFeedbackRow,
 } from "@/features/site-feedback/siteFeedback";
 
-import { FeedbackFacts, formatReceived, readableAddress, readerScale } from "./FeedbackFacts";
+import { FeedbackFacts, formatReceived, pageFact, readerScale } from "./FeedbackFacts";
 import type { FeedbackSourceAdapter } from "./FeedbackReviewQueue";
 import { feedbackReplyHref } from "./feedbackQueueModel";
 import { createFeedbackRequests } from "./feedbackRequests";
@@ -47,9 +47,7 @@ export const siteFeedbackAdapter: FeedbackSourceAdapter<SiteFeedbackQueueItem> =
   renderDetail: (row) => (
     <FeedbackFacts
       facts={[
-        row.page
-          ? { label: "Page", value: readableAddress(row.page), href: row.page, hint: ", opens in a new tab" }
-          : { label: "Page", value: "Not given" },
+        row.page ? pageFact(row.page) : { label: "Page", value: "Not given" },
         row.urgency ? { label: "Reader rated it", value: readerScale(SITE_FEEDBACK_URGENCY_LABELS[row.urgency]) } : null,
         { label: "Received", value: formatReceived(row.created_at) },
         {

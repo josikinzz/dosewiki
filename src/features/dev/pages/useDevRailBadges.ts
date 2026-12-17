@@ -8,7 +8,6 @@ import { DEV_TAB_REGISTRY, INBOX_ROLLUP_BADGE, type DevTabDescriptor } from "./d
 type DescriptorBadge = NonNullable<DevTabDescriptor["badge"]>;
 
 const INBOX_BADGE = INBOX_ROLLUP_BADGE;
-const OUTSIDE_INBOX_TOTAL: ReadonlySet<DevRailBadge> = new Set(["citations"]);
 
 export type DevRailBadge = Exclude<DescriptorBadge, typeof INBOX_BADGE> | "review-recommendations";
 
@@ -43,7 +42,7 @@ const BADGE_SOURCES: Record<DevRailBadge, BadgeSource> = {
   },
 };
 
-const BADGES = Object.keys(BADGE_SOURCES) as DevRailBadge[];
+export const INBOX_BADGE_PARTS: readonly DevRailBadge[] = Object.keys(BADGE_SOURCES) as DevRailBadge[];
 
 const BADGE_FLOORS = {
   "review-recommendations": "admin",
@@ -53,8 +52,6 @@ const BADGE_FLOORS = {
 } as Record<DevRailBadge, DevTabDescriptor["role"]>;
 
 const INBOX_FLOOR = DEV_TAB_REGISTRY.find((tab) => tab.badge === INBOX_BADGE)?.role ?? "admin";
-
-export const INBOX_BADGE_PARTS: readonly DevRailBadge[] = BADGES;
 
 type BadgeEntry = {
   count: number | null;
@@ -67,7 +64,7 @@ type BadgeEntry = {
 type BadgeSnapshot = Readonly<Record<DevRailBadge, BadgeEntry>>;
 
 const INITIAL_SNAPSHOT = Object.fromEntries(
-  BADGES.map((badge) => [badge, { count: null, parts: null, updatedAt: null, failed: false, generation: 0 }]),
+  INBOX_BADGE_PARTS.map((badge) => [badge, { count: null, parts: null, updatedAt: null, failed: false, generation: 0 }]),
 ) as BadgeSnapshot;
 
 let snapshot: BadgeSnapshot = INITIAL_SNAPSHOT;
@@ -133,7 +130,7 @@ export function useDevRailBadges(role: AppRole | null, actorEmail?: string | nul
       requestedRef.current = {};
       emit();
     }
-    for (const badge of BADGES) {
+    for (const badge of INBOX_BADGE_PARTS) {
       if (!roleMeetsFloor(role, BADGE_FLOORS[badge])) {
         continue;
       }
@@ -149,7 +146,7 @@ export function useDevRailBadges(role: AppRole | null, actorEmail?: string | nul
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === "hidden") return;
-      for (const badge of BADGES) {
+      for (const badge of INBOX_BADGE_PARTS) {
         if (roleMeetsFloor(role, BADGE_FLOORS[badge])) invalidateDevRailBadge(badge);
       }
     };
@@ -164,17 +161,15 @@ export function useDevRailBadges(role: AppRole | null, actorEmail?: string | nul
   }, [role, owner]);
 
   const counts: Partial<Record<DescriptorBadge, number>> = {};
-  let inboxTotal = 0;
-  for (const badge of BADGES) {
-    if (activeOwner !== owner || !roleMeetsFloor(role, BADGE_FLOORS[badge])) continue;
+  if (activeOwner !== owner) return counts;
+  for (const badge of INBOX_BADGE_PARTS) {
+    if (badge === "review-recommendations" || !roleMeetsFloor(role, BADGE_FLOORS[badge])) continue;
     const { count } = current[badge];
-    if (count !== null && count > 0) {
-      if (!OUTSIDE_INBOX_TOTAL.has(badge)) inboxTotal += count;
-      if (badge !== "review-recommendations") counts[badge] = count;
-    }
+    if (count !== null && count > 0) counts[badge] = count;
   }
-  if (inboxTotal > 0 && roleMeetsFloor(role, INBOX_FLOOR)) {
-    counts[INBOX_BADGE] = inboxTotal;
+  if (roleMeetsFloor(role, INBOX_FLOOR)) {
+    const total = inboxTotalFor(current);
+    if ("count" in total && total.count > 0) counts[INBOX_BADGE] = total.count;
   }
   return counts;
 }
@@ -185,6 +180,29 @@ export function useDevRailBadgeParts(badge: DevRailBadge): Readonly<Record<strin
 }
 
 export type DevRailBadgeReading = Pick<BadgeEntry, "count" | "parts" | "updatedAt" | "failed">;
+
+export type InboxTotal =
+  | { kind: "loading" }
+  | { kind: "unknown" }
+  | { kind: "known" | "at-least"; count: number; stale: boolean };
+
+export function inboxTotalFor(readings: Readonly<Record<DevRailBadge, DevRailBadgeReading>>): InboxTotal {
+  let count = 0;
+  let stale = false;
+  let missing = false;
+  for (const badge of INBOX_BADGE_PARTS) {
+    const reading = readings[badge];
+    if (reading.count === null) {
+      if (!reading.failed) return { kind: "loading" };
+      missing = true;
+    } else {
+      count += reading.count;
+      stale ||= reading.failed;
+    }
+  }
+  if (missing && count === 0) return { kind: "unknown" };
+  return { kind: missing ? "at-least" : "known", count, stale };
+}
 
 export function useDevRailBadgeReadings(): Readonly<Record<DevRailBadge, DevRailBadgeReading>> {
   return useSyncExternalStore(subscribe, () => snapshot, () => INITIAL_SNAPSHOT);

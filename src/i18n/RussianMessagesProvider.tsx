@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import messages from "@content/i18n/messages/ru.json";
+import messages from "./packs/ru.core.generated.json";
 import catalogDigests from "./catalogDigests.generated.json";
 import { UiMessagesProvider } from "./client";
 

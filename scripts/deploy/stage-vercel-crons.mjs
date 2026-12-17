@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolveArtifact } from "../build/build-surface.mjs";
 
@@ -14,7 +14,7 @@ export function stageCronsForArtifact(config, artifact) {
   return { ...config, crons };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [artifact, file = "vercel.json"] = process.argv.slice(2);
   const staged = stageCronsForArtifact(JSON.parse(readFileSync(file, "utf8")), artifact);
   writeFileSync(file, `${JSON.stringify(staged, null, 2)}\n`);

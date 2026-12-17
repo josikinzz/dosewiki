@@ -3,6 +3,7 @@ import type { VCodeNode, VCodeContent } from "./types";
 import { vcodeRenderers } from "./renderers";
 import { normalizeVCodeContent } from "./normalize";
 import { createVCodeHeadingIdAssigner } from "./headings";
+import { groupAdjacentReferences } from "./referenceRuns";
 import type { HeaderedTextboxPresentation } from "./components/HeaderedTextbox";
 import type { ArtistCreditLinks } from "./artistCreditLinks";
 
@@ -51,7 +52,7 @@ export function VCodeRenderer({
       if (!children || !Array.isArray(children)) {
         return null;
       }
-      return children.map((child, i) => renderNode(child, i));
+      return groupAdjacentReferences(children).map((child, i) => renderNode(child, i));
     };
 
     const renderer = vcodeRenderers[node.name];

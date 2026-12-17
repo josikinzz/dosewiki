@@ -1,0 +1,6 @@
+node_modules
+out/
+stage/site
+stage/site.capturing/
+stage/assets/audio
+audio-source/

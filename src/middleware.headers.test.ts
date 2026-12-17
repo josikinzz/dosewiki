@@ -51,6 +51,10 @@ describe("middleware matcher", () => {
     "/llms.txt",
     "/SubstanceIndex.json",
     "/open-data/SubstanceIndex.json",
+    "/lsd.md",
+    "/llms-full.txt",
+    "/opensearch.xml",
+    "/.well-known/api-catalog",
   ])("still routes %s through middleware", async (path) => {
     expect(await matches(path)).toBe(true);
   });

@@ -1,4 +1,16 @@
 import { type ReactNode } from "react";
+import "@/styles/article-hero.css";
+import "@/styles/article-infobox.css";
+import "@/styles/substance-disclosures.css";
+import "@/styles/article-effects.css";
+import "@/styles/article-toc.css";
+import "@/styles/article-details.css";
+import "@/styles/article-flow.css";
+import "@/styles/article-safety.css";
+import "@/styles/article-pharmacology.css";
+import "@/styles/article-reading.css";
+import { cn } from "@/lib/utils";
+import { ReadingLayoutToggle } from "@/features/reading-layout/ReadingLayoutToggle";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
 import { buildArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { SubstanceArticle } from "@/schema";
@@ -11,9 +23,10 @@ import {
   type WarningBannerPreset,
 } from "@/data/substanceWarningBanners";
 import { BetaDisclaimer } from "@/components/common/BetaDisclaimer";
-import { IconSpriteScope } from "@/components/common/IconSprite";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { enabledJournalAppIds } from "../journal/journalApps";
+import { ArticleReadingFlow, ReadingSection } from "./ArticleReadingFlow.client";
+import { EditAction } from "../suggestions/ReaderEdit";
 import { HeroSection } from "./sections/HeroSection";
 import { HeroSummaryContent } from "./sections/HeroSummaryContent";
 import { DosageDurationSection } from "./sections/DosageDurationSection";
@@ -42,18 +55,19 @@ import { ReviewStatusBanner } from "./sections/ReviewStatusBanner";
 import { SubstanceWarningBanners } from "./sections/SubstanceWarningBanners";
 import { ArticleTableOfContents } from "./sections/ArticleTableOfContents";
 import type { TranslatorNoteSection } from "@server/translation/translatorNoteTypes";
-import ArticleSectionEditor from "../editing/ArticleSectionEditor.editor";
 import WarningContextualEditor from "../editing/WarningContextualEditor.editor";
 
 export interface ArticleSecondarySections {
   toc: ReactNode;
   tocStrip: ReactNode;
+  tocOrder?: ReactNode;
   reviewStatus: ReactNode;
   contributors: ReactNode;
   subjectiveEffectsAttribution: ReactNode;
 }
 
 export interface ArticleLayoutProps {
+  readerEdits?: boolean;
   article: SubstanceArticle;
   content?: SubstanceContent;
   moleculeOverrideUrl?: string | null;
@@ -80,20 +94,11 @@ export interface ArticleLayoutProps {
   translatorNotes?: Partial<Record<TranslatorNoteSection, ReactNode>>;
 }
 
-interface DeferredSectionProps {
-  children: ReactNode;
-}
-
-function DeferredSection({ children }: DeferredSectionProps) {
-  return (
-    <div className="theme-article-section-bleed space-y-2">{children}</div>
-  );
-}
-
-const articleMovementsClassName = "flex flex-col gap-28 sm:gap-32 lg:gap-36";
-const articleMovementClassName = "flex flex-col gap-14 sm:gap-16 lg:gap-20";
+const articleMovementsClassName = "theme-article-groups flex flex-col";
+const articleMovementClassName = "theme-article-group flex flex-col";
 
 export function ArticleLayout({
+  readerEdits,
   article,
   content,
   moleculeOverrideUrl,
@@ -155,21 +160,23 @@ export function ArticleLayout({
   const journalAppIds = enabledJournalAppIds(SITE_FLAVOR_CONFIG);
 
   return (
-    <IconSpriteScope>
       <StickyTocLayout
         toc={
-          secondarySections?.toc ?? (
-            <ArticleTableOfContents
-              article={article}
-              variant="bare"
-              substanceSlug={fromSubstanceSlug}
-              hasTripReports={tocHasTripReports}
-              externalReagentData={externalReagentData}
-            />
-          )
+          <>
+            {secondarySections?.toc ?? (
+              <ArticleTableOfContents
+                article={article}
+                variant="bare"
+                substanceSlug={fromSubstanceSlug}
+                hasTripReports={tocHasTripReports}
+                externalReagentData={externalReagentData}
+              />
+            )}
+            <ReadingLayoutToggle placement="sidebar" />
+          </>
         }
-        contentClassName="gap-8"
-        className="theme-toc-strip-scope"
+        contentClassName="theme-article-content"
+        className="theme-toc-strip-scope theme-article-density"
       >
         {secondarySections?.tocStrip ?? (
           <ArticleTableOfContents
@@ -181,9 +188,14 @@ export function ArticleLayout({
           />
         )}
 
-        {showBetaDisclaimer && (
-          <div className="text-center text-sm italic text-balance">
-            <BetaDisclaimer />
+        {(showBetaDisclaimer || readerEdits) && (
+          <div className="flex items-center justify-end gap-3">
+            {showBetaDisclaimer && (
+              <div className="min-w-0 flex-1 text-center text-sm italic text-balance">
+                <BetaDisclaimer />
+              </div>
+            )}
+            {readerEdits && <div className="hidden md:block"><EditAction /></div>}
           </div>
         )}
 
@@ -197,10 +209,6 @@ export function ArticleLayout({
         )}
 
         {warningBannerNotice}
-        <SubstanceWarningBanners
-          banners={warningBanners}
-          iconSize={warningBannerIconSize}
-        />
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
           {fromSubstanceSlug && (
             <WarningContextualEditor
@@ -208,60 +216,48 @@ export function ArticleLayout({
               iconSize={warningBannerIconSize}
             />
           )}
-          <ArticleSectionEditor
-            section="summary"
-            missing={!article.summary}
-            labeled
-          />
-          <ArticleSectionEditor section="identification" labeled />
-          <ArticleSectionEditor section="classification" labeled />
         </div>
 
-        <HeroSection
-          article={article}
-          chemistryPresentation={chemistryPresentation}
-          moleculeAsset={moleculeAssets[0]}
-          moleculeAssets={moleculeAssets}
-          summaryContent={
-            <HeroSummaryContent
-              article={article}
-              hasMolecule={Boolean(moleculeAssets[0]?.url)}
-            />
-          }
-          linkableCategoryKeys={linkableCategoryKeys}
-          showPreviewBadge={false}
-        />
-
         <div className={articleMovementsClassName}>
-          <div className={articleMovementClassName}>
-            <DeferredSection>
-              <ArticleSectionEditor
-                section="dosage"
-                missing={
-                  !article.dosage.routes.length &&
-                  !article.duration.routes.length
+          <ArticleReadingFlow
+            warnings={
+              warningBanners.length > 0 ? (
+                <SubstanceWarningBanners
+                  banners={warningBanners}
+                  iconSize={warningBannerIconSize}
+                />
+              ) : null
+            }
+            className={cn(articleMovementClassName, "theme-article-reorder")}
+            opening={
+              <HeroSection
+                article={article}
+                chemistryPresentation={chemistryPresentation}
+                moleculeAsset={moleculeAssets[0]}
+                moleculeAssets={moleculeAssets}
+                summaryContent={
+                  <HeroSummaryContent
+                    article={article}
+                    hasMolecule={Boolean(moleculeAssets[0]?.url)}
+                  />
+                }
+                linkableCategoryKeys={linkableCategoryKeys}
+                showPreviewBadge={false}
+                dosageSection={
+                  <ReadingSection section="dosage-duration">
+                    <DosageDurationSection
+                      article={article}
+                      dosageDisclaimer={dosageDisclaimer}
+                      journalSlug={fromSubstanceSlug}
+                      journalAppIds={journalAppIds}
+                    />
+                    {translatorNotes?.["dosage-duration"]}
+                  </ReadingSection>
                 }
               />
-              <DosageDurationSection
-                article={article}
-                dosageDisclaimer={dosageDisclaimer}
-                journalSlug={fromSubstanceSlug}
-                journalAppIds={journalAppIds}
-              />
-              {translatorNotes?.["dosage-duration"]}
-            </DeferredSection>
-            <DeferredSection>
-              <div className="flex flex-wrap items-center gap-2 empty:hidden">
-                <ArticleSectionEditor
-                  section="subjective_effects"
-                  missing={!article.subjective_effects}
-                />
-                <ArticleSectionEditor
-                  section="comparisons"
-                  missing={!article.comparisons?.length}
-                  labeled
-                />
-              </div>
+            }
+          >
+            <ReadingSection section="subjective-effects">
               <SubjectiveEffectsSection
                 article={article}
                 attributionHref={subjectiveEffectsAttributionHref}
@@ -271,12 +267,8 @@ export function ArticleLayout({
                 replicationShowcaseSection={replicationShowcaseSection}
               />
               {translatorNotes?.["subjective-effects"]}
-            </DeferredSection>
-            <DeferredSection>
-              <ArticleSectionEditor
-                section="reagent_testing"
-                missing={!Object.keys(article.reagent_testing ?? {}).length}
-              />
+            </ReadingSection>
+            <ReadingSection section="reagent-testing">
               <ReagentSection
                 article={article}
                 chemistryPresentation={chemistryPresentation}
@@ -284,77 +276,55 @@ export function ArticleLayout({
                 externalReagentData={externalReagentData}
               />
               {translatorNotes?.["reagent-testing"]}
-            </DeferredSection>
-          </div>
-
-          <div className={articleMovementClassName}>
-            <DeferredSection>
-              <ArticleSectionEditor section="pharmacology" />
+            </ReadingSection>
+            <ReadingSection section="pharmacology">
               <PharmacologySection article={article} />
               {translatorNotes?.pharmacology}
-            </DeferredSection>
-            <DeferredSection>
-              <ArticleSectionEditor section="interactions" />
+            </ReadingSection>
+            <ReadingSection section="interactions">
               <InteractionsSection
                 article={article}
                 linkableSubstanceSlugs={linkableSubstanceSlugs}
               />
               {translatorNotes?.interactions}
-            </DeferredSection>
-            <DeferredSection>
-              <ArticleSectionEditor section="tolerance" />
+            </ReadingSection>
+            <ReadingSection section="tolerance">
               <ToleranceSection
                 article={article}
                 disclaimer={toleranceDisclaimer}
               />
               {translatorNotes?.tolerance}
-            </DeferredSection>
-          </div>
-
-          <div className={articleMovementClassName}>
-            <DeferredSection>
-              <ArticleSectionEditor section="harm_potential" />
+            </ReadingSection>
+            <ReadingSection section="harm-potential">
               <HarmPotentialSection article={article} />
               {translatorNotes?.["harm-potential"]}
-            </DeferredSection>
-            <DeferredSection>
-              <ArticleSectionEditor
-                section="history_culture"
-                missing={!article.history_culture}
-              />
+            </ReadingSection>
+            <ReadingSection section="history-culture">
               <HistoryCultureSection article={article} />
               {translatorNotes?.["history-culture"]}
-            </DeferredSection>
-            <DeferredSection>
+            </ReadingSection>
+            <ReadingSection section="trip-reports">
               {tripReportsSection ?? (
                 <TripReportsSection
                   reports={relatedTripReports}
                   fromSubstanceSlug={fromSubstanceSlug}
                 />
               )}
-            </DeferredSection>
-            <DeferredSection>
-              <ArticleSectionEditor
-                section="legality"
-                missing={!Object.keys(article.legality.countries ?? {}).length}
-              />
+            </ReadingSection>
+            <ReadingSection section="legality">
               <LegalitySection article={article} />
               {translatorNotes?.legality}
-            </DeferredSection>
-          </div>
+            </ReadingSection>
+          </ArticleReadingFlow>
 
           <div className={articleMovementClassName}>
-            <DeferredSection>
-              <ArticleSectionEditor
-                section="references"
-                missing={!article.references?.length}
-              />
+            <ReadingSection section="sources">
               <CitationsSection article={article} />
-            </DeferredSection>
+            </ReadingSection>
           </div>
 
           <div className={articleMovementClassName}>
-            <DeferredSection>
+            <ReadingSection>
               {secondarySections?.contributors ?? (
                 <ContributorsSection
                   article={article}
@@ -365,8 +335,8 @@ export function ArticleLayout({
                   recentChanges={recentChanges}
                 />
               )}
-            </DeferredSection>
-            <DeferredSection>
+            </ReadingSection>
+            <ReadingSection>
               <FeedbackSection
                 substanceTitle={
                   article.title ||
@@ -380,10 +350,21 @@ export function ArticleLayout({
                   )
                 }
               />
-            </DeferredSection>
+            </ReadingSection>
+          </div>
+
+          <div className="theme-section-order-slot">
+            {secondarySections?.tocOrder ?? (
+              <ArticleTableOfContents
+                article={article}
+                variant="order"
+                substanceSlug={fromSubstanceSlug}
+                hasTripReports={tocHasTripReports}
+                externalReagentData={externalReagentData}
+              />
+            )}
           </div>
         </div>
       </StickyTocLayout>
-    </IconSpriteScope>
   );
 }

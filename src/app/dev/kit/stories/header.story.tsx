@@ -62,7 +62,7 @@ export const headerStory: StoryDef = {
     },
     {
       label: "Effects active",
-      note: "data-active is wired from the model; here the Effects nav item carries the active ring.",
+      note: "The current page has one underline under its label. The mobile menu marks the current row instead.",
       background: "card",
       full: true,
       render: () => (

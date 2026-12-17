@@ -41,6 +41,30 @@
       "refresh": { "kind": "command", "command": { "script": "translate:ui:coverage", "args": ["--write"] } }
     },
     {
+      "id": "translation-ui-client-packs",
+      "path": "src/i18n/packs/*.generated.json",
+      "role": "derived-manifest",
+      "producer": "scripts/translation/ui-client-packs.ts",
+      "consumers": [
+        "src/i18n/ChineseMessagesProvider.tsx",
+        "src/i18n/RussianMessagesProvider.tsx",
+        "src/i18n/LocaleRouteMessages.tsx"
+      ],
+      "inputs": [
+        "content/i18n/messages/*.json",
+        "src/i18n/uiWorkbenchInventory.generated.json",
+        "src/i18n/routeMessagePacks.ts",
+        "content/copy-blocks/copyBlocks.json",
+        "client-reachable src and lib modules of each mirror route"
+      ],
+      "freshnessRule": "Written by every catalog build that writes, and by its own producer. Per client locale: a core pack for the document chrome and one pack per mirror route family, projected from the compiled catalog. verify:checkout fails when they disagree with the catalogs or source.",
+      "sourceDeployment": "local compiled catalogs",
+      "targetDeployment": null,
+      "schemaVersion": "catalog key to translation map",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "translate:ui:packs", "args": ["--write"] } }
+    },
+    {
       "id": "translation-ui-workbench-inventory",
       "path": "src/i18n/uiWorkbenchInventory.generated.json",
       "role": "derived-manifest",
@@ -68,7 +92,7 @@
       "producer": "scripts/translation/ui-catalog.ts",
       "consumers": [
         "src/i18n/serverMessages.ts",
-        "src/i18n/ChineseMessagesProvider.tsx"
+        "scripts/translation/ui-client-packs.ts"
       ],
       "inputs": [
         "src/i18n/uiMessageDefinitions.ts",
@@ -208,7 +232,7 @@
       "path": "content/prompts/generator.md",
       "role": "prompt-source",
       "producer": "editorial prompt authors",
-      "consumers": ["scripts/migrate/migrate-prompts-to-data.mjs"],
+      "consumers": ["scripts/migrate/migrate-prompts-to-data.mjs", "scripts/migrate/compare-prompts.mjs"],
       "inputs": ["editorial prompt source edits"],
       "freshnessRule": "Compare against Postgres before migrating; Postgres is the runtime source after migration.",
       "sourceDeployment": "local working tree",
@@ -364,7 +388,7 @@
       "role": "authored-taxonomy-config",
       "producer": "chemical taxonomy maintainers",
       "consumers": [
-        "src/data/indexes/chemicalClassLookup.ts",
+        "scripts/build/generateChemicalClassAliases.ts",
         "lib/data/publicChemicalClassIndex.ts",
         "scripts/chemistry/seed-class-molecules.ts",
         "chemical-class molecule editor tooling"
@@ -426,38 +450,84 @@
       "path": "src/components/common/iconData.generated.json",
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
-      "consumers": ["src/components/common/Icon.tsx"],
-      "inputs": [
-        "Public src/**/*.{ts,tsx} and lib/**/*.{ts,tsx} icon-name string literals, excluding editor-only modules and src/dev kit literals",
-        "data/substances/chemicalIndexManual.json",
-        "data/substances/psychoactiveIndexManual.json",
-        "@iconify-json/* devDependencies"
-      ],
-      "freshnessRule": "Refresh both catalogs whenever icon-name literals, public/editor ownership, or @iconify-json/* packages change. Public runtime and dynamic-config ownership wins over editor and kit-only ownership.",
-      "sourceDeployment": "local working tree",
+      "consumers": ["src/utils/josieIconCatalog.ts", "lib/josieIconMarkup.ts", "src/features/icon-library/iconLibraryData.ts"],
+      "inputs": ["Josie Icons manifest.json DoseWiki keys, effect IDs and aliases", "public/icons/josie.*.svg"],
+      "freshnessRule": "Sync when the Josie Icons collection changes. Normal builds verify the local snapshot and static icon references without a sibling checkout.",
+      "sourceDeployment": "Josie Icons working tree",
       "targetDeployment": null,
-      "schemaVersion": "IconifyJSON collections keyed by prefix (scripts/build/generateIconData.ts)",
+      "schemaVersion": "Version, sprite digest and name-to-symbol map",
       "editPolicy": "do-not-edit-by-hand",
-      "refresh": { "kind": "command", "command": { "script": "generate:icon-data" } }
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
     },
     {
       "id": "offline-editor-icon-bundle",
       "path": "src/components/common/iconData.editor.generated.json",
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
-      "consumers": ["src/components/common/iconData.editor.tsx"],
-      "inputs": [
-        "src/**/*.{ts,tsx} and lib/**/*.{ts,tsx} editor-only icon-name literals, including src/dev kit literals",
-        "scripts/build/public-editor-boundary.mjs",
-        "Public catalog membership",
-        "@iconify-json/* devDependencies"
-      ],
-      "freshnessRule": "Refresh both catalogs whenever source icon literals or public/editor boundary membership changes.",
-      "sourceDeployment": "local working tree",
+      "consumers": ["src/features/dev/tools/index-layout/IndexLayoutCardMenus.tsx", "src/features/dev/tools/warning-banners/BannerIconField.tsx", "src/features/icon-library/iconLibraryData.ts"],
+      "inputs": ["Josie Icons manifest.json labels and effect names"],
+      "freshnessRule": "Sync with the Josie Icons catalog. Only the editor uses these labels.",
+      "sourceDeployment": "Josie Icons working tree",
       "targetDeployment": null,
-      "schemaVersion": "IconifyJSON collections keyed by prefix",
+      "schemaVersion": "Local icon name to editor label",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
+    },
+    {
+      "id": "client-icon-names",
+      "path": "src/components/common/iconData.client.generated.json",
+      "role": "derived-code",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["src/utils/josieIcons.ts"],
+      "inputs": ["src/components/common/iconData.generated.json", "Static icon names in src and the index manuals"],
+      "freshnessRule": "Regenerated by every dev and build start, so new static icon names reach the browser map.",
+      "sourceDeployment": null,
+      "targetDeployment": null,
+      "schemaVersion": "Sprite digest, fallback slug, core slugs and the browser's name-to-slug subset",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": { "kind": "command", "command": { "script": "generate:icon-data" } }
+    },
+    {
+      "id": "core-icon-sprite",
+      "path": "src/components/common/iconCoreSprite.generated.json",
+      "role": "derived-code",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["src/components/common/CoreIconSprite.tsx"],
+      "inputs": ["public/icons/josie.*.svg", "Static icon names in src/utils/iconNames.ts, src/components and src/app/_components", "The chrome sources listed in scripts/build/generateIconData.ts"],
+      "freshnessRule": "Regenerated by every dev and build start alongside the browser icon map.",
+      "sourceDeployment": null,
+      "targetDeployment": null,
+      "schemaVersion": "Inline <symbol id=\"dw-icon-*\"> markup for the shared chrome",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data" } }
+    },
+    {
+      "id": "josie-icon-sprite",
+      "path": "public/icons/josie.*.svg",
+      "role": "derived-code",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["src/utils/josieIcons.ts", "lib/josieIconMarkup.ts"],
+      "inputs": ["Josie Icons manifest.json and standalone SVGs with DoseWiki metadata"],
+      "freshnessRule": "Sync with the icon catalog and license, then refresh homepage glyph metrics.",
+      "sourceDeployment": "Josie Icons working tree",
+      "targetDeployment": null,
+      "schemaVersion": "24x24 currentColor SVG symbols keyed by Josie Icons slug, named by the catalog's sprite digest",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
+    },
+    {
+      "id": "josie-icon-license",
+      "path": "public/icons/LICENSE.txt",
+      "role": "derived-static-asset",
+      "producer": "scripts/build/generateIconData.ts",
+      "consumers": ["public/icons/josie.*.svg"],
+      "inputs": ["Josie Icons MIT license"],
+      "freshnessRule": "Copy the license with each Josie Icons snapshot.",
+      "sourceDeployment": "Josie Icons working tree",
+      "targetDeployment": null,
+      "schemaVersion": "Plain text MIT license",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:icon-data", "args": ["--from=../josie-icons"] } }
     },
     {
       "id": "theme-lab-prepaint-bootstrap",
@@ -476,6 +546,24 @@
       "schemaVersion": "{ script: string }",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": { "kind": "command", "command": { "script": "generate:theme-lab-bootstrap" } }
+    },
+    {
+      "id": "chemical-class-alias-map",
+      "path": "src/data/indexes/chemicalClassAliases.generated.json",
+      "role": "derived-code",
+      "producer": "scripts/build/generateChemicalClassAliases.ts",
+      "consumers": ["src/data/indexes/chemicalClassLookup.ts"],
+      "inputs": [
+        "data/substances/chemicalIndexManual.json class keys, labels, and aliases",
+        "src/utils/slug.ts",
+        "scripts/build/generateChemicalClassAliases.ts"
+      ],
+      "freshnessRule": "Refresh whenever chemical class keys, labels, aliases, or slug rules change. predev and prebuild regenerate it, so builds never ship a stale map; commit the refreshed file with the taxonomy change.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "{ keys: string[], aliases: Record<slug, classKey> } with first-wins alias order",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:chemical-class-aliases" } }
     },
     {
       "id": "theme-lab-prepaint-csp-hash",
@@ -503,9 +591,10 @@
       "inputs": [
         "src/app/_components/homeQuickLinks.ts quick-link icons for every flavor in src/config/siteFlavor.ts",
         "src/utils/routeChromeIcons.ts",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.*.svg",
+        "src/components/common/iconData.generated.json"
       ],
-      "freshnessRule": "Refresh whenever a homepage quick link changes icon, a flavor's quickLinkIds change, or after updating the @iconify-json/* package that supplies any quick-link icon.",
+      "freshnessRule": "Refresh whenever a homepage quick link changes icon, a flavor's quickLinkIds change, or after syncing the local Josie Icons collection.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "Icon name to { scale, dx, dy } ink framing (scripts/build/generateHomeTileGlyphMetrics.ts)",
@@ -551,7 +640,8 @@
         "src/assets/dosewiki-logo.svg",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.*.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "Postgres fingerprint selected by createDataClient and matched by --expected-deployment; existing image records retain their original provenance",
@@ -588,7 +678,8 @@
         "public/profile-avatars/josie/avatar.webp",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.*.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Refresh only through the phased workflow in docs/operations/social-cards.md; ordinary local, GitHub Actions, and Vercel builds consume the committed R2 manifest without regeneration.",
       "sourceDeployment": "local working tree and https://dose.wiki/api/replications/gallery",
@@ -616,7 +707,8 @@
         "public/profile-avatars/josie/avatar.webp",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.*.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "local working tree",
@@ -677,7 +769,8 @@
         "src/assets/dosewiki-logo.svg",
         "public/fonts/Blinker-Regular.ttf",
         "public/fonts/Blinker-SemiBold.ttf",
-        "@iconify-json/* devDependencies"
+        "public/icons/josie.*.svg",
+        "src/components/common/iconData.generated.json"
       ],
       "freshnessRule": "Published to immutable digest-named R2 keys only through the explicit refresh workflow; ordinary builds perform no image generation or upload.",
       "sourceDeployment": "Postgres fingerprint selected by createDataClient and matched by --expected-deployment; existing image records retain their original provenance",
@@ -1046,6 +1139,27 @@
       "refresh": { "kind": "command", "command": { "script": "generate:appearance-css" } }
     },
     {
+      "id": "surface-token-light-stylesheet",
+      "path": "src/styles/surface-tokens-light.generated.css",
+      "role": "derived",
+      "producer": "scripts/build/generateSurfaceCss.ts",
+      "consumers": [
+        "scripts/build/generateAppearanceSheets.ts"
+      ],
+      "inputs": [
+        "src/theme/surfaceStylesheet.ts",
+        "src/theme/appearanceChroma.ts",
+        "src/theme/surfaceFunTokens.generated.json",
+        "src/theme/surfaceFunTokenFallbacks.generated.json"
+      ],
+      "freshnessRule": "Refresh with the dark surface tokens through the ordered appearance pipeline, then run generate:appearance-sheets so public/theme-light-mode.css carries it.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "scripts/build/generateSurfaceCss.ts",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:appearance-css" } }
+    },
+    {
       "id": "accent-token-stylesheet",
       "path": "src/styles/accent-tokens.generated.css",
       "role": "derived",
@@ -1066,12 +1180,13 @@
     },
     {
       "id": "appearance-chroma-stylesheet",
-      "path": "public/appearance-chroma.css",
+      "path": "public/appearance-chroma-*.css",
       "role": "derived",
       "producer": "scripts/build/generateChromaCss.ts",
       "consumers": [
         "src/theme/appearanceChroma.ts",
-        "src/theme/index.ts"
+        "src/theme/index.ts",
+        "src/app/layout.tsx"
       ],
       "inputs": [
         "src/theme/chromaStylesheet.ts",
@@ -1080,10 +1195,38 @@
         "src/theme/chromeDark.ts",
         "src/theme/accents.ts",
         "src/theme/surfaces.ts",
+        "src/theme/wikiPalette.ts",
+        "src/styles/wiki-theme.css",
         "src/theme/accentFunTokens.generated.json",
         "src/theme/surfaceFunTokens.generated.json"
       ],
       "freshnessRule": "Regenerate CSS and content-hash manifest together after palette/chroma changes via the ordered appearance pipeline. Refresh theme bootstrap and review its paired CSP hashes before release; ordinary builds do not regenerate appearance styles.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "scripts/build/generateChromaCss.ts",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:appearance-css" } }
+    },
+    {
+      "id": "appearance-chroma-fun-dark-defaults",
+      "path": "src/styles/chroma-fun-dark-defaults.generated.css",
+      "role": "derived",
+      "producer": "scripts/build/generateChromaCss.ts",
+      "consumers": [
+        "src/app/_styles/dosewiki.ts",
+        "src/theme/index.ts",
+        "src/theme/appearanceChroma.ts"
+      ],
+      "inputs": [
+        "src/theme/chromaStylesheet.ts",
+        "src/theme/chromaMath.ts",
+        "src/theme/appearanceChroma.ts",
+        "src/theme/accents.ts",
+        "src/theme/surfaces.ts",
+        "src/theme/accentFunTokens.generated.json",
+        "src/theme/surfaceFunTokens.generated.json"
+      ],
+      "freshnessRule": "Regenerate with the chroma sheets via the ordered appearance pipeline whenever Fun dark's default coordinates or its palette change; the block must paint what appearance-chroma-fun-dark.css paints at those defaults.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateChromaCss.ts",
@@ -1105,6 +1248,8 @@
         "src/theme/chromeDark.ts",
         "src/theme/accents.ts",
         "src/theme/surfaces.ts",
+        "src/theme/wikiPalette.ts",
+        "src/styles/wiki-theme.css",
         "src/theme/accentFunTokens.generated.json",
         "src/theme/surfaceFunTokens.generated.json"
       ],
@@ -1125,9 +1270,32 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
-        "src/styles/theme-light-mode.css"
+        "src/styles/wiki-theme.css",
+        "src/styles/theme-light-mode.css",
+        "src/styles/surface-tokens-light.generated.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three public stylesheets (the light one concatenates the authored light tokens and the generated light surface tokens) and their content-hash manifest together after any source sheet changes, after generate:appearance-css. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "sourceDeployment": "local working tree",
+      "targetDeployment": null,
+      "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": { "kind": "command", "command": { "script": "generate:appearance-sheets" } }
+    },
+    {
+      "id": "appearance-wiki-stylesheet",
+      "path": "public/wiki-theme.css",
+      "role": "derived",
+      "producer": "scripts/build/generateAppearanceSheets.ts",
+      "consumers": [
+        "src/theme/appearanceSheets.ts"
+      ],
+      "inputs": [
+        "src/styles/pro-theme.css",
+        "src/styles/wiki-theme.css",
+        "src/styles/theme-light-mode.css",
+        "src/styles/surface-tokens-light.generated.css"
+      ],
+      "freshnessRule": "Regenerate all three public stylesheets (the light one concatenates the authored light tokens and the generated light surface tokens) and their content-hash manifest together after any source sheet changes, after generate:appearance-css. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
@@ -1144,9 +1312,11 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
-        "src/styles/theme-light-mode.css"
+        "src/styles/wiki-theme.css",
+        "src/styles/theme-light-mode.css",
+        "src/styles/surface-tokens-light.generated.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three public stylesheets (the light one concatenates the authored light tokens and the generated light surface tokens) and their content-hash manifest together after any source sheet changes, after generate:appearance-css. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
@@ -1164,9 +1334,11 @@
       ],
       "inputs": [
         "src/styles/pro-theme.css",
-        "src/styles/theme-light-mode.css"
+        "src/styles/wiki-theme.css",
+        "src/styles/theme-light-mode.css",
+        "src/styles/surface-tokens-light.generated.css"
       ],
-      "freshnessRule": "Regenerate both byte-for-byte public stylesheet copies and their content-hash manifest together after either authored sheet changes. Refresh theme bootstrap and review its paired CSP hashes before release.",
+      "freshnessRule": "Regenerate all three public stylesheets (the light one concatenates the authored light tokens and the generated light surface tokens) and their content-hash manifest together after any source sheet changes, after generate:appearance-css. Refresh theme bootstrap and review its paired CSP hashes before release.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "scripts/build/generateAppearanceSheets.ts",
@@ -1207,14 +1379,14 @@
       "inputs": [
         "reviewed psychoactive class definitions, warnings, icon keys, and aliases"
       ],
-      "freshnessRule": "Update deliberately when the reviewed psychoactive-class taxonomy changes; regenerate the icon catalog afterwards.",
+      "freshnessRule": "Update deliberately when the reviewed psychoactive-class taxonomy changes; verify the icon catalog afterwards.",
       "sourceDeployment": "local working tree",
       "targetDeployment": null,
       "schemaVersion": "src/data/builders/manualIndexLoader.ts",
       "editPolicy": "editable-by-psychoactive-taxonomy-maintainers",
       "refresh": {
         "kind": "manual",
-        "instructions": "Edit by hand, then regenerate the icon catalog.",
+        "instructions": "Edit by hand, then verify the icon catalog.",
         "commands": [{ "script": "generate:icon-data" }]
       }
     },
@@ -1861,7 +2033,7 @@
       "freshnessRule": "Regenerate after changing the projection, simplification or world-atlas version. Keyed by lowercase ISO alpha-2, matching src/utils/data/countryCodes.ts.",
       "sourceDeployment": "local devDependencies",
       "targetDeployment": null,
-      "schemaVersion": "{ width, height, countries: { [alpha2]: { d?, dot? } }, usStates: { [name]: { d?, dot? } }, usCities: { [state/city]: [x, y] } }",
+      "schemaVersion": "{ width, height, shapesVersion, countries: { [alpha2]: { id?, dot? } }, usStates: { [name]: { id?, dot? } }, usCities: { [state/city]: [x, y] } }, where id names a path in public/maps/world-shapes.svg and shapesVersion is that sprite's content hash",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": {
         "kind": "command",
@@ -1886,6 +2058,31 @@
       "sourceDeployment": "local devDependencies",
       "targetDeployment": null,
       "schemaVersion": "SVG border mesh used as a CSS mask",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": {
+        "kind": "command",
+        "command": {
+          "script": "generate:world-map"
+        }
+      }
+    },
+    {
+      "id": "legality-world-map-shapes",
+      "path": "public/maps/world-shapes.svg",
+      "role": "derived-asset",
+      "producer": "scripts/build/generateWorldMap.ts",
+      "consumers": [
+        "src/features/article/components/sections/LegalitySectionView.tsx"
+      ],
+      "inputs": [
+        "world-atlas countries-110m.json (Natural Earth, public domain)",
+        "us-atlas states-10m.json (US Census Bureau cartographic boundaries, public domain)",
+        "i18n-iso-countries numeric to alpha-2 codes"
+      ],
+      "freshnessRule": "Regenerated together with src/data/geo/worldMap.generated.json, whose id fields name the paths in this sprite.",
+      "sourceDeployment": "local devDependencies",
+      "targetDeployment": null,
+      "schemaVersion": "SVG defs sprite of unfilled country and US state paths, referenced by <use href> so each legality map link sets fill and stroke",
       "editPolicy": "do-not-edit-by-hand",
       "refresh": {
         "kind": "command",

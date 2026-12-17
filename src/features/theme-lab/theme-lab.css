@@ -2,14 +2,14 @@
 :root {
   --pl-sidebar-width: 23.5rem;
 
-  --pl-sheet-height: 84vh;
+  --pl-sheet-height: 82vh;
 
   --pl-sheet-peek: 7.25rem;
 }
 
 @supports (height: 1dvh) {
   :root {
-    --pl-sheet-height: 84dvh;
+    --pl-sheet-height: 82dvh;
   }
 }
 
@@ -27,5 +27,12 @@
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
+  }
+}
+
+
+@media (max-width: 63.999rem) and (max-height: 40rem) {
+  :root {
+    --pl-sheet-height: 90dvh;
   }
 }

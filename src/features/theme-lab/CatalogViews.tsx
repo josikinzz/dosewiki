@@ -1,10 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ColorScheme } from "@/context/ThemeContext";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { PANEL_ICON, PanelBadge, PanelRow } from "./panelKit";
+import { PanelBadge, PanelRow } from "./panelKit";
 import {
   ESSENTIALS,
   PALETTE_GROUPS,
@@ -78,6 +80,7 @@ function ScopeBadge({ id }: { id: string }) {
 }
 
 interface RowProps {
+  editor: ReactNode;
   id: string;
   label: string;
   display: string;
@@ -93,6 +96,7 @@ interface RowProps {
 }
 
 function TokenRow({
+  editor,
   id,
   label,
   display,
@@ -131,12 +135,17 @@ function TokenRow({
         <span className={styles.tokenValue}>{display}</span>
         {changed && <ChangedMark />}
       </PanelRow>
+      {active && editor}
     </li>
   );
 }
 
 function readout(token: PaletteToken | undefined, value: string) {
-  if (token?.kind === "raw") return "gradient";
+  if (token?.kind === "raw") {
+    if (value.trim() === "none") return "none";
+    if (value.includes("gradient(")) return "gradient";
+    if (token.id.includes("shadow") || token.id.includes("elevation")) return "shadow";
+  }
   if (token?.kind === "length") return lengthValue(token.id, value);
   if (token?.kind === "angle") return `${formatAngle(angleValue(token.id, value))}°`;
   if (token?.kind === "font") return fontChoiceForValue(value).label;
@@ -154,6 +163,7 @@ function EmptyResults() {
 }
 
 interface CatalogProps {
+  editor: ReactNode;
   theme: ColorScheme;
   query: string;
   selectedToken: string | null;
@@ -171,6 +181,7 @@ function swatchFor(token: PaletteToken | undefined, value: string) {
 }
 
 export function EssentialsView({
+  editor,
   theme,
   query,
   selectedToken,
@@ -205,6 +216,7 @@ export function EssentialsView({
               const value = currentValue(item.id);
               return (
                 <TokenRow
+                  editor={editor}
                   key={item.id}
                   id={item.id}
                   label={item.label}
@@ -232,6 +244,7 @@ interface SectionsProps extends CatalogProps {
 }
 
 export function SectionsView({
+  editor,
   theme,
   query,
   selectedToken,
@@ -266,20 +279,14 @@ export function SectionsView({
               size="auto"
               className={cn(
                 styles.groupHeader,
-                PANEL_ICON[16],
                 "w-full min-h-8 justify-start gap-2 rounded-none px-1.5 py-2 text-left text-[0.8125rem] font-semibold [@media(pointer:coarse)]:min-h-11",
               )}
               aria-expanded={isOpen}
               onClick={() => onToggleGroup(group.id)}
             >
-              <span
-                className={`${styles.groupCaret} ${isOpen ? styles.groupCaretOpen : ""}`}
-                aria-hidden="true"
-              >
-                <Icon icon="lucide:chevron-right" size={16} />
-              </span>
               <span className={styles.groupTitle}>{group.title}</span>
               <span className={styles.groupCount}>{group.tokens.length}</span>
+              <ExpandIndicator isExpanded={isOpen} className="theme-text-muted" />
             </Button>
             {isOpen && (
               <>
@@ -289,6 +296,7 @@ export function SectionsView({
                     const value = currentValue(token.id);
                     return (
                       <TokenRow
+                        editor={editor}
                         key={token.id}
                         id={token.id}
                         label={token.label}
@@ -316,6 +324,7 @@ export function SectionsView({
 }
 
 interface MergedProps {
+  editor: ReactNode;
   groups: ColorGroup[];
   query: string;
   activeKey: string | null;
@@ -325,6 +334,7 @@ interface MergedProps {
 }
 
 export function MergedView({
+  editor,
   groups,
   query,
   activeKey,
@@ -333,7 +343,7 @@ export function MergedView({
   isOverridden,
 }: MergedProps) {
   const visible = groups.filter((group) => {
-    if (!query) return true;
+    if (!query || group.key === activeKey) return true;
     if (group.value.toLowerCase().includes(query)) return true;
     return group.ids.some((id) => {
       const token = getToken(id);
@@ -349,7 +359,8 @@ export function MergedView({
         const parsed = parseColorToRgba(group.value);
         return (
           <TokenRow
-            key={group.key}
+            editor={editor}
+            key={group.ids[0]}
             id={group.ids[0]}
             label={getToken(group.ids[0])?.label ?? group.ids[0]}
             display={parsed ? describeColor(parsed) : group.value}

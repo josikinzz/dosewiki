@@ -74,6 +74,9 @@ export function useGlobalSearchSuggestions({
     }
     return manifestIndex.query(trimmed, { limit: resolvedLimit });
   }, [manifestIndex, isSearching, trimmed, resolvedLimit]);
+  // Keyword matches rank below every identity match, so a full local page is
+  // exactly what the server would return.
+  const localSatisfies = localResults !== null && localResults.length >= resolvedLimit;
 
   useEffect(() => {
     setIsCleared(false);
@@ -82,6 +85,10 @@ export function useGlobalSearchSuggestions({
   useEffect(() => {
     if (!isSearching) {
       setRequestState(null);
+      return;
+    }
+    if (localSatisfies) {
+      setRequestState({ key: cacheKey, pending: false });
       return;
     }
 
@@ -153,7 +160,7 @@ export function useGlobalSearchSuggestions({
       disposed = true;
       clearTimeout(timer);
     };
-  }, [cacheKey, isSearching, locale, resolvedLimit, trimmed]);
+  }, [cacheKey, isSearching, locale, localSatisfies, resolvedLimit, trimmed]);
 
   const clearSuggestions = useCallback(() => {
     setIsCleared(true);
@@ -171,6 +178,7 @@ export function useGlobalSearchSuggestions({
     cacheKey,
     isCleared,
     isSearching,
+    localResults,
     seededResults,
     locale,
     resolvedLimit,
@@ -181,6 +189,7 @@ export function useGlobalSearchSuggestions({
   const isUpdatingSuggestions =
     isSearching &&
     !isCleared &&
+    !localSatisfies &&
     (searchSuggestionsCache.get(cacheKey)?.expiresAt ?? 0) <= Date.now() &&
     (requestState?.key !== cacheKey || requestState.pending);
 

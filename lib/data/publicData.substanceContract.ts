@@ -9,6 +9,7 @@ import {
   type PublicArticleProjection,
   type SubstanceArticle,
 } from "../../src/schema";
+import type { ReviewState } from "../../src/schema/substance/editorial";
 
 const publicSubstancePrioritySchema = z.enum(["high", "normal", "low"]);
 type PublicSubstancePriority = z.infer<typeof publicSubstancePrioritySchema>;
@@ -18,6 +19,8 @@ export type PublicSubstanceArticleRecord = PublicArticleProjection<SubstanceArti
   publicRevision?: string;
   priority: PublicSubstancePriority;
   expert_reviewed: boolean;
+  review_state?: ReviewState;
+  reviewed_revision?: string;
 };
 
 const publicSubstanceArticleRecordSchema = substanceArticleSchema.extend({
@@ -25,6 +28,8 @@ const publicSubstanceArticleRecordSchema = substanceArticleSchema.extend({
   publicRevision: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   priority: publicSubstancePrioritySchema,
   expert_reviewed: z.boolean().optional(),
+  review_state: z.enum(["needed", "in_progress", "completed", "stale"]).optional(),
+  reviewed_revision: z.string().optional(),
 });
 
 const publicSubstanceLibraryReferenceSchema = z.object({
@@ -461,6 +466,8 @@ export function parsePublicSubstanceRecord(input: unknown): PublicSubstanceArtic
     priority: data.priority ?? "normal",
     publicRevision: data.publicRevision,
     expert_reviewed: expertReviewed,
+    ...(data.review_state ? { review_state: data.review_state } : {}),
+    ...(data.reviewed_revision ? { reviewed_revision: data.reviewed_revision } : {}),
   };
 }
 

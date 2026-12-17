@@ -5,6 +5,7 @@ import {
   PublicSectionHeading,
 } from "@/components/layout/PublicPagePrimitives";
 import { CategoryGrid } from "@/features/article/components/sections/CategoryGrid";
+import { mechanismActivityIcon } from "@/features/article/components/sections/pharmacologyMechanisms";
 import { Surface } from "@/components/ui/surface";
 import { publicHref } from "@/utils/publicHref";
 import type { DosageCategoryGroup, MechanismDetail } from "../../data/builders/library";
@@ -31,6 +32,7 @@ export function MechanismDetailPage({
   const orderedQualifiers = activeQualifierSlug
     ? qualifiers.filter((qualifier) => qualifier.key === targetQualifierKey)
     : qualifiers;
+  const actionIcon = mechanismActivityIcon(definition.name);
 
   return (
     <PublicContentShell width="wide" focusTarget>
@@ -40,7 +42,9 @@ export function MechanismDetailPage({
       />
       <PageHeader
         title={definition.name}
-        icon="lucide:cog"
+        mobileTitleLayout="wrap"
+        titleClassName="max-w-full wrap-anywhere!"
+        icon={actionIcon ?? "section:pharmacology"}
         description={`${definition.total} substance${definition.total === 1 ? "" : "s"} share this mechanism of action.`}
       />
 
@@ -75,6 +79,7 @@ export function MechanismDetailPage({
             ? "general"
             : qualifier.label ?? "general";
           const title = `${definition.name} (${qualifierSuffix})`;
+          const qualifierIcon = mechanismActivityIcon(definition.name, qualifier.label);
           const subtitle = `${qualifier.total} substance${qualifier.total === 1 ? "" : "s"}`;
           const groups: DosageCategoryGroup[] = qualifier.groups;
 
@@ -90,7 +95,7 @@ export function MechanismDetailPage({
               <section id={sectionId} className="scroll-mt-28 md:scroll-mt-32">
                 <PublicSectionHeading
                   variant="card"
-                  icon="lucide:cog"
+                  icon={qualifierIcon === actionIcon ? undefined : qualifierIcon}
                   iconLabel="Mechanism qualifier"
                   title={title}
                   titleElement="h2"
@@ -105,6 +110,7 @@ export function MechanismDetailPage({
                   {groups.length > 0 ? (
                     <CategoryGrid
                       groups={groups}
+                      idPrefix={`${sectionId}-`}
                       drugHrefPrefix={drugHrefPrefix}
                       categoryHrefPrefix={categoryHrefPrefix}
                       hideEmptyGroups

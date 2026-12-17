@@ -10,7 +10,7 @@ import {
   ReportsIndexRoute,
 } from "../../_components/ReportsIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

@@ -3,6 +3,9 @@ import {
   normalizeTextNeedle,
   selectYear,
 } from "./formal-citations-source-utils.mjs";
+import { titleTokenOverlap } from "../../lib/citations/referenceIdentityVerification.mjs";
+
+const STORED_TITLE_MATCH_THRESHOLD = 0.8;
 
 export const DEFAULT_METADATA_FETCH_OPTIONS = Object.freeze({
   timeoutMs: 8_000,
@@ -247,6 +250,27 @@ export function createMetadataProviderAdapter({
     return normalizeTextNeedle(primary.title) !== normalizeTextNeedle(fallback.title);
   }
 
+  function isPlaceholderTitle(candidate) {
+    const title = String(candidate?.title ?? "").trim().toLowerCase();
+    if (!title || /^https?:\/\//.test(title)) return true;
+    return [candidate?.doi, candidate?.pmid]
+      .some((identifier) => identifier && title.includes(String(identifier).toLowerCase()));
+  }
+
+  function storedTitleMismatch(candidate, resolved, provider) {
+    const storedTitle = String(candidate?.title ?? "").trim();
+    const resolvedTitle = String(resolved?.title ?? "").trim();
+    if (!storedTitle || !resolvedTitle) return null;
+    if (titleTokenOverlap(storedTitle, resolvedTitle) >= STORED_TITLE_MATCH_THRESHOLD) return null;
+    return {
+      code: "stored_title_mismatch",
+      provider,
+      storedTitle,
+      resolvedTitle,
+      keptStoredTitle: !isPlaceholderTitle(candidate),
+    };
+  }
+
   return {
     enrichViaCrossref,
     enrichViaOpenAlex,
@@ -254,6 +278,7 @@ export function createMetadataProviderAdapter({
     enrichViaPubMed,
     mergeMetadataFallback,
     providerProvenance,
+    storedTitleMismatch,
     titleDisagreement,
   };
 }

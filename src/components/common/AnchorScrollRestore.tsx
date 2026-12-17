@@ -50,16 +50,20 @@ export function AnchorScrollRestore() {
       target.scrollIntoView({ behavior: "auto", block: "start" });
     };
 
-    const settleThenJump = (target: HTMLElement) => {
+    const settleThenJump = () => {
       const correct = () => {
-        if (cancelled || disposed) {
+        if (cancelled || disposed || window.location.hash.slice(1) !== raw) {
           return;
         }
+        // A responsive article can move the section into its fact sheet during hydration.
+        const target = document.getElementById(hash);
+        if (!target) return;
         const top = target.getBoundingClientRect().top;
         const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
         const drift = Math.abs(top - margin);
         const neverJumped = window.scrollY === 0 && top > window.innerHeight;
-        if (neverJumped || (drift > 1 && drift < window.innerHeight)) {
+        const wrapped = target.closest("[data-article-infobox]");
+        if (neverJumped || (drift > 1 && (wrapped || drift < window.innerHeight))) {
           jump(target);
         }
       };
@@ -80,7 +84,7 @@ export function AnchorScrollRestore() {
 
     const initial = document.getElementById(hash);
     if (initial) {
-      settleThenJump(initial);
+      settleThenJump();
       return cleanup;
     }
 

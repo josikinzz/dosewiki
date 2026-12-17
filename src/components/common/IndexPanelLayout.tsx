@@ -15,10 +15,10 @@ const INDEX_PANEL_STYLE = {
   "--index-panel-small-gap": `${INDEX_PANEL_SMALL_GAP}px`,
   "--index-panel-large-gap": `${INDEX_PANEL_LARGE_GAP}px`,
 } as CSSProperties;
-const INDEX_PANEL_SPACING_CLASS_NAME = "mx-auto w-full px-4";
+const INDEX_PANEL_SPACING_CLASS_NAME = "mx-auto w-full min-w-0 px-4 max-[639px]:px-0";
 
 function spacingClassName(padded: boolean) {
-  return padded ? INDEX_PANEL_SPACING_CLASS_NAME : "w-full";
+  return padded ? INDEX_PANEL_SPACING_CLASS_NAME : "w-full min-w-0";
 }
 
 interface IndexPanelMasonryProps {
@@ -52,9 +52,15 @@ interface IndexPanelGridProps {
   gate?: IndexPanelColumnGate | null;
   padded?: boolean;
   ref?: Ref<HTMLDivElement>;
+  /** Lets a lone panel widen to a reading measure instead of one 320px column. */
+  widenSingle?: boolean;
 }
 
-export function IndexPanelGrid({ children, columns, gate = null, padded = true, ref }: IndexPanelGridProps) {
+const INDEX_PANEL_COLUMNS_CLASS_NAME =
+  "grid-cols-[repeat(var(--index-panel-columns),minmax(0,var(--index-panel-column-width)))] max-[639px]:grid-cols-[minmax(0,var(--index-panel-column-width))]";
+const INDEX_PANEL_SINGLE_WIDE_CLASS_NAME = "grid-cols-[minmax(0,42rem)]";
+
+export function IndexPanelGrid({ children, columns, gate = null, padded = true, ref, widenSingle = false }: IndexPanelGridProps) {
   const style = {
     ...INDEX_PANEL_STYLE,
     "--index-panel-columns": Math.max(columns, 1),
@@ -69,7 +75,7 @@ export function IndexPanelGrid({ children, columns, gate = null, padded = true, 
       ) : null}
       <div
         ref={ref}
-        className={`${spacingClassName(padded)} grid justify-center grid-cols-[repeat(var(--index-panel-columns),minmax(0,var(--index-panel-column-width)))] ${INDEX_PANEL_GAP_CLASS_NAME} max-[639px]:grid-cols-[minmax(0,var(--index-panel-column-width))] transition-opacity`}
+        className={`${spacingClassName(padded)} grid items-start justify-center ${widenSingle && columns <= 1 ? INDEX_PANEL_SINGLE_WIDE_CLASS_NAME : INDEX_PANEL_COLUMNS_CLASS_NAME} ${INDEX_PANEL_GAP_CLASS_NAME} transition-opacity motion-reduce:transition-none`}
         style={style}
         {...(gate !== null ? { [INDEX_PANEL_COLUMN_GATE_ATTRIBUTE]: gate } : null)}
       >
@@ -79,5 +85,5 @@ export function IndexPanelGrid({ children, columns, gate = null, padded = true, 
   );
 }
 
-export const INDEX_PANEL_STACK_CLASS_NAME = "flex flex-col gap-5 lg:gap-6";
+export const INDEX_PANEL_STACK_CLASS_NAME = "flex min-w-0 flex-col gap-5 lg:gap-6";
 export const INDEX_PANEL_MASONRY_ITEM_CLASS_NAME = "mb-5 break-inside-avoid lg:mb-6";

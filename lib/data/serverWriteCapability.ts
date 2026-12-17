@@ -20,7 +20,7 @@ import { assertDataWritesNotFrozen, DataWriteFrozenError, isDataWriteFrozenError
 import { classifyPostgresError } from "../postgres/postgresErrors";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import { resolveRuntimePostgresTarget } from "../postgres/runtime/target";
-import type { PostgresClient } from "../postgres/runtime/client";
+import type { PostgresRuntimeClient } from "../postgres/runtime/client";
 
 export type ServerDataWriteHealth = {
   adminKeyConfigured: boolean;
@@ -62,7 +62,7 @@ async function reportingFreeze<T>(name: string, write: () => Promise<T>): Promis
 }
 
 export class ServerDataWriteClient {
-  constructor(private readonly inner: PostgresClient) {}
+  constructor(private readonly inner: PostgresRuntimeClient) {}
 
   query<Query extends FunctionReference<"query">>(
     query: Query,

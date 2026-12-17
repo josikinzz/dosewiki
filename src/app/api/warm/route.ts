@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublicSubstanceLookup } from "@server/data/publicData";
-import { PUBLIC_SITE } from "@server/next/publicSite";
+import { getPublicRoutePath, PUBLIC_SITE } from "@server/next/publicSite";
+import { isEditorHost } from "@server/next/publicHostPolicy";
 import { cronRoute } from "@server/http/cronAuthorization";
 import {
   summarizeWarmResults,
@@ -17,6 +18,21 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const CORE_INDEX_PATHS = [
+  getPublicRoutePath({ family: "home" }),
+  getPublicRoutePath({ family: "substances" }),
+  getPublicRoutePath({ family: "effects" }),
+  getPublicRoutePath({ family: "replications" }),
+  getPublicRoutePath({ family: "reports" }),
+  getPublicRoutePath({ family: "articles" }),
+  getPublicRoutePath({ family: "about" }),
+];
+
+function planCoreIndexWarmTargets(siteUrl: string): string[] {
+  if (isEditorHost(new URL(siteUrl).hostname)) return [];
+  return CORE_INDEX_PATHS.map((path) => new URL(path, siteUrl).toString());
+}
+
 export const GET = cronRoute(async function GET(request: Request) {
   const startedAt = Date.now();
   const { concurrency, budgetMs, includeLow, rotate, maxUrls } = parseWarmSearchParams(
@@ -26,6 +42,7 @@ export const GET = cronRoute(async function GET(request: Request) {
   const lookup = await getPublicSubstanceLookup();
   const targets = [
     ...planGlossaryWarmTargets(PUBLIC_SITE.url),
+    ...planCoreIndexWarmTargets(PUBLIC_SITE.url),
     ...planWarmTargets(lookup, PUBLIC_SITE.url, {
       includeLow,
       rotateBy,

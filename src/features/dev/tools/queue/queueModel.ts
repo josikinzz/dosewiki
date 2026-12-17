@@ -167,7 +167,11 @@ export const TARGET_KIND_LABELS: Record<ProposalTargetKind, string> = {
   writing: "Writing",
 };
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+export const RECHECK_LABEL = "Recheck and publish if unchanged";
+
+export function proposalIdentity(proposal: Pick<ProposalSummary, "summary" | "proposerName">): string {
+  return `“${proposal.summary || "Untitled proposal"}” by ${proposal.proposerName}`;
+}
 
 export function describeTargets(targets: readonly Pick<ProposalTarget, "kind" | "key">[]): string {
   if (targets.length === 0) return "No items";
@@ -231,8 +235,13 @@ export function approveBlocker(proposal: Pick<ProposalDetail, "isAuthor" | "diff
 export function describeDrift(targets: readonly TargetDrift[]): string | null {
   const moved = targets.filter((target) => target.drifted).length;
   if (moved === 0) return null;
-  const share = targets.length === 1 ? "The live content" : `${moved} of ${plural(targets.length, "item")}`;
-  return `${share} changed since submission. Approving will return it for revision instead of publishing, unless the live content matches again.`;
+  if (targets.length === 1) {
+    return "Live content changed. If the item matches the version used for this proposal, it publishes. Otherwise, nothing publishes and the proposal goes back for revision.";
+  }
+  const match = targets.length === 2
+    ? "If both items match the versions used for this proposal, both publish. If either differs"
+    : "If all items match the versions used for this proposal, all publish. If any differ";
+  return `${moved} of ${targets.length} items changed since submission. ${match}, nothing publishes and the proposal goes back for revision.`;
 }
 
 export type ProposalHold =

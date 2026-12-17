@@ -6,7 +6,7 @@ import { UiLocaleProvider } from "@/i18n/client"
 import { msg, setRequestLocale, t } from "@/i18n/server";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
 

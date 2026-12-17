@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { formatFileSize } from "@/utils/fileSize";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const SHOWS_DOWNLOADS = SITE_FLAVOR_CONFIG.about.showOpenData;
 
@@ -63,7 +63,7 @@ export default async function DownloadsPage() {
     <PublicContentShell focusTarget width="wide" className="space-y-16">
       <AppImage
         src="/images/downloads/dosewiki-freeodwiki-banner.webp"
-        alt="dose.wiki 与 FreeODwiki · dose.wiki and FreeODwiki"
+        alt=""
         width={1608}
         height={618}
         priority
@@ -71,6 +71,9 @@ export default async function DownloadsPage() {
         sizes="(min-width: 1024px) 60vw, 100vw"
         className="theme-cutout-glow theme-china-banner mx-auto h-auto w-full lg:w-2/3"
       />
+      <p className="sr-only">
+        <span lang="zh-Hans">dose.wiki 与 FreeODwiki</span> · dose.wiki and FreeODwiki
+      </p>
 
       <ConsoleGreeting />
       {translations && <DownloadsCatalogue translations={translations} samples={samples?.samples ?? {}} />}
@@ -102,7 +105,7 @@ export default async function DownloadsPage() {
             </a>
           </Button>
           <p className="theme-text-faint text-xs">
-            <CountUp value={molecules.count} /> 张 · <CountUp value={molecules.count} /> drawings ·{" "}
+            <CountUp value={molecules.count} /> <span lang="zh-Hans">张</span> · <CountUp value={molecules.count} /> drawings ·{" "}
             {formatFileSize(molecules.bytes)}
           </p>
         </div>
@@ -135,19 +138,21 @@ export default async function DownloadsPage() {
               </a>
             </Button>
             <p className="theme-text-faint text-xs">
-              <CountUp value={translations.packs.reduce((total, pack) => total + pack.translated.items, 0)} /> 条 ·{" "}
+              <CountUp value={translations.packs.reduce((total, pack) => total + pack.translated.items, 0)} /> <span lang="zh-Hans">条</span> ·{" "}
               {formatFileSize(translations.offline.bytes)}
             </p>
           </div>
         </section>
       )}
 
-      <section aria-label="Josie Kins 致 FreeODwiki · A statement from Josie Kins" className="border-dose-divider space-y-8 border-t pt-12">
+      <section aria-label="A statement from Josie Kins" className="border-dose-divider space-y-8 border-t pt-12">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-12">
-          <PublicMarkdownBody
-            content={copy.text("china-statement-zh")}
-            className="max-w-none"
-          />
+          <div lang="zh-Hans">
+            <PublicMarkdownBody
+              content={copy.text("china-statement-zh")}
+              className="max-w-none"
+            />
+          </div>
           <div className="flex flex-col items-center gap-3 text-center lg:sticky lg:top-24 lg:self-start">
             <AppImage
               src="/profile-avatars/josie/avatar.webp"
@@ -166,7 +171,7 @@ export default async function DownloadsPage() {
               Founder of dose.wiki and <ExternalLink href={PSYCHONAUTWIKI_ARCHIVE}>PsychonautWiki</ExternalLink>
               <br />
               <time dateTime={statementDate.toISOString().slice(0, 10)}>
-                {statementDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })} ·{" "}
+                <span lang="zh-Hans">{statementDate.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}</span> ·{" "}
                 {statementDate.toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
               </time>
             </p>

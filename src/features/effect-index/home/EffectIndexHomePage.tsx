@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 
 import { AppImage } from "@/components/common/AppImage";
@@ -54,9 +53,9 @@ function ArticlesSectionStub() {
   return (
     <>
       For more, see the{" "}
-      <Link href="/articles" className={homePanelLinkClassName}>
+      <SmartLink href="/articles" className={homePanelLinkClassName}>
         articles section.
-      </Link>
+      </SmartLink>
     </>
   );
 }
@@ -133,9 +132,9 @@ export function EffectIndexHomePage({
                   {row.links.map((link, position) => (
                     <span key={link.key}>
                       {position > 0 ? " " : null}
-                      <Link href={SUMMARY_PATHS[link.key]} className={homePanelLinkClassName}>
+                      <SmartLink href={SUMMARY_PATHS[link.key]} className={homePanelLinkClassName}>
                         {link.label}
-                      </Link>
+                      </SmartLink>
                     </span>
                   ))}
                 </li>
@@ -152,9 +151,9 @@ export function EffectIndexHomePage({
               stub={
                 <>
                   For more, see the{" "}
-                  <Link href="/effects" className={homePanelLinkClassName}>
+                  <SmartLink href="/effects" className={homePanelLinkClassName}>
                     Subjective Effect Index.
-                  </Link>
+                  </SmartLink>
                 </>
               }
             >
@@ -199,7 +198,7 @@ export function EffectIndexHomePage({
             >
               <div className={homePanelRowClassName}>
                 <p className="text-[1.0625rem] leading-snug">
-                  <Link
+                  <SmartLink
                     href={getPublicRoutePath({
                       family: "article",
                       params: { slug: featuredArticle.slug },
@@ -207,7 +206,7 @@ export function EffectIndexHomePage({
                     className={homePanelLinkClassName}
                   >
                     {featuredArticle.title}
-                  </Link>
+                  </SmartLink>
                 </p>
                 {featuredArticle.authorLine ? (
                   <p className="theme-text-secondary mt-0.5 text-[0.9375rem] italic">
@@ -238,9 +237,9 @@ export function EffectIndexHomePage({
             stub={
               <>
                 For more, see the{" "}
-                <Link href="/replications" className={homePanelLinkClassName}>
+                <SmartLink href="/replications" className={homePanelLinkClassName}>
                   replications gallery.
-                </Link>
+                </SmartLink>
               </>
             }
           />
@@ -254,9 +253,9 @@ export function EffectIndexHomePage({
               stub={
                 <>
                   For more, see the{" "}
-                  <Link href="/reports" className={homePanelLinkClassName}>
+                  <SmartLink href="/reports" className={homePanelLinkClassName}>
                     reports section.
-                  </Link>
+                  </SmartLink>
                 </>
               }
             >

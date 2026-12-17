@@ -10,7 +10,7 @@ import {
   articleHref,
   type ArticleGuideLink,
   type SummaryCaption,
-} from "../domain/articleGuides";
+} from "../domain/articleGuideLinks";
 
 interface GuideLinkLineProps {
   scale?: ArticleGuideLink;

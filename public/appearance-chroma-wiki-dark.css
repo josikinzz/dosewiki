@@ -1,0 +1,31 @@
+/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   See appearance-chroma-fun-dark.css for how the appearance axes work. */
+
+@supports (color: oklch(from red l c calc(h + 1))) {
+html[data-chroma]:not([data-surface])[data-theme="dark"][data-visual-style="wiki"] {
+  --w-page: color-mix(in oklab, var(--w-seed-page), oklch(from var(--w-seed-page) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-paper: color-mix(in oklab, var(--w-seed-paper), oklch(from var(--w-seed-paper) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-cell: color-mix(in oklab, var(--w-seed-cell), oklch(from var(--w-seed-cell) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-th: color-mix(in oklab, var(--w-seed-th), oklch(from var(--w-seed-th) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-rule: color-mix(in oklab, var(--w-seed-rule), oklch(from var(--w-seed-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-soft-rule: color-mix(in oklab, var(--w-seed-soft-rule), oklch(from var(--w-seed-soft-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-header-rule: color-mix(in oklab, var(--w-seed-header-rule), oklch(from var(--w-seed-header-rule) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-figure: color-mix(in oklab, var(--w-seed-figure), oklch(from var(--w-seed-figure) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+  --w-frame: color-mix(in oklab, var(--w-seed-frame), oklch(from var(--w-seed-frame) l 0.0450 var(--dw-surface-hue, 0)) calc(var(--dw-surface-level, 0) * 100%));
+}
+
+html[data-chroma]:not([data-accent])[data-theme="dark"][data-visual-style="wiki"] {
+  --dw-accent-gain: calc(var(--dw-accent-level, 0.8100) / 0.8100);
+  --dw-accent-cos: cos(calc(var(--dw-accent-hue, 0) * 1deg));
+  --dw-accent-sin: sin(calc(var(--dw-accent-hue, 0) * 1deg));
+  --w-link: oklab(from var(--w-seed-link) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-visited: oklab(from var(--w-seed-link-visited) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-link-hover: oklab(from var(--w-seed-link-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill: oklab(from var(--w-seed-fill) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-fill-hover: oklab(from var(--w-seed-fill-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-hover: oklab(from var(--w-seed-hover) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+  --w-selection: oklab(from var(--w-seed-selection) l calc(var(--dw-accent-gain) * (a * var(--dw-accent-cos) - b * var(--dw-accent-sin))) calc(var(--dw-accent-gain) * (a * var(--dw-accent-sin) + b * var(--dw-accent-cos))));
+}
+}

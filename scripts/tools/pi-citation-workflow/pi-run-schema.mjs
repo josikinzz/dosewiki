@@ -14,7 +14,6 @@ export const SECTION_STATUSES = new Set([
   "skipped_empty",
   "not_selected",
 ]);
-const SKIP_STATUSES = new Set(["skipped_already_cited", "skipped_empty", "not_selected"]);
 
 export function normalizeTaskSelectedSections(task) {
   const selected = task?.selectedSections;
@@ -75,20 +74,6 @@ export const GATE_PREREQUISITES = {
   validate: ["assemble_draft"],
   validate_patches: ["validate"],
   final_review_surface_scan: ["validate_patches"],
-};
-export const GATE_SCOPES = {
-  preflight: ["task"],
-  remap: ["task", "sections"],
-  section_rechecks: ["task", "sections"],
-  proactive_scan: ["task", "sections"],
-  article_wide_packet: ["task", "sections", "articleWideInput"],
-  article_wide_sanitize: ["task", "sections", "articleWideInput"],
-  article_wide_residue_scan: ["task", "sections", "articleWideInput"],
-  article_wide_check: ["task", "sections", "articleWideInput", "articleWide"],
-  assemble_draft: ["task", "sections", "articleWideInput", "articleWide", "draft"],
-  validate: ["task", "sections", "articleWideInput", "articleWide", "draft"],
-  validate_patches: ["task", "sections", "articleWideInput", "articleWide", "draft"],
-  final_review_surface_scan: ["articleWide", "draft", "report"],
 };
 export const CORRECTIVE_RERUN_SCHEMA = "dosewiki_pi_citation_corrective_rerun_v1";
 export const MANIFEST_FILE = "pi-run-manifest.json";

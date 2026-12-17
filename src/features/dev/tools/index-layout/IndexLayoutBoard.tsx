@@ -18,7 +18,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { IndexPanelGrid, INDEX_PANEL_STACK_CLASS_NAME } from "@/components/common/IndexPanelLayout";
 import { arrangeGroupsByLayout, type ColumnLayoutTable } from "@/features/article/components/sections/CategoryGrid";
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
-import { UNPLACED_SLOT, type BoardCategory, type BoardSection } from "./boardModel";
+import { UNPLACED_SLOT, occupiedList, type BoardCategory, type BoardSection } from "./boardModel";
 import { IndexLayoutCard } from "./IndexLayoutCard";
 import type { BoardActions } from "./IndexLayoutCardMenus";
 import { parseRowId } from "./LayoutDrugRow";
@@ -40,6 +40,7 @@ export interface IndexLayoutBoardProps {
   actions: BoardActions;
   sections: readonly BoardSection[];
   onDrop: (from: LayoutSlot, slug: string, to: LayoutSlot, index: number) => void;
+  onRejectedDrop?: (message: string) => void;
   resolveName: (slug: string) => string;
   emptyMessage: ReactNode;
   tray?: ReactNode;
@@ -54,6 +55,7 @@ export function IndexLayoutBoard({
   actions,
   sections,
   onDrop,
+  onRejectedDrop,
   resolveName,
   emptyMessage,
   tray,
@@ -98,6 +100,16 @@ export function IndexLayoutBoard({
     const row = parseRowId(String(id));
     return row ? resolveName(row.slug) : "The substance";
   };
+  const duplicateMessage = (activeId: string | number, overId: string | number | undefined) => {
+    if (overId === undefined) return;
+    const source = parseRowId(String(activeId));
+    const to = parseRowId(String(overId))?.slot ?? sections.find((section) => section.id === String(overId))?.slot;
+    if (!source || !to || slotsEqual(source.slot, to)) return;
+    const occupied = occupiedList(sections, to, source.slug);
+    if (occupied) {
+      return `${resolveName(source.slug)} is already in ${occupied.label ?? actions.listName(to)}. No changes made.`;
+    }
+  };
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       const row = parseRowId(String(active.id));
@@ -109,6 +121,8 @@ export function IndexLayoutBoard({
       return where ? `${nameOf(active.id)} is over ${where}.` : `${nameOf(active.id)} is not over a list.`;
     },
     onDragEnd: ({ active, over }) => {
+      const rejection = duplicateMessage(active.id, over?.id);
+      if (rejection) return rejection;
       const where = describeOver(over?.id);
       return where ? `Dropped ${nameOf(active.id)} on ${where}.` : `Dropped ${nameOf(active.id)} where it was.`;
     },
@@ -121,6 +135,12 @@ export function IndexLayoutBoard({
     if (!over) return;
     const source = parseRowId(String(active.id));
     if (!source) return;
+
+    const rejection = duplicateMessage(active.id, over.id);
+    if (rejection) {
+      onRejectedDrop?.(rejection);
+      return;
+    }
 
     const overRow = parseRowId(String(over.id));
     if (overRow) {
@@ -140,9 +160,8 @@ export function IndexLayoutBoard({
       return;
     }
 
-    const overSlot = parseRowId(`${String(over.id)}::`);
-    if (overSlot) {
-      onDrop(source.slot, source.slug, overSlot.slot, 0);
+    if (String(over.id) === `${UNPLACED_SLOT.categoryKey}::`) {
+      onDrop(source.slot, source.slug, UNPLACED_SLOT, 0);
     }
   };
 
@@ -182,7 +201,7 @@ export function IndexLayoutBoard({
       onDragCancel={() => setActiveLabel(null)}
     >
       {tray ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-8">
+        <div className="grid gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-8">
           <div className="min-w-0 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-24">{tray}</div>
           <div className="min-w-0 xl:col-start-1 xl:row-start-1">{board}</div>
         </div>
@@ -191,9 +210,11 @@ export function IndexLayoutBoard({
       )}
       <DragOverlay dropAnimation={null}>
         {activeLabel ? (
-          <div className="theme-index-card-link theme-overlay-shadow flex items-center gap-3 rounded-xl bg-dose-surface-muted px-3 py-2.5 text-[0.9375rem] ring-1 ring-dose-accent-strong">
-            <span className="theme-index-card-bullet inline-block h-1.5 w-1.5 rounded-full" />
-            <span className="theme-index-card-label">{activeLabel}</span>
+          <div className="index-row-target theme-text-secondary theme-overlay-shadow bg-dose-surface-muted ring-1 ring-dose-accent-strong">
+            <span className="index-row-mark" aria-hidden="true">
+              <span className="index-row-dot theme-index-card-bullet" />
+            </span>
+            <span className="theme-index-card-label min-w-0 text-pretty wrap-anywhere">{activeLabel}</span>
           </div>
         ) : null}
       </DragOverlay>

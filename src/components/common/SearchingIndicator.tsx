@@ -3,7 +3,6 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
-import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Icon } from "./Icon";
 import { useT } from "@/i18n/client";
 
@@ -12,8 +11,6 @@ export interface SearchingIndicatorProps {
   description?: React.ReactNode;
   className?: string;
 }
-
-const ICON_REPLAY_MS = 1900;
 
 export function SearchingIndicator({
   title,
@@ -24,18 +21,6 @@ export function SearchingIndicator({
   const resolvedTitle = title ?? t("Searching");
   const resolvedDescription =
     description === undefined ? t("Checking substances, effects, reports, and profiles.") : description;
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [replayKey, setReplayKey] = React.useState(0);
-
-  React.useEffect(() => {
-    if (prefersReducedMotion) {
-      return;
-    }
-    const intervalId = window.setInterval(() => {
-      setReplayKey((value) => value + 1);
-    }, ICON_REPLAY_MS);
-    return () => window.clearInterval(intervalId);
-  }, [prefersReducedMotion]);
 
   return (
     <div
@@ -48,11 +33,7 @@ export function SearchingIndicator({
       )}
     >
       <span className="theme-search-suggestion-icon theme-searching-icon relative inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-panel">
-        <Icon
-          key={prefersReducedMotion ? "reduced" : replayKey}
-          icon={prefersReducedMotion ? "lucide:search" : "line-md:search"}
-          size={40}
-        />
+        <Icon icon="lucide:search" size={40} className="motion-safe:animate-pulse" />
       </span>
       <div className="space-y-1">
         <h1 className="theme-search-suggestion-title font-display text-lg font-semibold tracking-tight">

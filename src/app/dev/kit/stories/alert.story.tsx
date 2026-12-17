@@ -1,5 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
-
+import { Icon } from "@/components/common/Icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import type { StoryDef } from "../registry/types";
@@ -22,7 +21,7 @@ export const alertStory: StoryDef = {
       background: "plain",
       render: () => (
         <Alert className="w-full">
-          <Info className="h-4 w-4" />
+          <Icon icon="lucide:info" className="h-4 w-4" />
           <AlertTitle>Heads up</AlertTitle>
           <AlertDescription>
             This is a neutral informational message rendered on the default card surface.
@@ -36,7 +35,7 @@ export const alertStory: StoryDef = {
       background: "plain",
       render: () => (
         <Alert variant="destructive" className="w-full">
-          <OctagonAlert className="h-4 w-4" />
+          <Icon icon="lucide:octagon-alert" className="h-4 w-4" />
           <AlertTitle>Something went wrong</AlertTitle>
           <AlertDescription>
             The change could not be saved. Check your connection and try again.
@@ -50,7 +49,7 @@ export const alertStory: StoryDef = {
       background: "plain",
       render: () => (
         <Alert variant="warning" className="w-full">
-          <AlertTriangle className="h-4 w-4" />
+          <Icon icon="lucide:alert-triangle" className="h-4 w-4" />
           <AlertTitle>Unsaved changes</AlertTitle>
           <AlertDescription>
             You have edits that have not been published yet.
@@ -64,7 +63,7 @@ export const alertStory: StoryDef = {
       background: "plain",
       render: () => (
         <Alert variant="success" className="w-full">
-          <CheckCircle2 className="h-4 w-4" />
+          <Icon icon="lucide:check-circle-2" className="h-4 w-4" />
           <AlertTitle>Saved</AlertTitle>
           <AlertDescription>Your changes have been published.</AlertDescription>
         </Alert>
@@ -89,7 +88,7 @@ export const alertStory: StoryDef = {
       background: "plain",
       render: () => (
         <Alert variant="warning" className="w-full">
-          <AlertTriangle className="h-4 w-4" />
+          <Icon icon="lucide:alert-triangle" className="h-4 w-4" />
           <AlertDescription>
             Rate limit reached. Please wait a moment before retrying.
           </AlertDescription>

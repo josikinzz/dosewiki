@@ -4,7 +4,7 @@ export interface JournalApp {
   readonly id: JournalAppId;
   readonly name: string;
   readonly host: string;
-  readonly iconSrc: string;
+  readonly icon: string;
   readonly buildLogHref: (slug: string, routeKey?: string | null) => string;
 }
 
@@ -37,7 +37,7 @@ const PIRU: JournalApp = {
   id: "piru",
   name: "Piru",
   host: "kagerou.glass",
-  iconSrc: "/about/piru/icon.svg",
+  icon: "brand:piru",
   buildLogHref: (slug, routeKey) =>
     buildHref("https://kagerou.glass", "/piru/log", [
       ["substance", slug],

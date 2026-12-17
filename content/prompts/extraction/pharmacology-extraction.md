@@ -4,10 +4,9 @@ Extract every pharmacodynamics or pharmacokinetics passage from the supplied col
 
 ## 1. Identify sources
 
-The staged file begins with the substance title and a Collected Sources suffix; each document begins with `## Source: <Source Name>` and is separated from the next by `---`. Source count, length and quality vary.
+The input starts with a `# Substance: <Substance Name>` line and a one-line request. Each source follows a `---` line: a `## Source: <Source Name>` heading, a `Source ID: <id>` line, then the document text inside a ```` ```markdown ```` fence. A source with no text shows `*No content available for this source.*` in place of the fence. The fence lines are input packaging; never copy them. Source count, length and quality vary.
 
 Account for every source, retaining its exact name and input order. Keep each passage attached to its originating source.
-
 
 ## 2. Find and classify every pharmacology passage
 
@@ -45,7 +44,7 @@ On their own, dose ranges, effect duration and onset times, subjective effects, 
 
 If a pharmacology fact appears inside a paragraph mainly about another topic, include the whole paragraph. Include a passage when its pharmacological relevance remains uncertain.
 
-Continue when every source has been reviewed and each qualifying or uncertain passage identified. A source with no qualifying pharmacology is a valid result.
+A source with no qualifying pharmacology is a valid result.
 
 ## 3. Preserve complete units and attached context
 
@@ -55,19 +54,13 @@ Continue when every source has been reviewed and each qualifying or uncertain pa
 - Keep administration route names attached to half-life and bioavailability values wherever stated, including oral, insufflated, sublingual, smoked, vaporised, intravenous, intramuscular and rectal routes.
 - Copy a selected table whole: header, separator and every data row, with every column intact. Include its introductory sentence. A selected sentence introducing a table also requires the table beneath it. Retain the original table format.
 - Preserve hedges and limitations with their claims, including assumptions based on structural similarity. Keep each claim under its own source; never supply a mechanism from memory or transfer a claim from a related substance.
-- Author only the metadata, headings, separators and markers defined in step 4. All extracted text remains source text, without added explanation or merged sentences.
-
-Continue when every selected unit is intact, with its attached context and original provenance. Each passage must match its source character for character; the downstream substring check rejects any drift.
+- Author only the source headings, separators and markers defined in step 4. All extracted text remains source text, without added explanation or merged sentences.
 
 ## 4. Emit the excerpt document
 
-Output this excerpt document body, without surrounding code fences, preamble or closing commentary:
+Output the source blocks below, starting at the first `## Source:` heading. The batch script adds the document title and date line, so write neither. Add no code fences, preamble or closing commentary:
 
 ```
-# <Substance Title> - Pharmacology Quotes
-
-> Verbatim extractions from source articles. Generated <YYYY-MM-DD>.
-
 ## Source: <Source Name>
 
 <verbatim extracted text>
@@ -81,21 +74,11 @@ Output this excerpt document body, without surrounding code fences, preamble or 
 ---
 ```
 
-Take the substance title from the staged file's first line, without its Collected Sources suffix. Join it to `Pharmacology Quotes` with a plain hyphen `-`. Use today's date as `YYYY-MM-DD`.
+Emit exactly one `## Source:` heading for every input source, copying its input heading line (without the `Source ID:` line) in original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No pharmacology content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful.
 
-Emit exactly one `## Source:` heading for every input source, with its exact name and original order. End every source block with `---`. A nonempty document with no qualifying content gets exactly `*No pharmacology content found.*` alone under its heading. An empty document gets exactly `*No content available for this source.*`. An all-empty extraction is complete and successful.
+## 5. Downstream fields
 
-## 5. Check completion
-
-Before responding, confirm:
-
-- Every source has been reviewed end to end and is represented once, in order.
-- Every qualifying or uncertain pharmacology passage is included as a complete unit.
-- Every selected table has its header, separator, all rows and columns, and introductory context.
-- Values retain their targets, assay/species context and routes wherever supplied; all wording and hedges remain source-faithful.
-- Unsupported PD or PK remains absent.
-- The response follows the excerpt-document format exactly.
-- Every downstream field below has been checked for available evidence. These fields guide coverage, not output labels or reorganisation.
+Check every downstream field below for available evidence. These fields guide coverage, not output labels or reorganisation.
 
 | Field | Half | What feeds it |
 | --- | --- | --- |

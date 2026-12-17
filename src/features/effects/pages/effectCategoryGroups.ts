@@ -104,7 +104,7 @@ export function buildEffectCategoryGroups({
         : undefined;
 
       return {
-        id: `group-${subcategory.key}`,
+        id: subcategory.anchor ?? `group-${subcategory.key}`,
         title: subcategory.title,
         icon: resolveEffectCategoryIcon(subcategorySlug ?? "") ?? definition?.icon ?? parent.icon,
         categorySlug: subcategorySlug,
@@ -131,5 +131,7 @@ export function buildEffectCategoryGroups({
     });
   }
 
-  return groups.length < 2 ? [] : groups;
+  // Taste and smell are linked by fragment even if only one has published effects.
+  const hasAnchor = namedSubcategories.some((sub) => sub.anchor && sub.anchor === groups[0]?.id);
+  return groups.length > 1 || hasAnchor ? groups : [];
 }

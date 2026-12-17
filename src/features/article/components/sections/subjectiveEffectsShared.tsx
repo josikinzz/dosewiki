@@ -1,11 +1,9 @@
-import { SmartLink } from "@/components/common/SmartLink";
-import type { ReactNode } from "react";
-import {
-  ExpandButton,
-  ExpandIndicator,
-} from "@/components/common/ExpandButton";
+import { useEditSlots } from "../../EditSlots";
+import { ArticleDetailChip } from "./ArticleDetailChip";
+import { EffectNoteClamp } from "./EffectNoteClamp.client";
+import { useId, type ReactNode } from "react";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
-import { PublicNameChip } from "@/components/common/PublicTokens";
 import { cn } from "@/lib/utils";
 import {
   SENSORY_CATEGORIES,
@@ -18,7 +16,7 @@ import {
 } from "@/data/effectNameAliases";
 import type { EffectCategory, EffectEntry } from "@/schema";
 import { getSubcategories, getSubcategoryData } from "./subjectiveEffectsModel";
-import { isPlainLeftClick } from "@/utils/navigation";
+import { effectIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
@@ -36,164 +34,93 @@ function getEffectHref(name: string, location?: EffectLocation): string | null {
 
 function EffectBadge({
   effect,
+  path,
   isExpanded,
   onToggle,
   onSelectEffect,
   location,
 }: {
   effect: EffectEntry;
+  path?: string;
   isExpanded: boolean;
   onToggle: () => void;
   onSelectEffect?: (name: string) => void;
   location?: EffectLocation;
 }) {
   const t = useT();
+  const field = useEditSlots()?.field;
   const hasDescription = effect.description?.trim().length > 0;
   const href = getEffectHref(effect.name, location);
-  const panelId = `effect-${slugify(effect.name)}-description`;
-
-  const handleClick = () => {
-    if (hasDescription) {
-      onToggle();
-    } else if (onSelectEffect) {
-      onSelectEffect(slugify(effect.name));
-    }
-  };
-
-  if (isExpanded && hasDescription) {
-    const parenMatch = effect.description.match(/^\(([^)]+)\)\s*[-–\u2014]\s*/);
-    const subtitleBadge = parenMatch ? parenMatch[1] : null;
-    const descriptionText = parenMatch
-      ? effect.description.slice(parenMatch[0].length)
-      : effect.description;
-
-    return (
-      <div
-        id={panelId}
-        className={cn(
-          "relative flex w-full flex-col items-start gap-3 rounded-lg px-4 py-4 text-left transition",
-          "theme-inline-expanded-card my-2",
-        )}
-      >
-        <ExpandButton
-          isExpanded={true}
-          onToggle={onToggle}
-          variant="card"
-          className="absolute right-3 top-3 text-dose-text-secondary"
-          ariaLabel={t("Collapse {{effect}} effect description", {
-            effect: effect.name,
-          })}
-          ariaControls={panelId}
-        />
-        <div className="flex flex-wrap items-center gap-2 pr-8">
-          {href === null ? (
-            <span className="text-xs font-semibold text-dose-text-secondary">
-              {t(effect.name)}
-            </span>
-          ) : (
-            <SmartLink
-              href={href}
-              onClick={
-                onSelectEffect
-                  ? (event) => {
-                      if (!isPlainLeftClick(event)) {
-                        return;
-                      }
-
-                      event.preventDefault();
-                      onSelectEffect(slugify(effect.name));
-                    }
-                  : undefined
-              }
-              className="text-xs font-semibold text-dose-text-secondary transition-colors hover:text-dose-accent-soft theme-focus-ring"
-            >
-              {t(effect.name)}
-            </SmartLink>
-          )}
-          {subtitleBadge && (
-            <span className="rounded bg-dose-surface-strong px-2 py-0.5 text-xs text-dose-text-faint">
-              {subtitleBadge}
-            </span>
-          )}
-        </div>
-        <p className="theme-reveal-enter text-sm leading-relaxed text-dose-text-muted">
-          {descriptionText}
-        </p>
-      </div>
-    );
-  }
-
-  if (!hasDescription) {
-    if (href === null) {
-      return <PublicNameChip>{t(effect.name)}</PublicNameChip>;
-    }
-
-    return (
-      <PublicNameChip
-        as={SmartLink}
-        href={href}
-        onClick={
-          onSelectEffect
-            ? (event) => {
-                if (!isPlainLeftClick(event)) {
-                  return;
-                }
-
-                event.preventDefault();
-                handleClick();
-              }
-            : undefined
-        }
-        interactive
-      >
-        {t(effect.name)}
-      </PublicNameChip>
-    );
-  }
+  const name = t(effect.name);
+  const icon = isExpanded ? effectIconName(href ?? effect.name) : undefined;
+  const subtitle = isExpanded
+    ? effect.description?.match(/^\(([^)]+)\)\s*[-–\u2014]\s*/)
+    : null;
 
   return (
-    <PublicNameChip
-      as="button"
-      type="button"
-      onClick={handleClick}
-      aria-expanded={false}
-      aria-label={t("Expand {{effect}} effect description", {
-        effect: effect.name,
-      })}
-      aria-controls={panelId}
-      interactive
+    <ArticleDetailChip
+      name={name}
+      href={href}
+      onNavigate={
+        onSelectEffect ? () => onSelectEffect(slugify(effect.name)) : undefined
+      }
+      expanded={isExpanded}
+      expandedIcon={icon}
+      onToggle={onToggle}
+      toggleLabel={
+        isExpanded
+          ? t("Collapse {{effect}} effect description", { effect: name })
+          : t("Expand {{effect}} effect description", { effect: name })
+      }
     >
-      {t(effect.name)}
-      <ExpandIndicator isExpanded={false} />
-    </PublicNameChip>
+      {hasDescription && field && path ? field(path, effect.description, "div") : hasDescription && (
+        <>
+          {subtitle && (
+            <div className="theme-text-muted mb-1 text-xs">{subtitle[1]}</div>
+          )}
+          <p className="theme-text-secondary text-sm leading-relaxed">
+            {subtitle
+              ? effect.description.slice(subtitle[0].length)
+              : effect.description}
+          </p>
+        </>
+      )}
+    </ArticleDetailChip>
   );
 }
 
 function EffectsGroup({
   effects,
+  paths,
   expandedEffect,
   onToggleEffect,
   onSelectEffect,
   location,
 }: {
   effects: EffectEntry[];
+  paths?: Map<EffectEntry, string>;
   expandedEffect: string | null;
   onToggleEffect: (name: string) => void;
   onSelectEffect?: (name: string) => void;
   location?: EffectLocation;
 }) {
+  const groupId = useId();
   return (
     <div className="flex flex-wrap gap-2">
-      {effects.map((effect) => (
-        <EffectBadge
-          key={effect.name}
-          effect={effect}
-          isExpanded={expandedEffect === effect.name}
-          onToggle={() => onToggleEffect(effect.name)}
-          onSelectEffect={onSelectEffect}
-          location={location}
-        />
-      ))}
+      {effects.map((effect) => {
+        const key = `${groupId}-${effect.name}`;
+        return (
+          <EffectBadge
+            key={key}
+            effect={effect}
+            path={paths?.get(effect)}
+            isExpanded={expandedEffect === key}
+            onToggle={() => onToggleEffect(key)}
+            onSelectEffect={onSelectEffect}
+            location={location}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -268,7 +195,12 @@ export function CollapsibleStage({
       {hasNote ? (
         <button
           type="button"
-          onClick={onToggle}
+          onClick={(event) => {
+            // Safari does not focus a clicked button. Keep the toggle as the
+            // reading position while the note opens or closes below it.
+            event.currentTarget.focus({ preventScroll: true });
+            onToggle();
+          }}
           aria-expanded={isExpanded}
           aria-controls={panelId}
           className={cn(
@@ -289,6 +221,9 @@ export function CollapsibleStage({
       )}
       {hasNote && (
         <div
+          id={panelId}
+          inert={!isExpanded || undefined}
+          aria-hidden={!isExpanded || undefined}
           className={cn(
             "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300 motion-safe:ease-out",
             isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
@@ -301,10 +236,7 @@ export function CollapsibleStage({
               path={notePath}
               value={note}
             >
-              <p
-                id={panelId}
-                className="theme-text-secondary pb-3 pl-[2.625rem] pr-3 text-sm leading-relaxed"
-              >
+              <p className="theme-text-secondary pb-3 pl-[2.625rem] pr-3 text-sm leading-relaxed">
                 {note}
               </p>
             </MaybeEditable>
@@ -328,6 +260,7 @@ export function CollapsibleStage({
 function SubcategorySection({
   subcategory,
   subcategoryData,
+  paths,
   expandedEffect,
   onToggleEffect,
   onSelectEffect,
@@ -337,6 +270,7 @@ function SubcategorySection({
 }: {
   subcategory: string;
   subcategoryData: { note: string; effects: EffectEntry[] };
+  paths?: Map<EffectEntry, string>;
   expandedEffect: string | null;
   onToggleEffect: (name: string) => void;
   onSelectEffect?: (name: string) => void;
@@ -354,9 +288,13 @@ function SubcategorySection({
     : undefined;
 
   return (
-    <div className={cn(!isGeneral && "pl-5 pt-5 first:pt-0 sm:pl-6")}>
+    <div
+      className={cn(
+        !isGeneral && "theme-effect-subcategory pl-5 pt-5 first:pt-0 sm:pl-6",
+      )}
+    >
       {!isGeneral && (
-        <h4 className="theme-text-secondary mb-2.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold leading-5">
+        <h4 className="theme-text-secondary mb-2.5 flex items-center gap-1.5 text-sm font-semibold leading-snug">
           {subcategoryIcon ? (
             <Icon
               icon={subcategoryIcon}
@@ -376,9 +314,9 @@ function SubcategorySection({
           path={notePath}
           value={subcategoryData.note}
         >
-          <p className="theme-text-muted mb-3 text-sm leading-relaxed">
+          <EffectNoteClamp subject={rawSubcategoryLabel}>
             {subcategoryData.note}
-          </p>
+          </EffectNoteClamp>
         </MaybeEditable>
       )}
       {!hasSubcategoryNote && notePath ? (
@@ -391,15 +329,18 @@ function SubcategorySection({
           value={subcategoryData.note ?? ""}
         />
       ) : null}
-      <div>
-        <EffectsGroup
-          effects={subcategoryData.effects}
-          expandedEffect={expandedEffect}
-          onToggleEffect={onToggleEffect}
-          onSelectEffect={onSelectEffect}
-          location={location}
-        />
-      </div>
+      {subcategoryData.effects.length > 0 && (
+        <div className={hasSubcategoryNote ? "mt-3" : undefined}>
+          <EffectsGroup
+            effects={subcategoryData.effects}
+            paths={paths}
+            expandedEffect={expandedEffect}
+            onToggleEffect={onToggleEffect}
+            onSelectEffect={onSelectEffect}
+            location={location}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -420,6 +361,8 @@ export function CategoryEffects({
   notePathBase?: EffectNotePathBase;
 }) {
   const t = useT();
+  const editing = useEditSlots()?.field;
+  const paths = editing && notePathBase ? new Map<EffectEntry, string>() : undefined;
   const subcategories = getSubcategories(category);
   if (subcategories.length === 0) return null;
 
@@ -428,6 +371,9 @@ export function CategoryEffects({
   const grouped: string[] = [];
   for (const subcategory of subcategories) {
     const data = getSubcategoryData(category, subcategory);
+    if (paths && notePathBase) data.effects.forEach((effect, index) => {
+      paths.set(effect, buildFieldPath(...notePathBase, subcategory, "effects", index, "description"));
+    });
     const hasNote = data.note?.trim().length > 0;
     if (
       isFlatSubcategoryKey(subcategory) ||
@@ -461,14 +407,15 @@ export function CategoryEffects({
           }
           value={note}
         >
-          <p className="theme-text-muted mb-3 text-sm leading-relaxed">
+          <EffectNoteClamp subject={resolveSubcategory(subcategory).label}>
             {note}
-          </p>
+          </EffectNoteClamp>
         </MaybeEditable>
       ))}
       {dedupedFlat.length > 0 && (
         <EffectsGroup
           effects={dedupedFlat}
+          paths={paths}
           expandedEffect={expandedEffect}
           onToggleEffect={onToggleEffect}
           onSelectEffect={onSelectEffect}
@@ -480,6 +427,7 @@ export function CategoryEffects({
           key={subcategory}
           subcategory={subcategory}
           subcategoryData={getSubcategoryData(category, subcategory)}
+          paths={paths}
           expandedEffect={expandedEffect}
           onToggleEffect={onToggleEffect}
           onSelectEffect={onSelectEffect}

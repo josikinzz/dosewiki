@@ -1,75 +1,44 @@
+import { iconFamilyKeys, iconSlug } from "../../utils/josieIcons";
+import { slugify } from "../../utils/slug";
+import { chemicalClassCandidates } from "./categoryLinks";
 import type { IconName } from "@/components/common/Icon";
 
 export const DEFAULT_CATEGORY_ICON: IconName = "lucide:layers";
 
-const CATEGORY_ICON_MAP: Record<string, IconName> = {
-  psychedelic: "game-icons:oily-spiral",
-  psychedelics: "game-icons:oily-spiral",
-  dissociative: "lucide:unlink",
-  dissociatives: "lucide:unlink",
-  deliriant: "tabler:spider",
-  deliriants: "tabler:spider",
-  entactogen: "lucide:heart",
-  entactogens: "lucide:heart",
-  empathogen: "lucide:heart",
-  empathogens: "lucide:heart",
-  stimulant: "lucide:zap",
-  stimulants: "lucide:zap",
-  opioid: "mynaui:danger-hexagon",
-  opioids: "mynaui:danger-hexagon",
-  gabaergic: "fluent-emoji-high-contrast:woozy-face",
-  gabaergics: "fluent-emoji-high-contrast:woozy-face",
-  cannabinoid: "lucide:cannabis",
-  cannabinoids: "lucide:cannabis",
-  nootropic: "lucide:lightbulb",
-  nootropics: "lucide:lightbulb",
-  antidepressant: "fluent:emoji-add-16-regular",
-  antidepressants: "fluent:emoji-add-16-regular",
-  antipsychotic: "mingcute:anchor-fill",
-  antipsychotics: "mingcute:anchor-fill",
-  hallucinogen: "tabler:spiral",
-  hallucinogens: "tabler:spiral",
-  "a-typical hallucinogen": "tabler:spiral",
-  "a-typical hallucinogens": "tabler:spiral",
-  "a-typical-hallucinogen": "tabler:spiral",
-  "a-typical-hallucinogens": "tabler:spiral",
-  "atypical hallucinogen": "tabler:spiral",
-  "atypical hallucinogens": "tabler:spiral",
-  "atypical-hallucinogen": "tabler:spiral",
-  "atypical-hallucinogens": "tabler:spiral",
-  "anabolic-steroid": "lucide:dumbbell",
-  "anabolic steroids": "lucide:dumbbell",
-  supplement: "lucide:sprout",
-  supplements: "lucide:sprout",
-  barbiturate: "lucide:beaker",
-  barbiturates: "lucide:beaker",
-  benzodiazepine: "lucide:pill",
-  benzodiazepines: "lucide:pill",
-  sedative: "lucide:bed-double",
-  sedatives: "lucide:bed-double",
-  depressant: "solar:moon-sleep-linear",
-  depressants: "solar:moon-sleep-linear",
-  miscellaneous: "lucide:shapes",
-  misc: "lucide:shapes",
-  "research-chemical": "lucide:flask-conical",
-  "research-chemicals": "lucide:flask-conical",
-  "research chemical": "lucide:flask-conical",
-  "research chemicals": "lucide:flask-conical",
-  "habit-forming": "lucide:repeat-2",
-  "habit forming": "lucide:repeat-2",
-  common: "lucide:swatch-book",
-  chemical: "solar:benzene-ring-linear",
-  mechanism: "lucide:cog",
-};
+export const CATEGORY_ICON_KEYS: readonly string[] = iconFamilyKeys("class")
+  .sort()
+  .flatMap((label) => (label.includes("-") ? [label, label.replace(/-/g, " ")] : [label]));
 
-export const CATEGORY_ICON_KEYS: readonly string[] = Object.keys(CATEGORY_ICON_MAP);
-
-export function getCategoryIcon(key: string): IconName {
-  const trimmedKey = key.trim();
-
-  if (trimmedKey.includes(":")) {
-    return trimmedKey;
+export function getChemicalClassIcon(label: string): IconName | undefined {
+  // A mixed section can borrow the racetam glyph without linking the whole list there.
+  const iconLabel = slugify(label) === "racetam-and-peptide-like" ? "racetam" : label;
+  for (const key of chemicalClassCandidates(iconLabel)) {
+    const name = `chemical-class:${key}`;
+    if (iconSlug(name)) return name;
   }
+  return undefined;
+}
 
-  return CATEGORY_ICON_MAP[trimmedKey] ?? DEFAULT_CATEGORY_ICON;
+export function resolveCategoryIcon(key: string, categoryKey?: string): IconName | undefined {
+  const base = key.trim().replace(/\s*\([^)]*\)$/, "");
+  if (categoryKey === "opioid" && base === "mynaui:danger-hexagon") return "class:opioid";
+  const name = base.includes(":") ? base : `class:${slugify(base)}`;
+  return iconSlug(name) ? name : undefined;
+}
+
+export function getCategoryIcon(key: string, categoryKey?: string): IconName {
+  return resolveCategoryIcon(key, categoryKey) ?? DEFAULT_CATEGORY_ICON;
+}
+
+export function getSubstanceSectionIcon(sectionName: string): IconName | undefined {
+  const normalized = sectionName.trim().toLowerCase();
+  if (
+    normalized === "common" ||
+    normalized === "general" ||
+    normalized === "miscellaneous" ||
+    normalized.startsWith("other ")
+  ) {
+    return undefined;
+  }
+  return getChemicalClassIcon(sectionName);
 }

@@ -14,7 +14,7 @@ import {
 import { getCopyByKeys, getCopyKeysByPrefix } from "@server/next/copyBlocks";
 import { getEffectCategoryDescriptions } from "@server/next/effectCategoryCopy";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = false;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];

@@ -238,10 +238,10 @@ describe("inviteCodes", () => {
       expect(tables.memberships.size).toBe(2);
     });
 
-    it("refuses a supplied address in the synthetic members domain before recording anything", async () => {
+    it("refuses a supplied address in a site-assigned domain before recording anything", async () => {
       const { ctx, tables } = createCtx({ memberships: [admin], inviteCodes: [activeCode({ maxUses: 3 })] });
 
-      for (const email of ["grace@members.dose.wiki", " Grace@Members.Dose.Wiki ", "grace@mail.members.dose.wiki"]) {
+      for (const email of ["grace@members.dose.wiki", " Grace@Members.Dose.Wiki ", "grace@mail.members.dose.wiki", "kayla@local.dose.wiki", "Kayla@Local.Dose.Wiki"]) {
         await expectRefusal(redeemHandler(ctx, redeemArgs({ username: "ada", email })), "EMAIL_RESERVED");
       }
 

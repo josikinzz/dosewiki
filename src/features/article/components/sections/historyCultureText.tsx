@@ -56,35 +56,27 @@ export function needsTruncation(content: string): boolean {
   return estimateVisualLines(content) > MIN_LINES_TO_TRUNCATE;
 }
 
-export function truncateContent(content: string): string {
-  const paragraphs = content.split("\n");
-  const resultParts: string[] = [];
-  let linesUsed = 0;
-
-  for (const paragraph of paragraphs) {
-    if (linesUsed >= COLLAPSED_LINE_COUNT) break;
-
-    if (paragraph.length === 0) {
-      resultParts.push("");
-      linesUsed += 1;
-    } else {
-      const paragraphVisualLines = Math.ceil(paragraph.length / CHARS_PER_LINE);
-      const linesRemaining = COLLAPSED_LINE_COUNT - linesUsed;
-
-      if (paragraphVisualLines <= linesRemaining) {
-        resultParts.push(paragraph);
-        linesUsed += paragraphVisualLines;
-      } else {
-        const charsToTake = linesRemaining * CHARS_PER_LINE;
-        const truncated = paragraph.slice(0, charsToTake);
-        const lastSpace = truncated.lastIndexOf(" ");
-        resultParts.push(
-          lastSpace > charsToTake * 0.7 ? truncated.slice(0, lastSpace) : truncated,
-        );
-        linesUsed = COLLAPSED_LINE_COUNT;
-      }
+// Leave a complete sentence before the disclosure, including any citations
+// that follow its punctuation. Never split a word, a year or a citation token.
+export function historyExcerpt(content: string) {
+  if (!needsTruncation(content)) return null;
+  const target = COLLAPSED_LINE_COUNT * CHARS_PER_LINE;
+  let boundary = 0;
+  for (const match of content.matchAll(
+    /\n+|[.!?]["'”’)]*(?=\s|\[)|[。！？]/gu,
+  )) {
+    const end = match.index + match[0].length;
+    if (!boundary || Math.abs(end - target) < Math.abs(boundary - target)) {
+      boundary = end;
     }
+    if (end >= target) break;
   }
-
-  return resultParts.join("\n").trimEnd();
+  if (!boundary) return null;
+  const markers = content
+    .slice(boundary)
+    .match(/^(?:[ \t]*\[(?:cite:[^\]]+|citation-needed)\])+/);
+  boundary += markers?.[0].length ?? 0;
+  const preview = content.slice(0, boundary).trimEnd();
+  const continuation = content.slice(boundary).trimStart();
+  return preview && continuation ? { preview, continuation } : null;
 }

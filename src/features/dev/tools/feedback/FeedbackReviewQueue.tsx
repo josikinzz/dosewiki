@@ -15,7 +15,6 @@ import {
   useConfirm,
   useDevShortcuts,
   useDirtyGuard,
-  useScrollToDetail,
   useTriageShortcuts,
   useWriteFreeze,
 } from "@/features/dev/components";
@@ -24,8 +23,10 @@ import { MISSING_TASK_TITLE } from "@/features/dev/tools/missingTask";
 import { formatReviewerIdentity } from "@/features/dev/tools/reviewerIdentity";
 import { DevRailBadgeFreshness } from "@/features/dev/pages/DevRailBadgeFreshness";
 import { decisionLogOf, type DecisionLogEntry } from "@/features/intake/decisionLog";
-import { FEEDBACK_OUTCOME_LABEL, type FeedbackOutcome } from "@/features/intake/feedbackCorrection";
+import { FEEDBACK_OUTCOME_LABEL, linkedChangesOf, type FeedbackOutcome } from "@/features/intake/feedbackCorrection";
 import { invalidateDevRailBadge } from "@/features/dev/pages/useDevRailBadges";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
 
 import { FeedbackQueueColumn } from "./FeedbackQueueColumn";
@@ -76,6 +77,7 @@ export type FeedbackSourceAdapter<Item extends FeedbackQueueItem> = {
   transitions: Record<FeedbackQueueStatus, FeedbackQueueStatus[]>;
   importance?: (item: Item) => FeedbackImportance | null | undefined;
   renderDetail: (item: Item) => ReactNode;
+  renderMessage?: (item: Item) => ReactNode;
   keepsDecisionLog?: boolean;
   recordsOutcomes?: boolean;
   renderCorrection?: (item: Item, onRowChange: (updated: Item) => void) => ReactNode;
@@ -103,6 +105,7 @@ function searchableText(text: string): string {
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
+const STACKED_QUERY = "(width < 64rem)";
 
 const QUEUE_FILTERS: FeedbackQueueFilter[] = ["all", "unresolved", ...QUEUE_STATUSES];
 
@@ -185,6 +188,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
   const [counts, setCounts] = useState<StatusCounts | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+  const [claim, setClaim] = useState<{ id: string; nextId?: string } | null>(null);
   const [heldRow, setHeldRow] = useState<Item | null>(null);
   const [link, setLink] = useState<LinkState | null>(() =>
     initialSelectedId ? { id: initialSelectedId, state: "pending" } : null,
@@ -214,8 +218,12 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
   const paneHeadingId = `${baseId}-review`;
   const listRef = useRef<HTMLElement | null>(null);
   const paneRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const noteRef = useRef<HTMLTextAreaElement | null>(null);
+  const openingNote = useRef(false);
+  const stacked = useMediaQuery(STACKED_QUERY);
+  const reducedMotion = usePrefersReducedMotion();
 
   const activeFilter: FeedbackQueueFilter = statusFilter ?? autoFilter;
   const sort = sortChoice ?? (adapter.importance && defaultSort(activeFilter) === "oldest" ? "importance" : defaultSort(activeFilter));
@@ -223,7 +231,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
 
   const { guard, dialog: draftDialog } = useDirtyGuard(note.trim().length > 0, {
     title: "Discard the review note?",
-    description: "The note you typed is only saved with a decision. Leaving this item now drops it.",
+    description: "Your note is saved when you change the report’s status. Leaving now discards it.",
   });
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
@@ -345,12 +353,25 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     if (link && link.id === selectedId && link.state !== "found") {
       return null;
     }
-    return visible[0] ?? null;
-  }, [heldRow, link, linkedRow, note, selectedId, visible]);
+    // Only the two-column layout previews the first row before a reviewer opens it.
+    return stacked ? null : visible[0] ?? null;
+  }, [heldRow, link, linkedRow, note, selectedId, stacked, visible]);
   const selectedIndex = selected ? visible.findIndex((row) => row.id === selected.id) : -1;
   const picked = selected !== null && selected.id === selectedId;
 
-  useScrollToDetail(paneRef, picked ? selected.id : link && link.id === selectedId && !selected ? `link:${link.id}:${link.state}` : null);
+  const openLink = link && link.id === selectedId && !selected ? link : null;
+  const openId = picked ? selected.id : null;
+  useEffect(() => {
+    if (!stacked || (!openId && !openLink)) return;
+    if (openingNote.current && openId) {
+      openingNote.current = false;
+      noteRef.current?.focus({ preventScroll: true });
+      noteRef.current?.scrollIntoView({ block: "center" });
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+    paneRef.current?.scrollIntoView({ block: "start", behavior: reducedMotion ? "auto" : "smooth" });
+  }, [openId, openLink, stacked, reducedMotion]);
 
   const lookupStarted = useRef(false);
   const fetchItem = adapter.fetchItem;
@@ -425,6 +446,8 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     guard(() => {
       setSelectedId(id);
       setLink(null);
+      setLinkedRow(null);
+      setClaim(null);
       setNotice(null);
       setNote("");
     });
@@ -433,6 +456,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
   function changeFilter(next: FeedbackQueueFilter) {
     const apply = () => {
       onStatusFilterChange(next);
+      setClaim(null);
       setChecked(new Set());
     };
     if (!selected || matchesFilter(selected.status, next)) {
@@ -441,6 +465,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     }
     guard(() => {
       apply();
+      leaveLink();
       setNotice(null);
       setNote("");
     });
@@ -496,8 +521,16 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
       );
       setPending(null);
       if (currentRowId.current === decidedId) {
-        if (quiet) {
-          setAnnouncement(kind === "claim" ? `You are reviewing "${title}".` : `Released "${title}" for anyone to pick up.`);
+        const index = visible.findIndex((row) => row.id === decidedId);
+        const next = index < 0
+          ? visible.find((row) => row.id === claim?.nextId) ?? visible[0]
+          : visible[index + 1] ?? visible[index - 1];
+        if (kind === "claim") {
+          setSelectedId(updated.id);
+          setLinkedRow(updated);
+          setClaim({ id: updated.id, nextId: next?.id });
+        } else if (kind === "release") {
+          setAnnouncement(`Released "${title}" for anyone to pick up.`);
         } else {
           setNotice({
             tone: "success",
@@ -511,10 +544,12 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
           });
         }
         if (trimmedNote.length > 0) setNote("");
-        if (!matchesFilter(updated.status, activeFilter)) {
-          const index = visible.findIndex((row) => row.id === decidedId);
-          const next = visible[index + 1] ?? visible[index - 1] ?? null;
-          setSelectedId(next?.id ?? null);
+        if (kind !== "claim") {
+          setClaim(null);
+          if (!matchesFilter(updated.status, activeFilter)) {
+            setSelectedId(next?.id ?? null);
+            setLinkedRow(null);
+          }
         }
       }
       invalidateDevRailBadge(railBadge);
@@ -582,10 +617,10 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     }
   }
 
-  const openLink = link && link.id === selectedId && !selected ? link : null;
-
   function leaveLink() {
     setLink(null);
+    setLinkedRow(null);
+    setClaim(null);
     setSelectedId(null);
   }
 
@@ -662,8 +697,11 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     });
   }
 
-  const canDecide = (status: FeedbackQueueStatus) =>
-    selected !== null && !pendingId && !bulkPending && (adapter.transitions[selected.status] ?? []).includes(status);
+  function canDecide(status: FeedbackQueueStatus) {
+    // CSS can switch to one column before the media-query change reaches React.
+    if (!picked && window.matchMedia?.(STACKED_QUERY).matches) return false;
+    return selected !== null && !pendingId && !bulkPending && (adapter.transitions[selected.status] ?? []).includes(status);
+  }
 
   function move(direction: 1 | -1) {
     if (visible.length === 0) return;
@@ -674,17 +712,24 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
 
   const { helpDialog } = useTriageShortcuts({
     onMove: move,
-    onAccept: () => {
+    onAccept: selected ? () => {
       if (canDecide("resolved")) decide("resolved");
-    },
-    onReject: () => {
+    } : undefined,
+    onReject: selected ? () => {
       if (canDecide("rejected")) decide("rejected");
-    },
-    onSpam: () => {
+    } : undefined,
+    onSpam: selected ? () => {
       if (canDecide("spam")) decide("spam");
+    } : undefined,
+    onNote: () => {
+      if (selected) {
+        noteRef.current?.focus();
+      } else if (stacked && visible[0] && !openLink) {
+        openingNote.current = true;
+        selectRow(visible[0].id);
+      }
     },
-    onNote: () => noteRef.current?.focus(),
-    onUndo: () => void undoLastDecision(),
+    onUndo: !stacked || notice?.undo ? () => void undoLastDecision() : undefined,
     labels: { accept: "Resolve" },
   });
 
@@ -702,10 +747,14 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const backToList = () => {
+  const backToList = () => guard(() => {
+    leaveLink();
+    setNote("");
+    setNotice(null);
     listRef.current?.scrollIntoView({ block: "start" });
-    listRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
-  };
+    const list = listRef.current?.querySelector<HTMLElement>('[role="listbox"]');
+    (list ?? searchRef.current)?.focus({ preventScroll: true });
+  });
 
   const ready = loadState.status === "ready" || (loadState.status === "error" && feedback.length > 0);
   const empty = ready && visible.length === 0 ? describeEmptyQueue(activeFilter, counts, search, noun) : null;
@@ -759,6 +808,11 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
     ) : null;
 
   const paneHidden = !picked && !openLink && !notice;
+  const claimed = claim && selected?.id === claim.id && selected.status === "reviewing";
+  const nextNew = claimed
+    ? visible.find((row) => row.id === claim.nextId && row.status === "new") ?? visible.find((row) => row.status === "new")
+    : null;
+  const log = selected && adapter.keepsDecisionLog ? decisionLogOf(selected) : null;
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -875,13 +929,18 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
               receivedAt={selected.created_at}
               hold={holdOf(selected, actorEmail)}
               headingId={paneHeadingId}
+              headingRef={headingRef}
               position={selectedIndex >= 0 ? { index: selectedIndex, total: visible.length } : null}
               onMove={move}
               onBackToList={backToList}
               onCopyLink={taskLinkFor ? () => void copyTaskLink(selected.id) : undefined}
               hiddenByList={hiddenByList}
+              claimed={claimed ? {
+                showReviewing: activeFilter !== "reviewing" ? () => changeFilter("reviewing") : undefined,
+                nextNew: nextNew ? () => selectRow(nextNew.id) : undefined,
+              } : undefined}
               facts={adapter.renderDetail(selected)}
-              details={selected.details}
+              details={adapter.renderMessage?.(selected) ?? selected.details}
               correction={
                 adapter.renderCorrection ? (
                   <CorrectionSlot key={selected.id} folded={selected.status === "spam"}>
@@ -889,14 +948,17 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
                   </CorrectionSlot>
                 ) : null
               }
-              history={<FeedbackHistory row={selected} keepsDecisionLog={adapter.keepsDecisionLog === true} />}
+              history={<FeedbackHistory row={selected} log={log} />}
+              sectionCounts={adapter.source === "article" && log && adapter.renderCorrection
+                ? { corrections: linkedChangesOf(log).length, decisions: log.length }
+                : undefined}
               note={note}
               noteId={noteId}
               noteRef={noteRef}
               noteDescription={
                 adapter.keepsDecisionLog
-                  ? "Optional. Added to the decision log with the decision you make next."
-                  : "Optional. Saved with the decision and replaces the previous note."
+                  ? "Optional. Changing the status saves this note in the decision log."
+                  : "Optional. Changing the status saves this note and replaces the previous one."
               }
               onNoteChange={changeNote}
               validTargets={adapter.transitions[selected.status] ?? []}
@@ -988,11 +1050,11 @@ function CorrectionSlot({ folded, children }: { folded: boolean; children: React
   );
 }
 
-function FeedbackHistory({ row, keepsDecisionLog }: { row: FeedbackQueueItem; keepsDecisionLog: boolean }) {
-  if (keepsDecisionLog) {
+function FeedbackHistory({ row, log }: { row: FeedbackQueueItem; log: DecisionLogEntry<FeedbackQueueStatus>[] | null }) {
+  if (log) {
     return (
       <DecisionLogSection
-        entries={decisionLogOf(row)}
+        entries={log}
         statusLabel={(status) => STATUS_LABELS[status]}
         outcomeLabel={(outcome) => FEEDBACK_OUTCOME_LABEL[outcome]}
       />

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getStaticPsychoactiveSummaryParams } from "@server/next/staticParams";
 
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import {
@@ -10,11 +11,11 @@ import { UiLocaleProvider } from "@/i18n/client"
 import { setRequestLocale, t } from "@/i18n/server";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticPsychoactiveSummaryParams(LOCALE.code);
 }
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];

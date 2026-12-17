@@ -3340,11 +3340,11 @@
     }
   },
   "nl": {
-    "compiledAt": "2026-10-13T00:53:43.085Z",
-    "catalogDigest": "c9ce212322e6ac5b8361a5bf2b866e8d32ae13d649072815cf6bb5404437ce6d",
+    "compiledAt": "2026-12-13T01:13:56.373Z",
+    "catalogDigest": "170fc6bfb08739dcfa8e3a798360c39862ae648170e56775869978332626d578",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3353,6 +3353,56 @@
         "source": "Suggest a better translation",
         "target": "Een betere vertaling voorstellen",
         "targetDigest": "ce7ebfd11407060619355cb69b770c54215d977a5cf2491f99f96bab495134ab"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Licht",
+        "targetDigest": "0d8d541d98f328df4b3163ed7c4d026b29999cabd04e6a006d46e387ace9e695"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Donker",
+        "targetDigest": "9bc2ada9722ef80502c9d5379c600cfb8af5005ad6d642dc23196b86e8428892"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Reproducties",
+        "targetDigest": "cd23be3e7d1064a37b0ea11c13573a6894f88972eb2692917de83af9461384f6"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Reproductie",
+        "targetDigest": "e29cf6f0068e425d6ed31c00787a9acdf7c192af997cf9bd8ceef7c909fe0e2b"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Deze pagina is automatisch vertaald. Bij verschillen is het [Engelse origineel]({{englishUrl}}) leidend. Alinea’s die nog niet zijn vertaald, blijven in het Engels staan.",
+        "targetDigest": "cf8512e3a17d32af842af4b8a5ddbca8ac248fd6538bc6ce8211c6bca0a24f96"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Door een persoon gecontroleerd · {{date}} · [Engels origineel]({{englishUrl}})",
+        "targetDigest": "0d4219ec94eeb474578f9ea79d294ca4ba934505a8ee702d835b18ae0c9aaea2"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "Een persoon heeft {{reviewed}} van de {{total}} alinea’s gecontroleerd.",
+        "targetDigest": "efa05c44ec0004f3ca2f707806c78dd15725620c1f7e62e198b936db1b8fac8d"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Reviewers: {{names}}",
+        "targetDigest": "6a883e21341f62133bddbc69c2a953f06fdfe42091924b69afd3061a817cbee7"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Vertaaldersnotitie",
+        "targetDigest": "50108b59c6ed3dcdf2f448dfb4a77c33b13e720408dce730344de330f14318ce"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Toegevoegd door een vertaler voor lezers van deze taal. Het staat niet in de Engelse original.",
+        "targetDigest": "dabb007ef0d7cf2cecd4219e4e979789234a65845b9f3b86a2de0cad1a2dc39b"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3389,6 +3439,26 @@
         "target": "Deze zin op de website bekijken",
         "targetDigest": "ac78ea4736df50d80a5a56cfd89ec92e528fe78e6f5162c470faf7db84d6fd70"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Bron",
+        "targetDigest": "f568ed5d0e816de404d7deb69afa878ae66dafed8ef30159302b496d61fadea1"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "rond {{date}}",
+        "targetDigest": "dff81fa3004a6828328dfcfe00e7b4c17cb277e360a79c9ea709a2e774c04d3a"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alcohol",
+        "targetDigest": "670a802ebaeca78e4f3185acc4de191c6f41fdece8c93dd7f060f34a23cec436"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Proeflezen en revisie",
+        "targetDigest": "12b4d9c76fb2f8e994d64a7fc0264fddd796042b6142adc5df1ff315a170b8d6"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Bijdragers aan de vertaling",
@@ -3397,11 +3467,11 @@
     }
   },
   "ar": {
-    "compiledAt": "2026-10-13T00:53:43.400Z",
-    "catalogDigest": "1d2245c9f21265124599dd70fb6f7fabd213281a40313dee9292d70cd288442d",
+    "compiledAt": "2026-12-13T01:13:28.149Z",
+    "catalogDigest": "3cbb3f91dc017bce5c77424687806f5d22a83acef2d25b77f914ea8a2b0ac5a2",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3410,6 +3480,56 @@
         "source": "Suggest a better translation",
         "target": "اقتراح ترجمة أفضل",
         "targetDigest": "5df560bd1de60f4fea07c002eaf71fc2d0328fcd91b281ca74304fc8a477f3f5"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "فاتح",
+        "targetDigest": "aabb4f12fa3153597ebbb38e5efa02fb3ff614b029865eea332ac6f8eb080bed"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "داكن",
+        "targetDigest": "b95b2ced0e0ac9d2fa58021f3fa74f6052f77ab69f9dc07f61284ae0c9f624fb"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "إعادة إنتاج",
+        "targetDigest": "244d09983eaf4e810a90435a0708072f21e5ae29d3fccdca0fb1cfbe693224fa"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "إعادة تصوير",
+        "targetDigest": "3bd6361a1d5d5e3362b689fef3d55b23b8bcbe1353114120ea2676e3d35c8ba9"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "تُرجمت هذه الصفحة آليًا. عند وجود أي اختلاف، يُعتمد [النص الأصلي بالإنجليزية]({{englishUrl}}). تظل الفقرات التي لم تُترجم بعد بالإنجليزية.",
+        "targetDigest": "3c7ca05ae52799fd53ecc1ef2b76e1caa58ce8d8e17506d15fd088b705383d47"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "مراجعة بشرية · {{date}} · [النص الأصلي بالإنجليزية]({{englishUrl}})",
+        "targetDigest": "baf3331755d7f25a9fe55895c06f03c260350e260b75f44594a7635e4ef87e4a"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} من أصل {{total}} فقرة راجعها شخص.",
+        "targetDigest": "71ac430cf346c3427179e2e3e7c077665734670a36811f31512c38a6bdbff6d0"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "المراجعون: {{names}}",
+        "targetDigest": "3237b5304da3fc54c957f76d988c70f3cae237a0361754ecd67cb17eb33009dd"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "ملاحظة المترجم",
+        "targetDigest": "cda85a3cc05a60e01c40adc6edad4bf29d6980638a6c2d83d3d4624c8b5e5571"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "أضافها مترجم لقرّاء هذه اللغة. وهي غير موجودة في النص الإنجليزي الأصلي.",
+        "targetDigest": "8b4ab4d1e77447da2d780fa2b5a54c6cdd1c9151b4f1b4220f45d1e16ddbc1c2"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3446,6 +3566,26 @@
         "target": "عرض هذه الجملة على الموقع",
         "targetDigest": "9cd218c176661112968e666a08a593ff9ed9881785c8dc4a9ff722c2fa71a75d"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "المصدر",
+        "targetDigest": "64660bb87d8972be806d873ebd70d32d425b589bd7fa6b0f77fb562c3deb40dd"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "حوالي {{date}}",
+        "targetDigest": "d3999e3373aa22ec791d251672784c6a22a6201da5510c6f0cc7b2f04503b503"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "الكحول",
+        "targetDigest": "f6f14fe2103facf951f3965eddca91638b89aa858e4e68b2ddac3e6f7d422425"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "التدقيق والمراجعة",
+        "targetDigest": "d6859cd71039d743b35a0b22aef2bfb6f87c635d5d2e7a144368241c5d997269"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "المساهمون في الترجمة",
@@ -3454,11 +3594,11 @@
     }
   },
   "cs": {
-    "compiledAt": "2026-10-13T00:53:43.763Z",
-    "catalogDigest": "275c088fba69fecdc53dddce9b99166099f0de5f4ef62a8d4e4d28201cb20de3",
+    "compiledAt": "2026-12-13T01:13:30.922Z",
+    "catalogDigest": "076b564b25ccd30ad11f409b17795b7a443a8ace1ff5e6858d83172dea38f67e",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3467,6 +3607,56 @@
         "source": "Suggest a better translation",
         "target": "Navrhnout lepší překlad",
         "targetDigest": "fe800ae26b997f55617fa7868b4248a34d2a690bd2163d0531837be94d5e7897"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Světlý",
+        "targetDigest": "e0d08090fac34237991654b7185c2485da0f35a511b5d0ff67a3941a02e2d98d"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Tmavý",
+        "targetDigest": "38d04407f4dc26e482760f3050e92d72c8bdf47b7f128de690fad0c6b8a2243f"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Replikace",
+        "targetDigest": "164e9a64aa5d0e1ff4eb4b8ebd7e24c044267d7e0c44428d861ebc915b7e9f42"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Replikace",
+        "targetDigest": "164e9a64aa5d0e1ff4eb4b8ebd7e24c044267d7e0c44428d861ebc915b7e9f42"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Tato stránka byla přeložena strojově. V případě rozdílů je rozhodující [anglický originál]({{englishUrl}}). Dosud nepřeložené odstavce zůstávají v angličtině.",
+        "targetDigest": "a90e132fb86420e972bf5059403f4b2f22b17903dc48e1d2bc85b5588bcba956"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Zkontrolováno člověkem · {{date}} · [Anglický originál]({{englishUrl}})",
+        "targetDigest": "09aa95127bbd69f0f5023090715111b6013c4da5bdad5871199d4521ed78b4c6"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} z {{total}} odstavců zkontrolováno osobou.",
+        "targetDigest": "dce5ae93ae29d170f8428ac166ecc1152f08cebfdcb284a005d9b2a8f8d81205"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Recenzenti: {{names}}",
+        "targetDigest": "d498609b774985fb0e7bd5e33a63ae1919f302bbbf88f7ceaa49293c47a46923"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Poznámka překladatele",
+        "targetDigest": "88fbf6e572564c463b74b1623098b8270773f90e984b892ba4d57568ee14d2e3"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Přidáno překladatelem pro čtenáře tohoto jazyka. V anglickém originále se nenachází.",
+        "targetDigest": "aa9106760488d5a7c1cceb52cc42941f0ec5f48b87b32d82153b6c0df0873f52"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3503,6 +3693,26 @@
         "target": "Zobrazit tuto větu na webu",
         "targetDigest": "7b5ea39e9da51b7eb6d55d989332610b00cb765e9816b9bb2f167d6510c327c7"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Zdroj",
+        "targetDigest": "9eb02c14e3b53e1d29f1c9ee407e7207786e06d98fd77b6d6d9aee925c1a36f5"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "kolem {{date}}",
+        "targetDigest": "57c657bfdbba901f79797b17ce1b8baa0f9ee19be3dc6b3277a91fc71a445260"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alkohol",
+        "targetDigest": "d65343edaf547f6be2daa33efff9e323527e4a7198d22bfa7ebb59b0c0f37059"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Korektura a revize",
+        "targetDigest": "13ac89ef93e1d7970308e77ac7bee52b358120424232c5485982743d8fcdb182"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Přispěvatelé k překladu",
@@ -3511,11 +3721,11 @@
     }
   },
   "de": {
-    "compiledAt": "2026-10-13T00:53:44.050Z",
-    "catalogDigest": "8cd66e2fe341da64eb26f66c7ecee47e113d69d7a9c9a6c3d3450b09aea139b0",
+    "compiledAt": "2026-12-13T01:13:33.736Z",
+    "catalogDigest": "df62c9b8bf97e9a4b489c173dc10c81b0ee95d5b05a8628600ad998ba207dca4",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3524,6 +3734,56 @@
         "source": "Suggest a better translation",
         "target": "Verbesserung vorschlagen",
         "targetDigest": "3353748f1384d04555a3f16624ec3a7db71ccd29228da57add3ef5663976dc8f"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Hell",
+        "targetDigest": "8d586f8b60df1ad7502b52fc50d2e0b6d0d9b5643875c054d821dfd8e6672bed"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Dunkel",
+        "targetDigest": "368b231be48a946af5069620ce6f006363d2a6db05732f1e630dade6c0d79177"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Nachbildungen",
+        "targetDigest": "7ad451e1f7a356e3190f8383db7042726fc5105bd470949b3f407953bb71c5db"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Nachstellung",
+        "targetDigest": "1d464e98ab105d62b58933730f75db7a0a48596d18c3822a57d57a7a6d12e0c5"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Diese Seite wurde maschinell übersetzt. Maßgeblich ist das [englische Original]({{englishUrl}}). Noch nicht übersetzte Absätze bleiben auf Englisch.",
+        "targetDigest": "43e57d14f9705fe77b7be9bd21a7928f8ae09ec40f33980645f214b49a34d7e5"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Von einer Person geprüft · {{date}} · [Englisches Original]({{englishUrl}})",
+        "targetDigest": "5366edefefcf3698ee1b848d6d4f9bd8c20c8a9d7f3473b8d695660a0fcb6cce"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} von {{total}} Absätzen wurden von einer Person überprüft.",
+        "targetDigest": "b438b08ab67079cec8d33856fd8da0da99c3dcc07e3a6dd82bd0434dc29868dc"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Prüfer: {{names}}",
+        "targetDigest": "76951b0486ffd098fb58af6490edd2d3d843c6191d8ac73e43ad872754099e1e"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Anmerkung des Übersetzers",
+        "targetDigest": "1eca9502d39eff3eb7cf3239d6bd55268a94b16bba99074ad4d780fbe629da9b"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Von einem Übersetzer für Leser dieser Sprache hinzugefügt. Es ist nicht im englischen Original enthalten.",
+        "targetDigest": "37a82b5bc49621c408ed11883ca4dd552c68823d3722cf1a3d2a80c3e4551829"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3560,6 +3820,26 @@
         "target": "Diesen Satz auf der Website ansehen",
         "targetDigest": "734f19d0463dc75b2370504c9b044e6a276d751c932c03c0553ea168408a6c0f"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Quelle",
+        "targetDigest": "0378894a522e5f0776685b9689937098a0d2116d1e4b8d998554f804d9f1b9bc"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "etwa {{date}}",
+        "targetDigest": "c00c767d890a492fdb802ec8444921189e619ffd937a6b7ff9dd1cea6a3fafe6"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alkohol",
+        "targetDigest": "d65343edaf547f6be2daa33efff9e323527e4a7198d22bfa7ebb59b0c0f37059"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Korrekturlesen und Überprüfung",
+        "targetDigest": "2737adb310d3a92a10a748baaab5d2cf5fbf8d044b6fe8e13290867f81ae496d"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Mitwirkende an der Übersetzung",
@@ -3568,11 +3848,11 @@
     }
   },
   "es": {
-    "compiledAt": "2026-10-13T00:53:44.338Z",
-    "catalogDigest": "2f7d0b643b849b1d30bf5e51ee7645cce9e3686d7281da4645cd8c5b8a1ced96",
+    "compiledAt": "2026-12-13T01:13:40.263Z",
+    "catalogDigest": "4f7056ae9ced0b4f8cc9db283da9e939f83db612b16609e3581fb77e8ff1b4b7",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3581,6 +3861,56 @@
         "source": "Suggest a better translation",
         "target": "Sugerir una traducción mejor",
         "targetDigest": "42ff60d7b81058cf557b8e0cffe90eebde05efea68a0dfba31651fcb386b7f21"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Claro",
+        "targetDigest": "2f3e8dcc246498504bc7fef416082aebd9869d8c360432e5a443b28dc304067f"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Oscuro",
+        "targetDigest": "1b1c27c397aee60cfa874aa6a2a1629439b41d214d70aaa6a67f8c1f439d3398"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Recreaciones",
+        "targetDigest": "cf8da20e7163e31e73b16b5f3dad063b1602756c0627916217d4c73b29486afb"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Recreación",
+        "targetDigest": "2201b48e8aa71cbce8e1415df29391ca53f91007a95c33cd5e6dc36c639d603a"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Esta página se tradujo automáticamente. En caso de discrepancia, prevalece el [original en inglés]({{englishUrl}}). Los párrafos pendientes de traducción se muestran en inglés.",
+        "targetDigest": "d7f71831fe068984978fb549c3fb9c1b279774ce03f6a8221a91cb7fb6e5e9ea"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Traducción revisada por una persona · {{date}} · [Original en inglés]({{englishUrl}})",
+        "targetDigest": "f8fd21e4e95d08a1d055acd6fa67ee08b17d8e66286cf08ed19c8ac71ec01965"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} de {{total}} párrafos revisados por una persona.",
+        "targetDigest": "ef598b48ce2f0974834d2c869d61b434068f5d5162520844e80bb2ead27bda4d"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Revisores: {{names}}",
+        "targetDigest": "8f419ce271ee9d25dc0c84d5fc7342307963f2ae08381a5f0e4de8654b992a82"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Nota del traductor",
+        "targetDigest": "d44a40882b75986da9337f660520e9e19ab80ff12f360d6bdcb85ea5f57a2a9c"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Añadido por un traductor para los lectores de este idioma. No aparece en el original en inglés.",
+        "targetDigest": "a5d3c5a5186023bcbd538ab6bf562984782f4e6b80bbd12203f48dd39eeaa142"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3617,6 +3947,26 @@
         "target": "Ver esta frase en el sitio",
         "targetDigest": "62cf2d6866264a44363bc37c160d50072df0eaaa2a617ef8b95a781d4a931cf5"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Fuente",
+        "targetDigest": "382897b636f37cbb8da2f349b1348d026d4fb023a4eee28e4bc229251e4d4fbe"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "aproximadamente {{date}}",
+        "targetDigest": "bd8a0e91b7d7afa1db857150a7174fcfd37fcea47e85f813db55325447a3a27d"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alcohol",
+        "targetDigest": "670a802ebaeca78e4f3185acc4de191c6f41fdece8c93dd7f060f34a23cec436"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Corrección y revisión",
+        "targetDigest": "d2b770c58035c3daadaaf41979d6dd0057bc6a6615524a3d7ae432ed4d11b3af"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Colaboradores de la traducción",
@@ -3625,11 +3975,11 @@
     }
   },
   "fr": {
-    "compiledAt": "2026-10-13T00:53:44.625Z",
-    "catalogDigest": "c56f9fa39f2af8675dbce5128956183afac49773f55b9c68792467f9414fd263",
+    "compiledAt": "2026-12-13T01:13:44.324Z",
+    "catalogDigest": "8bf08a567a811e4bb64536c0573c82631ac97490cd195754cda4bc9e45ba163c",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3638,6 +3988,56 @@
         "source": "Suggest a better translation",
         "target": "Proposer une meilleure traduction",
         "targetDigest": "6da7b38e18cf1d47ad68d2266f5e2d9f6df45a31565e26bb3d2369eb74bff296"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Clair",
+        "targetDigest": "addc12a8f8096d53e7de0190d15565293b4791fab8e059da261736dda00237e7"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Sombre",
+        "targetDigest": "9a3477edfb6a2894fb4120909bed830f86c85bed24007eeecc68b1d950a21366"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Reproductions",
+        "targetDigest": "6bf2304d2eaad965b20eb6c876e95ad3e542cacd9260013e8792dc70c7572c31"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Reproduction",
+        "targetDigest": "dc567aee47181c33ad5870b342940db16c66d0218f529c2075c84f1dda29c571"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Cette page a été traduite automatiquement. La [version originale en anglais]({{englishUrl}}) fait foi. Les paragraphes qui restent à traduire sont affichés en anglais.",
+        "targetDigest": "a692514419c81f8decf48b2d458c48d9fe2741bfb54c8a8d0e5e7e5e801c699a"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Traduction relue par une personne · {{date}} · [Version originale en anglais]({{englishUrl}})",
+        "targetDigest": "a3bbb8439b3b09225a7953f18a7dca5878b29e559f4818f653549d8ca8348ef9"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} paragraphes sur {{total}} relus par une personne.",
+        "targetDigest": "2944ee46cb8eaefd7871170b1fe87c63592adf999f09ed76b691de2ecc797b25"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Réviseurs : {{names}}",
+        "targetDigest": "fb8a9ca5706de03a6356f928fbca054f86306db7e72bcdd734332093ceffb711"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Note du traducteur",
+        "targetDigest": "ecb13d77ffa0ba94a4eebe3f043cdb9e593273bde1c965abe4433d5bb0c198b7"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Ajouté par un traducteur pour les lecteurs de cette langue. Il ne figure pas dans l'original anglais.",
+        "targetDigest": "6665fa24d4da90c5c5b1270d30e4593d7c195e4a307082fab9eea031b92aa0d1"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3674,6 +4074,26 @@
         "target": "Voir cette phrase sur le site",
         "targetDigest": "7fcf730be897fb44ac97e35e95a25636b8c7c4c8d854972ae45b10b0008f1f7c"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Source",
+        "targetDigest": "0e570ca6fabe24f94e52c1833f3ffd25567022beb826fa16891f3322051bc221"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "vers {{date}}",
+        "targetDigest": "814084fd9b9e00930f03f252b182c22dec41d2ae593cd0a6f0f317aa34d8c2ec"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alcool",
+        "targetDigest": "1b78f2a591847cc937ffa572b50103e90060222b785d6b046aa98b605679d873"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Relecture et révision",
+        "targetDigest": "5a2650620803481640f7de36728fb7404b0b17298458553be189e43b895207fa"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Contributeurs à la traduction",
@@ -3682,11 +4102,11 @@
     }
   },
   "hi": {
-    "compiledAt": "2026-10-13T00:53:44.917Z",
-    "catalogDigest": "52e53001427c4e86c2d44e39cbeb87d1be1f6c7d6911827d6359e8cca1a0ba97",
+    "compiledAt": "2026-12-13T01:13:48.095Z",
+    "catalogDigest": "6e53be872e911de0987a057e72e09a0eb92fa58213c2e4ad028c049cb3ba1a03",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3695,6 +4115,56 @@
         "source": "Suggest a better translation",
         "target": "बेहतर अनुवाद सुझाएँ",
         "targetDigest": "7072f7cfe354351b54575fbc742c2385b5d348ed8f885a7b0b72a36b0dc029f6"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "लाइट",
+        "targetDigest": "361b6d62ec856feb091c7a977e2d3782fd803090df4edb5b4950573889d267fb"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "डार्क",
+        "targetDigest": "7a548522ed3adc9c2ec40cc824746530ef79c73081f4c75b53e5a07921bf8474"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "पुनर्निरूपण",
+        "targetDigest": "59663de550cbdec7afb20872c56d2cd5258dfa9431b7c750e4cffe27709b1bb6"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "पुनर्निर्माण",
+        "targetDigest": "fb5006c72b00bf3924c5b7b56361ff1c947fc1c3ba181ebf1c990b96eda69f9f"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "इस पृष्ठ का अनुवाद मशीन से किया गया है। किसी भी अंतर की स्थिति में [मूल अंग्रेज़ी पाठ]({{englishUrl}}) को ही सही माना जाएगा। जिन अनुच्छेदों का अभी अनुवाद नहीं हुआ है, वे अंग्रेज़ी में हैं।",
+        "targetDigest": "c61164abb8b8efe03c04454b503a4acfc73c8a7c5adfc2b874d9c9aba9adde61"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "किसी व्यक्ति ने अनुवाद की समीक्षा की है · {{date}} · [मूल अंग्रेज़ी पाठ]({{englishUrl}})",
+        "targetDigest": "8ec45793a44896df737947c34a8d5fcec73bb4dd64c7426ab5943659e70bd4a2"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "कुल {{total}} अनुच्छेदों में से {{reviewed}} की समीक्षा किसी व्यक्ति ने की है।",
+        "targetDigest": "4cbdb92b41d0ad5b1622126a22b9c3877960fe7826edde5915ad1b8e18aafd17"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "समीक्षक: {{names}}",
+        "targetDigest": "997c68bbf79da0f1d7fb0807f3ed3e1c0cd857bfbcaf95eb3d86d84e1bfbab3c"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "अनुवादक की टिप्पणी",
+        "targetDigest": "7f6920b9892b800adfa6eb0ebeb056fd73221983b44e3c882afd0acd4f4a638e"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "इस भाषा के पाठकों के लिए अनुवादक द्वारा जोड़ा गया। यह अंग्रेज़ी मूल में नहीं है।",
+        "targetDigest": "96ef2b5a8c8fea1b267e9f54a943406bbcbfc4fc952cb6ab56db12f9f1c809ef"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3731,6 +4201,26 @@
         "target": "यह वाक्य वेबसाइट पर देखें",
         "targetDigest": "a46f194d8b9b246b9e84094f2c57808d9a78e698cc663cfbf014e66006f3d08e"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "स्रोत",
+        "targetDigest": "44a0dcc223b669087d557520ff765235b1b903d899bcda0633d540c612d99f49"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "लगभग {{date}}",
+        "targetDigest": "a53c7c328e01900daee20fe29a9246f606cdf9ab6ec670f0c7379555f0d8265e"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "शराब",
+        "targetDigest": "672f8a3e40d287d31da1a69e469e932539c8081d5483ad1b0264dd2ec6c39336"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "प्रूफरीडिंग और समीक्षा",
+        "targetDigest": "ea5a2788959ee73b80639f91087ba4d1b0ac0fd3b7c7dfbd2302fa7dd77de341"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "अनुवाद में योगदान देने वाले",
@@ -3739,11 +4229,11 @@
     }
   },
   "ja": {
-    "compiledAt": "2026-10-13T00:53:45.205Z",
-    "catalogDigest": "26817c1a187ad5573da6009348a0da339ce9612ae27d2d0c08adf2c72af3ca06",
+    "compiledAt": "2026-12-13T01:13:52.042Z",
+    "catalogDigest": "f6fef943e4996e92848ba670e210ef32c9df03648ce587363d2ef2ac6eda8a5c",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3752,6 +4242,56 @@
         "source": "Suggest a better translation",
         "target": "よりよい翻訳を提案",
         "targetDigest": "a9b3663cbfe1ec913a012b058982919206c2605e025bd06639463fd782a214ff"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "ライト",
+        "targetDigest": "b1b817447078219febd329f5f47befc52684aa83c19a45afa98cb829885bf70a"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "ダーク",
+        "targetDigest": "33935e9c0d7a0d82d360e59cafd087296a4852eac19d87acfbd503493df37cdd"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "効果の再現作品",
+        "targetDigest": "99c2a5769cd9046560485804f98a9b4bc9b743da7da6115ee3add79a80fe4f33"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "効果の再現作品",
+        "targetDigest": "99c2a5769cd9046560485804f98a9b4bc9b743da7da6115ee3add79a80fe4f33"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "このページは機械翻訳です。内容に相違がある場合は[英語の原文]({{englishUrl}})を優先してください。未翻訳の段落は英語で表示されます。",
+        "targetDigest": "cda81804e28e453e91f66f2bb4b804aa2078bf7510517c59f1029cb464fb1f71"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "人による確認済み · {{date}} · [英語の原文]({{englishUrl}})",
+        "targetDigest": "116d297e00bf55a4297c2922bc3e7aeaa9298927fc63b800365135134f281158"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "全{{total}}段落のうち、{{reviewed}}段落が人によって校閲されました。",
+        "targetDigest": "7b1aea955060182abc3a9faab76cd64410df6438a4f78abf01cb4440ced8bc72"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "校閲者: {{names}}",
+        "targetDigest": "978f19c5ce9206cafa34ecc68a30312dcfd33a6ace269ad75cfe168664cdf2be"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "訳注",
+        "targetDigest": "ef9d4e26adf4f47941ca971abc3eca01385dd28f9aa32a7af3ab0ab344395580"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "この言語の読者のために翻訳者が追加したものです。英語の原文には含まれていません。",
+        "targetDigest": "ddb9e560181a9aebce3266e4bba4c3c36dcc7ba07bf055cb926793392c4f28a8"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3788,6 +4328,26 @@
         "target": "この文をサイトで見る",
         "targetDigest": "780c1394bc180e893183e232a86fbc5eb689fe74c24776f5de053d17edc1a6bd"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "出典",
+        "targetDigest": "2c65ff97090bd563dc8b818c6e4bc47d5e0ce8c9c57b5609a25c1c7b1487ea59"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "{{date}}頃",
+        "targetDigest": "3dfbecf3f68b0bf33bb4372dc0363187bbd78eeb5ab8cc78b0b0bb9f4314f6d6"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "アルコール(酒類)",
+        "targetDigest": "5ecd0183a512cdbc23d694e848ba7f9a64fee1cd681e2d4c6daaf6e939c7e419"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "校正とレビュー",
+        "targetDigest": "7110af30baeeb1893c589037b11e3ae74b4448e56c1d6ac2314504f0175b8f5a"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "翻訳の協力者",
@@ -3796,11 +4356,11 @@
     }
   },
   "ko": {
-    "compiledAt": "2026-10-13T00:53:45.493Z",
-    "catalogDigest": "d49fdd5b59ec6d4ff27f75c42288da9d02c20c7f93b4f730683f769ecf111dec",
+    "compiledAt": "2026-12-13T01:13:54.134Z",
+    "catalogDigest": "09cb13d9e26d20beffdc1bb33a4a19c49ae1c88c3f71758dc3e6210ccc627fd0",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3809,6 +4369,56 @@
         "source": "Suggest a better translation",
         "target": "더 나은 번역 제안",
         "targetDigest": "85bf1c63e1fd21760cffcb69c7da1e1e89e65365ce34c8493bafe773e2b735c6"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "라이트",
+        "targetDigest": "5fe991c630cae1bd83d48a2b703be5c28a541ea5b01ee9b3c89ad9400a6e6b03"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "다크",
+        "targetDigest": "f1c3b57377016c9c29076b3c776831f89ebac35f4a37a7785427763ae9eea5b6"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "재현",
+        "targetDigest": "f87bf61b6bd00470706ae08a8bba2e79927eddce112f08e74f5ff9fb3191feaa"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "재현",
+        "targetDigest": "f87bf61b6bd00470706ae08a8bba2e79927eddce112f08e74f5ff9fb3191feaa"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "이 페이지는 기계 번역되었습니다. 내용이 다를 경우 [영어 원문]({{englishUrl}})을 기준으로 합니다. 아직 번역되지 않은 문단은 영어로 표시됩니다.",
+        "targetDigest": "1c467b19f7c6c85f3503a79add9f4c52dd1d2c43e6d8de2ec705e64351783882"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "사람이 검토함 · {{date}} · [영어 원문]({{englishUrl}})",
+        "targetDigest": "d173e25739849f0b4027491e92b9a66e8c1d31801885030f1f4c334ca1e9933a"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "전체 {{total}}개 문단 중 {{reviewed}}개를 사람이 검토했습니다.",
+        "targetDigest": "9a92ae5c9610525d58db662d5cd28d38768a01471300e88423e78db0ac3b85fb"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "검토자: {{names}}",
+        "targetDigest": "de9ba1885f2b19eef91493cf28cf00572e4baa68db108063744f20f97efb3ac0"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "번역자 주",
+        "targetDigest": "f3d2abdd9c9a51b8ec75b268a16daa2eab9a48d48f370ba60a4147ef3566e732"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "이 언어의 독자를 위해 번역자가 추가한 내용입니다. 영어 원문에는 없습니다.",
+        "targetDigest": "83182d1bbd0aa941292aca084c3814e96085d052493db827689e04fd4743659f"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3845,6 +4455,26 @@
         "target": "사이트에서 이 문장 보기",
         "targetDigest": "faabb47c6fc0749e409acc9699c6ebabdd6c634eda69944c4f7802a00c76997a"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "출처",
+        "targetDigest": "fa543a9d6cf324986fbddb6c88daa7ef9429d0666ed9171203019529a656be77"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "{{date}}경",
+        "targetDigest": "204a7bb697e16e373791ce64d07630c1b3cf620d9306cc234573cf823673c3df"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "알코올",
+        "targetDigest": "31ed8bad774df7c9a41dbb9ea8436c486c870620fe4c8f8e235cf6f375855e02"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "교정 및 검토",
+        "targetDigest": "3bf9228f9a15b38720b5a14cbacfd49c5eccc32fc328ea810ca38cb69c4cf933"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "번역 기여자",
@@ -3853,11 +4483,11 @@
     }
   },
   "pl": {
-    "compiledAt": "2026-10-13T00:53:45.854Z",
-    "catalogDigest": "c1e2501848d72d833e18a8f479cd81f2d8717b2660fd2b3b4f3a60516d819944",
+    "compiledAt": "2026-12-13T01:13:58.359Z",
+    "catalogDigest": "177cbfb0b0453e6eab647b0a8294588222f13930782310d00271fd949e1986b9",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3866,6 +4496,56 @@
         "source": "Suggest a better translation",
         "target": "Zaproponuj lepsze tłumaczenie",
         "targetDigest": "fcfd135c4ea76c204c0504f9ba11e07f78a3b6b1d3f52eb4165c07eaa99791e3"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Jasny",
+        "targetDigest": "d5b6c135eae8fd38701fc31292f1c587fb178791ec47834e9b43f4a2535577aa"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Ciemny",
+        "targetDigest": "50e9ae941ab9987c5415e5c5c7a66b62c655f70403fd9ac5659e9ade0009c3bd"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Odtworzenia",
+        "targetDigest": "a18e18b17eba88f46ac71bd1e4b135d02de53ad1b98dad5173f57787d36bf0ee"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Odtworzenie",
+        "targetDigest": "40ca0d7f190f98912ee873115eb3f6c16f504b0cf68f1770ee199922ab1bd738"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Ta strona została przetłumaczona automatycznie. W razie rozbieżności rozstrzyga [angielski oryginał]({{englishUrl}}). Nieprzetłumaczone akapity pozostają w języku angielskim.",
+        "targetDigest": "327feda3796ed4190911baf26e4d170ce5ff8e6a78844659111219d64074a414"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Tłumaczenie sprawdzone przez człowieka · {{date}} · [Angielski oryginał]({{englishUrl}})",
+        "targetDigest": "8ae2caf52d68bf7473120912ae315a574d75f18e69bd6432f00ef17f4e59e0e0"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} z {{total}} akapitów zweryfikowanych przez człowieka.",
+        "targetDigest": "685c7c3e56be9ce8fe5f05355dd1c7d91798093833d390d6c94a88c1d7a054e7"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Recenzenci: {{names}}",
+        "targetDigest": "e61a84ea23ee83e1e9f3dffd552a279f463c44821e482c28ed72e01b7026e1b7"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Przypis tłumacza",
+        "targetDigest": "a5ba819e8f60dbba06fc5decccb2ab0002263682c29ccb3352984e981136fc2e"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Dodane przez tłumacza dla czytelników tego języka. Nie występuje w oryginale angielskim.",
+        "targetDigest": "effb6d898647adf3d9bef2d49340276a1b014bdaf4e4287688c382abf576d425"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3902,6 +4582,26 @@
         "target": "Zobacz to zdanie na stronie",
         "targetDigest": "66ba9c6f8f78490a4941156482f32ed7d3aac8d88c44d71fd78928ef62836be5"
       },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Źródło",
+        "targetDigest": "94e2e1623946971af5c58fcc9894dd9285e8c13626ea1977b1e144c7161d0d1f"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "około {{date}}",
+        "targetDigest": "469624f77fd037c5c3081202ad5beafcca1655c4218e371a7789230f1cd23258"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Alkohol",
+        "targetDigest": "d65343edaf547f6be2daa33efff9e323527e4a7198d22bfa7ebb59b0c0f37059"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Korekta i recenzja",
+        "targetDigest": "ba411cf87b8eb418408e9dbe4de9fc9fd805f122261b05e064b9ba8c288ea105"
+      },
       "translationCredits.title": {
         "source": "Translation contributors",
         "target": "Autorzy tłumaczenia",
@@ -3910,11 +4610,11 @@
     }
   },
   "pt": {
-    "compiledAt": "2026-10-13T00:53:46.145Z",
-    "catalogDigest": "3280b52ea3485f7e1654dce9b6c750b52b5fcf43c63e2212ed13a2401fd3bf3c",
+    "compiledAt": "2026-12-13T01:14:00.089Z",
+    "catalogDigest": "054c6bb4c0048e6c151301915d7f8f7bad7dd80d5485783f534548bcc2580264",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "9935eaec27d36347802848e48f238263531cee025c1e5de0a337495e344d7730",
+    "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
     "pendingRefresh": [],
     "pendingRefreshStatus": "not-refreshed",
     "qaGlossaryMisses": [],
@@ -3923,6 +4623,56 @@
         "source": "Suggest a better translation",
         "target": "Sugerir uma tradução melhor",
         "targetDigest": "977cf582bd753f11b2f6a214722f31e238abbbdee0518af6ddd3e603833d904c"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "Claro",
+        "targetDigest": "2f3e8dcc246498504bc7fef416082aebd9869d8c360432e5a443b28dc304067f"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "Escuro",
+        "targetDigest": "fde8bb83362a212b735f30d7d0525b3bce1235453efb6bc58960ab82ec287f41"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "Reproduções",
+        "targetDigest": "104f4937da52fb410a51063a27b949d4b56ca2bf27e46923211de470a967b90f"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "Recriação",
+        "targetDigest": "1ecefcb09872be5cd8846a8786a281ecee3105402b53e5aa649c967244f3f25d"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "Esta página foi traduzida automaticamente. Em caso de divergência, prevalece o [original em inglês]({{englishUrl}}). Os parágrafos por traduzir são apresentados em inglês.",
+        "targetDigest": "d0b887bb5071016f1a3c82c0942756e51e04d0a0685e6aefcbfe9baca729a351"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "Tradução revista por uma pessoa · {{date}} · [Original em inglês]({{englishUrl}})",
+        "targetDigest": "3073ca2ff92d7293ea2314402a0b8f8d8bcbc6f4fea1a80aca298b8fe7ce6214"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "{{reviewed}} de {{total}} parágrafos revisados por uma pessoa.",
+        "targetDigest": "6a37e4c5f6d7bea011749818405ae47c8834b5e70dff3010722b515e2eec8b09"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "Revisores: {{names}}",
+        "targetDigest": "8f419ce271ee9d25dc0c84d5fc7342307963f2ae08381a5f0e4de8654b992a82"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "Nota do tradutor",
+        "targetDigest": "8c3d264bf12e91f850561c7535fd0dce82c06266716cdc520cb92d5b0655e9e4"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "Adicionado por um tradutor para os leitores deste idioma. Não consta no original em inglês.",
+        "targetDigest": "d44b40591d07a2818d1da1f8b0e486e6078754698f5fead60559ea066884a322"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -3958,6 +4708,26 @@
         "source": "See this sentence on the site",
         "target": "Ver esta frase no site",
         "targetDigest": "8c7266b1477f1ff0db6362ed0ca27ec2d3fee08753c57c936cfedaae955d709b"
+      },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "Fonte",
+        "targetDigest": "1bdb4add5da2415f13f7ec3695bb2bbc5aa95854d97e47ba4c169a40f72e0588"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "por volta de {{date}}",
+        "targetDigest": "e757c7846529c16dc9e9013dcc2b872184ff79e68e842ab45e7fc28c47bec6b2"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "Álcool",
+        "targetDigest": "b724472ab6b0abd9e533ba4d157c94093e325d6b632c2ad64e4c0568697a3070"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "Revisão e verificação",
+        "targetDigest": "5f62473f333a0b2a08c20068ee4d5dc247765538d8be8b1bc36468aad1a1f741"
       },
       "translationCredits.title": {
         "source": "Translation contributors",

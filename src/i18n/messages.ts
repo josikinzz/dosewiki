@@ -1,9 +1,9 @@
 import { localeForPathPrefix } from "@server/next/localeHostPolicy";
-import { LOCALE_REGISTRY } from "./localeRegistry.mjs";
+import { LOCALE_CODES, LOCALE_REGISTRY, isLocaleCode, type LocaleCode } from "./localeRegistry.mjs";
 
-export type UiLocale = "en" | "zh-Hans" | "ru";
+export type UiLocale = LocaleCode;
 
-export const UI_LOCALES: readonly UiLocale[] = ["en", "zh-Hans", "ru"];
+export const UI_LOCALES: readonly UiLocale[] = LOCALE_CODES;
 
 
 export type MessageValues = Readonly<Record<string, string | number>>;
@@ -27,7 +27,7 @@ export function localeForPathname(pathname: string | null | undefined): UiLocale
 }
 
 export function parseUiLocale(value: string | null | undefined, fallback: UiLocale = "en"): UiLocale {
-  return value === "en" || value === "zh-Hans" || value === "ru" ? value : fallback;
+  return isLocaleCode(value) ? value : fallback;
 }
 
 export function formattingLocale(locale: UiLocale): string {

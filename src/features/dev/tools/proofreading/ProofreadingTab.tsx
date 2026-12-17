@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DevToolSection } from "@/features/dev/pages/DevToolSection";
 import { EditorNavTabs, LoadErrorState } from "@/features/dev/components";
@@ -21,12 +21,15 @@ export function ProofreadingTab({ viewerRole }: { viewerRole: AppRole | null }) 
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section | null>(null);
 
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setError(null);
     try {
-      setMine(await fetchMine());
+      const response = await fetchMine();
+      if (request === latest.current) setMine(response);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load proofreading.");
+      if (request === latest.current) setError(cause instanceof Error ? cause.message : "Unable to load proofreading.");
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -48,7 +51,7 @@ export function ProofreadingTab({ viewerRole }: { viewerRole: AppRole | null }) 
     <DevToolSection
       tool="proofreading"
       viewerRole={viewerRole}
-      description="Proofreaders suggest corrections to translated pages; a translator of the language accepts, edits or declines each one. Nothing suggested reaches readers before a translator accepts it."
+      description={active === "suggest" ? "Choose a page and suggest a correction. A translator reviews it before readers see it." : undefined}
     >
       {error ? <LoadErrorState message={error} what="proofreading" onRetry={() => void load()} /> : null}
       {!mine && !error ? <RowSkeletons rows={3} label="proofreading" /> : null}
@@ -66,10 +69,10 @@ export function ProofreadingTab({ viewerRole }: { viewerRole: AppRole | null }) 
           {!mine.proofreads.length && !translating.length ? (
             <p className="theme-text-muted max-w-[65ch] text-sm">You have no proofreading languages yet. An admin can add one from People, or send you a proofreading invite.</p>
           ) : null}
-          {active === "queue" ? <SuggestionQueue locales={translating} /> : null}
-          {active === "suggest" ? <SuggestPanel locales={mine.proofreads} onChanged={() => void load()} /> : null}
+          {active === "queue" ? <SuggestionQueue key={translating.join(",")} locales={translating} /> : null}
+          {mine.proofreads.length ? <SuggestPanel active={active === "suggest"} locales={mine.proofreads} onChanged={load} /> : null}
           {active === "mine" ? <MySuggestions suggestions={mine.suggestions} onChanged={() => void load()} /> : null}
-          {active === "credit" ? <CreditSetting /> : null}
+          {active === "credit" ? <CreditSetting translating={translating.length > 0} proofreading={mine.proofreads.length > 0} /> : null}
         </div>
       ) : null}
     </DevToolSection>

@@ -8,6 +8,7 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { TurnstileWidget } from "@/features/site-feedback/components/TurnstileWidget";
 import type { PublicGlossaryEntry } from "./languageGlossary";
+import { isRtlLocale } from "@/i18n/localeDirection";
 
 class FeedbackError extends Error {}
 
@@ -190,7 +191,7 @@ export function GlossaryFeedback({
         <Input
           id={`${id}-alternative`}
           lang={locale}
-          dir={locale === "ar" ? "rtl" : "auto"}
+          dir={isRtlLocale(locale) ? "rtl" : "auto"}
           ref={input}
           maxLength={400}
           disabled={busy}

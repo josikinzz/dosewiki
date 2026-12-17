@@ -42,7 +42,7 @@ export function PlaylistOwnership({
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h4 className="theme-text-primary text-base font-semibold">Owner</h4>
         <p id={headingId} className="theme-text-muted text-sm">
-          Changes on its own confirm, not with Save.
+          Confirm owner changes separately. They take effect immediately.
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">

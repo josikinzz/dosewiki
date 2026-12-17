@@ -118,6 +118,9 @@ export async function saveContributorProfileHandler(
       existingProfile,
     })
   ) {
+    if (existingProfile && !existingProfile.membershipEmail && actor.role !== "admin") {
+      throw new PostgresError({ code: "PROFILE_LINK_REQUIRED", message: `The contributor profile ${targetKey} already exists and is not linked to your account. Ask an admin to link it to you.` });
+    }
     throw new Error("You can only edit your own contributor profile.");
   }
   const requestIdentity = contentHash({ operation: "profile-self", expectedUpdatedAt: args.expectedUpdatedAt, profile: args.profile, clientRequestIdentity: args.clientRequestIdentity });

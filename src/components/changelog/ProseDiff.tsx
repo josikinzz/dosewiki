@@ -2,7 +2,7 @@ import { diffArrays } from "diff";
 import type { ReactNode } from "react";
 
 import { DIFF_TOKEN } from "@/data/changelog/articleRecentChanges";
-import { CitationNeededMarker, CitationSup } from "@/features/article/components/CitedText";
+import { CitationNeededMarker, CitationSup } from "@/features/article/components/CitationMarks.client";
 import { CITATION_MARKER_PATTERN, CITATION_NEEDED_TOKEN } from "@/lib/citations/citationTokens";
 import { cn } from "@/lib/utils";
 import { msg } from "@/i18n/messages";

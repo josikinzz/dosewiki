@@ -42,6 +42,7 @@ const ADMIN_INTENT_ENV_VARS = Object.freeze({
   citationEvidenceReview: "DATA_ADMIN_TOKEN_CITATION_EVIDENCE_REVIEW",
   generatedPublicationWrite: "DATA_ADMIN_TOKEN_GENERATED_PUBLICATION_WRITE",
   reagentTestImport: "DATA_ADMIN_TOKEN_REAGENT_TEST_IMPORT",
+  articleRevalidate: "DATA_ADMIN_TOKEN_ARTICLE_REVALIDATE",
 });
 
 function stripOptionalQuotes(value) {
@@ -361,7 +362,7 @@ export function requireAdminIntentToken(intent, options = {}) {
   const resolved = resolveAdminIntentToken(intent, options);
   if (!resolved) {
     const scopedEnvVar = getAdminIntentEnvVar(intent);
-    const hints = [scopedEnvVar, LEGACY_ADMIN_KEY_ENV_VAR].filter(Boolean).join(", ");
+    const hints = [scopedEnvVar, options.allowLegacy === false ? null : LEGACY_ADMIN_KEY_ENV_VAR].filter(Boolean).join(", ");
     throw new Error(`Missing admin token for ${intent}. Set one of: ${hints}`);
   }
   return resolved;

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import Link from "next/link";
+import { NewTabHint } from "@/components/common/NewTabHint";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { proseLinkClassName } from "@/components/common/ProseLink";
 
@@ -44,11 +45,12 @@ export function renderInlineCopy(text: string, options: InlineCopyOptions = {}):
             rel={href.startsWith("#") ? undefined : "noreferrer"}
           >
             {linkLabel}
+            {href.startsWith("#") ? null : <NewTabHint />}
           </a>
         ) : (
-          <Link key={`l${match.index}`} href={href} className={linkClassName}>
+          <SmartLink key={`l${match.index}`} href={href} className={linkClassName}>
             {linkLabel}
-          </Link>
+          </SmartLink>
         ),
       );
     } else if (strong) {

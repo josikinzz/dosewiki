@@ -17,6 +17,7 @@ import { ArticleLayout, type ArticleLayoutProps } from "@/features/article/compo
 import { SubstanceWarningBanners } from "@/features/article/components/sections/SubstanceWarningBanners";
 import { moleculeOverrideImageUrl } from "@/data/mappings/moleculeOverrideUrl";
 import { Button } from "@/components/ui/button";
+import { CoreIconSprite } from "@/components/common/CoreIconSprite";
 import {
   MAX_BANNERS_PER_ARTICLE,
   SAFETY_BANNER_ICON_SIZE_DEFAULT,
@@ -26,6 +27,13 @@ import { useEditorRead } from "@/hooks/useEditorRead";
 import { substanceHasCitationNeeded } from "@/lib/citations/citationTokens";
 import type { SubstanceArticle } from "@/schema";
 import type { ColorScheme } from "@/theme";
+import { chromaStylesheetHref, chromaStylesheetId } from "@/theme/appearanceChroma";
+import {
+  LIGHT_MODE_STYLESHEET_ANCHOR,
+  LIGHT_MODE_STYLESHEET_HREF,
+  LIGHT_MODE_STYLESHEET_LINK_ID,
+  LIGHT_MODE_STYLESHEET_REQUIRED,
+} from "@/theme/appearanceSheets";
 import { draftMoleculeImageUrl, previewBannerStack } from "./articlePreviewModel";
 import { EditorSegmentedControl } from "./EditorNavigation";
 import { Notice, type NoticeMessage } from "./Notice";
@@ -102,6 +110,26 @@ function usePreviewArticle(slug: string | null): ArticleLoad & { retry: () => vo
 
 const mirroredStyles = new WeakMap<Document, Map<Element, HTMLElement>>();
 
+/** The host only loads its own scheme's sheets; a preview in the other scheme needs its own. */
+function mirrorSchemeStylesheets(frame: Document, scheme: ColorScheme) {
+  const addLink = (id: string, href: string, anchor: string | null) => {
+    if (frame.getElementById(id)) return;
+    const link = frame.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = new URL(href, document.baseURI).href;
+    const before = anchor ? frame.querySelector(anchor) : null;
+    frame.head.insertBefore(link, before?.parentNode === frame.head ? before : null);
+  };
+  if (scheme === "light" && LIGHT_MODE_STYLESHEET_REQUIRED) {
+    addLink(LIGHT_MODE_STYLESHEET_LINK_ID, LIGHT_MODE_STYLESHEET_HREF, LIGHT_MODE_STYLESHEET_ANCHOR);
+  }
+  const { chroma, visualStyle } = document.documentElement.dataset;
+  if (chroma !== undefined && (visualStyle === "fun" || visualStyle === "pro" || visualStyle === "wiki")) {
+    addLink(chromaStylesheetId(visualStyle, scheme), chromaStylesheetHref(visualStyle, scheme), null);
+  }
+}
+
 function syncFrameDocument(frame: Document, scheme: ColorScheme) {
   const host = document;
   const mirrors = mirroredStyles.get(frame) ?? new Map<Element, HTMLElement>();
@@ -139,6 +167,7 @@ function syncFrameDocument(frame: Document, scheme: ColorScheme) {
   }
   root.dataset.theme = scheme;
   root.style.colorScheme = scheme;
+  mirrorSchemeStylesheets(frame, scheme);
 
   frame.body.className = host.body.className;
   frame.body.style.margin = "0";
@@ -403,6 +432,7 @@ export function ArticlePreviewFrame({
         {body
           ? createPortal(
               <div onClickCapture={blockNavigation} onSubmitCapture={blockNavigation}>
+                <CoreIconSprite complete />
                 {content}
               </div>,
               body,

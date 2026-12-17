@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { AppearancePolicy } from "@/theme";
+import type { AppearancePolicy } from "@/theme/appearancePolicy";
 import { effectIndexViewPath } from "@/utils/indexViewRoutes";
 import { msg } from "@/i18n/messages";
 import effectIndexMissionMarkdown from "@content/about/effect-index-mission.md?raw";
@@ -31,7 +31,7 @@ export type SiteNavMenu = {
   readonly children?: readonly SiteNavChild[];
 };
 
-export type FlavorGatedRoute = "blog" | "donate" | "contact" | "discord" | "copyrightDisclaimer" | "dev";
+export type FlavorGatedRoute = "blog" | "donate" | "contact" | "discord" | "copyrightDisclaimer" | "dev" | "icons";
 
 export type SiteSocialCard = {
   readonly path: string;
@@ -266,7 +266,7 @@ const DOSEWIKI_CONFIG: SiteFlavorConfig = {
   showSurfacePicker: true,
   showAccentPicker: true,
   showFontToggle: true,
-  flavorGatedRoutes: ["blog", "dev"],
+  flavorGatedRoutes: ["blog", "dev", "icons"],
   rootMetadata: {
     title: "dose.wiki (beta v0.9)",
     description:

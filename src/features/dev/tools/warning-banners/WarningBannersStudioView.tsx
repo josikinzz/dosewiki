@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { BannerCoverage, CapSuppression } from "./bannerCoverage";
 import { countNoun, TONE_LABEL } from "./bannerLabels";
+import { HiddenArticles } from "./HiddenArticles";
 import { CoverageView, type CoverageViewProps } from "./CoverageView";
 import { PresetsView, type PresetsViewProps } from "./PresetsView";
 
@@ -33,11 +34,9 @@ const TONE_INK_CLASS: Record<WarningBannerTone, string> = {
 
 function CoverageReadout({
   coverage,
-  capped,
   targetCount,
 }: {
   coverage: BannerCoverage;
-  capped: CapSuppression;
   targetCount: number;
 }) {
   const nothingLive = coverage.listed.size === 0 && coverage.sitewide === 0;
@@ -45,8 +44,9 @@ function CoverageReadout({
 
   return (
     <div className="space-y-2.5">
+      <p className="type-meta-label theme-text-muted">Configured scope · enabled presets</p>
       <dl
-        aria-label="Where banners render, by tone"
+        aria-label="Configured scope of enabled presets by tone"
         className="grid grid-cols-3 divide-x divide-dose-divider rounded-card border border-dose-border"
       >
         {WARNING_BANNER_TONES.map((tone) => {
@@ -67,10 +67,10 @@ function CoverageReadout({
                     sitewide || count > 0 ? TONE_INK_CLASS[tone] : "theme-text-faint",
                   )}
                 >
-                  {sitewide ? "All" : count}
+                  {sitewide ? reach.sitewide : count}
                 </span>
                 <span className="theme-text-secondary text-xs sm:text-sm">
-                  {sitewide ? `articles, ${countNoun(reach.sitewide, "sitewide preset")}` : corpus}
+                  {sitewide ? `sitewide preset${reach.sitewide === 1 ? "" : "s"}` : corpus}
                 </span>
               </dd>
             </div>
@@ -79,15 +79,9 @@ function CoverageReadout({
       </dl>
       <p className="theme-text-secondary max-w-[75ch] text-sm">
         {nothingLive
-          ? "No preset is live. Nothing on the public site shows a banner."
-          : `${coverage.listed.size} ${corpus} are on a banner list.${
-              coverage.sitewide > 0
-                ? ` ${countNoun(coverage.sitewide, "sitewide preset")} ${coverage.sitewide === 1 ? "reaches" : "reach"} every article, including ones published later.`
-                : ""
-            }`}
-        {capped.articles > 0
-          ? ` An article shows at most ${MAX_BANNERS_PER_ARTICLE} (danger, then unsafe, then caution); ${countNoun(capped.articles, "article")} ${capped.articles === 1 ? "hits" : "hit"} that cap.`
-          : ""}
+          ? "No enabled preset has an assignment."
+          : `${countNoun(coverage.listed.size, "substance")} on enabled lists · ${countNoun(coverage.sitewide, "sitewide preset")}.`}
+        {` Articles show up to ${MAX_BANNERS_PER_ARTICLE} warnings in priority order.`}
       </p>
     </div>
   );
@@ -126,9 +120,13 @@ export function WarningBannersStudioView({
     <div>
       <DevToolSection
         tool="banners"
-        description="Warnings at the top of substance articles. A preset shows on the substances you list, or on every article when you choose that; never by classification."
+        description="Manage warnings at the top of substance articles. Assign presets by substance or sitewide. Classes help you search."
       >
-        <CoverageReadout coverage={coverage} capped={capped} targetCount={targets.length} />
+        <CoverageReadout coverage={coverage} targetCount={targets.length} />
+        <HiddenArticles capped={capped} targets={targets} onInspect={presetsProps.onInspectCoverage} />
+        {!coverageProps.targetsLoaded || targetsError ? (
+          <p className="theme-text-muted text-sm">Article visibility unverified until the substance list loads.</p>
+        ) : null}
 
         {targetsError ? (
           <LoadErrorState

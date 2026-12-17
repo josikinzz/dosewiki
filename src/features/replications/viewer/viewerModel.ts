@@ -8,6 +8,7 @@ import type { EffectCategoryLink } from "@/features/effects/pages/replicationSub
 import type { ShowcaseWork } from "../components/showcaseWork";
 import { hasKnownCreator } from "@/features/effects/components/replicationCredit";
 import { msg } from "@/i18n/messages";
+import { decodeWorkTitle } from "@/features/effects/gallery/workTitle";
 
 type ReplicationViewerScope = "artist" | "effect" | "substance"
 
@@ -53,7 +54,10 @@ updatedAt?: string | null; }
 
 interface ReplicationViewerGroup { key: string;
 label: string;
-items: ReplicationViewerMediaItem[]; }
+items: ReplicationViewerMediaItem[];
+/** Works in the whole group when `items` is only the gallery row's preview. */
+total?: number;
+viewAllHref?: string; }
 
 export interface ReplicationViewerCollection {
   sourcePath: string;
@@ -75,7 +79,7 @@ export function viewerItemFromShowcaseWork(work: ShowcaseWork): ReplicationViewe
   return {
     replication: {
       slug: work.slug,
-      title: work.title,
+      title: decodeWorkTitle(work.title),
       artist: hasKnownCreator(work.artistName) ? work.artistName!.trim() : msg("Unattributed"),
       type: work.type,
       format: work.format ?? (work.type === "video" ? "mp4" : "image"),
@@ -158,7 +162,7 @@ export function moveViewerGroup(
 }
 
 export function viewerCollectionFromGalleryGroups(
-  groups: readonly GalleryGroup[],
+  groups: readonly (GalleryGroup & { viewAllHref?: string })[],
   grouping: GalleryMode,
   sourcePath: string,
   effectNameBySlug: (slug: string) => string = (slug) =>
@@ -178,8 +182,10 @@ export function viewerCollectionFromGalleryGroups(
     groups: groups.map((group) => ({
       key: group.key,
       label: group.label,
+      total: group.count,
+      viewAllHref: group.viewAllHref,
       items: group.items.map((replication) => ({
-        replication,
+        replication: { ...replication, title: decodeWorkTitle(replication.title) },
         effectName: replication.effect_slug
           ? effectNameBySlug(replication.effect_slug)
           : null,

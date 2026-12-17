@@ -5,10 +5,16 @@ import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import {
   EditorActionGroup,
+  EditorCheckbox,
+  Notice,
   EditorField,
   EditorSelect,
   EditorStatusPill,
 } from "@/features/dev/components";
+import { isBareCommandKey } from "@/features/dev/components/devShortcuts";
+import type { Reference } from "@/schema/substance/shared";
+import { CitationSource } from "./CitationSource";
+import { rowFingerprint } from "./citationPaneModel";
 import { cn } from "@/lib/utils";
 import {
   CITATION_REJECT_REASONS,
@@ -16,8 +22,8 @@ import {
   CITATION_STATUS_LABEL,
   citationTone,
   formatCitationCount,
-  formatCitationRejectReason,
   formatCitationSectionLabel,
+  isVerifiedSupport,
   type CitationEvidenceRow as CitationEvidenceRowModel,
   type CitationRejectReason,
   type CitationReviewCommands,
@@ -25,7 +31,7 @@ import {
 import {
   CitationUndoBar,
   type CitationEvidenceDecisionHandlers,
-  type CitationRejectRequest,
+  type RejectionDraft,
   type CitationUndoOffer,
 } from "./CitationReviewPanels";
 import { KeyCap } from "./CitationArticlePane";
@@ -39,13 +45,12 @@ export function CitationEvidenceSection({
   openedClaimKeys,
   sectionUndo,
   rowUndo,
-  rejectRequest,
+  references,
   openRequest,
-  activeClaimKey = null,
   pendingStatus = null,
   onApproveSection,
 }: {
-  rejectRequest?: CitationRejectRequest | null;
+  references?: ReadonlyMap<string, Reference>;
   openRequest?: CitationOpenRequest | null;
   group: { section: string; label: string; rows: CitationEvidenceRowModel[] };
   commands: CitationReviewCommands;
@@ -53,7 +58,6 @@ export function CitationEvidenceSection({
   openedClaimKeys: ReadonlySet<string>;
   sectionUndo?: CitationUndoOffer | null;
   rowUndo?: CitationUndoOffer | null;
-  activeClaimKey?: string | null;
   pendingStatus?: "approved" | "rejected" | null;
   onApproveSection: (section: string, claimKeys: string[]) => void;
 }) {
@@ -90,10 +94,9 @@ export function CitationEvidenceSection({
             }}
             handlers={handlers}
             opened={openedClaimKeys.has(row.claimKey)}
-            active={activeClaimKey === row.claimKey}
             pendingStatus={pendingStatus}
             undo={rowUndo && rowUndo.decision.prior[0]?.claimKey === row.claimKey ? rowUndo : null}
-            rejectRequest={rejectRequest?.claimKey === row.claimKey ? rejectRequest.nonce : undefined}
+            references={references}
             openRequest={openRequest?.claimKey === row.claimKey ? openRequest.nonce : undefined}
           />
         ))}
@@ -114,7 +117,9 @@ export function CitationEvidenceSection({
           <p id={reasonId} className="theme-text-muted min-w-0 flex-1 text-xs">
             {locked
               ? `Open each ready row to approve them together (${openedCount} of ${readyCount} opened).`
-              : "Asks first."}
+              : sectionCommand.claimKeys.some((key) => handlers.drafts.has(key))
+                ? "Resolve rejection drafts in this section first."
+                : "Asks first."}
           </p>
         </div>
       ) : null}
@@ -147,32 +152,52 @@ function CitationSupportQuote({ children }: { children: ReactNode }) {
   );
 }
 
+function UnverifiedSnippet({ children, preview }: { children: ReactNode; preview?: boolean }) {
+  return (
+    <span className="block space-y-0.5">
+      <span className="theme-warning-text-strong block text-xs font-medium">Unverified snippet</span>{" "}
+      <span className={cn("theme-text-secondary text-sm leading-6", preview ? "line-clamp-2" : "block")}>{children}</span>
+    </span>
+  );
+}
+
 function RowLabel({ children }: { children: ReactNode }) {
   return <p className="theme-text-muted text-xs font-medium">{children}</p>;
 }
 
 function CitationRejectForm({
+  draft,
   pending,
-  focusOnOpen = false,
+  disabled,
+  revision,
+  onChange,
   onCancel,
   onConfirm,
 }: {
+  draft: RejectionDraft;
   pending: boolean;
-  focusOnOpen?: boolean;
+  disabled: boolean;
+  revision: string;
+  onChange: (draft: RejectionDraft) => void;
   onCancel: () => void;
-  onConfirm: (statusReason: string | undefined) => void;
+  onConfirm: () => void;
 }) {
-  const [reason, setReason] = useState<CitationRejectReason>("quote_does_not_support_claim");
-  const [detail, setDetail] = useState("");
+  const { reason, detail, error } = draft;
+  const changed = revision !== draft.revision;
+  const [reviewedRevision, setReviewedRevision] = useState<string | null>(null);
+  const reviewed = reviewedRevision === revision;
+  const prefixLength = reason === "other" ? 0 : CITATION_REJECT_REASON_LABEL[reason].length + 2;
+  const limit = MAX_REJECT_DETAIL_LENGTH - prefixLength;
+  const detailRequired = reason === "other";
+  const detailError = detailRequired && !detail.trim()
+    ? "Write the reason before rejecting."
+    : detail.length > limit ? `Shorten the detail to ${limit} characters.` : undefined;
   const reasonId = useId();
   const detailId = useId();
   const reasonRef = useRef<HTMLSelectElement | null>(null);
   useEffect(() => {
-    if (focusOnOpen) reasonRef.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reasonRef.current?.focus();
   }, []);
-  const detailRequired = reason === "other";
-  const detailMissing = detailRequired && detail.trim().length === 0;
 
   return (
     <div className="space-y-3 rounded-card border border-[color:var(--theme-danger-border)] px-3 py-3 sm:px-4">
@@ -188,8 +213,9 @@ function CitationRejectForm({
             ref={reasonRef}
             selectSize="sm"
             options={REJECT_REASON_OPTIONS}
+            disabled={pending}
             value={reason}
-            onChange={(event) => setReason(event.target.value as CitationRejectReason)}
+            onChange={(event) => onChange({ ...draft, reason: event.target.value as CitationRejectReason })}
           />
         )}
       </EditorField>
@@ -197,8 +223,8 @@ function CitationRejectForm({
         id={detailId}
         label={detailRequired ? "Reason" : "Detail (optional)"}
         required={detailRequired}
-        counter={`${detail.length}/${MAX_REJECT_DETAIL_LENGTH}`}
-        error={detailMissing ? "Write the reason before rejecting." : undefined}
+        counter={`${detail.length}/${limit}`}
+        error={detailError}
       >
         {(fieldProps) => (
           <Textarea
@@ -206,22 +232,31 @@ function CitationRejectForm({
             textareaSize="sm"
             className="min-h-[72px] resize-y [field-sizing:content] max-h-[40vh]"
             value={detail}
-            maxLength={MAX_REJECT_DETAIL_LENGTH}
+            disabled={pending}
+            maxLength={limit}
             placeholder="What the next editor should check."
-            onChange={(event) => setDetail(event.target.value)}
+            onChange={(event) => onChange({ ...draft, detail: event.target.value })}
           />
         )}
       </EditorField>
+      {error && !pending ? <Notice placement="inline" tone="danger">{error}</Notice> : null}
+      {changed && !disabled ? (
+        <EditorCheckbox
+          label="I reread the updated evidence"
+          checked={reviewed}
+          onChange={(event) => setReviewedRevision(event.target.checked ? revision : null)}
+        />
+      ) : null}
       <EditorActionGroup label="Reject confirmation actions">
         <Button
           variant="destructivePill"
           size="sm"
           className="rounded-control"
-          disabled={detailMissing || pending}
-          onClick={() => onConfirm(formatCitationRejectReason(reason, detail))}
+          disabled={Boolean(detailError) || disabled || (changed && !reviewed)}
+          onClick={onConfirm}
         >
           <Icon icon="lucide:x-circle" size={14} />
-          {pending ? "Rejecting" : "Reject row"}
+          {pending ? "Rejecting" : error ? "Retry rejection" : "Reject row"}
         </Button>
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
           Keep reviewing
@@ -239,7 +274,7 @@ function approveNote(row: CitationEvidenceRowModel, canApprove: boolean): string
       : "No verified quote, so this row cannot be approved. Reject it with a reason, or leave it for the next research pass.";
   }
   if (row.status === "rejected") return "Rejected. Approving it now asks first and makes the quote public evidence.";
-  return "Approving makes this quote part of the article's public evidence at once.";
+  return "Approval publishes this evidence immediately.";
 }
 
 function CitationEvidenceRow({
@@ -248,9 +283,8 @@ function CitationEvidenceRow({
   handlers,
   undo,
   opened,
-  active,
   pendingStatus,
-  rejectRequest,
+  references,
   openRequest,
 }: {
   row: CitationEvidenceRowModel;
@@ -258,27 +292,23 @@ function CitationEvidenceRow({
   handlers: CitationEvidenceDecisionHandlers;
   undo: CitationUndoOffer | null;
   opened: boolean;
-  active: boolean;
   pendingStatus: "approved" | "rejected" | null;
-  rejectRequest?: number;
+  references?: ReadonlyMap<string, Reference>;
   openRequest?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [rejecting, setRejecting] = useState(false);
-  const [keyboardReject, setKeyboardReject] = useState(false);
-  const [seenRejectRequest, setSeenRejectRequest] = useState(rejectRequest);
+  const [focused, setFocused] = useState(false);
+  const draft = handlers.drafts.get(row.claimKey);
+  const active = expanded && focused && !handlers.drafts.size && (!command.approveDisabled || !command.rejectDisabled);
+  const beginRejection = () => handlers.onDraftChange(row.claimKey, {
+    reason: "quote_does_not_support_claim",
+    detail: "",
+    revision: rowFingerprint(row),
+  });
   const [seenOpenRequest, setSeenOpenRequest] = useState(openRequest);
   const itemRef = useRef<HTMLLIElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const [scrollOnOpen, setScrollOnOpen] = useState(false);
-  if (rejectRequest !== seenRejectRequest) {
-    setSeenRejectRequest(rejectRequest);
-    if (rejectRequest !== undefined && !command.rejectDisabled) {
-      setExpanded(true);
-      setRejecting(true);
-      setKeyboardReject(true);
-    }
-  }
   if (openRequest !== seenOpenRequest) {
     setSeenOpenRequest(openRequest);
     if (openRequest !== undefined) {
@@ -290,7 +320,8 @@ function CitationEvidenceRow({
     if (!scrollOnOpen) return;
     setScrollOnOpen(false);
     handlers.onRowExpanded(row.claimKey);
-    itemRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    itemRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "instant" : "smooth" });
     toggleRef.current?.focus({ preventScroll: true });
   }, [handlers, row.claimKey, scrollOnOpen]);
 
@@ -308,13 +339,40 @@ function CitationEvidenceRow({
     legacyRationale.length > 0 &&
     !supports.some((support) => support.rationale.trim() === legacyRationale);
   const claimLabel = row.claimText?.trim() || row.fieldPath || row.claimKey;
-  const previewQuote = supports.find((support) => support.supportingQuote.trim())?.supportingQuote.trim() || legacySnippet;
+  const previewQuote = supports.find(isVerifiedSupport)?.supportingQuote.trim();
+  const snippet = legacySnippet || supports.find((support) => support.supportingQuote.trim())?.supportingQuote.trim();
+  const status = row.status === "supported" && !command.canApprove ? "needs_review" : row.status;
   const blocking = row.severity === "blocking" && row.status !== "approved";
   const bodyId = useId();
   const errors = (row.diagnostics ?? []).filter((diagnostic) => diagnostic.severity === "error").length;
 
   return (
-    <li ref={itemRef} role="group" aria-label={`Evidence row: ${claimLabel}`} className="scroll-mt-28">
+    <li
+      ref={itemRef}
+      role="group"
+      aria-label={`Evidence row: ${claimLabel}`}
+      className={cn("scroll-mt-28 rounded-control", active && "ring-1 ring-dose-accent-strong")}
+      onFocusCapture={() => {
+        setFocused(true);
+        handlers.onKeyHint(null);
+      }}
+      onBlurCapture={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+      onKeyDownCapture={(event) => {
+        if (!active || event.repeat || event.target !== document.activeElement || !isBareCommandKey(event.nativeEvent)) return;
+        if (event.key !== "a" && event.key !== "r") return;
+        event.preventDefault();
+        if (event.key === "a") {
+          if (command.approveDisabled) handlers.onKeyHint(approveNote(row, command.canApprove));
+          else handlers.onApprove(row.claimKey);
+        } else if (command.rejectDisabled) {
+          handlers.onKeyHint("This row is already rejected.");
+        } else {
+          beginRejection();
+        }
+      }}
+    >
       <h5 className="text-sm">
         <button
           ref={toggleRef}
@@ -322,39 +380,41 @@ function CitationEvidenceRow({
           aria-expanded={expanded}
           aria-controls={bodyId}
           onClick={() => {
-            if (expanded) handlers.onRowCollapsed?.(row.claimKey);
-            else handlers.onRowExpanded(row.claimKey);
+            if (!expanded) handlers.onRowExpanded(row.claimKey);
             setExpanded(!expanded);
           }}
           className={cn(
             "theme-dev-link-row flex min-h-11 w-full items-start gap-3 rounded-control px-2.5 py-2.5 text-left",
-            expanded && "theme-dev-link-lead",
+            active ? "[background:var(--theme-selected-control-bg)]" : expanded && "theme-dev-link-lead",
           )}
         >
           <span className="min-w-0 flex-1 space-y-1.5">
             <span className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-              <span className="theme-text-primary min-w-0 font-medium leading-snug">{claimLabel}</span>
-              <span className="flex shrink-0 flex-wrap items-center gap-1.5">
-                {opened && !expanded ? (
+              <span className="theme-text-primary min-w-0 font-medium leading-snug">{claimLabel}</span>{" "}
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5 sm:max-w-[50%] sm:justify-end">
+                {draft && !expanded ? <EditorStatusPill inline tone="caution">Rejection draft</EditorStatusPill> : null}
+                {opened && !expanded && !draft ? (
                   <span className="theme-text-faint inline-flex items-center gap-1 text-xs" title="You opened this row">
                     <Icon icon="lucide:eye" size={12} />
                     Opened
                   </span>
                 ) : null}
                 {blocking ? (
-                  <EditorStatusPill inline tone="caution" title="Blocks publication while it is unresolved">
-                    Blocking
+                  <EditorStatusPill inline tone="caution" title="Required for publication">
+                    Required{" "}
                   </EditorStatusPill>
                 ) : null}
-                <EditorStatusPill inline tone={citationTone({ kind: "status", value: row.status })}>
-                  {CITATION_STATUS_LABEL[row.status]}
+                <EditorStatusPill inline tone={citationTone({ kind: "status", value: status })}>
+                  {CITATION_STATUS_LABEL[status]}
                 </EditorStatusPill>
-              </span>
+              </span>{" "}
             </span>
             {!expanded && previewQuote ? (
               <span className="theme-quote-accent-border theme-text-muted line-clamp-2 block border-l-2 pl-2.5 leading-6">
                 {previewQuote}
               </span>
+            ) : !expanded && snippet ? (
+              <UnverifiedSnippet preview>{snippet}</UnverifiedSnippet>
             ) : null}
           </span>
           <ExpandIndicator isExpanded={expanded} className="mt-0.5 shrink-0" />
@@ -377,37 +437,29 @@ function CitationEvidenceRow({
               <div className="space-y-4">
                 {supports.map((support, index) => (
                   <figure key={`${row.claimKey}-${support.referenceId}-${index}`} className="space-y-1.5">
-                    <CitationSupportQuote>{support.supportingQuote}</CitationSupportQuote>
-                    <figcaption className="theme-text-muted space-y-0.5 pl-3.5 text-xs">
-                      <span className="theme-text-secondary block font-medium">{support.sourceName}</span>
-                      <span className="block [overflow-wrap:anywhere]">
-                        {[
-                          support.referenceId,
-                          support.sourceType && support.sourceType !== "unknown" ? support.sourceType : null,
-                          support.quality ? `${support.quality} quality` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </figcaption>
-                    <p className="theme-text-muted flex items-center gap-1.5 pl-3.5 text-xs">
-                      <Icon icon="lucide:search-check" size={12} className="theme-success-text-strong shrink-0" />
-                      {MATCH_WORDS[support.verifiedQuote?.matchType ?? ""] ?? "Checked against the source"}
-                    </p>
-                    <p className="theme-text-secondary pl-3.5 text-sm">
-                      <span className="theme-text-primary font-medium">Why it supports the claim: </span>
+                    {isVerifiedSupport(support) ? (
+                      <>
+                        <CitationSupportQuote>{support.supportingQuote}</CitationSupportQuote>
+                        <p className="theme-text-muted flex items-center gap-1.5 pl-3.5 text-xs">
+                          <Icon icon="lucide:search-check" size={12} className="theme-success-text-strong shrink-0" />
+                          {MATCH_WORDS[support.verifiedQuote?.matchType ?? ""] ?? "Checked against the source"}
+                        </p>
+                      </>
+                    ) : (
+                      <UnverifiedSnippet>{support.supportingQuote}</UnverifiedSnippet>
+                    )}
+                    <p className="theme-text-secondary text-sm">
+                      <span className="theme-text-primary font-medium">Rationale: </span>
                       {support.rationale}
                     </p>
+                    <CitationSource support={support} reference={references?.get(support.referenceId)} />
                   </figure>
                 ))}
               </div>
             ) : null}
 
             {showLegacySnippet ? (
-              <div className="space-y-1.5">
-                <RowLabel>Snippet from an earlier run, not a verified quote</RowLabel>
-                <CitationSupportQuote>{row.supportingSnippet}</CitationSupportQuote>
-              </div>
+              <UnverifiedSnippet>{legacySnippet}</UnverifiedSnippet>
             ) : null}
             {showLegacyRationale ? <p className="theme-text-secondary text-sm">{row.supportRationale}</p> : null}
 
@@ -436,37 +488,45 @@ function CitationEvidenceRow({
               <p className="theme-text-muted text-sm">No quote was found for this claim.</p>
             ) : null}
 
-            <p className="theme-text-faint text-xs [overflow-wrap:anywhere]">
-              {typeof row.confidence === "number" ? `${formatCitationConfidence(row.confidence)} · ` : ""}
-              {otherReferenceIds.length > 0 ? `Also cites ${otherReferenceIds.join(", ")} · ` : ""}
-              {row.fieldPath ? `${row.fieldPath} · ` : ""}
-              {row.claimKey}
-            </p>
+            {otherReferenceIds.length > 0 ? (
+              <p className="theme-text-muted text-xs">References: {otherReferenceIds.join(", ")}</p>
+            ) : null}
+            <details className="theme-text-muted text-xs">
+              <summary className="theme-focus-ring w-fit cursor-pointer py-1">Technical details</summary>
+              {typeof row.confidence === "number" ? <p>{formatCitationConfidence(row.confidence)}</p> : null}
+              {row.fieldPath ? <p>Field: {row.fieldPath}</p> : null}
+              <p>Claim key: {row.claimKey}</p>
+            </details>
 
-            {rejecting ? (
+            {draft ? (
               <CitationRejectForm
+                draft={draft}
+                revision={rowFingerprint(row)}
                 pending={command.isPending}
-                focusOnOpen={keyboardReject}
+                disabled={command.rejectDisabled}
+                onChange={(next) => handlers.onDraftChange(row.claimKey, next)}
                 onCancel={() => {
-                  setRejecting(false);
-                  setKeyboardReject(false);
+                  handlers.onDraftChange(row.claimKey, null);
+                  toggleRef.current?.focus({ preventScroll: true });
                 }}
-                onConfirm={(statusReason) => {
-                  setRejecting(false);
-                  setKeyboardReject(false);
-                  handlers.onReject(row.claimKey, statusReason);
-                }}
+                onConfirm={() => handlers.onReject(row.claimKey, draft)}
               />
             ) : (
               <div className="space-y-1.5">
+                <p className="theme-text-muted text-xs">
+                  {approveNote(row, command.canApprove)}
+                  {errors > 0 && command.canApprove && row.status !== "approved"
+                    ? ` A check flagged ${errors === 1 ? "an error" : `${errors} errors`}, so approving asks first.`
+                    : ""}
+                </p>
                 <EditorActionGroup label="Evidence row decision actions">
                   <Button
                     variant="success"
                     size="sm"
                     disabled={command.approveDisabled}
-                    aria-keyshortcuts={active ? "a" : undefined}
+                    aria-keyshortcuts={active && !command.approveDisabled ? "a" : undefined}
                     aria-busy={(command.isPending && pendingStatus === "approved") || undefined}
-                    onClick={() => handlers.onApprove([row.claimKey])}
+                    onClick={() => handlers.onApprove(row.claimKey)}
                   >
                     <Icon
                       icon={command.isPending && pendingStatus === "approved" ? "lucide:loader-2" : "lucide:badge-check"}
@@ -481,12 +541,9 @@ function CitationEvidenceRow({
                     size="sm"
                     className="theme-danger-text-strong"
                     disabled={command.rejectDisabled}
-                    aria-keyshortcuts={active ? "r" : undefined}
+                    aria-keyshortcuts={active && !command.rejectDisabled ? "r" : undefined}
                     aria-busy={(command.isPending && pendingStatus === "rejected") || undefined}
-                    onClick={() => {
-                      setRejecting(true);
-                      setKeyboardReject(false);
-                    }}
+                    onClick={beginRejection}
                   >
                     <Icon
                       icon={command.isPending && pendingStatus === "rejected" ? "lucide:loader-2" : "lucide:x-circle"}
@@ -497,12 +554,6 @@ function CitationEvidenceRow({
                     {active && !command.rejectDisabled ? <KeyCap>r</KeyCap> : null}
                   </Button>
                 </EditorActionGroup>
-                <p className="theme-text-muted text-xs">
-                  {approveNote(row, command.canApprove)}
-                  {errors > 0 && command.canApprove && row.status !== "approved"
-                    ? ` A check flagged ${errors === 1 ? "an error" : `${errors} errors`}, so approving asks first.`
-                    : ""}
-                </p>
               </div>
             )}
           </>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { Icon } from "@/components/common/Icon";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import {
   describePlaybackPosition,
@@ -33,6 +34,7 @@ interface AudioReplicationPlayerProps {
 }
 
 export function AudioReplicationPlayer({ src, label, className }: AudioReplicationPlayerProps) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -122,18 +124,18 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
           : "lucide:play";
 
   const transportLabel = isFailed
-    ? `${label} could not be loaded`
+    ? t("{{title}} could not be loaded", { title: label })
     : hasEnded
-      ? `Replay ${label}`
+      ? t("Replay {{title}}", { title: label })
       : isPlaying
-        ? `Pause ${label}`
-        : `Play ${label}`;
+        ? t("Pause {{title}}", { title: label })
+        : t("Play {{title}}", { title: label });
 
   return (
     <div
       className={cn("flex items-center gap-3", className)}
       role="group"
-      aria-label={`Audio player: ${label}`}
+      aria-label={label}
       aria-busy={isBuffering || loadState === "loading" || undefined}
     >
       <audio
@@ -168,7 +170,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
         }}
       >
         <track kind="captions" />
-        <a href={src}>Download {label}</a>
+        <a href={src}>{t("Download {{filename}}", { filename: label })}</a>
       </audio>
 
       <button
@@ -176,7 +178,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
         onClick={handleToggle}
         disabled={isFailed}
         aria-label={transportLabel}
-        aria-description={isBuffering && !isFailed ? "Buffering audio" : undefined}
+        aria-description={isBuffering && !isFailed ? t("Loading media") : undefined}
         title={transportLabel}
         className={cn(
           "theme-control-pill inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
@@ -218,7 +220,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
                 value={hasDuration ? Math.min(currentTime, duration) : 0}
                 disabled={!hasDuration}
                 onChange={(event) => handleSeek(Number(event.currentTarget.value))}
-                aria-label={`Seek within ${label}`}
+                aria-label={t("Seek")}
                 aria-valuetext={describePlaybackPosition(currentTime, duration)}
                 className="peer absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent opacity-0 outline-none disabled:cursor-not-allowed"
               />

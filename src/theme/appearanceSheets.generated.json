@@ -1,6 +1,12 @@
 {
   "versions": {
-    "proTheme": "98984ede",
-    "lightMode": "01ba4719"
+    "proTheme": "648be403",
+    "wikiTheme": "c54e156e",
+    "lightMode": "6eaa1f54"
+  },
+  "empty": {
+    "proTheme": false,
+    "wikiTheme": false,
+    "lightMode": false
   }
 }

@@ -3,25 +3,34 @@ import type { Translate } from "@/i18n/messages";
 import { ROUTE_LABELS } from "./routeLabels";
 
 export const ROUTE_ICONS: Record<string, IconName> = {
-  oral: "healthicons:stomach-outline-24px",
-  insufflated: "mingcute:nose-line",
-  intranasal: "mingcute:nose-line",
-  snorted: "mingcute:nose-line",
-  iv: "fluent:syringe-24-regular",
-  intravenous: "fluent:syringe-24-regular",
-  im: "fluent:syringe-24-regular",
-  intramuscular: "fluent:syringe-24-regular",
-  "i.m.": "fluent:syringe-24-regular",
-  "iv/im": "fluent:syringe-24-regular",
-  injection: "fluent:syringe-24-regular",
-  transdermal: "fluent:syringe-24-regular",
-  smoked: "tabler:lungs",
-  inhaled: "tabler:lungs",
-  vaporized: "tabler:lungs",
-  sublingual: "hugeicons:tongue",
-  rectal: "custom:rectal",
-  buccal: "la:teeth-open",
+  oral: "route:oral",
+  insufflated: "route:insufflated",
+  intranasal: "route:intranasal",
+  snorted: "route:snorted",
+  iv: "route:iv",
+  intravenous: "route:intravenous",
+  im: "route:im",
+  intramuscular: "route:intramuscular",
+  "i.m.": "route:i-m",
+  "iv/im": "route:iv-im",
+  injection: "route:injection",
+  injected: "route:injected",
+  intrathecal: "route:intrathecal",
+  subcutaneous: "route:subcutaneous",
+  transdermal: "route:transdermal",
+  smoked: "route:smoked",
+  inhaled: "route:inhaled",
+  vaporized: "route:vaporized",
+  vapourized: "route:vaporized",
+  sublingual: "route:sublingual",
+  rectal: "route:rectal",
+  buccal: "route:buccal",
 };
+
+export function getRouteIcon(route: string): IconName | undefined {
+  const key = route.trim().toLowerCase();
+  return key.endsWith(" (oral)") ? ROUTE_ICONS.oral : ROUTE_ICONS[key];
+}
 
 function capitalizeRoute(route: string): string {
   return route.charAt(0).toUpperCase() + route.slice(1);

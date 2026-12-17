@@ -25,7 +25,7 @@ export const publicTableOfContentsStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Anchor-link contents rail for public substance articles. Renders a frosted panel inline under the hero or a bare sticky rail in the page gutter, with smooth in-page scroll on click.",
+    "Anchor-link contents rail for public substance articles. Renders a matte panel inline under the hero or a bare sticky rail in the page gutter, with smooth in-page scroll on click.",
   source: "src/components/common/PublicTableOfContents.tsx",
   importLine:
     'import { PublicTableOfContents, type PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";',
@@ -33,7 +33,7 @@ export const publicTableOfContentsStory: StoryDef = {
   examples: [
     {
       label: "Panel (default)",
-      note: "Frosted bordered card used inline under the article hero.",
+      note: "A single border separates the contents card from the page below the article hero.",
       background: "subtle",
       render: () => <PublicTableOfContents items={sampleItems} />,
     },
@@ -94,7 +94,7 @@ export const publicTableOfContentsStory: StoryDef = {
       name: "variant",
       type: '"panel" | "bare"',
       default: '"panel"',
-      description: "panel is the frosted inline card; bare is the quiet gutter rail without panel chrome.",
+      description: "Use panel for the inline card and bare for the contents rail in the gutter.",
     },
     { name: "className", type: "string", description: "Extra classes merged onto the outer wrapper." },
   ],

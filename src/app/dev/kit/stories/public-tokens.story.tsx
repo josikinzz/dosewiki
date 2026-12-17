@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   PublicChipNav,
   PublicNameChip,
@@ -6,6 +7,21 @@ import {
 } from "@/components/common/PublicTokens";
 
 import type { StoryDef } from "../registry/types";
+
+function FilterExample() {
+  const [active, setActive] = useState("common");
+  return (
+    <PublicChipNav
+      ariaLabel="View filter"
+      items={[
+        { id: "common", label: "Common", count: 12, active: active === "common" },
+        { id: "rare", label: "Rare", count: 4, active: active === "rare" },
+        { id: "all", label: "All", count: 16, active: active === "all" },
+      ]}
+      onSelect={(item) => setActive(item.id)}
+    />
+  );
+}
 
 export const publicTokensStory: StoryDef = {
   id: "public-tokens",
@@ -19,9 +35,9 @@ export const publicTokensStory: StoryDef = {
     'import { PublicOverline, PublicPill, PublicNameChip, PublicChipNav } from "@/components/common/PublicTokens";',
   exports: ["PublicChipNav", "PublicNameChip", "PublicOverline", "PublicPill"],
   intents: [
-    { family: "chips", need: "The name of a public entity or concept: an effect, a substance, a category, a contributor", example: 3, policy: "#name-chip-policy" },
-    { family: "chips", need: "Navigation or filter chips with counts", example: 4, policy: "#name-chip-policy" },
-    { family: "pills", need: "Metadata such as dates, dose ranges, or reading time", example: 1, policy: "#name-chip-policy" },
+    { family: "chips", need: "Name an effect, substance, category or contributor.", component: "PublicNameChip", example: "public-tokens-name-chip", policy: "#name-chips-and-pills" },
+    { family: "chips", need: "Filter a list or switch views with counts.", component: "PublicChipNav", example: "public-tokens-chip-nav", policy: "#name-chips-and-pills" },
+    { family: "pills", need: "Show a date, a range or a reading time.", component: "PublicPill", example: "public-tokens-pill", policy: "#name-chips-and-pills" },
   ],
   examples: [
     {
@@ -38,6 +54,7 @@ export const publicTokensStory: StoryDef = {
       ),
     },
     {
+      id: "public-tokens-pill",
       label: "PublicPill: tones",
       note: "Static metadata pills across the tone scale.",
       background: "card",
@@ -67,13 +84,14 @@ export const publicTokensStory: StoryDef = {
       ),
     },
     {
+      id: "public-tokens-name-chip",
       label: "PublicNameChip",
       note: "Static and interactive (link) variants. Interactive adds a larger hit target.",
       background: "card",
       render: () => (
         <>
           <PublicNameChip icon="lucide:tag">Phenethylamine</PublicNameChip>
-          <PublicNameChip as="a" href="#" interactive icon="lucide:link">
+          <PublicNameChip as="a" href="/mdma" interactive icon="lucide:link">
             MDMA
           </PublicNameChip>
         </>
@@ -97,21 +115,12 @@ export const publicTokensStory: StoryDef = {
       ),
     },
     {
+      id: "public-tokens-chip-nav",
       label: "PublicChipNav: button mode",
-      note: "Without href, items render as buttons (aria-pressed) and fire onSelect.",
+      note: "Items with onSelect render as buttons with aria-pressed. Items without a link or a handler stay static.",
       background: "card",
       full: true,
-      render: () => (
-        <PublicChipNav
-          ariaLabel="View filter"
-          items={[
-            { id: "common", label: "Common", count: 12, active: true },
-            { id: "rare", label: "Rare", count: 4 },
-            { id: "all", label: "All", count: 16 },
-          ]}
-          onSelect={() => {}}
-        />
-      ),
+      render: () => <FilterExample />,
     },
   ],
   props: [
@@ -137,7 +146,7 @@ export const publicTokensStory: StoryDef = {
     {
       name: "icon",
       type: "IconName",
-      description: "Optional leading Iconify icon for PublicPill / PublicNameChip (e.g. \"lucide:clock\").",
+      description: "Optional leading Josie Icons key for PublicPill / PublicNameChip (e.g. \"lucide:clock\").",
     },
     {
       name: "interactive",
@@ -171,7 +180,7 @@ export const publicTokensStory: StoryDef = {
   whenNotToUse: [
     "Editor/dev chrome: these are tuned for public page surfaces.",
     "Primary status badges in dense tables: use the Badge primitive instead.",
-    "Long-form or multi-line content: these tokens are single-line.",
+    "Use a paragraph for long explanations. Chips are for short labels.",
   ],
   notes: [
     "PublicPill, PublicNameChip, and PublicOverline are polymorphic via `as`; pass href/onClick props through to the chosen element.",

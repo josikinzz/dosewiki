@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { getStaticMechanismQualifierParams } from "@server/next/staticParams";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { buildMechanismQualifierItemListSchema } from "@server/next/taxonomyItemListSchema";
 import {
@@ -7,11 +8,11 @@ import {
 import { MechanismDetailPage } from "@/components/pages/MechanismDetailPage";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticMechanismQualifierParams("en");
 }
 
 type MechanismQualifierPageProps = {

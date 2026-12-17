@@ -1,11 +1,11 @@
 "use client";
 
-import { type RefObject } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { HighlightedText } from "@/components/common/HighlightedText";
 import { Button } from "@/components/ui/button";
-import { EditorList, EditorListRow, EditorSelect, EditorStatusPill } from "@/features/dev/components";
+import { EditorList, EditorListRow, EditorSelect, EditorStatusPill, Notice } from "@/features/dev/components";
 import { ChoiceGrid, SearchField } from "@/features/dev/tools/glossary/workbenchParts";
 import { cn } from "@/lib/utils";
 import {
@@ -26,7 +26,7 @@ export type SubstanceListColumnProps = {
   viewCounts: Record<SubstanceView, number>;
   reviewCounts: Record<ReviewFilter, number>;
   workKnown: boolean;
-  workError: string | null;
+  workStatus: "loading" | "ready" | "error";
   onRetryWork: () => void;
   view: SubstanceView;
   onViewChange: (view: SubstanceView) => void;
@@ -38,6 +38,9 @@ export type SubstanceListColumnProps = {
   onQueryChange: (query: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   selected: string | null;
+  stacked: boolean;
+  cursor: string | null;
+  onBrowse: (slug: string) => void;
   selectedName: string | null;
   selectedShown: boolean;
   dirty: boolean;
@@ -52,7 +55,7 @@ export function SubstanceListColumn({
   viewCounts,
   reviewCounts,
   workKnown,
-  workError,
+  workStatus,
   onRetryWork,
   view,
   onViewChange,
@@ -64,6 +67,9 @@ export function SubstanceListColumn({
   onQueryChange,
   searchRef,
   selected,
+  stacked,
+  cursor,
+  onBrowse,
   selectedName,
   selectedShown,
   dirty,
@@ -71,6 +77,31 @@ export function SubstanceListColumn({
   missingSlug,
   onDismissMissing,
 }: SubstanceListColumnProps) {
+  const workReady = workStatus === "ready";
+  const unknownResults = view === "mine" && !workReady;
+  const reviewLabel = (state: ReviewFilter, label: string) =>
+    unknownResults ? label : `${label} (${reviewCounts[state]})`;
+  const activeKey = (stacked || !selected) && cursor && rows.some((row) => row.slug === cursor) ? cursor : selected;
+  const browse = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLElement) || event.target.role !== "listbox" || !rows.length) return;
+    if (!stacked && event.key !== "Enter" && event.key !== " ") return;
+    const current = rows.findIndex((row) => row.slug === activeKey);
+    let index: number;
+    switch (event.key) {
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        onSelect(rows[Math.max(0, current)].slug);
+        return;
+      case "ArrowDown": index = Math.min(rows.length - 1, current + 1); break;
+      case "ArrowUp": index = Math.max(0, current - 1); break;
+      case "Home": index = 0; break;
+      case "End": index = rows.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    onBrowse(rows[index].slug);
+  };
   const filtered = !!query.trim() || review !== "any" || view !== "listed";
   const resetFilters = () => {
     onQueryChange("");
@@ -79,11 +110,11 @@ export function SubstanceListColumn({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onKeyDownCapture={browse}>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="type-meta-label theme-text-muted">Articles</h3>
         <p className="theme-text-faint text-xs tabular-nums" aria-live="polite">
-          {describeListCount(rows.length, total, filtered)}
+          {unknownResults ? null : describeListCount(rows.length, total, filtered)}
         </p>
       </div>
 
@@ -95,22 +126,30 @@ export function SubstanceListColumn({
         choices={(["listed", "mine", "all"] as const).map((value) => ({
           value,
           label: VIEW_LABELS[value],
-          count: value === "mine" && !workKnown ? null : viewCounts[value],
+          count: value === "mine" && !workReady ? null : viewCounts[value],
         }))}
       />
       {view === "all" ? (
         <p className="theme-text-faint text-xs">All includes articles readers reach only by their address.</p>
-      ) : view === "mine" ? (
-        <p className="theme-text-faint text-xs">Your saved drafts and your proposals still open.</p>
+      ) : view === "mine" && workReady ? (
+        <p className="theme-text-faint text-xs">Your saved drafts and open proposals.</p>
       ) : null}
-      {workError ? (
-        <p role="status" className="theme-text-muted flex flex-wrap items-center gap-x-2 text-xs">
-          <Icon icon="lucide:triangle-alert" size={13} className="theme-warning-text shrink-0" />
-          Your drafts and proposals could not be marked.
-          <Button type="button" variant="link" size="quiet" className="h-auto p-0 text-xs" onClick={onRetryWork}>
-            Try again
-          </Button>
-        </p>
+      {workStatus === "error" ? (
+        <Notice
+          placement="inline"
+          tone="warning"
+          message={workKnown
+            ? "Your work could not be refreshed. Saved drafts and proposals shown here may be out of date."
+            : "Your drafts and proposals could not be loaded."}
+          actions={<>
+            <Button type="button" variant="outline" size="sm" onClick={onRetryWork}>Try again</Button>
+            {view === "mine" ? (
+              <Button type="button" variant="link" size="quiet" onClick={() => onViewChange("listed")}>Back to Listed</Button>
+            ) : null}
+          </>}
+        />
+      ) : unknownResults ? (
+        <Notice placement="inline" tone="loading" message={workKnown ? "Refreshing your work" : "Loading your drafts and proposals"} />
       ) : null}
 
       <SearchField
@@ -118,7 +157,7 @@ export function SubstanceListColumn({
         label="Find a substance"
         value={query}
         onChange={onQueryChange}
-        placeholder="Name or address"
+        placeholder="Name or slug"
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -130,8 +169,8 @@ export function SubstanceListColumn({
             value={review}
             onChange={(event) => onReviewChange(event.target.value as ReviewFilter)}
             options={[
-              { value: "any", label: `Any state (${reviewCounts.any})` },
-              ...REVIEW_STATES.map((state) => ({ value: state, label: `${REVIEW_STATUS_META[state].label} (${reviewCounts[state]})` })),
+              { value: "any", label: reviewLabel("any", "Any state") },
+              ...REVIEW_STATES.map((state) => ({ value: state, label: reviewLabel(state, REVIEW_STATUS_META[state].label) })),
             ]}
           />
         </div>
@@ -160,21 +199,28 @@ export function SubstanceListColumn({
         </p>
       ) : null}
 
-      {total === 0 ? (
+      {unknownResults && !rows.length ? null : total === 0 ? (
         <p className="theme-text-muted text-sm">No substance articles are stored yet. They arrive with the article import.</p>
       ) : rows.length === 0 ? (
         <div className="space-y-2">
           <p className="theme-text-muted text-sm">
             {query.trim()
               ? `No article matches “${query.trim()}” here.`
-              : view === "mine"
-                ? "You have no saved drafts or open proposals. Open an article and save a draft to see it here."
-                : "No article is in this state here."}
+              : review !== "any"
+                ? "No articles match this review filter."
+                : view === "mine"
+                  ? "You have no saved drafts or open proposals."
+                  : "No articles are listed."}
           </p>
           <div className="flex flex-wrap gap-x-3">
             {query.trim() ? (
               <Button type="button" variant="link" size="quiet" onClick={() => onQueryChange("")}>
                 Clear the search
+              </Button>
+            ) : null}
+            {review !== "any" ? (
+              <Button type="button" variant="link" size="quiet" onClick={() => onReviewChange("any")}>
+                Clear review filter
               </Button>
             ) : null}
             {review !== "any" || view !== "all" ? (
@@ -189,18 +235,18 @@ export function SubstanceListColumn({
           label="Substances"
           items={rows}
           getKey={(row) => row.slug}
-          selectedKey={selected}
+          selectedKey={activeKey}
           onSelect={onSelect}
           estimateRowHeight={64}
-          maxHeight="min(calc(100dvh - 27rem), 640px)"
+          maxHeight="clamp(12rem, calc(100dvh - 27rem), 640px)"
           emptyText="No substances found"
-          renderItem={(row, { selected: isOpen }) => (
-            <SubstanceRowView row={row} open={isOpen} dirty={isOpen && dirty} query={query.trim()} />
+          renderItem={(row, { selected: active }) => (
+            <SubstanceRowView row={row} active={active} open={row.slug === selected} dirty={dirty} query={query.trim()} />
           )}
         />
       )}
 
-      {selected && selectedName && !selectedShown && total > 0 ? (
+      {!unknownResults && selected && selectedName && !selectedShown && total > 0 ? (
         <p className="theme-text-muted text-xs">
           Your filters hide {selectedName} from the list.{" "}
           <Button type="button" variant="link" size="quiet" className="h-auto p-0 text-xs" onClick={resetFilters}>
@@ -212,6 +258,7 @@ export function SubstanceListColumn({
       {rows.length > 0 ? (
         <p className="theme-text-faint hidden text-xs [@media(pointer:fine)]:block">
           <kbd className="theme-dev-kbd">↑</kbd> <kbd className="theme-dev-kbd">↓</kbd> move,{" "}
+          {stacked ? <><kbd className="theme-dev-kbd">Enter</kbd> open,{" "}</> : null}
           <kbd className="theme-dev-kbd">/</kbd> search, <kbd className="theme-dev-kbd">?</kbd> every key
         </p>
       ) : null}
@@ -219,11 +266,11 @@ export function SubstanceListColumn({
   );
 }
 
-function SubstanceRowView({ row, open, dirty, query }: { row: SubstanceRow; open: boolean; dirty: boolean; query: string }) {
+function SubstanceRowView({ row, active, open, dirty, query }: { row: SubstanceRow; active: boolean; open: boolean; dirty: boolean; query: string }) {
   const status = REVIEW_STATUS_META[row.reviewStatus] ?? REVIEW_STATUS_META.needed;
   const work = describeWork(row.work);
   return (
-    <EditorListRow active={open} className="h-[3.75rem] overflow-hidden py-2" data-substance-slug={row.slug}>
+    <EditorListRow active={active} className="h-[3.75rem] overflow-hidden py-2" data-substance-slug={row.slug}>
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cn("min-w-0 truncate text-sm font-medium", open ? "theme-accent-heading" : "theme-text-primary")}>

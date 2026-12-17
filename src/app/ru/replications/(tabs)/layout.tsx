@@ -4,7 +4,7 @@ import ReplicationsSectionLayout from "@/app/replications/(tabs)/layout";
 import { UiLocaleProvider } from "@/i18n/client"
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
 

@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { getManagedImageCandidates } from "../../../lib/next/r2ImagePolicy";
+import { isOptimizedRemoteImage } from "../../../lib/next/remoteImagePolicy";
 
 type AppImageProps = {
   src: string | StaticImageData;
@@ -9,6 +10,7 @@ type AppImageProps = {
   height: number;
   className?: string;
   sizes?: string;
+  maxWidth?: number;
   priority?: boolean;
   unoptimized?: boolean;
   loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
@@ -28,6 +30,7 @@ export function AppImage({
   height,
   className,
   sizes,
+  maxWidth,
   priority = false,
   unoptimized = false,
   loading,
@@ -35,7 +38,7 @@ export function AppImage({
   style,
   title,
 }: AppImageProps) {
-  if (isLocalImage(src)) {
+  if (isLocalImage(src) || (!unoptimized && typeof src === "string" && isOptimizedRemoteImage(src))) {
     return (
       <Image
         src={src}
@@ -55,7 +58,7 @@ export function AppImage({
   }
 
   const imgSrc = typeof src === "string" ? src : src.src;
-  const candidates = unoptimized ? null : getManagedImageCandidates(imgSrc, width, sizes);
+  const candidates = unoptimized ? null : getManagedImageCandidates(imgSrc, width, sizes, maxWidth);
 
   return (
     <img

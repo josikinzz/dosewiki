@@ -141,7 +141,7 @@ export const safetyBannerStory: StoryDef = {
       name: "icon",
       type: "IconName",
       description:
-        'Iconify id for the 44px glyph, e.g. "lucide:wind" or a repo "custom:" glyph. Editor-authored free text on the preset, so any collection resolves. Omit it and the card collapses to a single column rather than leaving an empty gutter.',
+        'Local Josie Icons key for the 44px glyph, e.g. "lucide:wind". The preset editor checks the key against the local collection. Omit it to render a single column.',
     },
     {
       name: "severityLabel (SafetyBannerTitle)",

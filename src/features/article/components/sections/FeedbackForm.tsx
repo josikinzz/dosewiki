@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useT } from "@/i18n/client";
+import { msg, useT } from "@/i18n/client";
 import {
   ARTICLE_FEEDBACK_CATEGORIES,
   ARTICLE_FEEDBACK_CATEGORY_LABELS,
@@ -25,7 +25,31 @@ import {
   type ArticleFeedbackCategory,
   type ArticleFeedbackImportance,
 } from "@/features/article/feedback/articleFeedback";
-import type { FeedbackDraft, SubmissionState } from "./feedbackDraft";
+import { createInitialDraft, type FeedbackDraft, type SubmissionState } from "./feedbackDraft";
+
+const feedbackSelectClassName =
+  "h-auto min-h-11 py-2 text-start [&>span]:whitespace-normal [&>span]:wrap-anywhere";
+
+type FeedbackFieldName = "category" | "importance" | "details" | "source" | "email";
+
+// The server reports validation problems as sentences; match each to the field
+// it names so that field can point at the error text.
+const FIELD_ERROR_PATTERNS: ReadonlyArray<[FeedbackFieldName, RegExp]> = [
+  ["category", /kind of feedback/i],
+  ["importance", /how important/i],
+  ["details", /^details/i],
+  ["source", /source url/i],
+  ["email", /email/i],
+];
+
+function invalidFields(details: readonly string[]): ReadonlySet<FeedbackFieldName> {
+  return new Set(FIELD_ERROR_PATTERNS
+    .filter(([, pattern]) => details.some((detail) => pattern.test(detail)))
+    .map(([field]) => field));
+}
+
+const sentences = (parts: readonly string[]) =>
+  parts.map((part) => part.trim()).filter(Boolean).map((part) => (/[.!?。！？]$/.test(part) ? part : `${part}.`)).join(" ");
 
 export interface FeedbackFormProps {
   draft: FeedbackDraft;
@@ -45,15 +69,25 @@ export function FeedbackForm({
   onCancel,
 }: FeedbackFormProps) {
   const t = useT();
+  const categoryRef = useRef<HTMLButtonElement>(null);
+  const errorId = `${fieldPrefix}-error`;
+  const invalid = state.kind === "error" ? invalidFields(state.details) : new Set<FeedbackFieldName>();
+  const fieldErrorProps = (field: FeedbackFieldName) =>
+    invalid.has(field) ? { "aria-invalid": true, "aria-describedby": errorId } : {};
+  // The form loads on demand, so the first field only exists once it mounts.
+  useLayoutEffect(() => {
+    categoryRef.current?.focus();
+  }, []);
+
   return (
 <form className="theme-reveal-enter max-w-2xl space-y-5" onSubmit={onSubmit}>
-  <div className="grid gap-4 sm:grid-cols-2">
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <FeedbackField id={`${fieldPrefix}-category`} label={t("What kind of feedback?")}>
       <Select
         value={draft.category}
         onValueChange={(value) => setField("category", value as ArticleFeedbackCategory)}
       >
-        <SelectTrigger id={`${fieldPrefix}-category`}>
+        <SelectTrigger ref={categoryRef} id={`${fieldPrefix}-category`} className={feedbackSelectClassName} {...fieldErrorProps("category")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -71,7 +105,7 @@ export function FeedbackForm({
         value={draft.importance}
         onValueChange={(value) => setField("importance", value as ArticleFeedbackImportance)}
       >
-        <SelectTrigger id={`${fieldPrefix}-importance`}>
+        <SelectTrigger id={`${fieldPrefix}-importance`} className={feedbackSelectClassName} {...fieldErrorProps("importance")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -88,7 +122,9 @@ export function FeedbackForm({
   <FeedbackField id={`${fieldPrefix}-details`} label={t("Details")} required>
     <Textarea
       id={`${fieldPrefix}-details`}
+      {...fieldErrorProps("details")}
       value={draft.details}
+      rows={4}
       required
       maxLength={ARTICLE_FEEDBACK_DETAILS_MAX_LENGTH}
       placeholder={t("What should change, and why? Point at the section if you can.")}
@@ -99,10 +135,11 @@ export function FeedbackForm({
     </p>
   </FeedbackField>
 
-  <div className="grid gap-4 sm:grid-cols-2">
+  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <FeedbackField id={`${fieldPrefix}-source`} label={t("Source link (optional)")}>
       <Input
         id={`${fieldPrefix}-source`}
+        {...fieldErrorProps("source")}
         type="url"
         value={draft.source_url}
         autoComplete="url"
@@ -114,6 +151,7 @@ export function FeedbackForm({
     <FeedbackField id={`${fieldPrefix}-email`} label={t("Email (optional, for a reply)")}>
       <Input
         id={`${fieldPrefix}-email`}
+        {...fieldErrorProps("email")}
         type="email"
         value={draft.contact_email}
         autoComplete="email"
@@ -136,10 +174,10 @@ export function FeedbackForm({
   </div>
 
   {state.kind === "error" ? (
-    <Alert variant="destructive" aria-live="assertive">
+    <Alert variant="destructive" role="none">
       <Icon icon="lucide:circle-alert" size={18} />
       <AlertTitle>{t("Feedback not sent")}</AlertTitle>
-      <AlertDescription>
+      <AlertDescription id={errorId}>
         <p>{t(state.message)}</p>
         {state.details.length > 0 ? (
           <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -153,6 +191,12 @@ export function FeedbackForm({
   ) : null}
 
   <div className="flex flex-wrap items-center gap-3">
+    {/* Always mounted so each failure is announced; the visible alert above stays silent. */}
+    <div role="alert" className="sr-only">
+      {state.kind === "error"
+        ? sentences([t("Feedback not sent"), t(state.message), ...state.details.map((detail) => t(detail))])
+        : ""}
+    </div>
     <Button type="submit" variant="accent" disabled={state.kind === "submitting"} aria-busy={state.kind === "submitting"}>
       {state.kind === "submitting" ? (
         <Icon icon="lucide:loader-circle" className="animate-spin motion-reduce:animate-none" size={16} />
@@ -187,7 +231,7 @@ function FeedbackField({
   required?: boolean;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <Label htmlFor={id} className="flex items-center gap-2">
         {label}
         {required ? (
@@ -199,4 +243,105 @@ function FeedbackField({
       {children}
     </div>
   );
+}
+
+// Keep the draft between opens, but only load the form and its submission
+// logic when a reader asks for it.
+export function FeedbackPanel({ substanceSlug, substanceTitle, fieldPrefix, open, sent, onClose }: {
+  substanceSlug: string;
+  substanceTitle: string;
+  fieldPrefix: string;
+  open: boolean;
+  sent: boolean;
+  onClose: (success: boolean) => void;
+}) {
+  const t = useT();
+  const [draft, setDraft] = useState(createInitialDraft);
+  const [state, setState] = useState<SubmissionState>({ kind: "idle" });
+
+  const setField = <K extends keyof FeedbackDraft>(
+    field: K,
+    value: FeedbackDraft[K],
+  ) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+  };
+
+  const closeForm = () => {
+    onClose(false);
+    setState({ kind: "idle" });
+  };
+
+  const submitFeedback = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setState({ kind: "submitting" });
+
+    try {
+      const response = await fetch("/api/article-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          substance_slug: substanceSlug,
+          substance_title: substanceTitle,
+          category: draft.category,
+          importance: draft.importance,
+          details: draft.details,
+          source_url: draft.source_url,
+          contact_email: draft.contact_email,
+          website: draft.website,
+        }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        errors?: string[];
+      };
+
+      if (!response.ok) {
+        setState({
+          kind: "error",
+          message: body.error ?? msg("Unable to send feedback right now."),
+          details: Array.isArray(body.errors) ? body.errors : [],
+        });
+        return;
+      }
+
+      setDraft(createInitialDraft());
+      setState({ kind: "idle" });
+      onClose(true);
+    } catch (error) {
+      setState({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : msg("Unable to send feedback right now."),
+        details: [],
+      });
+    }
+  };
+
+  if (sent) {
+    return (
+      <Alert
+        variant="success"
+        role="none"
+        className="theme-feedback-enter"
+      >
+        <Icon icon="lucide:check" size={18} />
+        <AlertTitle>{t("Feedback received")}</AlertTitle>
+        <AlertDescription>
+          {t("Thanks! Your note is in the private editor queue.")}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return open ? (
+    <FeedbackForm
+      draft={draft}
+      state={state}
+      fieldPrefix={fieldPrefix}
+      setField={setField}
+      onSubmit={submitFeedback}
+      onCancel={closeForm}
+    />
+  ) : null;
 }

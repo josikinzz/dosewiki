@@ -1,6 +1,7 @@
 import { type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
+import { NewTabHint } from "@/components/common/NewTabHint";
 import { PublicNameChip } from "@/components/common/PublicTokens";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +9,7 @@ export type CitationListItemProps = Omit<
   ComponentPropsWithoutRef<"li">,
   "children"
 > & {
-  number: number;
+  number?: number;
   label?: ReactNode;
   href?: string;
   faviconSrc?: string | null;
@@ -26,29 +27,47 @@ export function CitationListItem({
   className,
   ...props
 }: CitationListItemProps) {
+  const displayLabel = label == null || label === "" ? href : label;
+  const chipClassName = cn(
+    "min-w-0 max-w-full gap-2 pe-2.5",
+    number == null && !faviconSrc ? "ps-2.5" : "ps-1.5",
+    truncateLabel ? "whitespace-nowrap" : "items-start whitespace-normal text-left leading-relaxed",
+  );
   const content = (
     <>
+      {number != null && (
+        <span className="theme-reference-number flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-chip px-1 text-xs font-semibold leading-none tabular-nums">
+          {number}
+        </span>
+      )}
+      {number != null && " "}
       {faviconSrc ? (
         <AppImage
           src={faviconSrc}
           alt=""
           width={16}
           height={16}
-          className="h-4 w-4 shrink-0 rounded"
+          unoptimized={faviconSrc.startsWith("/favicons/")}
+          className={cn(
+            "size-4 shrink-0 rounded-chip bg-[rgb(var(--c-white))] object-contain",
+            !truncateLabel && "mt-0.5",
+          )}
         />
-      ) : (
+      ) : null}
+      {displayLabel != null ? (
         <span
-          aria-hidden="true"
-          className="theme-reference-number flex h-5 min-w-5 shrink-0 items-center justify-center rounded-chip px-1 text-[11px] font-semibold leading-none tabular-nums"
+          title={truncateLabel && typeof displayLabel === "string" ? displayLabel : undefined}
+          className={cn("min-w-0", truncateLabel ? "truncate" : "text-pretty wrap-anywhere")}
         >
-          {number}
+          {displayLabel}
         </span>
-      )}
-      <span className={cn("min-w-0", truncateLabel ? "truncate" : "whitespace-normal wrap-anywhere")}>
-        {label}
-      </span>
+      ) : null}
       {href && showHref ? (
-        <Icon icon="lucide:external-link" size={12} className="theme-text-faint shrink-0" />
+        <Icon
+          icon="lucide:external-link"
+          size={13}
+          className={cn("theme-external-link-badge-icon shrink-0", !truncateLabel && "mt-1")}
+        />
       ) : null}
     </>
   );
@@ -56,7 +75,7 @@ export function CitationListItem({
   return (
     <li
       className={cn(
-        "theme-navigation-target inline-flex flex-none scroll-mt-20 align-top",
+        "theme-navigation-target inline-flex min-w-0 flex-none scroll-mt-20 align-top",
         truncateLabel ? "max-w-[min(18rem,100%)]" : "max-w-full",
         className,
       )}
@@ -69,12 +88,13 @@ export function CitationListItem({
           target="_blank"
           rel="noopener noreferrer"
           interactive
-          className={cn("max-w-full", truncateLabel ? "whitespace-nowrap" : "whitespace-normal text-left")}
+          className={chipClassName}
         >
           {content}
+          <NewTabHint />
         </PublicNameChip>
       ) : (
-        <PublicNameChip className={cn("max-w-full", truncateLabel ? "whitespace-nowrap" : "whitespace-normal text-left")}>
+        <PublicNameChip className={chipClassName}>
           {content}
         </PublicNameChip>
       )}

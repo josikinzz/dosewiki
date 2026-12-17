@@ -1,0 +1,14 @@
+/* A custom reading order can place the compact introduction on desktop. */
+@media (min-width: 1200px) {
+  .theme-article-density #introduction {
+    scroll-margin-top: calc(
+      var(--public-toc-strip-top, var(--theme-header-height, 4.25rem)) + 0.75rem
+    );
+  }
+}
+
+/* Keep ordinary loads deferred. A deliberate section jump needs real heights
+   before the browser resolves its destination, especially below References. */
+.theme-article-density:has(.theme-article-flow:target) .theme-offscreen-defer {
+  content-visibility: visible;
+}

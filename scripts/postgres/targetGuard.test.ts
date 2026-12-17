@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardTarget, resolveLocalRehearsalTarget, resolveTarget } from "./targetGuard";
+import { guardReadTarget, guardTarget, resolveLocalRehearsalTarget, resolveTarget } from "./targetGuard";
 
 const LOCAL = "postgres://localhost:5432/dosewiki";
 const REMOTE = "postgres://db.example.test:5432/dosewiki";
@@ -44,6 +44,18 @@ describe("guardTarget", () => {
     expect(() => guardTarget(REMOTE, false, {})).toThrow(/Refusing non-local target db\.example\.test/);
     expect(() => guardTarget(REMOTE, true, { POSTGRES_IMPORT_CONFIRM: "other.example.test" })).toThrow(/POSTGRES_IMPORT_CONFIRM must equal/);
     expect(() => guardTarget(REMOTE, true, { POSTGRES_IMPORT_CONFIRM: "db.example.test" })).not.toThrow();
+  });
+});
+
+describe("guardReadTarget", () => {
+  it("requires an explicit target", () => {
+    expect(() => guardReadTarget([], { POSTGRES_POOLED_URL: REMOTE })).toThrow(/Postgres target is required/);
+  });
+
+  it("admits a remote read without host confirmation and freezes writes", () => {
+    const env: Record<string, string | undefined> = { DATA_WRITES_FROZEN: "0" };
+    expect(guardReadTarget(["--target", REMOTE], env)).toBe(REMOTE);
+    expect(env.DATA_WRITES_FROZEN).toBe("1");
   });
 });
 

@@ -1,20 +1,13 @@
 "use client";
 
-import { SmartLink } from "@/components/common/SmartLink";
-import { ExpandButton } from "@/components/common/ExpandButton";
+import { useEditSlots } from "../../EditSlots";
+import { ArticleDetailChip } from "./ArticleDetailChip";
 import { Icon, type IconName } from "@/components/common/Icon";
-import { PublicNameChip } from "@/components/common/PublicTokens";
 import { ArticleSection } from "@/components/common/ArticleSection";
 import { SUBSTANCE_SECTION_ICONS } from "@/schema/substance/sectionManifest";
-import { isPlainLeftClick } from "@/utils/navigation";
-import {
-  memo,
-  useCallback,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { memo, useState, type ReactNode } from "react";
 import { msg, useT } from "@/i18n/client";
+import { substanceIconName } from "@/utils/josieIcons";
 
 const SOURCE = {
   href: "https://combo.tripsit.me/",
@@ -23,7 +16,6 @@ const SOURCE = {
 };
 
 export interface InteractionRow {
-  raw: string;
   substance: string;
   substanceSlug: string;
   rationale: ReactNode | null;
@@ -48,87 +40,37 @@ export interface InteractionsSectionViewProps {
 
 function InteractionBadge({
   item,
-  expanded,
-  toggle,
   onSelectInteraction,
-  tone,
 }: {
   item: InteractionRow;
-  expanded: boolean;
-  toggle: () => void;
   onSelectInteraction?: (substance: string) => void;
-  tone: string;
 }) {
   const t = useT();
-  const href = item.hasPublicRoute ? `/${item.substanceSlug}` : null;
-  const panelId = `interaction-${item.substanceSlug}-${tone}`;
-  const onClick = onSelectInteraction
-    ? (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!isPlainLeftClick(event)) return;
-        event.preventDefault();
-        onSelectInteraction(item.substance);
-      }
-    : undefined;
-  const expandedNameClassName =
-    "theme-accent-heading pr-8 text-sm font-semibold transition-colors";
-  if (expanded && item.rationale)
-    return (
-      <div
-        id={panelId}
-        className="theme-inline-expanded-card theme-interaction-expanded-card relative my-1 flex w-full flex-col items-start gap-2 rounded-lg px-4 py-3"
-      >
-        <ExpandButton
-          isExpanded
-          onToggle={toggle}
-          variant="card"
-          className={`theme-interaction-expanded-toggle theme-interaction-expanded-toggle-${tone} theme-text-secondary absolute top-3 right-3`}
-          ariaLabel={t("Collapse {{substance}} interaction rationale", {
-            substance: item.substance,
-          })}
-          ariaControls={panelId}
-        />
-        {href ? (
-          <SmartLink
-            href={href}
-            onClick={onClick}
-            className={`${expandedNameClassName} theme-focus-ring hover:opacity-90`}
-          >
-            {item.substance}
-          </SmartLink>
-        ) : (
-          <span className={expandedNameClassName}>{item.substance}</span>
-        )}
-        <p className="theme-reveal-enter theme-text-muted text-sm leading-relaxed">
-          {item.rationale}
-        </p>
-      </div>
-    );
+  const [expanded, setExpanded] = useState(false);
+  const { substance, substanceSlug, hasPublicRoute, rationale } = item;
   return (
-    <PublicNameChip interactive={Boolean(href) || Boolean(item.rationale)}>
-      {href ? (
-        <SmartLink
-          href={href}
-          onClick={onClick}
-          className="theme-focus-ring text-current transition hover:opacity-90"
-        >
-          {item.substance}
-        </SmartLink>
-      ) : (
-        <span>{item.substance}</span>
+    <ArticleDetailChip
+      name={substance}
+      href={hasPublicRoute ? `/${substanceSlug}` : null}
+      onNavigate={
+        onSelectInteraction ? () => onSelectInteraction(substance) : undefined
+      }
+      expanded={expanded}
+      expandedIcon={expanded ? substanceIconName(substance) : undefined}
+      onToggle={() => setExpanded((value) => !value)}
+      toggleLabel={
+        expanded
+          ? t("Collapse {{substance}} interaction rationale", { substance })
+          : t("Expand {{substance}} interaction rationale", { substance })
+      }
+      keepMounted
+    >
+      {rationale && (
+        <p className="theme-text-secondary text-sm leading-relaxed">
+          {rationale}
+        </p>
       )}
-      {item.rationale && (
-        <ExpandButton
-          isExpanded={false}
-          onToggle={toggle}
-          variant="inline"
-          className="theme-text-secondary min-h-0 p-0"
-          ariaLabel={t("Expand {{substance}} interaction rationale", {
-            substance: item.substance,
-          })}
-          ariaControls={panelId}
-        />
-      )}
-    </PublicNameChip>
+    </ArticleDetailChip>
   );
 }
 
@@ -153,17 +95,7 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
   onSelectInteraction,
 }: InteractionsSectionViewProps) {
   const t = useT();
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
-  const toggle = useCallback(
-    (key: string) =>
-      setExpandedItems((previous) => {
-        const next = new Set(previous);
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        return next;
-      }),
-    [],
-  );
+  const field = useEditSlots()?.field;
   return (
     <ArticleSection
       id="interactions"
@@ -171,40 +103,37 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
       heading={t("Interactions")}
       headerClassName="theme-accent-icon-scope"
     >
-      <div className="flex flex-col gap-4">
+      <div className="theme-interaction-groups flex flex-col gap-4">
         {groups.map((group) => (
           <div
             key={group.key}
-            className={`rounded-xl p-4 ${group.borderClass} ${group.bgClass}`}
+            className={`theme-interaction-group grid gap-y-2 rounded-xl p-4 wrap-anywhere ${group.borderClass} ${group.bgClass}`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="theme-interaction-heading flex flex-wrap items-center justify-between gap-2">
               <h3 className="theme-text-primary flex items-center gap-2 font-semibold">
-                <Icon
-                  icon={group.icon}
-                  size={20}
-                  className={`theme-accent-icon ${group.iconClass}`}
-                />
+                <Icon icon={group.icon} size={20} className={`shrink-0 ${group.iconClass}`} />
                 {t(group.label)}
               </h3>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${group.badgeClass}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[length:var(--type-size-chip-label)] font-semibold ${group.badgeClass}`}
               >
-                <Icon icon="lucide:shield-alert" size={12} />
+                <Icon icon="lucide:shield-alert" size={12} className="shrink-0" />
                 {t(group.priority)}
               </span>
             </div>
-            <p className="theme-text-faint mt-2 text-xs leading-relaxed">
+            <p className="theme-text-secondary text-sm leading-relaxed">
               {t(group.definition)}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {group.rows.map((item) => (
+            <div className="mt-1 flex min-w-0 flex-wrap gap-2">
+              {group.rows.map((item, index) => field ? (
+                <div key={index} className="min-w-0 w-full text-sm">
+                  {field(`interactions.${group.key}[${index}]`, null, "div")}
+                </div>
+              ) : (
                 <InteractionBadge
-                  key={item.raw}
+                  key={item.substance + index}
                   item={item}
-                  expanded={expandedItems.has(item.raw)}
-                  toggle={() => toggle(item.raw)}
                   onSelectInteraction={onSelectInteraction}
-                  tone={group.key}
                 />
               ))}
             </div>

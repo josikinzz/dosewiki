@@ -17,7 +17,7 @@ import {
   serializeJsonLd,
 } from "@/utils/seo/structuredData";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 const BLOG_EMPTY_COPY_KEYS = getCopyKeysByPrefix("empty-blog-");
 
 export async function generateMetadata() {

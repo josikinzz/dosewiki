@@ -3,13 +3,22 @@ import { ArticleContributorAttribution } from "@/components/layout/ArticleContri
 import { msg } from "@/i18n/messages";
 import type { SubstanceArticle } from "@/schema";
 import { SENSORY_CATEGORIES } from "@/data/subjectiveEffectSubcategories";
+import {
+  ARTICLE_GUIDES_BY_CLASS,
+  resolveGuideClass,
+  resolveSubstanceGuide,
+} from "@/features/articles/domain/articleGuides";
+import { slugify } from "@/utils/slug";
+import { ReaderValue } from "../../EditSlots";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
 import { ArticleText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { hasEffects, hasSenseEffects } from "./subjectiveEffectsModel";
+import { EffectNoteClamp } from "./EffectNoteClamp.client";
 import {
   SubjectiveEffectsOverviewFallback,
   SubjectiveEffectsSectionView,
+  type SubjectiveEffectsGuideLinks,
 } from "./SubjectiveEffectsSectionView.client";
 
 interface SubjectiveEffectsSectionProps {
@@ -69,14 +78,27 @@ export function SubjectiveEffectsAttribution({
   );
 }
 
+function resolveGuideLinks(
+  article: SubstanceArticle,
+): SubjectiveEffectsGuideLinks | undefined {
+  const guideClass = resolveGuideClass(
+    article.classification?.psychoactive_class ?? [],
+  );
+  if (!guideClass) return undefined;
+  const guides = ARTICLE_GUIDES_BY_CLASS[guideClass];
+  return { guides, guide: resolveSubstanceGuide(guides, slugify(article.title)) };
+}
+
 function effectNoteContent({
   value,
+  subject,
   path,
   label,
   emptyLabel,
   labelValues,
 }: {
   value?: string;
+  subject: string;
   path: string;
   label: string;
   emptyLabel: string;
@@ -90,7 +112,7 @@ function effectNoteContent({
       path={path}
       value={value}
     >
-      <p className="theme-text-muted text-sm leading-relaxed">{value}</p>
+      <EffectNoteClamp subject={subject}>{value}</EffectNoteClamp>
     </EditableValue>
   ) : (
     <EditableSlot
@@ -150,12 +172,14 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
   );
   const physicalNoteContent = effectNoteContent({
     value: effects.notes?.physical,
+    subject: msg("Physical"),
     path: "subjective_effects.notes.physical",
     label: msg("Physical effects note"),
     emptyLabel: msg("Add a physical effects note"),
   });
   const cognitiveNoteContent = effectNoteContent({
     value: effects.notes?.cognitive,
+    subject: msg("Cognitive"),
     path: "subjective_effects.notes.cognitive",
     label: msg("Cognitive effects note"),
     emptyLabel: msg("Add a cognitive effects note"),
@@ -167,6 +191,7 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
         key,
         effectNoteContent({
           value,
+          subject: label,
           path: buildFieldPath("subjective_effects", "sensory", key, "note"),
           label: msg("{{label}} note"),
           labelValues: { label },
@@ -181,7 +206,7 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
         <li key={index} className="text-sm leading-relaxed">
           <span className="theme-accent-heading font-medium">{item.drug}</span>
           <span className="theme-text-faint">: </span>
-          <span className="theme-text-secondary">{item.comparison}</span>
+          <span className="theme-text-secondary"><ReaderValue path={`comparisons[${index}].comparison`}>{item.comparison}</ReaderValue></span>
         </li>
       ))}
     </ul>
@@ -201,11 +226,8 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
 
   return (
     <SubjectiveEffectsSectionView
-      projection={{
-        subjective_effects: projectedEffects,
-        classification: article.classification,
-        title: article.title,
-      }}
+      projection={{ subjective_effects: projectedEffects }}
+      guideLinks={resolveGuideLinks(article)}
       onSelectEffect={onSelectEffect}
       attributionSection={resolvedAttribution}
       replicationShowcaseSection={replicationShowcaseSection}

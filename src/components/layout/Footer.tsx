@@ -37,7 +37,7 @@ export function Footer({ model = getRouteChromeModel("/") }: FooterProps) {
           </div>
 
           <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end">
-            <nav className="theme-text-muted flex items-center gap-2">
+            <nav aria-label={t("Footer navigation")} className="theme-text-muted flex items-center gap-2">
             {model.footerNavItems.map((item) => {
               const footerIcon = resolveRouteChromeIcon(item.icon);
 
@@ -63,7 +63,7 @@ export function Footer({ model = getRouteChromeModel("/") }: FooterProps) {
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={t(item.label)}
+                  aria-label={t("{{label}} (opens in a new tab)", { label: t(item.label) })}
                   className={FOOTER_ICON_LINK_CLASS}
                 >
                   <Icon icon={footerIcon} size={20} />

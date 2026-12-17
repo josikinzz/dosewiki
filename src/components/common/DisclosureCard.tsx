@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Icon } from "@/components/common/Icon";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
+import { TOUCH_PILL } from "@/components/ui/touchTargets";
 import { cn } from "@/lib/utils";
 
 const DETAILS_BASE_CLASS =
-  "group/disclosure rounded-card border p-2 transition-colors";
+  "group/disclosure min-w-0 rounded-card border p-2 transition-colors [overflow-wrap:anywhere] motion-reduce:transition-none";
 
 const DETAILS_VARIANT_CLASS = {
   card: "theme-card-surface border-dose-border open:border-dose-card-border-strong open:bg-dose-surface-muted/30",
@@ -12,11 +13,10 @@ const DETAILS_VARIANT_CLASS = {
     "theme-public-card-subtle hover:border-dose-card-border open:border-dose-card-border",
 } as const;
 
-const SUMMARY_CLASS =
-  "theme-accent-heading flex cursor-pointer list-none items-center justify-between gap-4 rounded-control px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-dose-surface-muted/60 theme-focus-ring group-open/disclosure:bg-dose-surface-muted/45 [&::marker]:content-[''] [&::-webkit-details-marker]:hidden";
-
-const CHEVRON_CLASS =
-  "theme-icon-muted h-4 w-4 shrink-0 transition-transform duration-[var(--motion-base)] group-open/disclosure:rotate-180 group-open/disclosure:text-dose-accent-strong";
+const SUMMARY_CLASS = cn(
+  "theme-accent-heading theme-focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-control px-3 py-2.5 text-pretty text-base font-semibold leading-snug transition-colors hover:bg-dose-surface-muted/60 group-open/disclosure:bg-dose-surface-muted/45 motion-reduce:transition-none [&::marker]:content-[''] [&::-webkit-details-marker]:hidden",
+  TOUCH_PILL,
+);
 
 const BODY_CLASS = "px-3 pb-3 pt-3";
 
@@ -49,7 +49,10 @@ export function DisclosureCard({
     >
       <summary className={cn(SUMMARY_CLASS, summaryClassName)}>
         <span className="min-w-0">{summary}</span>
-        <Icon icon="lucide:chevron-down" size={16} className={CHEVRON_CLASS} />
+        <ExpandIndicator
+          iconSize={16}
+          className="theme-text-muted group-open/disclosure:text-dose-accent-strong"
+        />
       </summary>
       <div className={cn(BODY_CLASS, bodyClassName)}>{children}</div>
     </details>

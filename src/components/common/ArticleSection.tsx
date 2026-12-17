@@ -10,6 +10,7 @@ import {
   type ExternalSourcePillProps,
 } from "@/components/common/ExternalSourcePill";
 import { Icon, type IconName } from "@/components/common/Icon";
+import { NewTabHint } from "@/components/common/NewTabHint";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { msg } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
@@ -45,13 +46,22 @@ const ArticleSectionRoot = memo(function ArticleSection({
   spacing = "article",
   ...props
 }: ArticleSectionProps) {
+  // The section id stays the TOC anchor. The heading gets its own id so the
+  // section becomes a named region landmark.
+  const headingId = `${id}-heading`;
   return (
     <section
       id={id}
+      aria-labelledby={props["aria-label"] ? undefined : headingId}
       className={cn(articleSectionSpacingClasses[spacing], className)}
       {...props}
     >
-      <SectionHeader icon={icon} title={heading} className={headerClassName} />
+      <SectionHeader
+        icon={icon}
+        title={heading}
+        className={headerClassName}
+        headingId={headingId}
+      />
       {children}
     </section>
   );
@@ -411,6 +421,7 @@ export function ArticleKeyValueRows({
                 className="theme-accent-heading theme-focus-ring break-words transition-opacity hover:opacity-90"
               >
                 {row.value}
+                <NewTabHint />
               </a>
             ) : (
               row.value

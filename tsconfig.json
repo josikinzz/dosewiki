@@ -19,7 +19,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "vitest/globals", "node"],
+    "types": ["vitest/globals", "node"],
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
@@ -32,6 +32,14 @@
       "@server/*": ["./lib/*"]
     }
   },
-  "include": ["next-env.d.ts", "src", "lib", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "src",
+    "lib",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-editor/types/**/*.ts",
+    ".next-editor/dev/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }

@@ -1,12 +1,13 @@
-import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { buildPublicPageMetadata, getPublicRoutePath } from "@server/next/publicSite";
 import { loadContributorIdentityRoute } from "@server/next/routeLoaders.contributors";
 import { ContributorRoutePage } from "@/components/pages/ContributorRoutePage";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
+import { contributorPageJsonLd } from "@server/next/jsonLd";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
+export function generateStaticParams() {
   return [];
 }
 
@@ -41,5 +42,13 @@ export async function generateMetadata({ params }: ContributorPageProps) {
 
 export default async function ContributorPage({ params }: ContributorPageProps) {
   const { profileKey } = await params;
-  return <ContributorRoutePage profileKey={profileKey} />;
+  const identity = await loadContributorIdentityRoute(profileKey);
+  return (
+    <>
+      {identity.kind === "ok" ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: contributorPageJsonLd({ path: getPublicRoutePath(identity.canonicalRoute), name: identity.metadata.title, description: identity.metadata.description }) }} />
+      ) : null}
+      <ContributorRoutePage profileKey={profileKey} />
+    </>
+  );
 }

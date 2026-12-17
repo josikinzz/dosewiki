@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Icon, type IconName } from "@/components/common/Icon";
+import { ReportProse } from "./ReportProse";
 
 interface TextSectionProps {
   title: string;
@@ -24,9 +25,7 @@ export const TextSection = memo(function TextSection({
         <Icon icon={resolvedIcon} size={22} />
         {title}
       </h2>
-      <p className="theme-text-secondary mt-4 whitespace-pre-line text-[0.9375rem] leading-[1.75]">
-        {content}
-      </p>
+      <ReportProse content={content} className="mt-4" />
     </section>
   );
 });

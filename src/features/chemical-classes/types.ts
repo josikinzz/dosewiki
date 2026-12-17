@@ -7,6 +7,10 @@ export interface ChemicalClassMolecule {
   url: string;
 }
 
+export interface ChemicalClassPanel extends DosageCategoryGroup {
+  titleHref?: string;
+}
+
 export interface ChemicalClassIndexEntry {
   key: string;
   label: string;
@@ -14,7 +18,7 @@ export interface ChemicalClassIndexEntry {
   total: number;
   description?: string;
   molecules: ChemicalClassMolecule[];
-  panels: DosageCategoryGroup[];
+  panels: ChemicalClassPanel[];
 }
 
 export interface ChemicalClassTreeNode {

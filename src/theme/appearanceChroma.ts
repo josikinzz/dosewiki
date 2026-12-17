@@ -1,8 +1,16 @@
 import chromaManifest from "./appearanceChroma.generated.json";
+import type { ColorScheme, VisualStyle } from "@/theme";
 
 export const CHROMA_SUPPORT_PROBE = "oklch(from red l c calc(h + 1))";
 
 export const CHROMA_ATTRIBUTE = "data-chroma";
+
+/**
+ * data-chroma="default": Fun dark at its default coordinates, painted by the
+ * build-time block in chroma-fun-dark-defaults.generated.css with no chroma
+ * sheet. Any other engaged state is data-chroma="" plus the look's sheet.
+ */
+export const CHROMA_DEFAULT_VALUE = "default";
 
 export const SURFACE_LEVEL_PROPERTY = "--dw-surface-level";
 export const ACCENT_LEVEL_PROPERTY = "--dw-accent-level";
@@ -10,11 +18,19 @@ export const ACCENT_LEVEL_PROPERTY = "--dw-accent-level";
 export const SURFACE_HUE_PROPERTY = "--dw-surface-hue";
 export const ACCENT_HUE_PROPERTY = "--dw-accent-hue";
 
-const CHROMA_STYLESHEET_ROUTE = "/appearance-chroma.css"
-const CHROMA_STYLESHEET_VERSION: string = chromaManifest.version
-export const CHROMA_STYLESHEET_HREF = `${CHROMA_STYLESHEET_ROUTE}?v=${CHROMA_STYLESHEET_VERSION}`;
+export const CHROMA_STYLESHEET_VERSION: string = chromaManifest.version;
+export const CHROMA_STYLESHEET_ID_PREFIX = "appearance-chroma-";
 
-export const CHROMA_STYLESHEET_LINK_ID = "appearance-chroma";
+/** Matches every per-look chroma sheet; other appearance sheets go before the first. */
+export const CHROMA_STYLESHEET_SELECTOR = `link[id^="${CHROMA_STYLESHEET_ID_PREFIX}"]`;
+
+export function chromaStylesheetId(visualStyle: VisualStyle, colorScheme: ColorScheme): string {
+  return `${CHROMA_STYLESHEET_ID_PREFIX}${visualStyle}-${colorScheme}`;
+}
+
+export function chromaStylesheetHref(visualStyle: VisualStyle, colorScheme: ColorScheme): string {
+  return `/${chromaStylesheetId(visualStyle, colorScheme)}.css?v=${CHROMA_STYLESHEET_VERSION}`;
+}
 
 export type AppearanceColorCoordinates = {
   readonly surfaceHue: number;
@@ -32,14 +48,15 @@ export const DEFAULT_APPEARANCE_COLORS = {
     light: { surfaceHue: 222, surfaceLevel: 0, accentHue: 217, accentLevel: 0.65 },
     dark: { surfaceHue: 0, surfaceLevel: 0, accentHue: 217, accentLevel: 0.5 },
   },
-} as const satisfies Record<
-  "fun" | "pro",
-  Record<"light" | "dark", AppearanceColorCoordinates>
->;
+  wiki: {
+    light: { surfaceHue: 85, surfaceLevel: 0, accentHue: 0, accentLevel: 0.96 },
+    dark: { surfaceHue: 260, surfaceLevel: 0, accentHue: 0, accentLevel: 0.81 },
+  },
+} as const satisfies Record<VisualStyle, Record<ColorScheme, AppearanceColorCoordinates>>;
 
 export function getDefaultAppearanceColors(
-  visualStyle: "fun" | "pro",
-  colorScheme: "light" | "dark",
+  visualStyle: VisualStyle,
+  colorScheme: ColorScheme,
 ): AppearanceColorCoordinates {
   return DEFAULT_APPEARANCE_COLORS[visualStyle][colorScheme];
 }
@@ -56,18 +73,50 @@ export function parseHueDegrees(raw: string | null): number | null {
   return value <= 359 ? value : null;
 }
 
-function ensureChromaStylesheet(): void { if (document.getElementById(CHROMA_STYLESHEET_LINK_ID)) return;
-const link = document.createElement("link");
-link.id = CHROMA_STYLESHEET_LINK_ID;
-link.rel = "stylesheet";
-link.href = CHROMA_STYLESHEET_HREF;
-document.head.appendChild(link); }
+/** Loads the look's chroma sheet once the axes are engaged; null when they are not. */
+export function ensureChromaStylesheet(
+  visualStyle: VisualStyle,
+  colorScheme: ColorScheme,
+): HTMLLinkElement | null {
+  if (document.documentElement.dataset.chroma === undefined) return null;
+  const id = chromaStylesheetId(visualStyle, colorScheme);
+  const existing = document.getElementById(id);
+  if (existing instanceof HTMLLinkElement) return existing;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = chromaStylesheetHref(visualStyle, colorScheme);
+  document.head.appendChild(link);
+  return link;
+}
+
+/** True where the generated defaults block already paints these coordinates. */
+export function isBakedChromaDefault(
+  visualStyle: string | undefined,
+  colorScheme: string | undefined,
+  surfaceLevel: number | null,
+  accentLevel: number | null,
+  surfaceHue: number | null,
+  accentHue: number | null,
+): boolean {
+  if (visualStyle !== "fun" || colorScheme !== "dark") return false;
+  const defaults = DEFAULT_APPEARANCE_COLORS.fun.dark;
+  return (
+    surfaceLevel === defaults.surfaceLevel &&
+    accentLevel === defaults.accentLevel &&
+    surfaceHue === defaults.surfaceHue &&
+    accentHue === defaults.accentHue
+  );
+}
+
+let chromaWriteSequence = 0;
 
 export function applyChromaToDocument(
   surfaceLevel: number | null,
   accentLevel: number | null,
   surfaceHue: number | null,
   accentHue: number | null,
+  look?: { readonly visualStyle: VisualStyle; readonly colorScheme: ColorScheme },
 ): void {
   const root = document.documentElement;
   const properties: readonly [property: string, value: string | null][] = [
@@ -85,10 +134,33 @@ export function applyChromaToDocument(
     for (const [property] of properties) root.style.removeProperty(property);
     return;
   }
-  root.dataset.chroma = "";
+  const sequence = ++chromaWriteSequence;
   for (const [property, value] of properties) {
     if (value === null) root.style.removeProperty(property);
     else root.style.setProperty(property, value);
   }
-  ensureChromaStylesheet();
+  const visualStyle = look?.visualStyle ?? root.dataset.visualStyle;
+  const theme = look?.colorScheme ?? root.dataset.theme;
+  if (isBakedChromaDefault(visualStyle, theme, surfaceLevel, accentLevel, surfaceHue, accentHue)) {
+    root.dataset.chroma = CHROMA_DEFAULT_VALUE;
+    return;
+  }
+  const wasBaked = root.dataset.chroma === CHROMA_DEFAULT_VALUE;
+  if (!wasBaked) root.dataset.chroma = "";
+  const link =
+    (visualStyle === "fun" || visualStyle === "pro" || visualStyle === "wiki") &&
+    (theme === "dark" || theme === "light")
+      ? ensureChromaStylesheet(visualStyle, theme)
+      : null;
+  if (!wasBaked) return;
+  // Keep the baked defaults until the sheet that paints the new coordinates arrives.
+  const engage = () => {
+    if (sequence === chromaWriteSequence) root.dataset.chroma = "";
+  };
+  if (!link || link.sheet) {
+    engage();
+    return;
+  }
+  link.addEventListener("load", engage, { once: true });
+  link.addEventListener("error", engage, { once: true });
 }

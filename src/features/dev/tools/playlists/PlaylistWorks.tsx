@@ -143,15 +143,33 @@ export function PlaylistWorks({ slugs, workCards, readOnly, busy, onChange, sear
   return (
     <div className="space-y-6">
       <section aria-labelledby={headingId} className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h4 id={headingId} className="theme-text-primary text-base font-semibold">
             Works, in order
           </h4>
           <p className="theme-text-muted text-sm tabular-nums">{countNoun(slugs.length, "work")}</p>
+          {!readOnly && slugs.length > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              disabled={busy}
+              onClick={() => searchRef.current?.focus()}
+            >
+              <Icon icon="lucide:plus" size={14} />
+              Add works
+              <span aria-hidden className="hidden sm:[@media(pointer:fine)]:inline-flex">
+                <kbd className="theme-dev-kbd">/</kbd>
+              </span>
+            </Button>
+          ) : null}
         </div>
         {!readOnly && slugs.length > 1 ? (
           <p className="theme-text-faint -mt-2 text-xs">
-            Drag a row by its handle, or use the arrows. The first work leads the gallery it is applied to.
+            <span className="sm:hidden">Drag the handle or open <span aria-hidden>…</span><span className="sr-only">More</span> for move options. </span>
+            <span className="hidden sm:inline">Drag a row by its handle, or use the arrows. </span>
+            The first work leads the gallery it is applied to.
           </p>
         ) : null}
 
@@ -373,6 +391,14 @@ function WorkRow({
   );
 }
 
+function searchTerms(query: string) {
+  return query.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+type SearchResponse =
+  | { words: string; results: PlaylistCandidate[]; error: null }
+  | { words: string; results: null; error: string };
+
 function AddWorks({
   busy,
   onList,
@@ -393,47 +419,50 @@ function AddWorks({
   const pasteId = useId();
   const resultsRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlaylistCandidate[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [response, setResponse] = useState<SearchResponse | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [newSlug, setNewSlug] = useState("");
   const [slugError, setSlugError] = useState<string | null>(null);
   const [checkingSlug, setCheckingSlug] = useState(false);
   const remember = workCards.remember;
+  const words = searchTerms(query);
+  const current = response?.words === words ? response : null;
+  const searching = words !== "" && !current;
+  const results = current?.results ?? null;
+  const error = current?.error;
+
+  const changeQuery = (value: string) => {
+    if (searchTerms(value) !== words) setResponse(null);
+    setQuery(value);
+  };
+
+  const retry = () => {
+    setResponse(null);
+    setAttempt((count) => count + 1);
+  };
 
   useEffect(() => {
-    const words = query.trim();
-    if (!words) {
-      setResults(null);
-      setError(null);
-      setSearching(false);
-      return;
-    }
+    if (!words) return;
     let cancelled = false;
-    setSearching(true);
     const timer = window.setTimeout(() => {
       fetchCandidateSearch(words)
         .then((found) => {
           if (cancelled) return;
-          setError(null);
-          setResults(found);
+          setResponse({ words, results: found, error: null });
           remember(found);
         })
         .catch((failure: unknown) => {
           if (cancelled) return;
-          setError(failure instanceof Error ? failure.message : "Unable to search right now.");
-        })
-        .finally(() => {
-          if (!cancelled) setSearching(false);
+          const message = failure instanceof Error && failure.message ? failure.message : "Unable to search right now.";
+          setResponse({ words, results: null, error: message });
         });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, remember, attempt]);
+  }, [words, remember, attempt]);
 
   const listed = new Set(onList);
   const offered = results?.filter((card) => !listed.has(card.slug)) ?? [];
@@ -492,11 +521,11 @@ function AddWorks({
             aria-keyshortcuts="/"
             enterKeyHint="search"
             className="pl-9 pr-10 text-[16px] md:text-sm"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => changeQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query) {
                 event.preventDefault();
-                setQuery("");
+                changeQuery("");
               }
             }}
           />
@@ -512,11 +541,11 @@ function AddWorks({
         {error ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-dose-danger">
             <span>Search failed: {error}</span>
-            <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setAttempt((count) => count + 1)}>
+            <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={retry}>
               Try again
             </Button>
           </p>
-        ) : searching && results === null ? (
+        ) : searching ? (
           <p className="theme-text-muted flex items-center gap-2">
             <Icon icon="lucide:loader-circle" size={14} className="motion-safe:animate-spin" />
             Searching

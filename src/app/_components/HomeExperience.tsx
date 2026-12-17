@@ -2,10 +2,12 @@ import { SmartLink } from "@/components/common/SmartLink";
 import { DoseWikiLogo } from "@/components/common/DoseWikiLogo";
 import { Icon } from "@/components/common/Icon";
 import { HomeLanguageMenu } from "@/features/language-glossary/HomeLanguageMenu";
-import type { LanguageDestination } from "@/features/language-glossary/languageGlossary";
+import { glossaryLanguages, type LanguageDestination } from "@/features/language-glossary/languageGlossary";
 import { SiteVersionBadge } from "@/components/common/SiteVersionBadge";
 import { SiteWordmark } from "@/components/common/SiteWordmark";
-import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
+import { SITE_FLAVOR_CONFIG, isEffectIndex } from "@/config/siteFlavor";
+import { t } from "@/i18n/server";
+import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
 import { ConstructionHomeHeader } from "./ConstructionHomeHeader";
 import { ConstructionHomeInteractionProvider } from "./ConstructionHomeInteractions";
 import { ConstructionHomeNav } from "./ConstructionHomeNav";
@@ -24,7 +26,7 @@ interface HomeExperienceProps {
 
 export function HomeExperience({
   quickLinks,
-  languages = [],
+  languages,
   isConstructionMode = false,
   copy,
 }: HomeExperienceProps) {
@@ -51,7 +53,7 @@ export function HomeExperience({
             </span>
             <h1 className="theme-home-wordmark theme-text-primary relative font-display text-[clamp(3.15rem,7vw,5.75rem)] font-semibold leading-none tracking-normal transition-[opacity,transform] duration-200">
               <SiteWordmark />
-              <span className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
+              <span aria-hidden="true" className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
                 <SiteVersionBadge variant="hero" />
               </span>
             </h1>
@@ -65,7 +67,7 @@ export function HomeExperience({
             <ConstructionHomeNav quickLinks={quickLinks} />
           ) : (
             <nav
-              aria-label="App sections"
+              aria-label={t("Sections")}
               className="theme-home-nav mt-9 flex flex-col items-center gap-6 transition-[bottom,gap,margin,opacity,transform] duration-300 lg:flex-row lg:justify-center lg:gap-10"
             >
               {partitionQuickLinkRows(quickLinks).map((row) => (
@@ -77,7 +79,6 @@ export function HomeExperience({
                     <SmartLink
                       key={item.href}
                       href={item.href}
-                      eager
                       className="theme-home-nav-link group flex w-24 flex-col items-center gap-2.5 transition-[color,width,gap,transform] duration-300 theme-focus-ring sm:w-28"
                     >
                       <span
@@ -97,8 +98,14 @@ export function HomeExperience({
           )}
         </section>
 
-        {process.env.NEXT_PUBLIC_EDITOR_BUILD === "true" ? (
-          <HomeLanguageMenu languages={languages} />
+        {languages && !isEffectIndex() ? (
+          <HomeLanguageMenu
+            languages={[
+              ...languages,
+              ...glossaryLanguages.filter(({ code }) => !languages.some((language) => language.code === code)),
+            ]}
+            websites={interfacePageAlternates("/")}
+          />
         ) : null}
 
         <HomeMailingListCorner />

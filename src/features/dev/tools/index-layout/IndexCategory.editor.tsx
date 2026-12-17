@@ -114,8 +114,11 @@ function LayoutBody({
   const locked = busy || uncertain;
   useEffect(() => { setDirty(key, dirty); return () => setDirty(key, false); }, [key, dirty, setDirty]);
   useEffect(() => registerDraftGuard(key, { discard: close, canDiscard: !busy && !uncertain }), [close, key, busy, uncertain, registerDraftGuard]);
-  const records = useMemo(() => new Map<string, BoardRecord>([...group.drugs, ...(group.sections ?? []).flatMap((section) => section.drugs)].map((drug) => [drug.slug, { name: drug.name, isHidden: false, isDirectUrlOnly: false }])), [group]);
-  const board = useMemo(() => buildBoard(draft, records), [draft, records]);
+  const records = useMemo(() => new Map<string, BoardRecord>([...group.drugs, ...(group.sections ?? []).flatMap((section) => section.drugs)].map((drug) => [drug.slug, { slug: drug.slug, name: drug.name, isHidden: false, isDirectUrlOnly: false }])), [group]);
+  const board = useMemo(
+    () => buildBoard(draft, records, { dataset: type, original: baseline }),
+    [draft, records, type, baseline],
+  );
   const category = board.find((entry) => entry.key === group.key);
   const placed = useMemo(() => ops.collectPlacedSlugs(normalizeManual(draft)), [draft]);
   const destinations = useMemo(() => listDestinations(board.filter((entry) => entry.key === group.key)), [board, group.key]);

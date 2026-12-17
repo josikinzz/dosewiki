@@ -23,8 +23,6 @@ Discovery basics may overlap with the separately generated `summary`. Keep other
 
 Scheduling and ban dates belong here only when the excerpts tie them to a cultural consequence, such as a market shift to successor compounds. Identification, classification, and citations are also generated separately.
 
-**Complete when:** every genuine historical or cultural passage has been considered, every retained claim is excerpt-supported, each conflict is resolved by the stated priority, and all retained material fits this section's ownership.
-
 ## 2. Choose the structure the evidence supports
 
 The root has both `content` and `sections`. With supported historical or cultural content, populate exactly one: use `sections: []` with root prose, or `content: ""` with sections. When no genuine historical or cultural content is supported, return `content: ""` and `sections: []`.
@@ -54,16 +52,13 @@ A section or nested subsection may include `date_range` only when it has a clear
 - Express decade-scale spans with start and end years, not decade labels.
 - Date ranges may overlap between sections.
 - Use only excerpt-attested dates and precision.
-
-**Complete when:** the chosen root structure matches the amount of evidence, every heading has supported material, every section and subsection has its required fields, and every optional date range meets all rules above.
+- Give every heading supported material.
 
 ## 3. Write the narrative
 
 Synthesize the selected evidence into original prose. Historical dates, names, and specific facts may remain as given; do not copy source sentences or lengthy phrases.
 
 Write in encyclopedic third person, using past tense for historical events. Anchor claims to the specific dates, people, and institutions the excerpts provide. Present information directly without source commentary. Maintain neutral documentation without advocacy or moralizing about drug use, culture, or prohibition.
-
-**Complete when:** the prose covers the selected history at its supported level of detail, preserves the evidence's temporal precision, and satisfies every voice and originality rule above.
 
 ## 4. Return the YAML
 
@@ -102,5 +97,3 @@ history_culture:
 ```
 
 Populate the chosen shape according to steps 2 and 3. Add optional `date_range` mappings at the applicable section or subsection level using `start` and, for spans, `end` as defined in step 2.
-
-**Completion check:** before returning, confirm all evidence and ownership criteria in step 1, every structure and date criterion in step 2, and every prose criterion in step 3. Confirm the reply has both root fields, exactly one populated when content is supported or both empty when it is not, all required nested fields, and only the required raw YAML.

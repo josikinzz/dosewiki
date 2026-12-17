@@ -7,7 +7,9 @@ import {
   getPublicApiCorsHeaders,
   getPublicApiResponseHeaders,
   publicApiError,
+  publicApiSubstancePaths,
 } from "@server/public-api/v1";
+import { publicApiContentPaths } from "@server/public-api/content";
 import {
   availableLanguages,
   localeApiUrl,
@@ -46,7 +48,18 @@ function matchPath(match: SearchSuggestion): string {
 }
 
 function matchApiPath(match: SearchSuggestion): string | null {
-  return match.type === "substance" ? `/api/v1/substances/${match.slug}` : null;
+  switch (match.type) {
+    case "substance":
+      return publicApiSubstancePaths(match.slug).api;
+    case "effect":
+      return publicApiContentPaths.effect(match.slug).api;
+    case "report":
+      return publicApiContentPaths.report(match.slug).api;
+    case "category":
+      return publicApiContentPaths.category(match.slug).api;
+    default:
+      return null;
+  }
 }
 
 export async function GET(request: Request) {

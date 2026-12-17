@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 
 import { AppImage } from "@/components/common/AppImage";
 import { Icon } from "@/components/common/Icon";
@@ -161,7 +161,7 @@ export function FeaturedReplicationsPanel({
           </div>
         ) : null}
         <div ref={activeLayerRef} className="absolute inset-0">
-        <Link
+        <SmartLink
           href={buildReplicationViewerUrl(
             publicHref.effect(item.effectSlug),
             replication.slug,
@@ -204,7 +204,7 @@ export function FeaturedReplicationsPanel({
               <Icon icon="lucide:video" size={36} />
             </span>
           )}
-        </Link>
+        </SmartLink>
 
 
         <div
@@ -213,12 +213,12 @@ export function FeaturedReplicationsPanel({
         >
           <p>
             {item.introduction}
-            <Link
+            <SmartLink
               href={publicHref.effect(item.effectSlug)}
               className={`${CAPTION_LINK_CLASS} ${ON_DARK_FOCUS_RING}`}
             >
               {item.effectName}
-            </Link>
+            </SmartLink>
           </p>
           <p className="mt-0.5 text-[0.8125rem] italic text-[color:var(--ei-on-dark-muted,#cccccc)]">
             {byline}

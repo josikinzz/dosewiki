@@ -9,7 +9,6 @@ import {
   hollowDurationRoute,
   timedRoute,
   articleWithRoutes,
-  tabNames,
   renderEditing,
   openEditor,
 } from "./DosageDurationSection.testHarness";
@@ -63,9 +62,14 @@ describe("DosageDurationSection inline dose editing", () => {
     expect(screen.getByText("~2 mg")).toBeInTheDocument();
     expect(screen.getByText("30 mg")).toBeInTheDocument();
 
-    expect(await openEditor(user, "Oral threshold dose")).toHaveValue("2+ mg");
+    const threshold = await openEditor(user, "Oral threshold dose");
+    expect(threshold.min).toHaveValue("2");
+    expect(threshold.max).toHaveValue("");
+    expect(threshold.unit).toHaveValue("mg");
     await user.keyboard("{Escape}");
-    expect(await openEditor(user, "Oral moderate dose")).toHaveValue("<30 mg");
+    const moderate = await openEditor(user, "Oral moderate dose");
+    expect(moderate.min).toHaveValue("");
+    expect(moderate.max).toHaveValue("30");
   });
 
   it("shows an error and commits nothing when the text is not a dose", async () => {
@@ -75,14 +79,13 @@ describe("DosageDurationSection inline dose editing", () => {
     );
 
     const field = await openEditor(user, "Oral light dose");
-    await user.clear(field);
-    await user.type(field, "a fair bit{Enter}");
+    await field.fill("a fair bit", "8", "mg");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a dose like 10-20 mg",
+      "Enter a unit and at least one number",
     );
     expect(commit).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Edit Oral light dose" })).toHaveValue(
+    expect(field.min).toHaveValue(
       "a fair bit",
     );
   });
@@ -97,8 +100,7 @@ describe("DosageDurationSection inline dose editing", () => {
     );
 
     const field = await openEditor(user, "Snorted light dose");
-    await user.clear(field);
-    await user.type(field, "6-12 mg{Enter}");
+    await field.fill("6", "12", "mg");
 
     expect(commit).toHaveBeenCalledWith(
       "dosage.routes[1].dose_ranges.light",
@@ -118,11 +120,13 @@ describe("DosageDurationSection inline duration editing", () => {
       ),
     );
 
-    expect(tabNames()).toEqual(["Insufflated route"]);
+    expect(screen.getByText("Insufflated")).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
     const field = await openEditor(user, "Snorted onset duration");
-    expect(field).toHaveValue("5-10 minutes");
-    await user.clear(field);
-    await user.type(field, "2-5 minutes{Enter}");
+    expect(field.min).toHaveValue("5");
+    expect(field.max).toHaveValue("10");
+    expect(field.unit).toHaveValue("minutes");
+    await field.fill("2", "5", "minutes");
 
     expect(commit).toHaveBeenCalledWith(
       "duration.routes[1].stages.onset",
@@ -136,11 +140,10 @@ describe("DosageDurationSection inline duration editing", () => {
     const { commit } = renderEditing(articleWithRoutes([], [timedRoute("oral")]));
 
     const field = await openEditor(user, "Oral peak duration");
-    await user.clear(field);
-    await user.type(field, "quite a while{Enter}");
+    await field.fill("3", "2", "hours");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Enter a duration like 30-60 minutes",
+      "The maximum must be at least the minimum",
     );
     expect(commit).not.toHaveBeenCalled();
   });

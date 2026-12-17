@@ -41,6 +41,7 @@ interface MediaRailProps {
   ) => void;
   viewerHrefFor: (replication: PublicGalleryReplicationPreview) => string;
   avatarUrl?: string | null;
+  priorityTiles?: number;
 }
 
 export function MediaRail({
@@ -53,6 +54,7 @@ export function MediaRail({
   onTileOpen,
   avatarUrl,
   viewerHrefFor,
+  priorityTiles = 0,
 }: MediaRailProps) {
   const t = useT();
   const preview = group.items.slice(0, RAIL_PREVIEW_LIMIT);
@@ -111,7 +113,8 @@ export function MediaRail({
         href={group.href}
         className={cn(
           HEADING_LINK_CLASS,
-          "group flex min-w-0 items-center gap-2.5",
+          "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-md md:min-h-0",
+          focusRingClassName,
         )}
       >
         {portrait}
@@ -124,7 +127,7 @@ export function MediaRail({
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            "group/heading inline-flex shrink-0 items-center rounded-sm",
+            "group/heading inline-flex shrink-0 items-center rounded-sm max-md:hidden",
             focusRingClassName,
           )}
         >
@@ -176,6 +179,8 @@ export function MediaRail({
             className="theme-text-muted group/all inline-flex min-h-11 items-center gap-1 rounded-full px-2 py-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring"
           >
             {viewAllLabel}
+            {/* Names the group so each "View all" link is distinct out of context. */}
+            <span className="sr-only"> {t(group.label)}</span>
             <Icon
               icon="lucide:arrow-right"
               className="h-4 w-4 transition group-hover/all:translate-x-0.5 motion-reduce:transition-none"
@@ -185,11 +190,12 @@ export function MediaRail({
       </div>
 
       {masonry ? (
-        <div className={GROUP_MASONRY_CLASS}>
-          {preview.map((replication) => (
+        <div className={cn(GROUP_MASONRY_CLASS, "relative z-0")}>
+          {preview.map((replication, index) => (
             <GalleryMediaTile
               key={replication._id}
               replication={replication}
+              priority={index < priorityTiles}
               className={GROUP_MASONRY_TILE_CLASS}
               frameClassName="w-full"
               sizes="(max-width: 639px) 50vw, 33vw"
@@ -210,10 +216,11 @@ export function MediaRail({
             "[scrollbar-width:thin] [-webkit-overflow-scrolling:touch]",
           )}
         >
-          {preview.map((replication) => (
+          {preview.map((replication, index) => (
             <GalleryMediaTile
               key={replication._id}
               replication={replication}
+              priority={index < priorityTiles}
               className="shrink-0 snap-start"
               frameClassName="h-44 sm:h-52"
               showByline={tileBylines}

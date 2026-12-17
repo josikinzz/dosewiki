@@ -96,7 +96,7 @@ export const footerStory: StoryDef = {
   notes: [
     "Defaults its model from getRouteChromeModel(\"/\"), so it renders standalone without props.",
     "footerNavItems use internal next/link; footerExternalNavItems render <a> with target=_blank rel=noopener.",
-    "The appearance cog is publication policy, not a prop: day/night follows showColorSchemeToggle, and the Fun/Pro row is omitted entirely on a publication whose style is locked.",
+    "The appearance cog is publication policy, not a prop: day/night follows showColorSchemeToggle, and the Style row is omitted entirely on a publication whose style is locked.",
     "Appearance state comes from the root ThemeProvider. The cog holds none of its own, so the footer's and the homepage's always agree.",
   ],
 };

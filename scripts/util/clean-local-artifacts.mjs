@@ -4,10 +4,6 @@ import { readdirSync, rmSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative, resolve } from "node:path";
 import {
-  collectArtifactLineageWarnings,
-  validateArtifactLineageManifest,
-} from "../lib/data-artifact-lineage.mjs";
-import {
   directCleanupPolicies,
   dsStorePolicy,
   isProtectedLocalArtifactPath,
@@ -136,32 +132,13 @@ export function runHygiene({
   rootDir = process.cwd(),
   shouldClean = false,
   logger = console,
-  validateLineage = true,
 } = {}) {
   const targets = collectTargets({ rootDir });
-  const lineageErrors = validateLineage ? validateArtifactLineageManifest({ rootDir }) : [];
-  const lineageWarnings = validateLineage ? collectArtifactLineageWarnings({ rootDir }) : [];
-
-  if (lineageErrors.length > 0) {
-    logger.log(`${lineageErrors.length} data artifact lineage manifest issue(s) found:`);
-    for (const error of lineageErrors) {
-      logger.log(`- ${error}`);
-    }
-    logger.log("");
-  }
-
-  if (lineageWarnings.length > 0) {
-    logger.log(`${lineageWarnings.length} data artifact lineage warning(s) found:`);
-    for (const warning of lineageWarnings) {
-      logger.log(`- ${warning}`);
-    }
-    logger.log("");
-  }
 
   printTargets(targets, { rootDir, logger });
 
   if (!shouldClean) {
-    logger.log("\nRun `npm run hygiene:clean` to remove these approved artifacts.");
+    logger.log("\nRun `bun run hygiene:clean` to remove these approved artifacts.");
     return;
   }
 

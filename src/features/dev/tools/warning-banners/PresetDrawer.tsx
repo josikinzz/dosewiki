@@ -51,9 +51,9 @@ type PresetDrawerProps = {
   isDirty: boolean;
   saveState: EditorActionStatusState | "idle";
   iconValid: boolean;
+  showErrors?: boolean;
   iconSize: number;
   targets: WarningBannerTarget[];
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -76,9 +76,9 @@ export function PresetDrawer({
   isDirty,
   saveState,
   iconValid,
+  showErrors = true,
   iconSize,
   targets,
-  onIconValidityChange,
   onDraftChange,
   onSave,
   onDiscard,
@@ -90,6 +90,12 @@ export function PresetDrawer({
   const [previewSlug, setPreviewSlug] = useState<string | null>(null);
   const [staged, setStaged] = useState<Set<string>>(new Set());
   const validationId = useId();
+  const [touched, setTouched] = useState<Set<string>>(new Set());
+  const fieldProps = (name: string) => ({
+    "data-banner-field": name,
+    onBlur: () => setTouched((previous) => new Set(previous).add(name)),
+  });
+  const showIssue = (name: string) => showErrors || touched.has(name);
 
   useEffect(() => {
     setStaged(new Set());
@@ -139,6 +145,34 @@ export function PresetDrawer({
 
   return (
     <div className="space-y-9">
+      {isNew ? (
+        <EditorField
+          label="Key"
+          description="Lower-case letters, digits and hyphens. It names the preset in every list and cannot be changed later."
+          error={
+            showIssue("key") && !keyValid
+              ? "Start with a lower-case letter or digit. Use only lower-case letters, digits and hyphens."
+              : null
+          }
+        >
+          {(controlProps) => (
+            <Input
+              {...controlProps}
+              {...fieldProps("key")}
+              value={draft.key}
+              inputSize="sm"
+              variant={showIssue("key") && !keyValid ? "error" : "default"}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              className="font-mono"
+              placeholder="opioid-respiratory"
+              onChange={(event) => onDraftChange({ ...draft, key: event.target.value })}
+            />
+          )}
+        </EditorField>
+      ) : null}
+
       <EditorSection
         headingLevel="h3"
         icon="lucide:eye"
@@ -168,41 +202,15 @@ export function PresetDrawer({
         title="Words"
         description={contextual ? undefined : "What a reader reads. These publish with Publish preset."}
       >
-        {isNew ? (
-          <EditorField
-            label="Key"
-            description="Lower-case letters, digits and hyphens. It names the preset in every list and cannot be changed later."
-            error={
-              draft.key.trim() && !keyValid
-                ? "Keys look like opioid-respiratory: lower-case letters, digits and hyphens."
-                : null
-            }
-          >
-            {(controlProps) => (
-              <Input
-                {...controlProps}
-                value={draft.key}
-                inputSize="sm"
-                variant={draft.key.trim() && !keyValid ? "error" : "default"}
-                spellCheck={false}
-                autoCapitalize="none"
-                autoCorrect="off"
-                className="font-mono"
-                placeholder="opioid-respiratory"
-                onChange={(event) => onDraftChange({ ...draft, key: event.target.value })}
-              />
-            )}
-          </EditorField>
-        ) : null}
-
         <EditorField
           label="Headline"
           counter={`${draft.headline.length}/${WARNING_BANNER_LIMITS.headlineMaxLength}`}
-          error={headlineError}
+          error={showIssue("headline") ? headlineError : null}
         >
           {(controlProps) => (
             <Input
               {...controlProps}
+              {...fieldProps("headline")}
               value={draft.headline}
               inputSize="sm"
               placeholder="Opioids and benzodiazepines stop breathing together"
@@ -215,12 +223,13 @@ export function PresetDrawer({
           label="Points"
           description="One per line; start a line with - or * for a bullet. Say what happens and what to do, not how bad it is."
           counter={`${points.length}/${WARNING_BANNER_LIMITS.maxPoints}`}
-          error={pointsError}
+          error={showIssue("points") ? pointsError : null}
         >
           {(controlProps) => (
             <Textarea
               {...controlProps}
               rows={5}
+              {...fieldProps("points")}
               value={draft.points.join("\n")}
               className="max-w-[76ch]"
               placeholder={
@@ -242,11 +251,12 @@ export function PresetDrawer({
                 : "The word on the banner's chip."
             }
             counter={`${draft.severityLabel.length}/${WARNING_BANNER_LIMITS.severityLabelMaxLength}`}
-            error={severityError}
+            error={showIssue("severity") ? severityError : null}
           >
             {(controlProps) => (
               <Input
                 {...controlProps}
+                {...fieldProps("severity")}
                 value={draft.severityLabel}
                 inputSize="sm"
                 maxLength={WARNING_BANNER_LIMITS.severityLabelMaxLength}
@@ -258,7 +268,7 @@ export function PresetDrawer({
             )}
           </EditorField>
 
-          <EditorField label="Tone" description="The banner's colour, and its place in the stack.">
+          <EditorField label="Tone" description="Colour and priority · Danger → Unsafe → Caution.">
             {(controlProps) => (
               <EditorSelect
                 {...controlProps}
@@ -275,8 +285,9 @@ export function PresetDrawer({
 
         <BannerIconField
           value={draft.icon}
+          showError={showIssue("icon")}
+          onBlur={fieldProps("icon").onBlur}
           onChange={(icon) => onDraftChange({ ...draft, icon })}
-          onValidityChange={onIconValidityChange}
         />
 
         {contextual ? (
@@ -326,7 +337,7 @@ export function PresetDrawer({
 
             {!iconValid ? (
               <p className="theme-text-faint text-xs">
-                Saving is blocked until the icon resolves. An unknown id renders no glyph, silently.
+                Choose a local icon before saving.
               </p>
             ) : null}
           </>
@@ -341,7 +352,7 @@ export function PresetDrawer({
           description={
             isNew
               ? "Everything here publishes with the new preset."
-              : "The switches publish with the preset. A substance added or removed goes live on its own once you confirm, and leaves unsaved words as a draft."
+              : "Switches publish with the preset. List changes save separately when confirmed. Unsaved edits stay in this tab."
           }
         >
           <div className="space-y-3">
@@ -350,6 +361,7 @@ export function PresetDrawer({
               <span className="theme-text-muted text-xs">Publish with the preset</span>
             </p>
             <EditorCheckbox
+              data-banner-field="scope"
               checked={draft.enabled}
               label="Enabled"
               description="Off means this preset renders nowhere, whatever is on its list."
@@ -359,7 +371,7 @@ export function PresetDrawer({
             <EditorCheckbox
               checked={draft.allSubstances}
               label="All substance articles"
-              description="Sitewide: every current article, and every article published later."
+              description="Sitewide scope includes current and future articles. The banner cap still applies."
               onChange={(event) =>
                 onDraftChange({ ...draft, allSubstances: event.target.checked })
               }
@@ -369,10 +381,7 @@ export function PresetDrawer({
           {draft.allSubstances ? (
             <Surface variant="subtle" padding="sm" radius="lg">
               <p className="theme-text-secondary text-sm">
-                {draft.enabled
-                  ? "Shows on every substance article, including ones published later. "
-                  : "Once switched on, this shows on every substance article. "}
-                The list below is kept for later but does not limit where it shows.
+                Sitewide scope overrides the list below. The list is kept for later.
               </p>
             </Surface>
           ) : null}
@@ -380,14 +389,14 @@ export function PresetDrawer({
           <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 pt-2">
             <span className="type-meta-label theme-text-faint">Substances</span>
             <span className="theme-text-muted text-xs">
-              {isNew ? "Publish with the new preset" : "Each change goes live when you confirm it"}
+              {isNew ? "Publish with the new preset" : "Each list change saves when confirmed"}
             </span>
           </p>
           <fieldset className="min-w-0 space-y-3">
             <legend className="theme-text-primary mb-1 text-sm font-medium">
               {draft.allSubstances
                 ? "Substance list (kept, not in use while sitewide)"
-                : `Enabled on ${countNoun(draft.enabledSlugs.length, "substance")}`}
+                : `Assigned to ${countNoun(draft.enabledSlugs.length, "substance")}`}
             </legend>
 
             {draft.enabledSlugs.length === 0 ? (
@@ -406,15 +415,15 @@ export function PresetDrawer({
                     variant="compact"
                     removeTone="danger"
                     label={titles.has(slug) ? titleOf(slug) : <span className="font-mono">{slug}</span>}
-                    removeLabel={`Disable on ${titleOf(slug)}`}
+                    removeLabel={`Remove ${titleOf(slug)} from ${draft.key || "new preset"}`}
                     onRemove={() => request({ action: "disable", slugs: [slug] })}
                   />
                 ))}
               </div>
             )}
             {overSlugBudget ? (
-              <p className="text-dose-warning text-sm">
-                {`${draft.enabledSlugs.length} substances is over the ${WARNING_BANNER_LIMITS.maxEnabledSlugs} limit. Remove some before saving, or tick All substance articles if this banner belongs everywhere.`}
+              <p className="text-dose-warning text-sm" tabIndex={-1} data-banner-field="list">
+                {`${draft.enabledSlugs.length} substances is over the ${WARNING_BANNER_LIMITS.maxEnabledSlugs} limit. Remove some before saving.`}
               </p>
             ) : longList ? (
               <p className="theme-text-secondary text-sm">
@@ -443,7 +452,7 @@ export function PresetDrawer({
                   <>
                     {"By name or class. Classes are free text (cocaine is an "}
                     <span className="font-mono">Alkaloid (tropane)</span>
-                    {"), so read the list before enabling."}
+                    {"), so read the list before assigning."}
                   </>
                 }
               >
@@ -479,7 +488,7 @@ export function PresetDrawer({
                     <div className="divide-y divide-dose-divider">
                       {([
                         ["name", "Name matches"],
-                        ["class", "Class matches, read before enabling"],
+                        ["class", "Class matches, read before assigning"],
                       ] as const).map(([kind, heading]) => {
                         const group = results.filter((result) => result.kind === kind);
                         if (group.length === 0) return null;
@@ -525,7 +534,7 @@ export function PresetDrawer({
                                         </span>
                                       </span>
                                       {isEnabled ? (
-                                        <EditorStatusPill inline tone="success">Enabled</EditorStatusPill>
+                                        <EditorStatusPill inline tone="success">Assigned</EditorStatusPill>
                                       ) : null}
                                     </label>
                                   </li>
@@ -554,7 +563,7 @@ export function PresetDrawer({
                     onClick={() => request({ action: "enable", slugs: stagedSlugs })}
                   >
                     <Icon icon="lucide:plus" size={15} />
-                    {`Enable on ${countNoun(stagedSlugs.length, "substance")}`}
+                    {`Add ${countNoun(stagedSlugs.length, "substance")}`}
                   </Button>
                   <Button
                     type="button"
@@ -568,8 +577,8 @@ export function PresetDrawer({
                     }
                   >
                     {pending.length === 1
-                      ? `Enable on ${pending[0].title}`
-                      : `Enable on all ${pending.length} results`}
+                      ? `Add ${pending[0].title} to list`
+                      : `Add all ${pending.length} results`}
                   </Button>
                 </EditorToolbar>
               ) : null}

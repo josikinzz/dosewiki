@@ -1,8 +1,8 @@
+import type { QueueStatus } from "./reviewStatusNames";
 import type { SubstanceArticle } from "@/schema";
 import {
   deriveReviewState,
   type ReviewFlagSeverity,
-  type ReviewState,
 } from "@/schema/substance/editorial";
 import { substanceVisibility } from "@/schema/substance/substanceVisibilityPolicy";
 import { resolveEditorArticleSlug } from "../../context/devModeUtils";
@@ -11,7 +11,8 @@ import type { ReviewStatus } from "../substance-editor/types";
 export interface ReviewQueueEntry {
   slug: string;
   name: string;
-  status: ReviewState;
+  status: QueueStatus;
+  publishedRevision?: string;
   reviewedRevision?: string;
   reviewedBy?: string;
   reviewedAt?: string;
@@ -126,18 +127,19 @@ export function buildReviewQueue(
       );
       const review = resolveOverriddenEditorialReview(article, overrides[slug]) ?? article.editorial_review;
       const signed = status === "completed" ? review?.reviewed_revision : undefined;
-      const published = publishedRevisions?.[slug];
+      const published = publishedRevisions && Object.prototype.hasOwnProperty.call(publishedRevisions, slug) ? publishedRevisions[slug] : undefined;
       return [
         {
           slug,
           name: article.title || article.identification?.common_name || slug,
-          status: published && signed
-            ? deriveReviewState({ status, reviewed_revision: signed }, published)
-            : status,
+          status: status !== "completed" ? status
+            : published && signed ? deriveReviewState({ status, reviewed_revision: signed }, published)
+            : "unverified" as const,
+          publishedRevision: published,
           ...(signed ? { reviewedRevision: signed } : {}),
-          ...(signed && review?.reviewed_by ? { reviewedBy: review.reviewed_by } : {}),
-          ...(signed && review?.reviewed_at ? { reviewedAt: review.reviewed_at } : {}),
-          ...(signed && review?.recommended_by ? { recommendedBy: review.recommended_by } : {}),
+          ...(status === "completed" && review?.reviewed_by ? { reviewedBy: review.reviewed_by } : {}),
+          ...(status === "completed" && review?.reviewed_at ? { reviewedAt: review.reviewed_at } : {}),
+          ...(status === "completed" && review?.recommended_by ? { recommendedBy: review.recommended_by } : {}),
           referenceCount: resolveReferenceCount(article),
           flagSummary: deriveReviewFlagSummary(article.editorial_review?.flags),
           flags: (article.editorial_review?.flags ?? []).map(({ label, severity }) => ({ label, severity })),

@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { SUPPORTED_COLOR_SCHEMES, SUPPORTED_VISUAL_STYLES, type ColorScheme, type VisualStyle } from "@/theme";
 import { ACCENT_ATTRIBUTE, ACCENT_STYLESHEET_PATH } from "@/theme/accentStylesheet";
-import { SURFACE_ATTRIBUTE, SURFACE_STYLESHEET_PATH } from "@/theme/surfaceStylesheet";
+import { SURFACE_ATTRIBUTE, SURFACE_STYLESHEET_PATHS } from "@/theme/surfaceStylesheet";
+import { WIKI_STYLESHEET_SOURCE_PATH } from "@/theme/wikiPalette";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 
@@ -10,12 +12,18 @@ export const read = (relativePath: string) => readFileSync(resolve(REPO_ROOT, re
 
 const BASE_LADDER = [
   "src/styles/site-colors.css",
+  "src/styles/theme-light-mode.css",
   "src/styles/pro-theme.css",
+  WIKI_STYLESHEET_SOURCE_PATH,
 ] as const;
-const LADDER = [...BASE_LADDER, SURFACE_STYLESHEET_PATH, ACCENT_STYLESHEET_PATH];
+const LADDER = [
+  ...BASE_LADDER,
+  SURFACE_STYLESHEET_PATHS.dark,
+  SURFACE_STYLESHEET_PATHS.light,
+  ACCENT_STYLESHEET_PATH,
+];
 
-export type VisualStyle = "fun" | "pro";
-export type ColorScheme = "light" | "dark";
+export type { ColorScheme, VisualStyle };
 export type AppearanceState = {
   visualStyle: VisualStyle;
   theme: ColorScheme;
@@ -32,8 +40,8 @@ export type Declaration = {
   matches: (state: AppearanceState) => boolean;
 };
 
-export const STYLES: VisualStyle[] = ["fun", "pro"];
-export const SCHEMES: ColorScheme[] = ["light", "dark"];
+export const STYLES = SUPPORTED_VISUAL_STYLES;
+export const SCHEMES = SUPPORTED_COLOR_SCHEMES;
 
 function splitSelectorList(selector: string): string[] {
   const parts: string[] = [];

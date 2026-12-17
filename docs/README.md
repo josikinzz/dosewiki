@@ -5,13 +5,9 @@ are the entry points: [README](../README.md), [ARCHITECTURE](../ARCHITECTURE.md)
 [CONTRIBUTING](../CONTRIBUTING.md), and [AGENTS](../AGENTS.md). When prose and
 source disagree, the source is right.
 
-Start every task with AGENTS.md, the ARCHITECTURE.md map, and the row below
-that matches the task. Open the other documents on this page only when the
-task reaches them.
-
 ## Find the document for a task
 
-| Task | Read first |
+| Task | Guide |
 | --- | --- |
 | Place a new module or helper | [ARCHITECTURE.md](../ARCHITECTURE.md#where-new-code-goes) |
 | Add or change an API route | [CONTRIBUTING.md](../CONTRIBUTING.md#add-an-api-route), then [auth](architecture/auth.md) |
@@ -21,6 +17,7 @@ task reaches them.
 | Write production data or run a migration | [data credentials](operations/data-credentials.md) |
 | Release a build or change a host | [deployment](operations/deployment.md) |
 | Build or change shared UI | [UI kit](design/ui-kit.md) |
+| Read an approved glossary or check pending drafts | [Glossary API and snapshot command](operations/locale-mirrors.md#search-indexing-and-agent-access) |
 | Run a citation, legality, translation, or replication workflow | The matching row under [Workflows](#workflows) |
 
 ## Reference
@@ -52,6 +49,7 @@ task reaches them.
 | Document | Purpose |
 | --- | --- |
 | [design/ui-kit.md](design/ui-kit.md) | Shared UI tiers, the `/dev/kit` catalog, and how the shared components behave |
+| [design/index-panels.md](design/index-panels.md) | Shared index cards, link destinations and remaining coverage gaps |
 | [design/visual-style-guide.md](design/visual-style-guide.md) | Color, type, geometry, and motion tokens and where they live |
 | [design/font-swap-howto.md](design/font-swap-howto.md) | How to change the site fonts |
 | [design/category-tag-icons.md](design/category-tag-icons.md) | Category tag icon set and how to add one |
@@ -62,7 +60,7 @@ task reaches them.
 | Document | Purpose |
 | --- | --- |
 | [operations/deployment.md](operations/deployment.md) | Vercel project routing, build separation, release preconditions, and recovery |
-| [operations/data-credentials.md](operations/data-credentials.md) | Production targets, credential tiers, the literal write ceremony, migrations, and freeze |
+| [operations/data-credentials.md](operations/data-credentials.md) | Production targets, credential tiers, remote reads and writes, migrations, and freeze |
 | [operations/locale-mirrors.md](operations/locale-mirrors.md) | Machine-translated locale mirrors: storage, refresh cron, and operator work |
 | [operations/replication-media-delivery.md](operations/replication-media-delivery.md) | R2 and Worker media delivery, image renditions, and urgent withdrawal |
 | [operations/social-cards.md](operations/social-cards.md) | Social-card generation, R2 publication phases, verification, and manifest install |

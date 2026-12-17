@@ -28,6 +28,7 @@ import { ContributorsSection } from "@/features/article/components/sections/Cont
 import { ReviewStatusBanner } from "@/features/article/components/sections/ReviewStatusBanner";
 import { SubjectiveEffectsAttribution } from "@/features/article/components/sections/SubjectiveEffectsSection";
 import { TableOfContentsSection } from "@/features/article/components/sections/TableOfContentsSection";
+import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
 import { buildArticleTableOfContentsItems } from "@/features/article/components/sections/tableOfContentsModel";
 import { SubstanceTripReportsSection } from "./SubstanceTripReportsSection";
 
@@ -62,9 +63,7 @@ export function loadSubstanceSecondaryData(
       minHiddenForCollapse: 3,
     });
   });
-  const history = directory.then((entries) =>
-    getPublicArticleHistory(slug, entries),
-  );
+  const history = getPublicArticleHistory(slug, directory);
   for (const pending of [directory, profiles, reports, history]) {
     void pending.catch(() => undefined);
   }
@@ -90,18 +89,13 @@ async function RelatedReports({ data, slug }: SectionProps) {
 }
 
 async function ReportsToc({
-  article,
-  externalReagentData,
-  data,
+  items,
   variant,
-}: SectionProps & { variant: "bare" | "strip" }) {
-  const reports = await data.reports;
-  const items = buildArticleTableOfContentsItems(article, t, {
-    hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
-    isLoadingExternalReagentData: false,
-    hasTripReports: reports.totalReports > 0,
-  });
-  return <TableOfContentsSection items={items} variant={variant} />;
+}: {
+  items: Promise<PublicTableOfContentsItem[]>;
+  variant: "bare" | "strip" | "order";
+}) {
+  return <TableOfContentsSection items={await items} variant={variant} />;
 }
 
 async function ReviewCredit({ article, data, reviewStatusCopy }: SectionProps) {
@@ -162,19 +156,29 @@ async function EffectsAttribution({ article, data }: SectionProps) {
 export function buildSubstanceSecondarySections(props: SectionProps) {
   const {
     article,
-    slug,
     externalReagentData,
     reviewStatusCopy,
     expertReviewCredit,
   } = props;
-  const tocFallback = (variant: "bare" | "strip") => (
-    <TableOfContentsSection
-      items={buildArticleTableOfContentsItems(article, t, {
-        hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
-        isLoadingExternalReagentData: false,
-      })}
-      variant={variant}
-    />
+  // Each variant shares one items array, so the payload carries it once.
+  const fallbackItems = buildArticleTableOfContentsItems(article, t, {
+    hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
+    isLoadingExternalReagentData: false,
+  });
+  const resolvedItems = props.data.reports.then((reports) =>
+    buildArticleTableOfContentsItems(article, t, {
+      hasExternalReagentData: hasDisplayableReagentData(externalReagentData),
+      isLoadingExternalReagentData: false,
+      hasTripReports: reports.totalReports > 0,
+    }),
+  );
+  void resolvedItems.catch(() => undefined);
+  const toc = (variant: "bare" | "strip" | "order") => (
+    <Suspense
+      fallback={<TableOfContentsSection items={fallbackItems} variant={variant} />}
+    >
+      <ReportsToc items={resolvedItems} variant={variant} />
+    </Suspense>
   );
   return {
     tripReportsSection: (
@@ -183,16 +187,9 @@ export function buildSubstanceSecondarySections(props: SectionProps) {
       </Suspense>
     ),
     secondarySections: {
-      toc: (
-        <Suspense fallback={tocFallback("bare")}>
-          <ReportsToc {...props} variant="bare" />
-        </Suspense>
-      ),
-      tocStrip: (
-        <Suspense fallback={tocFallback("strip")}>
-          <ReportsToc {...props} variant="strip" />
-        </Suspense>
-      ),
+      toc: toc("bare"),
+      tocStrip: toc("strip"),
+      tocOrder: toc("order"),
       reviewStatus: (
         <Suspense
           fallback={

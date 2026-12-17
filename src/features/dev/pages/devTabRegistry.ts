@@ -1,3 +1,4 @@
+import { icons } from "@/utils/iconNames";
 import { roleMeetsFloor, type AppRole, type RoleFloor } from "@/lib/auth/roles";
 import { DEV_ROUTE_FILTERS, type DevRouteFilter } from "@/utils/devHref";
 
@@ -68,7 +69,7 @@ const REGISTRY = [
   {
     id: "articles",
     label: "Substances",
-    icon: "lucide:flask-conical",
+    icon: icons.substanceIndex,
     group: "content",
     aliases: ["generator", "gen"],
     keywords: ["articles", "drugs"],

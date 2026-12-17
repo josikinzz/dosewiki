@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>dose.wiki bot</title>
+<style>
+  @font-face { font-family: "Blinker"; src: url("assets/fonts/Blinker-SemiBold.woff2") format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Blinker"; src: url("assets/fonts/Blinker-Regular.woff2") format("woff2"); font-weight: 400; }
+  html, body { margin: 0; background: #0d0814; overflow: hidden; }
+  #frame { position: relative; width: 1080px; height: 1080px; overflow: hidden; font-family: "Blinker", system-ui, sans-serif; color: #f4ecff; }
+  canvas#gl { position: absolute; inset: 0; width: 1080px; height: 1080px; display: block; }
+  .layer { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; will-change: opacity, transform; visibility: hidden; }
+  .w { display: inline-block; white-space: pre; will-change: transform, opacity, filter; }
+  em { font-style: normal; color: #e7a8fb; }
+  #wordmark { top: 966px; font-family: "SF Mono", "Menlo", monospace; font-size: 40px; letter-spacing: 0.06em; color: #e4d4fb; text-shadow: 0 0 18px rgba(190, 140, 255, 0.7), 0 0 42px rgba(190, 140, 255, 0.35); }
+  #flares { position: absolute; inset: 0; pointer-events: none; }
+  .flare { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #f0c4ff 35%, rgba(200,120,255,0) 70%); visibility: hidden; }
+  #wordmark .caret { display: inline-block; width: 0.55em; height: 0.08em; margin-left: 0.1em; background: #e7a8fb; vertical-align: 0.05em; box-shadow: 0 0 12px #e7a8fb; }
+  #tagline { top: 30px; font-weight: 600; letter-spacing: -0.01em; text-shadow: 0 6px 30px rgba(10, 4, 20, 0.85); }
+  #tagline .t1 { font-size: 92px; line-height: 1.0; letter-spacing: -0.02em; }
+  #tagline .t2 { width: 860px; margin: 10px auto 0; font-size: 38px; line-height: 1.12; color: #eadcff; }
+  #tagline em { text-shadow: 0 0 26px rgba(231, 168, 251, 0.55); }
+  #caption { top: auto; bottom: 34px; left: 32px; right: auto; text-align: left; transform-origin: left bottom; }
+  #caption .pill { position: relative; display: inline-block; padding: 12px 26px 14px; border-radius: 22px; background: linear-gradient(135deg, rgba(36, 20, 54, 0.94), rgba(18, 10, 28, 0.94)); border: 1.5px solid rgba(214, 160, 255, 0.6); font-size: 36px; font-weight: 600; line-height: 1.1; box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 28px rgba(190, 120, 255, 0.22); max-width: 640px; overflow: hidden; }
+  #caption .pill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.16) 50%, transparent 65%); background-size: 300% 100%; background-position: var(--sh, 120%) 0; }
+  #caption b { color: #e7a8fb; font-weight: 600; text-shadow: 0 0 18px rgba(231, 168, 251, 0.45); }
+  .toast { position: absolute; left: 0; top: 0; padding: 7px 16px 9px; border-radius: 999px; background: linear-gradient(135deg, #f0abfc, #b25ad0); color: #1a0d26; font-size: 24px; font-weight: 600; white-space: nowrap; box-shadow: 0 0 26px rgba(230, 150, 255, 0.65); visibility: hidden; will-change: transform, opacity; }
+  #outro { top: 676px; }
+  #outro h1 { margin: 0; font-size: 74px; font-weight: 600; line-height: 1.0; letter-spacing: -0.015em; text-shadow: 0 4px 30px rgba(18,10,29,0.9); }
+  #outro h1 em { text-shadow: 0 0 30px rgba(231, 168, 251, 0.6); }
+  #outro p { margin: 18px 0 0; font-size: 28px; line-height: 1.25; color: #d3c1ec; text-shadow: 0 0 14px #120a1d, 0 0 28px #120a1d; }
+  #outro p b { font-weight: 600; color: #f1d4ff; }
+  #outro .url { position: relative; overflow: hidden; display: inline-block; margin-top: 26px; padding: 12px 34px 14px; border-radius: 999px; background: linear-gradient(135deg, #f0abfc, #ae50bf); color: #1a0d26; font-size: 40px; font-weight: 600; box-shadow: 0 0 var(--glow, 40px) rgba(220, 140, 250, 0.55); will-change: transform; }
+  #outro .urls { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 26px; }
+  #outro .urls .url { margin-top: 0; }
+  #outro .url.api { background: rgba(26, 13, 38, 0.82); color: #f6dcff; border: 2.5px solid #e7a8fb; padding: 10px 28px 12px; font-size: 36px; }
+  #outro .url.api small { font-size: 24px; font-weight: 700; letter-spacing: 0.06em; color: #e7a8fb; margin-right: 4px; }
+  #outro .url::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%); background-size: 300% 100%; background-position: var(--sh, 120%) 0; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="frame">
+  <canvas id="gl"></canvas>
+  <div id="tagline" class="layer"><div class="t1"><span class="w">Dose.</span><em class="w">Wiki</em></div><div class="t2"><span class="w">The </span><em class="w">most </em><em class="w">open </em><span class="w">encyclopedic </span><span class="w">database </span><span class="w">of </span><span class="w">psychoactive </span><span class="w">substances </span><span class="w">ever </span><span class="w">made</span></div></div>
+  <div id="wordmark" class="layer"><span id="wm-text"></span><span class="caret"></span></div>
+  <div id="flares"></div>
+  <div id="caption" class="layer"><span class="pill"></span></div>
+  <div id="toasts"></div>
+  <div id="outro" class="layer">
+    <h1><span class="w">The </span><em class="w">entire </em><span class="w">dataset.</span><br><span class="w">Free </span><span class="w">to </span><span class="w">download.</span></h1>
+    <p><span class="w">Mixed licenses, </span><span class="w">mostly open: </span><b class="w">MIT code, </b><b class="w">CC0 writing,</b><br><span class="w">third-party material on its own terms.</span></p>
+    <div class="urls"><div class="url">dose.wiki/about</div><div class="url api"><small>API</small> dose.wiki/api/v1</div></div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

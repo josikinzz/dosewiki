@@ -6,11 +6,13 @@ import type {
 } from "./manualIndexLoader";
 import type {
   CategoryDefinition,
+  CategoryDetail,
   CategoryDetailGroup,
   DosageCategoryGroup,
   DrugListEntry,
 } from "./library";
 import type { SubstanceRecord } from "./contentBuilder";
+import { buildSubstanceClassDetail } from "./substanceIndexSections";
 import {
   createManualLayoutTaxonomy,
   normalizeTaxonomyKey,
@@ -76,8 +78,8 @@ const normalizeSlugValue = (value: string): string | null => {
 
 function resolveVisibleDrugEntry(
   slug: string,
-  seenVisible: Set<string>,
   substanceBySlug: Map<string, SubstanceRecord>,
+  seenVisible?: Set<string>,
 ): DrugListEntry | null {
   const normalized = normalizeSlugValue(slug);
   if (!normalized) return null;
@@ -85,10 +87,21 @@ function resolveVisibleDrugEntry(
   const record = substanceBySlug.get(normalized);
   if (!record) return null;
   if (isObscureRecord(record)) return null;
-  if (seenVisible.has(record.slug)) return null;
+  if (seenVisible?.has(record.slug)) return null;
 
-  seenVisible.add(record.slug);
+  seenVisible?.add(record.slug);
   return createDrugEntry(record);
+}
+
+export function resolveSubstanceClassDetail(
+  category: NormalizedManualCategoryDefinition,
+  substanceBySlug: Map<string, SubstanceRecord>,
+): CategoryDetail {
+  const { definition, groups, total } = buildSubstanceClassDetail(
+    category,
+    (slug) => resolveVisibleDrugEntry(slug, substanceBySlug),
+  );
+  return { definition, groups, total };
 }
 
 function resolveManualSectionGroup(
@@ -100,7 +113,7 @@ function resolveManualSectionGroup(
   const slugs: string[] = [];
 
   section.drugs.forEach((slug) => {
-    const entry = resolveVisibleDrugEntry(slug, seenVisible, substanceBySlug);
+    const entry = resolveVisibleDrugEntry(slug, substanceBySlug, seenVisible);
     if (entry) {
       entries.push(entry);
       slugs.push(entry.slug);
@@ -135,7 +148,7 @@ function buildManualCategoryPresentation(
   const topLevel: DrugListEntry[] = [];
   const topLevelSlugs: string[] = [];
   category.drugs.forEach((slug) => {
-    const entry = resolveVisibleDrugEntry(slug, seenVisible, substanceBySlug);
+    const entry = resolveVisibleDrugEntry(slug, substanceBySlug, seenVisible);
     if (entry) {
       topLevel.push(entry);
       topLevelSlugs.push(entry.slug);
@@ -167,7 +180,7 @@ export function buildCategorySystem(
 
   psychoactiveIndexManualConfig.categories.forEach((category) => {
     const normalizedKey = normalizeKey(category.key);
-    const icon = getCategoryIcon(category.iconKey);
+    const icon = getCategoryIcon(category.iconKey, category.key);
     const definition: CategoryDefinition = {
       key: category.key,
       name: category.label,
@@ -232,7 +245,7 @@ export function createManualIndexGroups(
       const definition: CategoryDefinition = {
         key: category.key,
         name: category.label,
-        icon: getCategoryIcon(category.iconKey),
+        icon: getCategoryIcon(category.iconKey, category.key),
         fallback: normalizedKey === "miscellaneous",
       };
 

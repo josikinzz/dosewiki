@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { proseLinkClassName } from "@/components/common/ProseLink";
 import { useT, useUiLocale } from "@/i18n/client";
 import {
@@ -106,12 +106,12 @@ export function ArtistShowcase({
 
       <p className="theme-text-muted mx-auto mt-10 max-w-3xl px-1 text-center text-xs leading-5">
         {rightsBefore}
-        <Link
+        <SmartLink
           href="/docs/license#replication-media-terms"
           className={proseLinkClassName}
         >
           {t("licensing terms")}
-        </Link>
+        </SmartLink>
         {rightsAfter}
       </p>
 

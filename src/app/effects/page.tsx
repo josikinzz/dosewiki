@@ -4,7 +4,7 @@ import {
   getEffectsIndexMetadata,
 } from "./_components/EffectsIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const PATHNAME = effectIndexViewPath(EFFECT_INDEX_DEFAULT_VIEW);
 

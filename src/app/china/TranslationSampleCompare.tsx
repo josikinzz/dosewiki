@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { JsonSyntaxHighlight } from "@/components/pages/AboutArchivePreview";
 import { Button } from "@/components/ui/button";
@@ -72,14 +73,14 @@ export function TranslationSampleCompare({
   };
 
   return (
-    <details className="group" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="theme-text-secondary flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
-        <Icon icon="lucide:chevron-right" size={16} className="transition-transform group-open:rotate-90" aria-hidden="true" />
         <span lang="zh-Hans">对照样例</span>
         <span className="theme-text-faint" aria-hidden="true">
           ·
         </span>
         <span>Compare a record</span>
+        <ExpandIndicator />
       </summary>
 
       <div className="theme-card-surface theme-about-json-preview mt-4 flex min-w-0 flex-col overflow-hidden rounded-2xl border">

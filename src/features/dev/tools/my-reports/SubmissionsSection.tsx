@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { EditorSection, EditorStatusPill, LoadErrorState } from "@/features/dev/components";
 import { INTAKE_STATUS_LABEL, INTAKE_STATUS_TONE } from "@/features/intake/intakeStatus";
 import { CappedList, HeadingCount, OnwardLink, RelativeDay, RowSkeletons, SectionNote } from "../home/homeParts";
-import { countNoun } from "../home/homeModel";
 import {
   fetchMySubmissions,
   sortSubmissions,
@@ -18,19 +17,15 @@ import {
 
 export const SUBMISSIONS_SECTION_ID = "my-reports-submissions";
 
-const IN_REVIEW: ReadonlySet<MemberSubmission["status"]> = new Set(["new", "reviewing", "accepted"]);
-
 export function submissionTally(rows: readonly MemberSubmission[]): string {
-  const inReview = rows.filter((row) => IN_REVIEW.has(row.status)).length;
-  const live = rows.filter((row) => row.status === "published").length;
-  const rejected = rows.filter((row) => row.status === "rejected").length;
-  return [
-    inReview ? `${inReview} in review` : null,
-    live ? `${live} live` : null,
-    rejected ? `${rejected} turned down` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const counts = { "in review": 0, accepted: 0, published: 0, rejected: 0 };
+  for (const { status } of rows) {
+    counts[status === "new" || status === "reviewing" ? "in review" : status]++;
+  }
+  return Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .map(([label, count]) => `${count} ${label}`)
+    .join(" · ");
 }
 
 export function SubmissionsSection({
@@ -47,10 +42,10 @@ export function SubmissionsSection({
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    setLoadError(null);
     setLoading(true);
     try {
       setRows(sortSubmissions(await fetchMySubmissions()));
+      setLoadError(null);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load your submissions.");
     } finally {
@@ -69,7 +64,12 @@ export function SubmissionsSection({
       title="Submissions"
       description="Trip reports you sent with this account's email, and where each one stands. Nothing is emailed, so decisions show up here."
       className="scroll-mt-24"
-      actions={rows && rows.length > 0 ? <HeadingCount>{submissionTally(rows) || countNoun(rows.length, "submission")}</HeadingCount> : null}
+      actions={!loadError && rows && rows.length > 0 ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+          <HeadingCount>{submissionTally(rows)}</HeadingCount>
+          <OnwardLink href="/reports/submit">Submit a trip report</OnwardLink>
+        </div>
+      ) : null}
     >
       {loadError ? (
         <LoadErrorState what="your submissions" message={loadError} onRetry={() => void load()} busy={loading} />

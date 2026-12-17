@@ -24,11 +24,12 @@ import { isBlocking, validateSegment } from "./validate.mjs";
 import { buildUiCatalogProvenance, compileUiCatalog, expandUiGlossaryAliases, expandUiGlossaryUses, getUiCatalogGlossaryMisses, parseUiCatalogProvenance, type UiCatalogPendingRefresh } from "../../lib/translation/uiCatalogCompiler";
 import { catalogOutputDamage, describeDamage } from "./ui-catalog-guard.mjs";
 import { writeUiCatalogCoverage } from "./ui-catalog-coverage";
+import { writeUiClientPacks } from "./ui-client-packs";
 import { glossaryUsesDigestInput } from "./glossary-use.mjs";
 import { getApprovedUiTranslationsDigest, nextPendingRefresh, type UiCatalogPublication } from "../../lib/translation/uiCatalogPublication";
 import { getUiMessageDefinition, UI_MESSAGE_ALIASES, UI_MESSAGE_DEFINITIONS } from "../../src/i18n/uiMessageDefinitions";
 import { UI_MESSAGE_SEEDS } from "../../src/i18n/uiMessageSeeds";
-import { guardTarget } from "../postgres/targetGuard";
+import { guardReadTarget, resolveExplicitTarget } from "../postgres/targetGuard";
 
 const USAGE = `Usage: bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/ui-catalog.ts [options]
   --locale=<code>          Target locale (default: zh-Hans)
@@ -39,8 +40,7 @@ const USAGE = `Usage: bun --preload ./scripts/postgres/preload-server-only.ts sc
   --report                Preview only: list every string that would be re-queued and why, plus advisory glossary mentions
   --live-copy             Include current copy from the selected Postgres read target
   --max-units=<n>         Limit model translation units
-  --target=<postgres-url> Online read target (or TARGET_POSTGRES_URL)
-  --allow-remote          Allow a remote read target with the required target guards`;
+  --target=<postgres-url> Online read target (or TARGET_POSTGRES_URL); online reads run with writes frozen`;
 
 const GLOSSARY_KINDS = new Set([
   "effect-name",
@@ -90,9 +90,8 @@ if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(localeCode)) throw new Error("
 if (values.offline && values["live-copy"]) throw new Error("--offline cannot read --live-copy");
 if (values.report && values.write) throw new Error("--report is a preview; it cannot be combined with --write");
 if (!values.offline) {
-  const target = values.target ?? process.env.TARGET_POSTGRES_URL;
-  if (!target) throw new Error("Online catalog builds require --target <postgres-url> or TARGET_POSTGRES_URL; use --offline for local seeds only\n" + USAGE);
-  guardTarget(target, values["allow-remote"]);
+  if (!resolveExplicitTarget(process.argv.slice(2))) throw new Error("Online catalog builds require --target <postgres-url> or TARGET_POSTGRES_URL; use --offline for local seeds only\n" + USAGE);
+  const target = guardReadTarget(process.argv.slice(2));
   process.env.DATA_BACKEND = "postgres";
   process.env.POSTGRES_POOLED_URL = target;
   delete process.env.POSTGRES_DIRECT_URL;
@@ -380,7 +379,7 @@ async function main() {
     const validateUnit = (unit: WorkUnit, target: string) => {
       const unitGlossary = glossaryFor(keyByHash.get(unit.hash)!);
       const result = validateSegment({
-        source: unit.source, target, locale: context.locale, markup: unit.markup,
+        source: unit.source, target, locale: context.locale, markup: unit.markup, html: true,
         glossary: unitGlossary, glossaryUses: proseUses,
       });
       const damage = catalogOutputDamage({ source: unit.source, target, locale: context.locale, glossary: unitGlossary, glossaryUses: proseUses });
@@ -454,7 +453,7 @@ async function main() {
       const definition = getUiMessageDefinition(key);
       const exactTarget = approvedOverrides[key] ?? definition?.glossaryTerms.map((term) => glossary.get(term)).find(Boolean) ?? glossary.get(key);
       const validationGlossary = definition ? Object.fromEntries([...expandedGlossary].filter(([term]) => definition.glossaryTerms.some((allowed) => allowed.toLowerCase() === term.toLowerCase()))) : Object.fromEntries(expandedGlossary);
-      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), exactTarget, glossary: validationGlossary, glossaryUses: validationUses, glossaryKinds: context.kinds });
+      const result = validateSegment({ source: definition?.source ?? key, target, locale: context.locale, markup: catalogUsesVCode(definition?.source ?? key), html: true, exactTarget, glossary: validationGlossary, glossaryUses: validationUses, glossaryKinds: context.kinds });
       if (isBlocking(result.defects)) throw new Error(`Catalog validation failed for ${key}: ${result.defects.join(", ")}`);
       if (result.defects.length) console.log(`  QA ${JSON.stringify(key)}: ${result.defects.join(", ")}`);
     }
@@ -483,6 +482,7 @@ async function main() {
   await writeFile(provenancePath, `${JSON.stringify(provenance, null, 2)}\n`);
   await writeFile(digestPath, `${JSON.stringify(Object.fromEntries(Object.entries(publications).map(([locale, publication]) => [locale, publication.catalogDigest])), null, 2)}\n`);
   await writeUiCatalogCoverage();
+  await writeUiClientPacks();
   if (values.offline) console.log("Offline artifact: current human approvals and deployment have not been verified.");
   console.log(`Wrote    ${path.relative(repoRoot, catalogPath)} (${Object.keys(sorted).length} entries)`);
 }

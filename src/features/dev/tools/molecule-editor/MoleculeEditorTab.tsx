@@ -229,7 +229,12 @@ export function MoleculeEditorTab({ initialSlug }: { initialSlug?: string } = {}
     return [...templateSources, ...classSources, ...substanceSources];
   }, [molecules, classStructures, classTemplates, templateKeys, mode, selected]);
 
+  const listError = mode === "templates"
+    ? templateListError
+    : (mode === "substances" && pickerRead.error) ||
+      (overrideListRead.error && `Depiction status unavailable. ${overrideListRead.error}`);
   const rows = useMemo<MoleculeListRow[] | null>(() => {
+    if (listError || (mode !== "templates" && !overrideList)) return null;
     if (mode === "substances") {
       if (!molecules) return null;
       return molecules.map((item) => {
@@ -243,14 +248,12 @@ export function MoleculeEditorTab({ initialSlug }: { initialSlug?: string } = {}
         return { ...item, depiction: summary ? "editor" : depictionStateOf(undefined, item.hasOverride), updatedAt: summary?.updatedAt ?? null };
       });
     }
-    if (!templateSummaries && !templateListError) return null;
+    if (!templateSummaries) return null;
     return classTemplates.map((item) => {
       const summary = templateSummaries?.get(item.slug);
       return { ...item, depiction: summary ? "saved" : "none", updatedAt: summary?.updatedAt ?? null };
     });
-  }, [mode, molecules, overrideSummaries, classStructures, classTemplates, templateSummaries, templateListError]);
-  const listError =
-    mode === "substances" ? pickerRead.error : mode === "templates" ? (templateSummaries ? null : templateListError) : null;
+  }, [mode, molecules, overrideSummaries, classStructures, classTemplates, templateSummaries, listError, overrideList]);
   const retryList = useCallback(() => {
     pickerRead.retry();
     overrideListRead.retry();
@@ -282,13 +285,13 @@ export function MoleculeEditorTab({ initialSlug }: { initialSlug?: string } = {}
   }, [selected, mode]);
   const deepLinked = useRef(selection.selected);
   useEffect(() => {
-    if (!deepLinked.current || !rows) return;
+    if (!deepLinked.current || !rows || deepLinked.current !== selected) return;
     deepLinked.current = null;
     if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1023.98px)").matches) {
       paneRef.current?.scrollIntoView({ block: "start" });
     }
     paneTitleRef.current?.focus({ preventScroll: true });
-  }, [rows]);
+  }, [rows, selected]);
   const onBackToList = useCallback(() => {
     listRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     const open = listRef.current?.querySelector<HTMLElement>('[aria-current="true"]');

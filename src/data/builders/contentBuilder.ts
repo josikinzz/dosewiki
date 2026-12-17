@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/common/Icon";
 import { resolveEffectNameAlias, type EffectLocation } from "@/data/effectNameAliases";
 import { stripCitationTokens } from "@/lib/citations/citationTokens";
+import { isReservedRootSegment } from "@/utils/publicRouteSegments";
 import { slugify } from "@/utils/slug";
 
 import type {
@@ -16,7 +17,7 @@ import type {
   SubstanceArticlePublicProjection,
   SubstanceArticleProjectionInput,
 } from "../../schema";
-import { getCategoryIcon } from "../config/categoryIcons";
+import { getCategoryIcon, getChemicalClassIcon } from "../config/categoryIcons";
 import {
   isDirectUrlOnlySubstance,
   isHiddenSubstance,
@@ -82,7 +83,12 @@ function buildInfoSections(
 
   const chemicalClass = taxonomy.chemicalClasses.join("; ");
   if (chemicalClass) {
-    items.push({ label: "Chemical class", value: chemicalClass, icon: "lucide:hexagon" as IconName });
+    const icon = taxonomy.chemicalClasses.length === 1 ? getChemicalClassIcon(chemicalClass) : undefined;
+    items.push({
+      label: "Chemical class",
+      value: chemicalClass,
+      icon: icon ?? "lucide:hexagon",
+    });
   }
 
   if (mechanisms.length > 0) {
@@ -98,7 +104,7 @@ function buildInfoSections(
     items.push({
       label: "Mechanism of Action",
       value: mechanism,
-      icon: "lucide:cog" as IconName,
+      icon: "section:pharmacology" as IconName,
       chips,
     });
   }
@@ -299,7 +305,11 @@ export function buildSubstanceRecord(article: SubstanceArticleProjectionInput): 
   }
 
   const id = identity.id;
-  const slug = slugifyDrugName(baseName, id !== null ? `article-${id}` : baseName);
+  // Published articles keep their URL when the name changes. Raw imports can lack a slug.
+  const storedSlug = "slug" in article && typeof article.slug === "string" ? article.slug.trim() : "";
+  const slug = storedSlug && slugify(storedSlug) === storedSlug && !isReservedRootSegment(storedSlug)
+    ? storedSlug
+    : slugifyDrugName(baseName, id !== null ? `article-${id}` : baseName);
 
   const psychoactiveClasses = taxonomy.psychoactiveClasses;
   const chemicalClasses = taxonomy.chemicalClasses;

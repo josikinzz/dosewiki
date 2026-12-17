@@ -1,0 +1,151 @@
+/* The number of columns follows the reader's text size as well as the available space. */
+.substance-picker {
+  container: substance-picker / inline-size;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.substance-tabs.theme-route-tabs-list {
+  --slots: 2;
+  --space: 0.35rem;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 94em;
+  gap: var(--space);
+  margin-inline: auto;
+  align-items: stretch;
+  scroll-margin-block-start: calc(var(--site-header-height) + 1rem);
+}
+
+.substance-tabs .substance-tab {
+  flex: 0 0 calc((100% + var(--space)) / var(--slots) - var(--space));
+  flex-direction: column;
+  justify-content: flex-start;
+  height: auto;
+  min-width: 0;
+  gap: 0.15rem;
+  padding: 0.25rem 0;
+  font-size: var(--type-size-chip-label);
+  font-weight: 500;
+  line-height: 1.25;
+  border-radius: var(--radius-card);
+  white-space: normal;
+  scroll-margin-block-start: calc(var(--site-header-height) + 1rem);
+}
+
+.substance-tab-name {
+  max-width: 100%;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.substance-tabs .substance-tab:is([data-major], [aria-selected="true"]) {
+  font-weight: 650;
+}
+
+.substance-tab .theme-selected-control-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  font-size: 1.625rem;
+  width: 1.35em;
+  height: 1.35em;
+}
+
+@container substance-picker (min-width: 19.5em) {
+  .substance-tabs.theme-route-tabs-list { --slots: 3; }
+}
+
+@container substance-picker (min-width: 25em) {
+  .substance-tabs.theme-route-tabs-list { --slots: 4; }
+}
+
+/* Two rows of four, then two of three for the longest labels. */
+@container substance-picker (25em <= width < 40em) {
+  .substance-tabs:has(> :nth-child(14)) .substance-tab:nth-last-child(-n+6) { --slots: 3; }
+}
+
+@container substance-picker (min-width: 40em) {
+  .substance-tabs.theme-route-tabs-list { --slots: 5; }
+  .substance-tabs .substance-tab { font-size: var(--text-xs); }
+}
+
+@container substance-picker (min-width: 57em) {
+  .substance-tabs.theme-route-tabs-list { --slots: 7; }
+}
+
+@container substance-picker (min-width: 80em) {
+  .substance-tabs .substance-tab {
+    flex-direction: row;
+    justify-content: center;
+    border-radius: var(--radius-pill, 9999px);
+    padding: 0.4rem;
+    font-size: var(--text-sm);
+  }
+
+  .substance-tab .theme-selected-control-icon {
+    font-size: 1.125rem;
+  }
+}
+
+.substance-results:not([hidden]) {
+  margin-top: clamp(1.25rem, 2vw, 2rem);
+}
+
+.substance-results-heading {
+  margin: 0;
+  scroll-margin-block-start: calc(var(--site-header-height) + 1rem);
+  outline: none;
+}
+
+.substance-intro {
+  text-align: center;
+  margin-block-end: clamp(1.25rem, 2vw, 2rem);
+}
+
+.substance-intro[data-expanded="true"],
+.substance-intro:has([data-expanded="true"]) {
+  text-align: start;
+}
+
+@media (max-width: 639px) {
+  .substance-intro > p,
+  .substance-intro-body p { font-size: var(--text-sm); }
+  .substance-results:not([hidden]) { margin-top: 1rem; }
+}
+
+/* Wiki normally mutes beta notices. Keep the index warning and both icons red. */
+html[data-visual-style="wiki"] .substance-index-disclaimer
+  :is(.theme-beta-shimmer, .theme-beta-disclaimer-icon, .theme-beta-disclaimer) {
+  color: var(--w-danger) !important;
+}
+
+html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list {
+  --space: 0.25rem;
+}
+
+html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
+  padding: 0.4rem 0.125rem !important;
+  gap: 0.2rem !important;
+  min-height: 2.75rem !important;
+  font-size: var(--type-size-chip-label) !important;
+}
+
+@container substance-picker (min-width: 40em) {
+  html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
+    font-size: var(--text-xs) !important;
+  }
+}
+
+@container substance-picker (min-width: 80em) {
+  html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
+    font-size: var(--text-sm) !important;
+  }
+}
+
+/* Wiki's disabled-button reset otherwise brings back an empty search field's X. */
+html[data-visual-style="wiki"] .theme-home-search-clear[aria-hidden="true"] {
+  visibility: hidden;
+}

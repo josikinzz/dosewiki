@@ -10,11 +10,11 @@ import {
   flavoredCopyText,
   getCopyByKeys,
 } from "@server/next/copyBlocks";
-import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
+import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl, openGraphLocale } from "@server/next/publicSite";
 import { interfacePageIndexing } from "@server/next/interfacePageIndexing";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 
@@ -36,7 +36,7 @@ export async function generateMetadata() {
           openGraph: {
             type: "website" as const,
             siteName: PUBLIC_SITE.name,
-            locale: "zh_CN",
+            locale: openGraphLocale(LOCALE.code),
             title: SITE_FLAVOR_CONFIG.rootMetadata.title,
             description,
             url: canonicalUrl,
@@ -62,13 +62,16 @@ export async function generateMetadata() {
 
 export default async function LocalizedHomePage() {
   setRequestLocale(LOCALE.code);
-  const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
+  const [copy, languages] = await Promise.all([
+    getCopyByKeys([flavoredCopyKey("home-hero-tagline")]),
+    readPublicLanguageDirectory(),
+  ]);
 
   return (
     <UiLocaleProvider locale={LOCALE.code}>
       <div lang={LOCALE.htmlLang}>
         <HomeExperience
-          languages={await readPublicLanguageDirectory()}
+          languages={languages}
           quickLinks={buildHomeQuickLinks().map((link) => ({ ...link, label: t(link.label) }))}
           copy={{
             tagline: t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description)),

@@ -118,6 +118,19 @@ describe("public substance article contract", () => {
     expect(pending).toMatchObject({ expert_reviewed: false });
   });
 
+  it("keeps a stale sign-off distinguishable from a current one", () => {
+    const stale = parsePublicSubstanceRecord({
+      ...fullArticleWithDosage,
+      slug: "lsd",
+      editorial_review: { status: "completed", notes: "" },
+      review_state: "stale",
+      reviewed_revision: "a".repeat(96),
+    });
+
+    expect(stale).toMatchObject({ expert_reviewed: true, review_state: "stale", reviewed_revision: "a".repeat(96) });
+    expect(() => parsePublicSubstanceRecord({ ...fullArticleWithDosage, slug: "lsd", review_state: "approved" })).toThrow();
+  });
+
   it("preserves dose bounds, units, notes, reference ids, interaction buckets, and legality exactly", () => {
     const result = parsePublicSubstanceRecord(safetyArticle());
 

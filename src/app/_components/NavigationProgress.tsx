@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useNavigationPending } from "@/components/common/SmartLink";
 
-const FINISH_MS = 400;
+const FINISH_MS = 150;
 
 export function NavigationProgress() {
   const pending = useNavigationPending();

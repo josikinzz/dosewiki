@@ -23,6 +23,7 @@ export interface DosageCategoryGroup {
   key: string;
   name: string;
   icon: IconName;
+  hideIcon?: boolean;
   total: number;
   drugs: DrugListEntry[];
   sections?: CategoryDetailGroup[];
@@ -37,6 +38,7 @@ export interface CategoryDetailGroup {
 
 export interface CategoryDetail {
   definition: CategoryDefinition;
+  classification?: ClassificationType;
   total: number;
   groups: CategoryDetailGroup[];
 }

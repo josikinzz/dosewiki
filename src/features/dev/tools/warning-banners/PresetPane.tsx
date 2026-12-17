@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode, type RefObject } from "react";
 
+import type { PublishBlocker } from "./presetDrafts";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
@@ -21,7 +22,6 @@ import { cn } from "@/lib/utils";
 import { presetStateLabel, STATE_PILL_TONE, TONE_LABEL } from "./bannerLabels";
 import { PresetDrawer, type DrawerPreview } from "./PresetDrawer";
 import type { EnablementChange } from "./enablement";
-import { presetDraftIssues, publishBlocker } from "./presetDrafts";
 import type { BannerIconSizeControl } from "./PresetsView";
 
 export type PresetPaneProps = {
@@ -30,6 +30,8 @@ export type PresetPaneProps = {
   isDirty: boolean;
   saveState: EditorActionStatusState | "idle";
   iconValid: boolean;
+  blocker: PublishBlocker;
+  invalidAttempts: number;
   iconSizeControl: BannerIconSizeControl;
   targets: WarningBannerTarget[];
   notice: NoticeMessage | null;
@@ -37,7 +39,6 @@ export type PresetPaneProps = {
   titleRef: RefObject<HTMLHeadingElement | null>;
   renderPreview: (preview: DrawerPreview) => ReactNode;
   onDismissNotice: () => void;
-  onIconValidityChange: (valid: boolean) => void;
   onDraftChange: (draft: WarningBannerPreset) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -54,6 +55,8 @@ export function PresetPane({
   isDirty,
   saveState,
   iconValid,
+  blocker,
+  invalidAttempts,
   iconSizeControl,
   targets,
   notice,
@@ -61,7 +64,6 @@ export function PresetPane({
   titleRef,
   renderPreview,
   onDismissNotice,
-  onIconValidityChange,
   onDraftChange,
   onSave,
   onDiscard,
@@ -75,7 +77,7 @@ export function PresetPane({
   const blockerId = useId();
   const isNew = saved === null;
   const saving = saveState === "saving";
-  const blocker = publishBlocker(presetDraftIssues(draft), iconValid, isNew);
+  const showError = !isNew || invalidAttempts > 0;
   const shown = saved ?? draft;
   const state = warningBannerPresetState(shown);
 
@@ -113,8 +115,7 @@ export function PresetPane({
         </h3>
         {isNew ? (
           <p className="theme-text-muted text-sm">
-            Nothing publishes until you publish it, and it starts switched off so a half-written
-            banner cannot reach a reader.
+            New presets start switched off. Unsaved edits stay in this tab.
           </p>
         ) : (
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
@@ -132,9 +133,9 @@ export function PresetPane({
           isDirty={isDirty}
           saveState={saveState}
           iconValid={iconValid}
+          showErrors={showError}
           iconSize={iconSizeControl.size}
           targets={targets}
-          onIconValidityChange={onIconValidityChange}
           onDraftChange={onDraftChange}
           onSave={onSave}
           onDiscard={onDiscard}
@@ -169,8 +170,8 @@ export function PresetPane({
       >
         {notice ? <Notice {...notice} dismiss={onDismissNotice} className="text-sm" /> : null}
         {isDirty && blocker ? (
-          <p id={blockerId} role="status" className="text-dose-danger text-sm">
-            {blocker}
+          <p id={blockerId} role="status" className={cn("text-sm", showError ? "text-dose-danger" : "theme-text-muted")}>
+            <span key={invalidAttempts}>{showError ? blocker.message : "Add a key, headline, severity label and local icon to publish."}</span>
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

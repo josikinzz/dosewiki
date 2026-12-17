@@ -1,6 +1,6 @@
 import { SmartLink } from "../common/SmartLink";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { DoseWikiLogo } from "../common/DoseWikiLogo";
 import { GlobalSearch } from "../common/GlobalSearch";
 import { Icon } from "../common/Icon";
@@ -17,18 +17,15 @@ import { Button } from "@/components/ui/button";
 import { icons } from "@/utils/iconNames";
 import { resolveRouteChromeIcon } from "@/utils/routeChromeIcons";
 import { useT } from "@/i18n/client";
+import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 
 function NavChildLink({
   child,
   className,
-  role,
-  tabIndex,
   onSelect,
 }: {
   child: RouteChromeNavChild;
   className: string;
-  role?: "menuitem";
-  tabIndex?: number;
   onSelect: () => void;
 }) {
   const t = useT();
@@ -40,7 +37,7 @@ function NavChildLink({
         <Icon
           icon={icons.externalLink}
           size={13}
-          className="theme-header-nav-icon ml-auto shrink-0 opacity-70"
+          className="theme-header-nav-icon ms-auto shrink-0 opacity-70"
         />
       )}
     </>
@@ -52,8 +49,6 @@ function NavChildLink({
         href={child.href}
         target="_blank"
         rel="noreferrer noopener"
-        role={role}
-        tabIndex={tabIndex}
         className={className}
         aria-label={t("{{label}} (opens in a new tab)", { label })}
         onClick={onSelect}
@@ -67,8 +62,6 @@ function NavChildLink({
   return (
     <SmartLink
       href={child.href}
-      role={role}
-      tabIndex={tabIndex}
       className={className}
       onClick={onSelect}
     >
@@ -92,7 +85,7 @@ const CHEVRON_TRANSITION_CLASS =
   "transition-transform duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-reduce:transition-none";
 
 const DESKTOP_DISCLOSURE_CLASS =
-  "theme-header-nav-link theme-focus-ring -ml-1.5 flex h-11 w-9 shrink-0 items-center justify-center rounded-full border border-transparent";
+  "theme-header-nav-link theme-focus-ring -ms-1.5 flex h-11 w-9 shrink-0 items-center justify-center rounded-full border border-transparent";
 
 function DesktopNavItem({
   item,
@@ -116,7 +109,7 @@ function DesktopNavItem({
 
   const menuLinks = useCallback(
     () =>
-      Array.from(panelRef.current?.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]') ?? []),
+      Array.from(panelRef.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []),
     [],
   );
 
@@ -156,7 +149,6 @@ function DesktopNavItem({
   }
 
   const panelId = `header-nav-${item.id}-menu`;
-  const labelId = `header-nav-${item.id}-label`;
 
   const openAt = (edge: "first" | "last") => {
     if (isOpen) {
@@ -198,8 +190,6 @@ function DesktopNavItem({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       openAt("last");
-    } else if (event.key === "Tab") {
-      onOpenChange(null);
     }
   };
 
@@ -242,16 +232,21 @@ function DesktopNavItem({
         event.preventDefault();
         focusAt(links.length - 1);
         break;
-      case "Tab":
-        onOpenChange(null);
-        break;
       default:
         break;
     }
   };
 
+  const handleFocusOut = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (isOpen && next instanceof Node && !event.currentTarget.contains(next)) {
+      onOpenChange(null);
+    }
+  };
+
   return (
-    <div className="relative flex items-center">
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Focus leaving the link, toggle and panel closes the submenu; the controls inside are native.
+    <div className="relative flex items-center" onBlur={handleFocusOut}>
       <SmartLink
         href={item.href}
         scroll={false}
@@ -261,7 +256,7 @@ function DesktopNavItem({
         onKeyDown={handleLabelKeyDown}
       >
         <Icon icon={navIcon} size={CHROME_ICON_SIZE} className="theme-header-nav-icon shrink-0" />
-        <span id={labelId}>{t(item.label)}</span>
+        <span>{t(item.label)}</span>
       </SmartLink>
 
       <button
@@ -269,9 +264,8 @@ function DesktopNavItem({
         type="button"
         data-active={item.active}
         className={DESKTOP_DISCLOSURE_CLASS}
-        aria-haspopup="true"
         aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
+        aria-controls={panelId}
         aria-label={t("Show {{label}} submenu", { label: t(item.label) })}
         onClick={() => (isOpen ? close(false) : onOpenChange(item.id))}
         onKeyDown={handleChevronKeyDown}
@@ -285,30 +279,26 @@ function DesktopNavItem({
         />
       </button>
 
-      {isOpen && (
-        <div
-          ref={panelRef}
-          id={panelId}
-          role="menu"
-          tabIndex={-1}
-          aria-labelledby={labelId}
-          onKeyDown={handlePanelKeyDown}
-          className={`${NAV_PANEL_CLASS} z-50 flex w-56 flex-col gap-0.5 ${
-            align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left"
-          }`}
-        >
-          {submenu.map((child) => (
-            <NavChildLink
-              key={child.id}
-              child={child}
-              role="menuitem"
-              tabIndex={-1}
-              className={DESKTOP_SUBMENU_LINK_CLASS}
-              onSelect={() => onOpenChange(null)}
-            />
-          ))}
-        </div>
-      )}
+      {/* Closed panels stay in the DOM, hidden, so their links remain discoverable without script. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Arrow keys move between the panel's native links. */}
+      <div
+        ref={panelRef}
+        id={panelId}
+        hidden={!isOpen}
+        onKeyDown={handlePanelKeyDown}
+        className={`${NAV_PANEL_CLASS} z-50 flex w-56 flex-col gap-0.5 ${
+          align === "right" ? "end-0 origin-top-right" : "start-0 origin-top-left"
+        }`}
+      >
+        {submenu.map((child) => (
+          <NavChildLink
+            key={child.id}
+            child={child}
+            className={DESKTOP_SUBMENU_LINK_CLASS}
+            onSelect={() => onOpenChange(null)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -357,7 +347,7 @@ function MobileNavItem({
         <Icon icon={navIcon} size={iconSize} className="theme-header-nav-icon shrink-0" />
         <span>{label}</span>
         {showActiveIndicator && item.active && (
-          <div className="theme-header-nav-indicator ml-auto h-1.5 w-1.5 rounded-full" />
+          <div className="theme-header-nav-indicator ms-auto h-1.5 w-1.5 rounded-full" />
         )}
       </SmartLink>
     );
@@ -379,7 +369,7 @@ function MobileNavItem({
           <Icon icon={navIcon} size={iconSize} className="theme-header-nav-icon shrink-0" />
           <span>{label}</span>
           {showActiveIndicator && item.active && (
-            <div className="theme-header-nav-indicator ml-auto h-1.5 w-1.5 rounded-full" />
+            <div className="theme-header-nav-indicator ms-auto h-1.5 w-1.5 rounded-full" />
           )}
         </SmartLink>
 
@@ -405,7 +395,7 @@ function MobileNavItem({
       {isExpanded && (
         <div
           id={submenuId}
-          className="ml-5 mt-0.5 mb-1 flex flex-col gap-0.5 border-l border-dose-divider pl-2"
+          className="ms-5 mt-0.5 mb-1 flex flex-col gap-0.5 border-s border-dose-divider ps-2"
         >
           {submenu.map((child) => (
             <NavChildLink
@@ -423,6 +413,37 @@ function MobileNavItem({
 
 const BRAND_LIFT_CLASS =
   "transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover/brand:scale-[1.03] group-focus-visible/brand:scale-[1.03] motion-reduce:transition-none";
+
+// The search row wraps on narrow screens and at larger text sizes, so sticky
+// strips below the header follow its rendered height, not a fixed estimate.
+const HEADER_HEIGHT_PROPERTIES = ["--theme-header-height", "--site-header-height"] as const;
+
+function useRenderedHeaderHeight(headerRef: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === "undefined") return;
+    // The body redeclares the fallback, so it needs the measured value too.
+    const roots = [document.documentElement, document.body];
+    let lastHeight = "";
+    const sync = () => {
+      const height = `${header.getBoundingClientRect().height}px`;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      for (const root of roots) {
+        for (const property of HEADER_HEIGHT_PROPERTIES) root.style.setProperty(property, height);
+      }
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      for (const root of roots) {
+        for (const property of HEADER_HEIGHT_PROPERTIES) root.style.removeProperty(property);
+      }
+    };
+  }, [headerRef]);
+}
 
 const MENU_GLYPH_TRANSITION_CLASS =
   "transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] motion-reduce:transition-none";
@@ -451,7 +472,19 @@ export function Header({
   const [expandedMobileIds, setExpandedMobileIds] = useState<readonly string[]>([]);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
+  const handleMobileMenuBlur = (event: ReactFocusEvent<HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (
+      next instanceof Node &&
+      !menuPanelRef.current?.contains(next) &&
+      !menuButtonRef.current?.contains(next)
+    ) {
+      setIsMenuOpen(false);
+    }
+  };
   const desktopNavRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  useRenderedHeaderHeight(headerRef);
 
   const toggleMobileGroup = (id: string) => {
     setExpandedMobileIds((prev) =>
@@ -506,7 +539,11 @@ export function Header({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        const focusWasInMenu = menuPanelRef.current?.contains(document.activeElement) ?? false;
         setIsMenuOpen(false);
+        if (focusWasInMenu) {
+          menuButtonRef.current?.focus();
+        }
       }
     };
 
@@ -520,7 +557,7 @@ export function Header({
   }, [isMenuOpen]);
 
   return (
-    <header className="app-header theme-chrome-dark theme-header-surface backdrop-blur-[var(--frost-blur)] backdrop-safe">
+    <header ref={headerRef} className="app-header theme-chrome-dark theme-header-surface @container/header w-full backdrop-blur-[var(--frost-blur)] backdrop-safe">
       <div
         data-nosnippet
         className={
@@ -534,7 +571,11 @@ export function Header({
           variant="ghost"
           className="group/brand flex h-11 w-auto items-center gap-2 p-0 text-left hover:bg-transparent xl:h-10 xl:pl-0"
         >
-          <SmartLink href={model.headerLogo.href} scroll={false} eager>
+          <SmartLink
+            href={model.headerLogo.href}
+            scroll={false}
+            aria-label={t("{{siteName}} home", { siteName: SITE_FLAVOR_CONFIG.name })}
+          >
           <span className={`relative inline-flex items-center justify-center ${BRAND_LIFT_CLASS}`}>
             <DoseWikiLogo
               width={40}
@@ -545,7 +586,7 @@ export function Header({
             <SiteVersionBadge variant="logoOverlay" />
           </span>
           <span className="hidden flex-col items-start justify-center gap-0.5 xl:flex">
-            <span className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>
+            <span dir="ltr" className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>
               <SiteWordmark />
             </span>
             <SiteVersionBadge variant="header" />
@@ -574,37 +615,39 @@ export function Header({
 
         <div
           ref={desktopNavRef}
-          className={forceMobileNav ? "hidden" : "ml-auto hidden flex-shrink-0 items-center gap-2 lg:ml-0 lg:flex"}
+          className={forceMobileNav ? "hidden" : "ms-auto hidden flex-shrink-0 items-center gap-2 lg:ms-0 lg:flex"}
         >
-          <nav className="flex items-center gap-0.5">
-            {model.primaryNavItems.map((item) => (
+          <nav aria-label={t("Main navigation")} className="flex items-center gap-2">
+            <div className="flex items-center gap-0.5">
+              {model.primaryNavItems.map((item) => (
+                <DesktopNavItem
+                  key={item.id}
+                  item={item}
+                  align="left"
+                  isOpen={openMenuId === item.id}
+                  onOpenChange={setOpenMenuId}
+                  className={DESKTOP_NAV_LINK_CLASS}
+                />
+              ))}
+            </div>
+
+            {aboutItem && (
               <DesktopNavItem
-                key={item.id}
-                item={item}
-                align="left"
-                isOpen={openMenuId === item.id}
+                item={aboutItem}
+                align="right"
+                isOpen={openMenuId === aboutItem.id}
                 onOpenChange={setOpenMenuId}
                 className={DESKTOP_NAV_LINK_CLASS}
               />
-            ))}
+            )}
           </nav>
-
-          {aboutItem && (
-            <DesktopNavItem
-              item={aboutItem}
-              align="right"
-              isOpen={openMenuId === aboutItem.id}
-              onOpenChange={setOpenMenuId}
-              className={DESKTOP_NAV_LINK_CLASS}
-            />
-          )}
 
           <div className="theme-divider mx-2 h-6 w-px" />
 
           <AppearanceControls iconSize={CHROME_ICON_SIZE} />
         </div>
 
-        <div className={forceMobileNav ? "ml-auto flex flex-shrink-0 items-center gap-2" : "ml-auto flex flex-shrink-0 items-center gap-2 lg:hidden"}>
+        <div className={forceMobileNav ? "ms-auto flex flex-shrink-0 items-center gap-2" : "ms-auto flex flex-shrink-0 items-center gap-2 lg:hidden"}>
           <AppearanceControls iconSize={CHROME_ICON_SIZE} alignOffset={-52} sideOffset={20} />
           <div className="relative">
             <Button
@@ -612,11 +655,11 @@ export function Header({
               variant="quiet"
               size="icon"
               onClick={() => setIsMenuOpen((prev) => !prev)}
+              onBlur={isMenuOpen ? handleMobileMenuBlur : undefined}
               data-open={isMenuOpen}
               className="theme-header-icon-button h-11 w-11 rounded-xl [&_svg]:size-5"
-              aria-haspopup="true"
               aria-expanded={isMenuOpen}
-              aria-controls="mobile-nav"
+              aria-controls={isMenuOpen ? "mobile-nav" : undefined}
             >
               <span aria-hidden="true" className="relative h-5 w-5">
                 <Icon
@@ -634,38 +677,42 @@ export function Header({
             </Button>
 
           {isMenuOpen && (
+            // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Tabbing out of the panel closes it; the controls inside are native.
             <div
               ref={menuPanelRef}
               id="mobile-nav"
-              className={`${NAV_PANEL_CLASS} right-0 w-64 origin-top-right`}
+              onBlur={handleMobileMenuBlur}
+              className={`${NAV_PANEL_CLASS} end-0 w-64 origin-top-right`}
             >
-              <nav className="flex flex-col gap-0.5">
-                {model.primaryNavItems.map((item) => (
+              <nav aria-label={t("Main navigation")} className="flex flex-col">
+                <div className="flex flex-col gap-0.5">
+                  {model.primaryNavItems.map((item) => (
+                    <MobileNavItem
+                      key={item.id}
+                      item={item}
+                      iconSize={CHROME_ICON_SIZE}
+                      showActiveIndicator
+                      isExpanded={expandedMobileIds.includes(item.id)}
+                      onToggle={toggleMobileGroup}
+                      onNavigate={() => setIsMenuOpen(false)}
+                      className={MOBILE_NAV_LINK_CLASS}
+                    />
+                  ))}
+                </div>
+
+                <div className="theme-gradient-divider my-2 h-px" />
+
+                {aboutItem && (
                   <MobileNavItem
-                    key={item.id}
-                    item={item}
+                    item={aboutItem}
                     iconSize={CHROME_ICON_SIZE}
-                    showActiveIndicator
-                    isExpanded={expandedMobileIds.includes(item.id)}
+                    isExpanded={expandedMobileIds.includes(aboutItem.id)}
                     onToggle={toggleMobileGroup}
                     onNavigate={() => setIsMenuOpen(false)}
                     className={MOBILE_NAV_LINK_CLASS}
                   />
-                ))}
+                )}
               </nav>
-
-              <div className="theme-gradient-divider my-2 h-px" />
-
-              {aboutItem && (
-                <MobileNavItem
-                  item={aboutItem}
-                  iconSize={CHROME_ICON_SIZE}
-                  isExpanded={expandedMobileIds.includes(aboutItem.id)}
-                  onToggle={toggleMobileGroup}
-                  onNavigate={() => setIsMenuOpen(false)}
-                  className={MOBILE_NAV_LINK_CLASS}
-                />
-              )}
             </div>
           )}
           </div>

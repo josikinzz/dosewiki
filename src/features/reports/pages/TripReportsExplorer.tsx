@@ -9,6 +9,7 @@ import {
 } from "@/components/common/IndexPanelLayout";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { StateCard } from "@/components/common/StateCard";
+import { icons } from "@/utils/iconNames";
 import {
   CONTROL_MENU_ITEM_CLASS,
   CONTROL_TRIGGER_CHEVRON_CLASS,
@@ -32,16 +33,20 @@ import type { ReportViewMode } from "@/types/tripReport";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { REPORTS_INDEX_DEFAULT_VIEW, type ReportsIndexView } from "@/utils/indexViewRoutes";
 import { TripReportCard } from "../components/TripReportCard";
-import { SortMenu, SubstanceFilterControl } from "./TripReportsControls";
-import { ReportShelf, SubmitReportTile } from "./TripReportsPresentation";
 import {
-  OPEN_SHELF_MAX_REPORTS,
-  useTripReportsExplorer,
-} from "./useTripReportsExplorer";
+  REPORTS_TOOLBAR_CLASS,
+  REPORTS_TOOLBAR_SEARCH_CLASS,
+  ReportLetterJump,
+  SortMenu,
+  SubstanceFilterControl,
+} from "./TripReportsControls";
+import { ReportShelf, SubmitReportTile } from "./TripReportsPresentation";
+import { useTripReportsExplorer } from "./useTripReportsExplorer";
 import type { ReportBrowsePage } from "../domain/reportBrowsePage";
 
 interface TripReportsExplorerProps {
   browsingPage: ReportBrowsePage;
+  substanceLinks: Record<string, string>;
   locale?: string;
   reportHrefPrefix?: string;
   emptyState?: PublicRouteEmptyState;
@@ -55,7 +60,7 @@ const MODE_LABEL: Record<ReportViewMode, string> = {
 };
 
 const MODE_ICON: Record<ReportViewMode, IconName> = {
-  substance: "lucide:flask-conical",
+  substance: icons.substanceIndex,
   title: "lucide:layout-list",
   author: "lucide:user",
 };
@@ -71,6 +76,7 @@ const BAND_TABS: { key: BandKey; label: string }[] = [
 
 export function TripReportsExplorer({
   browsingPage,
+  substanceLinks,
   locale,
   reportHrefPrefix,
   emptyState,
@@ -83,6 +89,9 @@ export function TripReportsExplorer({
     featured: null,
   });
   const resultsRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const {
     authorCount,
     clearNarrowing,
@@ -93,7 +102,6 @@ export function TripReportsExplorer({
     handleSubstanceChange,
     handleViewModeChange,
     isNarrowed,
-    oneColumn,
     panelRef,
     query,
     recentlyAdded,
@@ -101,18 +109,58 @@ export function TripReportsExplorer({
     searchInputRef,
     setShelfOverrides,
     shelfColumns,
-    shelfOverrides,
+    isShelfExpanded,
+    groupFacets,
+    loadSerial,
+    revealGroup,
+    setRevealGroup,
+    jumpToGroup,
     sort,
     substanceFilter,
     substanceOptions,
     viewMode,
     visibleReports,
-    total, filteredTotal, nextCursor, loading, failed, loadMore, retry, restart,
+    total, filteredTotal, loading, failed, retry,
   } = useTripReportsExplorer(browsingPage, initialView, reportHrefPrefix, locale);
   const bandTabs = featured.length > 0 ? BAND_TABS : BAND_TABS.slice(0, 1);
   const activeBand = featured.length > 0 ? band : "added";
   const bandReports = activeBand === "featured" ? featured : recentlyAdded;
   const previousReports = useRef(visibleReports);
+  const renderedGroupCount = shelfColumns.reduce((sum, column) => sum + column.length, 0);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const controls = controlsRef.current;
+    if (!root || !controls || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--reports-controls-height", `${controls.offsetHeight}px`);
+    });
+    observer.observe(controls);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!loadSerial) return;
+    const summary = summaryRef.current;
+    const controls = controlsRef.current;
+    if (!summary || !controls) return;
+    const controlsBottom = controls.getBoundingClientRect().bottom;
+    const offset = summary.getBoundingClientRect().top - controlsBottom - 8;
+    if (offset < 0) {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: offset, behavior: reducedMotion ? "auto" : "smooth" });
+    }
+  }, [loadSerial]);
+
+  useEffect(() => {
+    if (!revealGroup || loading) return;
+    const target = document.getElementById(revealGroup);
+    if (!target) return;
+    setRevealGroup(null);
+    target.scrollIntoView({ block: "start" });
+    const focusTarget = target.querySelector<HTMLElement>("[data-index-card-disclosure]") ?? target.querySelector("h2");
+    focusTarget?.focus({ preventScroll: true });
+  }, [revealGroup, loading, visibleReports, setRevealGroup]);
 
   useEffect(() => {
     const results = resultsRef.current;
@@ -128,18 +176,11 @@ export function TripReportsExplorer({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reducedMotion.matches) return;
 
-    const current = new Set(visibleReports);
-    const appended = previous.length > 0 && previous.every((report) => current.has(report));
-    const previousSlugs = new Set(previous.map((report) => report.slug));
-    const targets = appended
-      ? Array.from(results.querySelectorAll<HTMLElement>("[data-report-slug]"))
-          .filter((row) => !previousSlugs.has(row.dataset.reportSlug ?? ""))
-      : [results];
-    const animations = targets.map((target) => target.animate(
+    const animation = results.animate(
       [{ opacity: 0, transform: "translateY(2px)" }, { opacity: 1, transform: "translateY(0)" }],
       { duration: 180, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
-    ));
-    const cancel = () => animations.forEach((animation) => animation.cancel());
+    );
+    const cancel = () => animation.cancel();
     reducedMotion.addEventListener("change", cancel);
     return () => {
       cancel();
@@ -168,14 +209,15 @@ export function TripReportsExplorer({
   }
 
   return (
-    <>
+    <div ref={rootRef}>
       <div
-        className="sticky top-[calc(var(--site-header-height)+var(--site-header-sticky-gap))] z-20 mx-auto mb-3 w-full max-w-4xl"
+        ref={controlsRef}
+        className="@container sticky top-[calc(var(--site-header-height)+var(--site-header-sticky-gap))] z-20 mx-auto mb-3 w-full max-w-4xl"
         data-nosnippet
       >
         <div
           data-testid="reports-control-bar"
-          className="theme-frosted-control-bar flex w-full min-w-0 items-center gap-1.5 rounded-3xl p-1.5 backdrop-blur-md md:gap-2 md:p-2"
+          className={REPORTS_TOOLBAR_CLASS}
         >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -183,7 +225,7 @@ export function TripReportsExplorer({
                 type="button"
                 variant="pill"
                 size="auto"
-                className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-160 data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:w-[8.5rem] md:[@media(pointer:coarse)]:w-[8.5rem]")}
+                className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-160 data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:min-w-[9.75rem] md:w-auto md:[@media(pointer:coarse)]:min-w-[10rem]")}
                 aria-label={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
                 title={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
               >
@@ -215,7 +257,7 @@ export function TripReportsExplorer({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <div className="relative min-w-0 flex-1">
+          <div className={REPORTS_TOOLBAR_SEARCH_CLASS}>
             <Icon
               icon="lucide:search"
               className="theme-text-faint pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
@@ -265,6 +307,7 @@ export function TripReportsExplorer({
       </div>
 
       <p
+        ref={summaryRef}
         role="status"
         className="theme-text-faint mx-auto mb-5 min-h-4 w-full max-w-4xl px-1 text-xs tabular-nums"
       >
@@ -372,35 +415,42 @@ export function TripReportsExplorer({
           </Button>
         </div>
       ) : (
-        <IndexPanelGrid ref={panelRef} columns={shelfColumns.length} gate={columnGate}>
-          {shelfColumns.map((column, index) => (
-            <div key={index} className={INDEX_PANEL_STACK_CLASS_NAME}>
-              {column.map((group) => (
-                <ReportShelf
-                  key={group.anchor}
-                  group={group}
-                  reportHref={reportHref}
-                  expanded={
-                    shelfOverrides[group.anchor] ??
-                    (!oneColumn && group.reports.length <= OPEN_SHELF_MAX_REPORTS)
-                  }
-                  onExpandedChange={(next) =>
-                    setShelfOverrides((current) => ({ ...current, [group.anchor]: next }))
-                  }
-                />
-              ))}
-            </div>
-          ))}
-        </IndexPanelGrid>
+        <>
+          {viewMode === "title" && groupFacets.length > 1 ? (
+            <ReportLetterJump groups={groupFacets} onJump={jumpToGroup} />
+          ) : null}
+          <IndexPanelGrid
+            ref={panelRef}
+            columns={shelfColumns.length}
+            gate={columnGate}
+            widenSingle={renderedGroupCount === 1}
+          >
+            {shelfColumns.map((column, index) => (
+              <div key={index} className={INDEX_PANEL_STACK_CLASS_NAME}>
+                {column.map((group) => (
+                  <ReportShelf
+                    key={group.anchor}
+                    group={group}
+                    reportHref={reportHref}
+                    substanceLinks={substanceLinks}
+                    expanded={isShelfExpanded(group)}
+                    onExpandedChange={(next) =>
+                      setShelfOverrides((current) => ({ ...current, [group.anchor]: next }))
+                    }
+                  />
+                ))}
+              </div>
+            ))}
+          </IndexPanelGrid>
+        </>
       )}
       </div>
-      <div className="mx-auto mt-6 flex min-h-28 max-w-4xl flex-col items-center gap-3" aria-live="polite">
+      <div className="mx-auto mt-6 flex max-w-4xl flex-col items-center gap-3" aria-live="polite">
         <p role="status" className="min-h-5 text-sm">
           {loading ? <span className="theme-feedback-enter">{t("Loading reports…")}</span> : null}
         </p>
-        {failed ? <div role="alert" className="theme-feedback-enter text-center"><p>{t("Unable to load reports.")}</p><Button variant="pill" onClick={retry}>{t("Retry")}</Button><Button variant="quiet" onClick={restart}>{t("Restart browsing")}</Button></div> : null}
-        {nextCursor ? <Button variant="pill" size="pill" disabled={loading || failed} onClick={loadMore}>{t("Load more reports")}</Button> : null}
+        {failed ? <div role="alert" className="theme-feedback-enter text-center"><p>{t("Unable to load reports.")}</p><Button variant="pill" onClick={retry}>{t("Retry")}</Button></div> : null}
       </div>
-    </>
+    </div>
   );
 }

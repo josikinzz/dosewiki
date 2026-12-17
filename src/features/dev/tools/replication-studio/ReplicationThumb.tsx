@@ -22,6 +22,7 @@ type ThumbSubject = {
   thumbnail_url: string | null;
   url?: string | null;
   duration?: number | null;
+  preview_url?: string | null;
 };
 
 const TYPE_ICON: Record<StudioMediaType, string> = {
@@ -44,6 +45,75 @@ function Placeholder({ type, compact }: { type: StudioMediaType; compact: boolea
   );
 }
 
+function useVideoPreview(slug: string, enabled: boolean) {
+  const [preview, setPreview] = useState<PreviewState>({ status: "idle", url: null });
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    setPreview({ status: "loading", url: null });
+    void fetch(`/api/dev/replications/${encodeURIComponent(slug)}/preview`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Preview unavailable.");
+        const payload = await response.json() as { previewUrl?: unknown };
+        if (typeof payload.previewUrl !== "string" || payload.previewUrl.length === 0) {
+          throw new Error("Preview unavailable.");
+        }
+        setPreview({ status: "ready", url: payload.previewUrl });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setPreview({ status: "error", url: null });
+      });
+    return () => controller.abort();
+  }, [slug, enabled]);
+  return preview;
+}
+
+/** Only expanded and local previews should create interactive media elements. */
+export function ReplicationMediaPreview({ row, local = false }: { row: ThumbSubject; local?: boolean }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const requestVideo = row.type === "video" && !local && !row.preview_url;
+  const preview = useVideoPreview(row.slug, requestVideo);
+  const name = row.title || row.slug;
+  if (requestVideo && (preview.status === "idle" || preview.status === "loading")) {
+    return <p className="theme-text-secondary text-sm" role="status">Loading video preview…</p>;
+  }
+
+  // Prefer a smaller video rendition, with the original as a fallback. Local
+  // files never need a server lookup, even if a browser cannot decode them.
+  const sources = row.type === "video"
+    ? [row.preview_url, preview.url, row.url]
+    : [row.url, row.preview_url, row.type === "image" ? row.thumbnail_url : null];
+  const source = sources.find((url) => url && !failed.includes(url));
+  if (!source) {
+    return (
+      <p className="theme-replication-media-well theme-text-secondary rounded-card p-3 text-center text-sm">
+        {row.type === "audio" ? "Audio" : row.type === "video" ? "Video" : "Image"} preview unavailable.
+      </p>
+    );
+  }
+
+  const media = {
+    src: source,
+    "aria-label": `Preview ${name}`,
+    onError: () => setFailed((current) => [...current, source]),
+  };
+  if (row.type === "audio") {
+    // eslint-disable-next-line jsx-a11y/media-has-caption -- Raw source clips have no accompanying caption file.
+    return <audio {...media} controls preload="none" className="w-full min-w-0" />;
+  }
+  const frame = "theme-replication-media-well aspect-[4/3] max-h-72 w-full rounded-card object-contain";
+  return row.type === "video" ? (
+    // eslint-disable-next-line jsx-a11y/media-has-caption -- Raw source clips have no accompanying caption file.
+    <video {...media} className={frame} poster={row.thumbnail_url ?? undefined} controls playsInline preload="metadata" />
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element -- Local blobs and private storage URLs cannot go through the image optimizer.
+    <img {...media} className={frame} alt={name} decoding="async" />
+  );
+}
+
 export function ReplicationThumb({
   row,
   className,
@@ -60,7 +130,6 @@ export function ReplicationThumb({
   const [failed, setFailed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [preview, setPreview] = useState<PreviewState>({ status: "idle", url: null });
   const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const attachPreview = useCallback((node: HTMLVideoElement | null) => {
@@ -80,27 +149,7 @@ export function ReplicationThumb({
   const wantsPreview =
     previewEligible &&
     ((autoplayAllowed && inView) || (hoverPreviewAllowed && hovered));
-  useEffect(() => {
-    if (!wantsPreview) return;
-    const controller = new AbortController();
-    setPreview({ status: "loading", url: null });
-    void fetch(`/api/dev/replications/${encodeURIComponent(row.slug)}/preview`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Preview unavailable.");
-        const payload = await response.json() as { previewUrl?: unknown };
-        if (typeof payload.previewUrl !== "string" || payload.previewUrl.length === 0) {
-          throw new Error("Preview unavailable.");
-        }
-        setPreview({ status: "ready", url: payload.previewUrl });
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setPreview({ status: "error", url: null });
-      });
-    return () => controller.abort();
-  }, [row.slug, wantsPreview]);
+  const preview = useVideoPreview(row.slug, wantsPreview);
   const previewGranted = usePlaybackSlot(
     wantsPreview,
     hovered,
@@ -139,7 +188,7 @@ export function ReplicationThumb({
           ))}
         </div>
       ) : source && !failed ? (
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `error` is a load event, not an interaction; it is the only way to catch a dead storage URL.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, @next/next/no-img-element -- A private storage URL needs direct loading and a fallback on error.
         <img
           src={source}
           alt={row.title || row.slug}
@@ -153,6 +202,7 @@ export function ReplicationThumb({
       )}
 
       {showPreview ? (
+        // eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a video without controls is not focusable
         <video
           ref={attachPreview}
           src={preview.status === "ready" ? preview.url : undefined}

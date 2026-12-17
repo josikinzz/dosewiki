@@ -1,16 +1,22 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import { Icon } from "@/components/common/Icon";
-import { IndexCard } from "@/components/common/IndexCard";
+import { IndexCard, IndexCardList, IndexCardListItem } from "@/components/common/IndexCard";
 import { SmartLink } from "@/components/common/SmartLink";
+import { icons } from "@/utils/iconNames";
 import { useT, useUiLocale } from "@/i18n/client";
 import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
 import { cn } from "@/lib/utils";
 import type { ReportCardModel } from "@/types/tripReport";
+import { substanceIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { COMPACT_TRIP_REPORT_CARD_CLASS } from "../components/TripReportCard";
-import type { TripReportGroup } from "../domain/tripReportIndex";
+import { reportSubstanceHref, type TripReportGroup } from "../domain/tripReportIndex";
+
+const REPORTS_STICKY_SCROLL_MARGIN =
+  "scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+var(--reports-controls-height,3.25rem)+0.75rem)]";
 
 export function SubmitReportTile() {
   const t = useT();
@@ -33,77 +39,121 @@ export function SubmitReportTile() {
 export function ReportShelf({
   group,
   reportHref,
+  substanceLinks,
   expanded,
   onExpandedChange,
 }: {
   group: TripReportGroup<ReportCardModel>;
   reportHref: (slug: string) => string;
+  substanceLinks: Record<string, string>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 }) {
   const t = useT();
-  const authorProfileKey = group.kind === "author" ? group.reports[0]?.subject.profile_key : undefined;
+  // An author group is keyed by display name. A namesake or an unattributed
+  // report must not inherit the first report's contributor profile.
+  const profileKey = group.kind === "author" ? group.reports[0]?.subject.profile_key : undefined;
+  const sharedProfile = profileKey && group.reports.every(({ subject }) => subject.profile_key === profileKey);
+  const titleHref = group.kind === "substance"
+    ? reportSubstanceHref(substanceLinks, group.name)
+    : sharedProfile ? publicHref.contributor(profileKey) : undefined;
+  const title = group.kind === "substance" ? t(substanceNameMessageId(group.name))
+    : group.kind === "mixed" ? t(group.name) : group.name;
+  const showIcon = group.kind === "substance" || group.kind === "mixed";
+  const icon = (group.kind === "substance" ? substanceIconName(titleHref ?? group.name) : undefined) ?? icons.substanceIndex;
   return (
-    <div id={group.anchor} className="scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+3.75rem)]">
+    <div id={group.anchor} className={REPORTS_STICKY_SCROLL_MARGIN}>
       <IndexCard
-        title={t(group.kind === "substance" ? substanceNameMessageId(group.name) : group.name)}
-        icon="lucide:flask-conical"
-        hideIcon
-        count={group.reportCount ?? group.reports.length}
+        title={title}
+        titleHref={titleHref}
+        titleLinkLabel={group.kind === "substance" ? t("Read the {{substance}} article", { substance: title }) : undefined}
+        icon={icon}
+        hideIcon={!showIcon}
+        copySections={showIcon ? [{ items: group.reports.map((report) => report.title) }] : undefined}
+        count={group.reports.length}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
         contentId={`shelf-${group.anchor}`}
-        titleHref={authorProfileKey ? publicHref.contributor(authorProfileKey) : undefined}
       >
-        <ul>
+        <IndexCardList>
           {group.reports.map((report) => (
-            <ReportIndexRow key={report.slug} report={report} href={reportHref(report.slug)} groupKind={group.kind} />
+            <ReportIndexRow
+              key={report.slug}
+              report={report}
+              href={reportHref(report.slug)}
+              substanceLinks={substanceLinks}
+              showSubstances={group.kind !== "substance"}
+              showAuthor={group.kind !== "author" || (!sharedProfile && Boolean(report.subject.profile_key))}
+            />
           ))}
-        </ul>
+        </IndexCardList>
       </IndexCard>
     </div>
   );
 }
 
+function metadataLink(label: string, href?: string) {
+  return href ? (
+    <SmartLink href={href} className="theme-focus-ring rounded-chip underline-offset-2 hover:underline">
+      {label}
+    </SmartLink>
+  ) : label;
+}
+
 function ReportIndexRow({
   href,
   report,
-  groupKind,
+  substanceLinks,
+  showSubstances,
+  showAuthor,
 }: {
   href: string;
   report: ReportCardModel;
-  groupKind: TripReportGroup<ReportCardModel>["kind"];
+  substanceLinks: Record<string, string>;
+  showSubstances: boolean;
+  showAuthor: boolean;
 }) {
   const t = useT();
   const locale = useUiLocale();
-  const primary = report.substances[0];
-  const substanceLabel =
-    groupKind === "substance"
-      ? primary?.dose?.trim()
-      : report.substances.length === 1
-        ? [primary?.name, primary?.dose?.trim()].filter(Boolean).join(" ")
-        : report.substances.map((substance) => substance.name).join(" + ");
-  const metaParts = [
-    substanceLabel,
-    formatTripDateLabel(report.subject.trip_date, locale, t),
-    groupKind === "author" ? null : report.subject.name,
-  ].filter((part): part is string => Boolean(part));
+  const { substances, subject } = report;
+  const parts: ReactNode[] = [];
+  const dose = substances.length === 1 ? substances[0].dose?.trim() : undefined;
+  if (showSubstances && substances.length) {
+    parts.push(
+      <>
+        {substances.map(({ name }, index) => (
+          <Fragment key={index}>
+            {index > 0 && " + "}
+            {metadataLink(t(substanceNameMessageId(name)), reportSubstanceHref(substanceLinks, name))}
+          </Fragment>
+        ))}
+        {dose && ` ${dose}`}
+      </>,
+    );
+  } else if (dose) {
+    parts.push(dose);
+  }
+  const date = formatTripDateLabel(subject.trip_date, locale, t);
+  if (date) parts.push(date);
+  if (showAuthor && subject.name) {
+    parts.push(metadataLink(subject.name, subject.profile_key ? publicHref.contributor(subject.profile_key) : undefined));
+  }
 
   return (
-    <li className="theme-report-index-row" data-report-slug={report.slug}>
-      <SmartLink href={href} className="theme-report-index-link group flex min-h-11 flex-col gap-0.5 rounded-lg px-2.5 py-2 transition-[background-color,scale] duration-160 active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100">
-        <span className="flex items-start gap-1.5">
-          <span className="theme-accent-heading text-sm font-medium leading-snug transition group-hover:opacity-90">
-            {report.title}
-          </span>
-          {report.featured ? (
-            <Icon icon="lucide:star" size={13} className="theme-icon-accent mt-0.5 shrink-0 fill-current" aria-label={t("Featured report")} />
-          ) : null}
-        </span>
-        {metaParts.length > 0 ? (
-          <span className="theme-report-metadata-text text-xs leading-snug">{metaParts.join(" · ")}</span>
-        ) : null}
-      </SmartLink>
-    </li>
+    <IndexCardListItem
+      reportSlug={report.slug}
+      label={report.title}
+      href={href}
+      labelSuffix={report.featured ? (
+        <>
+          {"\u2060"}
+          <Icon icon="lucide:star" size={13} className="theme-icon-accent ms-1 inline-block fill-current align-[-0.1em]" />
+          <span className="sr-only"> {t("Featured report")}</span>
+        </>
+      ) : null}
+      details={parts.length ? parts.map((part, index) => (
+        <Fragment key={index}>{index > 0 && " · "}{part}</Fragment>
+      )) : null}
+    />
   );
 }

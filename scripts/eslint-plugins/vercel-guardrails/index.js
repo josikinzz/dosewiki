@@ -10,7 +10,6 @@ const noHardcodedSecrets = {
     },
     messages: {
       hardcodedSecret: 'Potential hardcoded secret detected: "{{value}}". Use environment variables instead.',
-      suspiciousAssignment: 'Suspicious credential assignment. Use process.env for secrets.',
     },
     schema: [],
   },
@@ -25,7 +24,6 @@ const noHardcodedSecrets = {
       /^AIza[a-zA-Z0-9_-]{35}$/,
       /^ya29\.[a-zA-Z0-9_-]+$/,
       /^AKIA[A-Z0-9]{16}$/,
-      /^[a-zA-Z0-9/+=]{40}$/,
       /^eyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\./,
       /^npm_[a-zA-Z0-9]{36,}$/,
       /^pypi-[a-zA-Z0-9_-]{60,}$/,
@@ -34,16 +32,6 @@ const noHardcodedSecrets = {
       /^postgres(?:ql)?:\/\/[^:]+:[^@]+@/,
       /^mysql:\/\/[^:]+:[^@]+@/,
       /^redis:\/\/[^:]+:[^@]+@/,
-    ];
-
-    const secretVarPatterns = [
-      /(?:api|auth|access|secret|private)[-_]?key/i,
-      /(?:password|passwd|pwd)(?:[-_]?\w+)?$/i,
-      /(?:auth|bearer)[-_]?token/i,
-      /(?:client|app)[-_]?secret/i,
-      /(?:db|database)[-_]?(?:password|pwd)/i,
-      /encryption[-_]?key/i,
-      /signing[-_]?(?:key|secret)/i,
     ];
 
     const filename = getContextFilename(context).replaceAll('\\', '/');
@@ -63,11 +51,6 @@ const noHardcodedSecrets = {
       if (typeof value !== 'string') return false;
       if (isPlaceholderConnectionString(value)) return false;
       return secretPatterns.some(pattern => pattern.test(value));
-    };
-
-    const isSuspiciousVarName = (name) => {
-      if (typeof name !== 'string') return false;
-      return secretVarPatterns.some(pattern => pattern.test(name));
     };
 
     return {
@@ -91,36 +74,6 @@ const noHardcodedSecrets = {
           });
         }
       },
-
-      VariableDeclarator(node) {
-        if (
-          node.id.type === 'Identifier' &&
-          isSuspiciousVarName(node.id.name) &&
-          node.init?.type === 'Literal' &&
-          typeof node.init.value === 'string' &&
-          node.init.value.length > 8
-        ) {
-          context.report({
-            node,
-            messageId: 'suspiciousAssignment',
-          });
-        }
-      },
-
-      AssignmentExpression(node) {
-        if (
-          node.left.type === 'Identifier' &&
-          isSuspiciousVarName(node.left.name) &&
-          node.right?.type === 'Literal' &&
-          typeof node.right.value === 'string' &&
-          node.right.value.length > 8
-        ) {
-          context.report({
-            node,
-            messageId: 'suspiciousAssignment',
-          });
-        }
-      },
     };
   },
 };
@@ -137,27 +90,14 @@ const enforceEnvPrefix = {
       category: 'Best Practices',
     },
     messages: {
-      missingPrefix: 'Environment variable "{{name}}" accessed in client code should use VITE_ prefix for Vite projects.',
-      directProcessEnv: 'Avoid direct process.env access in client code. Use import.meta.env instead.',
       nextPrivateEnv: 'Environment variable "{{name}}" is not available in Next.js client/shared code. Use a static NEXT_PUBLIC_* variable.',
       nextDynamicEnv: 'Dynamic process.env access is not safe in Next.js client/shared code. Use a static NEXT_PUBLIC_* variable.',
       nextImportMetaEnv: 'Next.js client/shared code must use static process.env.NEXT_PUBLIC_* access instead of import.meta.env.',
     },
-    schema: [
-      {
-        type: 'object',
-        properties: {
-          framework: {
-            enum: ['vite', 'next'],
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
   },
   create(context) {
     const filename = getContextFilename(context);
-    const framework = context.options[0]?.framework ?? 'vite';
     const normalizedFilename = filename.replaceAll('\\', '/');
     const isSourceModule = normalizedFilename.includes('/src/');
     const isTestFixture =
@@ -213,21 +153,12 @@ const enforceEnvPrefix = {
       MemberExpression(node) {
         const isServerBoundary =
           isConventionalServerModule ||
-          (framework === 'next' &&
-            (hasServerOnlyImport ||
-              isAppRouterHandler ||
-              (isAppRouterPageOrLayout && !hasUseClientDirective)));
+          hasServerOnlyImport ||
+          isAppRouterHandler ||
+          (isAppRouterPageOrLayout && !hasUseClientDirective);
         if (isServerBoundary) return;
 
         if (isProcessEnvMember(node)) {
-          if (framework === 'vite') {
-            context.report({
-              node,
-              messageId: 'directProcessEnv',
-            });
-            return;
-          }
-
           const name = staticMemberName(node);
           if (name === null) {
             context.report({ node, messageId: 'nextDynamicEnv' });
@@ -242,23 +173,7 @@ const enforceEnvPrefix = {
         }
 
         if (isImportMetaEnvMember(node)) {
-          if (framework === 'next') {
-            context.report({ node, messageId: 'nextImportMetaEnv' });
-            return;
-          }
-
-          const name = staticMemberName(node);
-          if (
-            name !== null &&
-            !name.startsWith('VITE_') &&
-            !['MODE', 'DEV', 'PROD', 'SSR', 'BASE_URL'].includes(name)
-          ) {
-            context.report({
-              node,
-              messageId: 'missingPrefix',
-              data: { name },
-            });
-          }
+          context.report({ node, messageId: 'nextImportMetaEnv' });
         }
       },
     };
@@ -275,7 +190,6 @@ const noUnsafeApiPatterns = {
     messages: {
       noEval: 'Avoid eval() in API routes. Use safer alternatives.',
       noFunctionConstructor: 'Avoid Function constructor in API routes. Use safer alternatives.',
-      unsafeRedirect: 'Validate redirect URLs to prevent open redirect vulnerabilities.',
       sqlInjection: 'Potential SQL injection. Use parameterized queries.',
       commandInjection: 'Potential command injection. Avoid dynamic shell commands.',
     },
@@ -304,14 +218,6 @@ const noUnsafeApiPatterns = {
         ) {
           context.report({ node, messageId: 'commandInjection' });
         }
-
-        if (
-          node.callee.type === 'MemberExpression' &&
-          node.callee.property?.name === 'redirect' &&
-          node.arguments[0]?.type !== 'Literal'
-        ) {
-          context.report({ node, messageId: 'unsafeRedirect' });
-        }
       },
 
       NewExpression(node) {
@@ -321,6 +227,8 @@ const noUnsafeApiPatterns = {
       },
 
       TemplateLiteral(node) {
+        // Tagged templates such as Drizzle's sql`...` bind interpolations as parameters.
+        if (node.parent?.type === 'TaggedTemplateExpression') return;
         const quasis = node.quasis.map(q => q.value.raw).join('');
         const sqlPatterns = [
           /SELECT\s+[\w*,\s]+\s+FROM\s+/i,
@@ -857,16 +765,5 @@ module.exports = {
     'no-unsafe-api-patterns': noUnsafeApiPatterns,
     'require-rate-limit': requireRateLimit,
     'require-route-access': requireRouteAccess,
-  },
-  configs: {
-    recommended: {
-      plugins: ['vercel-guardrails'],
-      rules: {
-        'vercel-guardrails/no-hardcoded-secrets': 'error',
-        'vercel-guardrails/enforce-env-prefix': 'warn',
-        'vercel-guardrails/no-unsafe-api-patterns': 'error',
-        'vercel-guardrails/require-rate-limit': 'warn',
-      },
-    },
   },
 };

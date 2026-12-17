@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/common/Icon";
+import { icons } from "@/utils/iconNames";
 import { msg } from "@/i18n/messages";
 import { ARTICLE_GUIDES_BY_CLASS, GUIDE_CLASSES } from "./articleGuides";
 
@@ -44,7 +45,7 @@ const GROUP_DEFINITIONS: readonly ArticleGroupDefinition[] = [
   {
     id: "drug-guides",
     label: msg("Drug guides"),
-    icon: "lucide:flask-conical",
+    icon: icons.substanceIndex,
     blurb: msg("Single-substance guides that walk the experience end to end."),
     tags: [],
     slugs: GUIDE_CLASSES.flatMap((guideClass) =>

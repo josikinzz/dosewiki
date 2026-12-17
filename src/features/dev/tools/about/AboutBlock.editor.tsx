@@ -23,6 +23,8 @@ function AboutSession({ close, placeholderValues }: { close: () => void; placeho
   const { role, setDirty, registerDraftGuard } = useContextualEditing();
   const canApprove = role === "admin";
   const editor = useAboutEditorController({ canApprove, placeholderValues });
+  const editBase = editor.submitted?.draft ?? editor.original;
+  const resetSource = editor.submitted ? "the submitted version" : "the loaded source";
   const { confirm, dialog } = useConfirm();
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -35,11 +37,11 @@ function AboutSession({ close, placeholderValues }: { close: () => void; placeho
   return <ContextualEditorPanel title="Edit About copy" description="Edit dose.wiki /about copy, subtitle, and search metadata. Effect Index's About copy is unchanged." open onOpenChange={cancel}>
     {editor.isLoaded ? <div className="space-y-6">
       <EditorToolbar variant="split">
-        <p role="status" className="theme-text-muted text-sm">{editor.isDirty ? "Unpublished local changes" : "No local changes"}</p>
+        <p role="status" className="theme-text-muted text-sm">{editor.matchesSubmission ? "Submitted for review" : editor.isDirty ? "Unpublished local changes" : "No local changes"}</p>
         <Button variant="outline" size="sm" onClick={() => previewRef.current?.focus()}>Preview and review</Button>
       </EditorToolbar>
       <fieldset className="space-y-6" disabled={editor.saveState === "saving" || editor.publicationUncertain}>
-      <AboutCopyEditors aboutMarkdown={editor.draft.markdown} onMarkdownChange={(event) => editor.replaceMarkdown(event.target.value)} onResetMarkdown={() => confirm({ title: "Reset About copy?", description: "Replace your local About copy changes with the loaded source. Published copy will not change.", confirmLabel: "Reset About copy", cancelLabel: "Keep editing", destructive: true, onConfirm: () => { editor.resetMarkdown(); textareaRef.current?.focus(); } })} onCopyMarkdown={editor.copyMarkdown} isMarkdownDirty={editor.draft.markdown !== editor.original.markdown} textareaRef={textareaRef} aboutSubtitle={editor.draft.subtitle} onSubtitleChange={(event) => editor.replaceSubtitle(event.target.value)} onResetSubtitle={() => confirm({ title: "Reset subtitle and description?", description: "Replace your local subtitle and search-description changes with the loaded source. Published copy will not change.", confirmLabel: "Reset subtitle and description", cancelLabel: "Keep editing", destructive: true, onConfirm: () => { editor.resetSubtitle(); subtitleTextareaRef.current?.focus(); } })} onCopySubtitle={editor.copySubtitle} isSubtitleDirty={editor.draft.subtitle !== editor.original.subtitle} subtitleLength={editor.draft.subtitle.length} subtitleTextareaRef={subtitleTextareaRef} copyNotice={editor.copyNotice} onDismissCopyNotice={editor.dismissCopyNotice} />
+      <AboutCopyEditors aboutMarkdown={editor.draft.markdown} onMarkdownChange={(event) => editor.replaceMarkdown(event.target.value)} onResetMarkdown={() => confirm({ title: "Reset About copy?", description: `Restore the About copy to ${resetSource}. Published copy will not change.`, confirmLabel: "Reset About copy", cancelLabel: "Keep editing", destructive: true, onConfirm: () => { editor.resetMarkdown(); textareaRef.current?.focus(); } })} onCopyMarkdown={editor.copyMarkdown} isMarkdownDirty={editor.draft.markdown !== editBase.markdown} textareaRef={textareaRef} aboutSubtitle={editor.draft.subtitle} onSubtitleChange={(event) => editor.replaceSubtitle(event.target.value)} onResetSubtitle={() => confirm({ title: "Reset subtitle and description?", description: `Restore the subtitle to ${resetSource}. Published copy will not change.`, confirmLabel: "Reset subtitle and description", cancelLabel: "Keep editing", destructive: true, onConfirm: () => { editor.resetSubtitle(); subtitleTextareaRef.current?.focus(); } })} onCopySubtitle={editor.copySubtitle} isSubtitleDirty={editor.draft.subtitle !== editBase.subtitle} subtitleLength={editor.draft.subtitle.length} subtitleTextareaRef={subtitleTextareaRef} copyNotice={editor.copyNotice} onDismissCopyNotice={editor.dismissCopyNotice} />
       </fieldset>
       <div ref={previewRef} tabIndex={-1} aria-label="Local About preview and review" className="min-w-0 space-y-6 theme-focus-ring">
         <EditorSection headingLevel="h3" title="Local preview" description="Rendered with live count placeholders. Nothing here has been published.">
@@ -59,7 +61,7 @@ function AboutSession({ close, placeholderValues }: { close: () => void; placeho
           </section> : null}
         </EditorSection>
         <EditorSection headingLevel="h3" title="Review changes" description="Compare local copy with the loaded source before publishing or submitting.">
-          {editor.isDirty ? <DiffPreview diffText={[editor.draft.markdown !== editor.original.markdown ? editor.markdownDiff : "", editor.draft.subtitle !== editor.original.subtitle ? editor.subtitleDiff : ""].filter(Boolean).join("\n")} /> : <p className="theme-text-muted text-sm">No local changes to review.</p>}
+          {editor.differsFromLive ? <DiffPreview diffText={[editor.draft.markdown !== editor.original.markdown ? editor.markdownDiff : "", editor.draft.subtitle !== editor.original.subtitle ? editor.subtitleDiff : ""].filter(Boolean).join("\n")} /> : <p className="theme-text-muted text-sm">No local changes to review.</p>}
         </EditorSection>
         <Button variant="outline" size="sm" onClick={() => textareaRef.current?.focus()}>Back to source</Button>
       </div>

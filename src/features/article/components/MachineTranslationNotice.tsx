@@ -35,7 +35,7 @@ function LinkedLine({ copy, englishUrl }: { copy: LinkedCopy; englishUrl: string
   return (
     <span>
       {copy.before}
-      <a href={englishUrl} lang="en" className="underline decoration-dotted underline-offset-2 hover:decoration-solid">
+      <a href={englishUrl} hrefLang="en" className="underline decoration-dotted underline-offset-2 hover:decoration-solid">
         {copy.linkLabel}
       </a>
       {copy.after}

@@ -1,13 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useChromePathname } from "@/utils/chromePathname";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useT } from "@/i18n/client";
 import { resolveRouteChromeIcon } from "@/utils/routeChromeIcons";
 
 export function ReplicationsSectionTitle() {
-  const pathname = usePathname();
+  const pathname = useChromePathname();
   const t = useT();
 
   if (pathname === "/replications") {

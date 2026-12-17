@@ -10,8 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { useSearchParams } from "next/navigation";
+import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
 import {
@@ -36,7 +37,8 @@ import {
 import { focusRingClassName } from "@/components/ui/surface";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { TOUCH_ICON } from "@/components/ui/touchTargets";
-import { msg, useT } from "@/i18n/client";
+import { msg, useT, useUiLocale } from "@/i18n/client";
+import { readerHref } from "@/utils/readerNavigation";
 import { cn } from "@/lib/utils";
 import type { ContributorDirectory } from "@server/contributorDirectory";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
@@ -67,6 +69,7 @@ import {
   sortWorksByTitle,
 } from "@/features/effects/gallery/galleryOrdering";
 import {
+  ARTIST_RAIL_INITIAL,
   ARTIST_RAIL_PAGE,
   DEFAULT_GALLERY_TAXONOMY_FILTERS,
   defaultGalleryOrder,
@@ -77,6 +80,7 @@ import {
   type GalleryTypeFilter,
   type GalleryTaxonomyFilterState,
   type GalleryYearFilter,
+  RAIL_PREVIEW_LIMIT,
 } from "@/features/effects/gallery/galleryTypes";
 import { findContributorProfileByAuthorName } from "@server/contributorProfileIdentity";
 import { useGalleryViewerHost } from "./components/GalleryViewerHost";
@@ -102,6 +106,7 @@ import {
 import {
   buildGalleryBrowseUrl,
   buildGalleryFocusUrl,
+  buildGalleryViewAllUrl,
   buildReplicationViewerUrl,
   closeReplicationViewerUrl,
   GALLERY_BROWSE_DEFAULTS,
@@ -114,6 +119,7 @@ import {
   type GalleryFocus,
 } from "./galleryUrlState";
 import { useGalleryPagination } from "./useGalleryPagination";
+import { viewerGroupsFromGalleryRows } from "./viewerRows";
 import type { GalleryPageState } from "./galleryPage";
 
 interface EffectSummary {
@@ -202,9 +208,6 @@ export interface ReplicationsGalleryExplorerProps {
 }
 
 const QUERY_WRITE_DELAY_MS = 250;
-function writeBrowseUrl(url: string, method: "push" | "replace") {
-  window.history[method === "push" ? "pushState" : "replaceState"](null, "", url);
-}
 
 interface GalleryUrlState {
   browse: GalleryBrowseState;
@@ -344,6 +347,10 @@ function GalleryExplorer({
   urlStateResolved,
 }: ReplicationsGalleryExplorerProps & GalleryUrlState) {
   const t = useT();
+  const locale = useUiLocale();
+  const writeBrowseUrl = (url: string, method: "push" | "replace") => {
+    window.history[method === "push" ? "pushState" : "replaceState"](null, "", readerHref(url, locale));
+  };
   const galleryBrowseQuery = buildGalleryBrowseUrl({
     ...browse,
     view: browse.view,
@@ -355,6 +362,7 @@ function GalleryExplorer({
     contributorDirectory,
     total: pagedTotal,
     groups: groupSummaries,
+    groupTotal: summaryGroupTotal,
     facets,
     loadNextPage,
     retry,
@@ -559,6 +567,8 @@ function GalleryExplorer({
   const query = focus ? "" : browse.query;
   const searching = query.trim().length > 0;
   const singleYear = !focus && !searching && yearFilter !== "all";
+  const singleEffect =
+    !focus && !searching && !singleYear && mode === "effect" && browse.effect !== "all";
 
   const filtered = useMemo(
     () =>
@@ -614,6 +624,14 @@ function GalleryExplorer({
     order,
   ]);
 
+  const singleEffectItems = useMemo(
+    () =>
+      singleEffect
+        ? (groups.find((group) => group.key === browse.effect)?.items ?? filtered)
+        : [],
+    [browse.effect, filtered, groups, singleEffect],
+  );
+
   const { rails, pool } = useMemo<{
     rails: GalleryGroup[];
     pool: GalleryGroup[];
@@ -633,6 +651,7 @@ function GalleryExplorer({
     );
   }, [pool]);
   const activeGroupSummaries = groupSummaries;
+  const activeGroupCount = summaryGroupTotal ?? activeGroupSummaries.length;
   const digestActive = activeGroupSummaries.length > 0;
   const displayRails = useMemo(() => {
     if (!digestActive) return rails;
@@ -656,18 +675,43 @@ function GalleryExplorer({
     });
   }, [activeGroupSummaries, digestActive, filtered, rails]);
 
-  const statsComplete = !galleryPageUrl || pagedTotal !== null;
   const corpusTotal = pagedTotal ?? archiveTotal;
 
-  const [visibleRailCount, setVisibleRailCount] = useState(ARTIST_RAIL_PAGE);
+  const [visibleRailCount, setVisibleRailCount] = useState(ARTIST_RAIL_INITIAL);
   useEffect(() => {
-    setVisibleRailCount(ARTIST_RAIL_PAGE);
+    setVisibleRailCount(ARTIST_RAIL_INITIAL);
   }, [mode, typeFilter, order, taxonomyFilterKey]);
   const visibleRails =
     mode === "artist" ? displayRails.slice(0, visibleRailCount) : displayRails;
   const hiddenRailCount =
-    Math.max(activeGroupSummaries.length, displayRails.length) -
+    Math.max(activeGroupCount, displayRails.length) -
     visibleRails.length;
+  const showMoreRef = useRef<HTMLDivElement | null>(null);
+  const showMoreRails = () => {
+    setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
+    if (hasMore) void loadNextPage();
+  };
+  // The server sends only the first few artist rails. Fill in the next page
+  // as the reader nears the end of them, as if it had arrived with the page.
+  const canShowMore = hiddenRailCount > 0 || hasMore;
+  const autoFillRails =
+    mode === "artist" && visibleRailCount === ARTIST_RAIL_INITIAL && canShowMore;
+  const railPageLoading = pageLoadState === "loading";
+  useEffect(() => {
+    const element = showMoreRef.current;
+    if (!autoFillRails || railPageLoading || !element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
+        if (hasMore) void loadNextPage();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [autoFillRails, railPageLoading, hasMore, loadNextPage]);
 
   const focusedGroup = useMemo(
     () =>
@@ -688,6 +732,24 @@ function GalleryExplorer({
     [focusedGroup, typeFilter],
   );
 
+  const railViewAllHref = useCallback(
+    (group: GalleryGroup) =>
+      buildGalleryViewAllUrl(
+        mode,
+        mode === "year" ? group.key : galleryGroupUrlKey(mode, group),
+        browse,
+      ),
+    [browse, mode],
+  );
+  const rowViewerSlug =
+    viewerSlugParam &&
+    !displayRails.some((group) =>
+      group.items.slice(0, RAIL_PREVIEW_LIMIT).some((item) => item.slug === viewerSlugParam),
+    ) &&
+    !pooledItems.some((item) => item.slug === viewerSlugParam)
+      ? viewerSlugParam
+      : null;
+  const pooledRowLabel = t("More effects");
   const viewerGroups = useMemo(() => {
     if (focus && focusedGroup) {
       return [
@@ -698,8 +760,37 @@ function GalleryExplorer({
         },
       ];
     }
-    return groups;
-  }, [focus, focusedGroup, focusedItems, groups]);
+    if (singleEffect) {
+      const effectGroup = groups.find((group) => group.key === browse.effect);
+      return effectGroup
+        ? [{ ...effectGroup, items: singleEffectItems, count: singleEffectItems.length }]
+        : groups;
+    }
+    if (searching || singleYear) return groups;
+    return viewerGroupsFromGalleryRows({
+      rows: displayRails,
+      pooledItems,
+      pooledLabel: pooledRowLabel,
+      allGroups: groups,
+      pinnedSlug: rowViewerSlug,
+      viewAllHrefFor: railViewAllHref,
+    });
+  }, [
+    browse.effect,
+    displayRails,
+    focus,
+    focusedGroup,
+    focusedItems,
+    groups,
+    pooledItems,
+    pooledRowLabel,
+    railViewAllHref,
+    rowViewerSlug,
+    searching,
+    singleEffect,
+    singleEffectItems,
+    singleYear,
+  ]);
   const viewerSourcePath = focus
     ? buildGalleryFocusUrl(focus, { type: typeFilter })
     : buildGalleryBrowseUrl({
@@ -863,6 +954,10 @@ function GalleryExplorer({
       return;
     }
     event.preventDefault();
+    // Safari does not focus a clicked link; the viewer returns focus to whatever held it.
+    if (event.currentTarget instanceof HTMLElement) {
+      event.currentTarget.focus({ preventScroll: true });
+    }
     launchViewer(replication.slug);
   };
 
@@ -880,14 +975,26 @@ function GalleryExplorer({
   const compactBar = useMediaQuery("(max-width: 767px)");
   const narrowing = searching || hasRemovableFilters;
   const corpusLoading = pageLoadState === "loading";
-  const resultSummary = statsComplete
-    ? t("{{shown}} of {{total}} works", {
-        shown: shown.length.toLocaleString("en-US"),
-        total: corpusTotal.toLocaleString("en-US"),
-      })
-    : t("{{shown}} works so far", {
-        shown: shown.length.toLocaleString("en-US"),
-      });
+  const matchingTotal = galleryPageUrl ? pagedTotal : shown.length;
+  const resultSummary =
+    matchingTotal === null
+      ? t("{{shown}} works so far", {
+          shown: shown.length.toLocaleString("en-US"),
+        })
+      : searching
+        ? t(matchingTotal === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”", {
+            count: matchingTotal.toLocaleString("en-US"),
+            query: query.trim(),
+          })
+        : galleryPageUrl
+          ? t(matchingTotal === 1 ? "{{count}} work" : "{{count}} works", {
+              count: matchingTotal.toLocaleString("en-US"),
+            })
+          : t("{{shown}} of {{total}} works", {
+              shown: shown.length.toLocaleString("en-US"),
+              total: corpusTotal.toLocaleString("en-US"),
+            });
+  const summaryActive = narrowing || corpusLoading;
   const settledSummaryRef = useRef(resultSummary);
   useLayoutEffect(() => {
     if (!resultsPending) settledSummaryRef.current = resultSummary;
@@ -1109,8 +1216,8 @@ function GalleryExplorer({
                         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
                       >
                         <Icon
-                          icon="svg-spinners:ring-resize"
-                          className="theme-text-faint h-4 w-4"
+                          icon="lucide:loader-circle"
+                          className="theme-text-faint h-4 w-4 motion-safe:animate-spin"
                         />
                       </span>
                     ) : null}
@@ -1188,7 +1295,13 @@ function GalleryExplorer({
 
             {chrome === "full" ? (
               <div
-                className="mt-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-1"
+                data-testid="gallery-result-summary"
+                className={cn(
+                  "px-1",
+                  summaryActive
+                    ? "mt-3 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+                    : "sr-only",
+                )}
               >
                 <p
                   role="status"
@@ -1199,8 +1312,8 @@ function GalleryExplorer({
                   {corpusLoading ? (
                     <>
                       <Icon
-                        icon="svg-spinners:ring-resize"
-                        className="h-3 w-3 shrink-0"
+                        icon="lucide:loader-circle"
+                        className="h-3 w-3 shrink-0 motion-safe:animate-spin"
                         aria-hidden
                       />
                       <span className={narrowing ? "sr-only" : undefined}>
@@ -1266,7 +1379,7 @@ function GalleryExplorer({
               <div className="mt-4 space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3 px-1">
                   <div className="min-w-0">
-                    <Link
+                    <SmartLink
                       href={browseAllUrl}
                       className="theme-text-muted group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] theme-focus-ring motion-reduce:transition-none"
                     >
@@ -1275,7 +1388,7 @@ function GalleryExplorer({
                         className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
                       />
                       {mode === "artist" ? t("All artists") : t("All effects")}
-                    </Link>
+                    </SmartLink>
                     <h2 className="theme-text-primary font-display mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight">
                       <span className="min-w-0 break-words">{t(focusedGroup.label)}</span>
                       {focusedGroup.approvedReplicator ? (
@@ -1283,7 +1396,7 @@ function GalleryExplorer({
                       ) : null}
                     </h2>
                     {mode === "effect" && focusedGroup.href ? (
-                      <Link
+                      <SmartLink
                         href={focusedGroup.href}
                         className={cn(
                           "theme-text-muted group/profile mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] motion-reduce:transition-none",
@@ -1295,7 +1408,7 @@ function GalleryExplorer({
                           icon="lucide:arrow-right"
                           className="h-4 w-4 transition group-hover/profile:translate-x-0.5 motion-reduce:transition-none"
                         />
-                      </Link>
+                      </SmartLink>
                     ) : null}
                     {mode === "artist" && focusedGroup.externalUrl ? (
                       <a
@@ -1325,6 +1438,7 @@ function GalleryExplorer({
                 {focusedItems.length > 0 ? (
                   <IncrementalMasonry
                     items={focusedItems}
+                    priorityTiles={4}
                     showByline={focus.kind !== "artist"}
                     onOpen={openViewerAt}
                     viewerSourcePath={viewerSourcePath}
@@ -1349,17 +1463,6 @@ function GalleryExplorer({
             ) : searching ? (
               filtered.length > 0 ? (
                 <div className="mt-4 space-y-3">
-                  <p className="theme-text-faint px-1 text-xs tabular-nums">
-                    {(pagedTotal ?? filtered.length) === 1
-                      ? t("{{count}} result for “{{query}}”", {
-                          count: pagedTotal ?? filtered.length,
-                          query: query.trim(),
-                        })
-                      : t("{{count}} results for “{{query}}”", {
-                          count: pagedTotal ?? filtered.length,
-                          query: query.trim(),
-                        })}
-                  </p>
                   <IncrementalMasonry
                     items={searchResults}
                     onOpen={openViewerAt}
@@ -1376,10 +1479,20 @@ function GalleryExplorer({
                   })}
                 />
               )
+            ) : singleEffect && singleEffectItems.length > 0 ? (
+              <div className="mt-4 space-y-3">
+                <IncrementalMasonry
+                  items={singleEffectItems}
+                  priorityTiles={4}
+                  onOpen={openViewerAt}
+                  viewerSourcePath={viewerSourcePath}
+                />
+              </div>
             ) : singleYear && filtered.length > 0 ? (
               <div className="mt-4 space-y-3">
                 <IncrementalMasonry
                   items={yearItems}
+                  priorityTiles={4}
                   onOpen={openViewerAt}
                   viewerSourcePath={viewerSourcePath}
                 />
@@ -1402,23 +1515,13 @@ function GalleryExplorer({
               </div>
             ) : (
               <div className="mt-2 space-y-5">
-                {visibleRails.map((group) => (
+                {visibleRails.map((group, railIndex) => (
                   <MediaRail
                     key={group.key}
                     group={group}
+                    priorityTiles={railIndex === 0 ? 4 : 0}
                     countIsComplete={digestActive || !hasMore}
-                    viewAllHref={
-                      mode === "year"
-                        ? buildGalleryBrowseUrl({
-                            ...browse,
-                            view: "year",
-                            year: group.key,
-                          })
-                        : buildGalleryFocusUrl(
-                            { kind: mode, key: galleryGroupUrlKey(mode, group) },
-                            mode === "artist" ? { type: typeFilter } : {},
-                          )
-                    }
+                    viewAllHref={railViewAllHref(group)}
                     tileBylines={mode !== "artist"}
                     avatarUrl={
                       mode === "artist" && group.key !== UNATTRIBUTED_KEY
@@ -1437,30 +1540,27 @@ function GalleryExplorer({
                   />
                 ))}
                 {hiddenRailCount > 0 || hasMore ? (
-                  <div className="flex flex-col items-center gap-1.5">
+                  <div ref={showMoreRef} className="flex flex-col items-center gap-1.5">
                     <Button
                       type="button"
                       variant="pill"
                       size="pill"
                       disabled={corpusLoading}
-                      onClick={() => {
-                        setVisibleRailCount((count) => count + ARTIST_RAIL_PAGE);
-                        if (hasMore) void loadNextPage();
-                      }}
+                      onClick={showMoreRails}
                       className="min-h-11 gap-1.5"
                     >
                       {corpusLoading ? t("Loading…") : mode === "artist" ? t("Show more artists") : t("Load more works")}
-                      <Icon
-                        icon={corpusLoading ? "lucide:loader-circle" : "lucide:chevron-down"}
-                        className={cn("h-4 w-4", corpusLoading && "animate-spin motion-reduce:animate-none")}
-                        aria-hidden
-                      />
+                      {corpusLoading ? (
+                        <Icon icon="lucide:loader-circle" className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                      ) : (
+                        <ExpandIndicator isExpanded={false} />
+                      )}
                     </Button>
                     {mode === "artist" ? (
                       <span className="theme-text-faint text-xs tabular-nums">
                         {t("Showing {{visible}} of {{total}} artists", {
                           visible: visibleRails.length,
-                          total: activeGroupSummaries.length || displayRails.length,
+                          total: activeGroupCount || displayRails.length,
                         })}
                       </span>
                     ) : null}
@@ -1495,7 +1595,7 @@ function GalleryExplorer({
                 ) : null}
               </div>
             )}
-            {(focus || searching || singleYear) && hasMore ? (
+            {(focus || searching || singleYear || singleEffect) && hasMore ? (
               <div className="mt-5 flex justify-center">
                 <Button
                   type="button"
@@ -1506,11 +1606,11 @@ function GalleryExplorer({
                   className="min-h-11 gap-1.5"
                 >
                   {corpusLoading ? t("Loading…") : t("Load more works")}
-                  <Icon
-                    icon={corpusLoading ? "lucide:loader-circle" : "lucide:chevron-down"}
-                    className={cn("h-4 w-4", corpusLoading && "animate-spin motion-reduce:animate-none")}
-                    aria-hidden
-                  />
+                  {corpusLoading ? (
+                    <Icon icon="lucide:loader-circle" className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                  ) : (
+                    <ExpandIndicator isExpanded={false} />
+                  )}
                 </Button>
               </div>
             ) : null}
@@ -1519,12 +1619,12 @@ function GalleryExplorer({
             {rightsFootnote ? (
               <p className="theme-text-muted mx-auto mt-10 max-w-3xl px-1 text-center text-xs leading-5">
                 {t("Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the")}{" "}
-                <Link
+                <SmartLink
                   href="/docs/license#replication-media-terms"
                   className={proseLinkClassName}
                 >
                   {t("licensing terms")}
-                </Link>{" "}
+                </SmartLink>{" "}
                 {t("to correct a credit or request removal.")}
               </p>
             ) : null}

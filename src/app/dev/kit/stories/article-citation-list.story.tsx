@@ -77,14 +77,14 @@ export const articleCitationListStory: StoryDef = {
       background: "card",
       full: true,
       render: () => (
-        <div className="grid w-full gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <span className="text-xs text-[var(--theme-text-muted)]">
               truncateLabels (default)
             </span>
             <ArticleCitationList citations={longLabelCitation} />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <span className="text-xs text-[var(--theme-text-muted)]">
               truncateLabels=false
             </span>
@@ -100,6 +100,12 @@ export const articleCitationListStory: StoryDef = {
       type: "readonly ArticleCitationListCitation[]",
       description:
         "Citation entries. Each has a number plus optional label, href/url, faviconSrc/favicon, and anchorId/id (aliases are normalised internally).",
+    },
+    {
+      name: "showNumbers",
+      type: "boolean",
+      default: "true",
+      description: "Hide numbers on unnumbered source and reading lists by setting this to false.",
     },
     {
       name: "showHref",

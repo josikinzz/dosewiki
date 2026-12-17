@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui";
@@ -40,7 +40,7 @@ import {
   MoleculeGuardStatus,
   MoleculePreview,
 } from "./MoleculeEditorWorkbenchStatus";
-import { depictionLabel, depictionSentence, type DepictionState } from "./moleculeListModel";
+import { depictionLabel, depictionSentence, removalOutcome, type DepictionState } from "./moleculeListModel";
 
 export const TEMPLATE_SAVE_COPY: SaveLineCopy = {
   label: "Saving stores the template. Nothing public changes.",
@@ -52,7 +52,7 @@ export const TEMPLATE_SAVE_COPY: SaveLineCopy = {
 export interface MoleculePaneRecord {
   title: string;
   slug: string;
-  depiction: DepictionState;
+  depiction: DepictionState | null;
   savedAt?: string | number | null;
   savedBy?: string | null;
   publiclyListed?: boolean;
@@ -99,7 +99,8 @@ interface MoleculeEditorWorkbenchProps {
   computing: boolean;
   previewSvg: string | null;
   guard: InchiComparison | null;
-  smiles: string;
+  hasReference: boolean;
+  checking: boolean;
   saving: boolean;
   dirty: boolean;
   renderBlocked: boolean;
@@ -165,7 +166,8 @@ export function MoleculeEditorWorkbench({
   computing,
   previewSvg,
   guard,
-  smiles,
+  hasReference,
+  checking,
   saving,
   dirty,
   renderBlocked,
@@ -195,8 +197,33 @@ export function MoleculeEditorWorkbench({
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const [drawingOn, setDrawingOn] = useState(false);
   const hasCanvas = !noStructure && !snapshotFailed && !!record.slug;
-  const drawingEnabled = hasCanvas && (!coarsePointer || drawingOn);
+  const drawingEnabled = hasCanvas && !saving && (!coarsePointer || drawingOn);
   const pickModes = drawingEnabled;
+  const headerRef = useRef<HTMLElement>(null);
+  const adjustmentsRef = useRef<HTMLDivElement>(null);
+  const drawingRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const drawing = drawingRef.current;
+    const footer = footerRef.current;
+    if (!drawing || !footer || !hasCanvas || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      // Use page coordinates so scrolling to settings never resizes the drawing.
+      const top = drawing.getBoundingClientRect().top + window.scrollY;
+      const available = Math.floor(window.innerHeight - top - footer.getBoundingClientRect().height);
+      drawing.style.setProperty("--drawing-space", `${available}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(footer);
+    if (headerRef.current) observer.observe(headerRef.current);
+    if (adjustmentsRef.current) observer.observe(adjustmentsRef.current);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [hasCanvas]);
 
   const saveLabel = guardMismatch && publishName
     ? "Publish changed chemistry"
@@ -211,7 +238,7 @@ export function MoleculeEditorWorkbench({
 
   return (
     <EditorPanel className="overflow-visible" role="region" aria-labelledby={headingId} data-testid="molecule-pane">
-      <header className="theme-portal-rule relative space-y-2 border-b px-4 py-3.5 sm:px-5">
+      <header ref={headerRef} className="theme-portal-rule relative space-y-1.5 border-b px-4 py-3 sm:px-5">
         <Button
           type="button"
           variant="iconGhost"
@@ -235,14 +262,14 @@ export function MoleculeEditorWorkbench({
           tabIndex={-1}
           className="theme-accent-heading min-w-0 break-words pr-12 text-xl font-semibold leading-tight outline-none"
         >
-          <span className="sr-only">Editing </span>
+          <span className="sr-only">Editing</span>{" "}
           {record.title}
         </h3>
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
           <span className="theme-text-muted font-mono text-xs">{mode === "substances" ? record.slug : `${noun}: ${record.slug}`}</span>
           <span aria-hidden className="theme-text-faint">·</span>
-          <EditorStatusPill inline tone={record.depiction === "none" ? "warning" : record.depiction === "seeded" ? "neutral" : "success"}>
-            {depictionLabel(record.depiction, mode)}
+          <EditorStatusPill inline tone={!record.depiction ? "neutral" : record.depiction === "none" ? "warning" : record.depiction === "seeded" ? "neutral" : "success"}>
+            {record.depiction ? depictionLabel(record.depiction, mode) : snapshotFailed ? "Status unavailable" : "Loading status"}
           </EditorStatusPill>
           {record.savedAt != null && record.depiction !== "none" ? (
             <span className="theme-text-faint text-xs">
@@ -265,7 +292,9 @@ export function MoleculeEditorWorkbench({
             </a>
           ) : null}
         </p>
-        <p className="theme-text-muted max-w-[70ch] text-sm">{depictionSentence(record.depiction, mode)}</p>
+        {record.depiction ? (
+          <p className="theme-text-muted max-w-[70ch] text-sm">{depictionSentence(record.depiction, mode)}</p>
+        ) : null}
         {engineStatus !== "ready" ? (
           <p role="status" className={cn("flex items-center gap-2 text-xs", engineStatus === "failed" ? "theme-danger-text" : "theme-text-muted")}>
             <Icon
@@ -278,7 +307,7 @@ export function MoleculeEditorWorkbench({
         ) : null}
       </header>
 
-      <div className="space-y-8 px-4 py-5 sm:px-5 [&_:is(input,button)]:scroll-mb-48 [&_:is(input,button)]:scroll-mt-28">
+      <div className="@container space-y-6 px-4 py-3 sm:px-5 [&_:is(input,button)]:scroll-mb-48 [&_:is(input,button)]:scroll-mt-28">
         {oclError || rdkitError ? (
           <Notice
             tone="danger"
@@ -294,118 +323,121 @@ export function MoleculeEditorWorkbench({
             icon="lucide:circle-alert"
           />
         ) : null}
-        {lead}
-
-        <section aria-labelledby={`${headingId}-drawing`} className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h4 id={`${headingId}-drawing`} className="theme-text-primary text-base font-semibold">Drawing</h4>
+        <section aria-labelledby={`${headingId}-drawing`} className="space-y-2">
+          <div ref={adjustmentsRef} className="space-y-2">
+            {lead}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h4 id={`${headingId}-drawing`} className="theme-text-primary text-base font-semibold">Drawing</h4>
+              {hasCanvas ? (
+                <p className="theme-text-faint text-xs" aria-live="polite">{canvasSource}</p>
+              ) : null}
+            </div>
             {hasCanvas ? (
-              <p className="theme-text-faint text-xs" aria-live="polite">{canvasSource}</p>
+              <EditorToolbar label="Depiction adjustments" variant="compact" className="gap-y-2">
+                <EditorActionGroup label="Adjust" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                  <span aria-hidden="true" className="type-meta-label theme-text-faint col-span-2 sm:col-span-1">
+                    Adjust
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onMirrorDirectionChange("left-right")}
+                    disabled={!canTransform}
+                    title="Reflect this depiction across its vertical centre line"
+                  >
+                    <Icon icon="lucide:flip-horizontal-2" size={15} />
+                    Flip left/right
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onMirrorDirectionChange("up-down")}
+                    disabled={!canTransform}
+                    title="Reflect this depiction across its horizontal centre line"
+                  >
+                    <Icon icon="lucide:flip-vertical-2" size={15} />
+                    Flip up/down
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onSnapRequestChange("straighten")}
+                    disabled={!canTransform || snapRequest !== null}
+                    title="Rotate the whole depiction the small amount needed to sit its bonds back on the standard 30° drawing grid"
+                  >
+                    <Icon icon="lucide:ruler" size={15} />
+                    Straighten
+                  </Button>
+                  {pickModes ? (
+                    <Button
+                      variant={bondPickActive ? "pillActive" : "outline"}
+                      size="sm"
+                      aria-pressed={bondPickActive}
+                      onClick={() => {
+                        if (bondPickActive) {
+                          onBondPickActiveChange(false);
+                        } else if (selectedBondCount === 1) {
+                          onSnapRequestChange("bond-vertical");
+                        } else {
+                          onBoldToggleActiveChange(false);
+                          onBondPickActiveChange(true);
+                        }
+                      }}
+                      disabled={!canTransform || snapRequest !== null}
+                      title={
+                        bondPickActive
+                          ? "Click a bond on the canvas, or press Esc to cancel"
+                          : selectedBondCount === 1
+                            ? "Rotate the whole depiction so the selected bond is exactly vertical"
+                            : "Then click a bond on the canvas; the whole depiction rotates so that bond is exactly vertical"
+                      }
+                    >
+                      <Icon icon={bondPickActive ? "lucide:x" : "lucide:align-center-vertical"} size={15} />
+                      {bondPickActive ? "Cancel bond pick" : "Set bond vertical"}
+                    </Button>
+                  ) : null}
+                  {pickModes ? (
+                    <Button
+                      variant={boldToggleActive ? "pillActive" : "outline"}
+                      size="sm"
+                      aria-pressed={boldToggleActive}
+                      onClick={() => {
+                        if (boldToggleActive) {
+                          onBoldToggleActiveChange(false);
+                        } else {
+                          onBondPickActiveChange(false);
+                          onBoldToggleActiveChange(true);
+                        }
+                      }}
+                      disabled={!canTransform || snapRequest !== null}
+                      title={
+                        boldToggleActive
+                          ? "Click bonds on the canvas to toggle bold; press Esc or this button to finish"
+                          : mode === "templates"
+                            ? "Then click bonds on the canvas to draw them thicker while editing; applies copy coordinates, never bold"
+                            : "Then click bonds on the canvas to draw them thicker, on the canvas, the preview, and the article alike"
+                      }
+                    >
+                      <Icon icon={boldToggleActive ? "lucide:check" : "lucide:bold"} size={15} />
+                      {boldToggleActive ? "Done with bold" : "Bold bonds"}
+                    </Button>
+                  ) : null}
+                </EditorActionGroup>
+              </EditorToolbar>
             ) : null}
           </div>
 
-          <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_15rem] 2xl:items-start">
+          <div ref={drawingRef} className="grid items-start gap-4 @min-[40rem]:grid-cols-[minmax(0,1fr)_clamp(11rem,23cqw,15rem)]">
             <div className="min-w-0 space-y-3">
-              {hasCanvas ? (
-                <EditorToolbar label="Depiction adjustments" variant="compact" className="gap-y-2">
-                  <EditorActionGroup label="Adjust" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                    <span aria-hidden="true" className="type-meta-label theme-text-faint col-span-2 sm:col-span-1">
-                      Adjust
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onMirrorDirectionChange("left-right")}
-                      disabled={!canTransform}
-                      title="Reflect this depiction across its vertical centre line"
-                    >
-                      <Icon icon="lucide:flip-horizontal-2" size={15} />
-                      Flip left/right
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onMirrorDirectionChange("up-down")}
-                      disabled={!canTransform}
-                      title="Reflect this depiction across its horizontal centre line"
-                    >
-                      <Icon icon="lucide:flip-vertical-2" size={15} />
-                      Flip up/down
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onSnapRequestChange("straighten")}
-                      disabled={!canTransform || snapRequest !== null}
-                      title="Rotate the whole depiction the small amount needed to sit its bonds back on the standard 30° drawing grid"
-                    >
-                      <Icon icon="lucide:ruler" size={15} />
-                      Straighten
-                    </Button>
-                    {pickModes ? (
-                      <Button
-                        variant={bondPickActive ? "pillActive" : "outline"}
-                        size="sm"
-                        aria-pressed={bondPickActive}
-                        onClick={() => {
-                          if (bondPickActive) {
-                            onBondPickActiveChange(false);
-                          } else if (selectedBondCount === 1) {
-                            onSnapRequestChange("bond-vertical");
-                          } else {
-                            onBoldToggleActiveChange(false);
-                            onBondPickActiveChange(true);
-                          }
-                        }}
-                        disabled={!canTransform || snapRequest !== null}
-                        title={
-                          bondPickActive
-                            ? "Click a bond on the canvas, or press Esc to cancel"
-                            : selectedBondCount === 1
-                              ? "Rotate the whole depiction so the selected bond is exactly vertical"
-                              : "Then click a bond on the canvas; the whole depiction rotates so that bond is exactly vertical"
-                        }
-                      >
-                        <Icon icon={bondPickActive ? "lucide:x" : "lucide:align-center-vertical"} size={15} />
-                        {bondPickActive ? "Cancel bond pick" : "Set bond vertical"}
-                      </Button>
-                    ) : null}
-                    {pickModes ? (
-                      <Button
-                        variant={boldToggleActive ? "pillActive" : "outline"}
-                        size="sm"
-                        aria-pressed={boldToggleActive}
-                        onClick={() => {
-                          if (boldToggleActive) {
-                            onBoldToggleActiveChange(false);
-                          } else {
-                            onBondPickActiveChange(false);
-                            onBoldToggleActiveChange(true);
-                          }
-                        }}
-                        disabled={!canTransform || snapRequest !== null}
-                        title={
-                          boldToggleActive
-                            ? "Click bonds on the canvas to toggle bold; press Esc or this button to finish"
-                            : mode === "templates"
-                              ? "Then click bonds on the canvas to draw them thicker while editing; applies copy coordinates, never bold"
-                              : "Then click bonds on the canvas to draw them thicker, on the canvas, the preview, and the article alike"
-                        }
-                      >
-                        <Icon icon={boldToggleActive ? "lucide:check" : "lucide:bold"} size={15} />
-                        {boldToggleActive ? "Done with bold" : "Bold bonds"}
-                      </Button>
-                    ) : null}
-                  </EditorActionGroup>
-                </EditorToolbar>
-              ) : null}
-
               {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
               <div
                 className={cn(
                   "relative w-full overflow-hidden rounded-card border border-dose-border bg-dose-body",
-                  noStructure || snapshotFailed ? "h-64" : coarsePointer ? "h-[min(64dvh,30rem)]" : "h-[clamp(24rem,calc(100dvh-23rem),44rem)]",
+                  noStructure || snapshotFailed
+                    ? "h-64"
+                    : "h-[min(64dvh,30rem)] lg:h-[clamp(13rem,calc(var(--drawing-space,50dvh)-0.75rem),44rem)]",
                 )}
+                inert={saving || computing}
                 onDragOver={(event) => {
                   if (drawingEnabled) event.preventDefault();
                 }}
@@ -440,7 +472,7 @@ export function MoleculeEditorWorkbench({
                       boldToggleActive={boldToggleActive}
                       onBoldBondsChange={onBoldBondsChange}
                       onBoldToggleExit={() => onBoldToggleActiveChange(false)}
-                      className="absolute inset-3"
+                      className="absolute inset-2"
                     >
                       {drawingEnabled ? (
                         <TracingOverlay layer={tracing} className="absolute inset-0 rounded-lg" />
@@ -497,29 +529,28 @@ export function MoleculeEditorWorkbench({
               ) : null}
             </div>
 
-            <aside aria-label="Preview and canvas settings" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-1">
-              <MoleculePreview
-                svg={previewSvg}
-                ready={oclReady}
-                hasSelection={hasCanvas}
-                error={!!oclError}
-              />
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <p className="type-meta-label theme-text-muted">Canvas</p>
-                  <EditorCheckbox
-                    checked={fineRotation}
-                    onChange={(event) => onFineRotationChange(event.target.checked)}
-                    disabled={!hasCanvas || renderBlocked}
-                    label="Fine rotation"
-                    description="Allow small free-angle adjustments below the editor's coarse rotation threshold."
-                  />
-                </div>
-                <TracingControls layer={tracing} disabled={!drawingEnabled} />
-              </div>
-              <CanvasKeyLegend />
-            </aside>
+            <MoleculePreview
+              mode={mode}
+              svg={previewSvg}
+              ready={oclReady}
+              hasSelection={hasCanvas}
+              error={!!oclError || !!rdkitError || (!checking && !previewSvg && hasCanvas)}
+            />
           </div>
+          <aside aria-label="Canvas settings" className="grid items-start gap-4 pt-2 @min-[36rem]:grid-cols-2 @min-[48rem]:grid-cols-3">
+            <div className="space-y-2">
+              <p className="type-meta-label theme-text-muted">Canvas</p>
+              <EditorCheckbox
+                checked={fineRotation}
+                onChange={(event) => onFineRotationChange(event.target.checked)}
+                disabled={!hasCanvas || renderBlocked}
+                label="Fine rotation"
+                description="Allow small free-angle adjustments below the editor's coarse rotation threshold."
+              />
+            </div>
+            <TracingControls layer={tracing} disabled={!drawingEnabled} />
+            <CanvasKeyLegend />
+          </aside>
         </section>
 
         {guardMismatch && hasCanvas && guard ? (
@@ -538,13 +569,11 @@ export function MoleculeEditorWorkbench({
           <MoleculeArticlePreview slug={record.slug} svg={previewSvg} />
         ) : null}
 
-        {mode !== "templates" ? (
+        {mode !== "templates" && record.depiction ? (
           <div className="theme-portal-rule flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
             <p className="theme-text-muted max-w-[60ch] text-sm">
               {hasOverride
-                ? mode === "classes"
-                  ? "Removing deletes the saved class depiction; the class page goes back to its generic layout."
-                  : "Removing deletes the saved depiction; the article shows no structure until one is saved again."
+                ? `Removing deletes the saved depiction. ${removalOutcome(mode)}`
                 : "Nothing is saved for this structure, so there is nothing to remove."}
             </p>
             <Button
@@ -552,7 +581,7 @@ export function MoleculeEditorWorkbench({
               variant="ghostDestructive"
               size="sm"
               onClick={onRequestRemove}
-              disabled={!hasOverride || saving}
+              disabled={!hasOverride || saving || computing}
             >
               <Icon icon="lucide:trash-2" size={15} />
               Remove override
@@ -562,16 +591,22 @@ export function MoleculeEditorWorkbench({
       </div>
 
       <footer
+        ref={footerRef}
         aria-label="Save"
-        className="theme-portal-rule sticky bottom-0 z-10 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 backdrop-blur sm:px-5"
+        className="theme-portal-rule sticky bottom-0 z-10 space-y-2 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-2.5 backdrop-blur sm:px-5"
       >
         {saveResult ? (
           <Notice
             tone={saveResult.tone}
-            title={saveResult.title ?? (saveResult.tone === "success" ? "Saved" : "Could not save")}
-            message={saveResult.message}
+            placement="inline"
+            message={
+              <>
+                <strong>{saveResult.title ?? (saveResult.tone === "success" ? "Saved" : "Could not save")}. </strong>
+                {saveResult.message}
+              </>
+            }
             dismiss={onDismissSaveResult}
-            className="text-sm"
+            className="w-full justify-start rounded-control py-1.5 [overflow-wrap:anywhere]"
             actions={conflict ? (
               <Button type="button" variant="outline" size="sm" onClick={onLoadLatest}>
                 <Icon icon="lucide:refresh-cw" size={14} />
@@ -583,7 +618,8 @@ export function MoleculeEditorWorkbench({
         {hasCanvas ? (
           <MoleculeGuardStatus
             guard={guard}
-            hasReference={mode === "templates" ? !!source : !!smiles}
+            hasReference={hasReference}
+            checking={checking}
             active={hasCanvas}
             mode={mode}
           />
@@ -614,10 +650,10 @@ export function MoleculeEditorWorkbench({
             size="sm"
             onClick={onRevertToSaved}
             disabled={!canRevertToSaved || saving}
-            title="Reload the saved depiction and drop the changes on the canvas; nothing is published"
+            title="Discard canvas changes without publishing"
           >
             <Icon icon="lucide:undo-2" size={15} />
-            Revert to saved
+            {hasOverride ? "Revert to saved" : "Discard changes"}
           </Button>
           {mode === "templates" && templateDoc ? (
             <Button
@@ -636,12 +672,21 @@ export function MoleculeEditorWorkbench({
               Apply to class
             </Button>
           ) : null}
-          <SaveState dirty={dirty} saving={saving} savingLabel={savingLabel} />
+          <SaveState
+            dirty={dirty}
+            saving={saving}
+            savingLabel={savingLabel}
+            cleanLabel={!hasCanvas || computing || checking || saveBlocker
+              ? null
+              : !hasOverride
+                ? "Edit the automatic layout or import a structure to enable Save."
+                : "No changes to save"}
+          />
+          <SaveLine model="instant" copy={mode === "templates" ? TEMPLATE_SAVE_COPY : undefined} className="sm:ml-auto" />
         </div>
         {mode === "templates" && templateDoc && dirty ? (
           <p className="theme-text-faint text-xs">Apply to class waits until the template edits are saved or reverted.</p>
         ) : null}
-        <SaveLine model="instant" copy={mode === "templates" ? TEMPLATE_SAVE_COPY : undefined} />
       </footer>
     </EditorPanel>
   );
@@ -658,7 +703,13 @@ function SavedWhen({ at, by }: { at: string | number; by?: string | null }) {
   );
 }
 
-function SaveState({ dirty, saving, savingLabel }: { dirty: boolean; saving: boolean; savingLabel: string }) {
+function SaveState({ dirty, saving, savingLabel, cleanLabel }: {
+  dirty: boolean;
+  saving: boolean;
+  savingLabel: string;
+  cleanLabel: string | null;
+}) {
+  if (!saving && !dirty && !cleanLabel) return null;
   return (
     <p aria-live="polite" className={cn("flex min-w-0 items-center gap-2 text-xs", dirty ? "theme-text-secondary" : "theme-text-faint")}>
       {saving ? (
@@ -669,7 +720,7 @@ function SaveState({ dirty, saving, savingLabel }: { dirty: boolean; saving: boo
           Unsaved changes
         </>
       ) : (
-        "No changes yet"
+        cleanLabel
       )}
     </p>
   );
@@ -766,10 +817,16 @@ export function MoleculeIdlePane({ mode, loading }: { mode: EditorMode; loading:
       <p className="theme-text-muted max-w-[60ch] text-sm">
         {mode === "templates"
           ? "Its orientation template opens here on the canvas. Templates are private: they change members only when you apply one and confirm."
-          : "Its drawing opens here on the canvas: move atoms, set wedge and hash bonds, flip, straighten or bold bonds, and check the result in the brand preview and the article before it goes live."}
+          : mode === "classes"
+            ? "Adjust the class drawing and check the preview before publishing it on the class page."
+            : "Move atoms, set wedge and hash bonds, flip, straighten or bold bonds, then preview the drawing in the article before it goes live."}
       </p>
       <p className="theme-text-faint text-sm">
-        To do lists the drawings nobody has checked yet. Press <kbd className="theme-dev-kbd">/</kbd> to find one.
+        {mode === "substances"
+          ? "To do lists drawings nobody has checked yet."
+          : mode === "classes"
+            ? "Not saved lists classes still using the generic layout."
+            : "Not saved lists classes without a private template."} Press <kbd className="theme-dev-kbd">/</kbd> to find one.
       </p>
     </EditorPanel>
   );

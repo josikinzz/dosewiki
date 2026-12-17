@@ -17,6 +17,7 @@ import { devHref } from "@/utils/devHref";
 import { ChangeLogEntryRow } from "./ChangeLogEntryRow";
 import { ChangeLogFilters } from "./ChangeLogFilters";
 import {
+  CHANGE_TYPE_LABELS,
   countNoun,
   describeDateFilter,
   describeWindow,
@@ -46,9 +47,8 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
     filters,
     articleOptions,
     articleFrequency,
-    filteredEntries,
-    visibleEntries,
-    canShowMoreEntries,
+    filterEntries,
+    visibleEntriesCount,
     activeFilterCount,
     latestEntry,
     entryFeedback,
@@ -57,6 +57,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
     feedWindow,
     handleArticleSelect,
     handleSubmitterSelect,
+    handleTypeSelect,
     setSearchQuery,
     applyQuickDateRange,
     clearFilters,
@@ -75,6 +76,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
     [contributorProfiles],
   );
 
+  const filteredEntries = useMemo(() => filterEntries(nameFor), [filterEntries, nameFor]);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const [seenUpTo, setSeenUpTo] = useState<number | null>(null);
@@ -86,8 +88,12 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
     (entry: ChangeLogEntry) => seenUpTo !== null && Date.parse(entry.createdAt) > seenUpTo,
     [seenUpTo],
   );
-  const newCount = useMemo(() => filteredEntries.filter(isNew).length, [filteredEntries, isNew]);
-  const shownEntries = useMemo(() => visibleEntries.filter((entry) => !isNew(entry)), [isNew, visibleEntries]);
+  const availableEntries = useMemo(() => filteredEntries.filter((entry) => !isNew(entry)), [filteredEntries, isNew]);
+  const newCount = filteredEntries.length - availableEntries.length;
+  const shownEntries = useMemo(
+    () => availableEntries.slice(0, visibleEntriesCount),
+    [availableEntries, visibleEntriesCount],
+  );
 
   const anyVisibleExpanded = useMemo(
     () => shownEntries.some((entry) => expandedIds.has(entry.id)),
@@ -157,10 +163,13 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
   const firstPageFailed = feedWindow.error !== null && feedWindow.loadedCount === 0;
   const serverEmpty = feedWindow.loadedCount === 0 && !feedWindow.loading && feedWindow.error === null;
   const olderPageFailed = feedWindow.error !== null && feedWindow.loadedCount > 0;
-  const canLoadOlder = feedWindow.hasMore || (feedWindow.loading && feedWindow.loadedCount > 0);
+  const canLoadOlder = feedWindow.error === null && (feedWindow.hasMore || (feedWindow.loading && feedWindow.loadedCount > 0));
   const mostEdited = articleFrequency[0] ?? null;
   const outsideFilters = totalEntriesCount - filteredEntries.length;
-  const remaining = filteredEntries.length - visibleEntries.length;
+  const remaining = availableEntries.length - shownEntries.length;
+  const truncated = remaining > 0 || newCount > 0 || canLoadOlder || feedWindow.error !== null || feedWindow.atServerCap;
+  const toggleScope = truncated ? countNoun(shownEntries.length, "visible save") : "all";
+  const toggleLabel = `${anyVisibleExpanded ? "Close" : "Open"} ${toggleScope}`;
 
   const articleTitle = filters.articleSlug
     ? articleOptions.find((option) => option.slug === filters.articleSlug)?.title ?? filters.articleSlug
@@ -219,8 +228,8 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
             variant="floating"
             isExpanded={anyVisibleExpanded}
             onToggle={toggleAllVisible}
-            label={anyVisibleExpanded ? "Close all" : "Open all"}
-            ariaLabel={anyVisibleExpanded ? "Collapse every diff" : "Expand every diff"}
+            label={toggleLabel}
+            ariaLabel={toggleLabel}
           />
         ) : undefined
       }
@@ -255,6 +264,14 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
                   removeLabel="Remove the saved by filter"
                 />
               ) : null}
+              {filters.changeType ? (
+                <TagToken
+                  variant="compact"
+                  label={CHANGE_TYPE_LABELS[filters.changeType]}
+                  onRemove={() => handleTypeSelect(null)}
+                  removeLabel="Remove the change type filter"
+                />
+              ) : null}
               {dateWords ? (
                 <TagToken
                   variant="compact"
@@ -274,13 +291,20 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
             </div>
           ) : null}
 
-          {firstPageFailed ? (
-            <LoadErrorState
-              what="the change log"
-              message={feedWindow.error ?? ""}
-              onRetry={feedWindow.retry}
-              busy={feedWindow.retrying}
-            />
+          {feedWindow.error !== null ? (
+            <div role="alert">
+              <LoadErrorState
+                what={olderPageFailed ? "older saves" : "the change log"}
+                message={feedWindow.error}
+                secondary={olderPageFailed ? (
+                  <span className="theme-text-secondary text-sm">
+                    {`Results cover ${countNoun(totalEntriesCount, "loaded save")}.`}
+                  </span>
+                ) : null}
+                onRetry={feedWindow.retry}
+                busy={feedWindow.retrying}
+              />
+            </div>
           ) : null}
 
           {newCount > 0 ? (
@@ -367,7 +391,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
                             summary={entrySummary}
                             isExpanded={expandedIds.has(entry.id)}
                             onToggle={toggleEntry}
-                            submitter={entry.submittedBy ? nameFor(entry.submittedBy) : null}
+                            submitter={entry.submittedBy?.trim() ? nameFor(entry.submittedBy) : null}
                             archived={feedWindow.archivedIds.has(entry.id)}
                             filterSlug={filters.articleSlug}
                             search={search}
@@ -386,19 +410,12 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
 
               <div className="flex flex-col items-center gap-2 border-t border-dose-divider pt-4 text-center">
                 <p className="theme-text-faint text-xs tabular-nums">
-                  {`Showing ${visibleEntries.length} of ${countNoun(filteredEntries.length, activeFilterCount > 0 ? "matching save" : "loaded save")}`}
+                  {`Showing ${shownEntries.length} of ${countNoun(filteredEntries.length, activeFilterCount > 0 ? "matching save" : "loaded save")}`}
                 </p>
-                {canShowMoreEntries ? (
+                {remaining > 0 ? (
                   <Button type="button" variant="outline" size="sm" onClick={showMoreEntries}>
                     {`Show ${Math.min(REVEAL_BATCH, remaining)} more`}
                   </Button>
-                ) : olderPageFailed ? (
-                  <LoadErrorState
-                    what="older saves"
-                    message={feedWindow.error ?? ""}
-                    onRetry={feedWindow.retry}
-                    busy={feedWindow.retrying}
-                  />
                 ) : canLoadOlder ? (
                   <Button
                     type="button"
@@ -419,7 +436,7 @@ export function DevModeChangeLogTab({ controller, contributorProfiles = [] }: De
                   <p className="theme-text-faint text-xs">
                     {`Older saves are not loaded: this page holds the latest ${CHANGELOG_FEED_MAX_ROWS}.`}
                   </p>
-                ) : firstPageFailed ? null : (
+                ) : feedWindow.error !== null || newCount > 0 ? null : (
                   <p className="theme-text-faint text-xs">
                     {activeFilterCount > 0 ? "That is every loaded save that matches." : "That is every save."}
                   </p>

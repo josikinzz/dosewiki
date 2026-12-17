@@ -42,6 +42,30 @@ const CITATIONS: ProjectedCitation[] = [
   },
 ];
 
+const ARCHIVED_CITATIONS: ProjectedCitation[] = [
+  {
+    role: "reference",
+    label:
+      "Example Controlled Substances Notice. Example Ministry of Health (2019). https://www.example.com/notices/2019-17",
+    url: "https://www.example.com/notices/2019-17",
+    favicon: null,
+    number: 1,
+    anchorId: "ref-archived-1",
+    referenceId: "archived-1",
+    archiveUrl: "https://archive.example.org/web/20200115000000/https://www.example.com/notices/2019-17",
+  },
+  {
+    role: "reference",
+    label: "Example Scheduling Order. Example Ministry of Health (2018).",
+    url: "",
+    favicon: null,
+    number: 2,
+    anchorId: "ref-archived-2",
+    referenceId: "archived-2",
+    archiveUrl: "https://archive.example.org/web/20190301000000/https://www.example.com/orders/2018-04",
+  },
+];
+
 const LONG_CITATIONS: ProjectedCitation[] = Array.from(
   { length: REFERENCE_LIST_VISIBLE_LIMIT + 2 },
   (_, index) => ({
@@ -58,7 +82,7 @@ export const referenceListStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "The Wikipedia-style numbered reference list shared by substance and effect articles: plum number chip, full citation text, accent-colored trailing URL, and optional per-use backlinks.",
+    "Numbered references for substance and effect articles. Each entry pairs the citation with its source URL and optional links back to the passages that cite it.",
   source: "src/components/common/ReferenceList.tsx",
   importLine:
     'import { REFERENCE_LIST_VISIBLE_LIMIT, ReferenceCitationList, ReferenceListItem, scrollToReferenceUse } from "@/components/common/ReferenceList";',
@@ -71,7 +95,7 @@ export const referenceListStory: StoryDef = {
   examples: [
     {
       label: "Reference list",
-      note: "ReferenceCitationList renders the full <ol>. Linked rows underline; the trailing URL is accent-colored.",
+      note: "Linked entries underline the URL on its own line. If the title is the only link text, it receives the underline.",
       background: "card",
       full: true,
       render: () => (
@@ -111,6 +135,17 @@ export const referenceListStory: StoryDef = {
       ),
     },
     {
+      label: "With an archived copy",
+      note: "A citation with an archive renders an archived copy link after the original link. Without an original link, the archive link is the only link.",
+      background: "card",
+      full: true,
+      render: () => (
+        <div className="w-full max-w-2xl">
+          <ReferenceCitationList citations={ARCHIVED_CITATIONS} />
+        </div>
+      ),
+    },
+    {
       label: "Collapsed past the limit",
       note: `Lists longer than visibleLimit (default REFERENCE_LIST_VISIBLE_LIMIT = ${REFERENCE_LIST_VISIBLE_LIMIT}) collapse behind a "+N" chip. A marker click or hash that targets a hidden entry expands the list and scrolls to it.`,
       background: "card",
@@ -123,7 +158,7 @@ export const referenceListStory: StoryDef = {
     },
     {
       label: "scrollToReferenceUse",
-      note: "Imperative helper used by the backlink chips: scrolls the page to the Nth in-article use of a reference (expanding collapsed sections first). No-op here without article markers.",
+      note: "Imperative helper used by the backlink chips: focuses the selected passage and opens only the controls that conceal it. No-op here without article markers.",
       render: () => (
         <Button variant="secondary" onClick={() => scrollToReferenceUse("r1", 0, "#sources")}>
           Jump to first use of [1]
@@ -135,7 +170,7 @@ export const referenceListStory: StoryDef = {
     {
       name: "ReferenceCitationList: citations",
       type: "readonly ProjectedCitation[]",
-      description: "Projected citations (role, label, url, number, anchorId, referenceId).",
+      description: "Projected citations (role, label, url, number, anchorId, referenceId, optional archiveUrl).",
     },
     {
       name: "ReferenceCitationList: referenceBacklinks",
@@ -155,7 +190,7 @@ export const referenceListStory: StoryDef = {
     {
       name: "scrollToReferenceUse()",
       type: "(referenceId, occurrenceIndex, href) => void",
-      description: "Scrolls to the matching in-article citation marker; expands collapsed article controls first.",
+      description: "Opens the matching marker’s ancestors, then scrolls and returns focus to it.",
     },
   ],
   whenToUse: [

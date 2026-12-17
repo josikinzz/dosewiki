@@ -10,6 +10,8 @@ import type { ContributorDirectory } from "@server/contributorDirectory";
 import type { ArticleRecentChange } from "@/data/changelog/articleRecentChanges";
 import { EditorLauncherTarget } from "@/features/editor-launcher/EditorLauncherTarget";
 import ArticleContextBridge from "../editing/ArticleContextBridge.editor";
+import { ReaderEdit } from "../suggestions/ReaderEdit";
+import { isEffectIndex } from "@/config/siteFlavor";
 
 interface SubstanceArticlePageProps {
   article: SubstanceArticle;
@@ -62,6 +64,35 @@ export function SubstanceArticlePage({
   warningBannerNotice,
   translatorNotes,
 }: SubstanceArticlePageProps) {
+  const readerEdits = !!fromSubstanceSlug && !isEffectIndex() && process.env.NEXT_PUBLIC_EDITOR_BUILD !== "true";
+  const layout = (
+    <ArticleLayout
+      readerEdits={readerEdits}
+      article={article}
+      content={content}
+      fromSubstanceSlug={fromSubstanceSlug}
+      linkableSubstanceSlugs={linkableSubstanceSlugs}
+      linkableCategoryKeys={linkableCategoryKeys}
+      relatedTripReports={relatedTripReports}
+      tripReportsSection={tripReportsSection}
+      hasRelatedTripReports={hasRelatedTripReports}
+      replicationShowcaseSection={replicationShowcaseSection}
+      secondarySections={secondarySections}
+      contributorAvatars={contributorAvatars}
+      contributorDirectory={contributorDirectory}
+      externalReagentData={externalReagentData}
+      warningBannerNotice={warningBannerNotice}
+      warningBanners={warningBanners}
+      warningBannerIconSize={warningBannerIconSize}
+      showBetaDisclaimer={showBetaDisclaimer}
+      dosageDisclaimer={dosageDisclaimer}
+      toleranceDisclaimer={toleranceDisclaimer}
+      reviewStatusCopy={reviewStatusCopy}
+      expertReviewCredit={expertReviewCredit}
+      recentChanges={recentChanges}
+      translatorNotes={translatorNotes}
+    />
+  );
   return (
     <main id="main-content" tabIndex={-1} className="theme-page-shell min-h-screen focus:outline-none">
       {fromSubstanceSlug ? (
@@ -71,44 +102,24 @@ export function SubstanceArticlePage({
           name: article.identification.common_name || article.title,
         }} />
       ) : null}
-      <ArticleContextBridge
-        key={fromSubstanceSlug}
-        slug={fromSubstanceSlug}
-        article={article}
-        layoutProps={{
-          content, linkableSubstanceSlugs, linkableCategoryKeys, relatedTripReports,
-          tripReportsSection, hasRelatedTripReports, replicationShowcaseSection,
-          contributorAvatars, externalReagentData, warningBanners, warningBannerIconSize,
-          showBetaDisclaimer, dosageDisclaimer, toleranceDisclaimer, reviewStatusCopy,
-          expertReviewCredit, recentChanges, translatorNotes,
-        }}
-      >
-      <ArticleLayout
-        article={article}
-        content={content}
-        fromSubstanceSlug={fromSubstanceSlug}
-        linkableSubstanceSlugs={linkableSubstanceSlugs}
-        linkableCategoryKeys={linkableCategoryKeys}
-        relatedTripReports={relatedTripReports}
-        tripReportsSection={tripReportsSection}
-        hasRelatedTripReports={hasRelatedTripReports}
-        replicationShowcaseSection={replicationShowcaseSection}
-        secondarySections={secondarySections}
-        contributorAvatars={contributorAvatars}
-        contributorDirectory={contributorDirectory}
-        externalReagentData={externalReagentData}
-        warningBannerNotice={warningBannerNotice}
-        warningBanners={warningBanners}
-        warningBannerIconSize={warningBannerIconSize}
-        showBetaDisclaimer={showBetaDisclaimer}
-        dosageDisclaimer={dosageDisclaimer}
-        toleranceDisclaimer={toleranceDisclaimer}
-        reviewStatusCopy={reviewStatusCopy}
-        expertReviewCredit={expertReviewCredit}
-        recentChanges={recentChanges}
-        translatorNotes={translatorNotes}
-      />
-      </ArticleContextBridge>
+      {readerEdits ? (
+        <ReaderEdit key={fromSubstanceSlug} slug={fromSubstanceSlug}>{layout}</ReaderEdit>
+      ) : (
+        <ArticleContextBridge
+          key={fromSubstanceSlug}
+          slug={fromSubstanceSlug}
+          article={article}
+          layoutProps={{
+            content, linkableSubstanceSlugs, linkableCategoryKeys, relatedTripReports,
+            tripReportsSection, hasRelatedTripReports, replicationShowcaseSection,
+            contributorAvatars, externalReagentData, warningBanners, warningBannerIconSize,
+            showBetaDisclaimer, dosageDisclaimer, toleranceDisclaimer, reviewStatusCopy,
+            expertReviewCredit, recentChanges, translatorNotes,
+          }}
+        >
+          {layout}
+        </ArticleContextBridge>
+      )}
     </main>
   );
 }

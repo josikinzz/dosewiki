@@ -3,6 +3,11 @@ import { getPublicSearchSuggestions } from "@server/data/publicLibrary";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 import { parseUiLocale } from "@/i18n/messages";
 
+const CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+  "CDN-Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
+};
+
 export async function GET(request: Request) {
   const rateLimited = await enforceRateLimit(request, "publicSearchRead");
   if (rateLimited) {
@@ -17,17 +22,10 @@ export async function GET(request: Request) {
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 80) : 8;
 
   if (!query) {
-    return NextResponse.json({ results: [] });
+    return NextResponse.json({ results: [] }, { headers: CACHE_HEADERS });
   }
 
   const results = await getPublicSearchSuggestions(query, limit, locale);
 
-  return NextResponse.json(
-    { results },
-    {
-      headers: {
-        "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
-      },
-    },
-  );
+  return NextResponse.json({ results }, { headers: CACHE_HEADERS });
 }

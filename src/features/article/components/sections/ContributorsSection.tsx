@@ -10,10 +10,8 @@ import {
   EXPERT_REVIEW_CREDIT_FALLBACK,
   REVIEW_STATUS_BANNER_FALLBACK,
 } from "./articleReviewCopy";
-import {
-  ContributorsSectionView,
-  type RecentChangesProjection,
-} from "./ContributorsSectionView.client";
+import { ContributorsSectionView } from "./articleSectionViews.editor";
+import type { RecentChangesProjection } from "./ContributorsSectionView";
 
 export interface ContributorAvatarMap {
   josie?: string | null;

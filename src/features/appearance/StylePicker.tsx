@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { msg, useT } from "@/i18n/client";
+import { isVisualStyle } from "@/theme/visualStyle";
 
 const STYLE_OPTIONS: readonly {
   value: VisualStyle;
@@ -17,6 +18,7 @@ const STYLE_OPTIONS: readonly {
 }[] = [
   { value: "fun", label: msg("Vivid") },
   { value: "pro", label: msg("Clinical") },
+  { value: "wiki", label: msg("Wiki") },
 ];
 
 export function StylePicker({ className }: { className?: string }) {
@@ -28,7 +30,7 @@ export function StylePicker({ className }: { className?: string }) {
     <Select
       value={visualStyle}
       onValueChange={(value) => {
-        if (value === "fun" || value === "pro") {
+        if (isVisualStyle(value)) {
           setVisualStyle(value);
         }
       }}

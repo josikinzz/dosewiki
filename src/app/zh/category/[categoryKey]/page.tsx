@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { getStaticCategoryParams } from "@server/next/staticParams";
 
 import { CategoryPage as CategoryDetailPage } from "@/components/pages/CategoryPage";
 import { UiLocaleProvider } from "@/i18n/client"
@@ -9,11 +10,11 @@ import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { loadCategoryRoute, loadCategoryMetadataRoute } from "@server/next/routeLoaders.taxonomy";
 import { serializeJsonLd } from "@/utils/seo/structuredData";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticCategoryParams(LOCALE.code);
 }
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];

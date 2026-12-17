@@ -1,27 +1,18 @@
 import { PSYCHOACTIVE_SUMMARY_DEFINITIONS } from "@/features/psychoactive-summaries/summaryDefinitions";
-import { msg, type Translate } from "@/i18n/messages";
+import { msg } from "@/i18n/messages";
+import type { ArticleGuideLink, ClassGuides, ClassSummaryLink } from "./articleGuideLinks";
+
+export {
+  articleHref,
+  buildSummaryCaption,
+  resolveSubstanceGuide,
+  type ArticleGuideLink,
+  type ClassGuides,
+  type ClassSummaryLink,
+  type SummaryCaption,
+} from "./articleGuideLinks";
 
 export type GuideClass = "psychedelic" | "dissociative" | "deliriant";
-
-export interface ArticleGuideLink {
-  slug: string;
-  title: string;
-  description: string;
-  substanceSlugs?: readonly string[];
-}
-
-export interface ClassSummaryLink {
-  href: string;
-  title: string;
-}
-
-export interface ClassGuides {
-  label: string;
-  scale?: ArticleGuideLink;
-  guides: readonly ArticleGuideLink[];
-  summaries: readonly ClassSummaryLink[];
-  categoryHref?: string;
-}
 
 function summariesForClass(guideClass: GuideClass): readonly ClassSummaryLink[] {
   return PSYCHOACTIVE_SUMMARY_DEFINITIONS.filter(
@@ -78,10 +69,6 @@ export const ARTICLE_GUIDES_BY_CLASS: Record<GuideClass, ClassGuides> = {
 
 export const GUIDE_CLASSES = Object.keys(ARTICLE_GUIDES_BY_CLASS) as GuideClass[];
 
-export function articleHref(slug: string): string {
-  return `/articles/${slug}`;
-}
-
 export function resolveGuideClass(psychoactiveClasses: readonly string[]): GuideClass | undefined {
   for (const raw of psychoactiveClasses) {
     const value = raw.trim().toLowerCase();
@@ -90,33 +77,4 @@ export function resolveGuideClass(psychoactiveClasses: readonly string[]): Guide
     if (match) return match;
   }
   return undefined;
-}
-
-export function resolveSubstanceGuide(
-  guides: ClassGuides,
-  substanceSlug: string | undefined,
-): ArticleGuideLink | undefined {
-  if (!substanceSlug) return undefined;
-
-  return guides.guides.find((guide) => guide.substanceSlugs?.includes(substanceSlug));
-}
-
-export interface SummaryCaption {
-  groupLabel?: string;
-  entries: readonly ClassSummaryLink[];
-}
-
-export function buildSummaryCaption(t: Translate, guides: ClassGuides): SummaryCaption {
-  if (guides.summaries.length <= 1) {
-    return { entries: guides.summaries };
-  }
-
-  return {
-    groupLabel: t("Effects of {{class}}", { class: t(guides.label).toLowerCase() }),
-    entries: guides.summaries.map((summary) => {
-      const segments = summary.href.split("/").filter(Boolean);
-
-      return { href: summary.href, title: segments[segments.length - 1] ?? summary.title };
-    }),
-  };
 }

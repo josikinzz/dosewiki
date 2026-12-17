@@ -14,15 +14,13 @@ import {
   type TagUsage,
 } from "@/data/tags/tagRegistry";
 import type { SubstanceArticle } from "@/schema";
-import type { TagNoticeState, NoticeSource, SelectedTag, TagUndo } from "./types";
+import { activeMerges, checkRename, describeMerge } from "./tagEditorModel";
+import type { TagMerge, TagNoticeState, NoticeSource, SelectedTag, TagUndo } from "./types";
 
-type TagEditorEffect = | { kind: "tagMutation"; id: number; mutation: TagMutation }
-| { kind: "undoMutation"; id: number; undo: TagUndo }
-| { kind: "copyDiff"; id: number }
-| { kind: "downloadDiff"; id: number }
+type TagEditorEffect = TagEditorEffectRequest & { id: number };
 
 type TagEditorEffectRequest =
-  | { kind: "tagMutation"; mutation: TagMutation }
+  | { kind: "tagMutation"; mutation: TagMutation; merging: boolean }
   | { kind: "undoMutation"; undo: TagUndo }
   | { kind: "copyDiff" }
   | { kind: "downloadDiff" };
@@ -40,6 +38,7 @@ export type TagEditorState = {
   isApplying: boolean;
   registry: TagRegistry;
   undo: TagUndo | null;
+  merges: readonly TagMerge[];
   pendingEffect: TagEditorEffect | null;
   effectSequence: number;
 };
@@ -74,10 +73,11 @@ export type TagEditorEvent =
       effectId: number;
       articles: SubstanceArticle[];
       restoredCount: number;
+      skipped: string[];
       registry?: TagRegistry;
     }
   | { type: "undoFailed"; effectId: number; message: string }
-  | { type: "articlesChanged"; registry: TagRegistry };
+  | { type: "articlesChanged"; registry: TagRegistry; saved?: boolean };
 
 const getDefaultTargetField = (source: TagField): TagField => {
   for (const candidate of TAG_FIELDS) {
@@ -103,6 +103,7 @@ export const createTagEditorState = (articles: SubstanceArticle[]): TagEditorSta
     isApplying: false,
     registry,
     undo: null,
+    merges: [],
     pendingEffect: null,
     effectSequence: 0,
   });
@@ -206,7 +207,7 @@ const repairSelection = (state: TagEditorState): TagEditorState => {
 
 const effectNoticeSource = (effect: TagEditorEffect | null): NoticeSource => {
   if (effect?.kind === "tagMutation") {
-    return effect.mutation.type;
+    return effect.merging ? "merge" : effect.mutation.type;
   }
   if (effect?.kind === "undoMutation") {
     return effect.undo.source;
@@ -233,13 +234,14 @@ const completeMatchingEffect = (
 const submitMutation = (
   state: TagEditorState,
   mutation: TagMutation,
+  merging = false,
 ): TagEditorState => nextEffect(
   {
     ...state,
     notice: null,
     isApplying: true,
   },
-  { kind: "tagMutation", mutation },
+  { kind: "tagMutation", mutation, merging },
 );
 
 export const articleCount = (count: number): string => `${count} article${count === 1 ? "" : "s"}`;
@@ -303,12 +305,12 @@ export const tagEditorReducer = (
         return state;
       }
 
-      const normalized = normalizeTagLabel(state.renameValue);
-      if (!normalized) {
+      const check = checkRename(state.registry, selectedUsage, state.renameValue);
+      if (check.kind === "empty") {
         return { ...state, notice: { type: "error", message: "Enter a new tag label before renaming.", source: "rename" } };
       }
 
-      if (normalizeTagLabel(selectedUsage.tag) === normalized) {
+      if (check.kind === "same") {
         return { ...state, notice: { type: "error", message: "New tag label matches the existing label.", source: "rename" } };
       }
 
@@ -316,8 +318,8 @@ export const tagEditorReducer = (
         type: "rename",
         field: selectedUsage.field,
         fromTag: selectedUsage.tag,
-        toTag: normalized,
-      });
+        toTag: check.label,
+      }, check.kind === "merge");
     }
     case "moveSubmitted": {
       const selectedUsage = getSelectedUsage(state);
@@ -369,34 +371,28 @@ export const tagEditorReducer = (
         return state;
       }
       const { undo } = effect;
-      if (event.restoredCount === 0) {
-        return {
-          ...state,
-          undo: null,
-          pendingEffect: null,
-          isApplying: false,
-          notice: {
-            type: "error",
-            message: "Nothing to put back: those articles have changed since.",
-            source: undo.source,
-          },
-        };
-      }
+      const registry = event.registry ?? buildTagRegistry(event.articles);
+      const expected = undo.changedIndexes.length;
+      const complete = event.restoredCount === expected;
       return repairSelection({
         ...state,
-        registry: event.registry ?? buildTagRegistry(event.articles),
+        registry,
+        merges: activeMerges(event.restoredCount ? undo.previousMerges : state.merges, registry),
         undo: null,
         pendingEffect: null,
         isApplying: false,
-        activeField: undo.selection.activeField,
-        selected: undo.selection.selected,
-        renameValue: "",
-        moveLabel: "",
-        keepSourceCopy: false,
-        deleteConfirmed: false,
+        ...(event.restoredCount > 0 && {
+          ...undo.selection,
+          renameValue: "",
+          moveLabel: "",
+          keepSourceCopy: false,
+          deleteConfirmed: false,
+        }),
         notice: {
-          type: "success",
-          message: `${undo.action} undone. ${articleCount(event.restoredCount)} put back.`,
+          type: complete ? "success" : event.restoredCount ? "warning" : "error",
+          message: complete
+            ? `${undo.action} undone. Restored ${articleCount(event.restoredCount)}.`
+            : `Restored ${event.restoredCount} of ${expected}. ${event.skipped.join(", ")} changed or became unavailable since this edit.`,
           source: undo.source,
         },
       });
@@ -454,23 +450,31 @@ export const tagEditorReducer = (
 
       const summary = summarizeMutation(event.result);
       const registry = event.registry ?? buildTagRegistry(event.result.articles);
-      const successState = {
+      const merge = effect.merging && effect.mutation.type === "rename"
+        ? { ...effect.mutation, affectedCount: summary.affectedCount }
+        : null;
+      const source = merge ? "merge" : effect.mutation.type;
+      const successState: TagEditorState = {
         ...state,
         registry,
+        merges: activeMerges(merge ? [...state.merges, merge] : state.merges, registry),
         pendingEffect: null,
         isApplying: false,
         undo: {
-          source: effect.mutation.type,
-          action: mutationActionName(effect.mutation),
+          source,
+          action: merge ? "Merge" : mutationActionName(effect.mutation),
+          previousMerges: state.merges,
           before: event.before,
           after: event.result.articles,
           changedIndexes: event.result.changes.map((change) => change.index),
           selection: { activeField: state.activeField, selected: state.selected },
         },
         notice: {
-          type: "success" as const,
-          message: describeMutation(effect.mutation, summary.affectedCount),
-          source: effect.mutation.type,
+          type: "success",
+          message: merge
+            ? describeMerge([merge.fromTag], merge.toTag, merge.affectedCount, getTagUsage(registry, merge.field, merge.toTag)?.count ?? 0)
+            : describeMutation(effect.mutation, summary.affectedCount),
+          source,
         },
       };
 
@@ -509,9 +513,14 @@ export const tagEditorReducer = (
       });
     }
     case "articlesChanged":
+      // The transform can render before its success event. Preserve the
+      // selection and merge history until the event snapshots them for Undo.
+      if (state.isApplying) return { ...state, registry: event.registry };
       return repairSelection({
         ...state,
         registry: event.registry,
+        merges: event.saved ? [] : activeMerges(state.merges, event.registry),
+        ...(event.saved && state.undo && { undo: null, notice: null }),
       });
     default:
       return state;

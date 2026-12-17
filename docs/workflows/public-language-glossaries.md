@@ -18,24 +18,28 @@ The page is the public place to crowdsource a language's terms. A banner above
 the list invites readers to help and explains that the suggest button on any
 term opens its proposal box; the reference page shows the same banner, pointing
 at the language glossaries instead. A progress line
-counts terms checked by a person. Terms that still need a person come first, in
-a "Needs a person" section; checked terms follow in their own section. A term
+counts terms checked by a person. Checked terms appear first. The "Needs a
+person" section follows, and volunteers can select the same status filter to
+see just those terms. A term
 counts as checked when its live wording was approved through the workbench by
 the person recorded on the row. Review history starts on 2026-09-25, so
 `lib/translation/preHistoryGlossaryReview.ts` also counts the approved rows a
 person set before that date and nobody has changed since, for the languages
 and kinds it lists: the Chinese Subjective Effect Index names, categories,
 subcategories and replication terms. The same rows leave the review inbox's
-"never checked" list. Both are
-ordered by how much a person adds over the drafting model
-(`sortByReviewPriority` in `languageGlossary.ts`): the harm-reduction register
-and article labels and scales, then the Subjective Effect Index, then site
-wording, then chemical class and reagent names. Effect names are coined, so the
-wording settled here becomes the standard for that language; chemical names
-follow IUPAC conventions and want a specialist check rather than a crowd, so
-they stay listed and filterable but come last. Within a tier the order is not
-translated, machine suggestion, then live but unchecked, with each kind kept
-together. Clicking a term opens its suggestion box in place,
+"never checked" list.
+
+The directory ranks languages by the number of distinct people who approved
+current, verified wording. Ties use the number of required terms checked by
+a person, then total approvals and the English language name. Within a
+language, checked terms with more distinct approvers come first. Live unchecked
+terms follow, then machine suggestions and missing terms. Within each group
+and reviewer count, `sortByReviewPriority` puts the harm-reduction register,
+labels and scales first, followed by the Subjective Effect Index, site wording,
+chemical classes and reagent names. Approval counts use each review actor once
+per language or term, matching the exact current translation and ignoring
+pending edits and votes. The database returns only aggregate counts for
+ordering. The client receives the resulting order. Clicking a term opens its suggestion box in place,
 one term at a time. The box leads with the reader's own translation and an
 optional reason; "Looks right" / "Needs improvement" reactions sit below it and
 appear only when there is wording to react to.
@@ -123,10 +127,17 @@ Both take `term`, `q`, `kind`, `limit` and `offset`; see
 [the API contract](../api.md#glossary) and the
 [locale mirrors runbook](../operations/locale-mirrors.md#search-indexing-and-agent-access).
 
-The homepage language menu replaces the bottom-left supporter mark. An
-unreleased language links to its glossary; released websites keep a glossary
-link in the directory. Locale identity comes from the translation locale names,
-not the mirror-host registry, so glossary participation does not launch a mirror.
+The language icon on every dose.wiki homepage opens the site language picker.
+Translated homepages also show a book link to the current language's glossary.
+On phones, both controls use icons with accessible labels. The English homepage
+shows only the language icon. The picker preserves the directory ranking and
+keeps English first. The Effect Index homepage keeps its own navigation.
+
+Chinese and Russian use their mirror hosts. Arabic, Czech, Dutch, French,
+German, Hindi, Japanese, Korean, Polish, Portuguese and Spanish use public
+[reader paths](../operations/locale-mirrors.md#public-reader-paths).
+For example, selecting Spanish opens `/read/es` and its book link opens
+`/read/es/glossary`. The original glossary links remain valid.
 
 ## Translation credits
 
@@ -207,22 +218,16 @@ coverage checks, route checks, deployed revision verification and explicit
 release approval. The record's host must be the verified DoseWiki subdomain.
 A glossary/required-corpus change or expired record makes evidence stale and
 returns the destination to the glossary. `/api/dev/glossary-readiness?locale=`
-exposes the current digest and evidence to authorized operators. Cached public
+exposes the current digest and evidence to translators for their locales. Cached public
 projections refresh within 60 seconds; the required corpus refreshes in five
 minutes. The ledger does not deploy or configure a host.
 
 ## Release and recovery
 
-Migration `0021_public_language_feedback.sql` adds the private suggestion and reaction
-event tables. It is generated from `server/schema.ts` through the schema producer
-and Drizzle, and must be applied through the separately authorized migration
-workflow before releasing feedback. The local implementation does not authorize
-production migration, deployment, glossary backfill, or website launch.
-
 Release the editor review surface and public intake artifacts with their existing
-credential tiers. Retain the additive tables and submitted feedback on application
-rollback. Remove a release ledger record or set `released` false to withdraw a
-website destination; this preserves its glossary.
+credential tiers. Retain submitted feedback on application rollback. Remove a
+release ledger record or set `released` false to withdraw a website
+destination; this preserves its glossary.
 
 Two tests cover this feature. `src/app/api/glossary-feedback/route.test.ts`
 runs the real `POST` route and the glossary feedback handlers against isolated
@@ -240,7 +245,6 @@ hand in a browser: bilingual filtering, failed drafts and retries, menu focus,
 and each readiness state (missing terms, drafts, missing checks, expired
 evidence, and a complete release). Public routing also needs a
 production-shaped build and browser checks.
-
 
 ## Glossary interface languages
 

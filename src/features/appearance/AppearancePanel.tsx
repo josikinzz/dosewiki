@@ -13,8 +13,8 @@ import { ExpandButton } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { useTheme } from "@/context/ThemeContext";
 import { useT } from "@/i18n/client";
-import { BASE_ACCENT_PRO_SEEDS, BASE_ACCENT_SWATCH } from "@/theme/accents";
 import { getDefaultAppearanceColors } from "@/theme/appearanceChroma";
+import { appearanceAxisSwatches } from "@/theme/appearanceSwatches";
 import {
   DEFAULT_LETTER_SPACING_LEXEND,
   DEFAULT_LETTER_SPACING_STANDARD,
@@ -24,8 +24,6 @@ import {
   READER_TRACKING_RANGE,
   TEXT_SIZE_RANGE,
 } from "@/theme/appearanceTypography";
-import { proAccentRepresentativeSeed } from "@/theme/chromaMath";
-import { BASE_SURFACE_PRO_SEEDS, BASE_SURFACE_TINT } from "@/theme/surfaces";
 import { FontPicker } from "./FontPicker";
 import { SchemeToggle } from "./SchemeToggle";
 import { StylePicker } from "./StylePicker";
@@ -92,15 +90,10 @@ export function AppearancePanel({
     letterSpacing ?? (fontPreference === "lexend" ? DEFAULT_LETTER_SPACING_LEXEND : DEFAULT_LETTER_SPACING_STANDARD);
   const effectiveLineHeight = lineHeight ?? DEFAULT_LINE_HEIGHT;
 
-  const surfaceSwatch =
-    visualStyle === "pro"
-      ? BASE_SURFACE_PRO_SEEDS[colorScheme]["--ei-paper"]!
-      : BASE_SURFACE_TINT[colorScheme];
-  const proAccentSeed =
-    visualStyle === "pro"
-      ? proAccentRepresentativeSeed(BASE_ACCENT_PRO_SEEDS, colorScheme)
-      : null;
-  const accentSwatch = proAccentSeed ?? BASE_ACCENT_SWATCH;
+  const { surface: surfaceSwatch, accent: accentSwatch } = appearanceAxisSwatches(
+    visualStyle,
+    colorScheme,
+  );
 
   const showColorAxes = showSurface || showAccent;
   const colourTabReachable = showColorAxes || showColorScheme;

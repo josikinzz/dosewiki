@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SmartLink } from "@/components/common/SmartLink";
 import { StateCard } from "@/components/common/StateCard";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -47,10 +46,10 @@ export function ArticlesIndexPage({
           actions={
             <>
               <Button asChild>
-                <Link href={publicHref.effects()}>{t("Browse the effect index")}</Link>
+                <SmartLink href={publicHref.effects()}>{t("Browse the effect index")}</SmartLink>
               </Button>
               <Button asChild variant="secondary">
-                <Link href={publicHref.substances()}>{t("Browse substances")}</Link>
+                <SmartLink href={publicHref.substances()}>{t("Browse substances")}</SmartLink>
               </Button>
             </>
           }

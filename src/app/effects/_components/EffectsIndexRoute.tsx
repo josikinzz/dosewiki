@@ -6,7 +6,11 @@ import { t } from "@/i18n/server";
 import { msg } from "@/i18n/messages";
 import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
 import { SEI_INTRO_COPY_FALLBACK } from "@/features/effects/components/seiIntroCopy";
-import { TABS, type TabId } from "@/features/effects/pages/effectsIndexConfig";
+import {
+  selectIndexEffects,
+  TABS,
+  type TabId,
+} from "@/features/effects/pages/effectsIndexConfig";
 import { EffectsIndexPage } from "@/features/effects/pages/EffectsIndexPage";
 import {
   EFFECT_INDEX_DEFAULT_VIEW,
@@ -46,14 +50,15 @@ export async function getEffectsIndexMetadata(
   options: { canonicalPathname?: string; locale?: LiveLocale | null } = {},
 ) {
   const [result, copy] = await Promise.all([loadEffectsIndexRoute(options.locale), getCopyByKeys(EFFECT_INDEX_COPY_KEYS)]);
+  const { effects: eligibleEffects } = selectIndexEffects(result.pageProps.effects);
   const template =
     copy.text("seo-effects-index-description") ||
     msg("Browse {{effectCount}} subjective effect entries in {{siteName}}.");
 
   return buildPublicPageMetadata({
     ...result.metadata,
-    description: applyPlaceholders(t(template, { effectCount: result.pageProps.effects.length, siteName: SITE_FLAVOR_CONFIG.name }), {
-      effectCount: result.pageProps.effects.length,
+    description: applyPlaceholders(t(template, { effectCount: eligibleEffects.length, siteName: SITE_FLAVOR_CONFIG.name }), {
+      effectCount: eligibleEffects.length,
       siteName: SITE_FLAVOR_CONFIG.name,
     }),
     pathname: options.canonicalPathname ?? pathname,
@@ -74,13 +79,14 @@ export async function EffectsIndexRoute({
   locale?: LiveLocale | null;
 }) {
   const [result, copy] = await Promise.all([loadEffectsIndexRoute(locale), getCopyByKeys(EFFECT_INDEX_COPY_KEYS)]);
+  const { effects: eligibleEffects } = selectIndexEffects(result.pageProps.effects);
   const canonicalUrl = buildSiteUrl(pathname);
   const itemListJsonLd = serializeJsonLd(
     buildItemListSchema({
       url: canonicalUrl,
       name: subjectiveEffectIndexName(SITE_FLAVOR_CONFIG, t),
       description: t(msg("Browse {{siteName}} subjective effect descriptions and related substance pages."), { siteName: SITE_FLAVOR_CONFIG.name }),
-      items: result.pageProps.effects.slice(0, ITEM_LIST_LIMIT).map((effect) => ({
+      items: eligibleEffects.slice(0, ITEM_LIST_LIMIT).map((effect) => ({
         name: effect.name,
         url: buildSiteUrl(
           getPublicRoutePath({

@@ -1,13 +1,16 @@
 import type { IconName } from "@/components/common/Icon";
-import type { PublicTableOfContentsItem } from "@/components/common/PublicTableOfContents";
+import type { PublicTableOfContentsItem } from "@/components/common/publicTableOfContentsItem";
 import type { EffectDetail } from "@/data/builders/library";
 import type { AudioReplicationMetadata } from "@/types/replications";
 import { icons } from "@/utils/iconNames";
+import { effectIconName } from "@/utils/josieIcons";
 import { effectMatchesCategorySlug } from "@/data/effectCategoryDefinitions";
 import type { GuideClass } from "@/features/articles/domain/articleGuides";
 import type { VCodeContent } from "./vcode/types";
 import { msg } from "@/i18n/messages";
 import { normalizeVCodeContent, unwrapTopLevelQuotes } from "./vcode/normalize";
+import { splitIntensityLevels } from "./articleOpening";
+import { hasEffectResearchCitations } from "@/lib/citationProjection";
 
 export interface SubjectiveEffectArticle {
   slug: string;
@@ -43,6 +46,8 @@ export type EffectArticleReplicationState =
 interface EffectArticleHeroModel {
   name: string;
   summary?: string;
+  /** Fallback summary shown only when the article has no full description body. */
+  lead?: string;
   icon: IconName;
   guideClass?: GuideClass;
 }
@@ -52,7 +57,7 @@ interface EffectArticleBaseSectionModel {
 }
 
 export interface EffectArticleRichSectionModel extends EffectArticleBaseSectionModel {
-  kind: "overview" | "analysis" | "styleVariations" | "personalCommentary";
+  kind: "overview" | "levels" | "analysis" | "styleVariations" | "personalCommentary";
   title?: string;
   icon?: IconName;
   content: VCodeContent;
@@ -78,13 +83,15 @@ interface EffectArticleAudioReplicationsSectionModel extends EffectArticleBaseSe
 interface EffectArticleRelatedSubstancesSectionModel extends EffectArticleBaseSectionModel {
   kind: "relatedSubstances";
   title: "Related Substances";
-  icon: "lucide:flask-conical";
+  icon: typeof icons.substanceIndex;
   groups: EffectDetail["groups"];
-  total: number;
 }
 
 interface EffectArticleSourcesSectionModel extends EffectArticleBaseSectionModel {
   kind: "sources";
+  /** "References" when research papers are cited, otherwise "Further Reading". */
+  title: string;
+  icon: IconName;
   citations?: SubjectiveEffectArticle["citations"];
   externalLinks?: SubjectiveEffectArticle["external_links"];
   seeAlso?: SubjectiveEffectArticle["see_also"];
@@ -128,6 +135,7 @@ const EFFECT_PERSONAL_COMMENTARY_ATTRIBUTION: EffectArticleAttributionModel = {
 
 export const EFFECT_ARTICLE_SECTION_TITLES = {
   overview: msg("Overview"),
+  levels: msg("Levels"),
   analysis: msg("Analysis"),
   styleVariations: msg("Style Variations"),
   replications: msg("Replications"),
@@ -135,6 +143,7 @@ export const EFFECT_ARTICLE_SECTION_TITLES = {
   personalCommentary: msg("Personal Commentary"),
   relatedSubstances: msg("Related Substances"),
   sources: msg("References"),
+  furtherReading: msg("Further Reading"),
   contributors: msg("Contributors"),
 } as const;
 
@@ -163,12 +172,25 @@ export function buildEffectArticleModel({
 }: BuildEffectArticleModelOptions): EffectArticleModel {
   const sections: EffectArticleSectionModel[] = [];
   const descriptionContent = normalizeVCodeContent(effect.description_ast, effect.description_raw);
+  const levels = splitIntensityLevels(descriptionContent);
 
-  if (descriptionContent) {
+  if (descriptionContent && !(levels && levels.before.length === 0)) {
     sections.push({
       id: "overview",
       kind: "overview",
-      content: descriptionContent,
+      content: levels ? levels.before : descriptionContent,
+      citations: effect.citations,
+      subarticles: effect.subarticles,
+    });
+  }
+
+  if (levels) {
+    sections.push({
+      id: "levels",
+      kind: "levels",
+      title: EFFECT_ARTICLE_SECTION_TITLES.levels,
+      icon: "lucide:layers",
+      content: levels.levels,
       citations: effect.citations,
       subarticles: effect.subarticles,
     });
@@ -236,16 +258,18 @@ export function buildEffectArticleModel({
     sections.push({
       id: "related-substances",
       kind: "relatedSubstances",      title: EFFECT_ARTICLE_SECTION_TITLES.relatedSubstances,
-      icon: "lucide:flask-conical",
+      icon: icons.substanceIndex,
       groups: effectDetail.groups,
-      total: effectDetail.definition.total,
     });
   }
 
   if (hasItems(effect.citations) || hasItems(effect.external_links) || hasItems(effect.see_also)) {
+    const cited = hasEffectResearchCitations(effect.citations);
     sections.push({
       id: "sources",
       kind: "sources",
+      title: cited ? EFFECT_ARTICLE_SECTION_TITLES.sources : EFFECT_ARTICLE_SECTION_TITLES.furtherReading,
+      icon: cited ? "lucide:list-ordered" : "lucide:book-open",
       citations: effect.citations,
       externalLinks: effect.external_links,
       seeAlso: effect.see_also,
@@ -264,7 +288,10 @@ export function buildEffectArticleModel({
     hero: {
       name: effect.name,
       summary: effect.summary,
-      icon: getEffectArticleIcon(effect.tags),
+      ...(effect.summary?.trim() && !descriptionContent
+        ? { lead: effect.summary }
+        : {}),
+      icon: effectIconName(effect.slug) ?? getEffectArticleIcon(effect.tags),
       ...(effectMatchesCategorySlug(effect, "disconnective-effects")
         ? { guideClass: "dissociative" as const }
         : {}),
@@ -279,7 +306,7 @@ export function getEffectArticleTocItems(article: EffectArticleModel): PublicTab
       case "overview":
         return { id: section.id, label: EFFECT_ARTICLE_SECTION_TITLES.overview, icon: article.hero.icon };
       case "sources":
-        return { id: section.id, label: EFFECT_ARTICLE_SECTION_TITLES.sources, icon: "lucide:list-ordered" };
+        return { id: section.id, label: section.title, icon: section.icon };
       case "contributors":
         return { id: section.id, label: EFFECT_ARTICLE_SECTION_TITLES.contributors, icon: "lucide:users" };
       default:

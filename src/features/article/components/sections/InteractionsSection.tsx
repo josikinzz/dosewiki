@@ -78,7 +78,6 @@ export const InteractionsSection = memo(function InteractionsSection({
       const rationale = match ? match[2].trim() : null;
       const substanceSlug = slugify(substance);
       return {
-        raw,
         substance,
         substanceSlug,
         rationale: rationale ? (

@@ -6,6 +6,7 @@ import {
   readStoredEnvelope,
   serializeEnvelope,
   writeBlurAttribute,
+  writeCompiledOverrides,
   writeOverrideStyle,
   writeSerializedEnvelope,
 } from "./themeLabStorage";
@@ -102,6 +103,7 @@ function hydrate() {
   updateThemeLabTheme({ editsByLook: envelope.editsByLook, storageOk: available });
   applyOverrideStyle();
   if (raw !== null && raw !== serialized) schedulePersist(serialized);
+  else if (raw !== null) writeCompiledOverrides(envelope);
 }
 
 function stop() {

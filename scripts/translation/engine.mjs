@@ -260,6 +260,9 @@ export function retryNoteFor(defects, { alternatives = false, inflects = false }
   if (defects.includes(DEFECT_CODES.DATE_MISMATCH)) {
     notes.push("a date was scrambled or changed; keep each date's year, month and day exactly as the source states them, written in the target language's date order, and never move a day or year into the month position");
   }
+  if (defects.includes(DEFECT_CODES.NUMBER_ORDER)) {
+    notes.push("two doses or durations with the same unit swapped places; keep every number attached to the same word, tier, and unit as in the source, in the source order");
+  }
   if (defects.includes(DEFECT_CODES.NUMBER_ADDED)) {
     notes.push("the translation introduced a number that is not in the source; do not add any digits, list numbers, dates, doses, or units");
   }

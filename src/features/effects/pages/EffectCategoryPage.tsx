@@ -1,11 +1,7 @@
-import Link from "next/link";
+import { SmartLink } from "@/components/common/SmartLink";
 import { t } from "@/i18n/server";
 import { Icon, type IconName } from "@/components/common/Icon";
-import {
-  IndexCard,
-  IndexCardList,
-  IndexCardListItem,
-} from "@/components/common/IndexCard";
+import { IndexPanelMasonry, INDEX_PANEL_MASONRY_ITEM_CLASS_NAME } from "@/components/common/IndexPanelLayout";
 import { PublicNameChip } from "@/components/common/PublicTokens";
 import {
   PublicTableOfContents,
@@ -19,6 +15,7 @@ import { getEffectCategoryDefinition } from "@/data/effectCategoryDefinitions";
 import { GuideLinkLine } from "@/features/articles/components/GuideLinkLine";
 import { ARTICLE_GUIDES_BY_CLASS } from "@/features/articles/domain/articleGuides";
 import { publicHref } from "@/utils/publicHref";
+import { EffectCategoryCard } from "../components/EffectCategoryCard";
 import { buildEffectCategoryGroups } from "./effectCategoryGroups";
 import { resolveEffectCategoryIcon } from "./effectsIndexConfig";
 
@@ -114,10 +111,10 @@ export function EffectCategoryPage({
 
         <div>
           <Button variant="ghostPill" size="pill" asChild>
-            <Link href={backHref ?? publicHref.effects()}>
+            <SmartLink href={backHref ?? publicHref.effects()}>
               <Icon icon="lucide:arrow-left" size={16} />
               {t("Back to Effects Index")}
-            </Link>
+            </SmartLink>
           </Button>
         </div>
 
@@ -162,39 +159,29 @@ export function EffectCategoryPage({
             compact
           />
         ) : groups.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:gap-6">
+          <IndexPanelMasonry padded={false}>
             {groups.map((group) => (
-              <div key={group.id} id={group.id} className="scroll-mt-24">
-                <IndexCard
+              <div
+                key={group.id}
+                id={group.id}
+                className={`${INDEX_PANEL_MASONRY_ITEM_CLASS_NAME} scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap,0px)+3.75rem)]`}
+              >
+                <EffectCategoryCard
                   title={group.title}
                   icon={group.icon}
                   count={group.effects.length}
+                  sections={[{ key: group.id, effects: group.effects }]}
+                  effectHrefPrefix={effectHrefPrefix}
                   titleHref={
                     group.categorySlug
                       ? publicHref.effectCategory(group.categorySlug)
                       : undefined
                   }
-                  description={
-                    group.description ? (
-                      <span className="line-clamp-3 block">
-                        {group.description}
-                      </span>
-                    ) : undefined
-                  }
-                >
-                  <IndexCardList>
-                    {group.effects.map((effect) => (
-                      <IndexCardListItem
-                        key={effect.slug}
-                        label={effect.name}
-                        href={effectHref(effect.slug)}
-                      />
-                    ))}
-                  </IndexCardList>
-                </IndexCard>
+                  description={group.description}
+                />
               </div>
             ))}
-          </div>
+          </IndexPanelMasonry>
         ) : (
           <section
             id={FLAT_SECTION_ID}
@@ -203,7 +190,7 @@ export function EffectCategoryPage({
             {filteredEffects.map((effect) => (
               <PublicNameChip
                 key={effect.slug}
-                as={Link}
+                as={SmartLink}
                 href={effectHref(effect.slug)}
                 interactive
               >

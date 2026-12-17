@@ -1,10 +1,11 @@
 import { getCategoryIcon } from "@/data/config/categoryIcons";
 import { msg } from "@/i18n/messages";
+import { icons } from "@/utils/iconNames";
 import type { IconName } from "@/components/common/Icon";
 import type { PublicSegmentedTabItem } from "@/components/layout/PublicSegmentedTabs";
 import type { CategoryTabContent } from "@/data/categoryTabContent";
 
-export const SUBSTANCE_INDEX_ICON = "streamline-ultimate:science-molecule-strucutre-bold" satisfies IconName;
+export const SUBSTANCE_INDEX_ICON = icons.substanceIndex;
 
 export type SubstanceIndexSuperTab = {
   id: string;
@@ -17,7 +18,7 @@ export type SubstanceIndexSuperTab = {
 export const SUBSTANCE_INDEX_SUPER_TABS: readonly SubstanceIndexSuperTab[] = [
   {
     id: "super:hallucinogens",
-    label: msg("Hallucinogens"),
+    label: msg("All hallucinogens"),
     icon: getCategoryIcon("hallucinogen"),
     memberKeys: ["psychedelic", "dissociative", "deliriant", "hallucinogen"],
     content: {
@@ -29,7 +30,7 @@ export const SUBSTANCE_INDEX_SUPER_TABS: readonly SubstanceIndexSuperTab[] = [
   },
   {
     id: "super:depressants",
-    label: msg("Depressants"),
+    label: msg("All depressants"),
     icon: getCategoryIcon("depressant"),
     memberKeys: ["gabaergic", "opioid"],
     content: {
@@ -90,7 +91,6 @@ export function buildSubstanceIndexTabItems(
       id: group.key,
       label: group.name,
       icon: group.icon,
-      ...(entry === "cannabinoid" ? { breakAfter: true, breakAfterClassName: "hidden xl:block" } : {}),
     });
   }
 

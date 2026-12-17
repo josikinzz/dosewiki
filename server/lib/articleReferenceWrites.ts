@@ -3,7 +3,7 @@ import { referenceSchema, type Reference } from "../../src/schema/substance/shar
 
 export const PORTAL_MINTED_REFERENCE_SUPPORT_STATUS = "needs_review" as const;
 
-const REFERENCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+export const REFERENCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 export const ARTICLE_REFERENCE_TITLE_MAX_LENGTH = 500;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode, type RefObject } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   EditorStatusPill,
 } from "@/features/dev/components";
 import { cn } from "@/lib/utils";
+import { devHref } from "@/utils/devHref";
 import { viewToPath } from "@/utils/routing";
 import { TAG_FIELD_LABELS, TAG_FIELDS, normalizeTagLabel, type TagArticleRef, type TagField, type TagRegistry, type TagUsage } from "@/data/tags/tagRegistry";
 
@@ -45,6 +46,7 @@ type TagPaneProps = {
   onKeepSourceCopyChange: (keep: boolean) => void;
   onMove: (event: FormEvent<HTMLFormElement>) => void;
   onRequestRemove: () => void;
+  saveGuidance: string;
   isApplying: boolean;
   applying: TagApplying;
   notice: TagNoticeState | null;
@@ -110,7 +112,20 @@ export function TagPane(props: TagPaneProps) {
       </header>
 
       <div className="space-y-7 px-4 py-5 sm:px-5 [&_:is(input,button,select)]:scroll-mb-40 [&_:is(input,button,select)]:scroll-mt-28">
-        <PaneSection title="Articles" note="Opens the public article in a new tab.">
+        <PaneSection
+          title="Articles"
+          note={(
+            <>
+              Links open public articles in a new tab.{" "}
+              <a
+                className={cn("theme-focus-ring theme-accent-underline text-dose-accent-strong hover:underline", TOUCH_HALO_Y)}
+                href={devHref({ type: "dev", tab: "articles" })}
+              >
+                Edit one article’s tags in Substances
+              </a>
+            </>
+          )}
+        >
           <CappedList
             items={usage.articleRefs}
             getKey={(ref) => `${ref.index}-${ref.id ?? "no-id"}`}
@@ -126,7 +141,7 @@ export function TagPane(props: TagPaneProps) {
           <div className="space-y-0.5">
             <h4 id={`${idBase}-change`} className="theme-text-primary text-sm font-semibold">Change it everywhere</h4>
             <p className="theme-text-muted max-w-[75ch] text-xs">
-              {`Each change rewrites ${usage.count === 1 ? "the article" : `all ${articleWord(usage.count)}`} at once and joins your working changes. You can undo the last one until you make another.`}
+              {`Each change rewrites ${usage.count === 1 ? "the article" : `all ${articleWord(usage.count)}`} at once and joins your working changes. You can undo your last tag change until you make another or save.`}
             </p>
           </div>
           <EditorNavTabs
@@ -247,7 +262,7 @@ function renameHint(check: RenameCheck, usage: TagUsage): { text: string; tone: 
       return { text: `Changes only the capitals: “${usage.tag}” becomes “${check.label}” on ${articleWord(usage.count)}.`, tone: "muted" };
     case "merge":
       return {
-        text: `“${check.into.tag}” already exists here on ${articleWord(check.into.count)}. Renaming merges the two, so ${articleWord(check.total)} will carry “${check.into.tag}” and “${usage.tag}” goes away.`,
+        text: `“${check.into.tag}” already exists on ${articleWord(check.into.count)}. Merging removes “${usage.tag}” and leaves “${check.into.tag}” on ${articleWord(check.total)} in total.`,
         tone: "info",
       };
     case "rename":
@@ -255,17 +270,24 @@ function renameHint(check: RenameCheck, usage: TagUsage): { text: string; tone: 
   }
 }
 
-function RenameForm({ usage, registry, renameValue, onRenameValueChange, onRename, renameInputRef, isApplying, applying }: TagPaneProps) {
+function RenameForm({ usage, registry, view, renameValue, onRenameValueChange, onRename, renameInputRef, isApplying, applying }: TagPaneProps) {
   const check = checkRename(registry, usage, renameValue);
   const hint = renameHint(check, usage);
   const blocked = check.kind === "empty" || check.kind === "same";
   const merging = check.kind === "merge";
+  const formRef = useRef<HTMLFormElement>(null);
+  const destination = merging ? check.into.key : null;
+  useLayoutEffect(() => {
+    if (destination && view === "rename") {
+      formRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [destination, view]);
   const pending = isApplying && applying === "rename";
   const label = pending
     ? merging ? "Merging" : "Renaming"
     : merging ? `Merge into “${check.into.tag}”` : `Rename in ${articleWord(usage.count)}`;
   return (
-    <form className="space-y-3" onSubmit={onRename}>
+    <form ref={formRef} className="scroll-mb-2 space-y-3" onSubmit={onRename}>
       <EditorField label="New label" htmlFor="tag-rename-label">
         {({ id }) => (
           <Input
@@ -286,13 +308,13 @@ function RenameForm({ usage, registry, renameValue, onRenameValueChange, onRenam
         aria-live="polite"
         className={cn(
           "flex items-start gap-1.5 text-xs",
-          hint.tone === "info" ? "theme-text-secondary" : "theme-text-muted",
+          hint.tone === "info" ? "theme-text-secondary font-medium" : "theme-text-muted",
         )}
       >
         {merging ? <Icon icon="lucide:merge" size={13} className="theme-icon-accent mt-0.5 shrink-0" /> : null}
-        <span className="max-w-[75ch]">{hint.text}</span>
+        <span className="min-w-0 max-w-[75ch] wrap-anywhere">{hint.text}</span>
       </p>
-      <Button type="submit" variant="accent" size="sm" disabled={isApplying || blocked} aria-busy={pending || undefined}>
+      <Button type="submit" variant="accent" size="sm" className="h-auto min-h-8 max-w-full py-1 whitespace-normal wrap-anywhere" disabled={isApplying || blocked} aria-busy={pending || undefined}>
         <Icon icon={merging ? "lucide:merge" : "lucide:pencil"} size={14} />
         {label}
       </Button>
@@ -366,12 +388,12 @@ function MoveForm({
   );
 }
 
-function RemoveBlock({ usage, onRequestRemove, isApplying, applying }: TagPaneProps) {
+function RemoveBlock({ usage, onRequestRemove, isApplying, applying, saveGuidance }: TagPaneProps) {
   const pending = isApplying && applying === "delete";
   return (
     <div className="space-y-3">
       <p className="theme-text-muted max-w-[75ch] text-sm">
-        {`Takes “${usage.tag}” off ${articleWord(usage.count)}. The articles keep their other tags. It asks first, you can undo it until your next change here, and nothing goes live until you commit.`}
+        {`Takes “${usage.tag}” off ${articleWord(usage.count)}. The articles keep their other tags. You’ll confirm first and can undo this until your next tag change. ${saveGuidance}`}
       </p>
       <Button type="button" variant="ghostDestructive" size="sm" className="-ml-2" disabled={isApplying} aria-busy={pending || undefined} onClick={onRequestRemove}>
         <Icon icon="lucide:trash-2" size={14} />
@@ -383,10 +405,18 @@ function RemoveBlock({ usage, onRequestRemove, isApplying, applying }: TagPanePr
 
 export function TagDock({ notice, undo, onUndo, isApplying, applying, pendingArticles, onReviewChanges }: Pick<TagPaneProps, "notice" | "undo" | "onUndo" | "isApplying" | "applying" | "pendingArticles" | "onReviewChanges">) {
   const shown = notice && notice.source !== "diff" ? notice : null;
+  const resultRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (shown || isApplying) resultRef.current?.scrollIntoView({ block: "nearest" });
+  }, [shown, isApplying]);
+
+  if (!shown && !isApplying && !undo && !pendingArticles) return null;
+
   return (
     <footer
+      ref={resultRef}
       aria-label="Result"
-      className="theme-portal-rule sticky bottom-0 z-10 space-y-2.5 rounded-b-[inherit] border-t bg-[var(--editor-panel-bg)]/95 px-4 py-3 backdrop-blur sm:px-5"
+      className="theme-portal-rule scroll-mt-24 scroll-mb-4 space-y-2.5 border-t px-4 py-3 sm:px-5"
     >
       {isApplying ? (
         <p aria-live="polite" className="theme-text-muted flex items-center gap-2 text-sm">
@@ -394,31 +424,30 @@ export function TagDock({ notice, undo, onUndo, isApplying, applying, pendingArt
           {applying === "undo" ? "Putting the articles back" : "Loading the articles this changes, then rewriting them"}
         </p>
       ) : shown ? (
-        <TagFeedback
-          notice={shown}
-          undo={undo?.source === shown.source ? undo : null}
-          onUndo={onUndo}
-          busy={isApplying}
-        />
+        <TagFeedback notice={shown} />
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p aria-live="polite" className={cn("flex min-w-0 items-center gap-2 text-xs", pendingArticles ? "theme-text-secondary" : "theme-text-faint")}>
+      {undo || pendingArticles ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {undo ? (
+            <Button type="button" variant="outline" size="xs" onClick={onUndo} disabled={isApplying}>
+              <Icon icon="lucide:undo-2" size={14} />
+              Undo {undo.action.toLowerCase()}
+            </Button>
+          ) : null}
           {pendingArticles ? (
             <>
-              <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
-              {`${articleWord(pendingArticles)} in your working changes, not live yet`}
+              <p aria-live="polite" className="theme-text-secondary flex min-w-0 items-center gap-2 text-xs">
+                <span aria-hidden className="theme-dev-unsaved-dot inline-block size-1.5 shrink-0 rounded-full" />
+                {`${articleWord(pendingArticles)} staged`}
+              </p>
+              <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={onReviewChanges}>
+                Review changes
+                <Icon icon="lucide:arrow-up" size={13} />
+              </Button>
             </>
-          ) : (
-            "Nothing waiting to commit"
-          )}
-        </p>
-        {pendingArticles ? (
-          <Button type="button" variant="outline" size="xs" onClick={onReviewChanges}>
-            Review and commit
-            <Icon icon="lucide:arrow-up" size={13} />
-          </Button>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
     </footer>
   );
 }

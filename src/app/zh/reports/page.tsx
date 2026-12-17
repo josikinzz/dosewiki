@@ -7,7 +7,7 @@ import {
   ReportsIndexRoute,
 } from "../../reports/_components/ReportsIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 

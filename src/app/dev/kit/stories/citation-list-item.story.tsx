@@ -8,17 +8,17 @@ export const citationListItemStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "A single citation/reference chip rendered as an <li>: numbered badge or favicon, label, and an optional external-link affordance.",
+    "A numbered source with a label, optional favicon and optional external link. Each chip is a list item.",
   source: "src/components/common/CitationListItem.tsx",
   importLine: 'import { CitationListItem } from "@/components/common/CitationListItem";',
   exports: ["CitationListItem"],
   examples: [
     {
       label: "Numbered reference",
-      note: "Default form: a numbered badge (1.125rem reference token) plus a truncating label.",
+      note: "A numbered badge precedes a single line of text.",
       background: "card",
       render: () => (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-2 p-0">
           <CitationListItem number={1} label="PsychonautWiki: 2C-B" />
           <CitationListItem number={2} label="Erowid Experience Vaults" />
         </ul>
@@ -26,15 +26,15 @@ export const citationListItemStory: StoryDef = {
     },
     {
       label: "Linked with favicon",
-      note: "A favicon replaces the number badge; with href + showHref a small external-link glyph trails the label.",
+      note: "The number stays in place beside the favicon. Set showHref to add an external-link icon.",
       background: "card",
       render: () => (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-2 p-0">
           <CitationListItem
             number={3}
             label="en.wikipedia.org"
             href="https://en.wikipedia.org/wiki/2C-B"
-            faviconSrc="https://en.wikipedia.org/static/favicon/wikipedia.ico"
+            faviconSrc="/favicons/wikipedia.png"
             showHref
           />
           <CitationListItem
@@ -52,7 +52,7 @@ export const citationListItemStory: StoryDef = {
       background: "card",
       full: true,
       render: () => (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul className="m-0 flex min-w-0 max-w-full list-none flex-col gap-2 p-0">
           <CitationListItem
             number={5}
             label="A very long citation title that demonstrates the default single-line truncation behaviour"
@@ -71,7 +71,7 @@ export const citationListItemStory: StoryDef = {
       background: "subtle",
       full: true,
       render: () => (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-2 p-0">
           {[
             "PubChem",
             "DrugBank",
@@ -86,13 +86,13 @@ export const citationListItemStory: StoryDef = {
     },
   ],
   props: [
-    { name: "number", type: "number", description: "Reference number shown in the badge when no favicon is supplied." },
+    { name: "number", type: "number", description: "Optional number shown when the chip corresponds to an inline citation." },
     { name: "label", type: "ReactNode", description: "The citation text (or any node) shown beside the badge/favicon." },
     { name: "href", type: "string", description: "When set, the chip becomes an external anchor (target=_blank, noopener)." },
     {
       name: "faviconSrc",
       type: "string | null",
-      description: "16px favicon that replaces the number badge; falsy falls back to the numbered badge.",
+      description: "Optional 16px favicon between the number and the label.",
     },
     {
       name: "showHref",

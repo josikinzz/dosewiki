@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { getStaticEffectParams } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
-import { buildSubjectiveEffectSchema, serializeJsonLd } from "@/utils/seo/structuredData";
+import { buildSubjectiveEffectSchema } from "@/utils/seo/structuredData";
+import { effectBreadcrumbJsonLd, serializeJsonLdNode } from "@server/next/jsonLd";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
 import EffectContextualEditor from "@/features/effects/editing/EffectContextualEditor.editor";
 import { Suspense } from "react";
@@ -23,11 +25,11 @@ async function EffectEditorAction({ effectSlug, pageProps }: { effectSlug: strin
   }} />;
 }
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  return await getStaticEffectParams("en");
 }
 
 type EffectPageProps = {
@@ -38,16 +40,20 @@ type EffectPageProps = {
 
 export async function generateMetadata({ params }: EffectPageProps) {
   const { effectSlug } = await params;
+  const speculativePath = getPublicRoutePath({ family: "effect", params: { effectSlug } });
+  const speculativeLanguages = englishPageAlternates("effect", effectSlug, speculativePath);
   const result = await loadEffectMetadataRoute(effectSlug);
 
   if (result.kind === "not-found") {
     notFound();
   }
 
+  const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    languages: await englishPageAlternates("effect", effectSlug, getPublicRoutePath(result.canonicalRoute)),
+    languages: await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("effect", effectSlug, canonicalPath)),
     socialImage: entitySocialCardImage(
       "effects",
       effectSlug,
@@ -66,7 +72,10 @@ export default async function EffectPage({ params }: EffectPageProps) {
 
   const { sourceEffect, ...pageProps } = result.pageProps;
   const canonicalUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
-  const jsonLd = serializeJsonLd(buildSubjectiveEffectSchema(sourceEffect, canonicalUrl));
+  const jsonLd = serializeJsonLdNode([
+    buildSubjectiveEffectSchema(sourceEffect, canonicalUrl),
+    effectBreadcrumbJsonLd(sourceEffect.name, effectSlug),
+  ]);
 
   return (
     <>

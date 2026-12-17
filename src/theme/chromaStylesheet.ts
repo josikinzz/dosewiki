@@ -1,10 +1,13 @@
+import type { ColorScheme, VisualStyle } from "@/theme";
 import { CHROME_DARK_CLASS } from "@/theme/chromeDark";
 import { BASE_ACCENT_ID, BASE_ACCENT_PRO_SEEDS, BASE_ACCENT_SWATCH } from "./accents";
 import {
   ACCENT_HUE_PROPERTY,
   ACCENT_LEVEL_PROPERTY,
   CHROMA_ATTRIBUTE,
+  CHROMA_DEFAULT_VALUE,
   CHROMA_SUPPORT_PROBE,
+  DEFAULT_APPEARANCE_COLORS,
   SURFACE_HUE_PROPERTY,
   SURFACE_LEVEL_PROPERTY,
 } from "./appearanceChroma";
@@ -13,17 +16,31 @@ import {
   ACHROMATIC_CHROMA,
   authoredLevel,
   isChromaticLiteral,
+  parseOklchLiteral,
   proAccentRepresentativeSeed,
 } from "./chromaMath";
+import {
+  WIKI_ACCENT_SEEDS,
+  WIKI_SURFACE_SEEDS,
+  WIKI_SURFACE_TINT_CHROMA,
+  wikiSeedProperty,
+  wikiTokenProperty,
+} from "./wikiPalette";
 import accentFunTokens from "./accentFunTokens.generated.json";
 import surfaceFunTokens from "./surfaceFunTokens.generated.json";
 
 const SURFACE_GAIN_PROPERTY = "--dw-surface-gain";
 const ACCENT_GAIN_PROPERTY = "--dw-accent-gain";
+const ACCENT_COSINE_PROPERTY = "--dw-accent-cos";
+const ACCENT_SINE_PROPERTY = "--dw-accent-sin";
 
-export const CHROMA_STYLESHEET_PATH = "public/appearance-chroma.css";
+export type ChromaSheetKey = `${VisualStyle}-${ColorScheme}`;
 
-const NOT_PRO = ':where(:not([data-visual-style="pro"]))';
+export function chromaStylesheetPath(key: ChromaSheetKey): string {
+  return `public/appearance-chroma-${key}.css`;
+}
+
+const NOT_PRO = ':where(:not([data-visual-style="pro"])):where(:not([data-visual-style="wiki"]))';
 
 type SchemeTokens = Record<string, string>;
 type ColourwayTokens = { dark: SchemeTokens; light: SchemeTokens };
@@ -183,14 +200,13 @@ function surfaceBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"]${NOT_PRO}`;
 }
 
-function accentBlockSelectors(theme: string): string[] {
-  const own = `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"]${NOT_PRO}`;
-  if (theme !== "dark") return [own];
-  return [
-    own,
-    `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="light"]${NOT_PRO} .${CHROME_DARK_CLASS}`,
-  ];
+function accentBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"]${NOT_PRO}`;
 }
+
+/** Dark chrome islands inside a light Fun page wear the dark accent. */
+const CHROME_DARK_ACCENT_SELECTOR =
+  `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="light"]${NOT_PRO} .${CHROME_DARK_CLASS}`;
 
 function proAccentBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"][data-visual-style="pro"]`;
@@ -198,6 +214,14 @@ function proAccentBlockSelector(theme: string): string {
 
 function proSurfaceBlockSelector(theme: string): string {
   return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"][data-visual-style="pro"]`;
+}
+
+function wikiAccentBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-accent])[data-theme="${theme}"][data-visual-style="wiki"]`;
+}
+
+function wikiSurfaceBlockSelector(theme: string): string {
+  return `html[${CHROMA_ATTRIBUTE}]:not([data-surface])[data-theme="${theme}"][data-visual-style="wiki"]`;
 }
 
 type AxisProperties = {
@@ -254,6 +278,137 @@ function additiveChromaBlock(
   return `${selectors.join(",\n")} {\n${declarations.join("\n")}\n}\n`;
 }
 
+function wikiAccentBlock(theme: "dark" | "light"): string {
+  const denominator = DEFAULT_APPEARANCE_COLORS.wiki[theme].accentLevel.toFixed(4);
+  const angle = `calc(var(${ACCENT_AXIS.hue}, 0) * 1deg)`;
+  const gain = `var(${ACCENT_AXIS.gain})`;
+  const cosine = `var(${ACCENT_COSINE_PROPERTY})`;
+  const sine = `var(${ACCENT_SINE_PROPERTY})`;
+  const declarations = [
+    `  ${ACCENT_AXIS.gain}: calc(var(${ACCENT_AXIS.level}, ${denominator}) / ${denominator});`,
+    `  ${ACCENT_COSINE_PROPERTY}: cos(${angle});`,
+    `  ${ACCENT_SINE_PROPERTY}: sin(${angle});`,
+    ...WIKI_ACCENT_SEEDS[theme].map(
+      (name) =>
+        `  ${wikiTokenProperty(name)}: oklab(from var(${wikiSeedProperty(name)}) l calc(${gain} * (a * ${cosine} - b * ${sine})) calc(${gain} * (a * ${sine} + b * ${cosine})));`,
+    ),
+  ];
+  return `${wikiAccentBlockSelector(theme)} {\n${declarations.join("\n")}\n}\n`;
+}
+
+function wikiSurfaceBlock(theme: "dark" | "light"): string {
+  const chroma = WIKI_SURFACE_TINT_CHROMA[theme].toFixed(4);
+  const share = `calc(var(${SURFACE_AXIS.level}, 0) * 100%)`;
+  const declarations = WIKI_SURFACE_SEEDS[theme].map((name) => {
+    const seed = `var(${wikiSeedProperty(name)})`;
+    return `  ${wikiTokenProperty(name)}: color-mix(in oklab, ${seed}, oklch(from ${seed} l ${chroma} var(${SURFACE_AXIS.hue}, 0)) ${share});`;
+  });
+  return `${wikiSurfaceBlockSelector(theme)} {\n${declarations.join("\n")}\n}\n`;
+}
+
+/** Fun dark at its default coordinates, resolved at build time so default readers load no chroma sheet. */
+export const CHROMA_DEFAULTS_STYLESHEET_PATH = "src/styles/chroma-fun-dark-defaults.generated.css";
+
+function bakeChromaValue(value: string, gain: number, shift: number): { text: string; wrapped: number } {
+  const { text, wrapped } = rewriteChromaValue(value, {
+    chroma: (expression) => `calc(${expression} * ${gain})`,
+    shift: String(shift),
+    wrapsAchromatic: false,
+  });
+  if (wrapped === 0) return { text, wrapped };
+  // Bare oklch() literals keep their own channels, scaled by number-only calc()s.
+  const folded = resolveRelativeOklch(text).replace(
+    /calc\(\s*(-?[\d.]+)\s*([+*])\s*(-?[\d.]+)\s*\)/g,
+    (_, left: string, operator: string, right: string) =>
+      operator === "*"
+        ? fixed(Number(left) * Number(right), 5)
+        : fixed((((Number(left) + Number(right)) % 360) + 360) % 360, 3),
+  );
+  if (folded.includes("var(") && !value.includes("var(")) throw new Error(`Unresolved axis in ${value}`);
+  return { text: folded, wrapped };
+}
+
+const CHANNEL_EXPRESSION = /^[\d.\s+\-*/()lcha]*$/;
+
+function evaluateChannel(expression: string, channels: Record<"l" | "c" | "h" | "alpha", number>): number {
+  const arithmetic = expression.replace(/calc\(/g, "(");
+  if (!CHANNEL_EXPRESSION.test(arithmetic.replace(/alpha/g, "a"))) {
+    throw new Error(`Cannot resolve channel expression: ${expression}`);
+  }
+  const resolved = arithmetic
+    .replace(/\balpha\b/g, String(channels.alpha))
+    .replace(/\b[lch]\b/g, (name) => String(channels[name as "l" | "c" | "h"]));
+  if (!/^[\d.\s+\-*/()e]*$/.test(resolved)) throw new Error(`Cannot resolve channel expression: ${expression}`);
+  const result = Function(`"use strict"; return (${resolved});`)() as number;
+  if (!Number.isFinite(result)) throw new Error(`Channel expression is not finite: ${expression}`);
+  return result;
+}
+
+const fixed = (value: number, digits: number) => Number(value.toFixed(digits)).toString();
+
+function oklchLiteral(l: number, c: number, h: number, alpha: number): string {
+  const hue = ((h % 360) + 360) % 360;
+  const channels = `${fixed(l, 5)} ${fixed(Math.max(c, 0), 5)} ${fixed(hue, 3)}`;
+  return alpha >= 1 ? `oklch(${channels})` : `oklch(${channels} / ${fixed(alpha, 6)})`;
+}
+
+/** Replaces every relative oklch() whose origin is a literal, innermost first, with the colour it resolves to. */
+function resolveRelativeOklch(text: string): string {
+  let out = text;
+  for (;;) {
+    const start = out.lastIndexOf("oklch(from ");
+    if (start < 0) return out;
+    const close = matchingParen(out, start + "oklch".length);
+    const inner = out.slice(start + "oklch(from ".length, close);
+    const parts = splitTopLevel(inner.trim());
+    const origin = parseOklchLiteral(parts[0]!);
+    if (!origin || parts.length < 4) throw new Error(`Cannot resolve relative colour: ${out.slice(start, close + 1)}`);
+    // Browsers keep a hex or comma-separated rgba() colour's alpha in eight bits.
+    const legacy = parts[0]!.startsWith("#") || /^rgba?\([^/]*,/.test(parts[0]!);
+    const alpha = legacy ? Math.round(origin.alpha * 255) / 255 : origin.alpha;
+    const channels = { l: origin.l, c: origin.c, h: origin.h, alpha };
+    const alphaPart = parts.length > 4 ? parts.slice(4).join(" ").replace(/^\/\s*/, "") : null;
+    const literal = oklchLiteral(
+      evaluateChannel(parts[1]!, channels),
+      evaluateChannel(parts[2]!, channels),
+      evaluateChannel(parts[3]!, channels),
+      alphaPart === null ? alpha : evaluateChannel(alphaPart, channels),
+    );
+    out = `${out.slice(0, start)}${literal}${out.slice(close + 1)}`;
+  }
+}
+
+/**
+ * Every token the Fun dark chroma sheet rewrites, evaluated at Fun dark's
+ * default coordinates. Keyed on data-chroma="default", which the bootstrap
+ * and the provider write only at those coordinates, so the values match what
+ * the sheet would paint there.
+ */
+export function buildChromaDefaultsStylesheet(): string {
+  const defaults = DEFAULT_APPEARANCE_COLORS.fun.dark;
+  const surfaceTokens = (surfaceFunTokens as Record<string, ColourwayTokens>)[BASE_SURFACE_ID]!.dark;
+  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID]!.dark;
+  const axes = [
+    [surfaceTokens, defaults.surfaceLevel / Number(authoredLevel(BASE_SURFACE_TINT.dark).toFixed(4)), defaults.surfaceHue],
+    [accentTokens, defaults.accentLevel / Number(authoredLevel(BASE_ACCENT_SWATCH).toFixed(4)), defaults.accentHue],
+  ] as const;
+  const declarations: string[] = [];
+  for (const [tokens, gain, shift] of axes) {
+    for (const [token, value] of Object.entries(tokens)) {
+      const { text, wrapped } = bakeChromaValue(value, gain, shift);
+      if (wrapped > 0) declarations.push(`  ${token}: ${text};`);
+    }
+  }
+  const selector = `html[${CHROMA_ATTRIBUTE}="${CHROMA_DEFAULT_VALUE}"]:not([data-surface])[data-theme="dark"]${NOT_PRO}`;
+  return `/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   Fun dark at its default surface and accent coordinates, resolved to plain
+   colours so a default reader needs no chroma sheet before first paint. */
+
+${selector} {\n${declarations.join("\n")}\n}\n`;
+}
+
 export function buildChromaLevels(): {
   surfaces: Record<string, { dark: number; light: number }>;
   accents: Record<string, number>;
@@ -277,10 +432,12 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    Source: src/theme/chromaStylesheet.ts
    Regenerate: npm run generate:chroma-css
 
-   The saturation and hue appearance axes. Loaded ONLY by the pre-paint
-   bootstrap (never imported by the application bundle) on every page whose
-   build leaves a colour axis unlocked: the bootstrap paints the reader's
-   saved values or the site defaults. Every block requires html[${CHROMA_ATTRIBUTE}]
+   The saturation and hue appearance axes, one sheet per look and scheme.
+   Never imported by the application bundle: the pre-paint bootstrap adds the
+   reader's own on every page whose build leaves a colour axis unlocked,
+   painting the reader's saved values or the site defaults. Fun dark at its
+   defaults needs none: data-chroma="${CHROMA_DEFAULT_VALUE}" selects the resolved block in
+   src/styles/chroma-fun-dark-defaults.generated.css. Every block requires html[${CHROMA_ATTRIBUTE}]
    and computes one gain, level ÷ authored-level, applied to the chroma of
    every chromatic literal in the base palette's tokens through relative
    colour syntax, while each literal's hue slot gains + var(--dw-*-hue, 0),
@@ -307,18 +464,52 @@ const HEADER = `/* GENERATED FILE: do not edit by hand.
    divide by, so its blocks ADD chroma, calc(c + K * var(--dw-surface-level, 0)),
    and an unset level or Pro's own default level 0 resolves the authored
    charcoal exactly. Only the base colourways exist now; every other look is
-   a (hue, level) point. */
+   a (hue, level) point.
+
+   The Wiki blocks are keyed [data-visual-style="wiki"] and read their seeds
+   by name, var(--w-seed-*), from src/styles/wiki-theme.css, so that sheet
+   stays the only place a Wiki colour is authored. The accent block rotates
+   each accent seed's oklab a and b by the hue and scales them by
+   level / default-level. It works in oklab because relative oklch() reads a
+   pale seed such as the hover wash as hueless and would rotate it from 0.
+   Wiki's default (hue 0 at its default level) is a rotation of 0 at a gain
+   of exactly 1 and resolves the authored MediaWiki blue. The surface block
+   mixes each paper seed toward a tint of the same lightness at the chosen
+   hue, an absolute hue because the neutral greys carry none of their own; at
+   level 0 the mix share is 0% and the authored paper is returned unchanged. */
+`;
+
+const SHORT_HEADER = `/* GENERATED FILE: do not edit by hand.
+   Source: src/theme/chromaStylesheet.ts
+   Regenerate: npm run generate:chroma-css
+   See appearance-chroma-fun-dark.css for how the appearance axes work. */
 `;
 
 const SUPPORTS_OPEN = `@supports (color: ${CHROMA_SUPPORT_PROBE}) {\n`;
 
-export function buildChromaStylesheetCss(): string {
-  const blocks: string[] = [];
+export const CHROMA_SHEET_KEYS: readonly ChromaSheetKey[] = [
+  "fun-dark",
+  "fun-light",
+  "pro-dark",
+  "pro-light",
+  "wiki-dark",
+  "wiki-light",
+];
+
+export function buildChromaStylesheets(): Record<ChromaSheetKey, string> {
+  const blocks = Object.fromEntries(CHROMA_SHEET_KEYS.map((key) => [key, [] as string[]])) as Record<
+    ChromaSheetKey,
+    string[]
+  >;
 
   const surfaceTokens = (surfaceFunTokens as Record<string, ColourwayTokens>)[BASE_SURFACE_ID];
   if (!surfaceTokens) throw new Error(`No generated tokens for surface "${BASE_SURFACE_ID}"`);
+  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID];
+  if (!accentTokens) throw new Error(`No generated tokens for accent "${BASE_ACCENT_ID}"`);
+  const accentLevel = authoredLevel(BASE_ACCENT_SWATCH);
+
   for (const theme of ["dark", "light"] as const) {
-    blocks.push(
+    blocks[`fun-${theme}`].push(
       chromaBlock(
         [surfaceBlockSelector(theme)],
         surfaceTokens[theme],
@@ -326,10 +517,7 @@ export function buildChromaStylesheetCss(): string {
         authoredLevel(BASE_SURFACE_TINT[theme]),
       ),
     );
-  }
-
-  for (const theme of ["dark", "light"] as const) {
-    blocks.push(
+    blocks[`pro-${theme}`].push(
       additiveChromaBlock(
         [proSurfaceBlockSelector(theme)],
         { ...BASE_SURFACE_PRO_SEEDS[theme] },
@@ -339,30 +527,31 @@ export function buildChromaStylesheetCss(): string {
     );
   }
 
-  const accentTokens = (accentFunTokens as Record<string, ColourwayTokens>)[BASE_ACCENT_ID];
-  if (!accentTokens) throw new Error(`No generated tokens for accent "${BASE_ACCENT_ID}"`);
+  blocks["fun-light"].push(
+    chromaBlock([CHROME_DARK_ACCENT_SELECTOR], accentTokens.dark, ACCENT_AXIS, accentLevel),
+  );
   for (const theme of ["dark", "light"] as const) {
-    blocks.push(
-      chromaBlock(
-        accentBlockSelectors(theme),
-        accentTokens[theme],
-        ACCENT_AXIS,
-        authoredLevel(BASE_ACCENT_SWATCH),
-      ),
+    blocks[`fun-${theme}`].push(
+      chromaBlock([accentBlockSelector(theme)], accentTokens[theme], ACCENT_AXIS, accentLevel),
     );
-  }
-  for (const theme of ["dark", "light"] as const) {
     const seed = proAccentRepresentativeSeed(BASE_ACCENT_PRO_SEEDS, theme);
-    if (seed === null) continue;
-    blocks.push(
-      chromaBlock(
-        [proAccentBlockSelector(theme)],
-        { ...BASE_ACCENT_PRO_SEEDS[theme] },
-        ACCENT_AXIS,
-        authoredLevel(seed),
-      ),
-    );
+    if (seed !== null) {
+      blocks[`pro-${theme}`].push(
+        chromaBlock(
+          [proAccentBlockSelector(theme)],
+          { ...BASE_ACCENT_PRO_SEEDS[theme] },
+          ACCENT_AXIS,
+          authoredLevel(seed),
+        ),
+      );
+    }
+    blocks[`wiki-${theme}`].push(wikiSurfaceBlock(theme), wikiAccentBlock(theme));
   }
 
-  return `${HEADER}\n${SUPPORTS_OPEN}${blocks.filter(Boolean).join("\n")}}\n`;
+  return Object.fromEntries(
+    CHROMA_SHEET_KEYS.map((key) => [
+      key,
+      `${key === "fun-dark" ? HEADER : SHORT_HEADER}\n${SUPPORTS_OPEN}${blocks[key].filter(Boolean).join("\n")}}\n`,
+    ]),
+  ) as Record<ChromaSheetKey, string>;
 }

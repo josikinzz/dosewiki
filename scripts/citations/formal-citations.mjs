@@ -21,7 +21,10 @@ import {
 import { buildFormalCitationDraftFromAgent } from "./formal-citations-core.mjs";
 import { writeFormalCitationWriteResultArtifact } from "./formal-citations-artifacts.mjs";
 import { runFormalCitationWorkflow } from "./formal-citations-runner.mjs";
-import { buildFormalCitationPromotionPlan } from "./formal-citations-promotion.mjs";
+import {
+  assertFormalCitationReferenceIdentities,
+  buildVerifiedFormalCitationPromotionPlan,
+} from "./formal-citations-promotion.mjs";
 import { applyCitationPromotionPlan } from "./citation-promotion-applicator.mjs";
 
 const argv = process.argv.slice(2);
@@ -290,6 +293,8 @@ async function main() {
   console.log("");
 
   if (!options.write) {
+    const checkedReferenceIds = await assertFormalCitationReferenceIdentities({ liveArticle: article, draft });
+    console.log(`Reference identity gate: ${checkedReferenceIds.length} new or changed reference(s) with a DOI or PMID verified.`);
     console.log(`Artifacts: ${workflow.artifacts.rootDir}`);
     console.log("No writes performed. Re-run with --write --confirm-citation-write to update Postgres.");
     return;
@@ -305,11 +310,14 @@ async function main() {
   const targetUrl = requireTargetUrl(runContext, "Postgres citation write target URL");
   const targetClient = createDataClient({ target: targetUrl }).client;
   const citationWriteToken = requireAdminIntentToken("citationEvidenceWrite");
-  const promotionPlan = buildFormalCitationPromotionPlan({
+  const liveTargetArticle = await targetClient.query(api.substanceIndex.getBySlug, { slug: options.slug });
+  const { promotionPlan, checkedReferenceIds } = await buildVerifiedFormalCitationPromotionPlan({
+    liveArticle: liveTargetArticle,
     draft,
     slug: options.slug,
     approvedWriteMode: options.approvedWriteMode,
   });
+  console.log(`Reference identity gate: ${checkedReferenceIds.length} new or changed reference(s) with a DOI or PMID verified.`);
   const writeResult = await applyCitationPromotionPlan({
     client: targetClient,
     apiKey: citationWriteToken.token,

@@ -38,15 +38,8 @@ export const IMPORTANCE_PILL_TONE: Record<FeedbackImportance, PillTone> = {
   low: "neutral",
 };
 
-export const FEEDBACK_FILTER_ORDER: readonly FeedbackQueueFilter[] = [
-  "unresolved",
-  "new",
-  "reviewing",
-  "all",
-  "resolved",
-  "rejected",
-  "spam",
-];
+export const OPEN_FILTERS = ["unresolved", "new", "reviewing"] as const;
+export const CLOSED_FILTERS = ["resolved", "rejected", "spam"] as const;
 
 export function isDecided(status: FeedbackQueueStatus): boolean {
   return status === "resolved" || status === "rejected" || status === "spam";

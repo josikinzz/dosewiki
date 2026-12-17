@@ -16,17 +16,17 @@ const TOLERANCE_ITEMS: Array<{ key: string; label: string; icon: IconName }> = [
   {
     key: "full_tolerance",
     label: msg("Full Tolerance"),
-    icon: "lucide:arrow-up-wide-narrow",
+    icon: "tolerance:full",
   },
   {
     key: "half_tolerance",
     label: msg("Half Tolerance"),
-    icon: "lucide:circle-slash-2",
+    icon: "tolerance:half",
   },
   {
     key: "baseline_tolerance",
     label: msg("Baseline Reset"),
-    icon: "lucide:arrow-down-wide-narrow",
+    icon: "tolerance:baseline-reset",
   },
 ];
 
@@ -63,7 +63,7 @@ export const ToleranceSection = memo(function ToleranceSection({
     cards.push({
       key: "cross-tolerance",
       label: msg("Cross Tolerance"),
-      icon: "lucide:merge",
+      icon: "tolerance:cross",
       content: (
         <p>
           {cross.map((value, index) => (

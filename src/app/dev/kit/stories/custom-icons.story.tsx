@@ -1,4 +1,4 @@
-import { customIcons } from "@/components/common/customIcons";
+import { Icon } from "@/components/common/Icon";
 
 import type { StoryDef } from "../registry/types";
 
@@ -8,19 +8,18 @@ export const customIconsStory: StoryDef = {
   tier: "common",
   status: "stable",
   summary:
-    "Registry of bespoke inline SVG glyphs (elf, benzene, rectal) that have no Lucide/Iconify equivalent. Looked up by key and tinted via currentColor.",
-  source: "src/components/common/customIcons.tsx",
-  importLine: 'import { customIcons } from "@/components/common/customIcons";',
-  exports: ["customIcons"],
+    "DoseWiki’s custom keys select the elf, benzene ring and rectal route drawings from the local Josie Icons collection.",
+  source: "src/components/common/Icon.tsx",
+  importLine: 'import { Icon } from "@/components/common/Icon";',
+  exports: ["Icon"],
   examples: [
     {
       label: "All glyphs",
-      note: "Each key maps to an SVG component that fills with currentColor.",
       render: () => (
         <div className="flex flex-wrap gap-6 text-[var(--theme-text-primary)]">
-          {Object.entries(customIcons).map(([key, IconComponent]) => (
+          {["custom:elf", "custom:benzene", "custom:rectal"].map((key) => (
             <div key={key} className="flex flex-col items-center gap-2">
-              <IconComponent className="h-8 w-8" aria-hidden />
+              <Icon icon={key} size={32} />
               <span className="font-mono text-xs text-[var(--theme-text-muted)]">{key}</span>
             </div>
           ))}
@@ -29,77 +28,59 @@ export const customIconsStory: StoryDef = {
     },
     {
       label: "Sizing",
-      note: "Sized with width/height utility classes like any inline SVG.",
-      render: () => {
-        const Benzene = customIcons.benzene;
-        return (
-          <div className="flex items-end gap-4 text-[var(--theme-text-primary)]">
-            <Benzene className="h-4 w-4" aria-hidden />
-            <Benzene className="h-6 w-6" aria-hidden />
-            <Benzene className="h-8 w-8" aria-hidden />
-            <Benzene className="h-12 w-12" aria-hidden />
-          </div>
-        );
-      },
+      render: () => (
+        <div className="flex items-end gap-4 text-[var(--theme-text-primary)]">
+          {[16, 24, 32, 48].map((size) => (
+            <Icon key={size} icon="custom:benzene" size={size} />
+          ))}
+        </div>
+      ),
     },
     {
       label: "Colour via currentColor",
-      note: "Inherits text color, so theme token classes recolour the glyph.",
+      note: "Each outline inherits the text colour.",
       background: "card",
-      render: () => {
-        const Elf = customIcons.elf;
-        return (
-          <div className="flex items-center gap-6">
-            <Elf className="h-8 w-8 text-[var(--theme-text-primary)]" aria-hidden />
-            <Elf className="h-8 w-8 text-[var(--theme-text-muted)]" aria-hidden />
-            <Elf className="h-8 w-8 text-[var(--theme-accent)]" aria-hidden />
-            <Elf className="h-8 w-8 text-[var(--theme-danger-text)]" aria-hidden />
-          </div>
-        );
-      },
+      render: () => (
+        <div className="flex items-center gap-6">
+          <Icon icon="custom:elf" size={32} className="text-[var(--theme-text-primary)]" />
+          <Icon icon="custom:elf" size={32} className="text-[var(--theme-text-muted)]" />
+          <Icon icon="custom:elf" size={32} className="text-[var(--theme-accent)]" />
+          <Icon icon="custom:elf" size={32} className="text-[var(--theme-danger-text)]" />
+        </div>
+      ),
     },
     {
       label: "Inline with label",
-      note: "Drop a glyph beside text like a route-of-administration badge.",
-      render: () => {
-        const Rectal = customIcons.rectal;
-        return (
-          <span className="inline-flex items-center gap-2 text-sm text-[var(--theme-text-secondary)]">
-            <Rectal className="h-5 w-5" aria-hidden />
-            Rectal
-          </span>
-        );
-      },
+      render: () => (
+        <span className="inline-flex items-center gap-2 text-sm text-[var(--theme-text-secondary)]">
+          <Icon icon="custom:rectal" size={20} />
+          Rectal
+        </span>
+      ),
     },
   ],
   props: [
     {
-      name: "(key)",
-      type: '"elf" | "benzene" | "rectal"',
-      description: "Object key selecting which custom glyph component to render.",
+      name: "icon",
+      type: '"custom:elf" | "custom:benzene" | "custom:rectal"',
+      description: "Use the full key, including its prefix.",
     },
     {
-      name: "...props",
-      type: "SVGProps<SVGSVGElement>",
-      description: "Forwarded to the underlying <svg>: className, width/height, aria-*, style, etc.",
+      name: "size",
+      type: "number | string",
+      default: "24",
+      description: "Width and height in pixels or a CSS length.",
     },
     {
       name: "className",
       type: "string",
-      description: "Size and recolour the glyph; fill/stroke follow currentColor.",
+      description: "Text colour utilities tint the outline.",
     },
   ],
   whenToUse: [
-    "Domain-specific glyphs with no Lucide/Iconify equivalent (e.g. benzene ring, route-of-administration marks).",
-    "Through the shared Icon component, which looks these up by key for safe fallback.",
+    "Domain-specific symbols in category headings and route badges.",
   ],
   whenNotToUse: [
-    "Anything Lucide or Iconify already covers: use those before adding a bespoke SVG.",
-    "Substance molecule structures: those are RDKit-generated assets in public/molecules, not registry glyphs.",
-  ],
-  notes: [
-    "customIcons is a Record, not a component; consumers pick a key then render the returned component.",
-    "Glyphs use fill/stroke=\"currentColor\", so they tint from the inherited text color with no extra props.",
-    "Icon.tsx resolves these via customIcons[customKey] as a fallback layer over the icon-set lookups.",
+    "Substance structures that need the molecule renderer.",
   ],
 };

@@ -32,14 +32,16 @@ export function isEditorAuthBootstrapPath(pathname: string): boolean {
 }
 
 export function isPresentationAsset(pathname: string): boolean {
-
+  if (pathname.startsWith("/api/")) return false;
   return pathname.startsWith("/_next/static/") || pathname === "/_next/image"
     || /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|xml|webmanifest|woff2?|zip|md|mp3|ogg|afdesign)$/.test(pathname);
 }
 export function isEditorBootstrapAsset(pathname: string): boolean {
   return pathname.startsWith("/_next/static/") || pathname === "/_next/image"
     || /^\/fonts\/.+\.(?:woff2?|ttf|otf)$/.test(pathname)
-    || ["/appearance-chroma.css", "/pro-theme.css", "/theme-light-mode.css",
+    || /^\/icons\/josie\.[0-9a-f]{8,}\.svg$/.test(pathname)
+    || /^\/appearance-chroma-(?:fun|pro|wiki)-(?:dark|light)\.css$/.test(pathname)
+    || ["/pro-theme.css", "/wiki-theme.css", "/theme-light-mode.css",
       "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/icon-192.png",
       "/icon-512.png", "/dosewiki-logo.png", "/effectindex/logo.svg", "/effectindex/icon.png",
       "/effectindex/favicon.png", "/manifest.webmanifest"].includes(pathname);

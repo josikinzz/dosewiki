@@ -19,6 +19,13 @@ import {
   mergeReferenceMetadata,
   referenceDedupeKey,
 } from "../../lib/citations/referenceIdentity.mjs";
+import {
+  assertReferenceIdentityVerified,
+  referenceCarriesIdentifier,
+  verifyReferenceIdentities,
+} from "../../lib/citations/referenceIdentityVerification.mjs";
+import { assertChangedReferenceIdentities } from "../citations/reference-identity-gate.mjs";
+import { officialLegalLinkHost } from "../citations/official-legal-hosts.mjs";
 import { assertDataOpsWriteAllowed,
 backupBeforeWrite,
 createDataOpsRunContext,
@@ -140,11 +147,124 @@ function recordSourceJurisdictions(draft) {
   return jurisdictions;
 }
 
+const LEGAL_SOURCE_TYPE = "government_or_regulatory";
+
+const BIOMEDICAL_HOSTS = new Set([
+  "pubchem.ncbi.nlm.nih.gov",
+  "pubmed.ncbi.nlm.nih.gov",
+  "pmc.ncbi.nlm.nih.gov",
+  "ncbi.nlm.nih.gov",
+]);
+
+const LEGAL_INSTRUMENT_TERMS = /§|gesetz|verordnung|rozporz|ustawa|\bacuerdo\b|decreto|\bd[ée]cret\b|\barr[êe]t[ée]\b|z[áa]kon|vyhl[áa][šs]ka|na[řr][íi]zen|f[öo]rordning|bekendtg[øo]relse|forskrift|asetus|\blegge\b|portaria|opiumwet|постановлени|федеральн|приказ|federal register|\bfinal rule\b|\bU\.S\.C\.|\bC\.F\.R\./i;
+const LEGAL_INSTRUMENT_NOUNS = /\b(?:acts?|ordinances?|ordonnance|decrees?|regulations?|r[èe]glement|resolutions?|orders?|laws?|codes?|statutes?|instruments?|rules?|directives?|schedules?|gazette|ley|loi|lei|wet|lag|lov|laki)\b/i;
+const LEGAL_INSTRUMENT_LOCATORS = /\b(?:no|nr)\.?\s*\d|\b(?:19|20)\d{2}\b|\b(?:sections?|sec|s|ss|arts?|articles?|schedules?|parts?|chapters?|cap|annex|appendix|lists?|items?|clauses?|paragraphs?|para)\.?\s*(?:\d+|[IVXLC]+\b)/i;
+
+function hostnameOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export function titleReadsAsLegalInstrument(title) {
+  const text = String(title ?? "");
+  return LEGAL_INSTRUMENT_TERMS.test(text)
+    || (LEGAL_INSTRUMENT_NOUNS.test(text) && LEGAL_INSTRUMENT_LOCATORS.test(text));
+}
+
+export function legalInstrumentOnBiomedicalHost(source) {
+  return BIOMEDICAL_HOSTS.has(hostnameOf(source?.url)) && titleReadsAsLegalInstrument(source?.title);
+}
+
+function legalitySources(draft) {
+  return recordSourceJurisdictions(draft).flatMap((jurisdiction) => jurisdiction.sources.map((sourceData) => {
+    const source = sourceData.source ?? sourceData;
+    const entry = sourceData.entry ?? jurisdiction.claim;
+    return {
+      jurisdiction: jurisdiction.displayName,
+      source,
+      referenceId: referenceIdForSource(source, entry.instrument),
+    };
+  }));
+}
+
+export function assertLegalitySourceHosts(draft) {
+  const refused = legalitySources(draft).filter(({ source }) => legalInstrumentOnBiomedicalHost(source));
+  if (refused.length === 0) return;
+  const details = refused
+    .map(({ jurisdiction, source }) => `${jurisdiction}: "${source.title}" is a legal instrument but points at ${hostnameOf(source.url)}`)
+    .join("; ");
+  throw new Error(`Legality sources must link the instrument they name, not a biomedical record. ${details}.`);
+}
+
+export async function assertLegalitySourceIdentities(draft, verifyOptions = {}) {
+  const seen = new Set();
+  const references = [];
+  for (const { referenceId, source } of legalitySources(draft)) {
+    const reference = { id: referenceId, title: source.title, url: source.url };
+    const key = JSON.stringify([reference.title, reference.url]);
+    if (seen.has(key) || !referenceCarriesIdentifier(reference)) continue;
+    seen.add(key);
+    references.push(reference);
+  }
+  const failures = [];
+  for (const { reference, result } of await verifyReferenceIdentities(references, verifyOptions)) {
+    try {
+      assertReferenceIdentityVerified(reference, result);
+    } catch (error) {
+      failures.push(error.message);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(`Reference identity gate refused ${failures.length} legality source(s). ${failures.join(" ")}`);
+  }
+  return references.length;
+}
+
+export async function assertLegalityPlanReferenceIdentities({ article, plan, verifyIdentity = null, verifyOptions = {} }) {
+  const verified = await assertChangedReferenceIdentities({
+    liveReferences: article?.references ?? [],
+    storedReferences: plan?.promotionPlan?.article?.references ?? [],
+    verifyIdentity,
+    verifyOptions,
+  });
+  return verified.length;
+}
+
+export function legalitySourceType(source) {
+  return officialLegalLinkHost(source).official ? LEGAL_SOURCE_TYPE : null;
+}
+
+function reconcileLegalSourceType(reference) {
+  if (reference.sourceType === LEGAL_SOURCE_TYPE || !legalitySourceType(reference)) return reference;
+  return { ...reference, sourceType: LEGAL_SOURCE_TYPE };
+}
+
+function assertMarkersCiteGovernmentSources(countries, referencesById) {
+  const blocking = [];
+  for (const country of countries) {
+    if (country.alreadyMarked) continue;
+    for (const referenceId of country.referenceIds) {
+      const reference = referencesById.get(referenceId);
+      const { host, official } = officialLegalLinkHost(reference);
+      if (official) continue;
+      blocking.push(`${country.country}: ${referenceId} links ${host ?? "no http(s) host"}, which is not an official government or regulatory host`);
+    }
+  }
+  if (blocking.length === 0) return;
+  throw new Error(
+    `A legality instrument may cite only ${LEGAL_SOURCE_TYPE} sources. Nothing was written. `
+      + `Link the law or the regulator itself. ${blocking.join("; ")}.`,
+  );
+}
+
 function markerString(referenceIds) {
   return referenceIds.map((referenceId) => `[cite:${referenceId}]`).join("");
 }
 
-function evidenceForSource({ country, displayName, fieldPath, claimKey, claim, source, referenceId }) {
+function evidenceForSource({ country, displayName, fieldPath, claimKey, claim, source, referenceId, sourceType }) {
   const quote = source.supportQuote.trim();
   if (!quote) return null;
   const rationale = `Supports the ${displayName} legality status: ${claim.canonicalStatus}, ${claim.instrument}.`;
@@ -157,7 +277,7 @@ function evidenceForSource({ country, displayName, fieldPath, claimKey, claim, s
     fieldPath,
     referenceIds: [referenceId],
     sourceName,
-    sourceType: "unknown",
+    sourceType,
     quality: "fallback",
     status: "supported",
     severity: "non_blocking",
@@ -169,7 +289,7 @@ function evidenceForSource({ country, displayName, fieldPath, claimKey, claim, s
       sourceId,
       sourceName,
       referenceId,
-      sourceType: "unknown",
+      sourceType,
       quality: "fallback",
       supportingQuote: quote,
       rationale,
@@ -190,6 +310,7 @@ function evidenceForSource({ country, displayName, fieldPath, claimKey, claim, s
 }
 
 export function buildLegalityCitationPlan({ article, draft }) {
+  assertLegalitySourceHosts(draft);
   const articleForCitation = structuredClone(stripDataMetadata(article));
   const existingReferences = Array.isArray(articleForCitation.references) ? articleForCitation.references : [];
   const references = [...existingReferences];
@@ -224,6 +345,7 @@ export function buildLegalityCitationPlan({ article, draft }) {
     for (const sourceData of jurisdiction.sources) {
       const source = sourceData.source ?? sourceData;
       const entry = sourceData.entry ?? jurisdiction.claim;
+      const sourceType = legalitySourceType(source);
       const candidate = {
         id: referenceIdForSource(source, entry.instrument),
         type: "webpage",
@@ -233,19 +355,20 @@ export function buildLegalityCitationPlan({ article, draft }) {
         url: source.url,
         siteName: sourceHost(source.url),
         publisher: sourceHost(source.url),
+        ...(sourceType ? { sourceType } : {}),
         ...(source.supportQuote.trim() ? { supportStatus: "inspected" } : {}),
         metadataProvenance: [{
           kind: "inspected",
           source: "legality-citation-workflow",
-          fields: ["title", "siteName", "url", "accessedAt", "supportStatus"],
+          fields: ["title", "siteName", "url", "accessedAt", "supportStatus", ...(sourceType ? ["sourceType"] : [])],
         }],
       };
       let reference = equivalentReference(candidate, referencesByKey);
       let kind = "reused";
       if (reference) {
-        const merged = mergeReferenceMetadata(reference, candidate, {
+        const merged = reconcileLegalSourceType(mergeReferenceMetadata(reference, candidate, {
           allowTrustedScalarOverride: true,
-        });
+        }));
         const referenceIndex = references.findIndex((entry) => entry === reference || entry?.id === reference.id);
         if (referenceIndex >= 0) references[referenceIndex] = merged;
         referencesById.set(merged.id, merged);
@@ -283,6 +406,7 @@ export function buildLegalityCitationPlan({ article, draft }) {
           claim: jurisdiction.claim,
           source,
           referenceId: reference.id,
+          sourceType: reference.sourceType ?? "unknown",
         });
         if (row) {
           evidence.push(row);
@@ -311,6 +435,7 @@ export function buildLegalityCitationPlan({ article, draft }) {
     });
   }
 
+  assertMarkersCiteGovernmentSources(countries, referencesById);
   articleForCitation.references = references.sort((left, right) => String(left.id).localeCompare(String(right.id)));
   const articleForMarker = {
     ...articleForCitation,
@@ -401,6 +526,9 @@ async function main() {
   validateDraft(runDir, runContext.repoRoot, draftFile);
   const draft = JSON.parse(readFileSync(draftPath, "utf8"));
   if (draft.slug !== slug) throw new Error(`Draft slug ${draft.slug} does not match --slug=${slug}.`);
+  assertLegalitySourceHosts(draft);
+  const identityChecked = await assertLegalitySourceIdentities(draft);
+  console.log(`Reference identity gate: ${identityChecked} legality source(s) with a DOI or PMID verified.`);
 
   const targetUrl = requireTargetUrl(runContext, "Postgres legality target URL");
   const client = createDataClient({ target: targetUrl }).client;
@@ -408,6 +536,8 @@ async function main() {
   if (!article) throw new Error(`No article found for slug: ${slug}`);
 
   const plan = buildLegalityCitationPlan({ article, draft });
+  const planIdentityChecked = await assertLegalityPlanReferenceIdentities({ article, plan });
+  console.log(`Reference identity gate: ${planIdentityChecked} new or changed reference(s) with a DOI or PMID verified.`);
   printPlan(plan.countries);
   if (!write) {
     console.log("No writes performed. Re-run with --write --confirm-legality-write to update Postgres.");

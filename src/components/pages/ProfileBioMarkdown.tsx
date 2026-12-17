@@ -5,7 +5,7 @@ import remarkBreaks from "remark-breaks";
 
 const bioComponents = {
   p: ({ node: _node, ...props }: { node?: unknown }) => (
-    <p className="theme-text-secondary mt-4 text-[1.0625rem] leading-7 first:mt-0" {...props} />
+    <p className="theme-text-secondary type-lead mt-4 first:mt-0" {...props} />
   ),
   strong: ({ node: _node, ...props }: { node?: unknown }) => <strong className="theme-accent-emphasis font-semibold" {...props} />,
   a: ({ node: _node, ...props }: { node?: unknown; children?: ReactNode }) => {
@@ -22,10 +22,10 @@ const bioComponents = {
     );
   },
   ul: ({ node: _node, ...props }: { node?: unknown }) => (
-    <ul className="theme-profile-markdown-marker theme-text-secondary mt-4 list-disc space-y-2 pl-6 text-[1.0625rem]" {...props} />
+    <ul className="theme-profile-markdown-marker theme-text-secondary mt-4 list-disc space-y-2 pl-6 type-lead" {...props} />
   ),
   ol: ({ node: _node, ...props }: { node?: unknown }) => (
-    <ol className="theme-profile-markdown-marker theme-text-secondary mt-4 list-decimal space-y-2 pl-6 text-[1.0625rem]" {...props} />
+    <ol className="theme-profile-markdown-marker theme-text-secondary mt-4 list-decimal space-y-2 pl-6 type-lead" {...props} />
   ),
   li: ({ node: _node, ...props }: { node?: unknown }) => (
     <li className="pl-1" {...props} />

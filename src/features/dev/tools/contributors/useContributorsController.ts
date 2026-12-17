@@ -10,6 +10,7 @@ import {
   normalizeProfileKey,
 } from "@server/contributorProfileIdentity";
 
+import { devFetch } from "../devFetch";
 import type { OrderablePanelItem } from "./OrderingPanel";
 import {
   browserAvatarFileAdapter,
@@ -36,6 +37,8 @@ import {
   ProfileWriteError,
   canWriteContributorProfile,
   classifyWriteFailure,
+  profileSaveSummary,
+  retainLaterEdits,
   type WriteFailureKind,
 } from "./profileEditModel";
 
@@ -65,6 +68,14 @@ type ContributorDetail = {
 };
 
 type OrderKind = "works" | "reports";
+
+type Publication = {
+  body: string;
+  summary: ReturnType<typeof profileSaveSummary>;
+  form: ContributorFormState;
+  avatarFile: File | null;
+  avatarRemoved: boolean;
+};
 
 const FROZEN_PROFILE = "Writes are paused, so your changes were not published. They are still here; save again once writes resume.";
 const FROZEN_ORDER = "Writes are paused, so the order was not saved. It is still here; save again once writes resume.";
@@ -127,8 +138,8 @@ export function useContributorsController({
   const [workSaveState, setWorkSaveState] = useState<ContributorSaveState>("idle");
   const [reportSaveState, setReportSaveState] = useState<ContributorSaveState>("idle");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const pendingPublication = useRef<string | null>(null);
-  const [publicationUncertain, setPublicationUncertain] = useState(false);
+  const [pendingPublication, setPendingPublication] = useState<Publication | null>(null);
+  const completedPublication = useRef<Publication | null>(null);
   const afterLoad = useRef<{ where: "profile" | OrderKind; message: string } | null>(null);
   const refreshParts = useRef<Set<"profile" | OrderKind> | null>(null);
   const loadedKey = useRef<string | null>(null);
@@ -163,8 +174,8 @@ export function useContributorsController({
     if (scope === "me") return selfKey;
     if (selectedEntryKey) return selectedEntryKey;
     if (explicitSelection || closed) return "";
-    return visibleProfiles[0]?.key ?? "";
-  }, [closed, contextualKey, explicitSelection, scope, selectedEntryKey, selfKey, visibleProfiles]);
+    return directory[0]?.key ?? "";
+  }, [closed, contextualKey, directory, explicitSelection, scope, selectedEntryKey, selfKey]);
 
   const deepLinkChecked = useRef(!initialKey);
   useEffect(() => {
@@ -200,9 +211,17 @@ export function useContributorsController({
   }, [addressedKey, canEdit, contextualKey, explicitSelection, initialKey, scope]);
 
   useEffect(() => {
-    if (!resolvedKey) {
+    if (loadedKey.current !== normalizeProfileKey(resolvedKey)) {
+      loadedKey.current = null;
+      refreshParts.current = null;
+      afterLoad.current = null;
+      completedPublication.current = null;
+      setPendingPublication(null);
       setDetail(null);
       setForm(null);
+    }
+    if (!resolvedKey) {
+      setIsDetailLoading(false);
       setDetailError(null);
       return;
     }
@@ -221,7 +240,7 @@ export function useContributorsController({
           works?: ContributorWork[];
           reports?: ContributorReport[];
         };
-        if (!response.ok || !payload.profile) {
+        if (!response.ok || !payload.profile || payload.profile.key !== normalizeProfileKey(resolvedKey)) {
           throw new Error(payload.error ?? "That contributor could not be loaded.");
         }
         if (cancelled) return;
@@ -244,10 +263,14 @@ export function useContributorsController({
           reports: sortReports(payload.reports ?? []),
         });
         if (resets("profile")) {
-          setForm(toContributorForm(loaded));
-          setAvatarFile(null);
-          setAvatarRemoved(false);
-          setAliasDraft("");
+          const completed = completedPublication.current;
+          completedPublication.current = null;
+          setPendingPublication(null);
+          const saved = toContributorForm(loaded);
+          setForm((current) => completed && current ? retainLaterEdits(saved, completed.form, current) : saved);
+          setAvatarFile((file) => completed && file !== completed.avatarFile ? file : null);
+          setAvatarRemoved((removed) => Boolean(completed && removed && !completed.avatarRemoved));
+          if (!completed) setAliasDraft("");
           setProfileSaveState("idle");
         }
         if (resets("works")) {
@@ -265,8 +288,6 @@ export function useContributorsController({
       } catch (error) {
         if (!cancelled) {
           afterLoad.current = null;
-          setDetail(null);
-          setForm(null);
           setDetailError(
             error instanceof Error ? error.message : "That contributor could not be loaded.",
           );
@@ -331,55 +352,62 @@ export function useContributorsController({
     setProfileSaveState("idle");
   }, []);
 
-  const saveProfile = useCallback(async () => {
-    if (!detail || !form || profileSaveState === "saving") return;
+  const saveProfile = useCallback(async (retry = Boolean(contextualKey && pendingPublication)) => {
+    if (!detail || !form || profileSaveState === "saving" || isDetailLoading) return;
+    if (retry !== Boolean(pendingPublication) || (pendingPublication && pendingPublication.summary.key !== detail.profile.key)) return;
+    let publication = pendingPublication;
     setProfileSaveState("saving");
     setProfileNotice(null);
     try {
-      const avatarUpload = avatarFile
-        ? await createAvatarUploadPayload(avatarFile, browserAvatarFileAdapter)
-        : undefined;
-      pendingPublication.current ??= JSON.stringify({
-        key: detail.profile.key,
-        expectedUpdatedAt: detail.profile.updatedAt ?? null,
-        operationId: crypto.randomUUID(),
-        ...(canEdit && !contextualKey ? buildContributorPatch(form, { canApprove }) : buildOwnContributorPatch(form)),
-        avatarUrl: avatarUpload ? undefined : avatarRemoved ? null :
-          form.avatarUrl === (detail.profile.avatarUrl ?? "") ? undefined : (form.avatarUrl.trim() || null),
-        ...(avatarUpload ? { avatarUpload } : {}),
+      if (!publication) {
+        const avatarUpload = avatarFile
+          ? await createAvatarUploadPayload(avatarFile, browserAvatarFileAdapter)
+          : undefined;
+        publication = {
+          form,
+          avatarFile,
+          avatarRemoved,
+          summary: profileSaveSummary(detail.profile, form, { picked: Boolean(avatarFile), removed: avatarRemoved }),
+          body: JSON.stringify({
+            key: detail.profile.key,
+            expectedUpdatedAt: detail.profile.updatedAt ?? null,
+            operationId: crypto.randomUUID(),
+            ...(canEdit && !contextualKey ? buildContributorPatch(form, { canApprove }) : buildOwnContributorPatch(form)),
+            avatarUrl: avatarUpload ? undefined : avatarRemoved ? null :
+              form.avatarUrl === (detail.profile.avatarUrl ?? "") ? undefined : (form.avatarUrl.trim() || null),
+            ...(avatarUpload ? { avatarUpload } : {}),
+          }),
+        };
+      }
+      if (loadedKey.current !== publication.summary.key) return;
+      const payload = await devFetch("/api/dev/contributor-profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: publication.body,
+        messages: { network: "The save did not get an answer.", failure: "The profile could not be saved." },
+        onError: (status, _, message) => new ProfileWriteError(message, status),
       });
-      let response: Response;
-      try {
-        response = await fetch("/api/dev/contributor-profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: pendingPublication.current,
-        });
-      } catch {
-        throw new ProfileWriteError("The save did not get an answer.", 0);
-      }
-      const payload = (await readJson(response)) as { error?: string };
-      if (!response.ok) {
-        if (response.status < 500) {
-          pendingPublication.current = null;
-          setPublicationUncertain(false);
-        }
-        throw new ProfileWriteError(payload.error ?? "The profile could not be saved.", response.status);
-      }
-      pendingPublication.current = null;
-      setPublicationUncertain(false);
+      if (loadedKey.current !== publication.summary.key) return;
+      if (payload.ok !== true) throw new ProfileWriteError("The save was not confirmed.", 0);
+      setPendingPublication(null);
+      completedPublication.current = publication;
       setProfileSaveState("saved");
-      setAvatarNotice(null);
+      if (avatarFile === publication.avatarFile) setAvatarNotice(null);
       setProfileNotice({
         tone: "success",
-        message: `Saved ${form.displayName.trim() || detail.profile.displayName}. The public contributor page shows it now.`,
+        message: retry
+          ? `Confirmed the original save for ${publication.summary.name}. Any later edits are still here and unpublished.`
+          : `Saved ${publication.summary.name}. The public contributor page shows it now.`,
       });
       reloadParts("profile");
     } catch (error) {
-      if (pendingPublication.current) setPublicationUncertain(true);
+      if (loadedKey.current !== detail.profile.key) return;
       setProfileSaveState("error");
       const message = error instanceof Error ? error.message : "The profile could not be saved.";
-      const failure = classifyWriteFailure(error instanceof ProfileWriteError ? error.status : 0, message);
+      const failure = publication ? classifyWriteFailure(error instanceof ProfileWriteError ? error.status : 0, message) : "refused";
+      // A refused retry may not have reached the operation receipt lookup.
+      const unresolved = failure === "uncertain" || (retry && failure !== "conflict");
+      setPendingPublication(unresolved ? publication : null);
       setProfileNotice(
         failure === "conflict"
           ? {
@@ -389,18 +417,18 @@ export function useContributorsController({
               message: "Your edits are still here. Note what you changed, then load the latest version and apply them again.",
             }
           : failure === "frozen"
-            ? { tone: "danger", failure, message: FROZEN_PROFILE }
+            ? { tone: "danger", failure, message: retry ? "Writes are paused. Retry when writes resume." : FROZEN_PROFILE }
             : failure === "uncertain"
               ? {
                   tone: "danger",
                   failure,
                   title: "The save may not have gone through.",
-                  message: `${message} Save again to resend the same change; it cannot land twice.`,
+                  message,
                 }
               : { tone: "danger", failure, title: "Not saved", message },
       );
     }
-  }, [avatarFile, avatarRemoved, canApprove, canEdit, contextualKey, detail, form, profileSaveState, reloadParts]);
+  }, [avatarFile, avatarRemoved, canApprove, canEdit, contextualKey, detail, form, isDetailLoading, pendingPublication, profileSaveState, reloadParts]);
 
   const saveOrdering = useCallback(
     async (which: OrderKind) => {
@@ -494,7 +522,14 @@ export function useContributorsController({
     detail && form ? isContributorFormDirty(detail.profile, form, avatarFile !== null || avatarRemoved) : false;
   const isWorkOrderDirty = detail !== null && !ordersEqual(workOrder, detail.profile.replicationOrder);
   const isReportOrderDirty = detail !== null && !ordersEqual(reportOrder, detail.profile.reportOrder);
-  const hasUnsavedChanges = isProfileDirty || isWorkOrderDirty || isReportOrderDirty;
+  const hasUnsavedChanges = isProfileDirty || isWorkOrderDirty || isReportOrderDirty || Boolean(pendingPublication);
+  // Keep the auto-opened person even if a directory refresh changes the first row.
+  useEffect(() => {
+    if (hasUnsavedChanges && !selectedKey && scope === "all" && detail?.profile.key === resolvedKey) {
+      setSelectedKey(resolvedKey);
+    }
+  }, [detail, hasUnsavedChanges, resolvedKey, scope, selectedKey]);
+
   const canWrite = detail
     ? contextualKey !== undefined || !canEdit || canWriteContributorProfile({ canApprove, viewerEmail, profile: detail.profile })
     : true;
@@ -532,10 +567,6 @@ export function useContributorsController({
           ? "Loaded the latest version. Apply your edits again, then save."
           : "Loaded the stored order. Arrange it again, then save.",
     };
-    if (where === "profile") {
-      pendingPublication.current = null;
-      setPublicationUncertain(false);
-    }
     reloadParts(where);
   }, [reloadParts]);
   const discardProfile = useCallback(() => {
@@ -545,8 +576,8 @@ export function useContributorsController({
     setAvatarRemoved(false);
     setAvatarNotice(null);
     setProfileSaveState("idle");
-    pendingPublication.current = null;
-    setPublicationUncertain(false);
+    setPendingPublication(null);
+    setProfileNotice(null);
   }, [detail]);
   const changeWorkOrder = useCallback((next: string[]) => {
     setWorkOrder(next);
@@ -615,7 +646,8 @@ export function useContributorsController({
     dismissAvatarNotice: () => setAvatarNotice(null),
     profileSaveState,
     saveProfile,
-    publicationUncertain,
+    publicationUncertain: Boolean(pendingPublication),
+    pendingSummary: pendingPublication?.summary,
     discardProfile,
     notice: contextualKey ? (profileNotice ?? avatarNotice ?? notice) : notice,
     dismissNotice: () => setNotice(null),

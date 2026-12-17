@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   applyWorkbenchCitationPlacement,
   getWorkbenchCitationSection,
@@ -10,6 +11,8 @@ import {
   mergeReferenceCollections,
   normalizeReferenceMetadataProvenance,
 } from "../../lib/citations/referenceIdentity.mjs";
+import { referenceIdentityProvenance } from "../../lib/citations/referenceIdentityVerification.mjs";
+import { assertChangedReferenceIdentities } from "./reference-identity-gate.mjs";
 import {
   CITABLE_ARTICLE_SECTIONS,
   CITE_MARKER_PATTERN,
@@ -255,6 +258,19 @@ export function mergeReferences(existingReferences = [], draftReferences = []) {
     draftReferences.map(normalizeWorkbenchReference),
     { allowTrustedScalarOverride: true },
   );
+}
+
+async function stampVerifiedStoredReferences({ liveReferences = [], storedReferences = [], verifyOptions = {} }) {
+  const verified = await assertChangedReferenceIdentities({ liveReferences, storedReferences, verifyOptions });
+  for (const { reference, result } of verified) {
+    const entries = referenceIdentityProvenance(result);
+    if (entries.length === 0) continue;
+    reference.metadataProvenance = normalizeReferenceMetadataProvenance([
+      ...(reference.metadataProvenance ?? []),
+      ...entries,
+    ]);
+  }
+  return verified.map(({ reference }) => reference.id);
 }
 
 function resolveReferenceId(aliasById, referenceId) {
@@ -580,6 +596,29 @@ return (normalizedWorkbenchDraft.evidence ?? []).map((evidence) => {
 
 export function buildWorkbenchApplyDraft({ article, workbenchDraft }) {
   return buildWorkbenchPromotionPlan({ article, workbenchDraft });
+}
+
+export function assertArticleUnchangedSincePlan(plannedArticle, currentArticle) {
+  if (isDeepStrictEqual(plannedArticle, currentArticle)) return;
+  throw new Error(
+    "The article changed after this plan was built, while its references were being verified. "
+      + "Nothing was written. Run the apply again so the plan and the identity checks use the current article.",
+  );
+}
+
+export async function buildVerifiedWorkbenchPromotionPlan({
+  article,
+  workbenchDraft,
+  approvedWriteMode = "preserve",
+  verifyOptions = {},
+}) {
+  const promotionPlan = buildWorkbenchPromotionPlan({ article, workbenchDraft, approvedWriteMode });
+  const checkedReferenceIds = await stampVerifiedStoredReferences({
+    liveReferences: article?.references ?? [],
+    storedReferences: promotionPlan.article.references ?? [],
+    verifyOptions,
+  });
+  return { promotionPlan, checkedReferenceIds };
 }
 
 export function buildWorkbenchPromotionPlan({

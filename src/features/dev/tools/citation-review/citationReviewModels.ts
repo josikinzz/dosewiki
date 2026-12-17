@@ -115,7 +115,7 @@ export function groupPriorRowsForRestore(
   return [...groups.values()];
 }
 
-type CitationEvidenceSupport = {
+export type CitationEvidenceSupport = {
   sourceId: string;
   sourceName: string;
   referenceId: string;
@@ -123,12 +123,12 @@ type CitationEvidenceSupport = {
   quality?: string | null;
   supportingQuote: string;
   rationale: string;
-  verifiedQuote: {
+  verifiedQuote?: {
     sourceId: string;
     matchType: "exact" | "normalized_whitespace";
     startOffset: number | null;
     endOffset: number | null;
-  };
+  } | null;
 }
 
 type CitationEvidenceDiagnostic = {
@@ -176,10 +176,8 @@ export type CitationReviewQueueSummary = {
 };
 
 export type CitationReviewChecklistItem = {
-  id: string;
   label: string;
-  detail: string;
-  tone: "complete" | "pending" | "attention";
+  claimKey: string;
 };
 
 export type CitationReviewApproveCommand = {
@@ -200,12 +198,12 @@ export type CitationReviewCommands = {
   rows: Record<string, CitationReviewRowCommand>;
 };
 
-export type CitationReviewChecklistTone = CitationReviewChecklistItem["tone"];
+export type CitationReviewChecklistTone = "complete" | "pending" | "attention";
 
 export type CitationReviewDiagnosticSeverity = CitationEvidenceDiagnostic["severity"];
 
 const CITATION_STATUS_TONE: Record<CitationEvidenceStatus, EditorStatusPillTone> = {
-  supported: "success",
+  supported: "info",
   needs_source: "danger",
   needs_review: "caution",
   approved: "success",
@@ -285,26 +283,43 @@ export function formatCitationSectionLabel(section: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-export function canApproveCitationEvidence(row: CitationEvidenceRow): boolean {
-  return (row.supports ?? []).some(
-    (support) => support.supportingQuote.trim().length > 0 && Boolean(support.verifiedQuote?.sourceId),
-  );
+export function isVerifiedSupport(support: CitationEvidenceSupport): boolean {
+  return Boolean(support.supportingQuote.trim() && support.sourceId?.trim()
+    && support.verifiedQuote?.sourceId === support.sourceId);
 }
 
-function isReadyCitationEvidence(row: CitationEvidenceRow): boolean {
+export function canApproveCitationEvidence(row: CitationEvidenceRow): boolean {
+  return Boolean(row.supports?.length && row.supports.every(isVerifiedSupport));
+}
+
+export function isReadyCitationEvidence(row: CitationEvidenceRow): boolean {
   return row.status === "supported" && canApproveCitationEvidence(row);
+}
+
+export function isCitationGap(row: CitationEvidenceRow): boolean {
+  return row.status !== "approved" && !isReadyCitationEvidence(row);
 }
 
 export function buildCitationReviewCommands({
   rows,
   pendingClaimKeys,
   isBulkUpdating,
+  drafts,
 }: {
   rows: CitationEvidenceRow[];
   pendingClaimKeys: string[];
   isBulkUpdating: boolean;
+  drafts?: ReadonlyMap<string, unknown>;
 }): CitationReviewCommands {
   const pending = new Set(pendingClaimKeys);
+  const busy = isBulkUpdating || pending.size > 0;
+  const keys = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { claimKey } of rows) {
+    if (keys.has(claimKey)) duplicates.add(claimKey);
+    keys.add(claimKey);
+  }
+  const blocked = (key: string) => duplicates.has(key) || drafts?.has(key);
   const readyClaimKeys = rows.filter(isReadyCitationEvidence).map((row) => row.claimKey);
   const sectionReadyClaimKeys = new Map<string, string[]>();
   const rowCommands: CitationReviewCommands["rows"] = {};
@@ -321,8 +336,8 @@ export function buildCitationReviewCommands({
     rowCommands[row.claimKey] = {
       canApprove,
       isPending,
-      approveDisabled: !canApprove || isPending || row.status === "approved",
-      rejectDisabled: isPending || row.status === "rejected",
+      approveDisabled: !canApprove || busy || blocked(row.claimKey) || row.status === "approved",
+      rejectDisabled: busy || duplicates.has(row.claimKey) || row.status === "rejected",
     };
   }
 
@@ -334,7 +349,7 @@ export function buildCitationReviewCommands({
         {
           approve: {
             claimKeys,
-            disabled: claimKeys.length === 0 || isBulkUpdating,
+            disabled: claimKeys.length === 0 || busy || claimKeys.some(blocked),
           },
         },
       ];
@@ -344,7 +359,7 @@ export function buildCitationReviewCommands({
   return {
     bulkApprove: {
       claimKeys: readyClaimKeys,
-      disabled: readyClaimKeys.length === 0 || isBulkUpdating,
+      disabled: readyClaimKeys.length === 0 || busy || readyClaimKeys.some(blocked),
     },
     sections: sectionCommands,
     rows: rowCommands,
@@ -377,97 +392,23 @@ export function groupCitationEvidenceBySection(rows: CitationEvidenceRow[]) {
     );
 }
 
-export function buildCitationReviewChecklist(
-  article: SubstanceArticle | null,
-  rows: CitationEvidenceRow[],
-): CitationReviewChecklistItem[] {
-  const blockingIssues = rows.filter(
-    (row) =>
-      row.severity === "blocking" &&
-      (row.status === "needs_source" || row.status === "needs_review" || row.status === "rejected"),
-  ).length;
-  const pendingApprovals = rows.filter((row) => row.status === "supported").length;
-  const nonBlockingIssues = rows.filter(
-    (row) =>
-      row.severity === "non_blocking" &&
-      (row.status === "needs_source" || row.status === "needs_review" || row.status === "rejected"),
-  ).length;
+export function buildCitationReviewChecklist(rows: CitationEvidenceRow[]): CitationReviewChecklistItem[] {
+  const items: CitationReviewChecklistItem[] = [];
+  const add = (label: string, row?: CitationEvidenceRow) => {
+    if (row) items.push({ label, claimKey: row.claimKey });
+  };
+  add("First blocking gap", rows.find((row) => row.severity === "blocking" && isCitationGap(row)));
+  add("First ready row", rows.find(isReadyCitationEvidence));
+  add("First other gap", rows.find((row) => row.severity !== "blocking" && isCitationGap(row)));
+  return items;
+}
 
-  const blockingDetail =
-    blockingIssues === 0
-      ? "No blocking citation gaps are open."
-      : `${formatCitationCount(blockingIssues, "blocking row")} still ${
-          blockingIssues === 1 ? "needs" : "need"
-        } a source or a decision before the article's citations are complete.`;
-  const approvalsDetail =
-    pendingApprovals === 0
-      ? "No row with a verified quote is waiting."
-      : `${formatCitationCount(pendingApprovals, "row")} with a verified quote ${
-          pendingApprovals === 1 ? "waits" : "wait"
-        } for your decision.`;
-
-  if (!article) {
-    return [
-      {
-        id: "blocking-gaps",
-        label: "Blocking evidence gaps",
-        detail: blockingDetail,
-        tone: blockingIssues === 0 ? "complete" : "attention",
-      },
-      {
-        id: "approvals",
-        label: "Ready to approve",
-        detail: approvalsDetail,
-        tone: pendingApprovals === 0 ? "complete" : "pending",
-      },
-      {
-        id: "article-diagnostics",
-        label: "Markers in the article text",
-        detail: "The article has not loaded yet, so its markers cannot be checked.",
-        tone: "pending",
-      },
-    ];
-  }
-
+export function countCitationMarkerWarnings(article: SubstanceArticle): number {
   const diagnostics = buildEditorReferenceDiagnostics(article);
-  const linkageProblems =
+  return (
     diagnostics.unknownInlineReferenceIds.length +
     diagnostics.unknownStructuredReferenceIds.length +
     diagnostics.orphanedReferenceIds.length +
-    diagnostics.duplicateAdjacentTokenIds.length;
-
-  return [
-    {
-      id: "blocking-gaps",
-      label: "Blocking evidence gaps",
-      detail: blockingDetail,
-      tone: blockingIssues === 0 ? "complete" : "attention",
-    },
-    {
-      id: "approvals",
-      label: "Ready to approve",
-      detail: approvalsDetail,
-      tone: pendingApprovals === 0 ? "complete" : "pending",
-    },
-    {
-      id: "non-blocking-gaps",
-      label: "Other gaps",
-      detail:
-        nonBlockingIssues === 0
-          ? "No non-blocking gaps are open."
-          : `${formatCitationCount(nonBlockingIssues, "non-blocking row")} still ${
-              nonBlockingIssues === 1 ? "needs" : "need"
-            } a source, without blocking the article.`,
-      tone: nonBlockingIssues === 0 ? "complete" : "pending",
-    },
-    {
-      id: "article-diagnostics",
-      label: "Markers in the article text",
-      detail:
-        linkageProblems === 0
-          ? "Every citation marker and route reference points at a stored reference."
-          : `${formatCitationCount(linkageProblems, "marker warning")} in the article text.`,
-      tone: linkageProblems === 0 ? "complete" : "attention",
-    },
-  ];
+    diagnostics.duplicateAdjacentTokenIds.length
+  );
 }

@@ -2,7 +2,7 @@ import { getArticleValueByPath } from "@/data/schema/fieldPath";
 import type { SubstanceArticle } from "@/schema";
 import { ArticleText } from "../../CitedText";
 import { msg } from "@/i18n/messages";
-import { AddictionSubsectionView } from "./AddictionSubsectionView.client";
+import { AddictionSubsectionView } from "../articleSectionViews.editor";
 import type { NormalizedHarmPotential } from "./HarmPotentialUtils";
 
 import { EditableHarmText } from "./EditableHarmText";
@@ -35,12 +35,7 @@ export function AddictionSubsection({
           path={path}
           value={item.description}
         >
-          <ArticleText
-            text={item.description}
-            article={article}
-            tone="muted"
-            className="theme-text-muted mb-3 text-xs italic leading-relaxed"
-          />
+          <ArticleText text={item.description} article={article} tone="muted" />
         </EditableHarmText>
       ),
     };

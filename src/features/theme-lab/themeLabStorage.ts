@@ -2,10 +2,15 @@ import type { ColorScheme } from "@/theme";
 import { CHROME_DARK_CLASS } from "@/theme/chromeDark";
 import { paletteTokenRole } from "@/theme/paletteOwnership";
 import { DEFAULT_LOOK, lookKey, parseLookKey } from "./themeLabLook";
+import {
+  THEME_LAB_BLUR_ATTRIBUTE,
+  THEME_LAB_COMPILED_STORAGE_KEY,
+  THEME_LAB_OVERRIDE_STYLE_ID,
+  THEME_LAB_STORAGE_KEY,
+  type CompiledLookOverrides,
+} from "./themeLabStorageKeys";
 
-export const THEME_LAB_STORAGE_KEY = "dosewiki-palette-lab";
-
-export const THEME_LAB_OVERRIDE_STYLE_ID = "theme-lab-overrides";
+export { THEME_LAB_OVERRIDE_STYLE_ID, THEME_LAB_STORAGE_KEY };
 
 export const THEME_LAB_PERSIST_DELAY_MS = 300;
 
@@ -196,9 +201,40 @@ export function writeSerializedEnvelope(serialized: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(THEME_LAB_STORAGE_KEY, serialized);
-    return true;
   } catch {
     return false;
+  }
+  writeCompiledOverrides(parseStoredEnvelope(serialized));
+  return true;
+}
+
+export function compileEnvelope(
+  envelope: Pick<StoredEnvelopeV5, "editsByLook">,
+): string | null {
+  const compiled: Record<string, CompiledLookOverrides> = {};
+  for (const [look, overrides] of Object.entries(envelope.editsByLook)) {
+    const css = buildOverrideCss(overrides);
+    const blur = blurDisabledIn(overrides);
+    if (css || blur) compiled[look] = { c: css, b: blur ? 1 : 0 };
+  }
+  return Object.keys(compiled).length > 0 ? JSON.stringify(compiled) : null;
+}
+
+export function writeCompiledOverrides(envelope: Pick<StoredEnvelopeV5, "editsByLook">): void {
+  if (typeof window === "undefined") return;
+  const compiled = compileEnvelope(envelope);
+  try {
+    if (compiled === null) {
+      window.localStorage.removeItem(THEME_LAB_COMPILED_STORAGE_KEY);
+    } else if (window.localStorage.getItem(THEME_LAB_COMPILED_STORAGE_KEY) !== compiled) {
+      window.localStorage.setItem(THEME_LAB_COMPILED_STORAGE_KEY, compiled);
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem(THEME_LAB_COMPILED_STORAGE_KEY);
+    } catch {
+      return;
+    }
   }
 }
 
@@ -233,7 +269,7 @@ export function writeOverrideStyle(overrides: PaletteOverrides): void {
   if (element.textContent !== css) element.textContent = css;
 }
 
-const BLUR_ATTRIBUTE = "data-blur"
+const BLUR_ATTRIBUTE = THEME_LAB_BLUR_ATTRIBUTE;
 
 export function writeBlurAttribute(disabled: boolean): void {
   if (typeof document === "undefined") return;

@@ -4,7 +4,7 @@ import {
   SubstancesIndexRoute,
 } from "./_components/SubstancesIndexRoute";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const PATHNAME = substanceIndexViewPath(SUBSTANCE_INDEX_DEFAULT_VIEW);
 

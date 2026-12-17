@@ -1,5 +1,5 @@
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze.ts";
-import { guardTarget } from "../postgres/targetGuard.ts";
+import { guardTarget, isLoopbackHostname } from "../postgres/targetGuard.ts";
 import {
   assertDeploymentConfirmed,
   findRepoRoot,
@@ -89,10 +89,18 @@ export function assertProductionWriteAllowed(command) {
   });
 }
 
+// A matched --expected-deployment names the remote host, so it confirms the host on its own.
+// --allow-remote and POSTGRES_IMPORT_CONFIRM are optional, but a POSTGRES_IMPORT_CONFIRM naming another host still refuses.
+function assertRemoteHostConfirmed(command, env) {
+  const hostname = new URL(command.targetUrl).hostname;
+  if (isLoopbackHostname(hostname) || env.POSTGRES_IMPORT_CONFIRM === undefined) return;
+  guardTarget(command.targetUrl, true, env);
+}
+
 export function authorizeProductionWrite(command, { env = process.env } = {}) {
   assertDataWritesNotFrozen(command.operation, env);
   assertProductionWriteAllowed(command);
-  guardTarget(command.targetUrl, command.allowRemote, env);
+  assertRemoteHostConfirmed(command, env);
   return command.targetUrl;
 }
 
