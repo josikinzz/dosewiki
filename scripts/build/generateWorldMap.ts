@@ -33,6 +33,7 @@ const STATE_NAME_ALIASES: Record<string, string> = {
 };
 const US_CITIES: Record<string, [number, number]> = {
   "California/Arcata": [-124.0828, 40.8665],
+  "California/Berkeley": [-122.2727, 37.8716],
   "California/Oakland": [-122.2712, 37.8044],
   "California/San Diego": [-117.1611, 32.7157],
   "California/San Francisco": [-122.4194, 37.7749],
@@ -40,12 +41,19 @@ const US_CITIES: Record<string, [number, number]> = {
   "Colorado/Denver": [-104.9903, 39.7392],
   "Illinois/Chicago": [-87.6298, 41.8781],
   "Massachusetts/Cambridge": [-71.1097, 42.3736],
+  "Massachusetts/Easthampton": [-72.6687, 42.2668],
+  "Massachusetts/Medford": [-71.1062, 42.4184],
   "Massachusetts/Northampton": [-72.6412, 42.3251],
   "Massachusetts/Somerville": [-71.0995, 42.3876],
   "Michigan/Ann Arbor": [-83.743, 42.2808],
   "Michigan/Detroit": [-83.0458, 42.3314],
+  "Michigan/Ferndale": [-83.1346, 42.4606],
+  "Michigan/Hazel Park": [-83.1041, 42.4625],
+  "Michigan/Ypsilanti": [-83.613, 42.2411],
   "Minnesota/Minneapolis": [-93.265, 44.9778],
+  "Washington/Port Townsend": [-122.7604, 48.117],
   "Washington/Seattle": [-122.3321, 47.6062],
+  "Wisconsin/Madison": [-89.4012, 43.0731],
 };
 
 type ShapeTopology<K extends string> = Topology<Record<K, GeometryCollection>>;
