@@ -277,6 +277,7 @@ const COUNTRY_CODES: Record<string, string> = {
   [msg("Tonga")]: "to",
   [msg("Türkiye")]: "tr",
   [msg("Trinidad and Tobago")]: "tt",
+  [msg("Tuvalu")]: "tv",
   [msg("Tanzania")]: "tz",
   [msg("United Republic of Tanzania")]: "tz",
   [msg("United States of America")]: "us",
