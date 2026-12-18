@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
+import worldMap from "../../../../data/geo/worldMap.generated.json";
 import { LegalityMapViewMarkup } from "./LegalitySectionView";
 import {
   LegalityDisclosures,
@@ -153,4 +154,39 @@ it("does not offer a disclosure when the status is the whole entry", () => {
     "tabindex",
     "-1",
   );
+});
+
+it("places every US city with a legality entry inside the map", () => {
+  const cities = [
+    "California/Arcata",
+    "California/Berkeley",
+    "California/Oakland",
+    "California/San Diego",
+    "California/San Francisco",
+    "California/Santa Cruz",
+    "Colorado/Denver",
+    "Illinois/Chicago",
+    "Massachusetts/Cambridge",
+    "Massachusetts/Easthampton",
+    "Massachusetts/Medford",
+    "Massachusetts/Northampton",
+    "Massachusetts/Somerville",
+    "Michigan/Ann Arbor",
+    "Michigan/Detroit",
+    "Michigan/Ferndale",
+    "Michigan/Hazel Park",
+    "Michigan/Ypsilanti",
+    "Minnesota/Minneapolis",
+    "Washington/Port Townsend",
+    "Washington/Seattle",
+    "Wisconsin/Madison",
+  ];
+  const points: Record<string, number[]> = worldMap.usCities;
+  expect(Object.keys(points).sort()).toEqual(cities);
+  for (const city of cities) {
+    const [x, y] = points[city];
+    expect(points[city], city).toHaveLength(2);
+    expect(Number.isFinite(x) && x >= 0 && x <= worldMap.width, city).toBe(true);
+    expect(Number.isFinite(y) && y >= 0 && y <= worldMap.height, city).toBe(true);
+  }
 });
