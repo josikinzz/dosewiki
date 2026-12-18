@@ -23,14 +23,18 @@ const ALTERNATIVES = [
   String.raw`\bthe\s(cited|fetched|inspected|official|primary|first-party)\ssources?\b|\bthe\ssources?\s(nevertheless|directly|does|itself|identifies|supports|names|states)\b`,
   String.raw`\b(legal[\s-]regulated|restricted[\s-]other)\b`,
   String.raw`\b[a-z]+_[a-z]+(_[a-z]+)*\b`,
-  // Source-document narration, printing mechanics, defensive QA boilerplate & pipeline jargon
+  // Source-document narration, defensive QA boilerplate & pipeline jargon
   String.raw`\b(eCFR|DailyMed|PDF|package\sleaflet|official\said|annex\said|non-authoritative|cached|scanned|consolidated\stext|official\sgazette\stext|final\s(?:Government\s)?draft|texto\svigente|text\svigente|republished|marked\stext|particip\.gov|web\.archive|wayback)\b`,
-  String.raw`\b(prints?|printed|row\s\d+|at\srow|point\s\d+|at\spoint|item\s\d+|at\sitem|line\s\d+|page\s\d+|entry\s\d+|listed\s\d+\smatching)\b`,
   String.raw`\b(does\snot\sestablish|does\snot\sdetermine|does\snot\simply|does\snot\sprove|not\sacross\sthe\sboard|applies\sonly\sto\sthe\sidentified|no\sseparate\sanalogue\sdetermination|do\snot\sappear\sby\sexact\sname|omits\sthe\sexact)\b`,
   String.raw`\b(reviewed\sagainst|research\sgaps?|mirror\streatment|independently\supheld|independently\sverified|divergent\sjurisdiction|primary-source|classification\sgaps?|settled\sfederal\sbaseline|source-backed)\b`,
 ];
 
-const INSTRUMENT_BLOAT_PATTERN = /\b(texto\svigente|text\svigente|última\sreforma|ultima\sreforma|current\seCFR|version\sdated|updated\s\d|as\sconsolidated\sthrough|as\samended\s(?:to|through|up\sto)|republished\sby|final\sdraft|approved\spackage\sleaflet|non-official\sconsolidated|in\sforce\sfrom|entered\sinto\sforce|dated\s\d{4}-\d{2}-\d{2})\b/i;
+const NOTES_ONLY_ALTERNATIVES = [
+  // Printing/row mechanics belong at most in concise statute pinpoints (instrument), never in reader notes
+  String.raw`\b(prints?|printed|row\s\d+|at\srow|point\s\d+|at\spoint|item\s\d+|at\sitem|line\s\d+|page\s\d+|entry\s\d+|listed\s\d+\smatching)\b`,
+];
+
+const INSTRUMENT_BLOAT_PATTERN = /\b(texto\svigente|text\svigente|última\sreforma|ultima\sreforma|current\seCFR|version\sdated|updated\s+\d+|as\sconsolidated\sthrough|as\samended\s(?:to|through|up\sto)|republished\sby|final\sdraft|approved\spackage\sleaflet|non-official\sconsolidated|in\sforce\sfrom|entered\sinto\sforce|dated\s\d{4}-\d{2}-\d{2})\b/i;
 
 const ADVISORY_ALTERNATIVES = [
   String.raw`\bsupports\b`,
@@ -43,6 +47,8 @@ const ADVISORY_ALTERNATIVES = [
 
 const VOICE_PATTERN = new RegExp(ALTERNATIVES.join("|"), "i");
 const VOICE_AUDIT_PATTERN = new RegExp([...ALTERNATIVES, ...ADVISORY_ALTERNATIVES].join("|"), "i");
+const NOTES_VOICE_PATTERN = new RegExp([...ALTERNATIVES, ...NOTES_ONLY_ALTERNATIVES].join("|"), "i");
+const NOTES_VOICE_AUDIT_PATTERN = new RegExp([...ALTERNATIVES, ...NOTES_ONLY_ALTERNATIVES, ...ADVISORY_ALTERNATIVES].join("|"), "i");
 
 const STATUS_PATTERN = /\b[a-z]+_[a-z]+(_[a-z]+)*\b/i;
 
@@ -58,11 +64,11 @@ export const MAX_US_STATES_NOTE_CHARS = 220;
 const LEGAL_ABBREVS = [
   "No", "Nos", "Art", "Arts", "Sec", "Secs", "s", "ss", "ch", "Ch", "par", "para", "paras",
   "pt", "Pt", "pts", "vol", "Vol", "cl", "Cl", "reg", "Reg", "regs", "Regs", "Cap", "cap",
-  "Sch", "sch", "App", "app", "Div", "div", "Sub", "sub", "subsec", "Subsec", "subdiv", "Subdiv",
+  "Sch", "sch", "Div", "div", "Sub", "sub", "subsec", "Subsec", "subdiv", "Subdiv",
   "U\\.S\\.C", "C\\.F\\.R", "U\\.S", "D\\.C", "U\\.K", "E\\.U", "U\\.N", "N\\.S", "N\\.Y", "S\\.C",
-  "St", "Dr", "Mr", "Mrs", "Ms", "Jr", "Sr", "vs", "v", "e\\.g", "i\\.e", "et al", "etc",
+  "St", "Dr", "Mr", "Mrs", "Ms", "Jr", "Sr", "vs", "v", "e\\.g", "i\\.e", "et al",
   "Jan", "Feb", "Mar", "Apr", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec",
-  "n\\.º", "nr", "Nr", "N\\.º", "n°", "Ord", "Decr", "L", "R", "S\\.I", "S\\.R", "P\\.L", "Pub",
+  "n\\.º", "nr", "Nr", "N\\.º", "n°", "Ord", "Decr", "S\\.I", "S\\.R", "P\\.L", "Pub",
   "K\\.D\\.P", "B\\.O\\.E", "D\\.O\\.F", "J\\.O", "G\\.U", "B\\.S", "M\\.O", "O\\.G", "S\\.G",
   "S\\.O", "C\\.R\\.C", "R\\.S\\.C", "S\\.C\\.C",
 ];
@@ -78,11 +84,12 @@ export function countReaderSentences(value) {
   let s = stripCitationMarkersForVoice(value);
   if (!s) return 0;
   s = s.replace(/(\d)\.(\d)/g, "$1<DOT>$2");
-  s = s.replace(/([A-Za-z§])\.\s*(\d)/g, "$1<DOT> $2");
+  s = s.replace(/§\.\s*(\d)/g, "§<DOT> $1");
   for (const re of LEGAL_ABBREV_REGEXES) {
     s = s.replace(re, "$1<DOT>");
   }
-  s = s.replace(/\b([A-Za-z])\.(?=\s+[A-Za-z0-9§])/g, "$1<DOT>");
+  // Single-letter statutory prefixes (e.g. "L. 5132", "R. 5132", "c. 19") before digits, excluding Roman numerals
+  s = s.replace(/\b([A-HJ-UWYZ])\.(?=\s+\d)/gi, "$1<DOT>");
   s = s.replace(/(\d+)\.(?=\s+(§|Abs|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|de|du|des|der|die|das|del|della|le|la|les))/gi, "$1<DOT>");
   s = s.replace(/\.{3}/g, "<ELLIPSIS>");
   return s
@@ -106,7 +113,9 @@ export function voiceMatch(field, value, mode = "block") {
   }
   const pattern = field === "status"
     ? STATUS_PATTERN
-    : mode === "audit" ? VOICE_AUDIT_PATTERN : VOICE_PATTERN;
+    : field === "notes"
+      ? (mode === "audit" ? NOTES_VOICE_AUDIT_PATTERN : NOTES_VOICE_PATTERN)
+      : (mode === "audit" ? VOICE_AUDIT_PATTERN : VOICE_PATTERN);
   return text.match(pattern)?.[0] ?? null;
 }
 

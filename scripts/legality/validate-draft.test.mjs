@@ -109,13 +109,25 @@ describe("legality draft validation", () => {
     }
   });
 
-  it("rejects bloated or overlong instrument fields", () => {
+  it("rejects bloated or overlong instrument fields while allowing statutory pinpoints", () => {
     const draft = validDraft();
-    draft.entries["United States"].instrument = "21 CFR Part 1308 (current eCFR version dated 2026-08-25)";
+    draft.entries["United States"].instrument = "Controlled Drugs and Substances Act, Schedule I, item 16";
+    expect(validateLegalityDraft(draft)).toEqual([]);
+
+    draft.entries["United States"].instrument = "21 CFR Part 1308 (updated 2026)";
     expect(validateLegalityDraft(draft).join("\n")).toContain("process language");
 
     draft.entries["United States"].instrument = "Controlled Substances Act ".repeat(8).trim();
     expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 140 characters");
+  });
+
+  it("counts sentences accurately after Roman numerals and before numeric starts", () => {
+    const draft = validDraft();
+    draft.entries["United States"].notes = "Listed in Schedule I. Possession is prohibited. Sale is prohibited. Production is prohibited.";
+    expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 3 sentences (4)");
+
+    draft.entries["United States"].notes = "Listed in Schedule I. 2C-B possession is banned. 4-FA is also banned. Sale is a felony.";
+    expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 3 sentences (4)");
   });
 
   it("rejects pipeline jargon and overlong summaries in usStatesNote", () => {
