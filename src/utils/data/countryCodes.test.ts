@@ -1,5 +1,9 @@
+import { lstatSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import usStateFlagMappings from "../../../data/substances/usStateFlagMappings.json";
 import worldMap from "../../data/geo/worldMap.generated.json";
 import { getCountryCode, getNationalCountryCode } from "./countryCodes";
 
@@ -407,6 +411,51 @@ UAE|ae
 Viet Nam|vn
 `);
 
+const TERRITORIES = pairs(`
+Antarctica|aq
+Caribbean Netherlands|bq
+Bonaire, Sint Eustatius and Saba|bq
+Bonaire|bq-bo
+Saba|bq-sa
+Sint Eustatius|bq-se
+Bouvet Island|bv
+Cocos (Keeling) Islands|cc
+Christmas Island|cx
+French Guiana|gf
+Gibraltar|gi
+Guadeloupe|gp
+Martinique|mq
+Réunion|re
+Reunion|re
+Svalbard and Jan Mayen|sj
+Svalbard|sj
+Tokelau|tk
+United States Minor Outlying Islands|um
+U.S. Minor Outlying Islands|um
+Kosovo|xk
+Republic of Kosovo|xk
+Mayotte|yt
+Republic of Molossia|molossia
+Molossia|molossia
+`);
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+
+function mappedCountryCodes(): string[] {
+  const source = readFileSync(path.join(REPO_ROOT, "src/utils/data/countryCodes.ts"), "utf8");
+  return [...new Set([...source.matchAll(/\]:\s*"([^"]+)"/g)].map((match) => match[1]))].sort();
+}
+
+function expectSvgFlag(code: string) {
+  const rel = `public/flags/${code}.svg`;
+  const file = path.join(REPO_ROOT, rel);
+  const stat = lstatSync(file);
+  expect(stat.isSymbolicLink(), `${rel} must be a regular file`).toBe(false);
+  expect(stat.isFile(), rel).toBe(true);
+  const body = readFileSync(file, "utf8");
+  expect(body.trimStart().startsWith("<svg"), rel).toBe(true);
+}
+
 describe("country codes", () => {
   it("keeps the original name lookups", () => {
     expect(EXISTING_LOOKUPS).toHaveLength(97);
@@ -452,5 +501,28 @@ describe("country codes", () => {
       expect(getNationalCountryCode(name), name).toBeNull();
     }
     expect(getCountryCode("European Union")).toBe("european_union");
+  });
+
+  it("resolves the remaining ISO territories, Kosovo, and Molossia", () => {
+    for (const [name, code] of TERRITORIES) {
+      expect(getCountryCode(name), name).toBe(code);
+      expect(getNationalCountryCode(name), name).toBe(code);
+    }
+  });
+
+  it("ships a circle flag for every mapped and world map country code", () => {
+    const mapped = mappedCountryCodes();
+    expect(mapped.length).toBeGreaterThan(250);
+    for (const code of new Set([...mapped, ...Object.keys(worldMap.countries)])) {
+      expectSvgFlag(code);
+    }
+  });
+
+  it("ships a flag file for every US state and territory mapping", () => {
+    for (const [name, file] of Object.entries(usStateFlagMappings)) {
+      const stat = lstatSync(path.join(REPO_ROOT, `public/flags/us/${file}`));
+      expect(stat.isSymbolicLink(), `${name} must be a regular file`).toBe(false);
+      expect(stat.isFile() && stat.size > 0, name).toBe(true);
+    }
   });
 });
