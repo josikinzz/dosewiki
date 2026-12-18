@@ -17,6 +17,8 @@ The dose.wiki source code is released under the MIT License (see `LICENSE`). The
 | Cited-source favicons | `public/favicons/` | Fetched from each cited site's own icon by `scripts/data/generate-further-reading-favicons.mjs` | Each site's own mark, shown only to identify the source | Resized to 32x32 PNG |
 | Community and project logos | `public/about/community/` | Each organisation's own mark, fetched from its public site | Each organisation's own mark, shown only to identify the community it links to | Resized, delivered as WebP or SVG |
 | Supporter logo | `public/supporters/mindstate-design-labs.webp` | Mindstate Design Labs, the project's parent company | Mindstate Design Labs; not licensed for reuse | Delivered as WebP |
-| Country and language flag icons | `public/flags/` | [HatScripts/circle-flags](https://github.com/HatScripts/circle-flags) | MIT | None; files match upstream byte for byte |
+| Country and language flag icons | `public/flags/*.svg` (except `molossia.svg`), `public/flags/language/`, `public/flags/other/` | [HatScripts/circle-flags](https://github.com/HatScripts/circle-flags) | MIT | None; files match upstream byte for byte. Upstream stores `bq.svg`, `bv.svg`, `hm.svg`, `sh.svg`, `sj.svg`, and `um.svg` as symlinks; they are carried here as copies of their targets (`bq-bo.svg`, `no.svg`, `au.svg`, `sh-hl.svg`, `no.svg`, and `us.svg`) |
+
+`public/flags/molossia.svg` is drawn by dose.wiki in the circle-flags style. It is not third-party material and falls under the repository license. `public/flags/us/` holds US state and territory flags that are not part of circle-flags; this file does not record their source.
 
 Rights questions: <contact@dose.wiki>.
