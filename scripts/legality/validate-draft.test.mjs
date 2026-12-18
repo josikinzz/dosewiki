@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validateLegalityDraft } from "./validate-draft.ts";
+import { validateLegalityDraft, validateLegalityDraftWithWarnings } from "./validate-draft.ts";
 
 function validDraft() {
   return {
@@ -74,6 +74,59 @@ describe("legality draft validation", () => {
     draft.entries.Freedonia = draft.entries["United States"];
     delete draft.entries["United States"];
     expect(validateLegalityDraft(draft).join("\n")).toContain("Freedonia");
+  });
+
+  it("rejects notes exceeding 3 sentences or 360 characters", () => {
+    const draft = validDraft();
+    draft.entries["United States"].notes = "Sentence one. Sentence two. Sentence three. Sentence four.";
+    expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 3 sentences");
+
+    draft.entries["United States"].notes = `${"A".repeat(365)}.`;
+    expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 360 characters");
+  });
+
+  it("warns on notes between 321 and 360 characters while allowing concise legal abbreviations", () => {
+    const draft = validDraft();
+    draft.entries["United States"].notes = "Controlled under 21 U.S.C. § 812 and Art. 226 of Law No. 15/93 with a 0.001 g threshold. Possession without authorization is prohibited.";
+    expect(validateLegalityDraftWithWarnings(draft)).toEqual({ errors: [], warnings: [] });
+
+    draft.entries["United States"].notes = "Controlled under Schedule I of the federal Controlled Substances Act as a hallucinogenic substance with no accepted medical use in treatment and a high potential for abuse. Unauthorized possession, manufacture, importation, exportation, or distribution is a federal criminal offense carrying substantial prison terms and monetary fines.";
+    const res = validateLegalityDraftWithWarnings(draft);
+    expect(res.errors).toEqual([]);
+    expect(res.warnings.join("\n")).toContain("exceeds 320 characters");
+  });
+
+  it("rejects source-document narration, printing mechanics, and QA disclaimers in notes", () => {
+    for (const badNote of [
+      "The current eCFR Part 1308 text has no entry for this compound.",
+      "Schedule 2 lists the substance at row 24.",
+      "This classification does not establish unrestricted over-the-counter sale.",
+      "COFEPRIS's official PDF lists approved presentations.",
+    ]) {
+      const draft = validDraft();
+      draft.entries["United States"].notes = badNote;
+      expect(validateLegalityDraft(draft).join("\n")).toContain("process language");
+    }
+  });
+
+  it("rejects bloated or overlong instrument fields", () => {
+    const draft = validDraft();
+    draft.entries["United States"].instrument = "21 CFR Part 1308 (current eCFR version dated 2026-08-25)";
+    expect(validateLegalityDraft(draft).join("\n")).toContain("process language");
+
+    draft.entries["United States"].instrument = "Controlled Substances Act ".repeat(8).trim();
+    expect(validateLegalityDraft(draft).join("\n")).toContain("exceeds 140 characters");
+  });
+
+  it("rejects pipeline jargon and overlong summaries in usStatesNote", () => {
+    const draft = validDraft();
+    draft.usStatesNote = "All 50 states were reviewed against the settled federal baseline; 40 remain research gaps.";
+    const errs = validateLegalityDraft(draft).join("\n");
+    expect(errs).toContain("usStatesNote");
+    expect(errs).toContain("process language");
+
+    draft.usStatesNote = "Controlled federally under Schedule I, with matching state prohibitions across U.S. jurisdictions.";
+    expect(validateLegalityDraft(draft)).toEqual([]);
   });
 
 });

@@ -10,7 +10,17 @@ import {
 import { CANONICAL_STATUS_LABELS } from "../../src/schema/substance/legalStatuses";
 import usStateFlagMappings from "@data/substances/usStateFlagMappings.json";
 import { getCountryCode } from "../../src/utils/data/countryCodes";
-import { voiceMatch } from "./voice.mjs";
+import {
+  countReaderSentences,
+  MAX_INSTRUMENT_CHARS,
+  MAX_NOTE_CHARS,
+  MAX_NOTE_SENTENCES,
+  MAX_US_STATES_NOTE_CHARS,
+  MAX_US_STATES_NOTE_SENTENCES,
+  stripCitationMarkersForVoice,
+  voiceMatch,
+  WARN_NOTE_CHARS,
+} from "./voice.mjs";
 
 const nonEmptyString = z.string().trim().min(1);
 const httpUrl = z.string().url().refine(
@@ -179,6 +189,33 @@ function voiceErrors(path: string, entry: ReaderFieldValues): string[] {
   return errors;
 }
 
+function checkEntryProse(
+  path: string,
+  entry: { notes?: string | null; instrument?: string | null },
+  errors: string[],
+  warnings: string[],
+  { notesField = "notes", instrumentField = "instrument" }: { notesField?: string; instrumentField?: string } = {},
+) {
+  if (typeof entry.notes === "string" && entry.notes.trim().length > 0) {
+    const cleanNotes = stripCitationMarkersForVoice(entry.notes);
+    const sentences = countReaderSentences(cleanNotes);
+    if (sentences > MAX_NOTE_SENTENCES) {
+      errors.push(`${path}.${notesField}: exceeds ${MAX_NOTE_SENTENCES} sentences (${sentences}); keep notes to 1-3 short declarative sentences`);
+    }
+    if (cleanNotes.length > MAX_NOTE_CHARS) {
+      errors.push(`${path}.${notesField}: exceeds ${MAX_NOTE_CHARS} characters (${cleanNotes.length})`);
+    } else if (cleanNotes.length > WARN_NOTE_CHARS) {
+      warnings.push(`${path}.${notesField}: exceeds ${WARN_NOTE_CHARS} characters (${cleanNotes.length})`);
+    }
+  }
+  if (typeof entry.instrument === "string" && entry.instrument.trim().length > 0) {
+    const cleanInstrument = stripCitationMarkersForVoice(entry.instrument);
+    if (cleanInstrument.length > MAX_INSTRUMENT_CHARS) {
+      errors.push(`${path}.${instrumentField}: exceeds ${MAX_INSTRUMENT_CHARS} characters (${cleanInstrument.length}); keep instrument to concise statute names`);
+    }
+  }
+}
+
 function isCompactDesignation(designation: string) {
   return designation.length <= 40 && !/[,;]/.test(designation);
 }
@@ -266,6 +303,7 @@ export function validateLegalityDraftWithWarnings(draft: unknown): LegalityDraft
     for (const [country, entry] of Object.entries(countries)) {
       const path = `${section}.${country}`;
       errors.push(...voiceErrors(path, entry));
+      checkEntryProse(path, entry, errors, warnings);
       const expectedStatus = CANONICAL_STATUS_LABELS[entry.canonicalStatus];
       if (entry.status !== expectedStatus) {
         errors.push(`${path}.status: must be the canonical label "${expectedStatus}" for ${entry.canonicalStatus} (got "${entry.status}")`);
@@ -279,6 +317,7 @@ export function validateLegalityDraftWithWarnings(draft: unknown): LegalityDraft
   for (const [country, enrichment] of Object.entries(parsed.data.enrichments ?? {})) {
     const path = `enrichments.${country}`;
     errors.push(...voiceErrors(path, { instrument: enrichment.instrument, designation: enrichment.designation }));
+    checkEntryProse(path, { instrument: enrichment.instrument }, errors, warnings);
     if (enrichment.designation && !isCompactDesignation(enrichment.designation)) {
       errors.push(`${path}.designation: must be a compact tag (40 characters or fewer, without commas or semicolons)`);
     }
@@ -294,6 +333,7 @@ export function validateLegalityDraftWithWarnings(draft: unknown): LegalityDraft
     ];
     for (const [path, stateEntry] of stateEntries) {
       errors.push(...voiceErrors(path, stateEntry));
+      checkEntryProse(path, stateEntry, errors, warnings);
       const expectedStatus = CANONICAL_STATUS_LABELS[stateEntry.canonicalStatus];
       if (stateEntry.status !== expectedStatus) {
         errors.push(`${path}.status: must be the canonical label "${expectedStatus}" for ${stateEntry.canonicalStatus} (got "${stateEntry.status}")`);
@@ -308,12 +348,23 @@ export function validateLegalityDraftWithWarnings(draft: unknown): LegalityDraft
   if (usStatesNoteMatch) {
     errors.push(`usStatesNote: process language "${usStatesNoteMatch}" is not allowed in reader-facing text`);
   }
+  if (typeof parsed.data.usStatesNote === "string" && parsed.data.usStatesNote.trim().length > 0) {
+    const cleanUsNote = stripCitationMarkersForVoice(parsed.data.usStatesNote);
+    const sentences = countReaderSentences(cleanUsNote);
+    if (sentences > MAX_US_STATES_NOTE_SENTENCES) {
+      errors.push(`usStatesNote: exceeds ${MAX_US_STATES_NOTE_SENTENCES} sentences (${sentences})`);
+    }
+    if (cleanUsNote.length > MAX_US_STATES_NOTE_CHARS) {
+      errors.push(`usStatesNote: exceeds ${MAX_US_STATES_NOTE_CHARS} characters (${cleanUsNote.length})`);
+    }
+  }
 
   for (const [country, repair] of Object.entries(parsed.data.notesRepairs ?? {})) {
     if (!getCountryCode(country)) {
       errors.push(`notesRepairs.${country}: country key does not resolve to a country code`);
     }
     errors.push(...voiceErrors(`notesRepairs.${country}`, { notes: repair.newNotes }).map((error) => error.replace(".notes:", ".newNotes:")));
+    checkEntryProse(`notesRepairs.${country}`, { notes: repair.newNotes }, errors, warnings, { notesField: "newNotes" });
   }
 
   for (const [country, repair] of Object.entries(parsed.data.statusRepairs ?? {})) {
@@ -342,6 +393,7 @@ export function validateLegalityDraftWithWarnings(draft: unknown): LegalityDraft
       errors.push(`instrumentRepairs.${country}: country key does not resolve to a country code`);
     }
     errors.push(...voiceErrors(`instrumentRepairs.${country}`, { instrument: repair.newInstrument }).map((error) => error.replace(".instrument:", ".newInstrument:")));
+    checkEntryProse(`instrumentRepairs.${country}`, { instrument: repair.newInstrument }, errors, warnings, { instrumentField: "newInstrument" });
   }
 
   return { errors, warnings };
