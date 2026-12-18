@@ -325,6 +325,7 @@ tn|Tunisia
 to|Tonga
 tr|Turkey
 tt|Trinidad and Tobago
+tv|Tuvalu
 tw|Taiwan
 tz|Tanzania
 ua|Ukraine
@@ -417,7 +418,7 @@ describe("country codes", () => {
 
   it("resolves every world map code from its canonical English name", () => {
     const mapCodes = Object.keys(worldMap.countries).sort();
-    expect(mapCodes).toHaveLength(234);
+    expect(mapCodes).toHaveLength(235);
     expect(CANONICAL_NAMES.map(([code]) => code).sort()).toEqual(mapCodes);
     for (const [code, name] of CANONICAL_NAMES) {
       expect(getCountryCode(name), name).toBe(code);

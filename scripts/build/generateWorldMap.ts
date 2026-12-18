@@ -25,8 +25,8 @@ const COUNTRY_DOT_AREA = 18;
 const STATE_DOT_AREA = 4;
 const ANTARCTICA = "010";
 const EXTRA_COUNTRY_POINTS: Record<string, [number, number]> = {
-  // Small island states omitted from Natural Earth 50m (Funafuti, Tuvalu)
-  tv: [179.194, -8.521],
+  // Small island states omitted from Natural Earth 50m (central Tuvalu archipelago)
+  tv: [177.6, -7.47],
 };
 const STATE_NAME_ALIASES: Record<string, string> = {
   "Commonwealth of the Northern Mariana Islands": "Northern Mariana Islands",
