@@ -24,6 +24,10 @@ const STATE_KEEP = 0.03;
 const COUNTRY_DOT_AREA = 18;
 const STATE_DOT_AREA = 4;
 const ANTARCTICA = "010";
+const EXTRA_COUNTRY_POINTS: Record<string, [number, number]> = {
+  // Small island states omitted from Natural Earth 50m (Funafuti, Tuvalu)
+  tv: [179.194, -8.521],
+};
 const STATE_NAME_ALIASES: Record<string, string> = {
   "Commonwealth of the Northern Mariana Islands": "Northern Mariana Islands",
 };
@@ -91,6 +95,9 @@ for (const item of coarse.collection.features) {
 for (const item of fine.collection.features) {
   const code = alpha2(item);
   if (code && !countryShapes[code]) countryShapes[code] = { dot: point(geoCentroid(item)) };
+}
+for (const [code, coordinates] of Object.entries(EXTRA_COUNTRY_POINTS)) {
+  if (!countryShapes[code]) countryShapes[code] = { dot: point(coordinates) };
 }
 
 const stateShapes: Record<string, Shape> = {};
