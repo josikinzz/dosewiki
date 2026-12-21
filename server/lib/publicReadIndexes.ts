@@ -55,8 +55,10 @@ export async function syncGalleryCandidates(ctx: MutationCtx, id: Id<"replicatio
   }
 }
 
-export async function syncArticleHistory(ctx: MutationCtx, id: Id<"changelog">, row: Doc<"changelog"> | null) {
-  const existing = await ctx.db.query("articleHistory").withIndex("by_changelog", (q) => q.eq("changelog_id", id)).collect();
+export async function syncArticleHistory(ctx: MutationCtx, id: Id<"changelog">, row: Doc<"changelog"> | null, inserted = false) {
+  const existing = inserted
+    ? []
+    : await ctx.db.query("articleHistory").withIndex("by_changelog", (q) => q.eq("changelog_id", id)).collect();
   const wanted = new Set(row?.articles.map((article) => article.slug) ?? []);
   for (const previous of existing) {
     if (!row || !wanted.delete(previous.slug)) await ctx.db.delete(previous._id);

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SubstanceArticle } from "@/schema";
 import { PostgresError } from "@server/postgres/runtime/values";
-import { validateArticleChange, type ArticleDocument } from "../../../../server/lib/articleLifecycleValidation";
+import { sameArticleValue, validateArticleChange, type ArticleDocument } from "../../../../server/lib/articleLifecycleValidation";
 import { articleChangeIssues, articleIssuesBlocking, describeArticleIssue } from "./articleIssues";
 import { applyEditableFieldWrite, type EditableFieldValue } from "../../../../server/lib/articleFieldWrites";
 import { readEditableFieldValue, resetPreviewField } from "./articlePreviewFields";
@@ -197,7 +197,7 @@ export function useArticleLifecycle(slug: string, initialArticle: SubstanceArtic
     const previous = current.current;
     if (next !== previous) {
       if (!record) clearHistory();
-      else if (JSON.stringify(next) !== JSON.stringify(previous)) {
+      else if (!sameArticleValue(next, previous)) {
         setHistory(({ past }) => ({ past: [...past.slice(-39), previous], future: [] }));
       }
     }

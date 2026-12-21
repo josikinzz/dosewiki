@@ -269,4 +269,27 @@ describe("fetchReferenceMetadata", () => {
       doi: "10.1000/fixture.1986",
     });
   });
+
+  it("batches multiple PubMed links into one esummary request", async () => {
+    const fetchMock = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      json: async () => ({
+        result: {
+          "3724306": { title: "First study.", authors: [{ name: "Lovelace A" }], pubdate: "1986" },
+          "1223994": { title: "Second study.", authors: [{ name: "Turing A" }], pubdate: "1975" },
+        },
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const added: Reference[] = [];
+    const result = await resolveInlineCitationLinks({
+      text: "Claim A [https://pubmed.ncbi.nlm.nih.gov/3724306/] and claim B [PMID: 1223994].",
+      references: [],
+      addReference: (reference) => { added.push(reference); return reference.id; },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("id=3724306%2C1223994");
+    expect(result.text).toBe("Claim A [cite:pmid-3724306] and claim B [cite:pmid-1223994].");
+    expect(added.map((ref) => ref.title)).toEqual(["First study.", "Second study."]);
+  });
 });

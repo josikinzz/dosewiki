@@ -243,8 +243,38 @@ function crossrefDate(parts: number[] | undefined): string | null {
 
 type CrossrefDateParts = { "date-parts"?: number[][] };
 
+const METADATA_FETCH_TIMEOUT_MS = 5_000;
+
+type FetchCacheEntry = {
+  resolved: Map<string, ReferenceMetadata>;
+  inFlight: Map<string, Promise<ReferenceMetadata | null>>;
+};
+
+const metadataCaches = new WeakMap<typeof fetch, FetchCacheEntry>();
+
+function getFetchCache(): FetchCacheEntry | null {
+  if (typeof fetch !== "function") return null;
+  let cache = metadataCaches.get(fetch);
+  if (!cache) {
+    cache = { resolved: new Map(), inFlight: new Map() };
+    metadataCaches.set(fetch, cache);
+  }
+  return cache;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = METADATA_FETCH_TIMEOUT_MS): Promise<Response> {
+  if (typeof AbortController !== "function") return fetch(url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
-  const response = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+  const response = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
   if (!response.ok) throw new Error("Crossref metadata request failed");
   const message = (await response.json()).message as {
     title?: string[];
@@ -287,26 +317,24 @@ async function fetchDoiMetadata(doi: string): Promise<ReferenceMetadata> {
   };
 }
 
-async function fetchPmidMetadata(pmid: string): Promise<ReferenceMetadata> {
-  const query = new URLSearchParams({ db: "pubmed", id: pmid, retmode: "json" });
-  const response = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${query}`);
-  if (!response.ok) throw new Error("PubMed metadata request failed");
-  const result = (await response.json()).result?.[pmid] as {
-    title?: string;
-    vernaculartitle?: string;
-    booktitle?: string;
-    error?: string;
-    authors?: Array<{ name?: string; authtype?: string }>;
-    pubdate?: string;
-    fulljournalname?: string;
-    source?: string;
-    publishername?: string;
-    volume?: string;
-    issue?: string;
-    pages?: string;
-    articleids?: Array<{ idtype?: string; value?: string }>;
-  } | undefined;
-  if (!result || result.error) throw new Error("PubMed metadata was unavailable");
+type PubMedSummaryRecord = {
+  title?: string;
+  vernaculartitle?: string;
+  booktitle?: string;
+  error?: string;
+  authors?: Array<{ name?: string; authtype?: string }>;
+  pubdate?: string;
+  fulljournalname?: string;
+  source?: string;
+  publishername?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  articleids?: Array<{ idtype?: string; value?: string }>;
+};
+
+function parsePubMedSummary(pmid: string, result: PubMedSummaryRecord | undefined): ReferenceMetadata | null {
+  if (!result || result.error) return null;
   rememberLookedUpTitles("pmid", pmid, "PubMed", [result.title, result.vernaculartitle, result.booktitle]);
 
   return {
@@ -327,6 +355,54 @@ async function fetchPmidMetadata(pmid: string): Promise<ReferenceMetadata> {
   };
 }
 
+async function fetchPmidMetadata(pmid: string): Promise<ReferenceMetadata> {
+  const query = new URLSearchParams({ db: "pubmed", id: pmid, retmode: "json" });
+  const response = await fetchWithTimeout(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${query}`);
+  if (!response.ok) throw new Error("PubMed metadata request failed");
+  const result = (await response.json()).result?.[pmid] as PubMedSummaryRecord | undefined;
+  const parsed = parsePubMedSummary(pmid, result);
+  if (!parsed) throw new Error("PubMed metadata was unavailable");
+  return parsed;
+}
+
+const PUBMED_BATCH_SIZE = 50;
+
+export async function fetchPmidMetadataBatch(
+  pmids: readonly string[],
+): Promise<Map<string, ReferenceMetadata | null>> {
+  const results = new Map<string, ReferenceMetadata | null>();
+  const cache = getFetchCache();
+  const missing: string[] = [];
+
+  for (const pmid of new Set(pmids)) {
+    const key = lookupKey("pmid", pmid);
+    const cached = cache?.resolved.get(key);
+    if (cached) {
+      results.set(pmid, cached);
+    } else {
+      missing.push(pmid);
+    }
+  }
+
+  for (let start = 0; start < missing.length; start += PUBMED_BATCH_SIZE) {
+    const chunk = missing.slice(start, start + PUBMED_BATCH_SIZE);
+    const query = new URLSearchParams({ db: "pubmed", id: chunk.join(","), retmode: "json" });
+    const response = await fetchWithTimeout(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${query}`);
+    if (!response.ok) {
+      for (const pmid of chunk) results.set(pmid, null);
+      continue;
+    }
+    const payload = (await response.json()).result as Record<string, PubMedSummaryRecord | undefined> | undefined;
+    for (const pmid of chunk) {
+      const parsed = parsePubMedSummary(pmid, payload?.[pmid]);
+      results.set(pmid, parsed);
+      if (parsed && cache) cache.resolved.set(lookupKey("pmid", pmid), parsed);
+    }
+  }
+
+  return results;
+}
+
 export function hasReferenceMetadataLookup(detection: QuickAddReferenceDetection): boolean {
   return (
     (detection.kind === "doi" && Boolean(detection.doi)) ||
@@ -334,10 +410,39 @@ export function hasReferenceMetadataLookup(detection: QuickAddReferenceDetection
   );
 }
 
+export function getCachedReferenceMetadata(
+  detection: QuickAddReferenceDetection,
+): ReferenceMetadata | null {
+  const identifier = detection.kind === "doi" ? detection.doi : detection.kind === "pmid" ? detection.pmid : undefined;
+  if (!identifier) return null;
+  return getFetchCache()?.resolved.get(lookupKey(detection.kind, identifier)) ?? null;
+}
+
 export async function fetchReferenceMetadata(
   detection: QuickAddReferenceDetection,
 ): Promise<ReferenceMetadata | null> {
-  if (detection.kind === "doi" && detection.doi) return fetchDoiMetadata(detection.doi);
-  if (detection.kind === "pmid" && detection.pmid) return fetchPmidMetadata(detection.pmid);
-  return null;
+  const identifier = detection.kind === "doi" ? detection.doi : detection.kind === "pmid" ? detection.pmid : undefined;
+  if (!identifier) return null;
+  const key = lookupKey(detection.kind, identifier);
+  const cache = getFetchCache();
+  const cached = cache?.resolved.get(key);
+  if (cached) return cached;
+  const pending = cache?.inFlight.get(key);
+  if (pending) return pending;
+
+  const task = (detection.kind === "doi" ? fetchDoiMetadata(identifier) : fetchPmidMetadata(identifier))
+    .then((metadata) => {
+      cache?.resolved.set(key, metadata);
+      return metadata;
+    })
+    .finally(() => {
+      cache?.inFlight.delete(key);
+    });
+  cache?.inFlight.set(key, task);
+  return task;
+}
+
+export function prefetchReferenceMetadata(detection: QuickAddReferenceDetection): void {
+  if (!hasReferenceMetadataLookup(detection)) return;
+  void fetchReferenceMetadata(detection).catch(() => {});
 }

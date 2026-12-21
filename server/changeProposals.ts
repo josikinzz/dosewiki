@@ -8,9 +8,10 @@ import { proposalComparableDocument, type ProposalBaseline } from "../lib/propos
 import { buildArticlePatches, buildProposalDiff } from "./lib/changeProposalDiff";
 import { readArticlePatches, type ArticlePatch } from "../lib/proposals/articlePatch";
 import type { ProposalPayload, ProposalSnapshotEntry } from "./lib/changeProposalApply";
-import { requireRole } from "./lib/auth";
+import { requireRole, type AuthorizedActor } from "./lib/auth";
 import { clearInboxClaim } from "./lib/inboxClaimSources";
 import { deriveProposalTargets, proposalHashDocument, readProposalTarget } from "./lib/changeProposalTargets";
+import { resolveSubstanceSlug } from "../src/data/projections/substanceProjectionCore";
 import {
   indexLayoutValidator,
   substanceArticleLightValidator,
@@ -80,25 +81,57 @@ async function validateWritingProposal(ctx: MutationCtx, writing: WritingProposa
   }
 }
 
-export async function submitHandler(ctx: MutationCtx, args: SubmitArgs) {
-  const actor = await requireRole(
+export type SubmitInternalContext = {
+  actor?: AuthorizedActor;
+  preloadedArticles?: ReadonlyMap<string, { row: Doc<"substanceIndex">; validated?: Record<string, unknown> }>;
+};
+
+export async function submitHandler(ctx: MutationCtx, args: SubmitArgs, internal?: SubmitInternalContext) {
+  const actor = internal?.actor ?? await requireRole(
     ctx,
     { apiKey: args.apiKey, actorEmail: args.actorEmail, adminIntent: "editorArticleWrite" },
     "editor",
   );
 
-  const implied = await deriveProposalTargets(ctx, args.payload);
+  const preloaded = internal?.preloadedArticles;
+  const allPreloadedArticles = Boolean(
+    preloaded
+    && (args.payload.articles?.length ?? 0) > 0
+    && (args.payload.articles ?? []).every((article) => {
+      const slug = resolveSubstanceSlug(article);
+      const entry = preloaded.get(slug);
+      return entry && (typeof article.id !== "number" || entry.row.id === article.id);
+    }),
+  );
+  const implied = allPreloadedArticles
+    ? [
+        ...(args.payload.articles ?? []).map((article) => ({ kind: "article" as const, key: resolveSubstanceSlug(article) })),
+        ...(await deriveProposalTargets(ctx, { ...args.payload, articles: [] })),
+      ]
+    : await deriveProposalTargets(ctx, args.payload);
   if (implied.length === 0) {
     throw new PostgresError({
       code: "PROPOSAL_EMPTY",
       message: "A proposal needs at least one change.",
     });
   }
-  for (const article of args.payload.articles ?? []) {
-    const [target] = await deriveProposalTargets(ctx, { articles: [article] });
-    const stored = target ? await ctx.db.query("substanceIndex").withIndex("by_slug", (q) => q.eq("slug", target.key)).unique() : null;
-    if (stored) validateArticleChange(articleDocument(stored), article, true, false, { tolerateWarnings: true });
-    else {
+  const storedArticlesBySlug = new Map<string, Doc<"substanceIndex"> | null>();
+  const validatedWrites = new Map<string, unknown>();
+  const articles = args.payload.articles ?? [];
+  for (let index = 0; index < articles.length; index += 1) {
+    const article = articles[index];
+    const target = implied[index];
+    const preloadedEntry = target ? preloaded?.get(target.key) : undefined;
+    const stored = preloadedEntry
+      ? preloadedEntry.row
+      : target
+        ? await ctx.db.query("substanceIndex").withIndex("by_slug", (q) => q.eq("slug", target.key)).unique()
+        : null;
+    if (target) storedArticlesBySlug.set(target.key, stored);
+    if (stored) {
+      const validated = preloadedEntry?.validated ?? validateArticleChange(articleDocument(stored), article, true, false, { tolerateWarnings: true });
+      if (target) validatedWrites.set(`article:${target.key}`, validated);
+    } else {
       const validation = validateArticleForIngestion(article);
       if (validation.ok === false) throw new PostgresError({ code: "PROPOSAL_ARTICLE_INVALID", message: `${article.title}: ${validation.message}` });
     }
@@ -130,7 +163,9 @@ export async function submitHandler(ctx: MutationCtx, args: SubmitArgs) {
   const snapshots: Array<(typeof implied)[number] & { document: unknown }> = [];
   for (const target of implied) {
     const baseline = args.baselines.find((entry) => entry.kind === target.kind && entry.key === target.key);
-    const document = await readProposalTarget(ctx, target, "stored");
+    const document = target.kind === "article" && storedArticlesBySlug.has(target.key)
+      ? (storedArticlesBySlug.get(target.key) ? articleDocument(storedArticlesBySlug.get(target.key)!) : null)
+      : await readProposalTarget(ctx, target, "stored");
     const hashDocument = proposalHashDocument(target.kind, document);
     if (!baseline || contentHash(proposalComparableDocument(target.kind, baseline.document)) !==
         contentHash(proposalComparableDocument(target.kind, hashDocument))) {
@@ -178,11 +213,11 @@ export async function submitHandler(ctx: MutationCtx, args: SubmitArgs) {
     targets,
     payload: {
       ...args.payload,
-      articlePatches: buildArticlePatches(args.payload as ProposalPayload, snapshots),
+      articlePatches: buildArticlePatches(args.payload as ProposalPayload, snapshots, validatedWrites),
       ...(feedbackRef ? { feedbackRef } : {}),
     },
     summary,
-    diff: buildProposalDiff(args.payload as ProposalPayload, snapshots),
+    diff: buildProposalDiff(args.payload as ProposalPayload, snapshots, validatedWrites),
     diffVersion: 1,
     comments: [],
     ...(args.revisionOf ? { revisionOf: args.revisionOf } : {}),

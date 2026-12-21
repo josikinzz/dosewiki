@@ -59,4 +59,52 @@ describe("CitePopover quick add", () => {
       doi: "10.1038/s41467-023-44016-1",
     });
   });
+
+  it("reuses an already-cited DOI immediately without fetching Crossref", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const addReference = vi.fn((reference: Reference) => reference.id);
+    const onInsert = vi.fn();
+    const user = userEvent.setup();
+    const existing: Reference = {
+      id: "existing-2cb-paper",
+      type: "journal_article",
+      title: "Pharmacology of 2C-B",
+      authors: ["Ada Lovelace"],
+      year: "2023",
+      date: "2023-12",
+      containerTitle: "Nature Communications",
+      siteName: null,
+      publisher: null,
+      volume: null,
+      issue: null,
+      pages: null,
+      articleNumber: null,
+      doi: "10.1038/s41467-023-44016-1",
+      pmid: null,
+      isbn: null,
+      url: "https://doi.org/10.1038/s41467-023-44016-1",
+      accessedAt: null,
+      sourceType: "primary_literature",
+      quality: "high",
+      apaText: null,
+    };
+
+    render(
+      <CitePopover
+        open
+        onOpenChange={() => {}}
+        references={[existing]}
+        addReference={addReference}
+        onInsert={onInsert}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/DOI, PubMed, ISBN, URL/), "https://doi.org/10.1038/s41467-023-44016-1");
+    await user.click(screen.getByRole("button", { name: /Cite existing source here/ }));
+
+    expect(onInsert).toHaveBeenCalledWith("[cite:existing-2cb-paper]");
+    expect(addReference).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

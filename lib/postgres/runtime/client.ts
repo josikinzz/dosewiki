@@ -4,8 +4,8 @@ import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { assertDeploymentEnv } from "./deploymentEnv";
 import { assertLiveDatabaseAllowed } from "./buildSnapshotMode";
-import { loadIdTableMap, taggedIdTable, PostgresDatabaseReader, PostgresDatabaseWriter, serialExecutor, type IdTableMap, type SqlExecutor } from "./db";
-import { validateValue, validateReturn } from "./validate";
+import { loadIdTableMap, taggedIdTable, PostgresDatabaseReader, PostgresDatabaseWriter, serialExecutor, type Doc, type IdTableMap, type SqlExecutor } from "./db";
+import { ArgumentValidationError, validateValue, validateReturn, type IdValidation } from "./validate";
 import { RUNTIME_POOL_OPTIONS, beginWithTimeouts, setTransactionTimeouts } from "../transactionTimeouts";
 import { SnapshotStatementRunner, type SnapshotStatementStats } from "./snapshotStatements";
 import { withTransaction, type SqlClient } from "../documentStore";
@@ -318,8 +318,32 @@ export class PostgresClient {
     return retryTransient(() => withTransaction(this.pool, operation));
   }
 
-  private async prepareArguments(executor: SqlExecutor, name: string, fn: Registered, args: Record<string, unknown>): Promise<IdTableMap> {
+  private async prepareArguments(
+    executor: SqlExecutor,
+    name: string,
+    fn: Registered,
+    args: Record<string, unknown>,
+    validatedIds?: readonly IdValidation[],
+  ): Promise<IdTableMap> {
     const idMap: IdTableMap = new Map();
+    if (validatedIds) {
+      const unresolved = [...new Set(
+        validatedIds
+          .map((entry) => entry.id)
+          .filter((id) => !idMap.has(id) && !taggedIdTable(id)),
+      )];
+      if (unresolved.length) {
+        const found = await loadIdTableMap(executor, unresolved);
+        for (const [id, table] of found) idMap.set(id, table);
+      }
+      for (const entry of validatedIds) {
+        const knownTable = idMap.get(entry.id) ?? taggedIdTable(entry.id);
+        if (knownTable !== undefined && knownTable !== entry.table) {
+          throw new ArgumentValidationError(`${entry.where}: id belongs to ${knownTable}, expected ${entry.table}`);
+        }
+      }
+      return idMap;
+    }
     await this.resolveArgumentIds(executor, args, idMap);
     this.validateArgs(name, fn, args, idMap);
     return idMap;
@@ -329,7 +353,8 @@ export class PostgresClient {
     const args = (rest[0] ?? {}) as Record<string, unknown>;
     const { name, fn } = await resolveFunction(reference);
     if (!fn.isQuery) throw new Error(`${name} is not a query`);
-    validateValue(fn.args, args, `${name} args`);
+    const validatedIds: IdValidation[] = [];
+    validateValue(fn.args, args, `${name} args`, { ids: validatedIds });
     return retryTransient(async (attempt) => {
       const client = await this.pool.connect();
       let lost: Error | undefined;
@@ -338,8 +363,8 @@ export class PostgresClient {
         try {
           const executor = serialExecutor(client, queryTag(name));
           const startedAt = performance.now();
-          const idMap = await this.prepareArguments(executor, name, fn, args);
-          const result = await this.runQueryOn(executor, idMap, name, fn, args);
+          const idMap = await this.prepareArguments(executor, name, fn, args, validatedIds);
+          const result = await this.runQueryOn(executor, idMap, name, fn, args, new Map());
           await client.query("COMMIT");
           trace("query", name, executor, startedAt, attempt);
           return result as FunctionReturnType<Query>;
@@ -359,7 +384,8 @@ export class PostgresClient {
     const args = (rest[0] ?? {}) as Record<string, unknown>;
     const { name, fn } = await resolveFunction(reference);
     if (!fn.isMutation) throw new Error(`${name} is not a mutation`);
-    validateValue(fn.args, args, `${name} args`);
+    const validatedIds: IdValidation[] = [];
+    validateValue(fn.args, args, `${name} args`, { ids: validatedIds });
     const result = await retryTransient(async (attempt) => {
       const client = await this.pool.connect();
       try {
@@ -367,8 +393,8 @@ export class PostgresClient {
         try {
           const executor = serialExecutor(client, queryTag(name));
           const startedAt = performance.now();
-          const idMap = await this.prepareArguments(executor, name, fn, args);
-          const result = await this.runMutationOn(executor, idMap, name, fn, args);
+          const idMap = await this.prepareArguments(executor, name, fn, args, validatedIds);
+          const result = await this.runMutationOn(executor, idMap, name, fn, args, new Map());
           await client.query("COMMIT");
           trace("mutation", name, executor, startedAt, attempt);
           return result as FunctionReturnType<Mutation>;
@@ -388,10 +414,10 @@ export class PostgresClient {
     throw new Error(`${getFunctionName(reference)}: actions cannot run inside the Postgres callable executor`);
   }
 
-  private async runQueryOn(client: SqlExecutor, idMap: IdTableMap, name: string, fn: Registered, args: Record<string, unknown>): Promise<unknown> {
+  private async runQueryOn(client: SqlExecutor, idMap: IdTableMap, name: string, fn: Registered, args: Record<string, unknown>, docCache: Map<string, Doc | null> = new Map()): Promise<unknown> {
     const ctx = {
       targetIdentity: this.targetIdentity,
-      db: new PostgresDatabaseReader(client, idMap),
+      db: new PostgresDatabaseReader(client, idMap, docCache),
       auth,
       storage: storageFor(client),
       runQuery: async (reference: FunctionReference<"query"> | string, nested: Record<string, unknown> = {}) => {
@@ -399,17 +425,17 @@ export class PostgresClient {
         if (!target.fn.isQuery) throw new Error(`${target.name} is not a query`);
         await this.resolveArgumentIds(client, nested, idMap);
         this.validateArgs(target.name, target.fn, nested, idMap);
-        return this.runQueryOn(client, idMap, target.name, target.fn, nested);
+        return this.runQueryOn(client, idMap, target.name, target.fn, nested, docCache);
       },
     };
     const result = await fn._handler(ctx as unknown as QueryCtx, args);
     return validateReturn(fn.returns, result, `${name} return`, { idTable: (id) => idMap.get(id) ?? taggedIdTable(id) });
   }
 
-  private async runMutationOn(client: SqlExecutor, idMap: IdTableMap, name: string, fn: Registered, args: Record<string, unknown>): Promise<unknown> {
+  private async runMutationOn(client: SqlExecutor, idMap: IdTableMap, name: string, fn: Registered, args: Record<string, unknown>, docCache: Map<string, Doc | null> = new Map()): Promise<unknown> {
     const ctx = {
       targetIdentity: this.targetIdentity,
-      db: new PostgresDatabaseWriter(client, idMap),
+      db: new PostgresDatabaseWriter(client, idMap, docCache),
       auth,
       storage: storageFor(client),
       runQuery: async (reference: FunctionReference<"query"> | string, nested: Record<string, unknown> = {}) => {
@@ -417,14 +443,14 @@ export class PostgresClient {
         if (!target.fn.isQuery) throw new Error(`${target.name} is not a query`);
         await this.resolveArgumentIds(client, nested, idMap);
         this.validateArgs(target.name, target.fn, nested, idMap);
-        return this.runQueryOn(client, idMap, target.name, target.fn, nested);
+        return this.runQueryOn(client, idMap, target.name, target.fn, nested, docCache);
       },
       runMutation: async (reference: FunctionReference<"mutation"> | string, nested: Record<string, unknown> = {}) => {
         const target = await resolveFunction(reference);
         if (!target.fn.isMutation) throw new Error(`${target.name} is not a mutation`);
         await this.resolveArgumentIds(client, nested, idMap);
         this.validateArgs(target.name, target.fn, nested, idMap);
-        return this.runMutationOn(client, idMap, target.name, target.fn, nested);
+        return this.runMutationOn(client, idMap, target.name, target.fn, nested, docCache);
       },
     };
     const result = await fn._handler(ctx as unknown as MutationCtx, args);

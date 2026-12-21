@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "../../lib/postgres/runtime/server"
 import type { AuthorizedActor } from "./auth";
 import { contentHash } from "../../lib/proposals/contentHash";
 import { deriveSubmittedBy } from "../../lib/changelog/submitterStamp";
-import { articleChangePatch, articleDocument, type ArticleDocument } from "./articleLifecycleValidation";
+import { articleChangePatch, articleDocument, sameArticleValue, type ArticleDocument } from "./articleLifecycleValidation";
 import { articleContentFingerprint, articleContentForHash, articleFingerprintOf, articleReviewRevision } from "./articleReviewRevision";
 import { encodeFieldPathKey, getArticleValueByPath } from "../../src/data/schema/fieldPath";
 import { REVIEW_INITIAL_REVISION, deriveReviewState, type ReviewState } from "../../src/schema/substance/editorial";
@@ -33,7 +33,10 @@ async function openChangelogSession(ctx: MutationCtx, slug: string, actorEmail: 
   if (!head || head.slug !== slug || head.actorEmail !== actorEmail || !head.before) return null;
   const age = now.getTime() - Date.parse(head.createdAt);
   if (!(age >= 0 && age <= CHANGELOG_SESSION_WINDOW_MS)) return null;
-  const latest = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", slug)).order("desc").first();
+  const latestQuery = ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", slug)).order("desc");
+  const latest = await (typeof latestQuery.select === "function"
+    ? latestQuery.select({ columns: ["_id", "actorEmail", "createdAt"] })
+    : latestQuery).first();
   if (!latest || latest.actorEmail !== actorEmail || Date.parse(latest.createdAt) !== Date.parse(entry.createdAt)) return null;
   return { entry, before: head.before as ArticleDocument };
 }
@@ -53,7 +56,10 @@ export function revisionResultHash(revision: Pick<Doc<"articleRevisions">, "_id"
 }
 
 export async function articleBaseHash(ctx: QueryCtx | MutationCtx, article: ArticleDocument): Promise<string> {
-  const latest = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", article.slug!)).order("desc").first();
+  const latestQuery = ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", article.slug!)).order("desc");
+  const latest = await (typeof latestQuery.select === "function"
+    ? latestQuery.select({ columns: ["_id"] })
+    : latestQuery).first();
   return articleRevisionHash(article, latest?._id ?? null);
 }
 
@@ -94,13 +100,18 @@ export async function findArticleBase(
 }
 
 async function coalescibleAutosave(ctx: MutationCtx, slug: string, actorEmail: string, baseHash: string, now: Date) {
-  const latest = await ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", slug)).order("desc").first();
-  if (!latest || latest.actorEmail !== actorEmail || latest.restoredFrom || !latest.changeId.startsWith(AUTOSAVE_CHANGE_PREFIX)) return null;
-  if (revisionResultHash(latest) !== baseHash) return null;
-  const idle = now.getTime() - Date.parse(latest.createdAt);
-  const age = now.getTime() - latest._creationTime;
+  const latestQuery = ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", slug)).order("desc");
+  const meta = await (typeof latestQuery.select === "function"
+    ? latestQuery.select({ columns: ["_id", "_creationTime", "actorEmail", "restoredFrom", "changeId", "createdAt", "resultHash"] })
+    : latestQuery).first();
+  if (!meta || meta.actorEmail !== actorEmail || meta.restoredFrom || !meta.changeId.startsWith(AUTOSAVE_CHANGE_PREFIX)) return null;
+  const idle = now.getTime() - Date.parse(meta.createdAt);
+  const age = now.getTime() - meta._creationTime;
   if (!(idle >= 0 && idle <= AUTOSAVE_COALESCE_WINDOW_MS) || !(age >= 0 && age <= AUTOSAVE_COALESCE_MAX_AGE_MS)) return null;
-  return latest;
+  if (meta.resultHash && meta.resultHash !== baseHash) return null;
+  const full = "after" in meta ? (meta as Doc<"articleRevisions">) : await ctx.db.get("articleRevisions", meta._id);
+  if (!full || revisionResultHash(full) !== baseHash) return null;
+  return full;
 }
 
 async function markChangedArticleEvidence(ctx: MutationCtx, before: ArticleDocument, after: ArticleDocument, actorEmail: string, changedSections: string[]) {
@@ -122,46 +133,67 @@ async function markChangedArticleEvidence(ctx: MutationCtx, before: ArticleDocum
     }
     for (const [id, references] of beforeById) {
       const current = afterById.get(id);
-      if (!current || contentHash(references) !== contentHash(current)) changedReferenceIds.add(id);
+      if (!current || !sameArticleValue(references, current)) changedReferenceIds.add(id);
     }
     for (const id of afterById.keys()) {
       if (!beforeById.has(id)) changedReferenceIds.add(id);
     }
   }
-  const evidence = await ctx.db.query("citationEvidence").withIndex("by_slug", (q) => q.eq("slug", after.slug!)).take(1001);
+  const evidenceQuery = ctx.db.query("citationEvidence").withIndex("by_slug", (q) => q.eq("slug", after.slug!));
+  const evidence = await (typeof evidenceQuery.select === "function"
+    ? evidenceQuery.select({ columns: ["_id", "section", "fieldPath", "referenceIds"] })
+    : evidenceQuery).take(1001);
   if (evidence.length > 1000) throw new PostgresError({ code: "ARTICLE_EVIDENCE_LIMIT", message: "This article has too much evidence for one atomic edit. Use the citation workbench to split its evidence first." });
+  const fieldChangedCache = new Map<string, boolean>();
+  const matchingIds: Id<"citationEvidence">[] = [];
   for (const row of evidence) {
     const section = row.fieldPath?.split(/[.[]/, 1)[0] ?? row.section;
     let fieldChanged = section !== "references" && changedSections.includes(section);
     if (fieldChanged && row.fieldPath) {
-      let beforeValue = getArticleValueByPath(before, row.fieldPath);
-      let afterValue = getArticleValueByPath(after, row.fieldPath);
-      if (beforeValue === undefined && afterValue === undefined) {
-        const legacyPath = row.fieldPath.split(".").map(encodeFieldPathKey).join(".");
-        beforeValue = getArticleValueByPath(before, legacyPath);
-        afterValue = getArticleValueByPath(after, legacyPath);
-      }
-      if (beforeValue !== undefined || afterValue !== undefined) {
-        fieldChanged = beforeValue !== afterValue && contentHash({ value: beforeValue }) !== contentHash({ value: afterValue });
+      const cached = fieldChangedCache.get(row.fieldPath);
+      if (cached !== undefined) {
+        fieldChanged = cached;
+      } else {
+        let beforeValue = getArticleValueByPath(before, row.fieldPath);
+        let afterValue = getArticleValueByPath(after, row.fieldPath);
+        if (beforeValue === undefined && afterValue === undefined) {
+          const legacyPath = row.fieldPath.split(".").map(encodeFieldPathKey).join(".");
+          beforeValue = getArticleValueByPath(before, legacyPath);
+          afterValue = getArticleValueByPath(after, legacyPath);
+        }
+        if (beforeValue !== undefined || afterValue !== undefined) {
+          fieldChanged = !sameArticleValue(beforeValue, afterValue);
+        }
+        fieldChangedCache.set(row.fieldPath, fieldChanged);
       }
     }
     if (!fieldChanged && (!changedReferenceIds || !row.referenceIds.some((id) => changedReferenceIds.has(id)))) continue;
-    await ctx.db.patch(row._id, {
-      status: "needs_review", entailmentVerdict: "uncertain", strictReviewEvidence: undefined,
-      statusReason: "Article content or reference metadata changed; retained support must be rechecked against this revision.",
-      updatedBy: actorEmail, updatedAt: new Date().toISOString(),
-    });
+    matchingIds.push(row._id);
+  }
+  if (!matchingIds.length) return;
+  const patch = {
+    status: "needs_review" as const,
+    entailmentVerdict: "uncertain" as const,
+    strictReviewEvidence: undefined,
+    statusReason: "Article content or reference metadata changed; retained support must be rechecked against this revision.",
+    updatedBy: actorEmail,
+    updatedAt: new Date().toISOString(),
+  };
+  if (ctx.db.patchMany) {
+    await ctx.db.patchMany("citationEvidence", matchingIds, patch);
+  } else {
+    for (const id of matchingIds) await ctx.db.patch(id, patch);
   }
 }
 
 export async function recordArticleRevision(ctx: MutationCtx, input: {
   before: ArticleDocument; after: ArticleDocument; actor: Pick<AuthorizedActor, "email" | "role">;
   changeId: string; baseHash: string; summary: string; restoredFrom?: Id<"articleRevisions">; publicChangelog?: boolean;
-  markEvidence?: boolean; changelogSession?: boolean; autosave?: boolean;
+  markEvidence?: boolean; changelogSession?: boolean; autosave?: boolean; changed?: string[];
 }) {
   const started = new Date();
   const now = started.toISOString();
-  const changed = Object.keys(articleChangePatch(input.before, input.after));
+  const changed = input.changed ?? Object.keys(articleChangePatch(input.before, input.after));
   if (input.markEvidence !== false) await markChangedArticleEvidence(ctx, input.before, input.after, input.actor.email, changed);
   const head = input.autosave && !input.restoredFrom
     ? await coalescibleAutosave(ctx, input.after.slug!, input.actor.email, input.baseHash, started)
@@ -189,14 +221,23 @@ export async function recordArticleRevision(ctx: MutationCtx, input: {
     }
     return { revisionId: head._id, article: input.after, baseHash: resultHash, changeId: input.changeId };
   }
-  const revisionId = await ctx.db.insert("articleRevisions", {
+  const revisionDoc = {
     slug: input.after.slug!, changeId: input.autosave ? `${AUTOSAVE_CHANGE_PREFIX}${input.changeId}` : input.changeId,
     actorEmail: input.actor.email, actorRole: input.actor.role,
-    before: input.before, after: input.after, baseHash: input.baseHash, resultHash: "", summary: input.summary,
+    before: input.before, after: input.after, baseHash: input.baseHash, summary: input.summary,
     createdAt: now, ...(input.restoredFrom ? { restoredFrom: input.restoredFrom } : {}),
-  });
-  const resultHash = articleRevisionHash(input.after, revisionId);
-  await ctx.db.patch(revisionId, { resultHash });
+  };
+  let revisionId: Id<"articleRevisions">;
+  let resultHash: string;
+  if (ctx.db.mintId && ctx.db.insertWithId) {
+    revisionId = ctx.db.mintId("articleRevisions");
+    resultHash = articleRevisionHash(input.after, revisionId);
+    await ctx.db.insertWithId("articleRevisions", revisionId, { ...revisionDoc, resultHash });
+  } else {
+    revisionId = await ctx.db.insert("articleRevisions", { ...revisionDoc, resultHash: "" });
+    resultHash = articleRevisionHash(input.after, revisionId);
+    await ctx.db.patch(revisionId, { resultHash });
+  }
   if (session) {
     const sessionChanged = Object.keys(articleChangePatch(session.before, input.after));
     await ctx.db.patch(session.entry._id, {

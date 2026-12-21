@@ -140,8 +140,16 @@ export function withPublicationOutbox(ctx: MutationCtx) {
           });
         }
       }
+      const targetKeys = [...targets.keys()];
+      const existingByKey = new Map<string, PublicationOutboxRow & { _id: Id<"publicCachePublications"> }>();
+      if (targetKeys.length > 1 && ctx.db.getPublicCachePublicationsByKeys) {
+        const rows = await ctx.db.getPublicCachePublicationsByKeys(targetKeys);
+        for (const row of rows) existingByKey.set(row.key, row as PublicationOutboxRow & { _id: Id<"publicCachePublications"> });
+      }
       for (const [key, pending] of targets) {
-        const current = await ctx.db.query("publicCachePublications").withIndex("by_key", (q) => q.eq("key", key)).unique();
+        const current = targetKeys.length > 1 && ctx.db.getPublicCachePublicationsByKeys
+          ? (existingByKey.get(key) ?? null)
+          : await ctx.db.query("publicCachePublications").withIndex("by_key", (q) => q.eq("key", key)).unique();
         const target = pending.target;
         const knownRevision = pending.revision;
         const article = target.kind === "article" && !knownRevision ? await ctx.db.query("substanceIndex")

@@ -558,11 +558,21 @@ async function applyEvidenceWrite({
   return results;
 }
 
-async function clearResolvedCitationClaim(ctx: MutationCtx, slug: string) {
-  const rows = await ctx.db
-    .query("citationEvidence")
-    .withIndex("by_slug", (query) => query.eq("slug", slug))
-    .collect();
+async function clearResolvedCitationClaim(
+  ctx: MutationCtx,
+  slug: string,
+  knownStatuses?: readonly string[],
+) {
+  if (knownStatuses) {
+    if (knownStatuses.length > 0 && knownStatuses.every((status) => status === "approved")) {
+      await clearInboxClaim(ctx, "citations", slug);
+    }
+    return;
+  }
+  const query = ctx.db.query("citationEvidence").withIndex("by_slug", (q) => q.eq("slug", slug));
+  const rows = await (typeof query.select === "function"
+    ? query.select({ columns: ["_id", "status"] })
+    : query).collect();
   if (rows.length > 0 && rows.every((row) => row.status === "approved")) {
     await clearInboxClaim(ctx, "citations", slug);
   }
@@ -757,6 +767,12 @@ export async function setManyStatusHandler(ctx: MutationCtx, args: SetManyStatus
   const rowsByClaimKey = new Map(existingRows.map((row) => [row.claimKey, row]));
   let updated = 0;
 
+  const statusReason = args.statusReason?.trim() || undefined;
+  const updatedBy = formatUpdatedBy(actor);
+  const uniformIds: typeof existingRows[number]["_id"][] = [];
+  const individualPatches: Array<{ id: typeof existingRows[number]["_id"]; patch: Record<string, unknown> }> = [];
+  const updatedStatuses = new Map<string, string>(existingRows.map((row) => [row.claimKey, row.status]));
+
   for (const claimKey of dedupeClaimKeys(args.claimKeys)) {
     const existing = rowsByClaimKey.get(claimKey);
     if (!existing) {
@@ -766,26 +782,55 @@ export async function setManyStatusHandler(ctx: MutationCtx, args: SetManyStatus
     const normalized = normalizeExistingEvidenceRow({
       ...existing,
       status: args.status,
-      statusReason: args.statusReason?.trim() || undefined,
+      statusReason,
     });
+    updatedStatuses.set(claimKey, normalized.status);
 
-    await ctx.db.patch(existing._id, {
-      status: normalized.status,
-      statusReason: normalized.statusReason,
-      referenceIds: normalized.referenceIds,
-      sourceName: normalized.sourceName,
-      sourceType: normalized.sourceType,
-      quality: normalized.quality,
-      supportingSnippet: normalized.supportingSnippet,
-      supportRationale: normalized.supportRationale,
-      supports: normalized.supports,
-      updatedAt: now,
-      updatedBy: formatUpdatedBy(actor),
-    });
+    const sameMetadata =
+      JSON.stringify(normalized.referenceIds) === JSON.stringify(existing.referenceIds)
+      && normalized.sourceName === existing.sourceName
+      && normalized.sourceType === existing.sourceType
+      && normalized.quality === existing.quality
+      && normalized.supportingSnippet === existing.supportingSnippet
+      && normalized.supportRationale === existing.supportRationale
+      && JSON.stringify(normalized.supports) === JSON.stringify(existing.supports ?? []);
+
+    if (sameMetadata) {
+      uniformIds.push(existing._id);
+    } else {
+      individualPatches.push({
+        id: existing._id,
+        patch: {
+          status: normalized.status,
+          statusReason: normalized.statusReason,
+          referenceIds: normalized.referenceIds,
+          sourceName: normalized.sourceName,
+          sourceType: normalized.sourceType,
+          quality: normalized.quality,
+          supportingSnippet: normalized.supportingSnippet,
+          supportRationale: normalized.supportRationale,
+          supports: normalized.supports,
+          updatedAt: now,
+          updatedBy,
+        },
+      });
+    }
     updated += 1;
   }
 
-  await clearResolvedCitationClaim(ctx, args.slug);
+  if (uniformIds.length > 0) {
+    const uniformPatch = { status: args.status, statusReason, updatedAt: now, updatedBy };
+    if (ctx.db.patchMany) {
+      await ctx.db.patchMany("citationEvidence", uniformIds, uniformPatch);
+    } else {
+      for (const id of uniformIds) await ctx.db.patch(id, uniformPatch);
+    }
+  }
+  for (const { id, patch } of individualPatches) {
+    await ctx.db.patch(id, patch);
+  }
+
+  await clearResolvedCitationClaim(ctx, args.slug, [...updatedStatuses.values()]);
   return { updated };
 }
 

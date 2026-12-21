@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Surface } from "@/components/ui/surface";
@@ -65,25 +65,7 @@ function WarningList({
 }
 
 function useCitationDiagnostics(article: SubstanceArticle) {
-  const signature = useMemo(() => {
-    try {
-      return JSON.stringify(article);
-    } catch {
-      return null;
-    }
-  }, [article]);
-
-  const cacheRef = useRef<{ signature: string | null; article: SubstanceArticle } | null>(null);
-  if (
-    !cacheRef.current ||
-    signature === null ||
-    cacheRef.current.signature !== signature
-  ) {
-    cacheRef.current = { signature, article };
-  }
-  const stableArticle = cacheRef.current.article;
-
-  return useMemo(() => buildEditorReferenceDiagnostics(stableArticle), [stableArticle]);
+  return useMemo(() => buildEditorReferenceDiagnostics(article), [article]);
 }
 
 export function EditorCitationDiagnosticsPanel({

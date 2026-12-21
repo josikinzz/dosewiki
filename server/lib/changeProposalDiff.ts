@@ -36,25 +36,37 @@ export function proposalWriteDocument(entry: ProposalSnapshotEntry, before: unkn
   return proposed;
 }
 
-export function buildArticlePatches(payload: ProposalPayload, baseline: readonly ProposalSnapshotEntry[]): ArticlePatch[] {
+export function buildArticlePatches(
+  payload: ProposalPayload,
+  baseline: readonly ProposalSnapshotEntry[],
+  precomputedWrites?: ReadonlyMap<string, unknown>,
+): ArticlePatch[] {
   return payloadDocuments(payload).flatMap((entry) => {
     if (entry.kind !== "article") return [];
     const before = baseline.find((row) => row.kind === entry.kind && row.key === entry.key)?.document ?? null;
     if (before === null || before === undefined) return [];
+    const writeKey = `${entry.kind}:${entry.key}`;
+    const after = precomputedWrites?.has(writeKey) ? precomputedWrites.get(writeKey) : proposalWriteDocument(entry, before);
     return [{
       slug: entry.key,
-      changes: articleFieldChanges(proposalPublicDocument(before), proposalPublicDocument(proposalWriteDocument(entry, before))),
+      changes: articleFieldChanges(proposalPublicDocument(before), proposalPublicDocument(after)),
     }];
   });
 }
 
-export function buildProposalDiff(payload: ProposalPayload, baseline: readonly ProposalSnapshotEntry[]): string {
+export function buildProposalDiff(
+  payload: ProposalPayload,
+  baseline: readonly ProposalSnapshotEntry[],
+  precomputedWrites?: ReadonlyMap<string, unknown>,
+): string {
   const markdown = payloadDocuments(payload).map((entry) => {
     const before = baseline.find((row) => row.kind === entry.kind && row.key === entry.key)?.document ?? null;
+    const writeKey = `${entry.kind}:${entry.key}`;
+    const after = precomputedWrites?.has(writeKey) ? precomputedWrites.get(writeKey) : proposalWriteDocument(entry, before);
     const changes: DiffEntry[] = [];
     collectDiff(
       proposalPublicDocument(proposalComparableDocument(entry.kind, before)),
-      proposalPublicDocument(proposalComparableDocument(entry.kind, proposalWriteDocument(entry, before))),
+      proposalPublicDocument(proposalComparableDocument(entry.kind, after)),
       [],
       changes,
     );

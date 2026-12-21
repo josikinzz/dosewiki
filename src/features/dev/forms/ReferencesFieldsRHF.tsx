@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { memo, useDeferredValue, useState } from "react";
 import {
   Controller,
   useFormContext,
@@ -39,9 +39,11 @@ function ReferencesCitationDiagnostics({ control }: { control: Control<Substance
   return <EditorCitationDiagnosticsPanel article={settledArticle} compact headingLevel="h3" />;
 }
 
-function ReferenceEntryCard({
+const ReferenceEntryFields = memo(function ReferenceEntryFields({
   index,
   control,
+  referenceId,
+  establishedId,
   copiedReferenceId,
   onCopyTag,
   onRemove,
@@ -49,17 +51,16 @@ function ReferenceEntryCard({
 }: {
   index: number;
   control: Control<SubstanceArticle>;
+  referenceId: string;
+  establishedId: string;
   copiedReferenceId: string | null;
   onCopyTag: (id: string) => void;
   onRemove: (id: string) => void;
   embedded: boolean;
 }) {
   const { register } = useFormContext<SubstanceArticle>();
-  const referenceId = useWatch({ control, name: `references.${index}.id` as const });
-  const referenceTitle = useWatch({ control, name: `references.${index}.title` as const });
-  const [establishedId] = useState(referenceId);
 
-  const content = (
+  return (
     <EntryCard
       bodyClassName="space-y-4"
       icon={<Icon icon="lucide:file-stack" size={16} />}
@@ -399,19 +400,66 @@ function ReferenceEntryCard({
       </FormEditorField>
     </EntryCard>
   );
-  return embedded ? (
+});
+
+const ReferenceEntryCard = memo(function ReferenceEntryCard({
+  index,
+  control,
+  copiedReferenceId,
+  onCopyTag,
+  onRemove,
+  embedded,
+  forceExpanded = false,
+}: {
+  index: number;
+  control: Control<SubstanceArticle>;
+  copiedReferenceId: string | null;
+  onCopyTag: (id: string) => void;
+  onRemove: (id: string) => void;
+  embedded: boolean;
+  forceExpanded?: boolean;
+}) {
+  const referenceId = useWatch({ control, name: `references.${index}.id` as const });
+  const referenceTitle = useWatch({ control, name: `references.${index}.title` as const });
+  const [establishedId] = useState(referenceId);
+
+  if (!embedded) {
+    return (
+      <ReferenceEntryFields
+        index={index}
+        control={control}
+        referenceId={referenceId}
+        establishedId={establishedId}
+        copiedReferenceId={copiedReferenceId}
+        onCopyTag={onCopyTag}
+        onRemove={onRemove}
+        embedded={false}
+      />
+    );
+  }
+
+  return (
     <CollapsibleEditorCard
       title={referenceTitle || `New reference ${index + 1}`}
       description={referenceId || "Complete the source details and choose a stable ID."}
       density="compact"
       defaultExpanded={!establishedId}
+      forceExpanded={forceExpanded}
       pairedIndicator
-      keepMounted
     >
-      {content}
+      <ReferenceEntryFields
+        index={index}
+        control={control}
+        referenceId={referenceId}
+        establishedId={establishedId}
+        copiedReferenceId={copiedReferenceId}
+        onCopyTag={onCopyTag}
+        onRemove={onRemove}
+        embedded
+      />
     </CollapsibleEditorCard>
-  ) : content;
-}
+  );
+});
 
 export function ReferencesFieldsRHF({ embedded = false, highlightIndex = null }: { embedded?: boolean; highlightIndex?: number | null } = {}) {
   const { control, getValues, setValue } = useFormContext<SubstanceArticle>();
@@ -520,6 +568,7 @@ export function ReferencesFieldsRHF({ embedded = false, highlightIndex = null }:
               onCopyTag={copyReferenceTag}
               onRemove={(id) => confirmRemoveReference(index, id)}
               embedded={embedded}
+              forceExpanded={highlightIndex === index}
             />
           </div>
         ))}

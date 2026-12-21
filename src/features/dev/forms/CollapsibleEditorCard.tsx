@@ -17,6 +17,7 @@ export interface CollapsibleEditorCardProps extends PropsWithChildren {
   count?: number;
   badge?: ReactNode;
   defaultExpanded?: boolean;
+  forceExpanded?: boolean;
   hasError?: boolean;
   density?: "default" | "compact";
   pairedIndicator?: boolean;
@@ -34,6 +35,7 @@ export function CollapsibleEditorCard({
   badge,
   hasError = false,
   defaultExpanded = false,
+  forceExpanded = false,
   density = "default",
   pairedIndicator = false,
   keepMounted = false,
@@ -48,11 +50,11 @@ export function CollapsibleEditorCard({
   const panelId = `${baseId}-panel`;
 
   useEffect(() => {
-    if (hasError) {
+    if (hasError || forceExpanded) {
       setIsExpanded(true);
     }
-  }, [hasError]);
-  const visiblyExpanded = isExpanded || hasError;
+  }, [hasError, forceExpanded]);
+  const visiblyExpanded = isExpanded || hasError || forceExpanded;
 
   const isCompact = density === "compact";
   const titleSize = isCompact ? "text-sm" : "text-lg";

@@ -67,20 +67,24 @@ export function QuickAddReferenceCard({ references, embedded = false }: QuickAdd
   const [authors, setAuthors] = useState("");
   const [year, setYear] = useState("");
   const [url, setUrl] = useState("");
+  const [extraMetadata, setExtraMetadata] = useState<Omit<ReferenceMetadata, "title" | "authors" | "year" | "url">>({});
   const [isLoading, setIsLoading] = useState(false);
   const [note, setNote] = useState("");
   const [addedId, setAddedId] = useState("");
   const [copied, setCopied] = useState(false);
   const metadataRequest = useRef(0);
+  const lastFetchedId = useRef("");
   useEffect(() => () => { metadataRequest.current += 1; }, []);
 
   const changeSource = (value: string) => {
     metadataRequest.current += 1;
+    lastFetchedId.current = "";
     setSource(value);
     setTitle("");
     setAuthors("");
     setYear("");
     setUrl("");
+    setExtraMetadata({});
     setNote("");
     setAddedId("");
     setCopied(false);
@@ -93,14 +97,15 @@ export function QuickAddReferenceCard({ references, embedded = false }: QuickAdd
     : undefined;
 
   const applyMetadata = (metadata: ReferenceMetadata) => {
-    if (metadata.title) setTitle(metadata.title);
-    if (metadata.authors.length > 0) setAuthors(metadata.authors.join(", "));
-    if (metadata.year != null) setYear(String(metadata.year));
-    if (metadata.url) setUrl(metadata.url);
+    const { title: nextTitle, authors: nextAuthors, year: nextYear, url: nextUrl, ...rest } = metadata;
+    if (nextTitle) setTitle(nextTitle);
+    if (nextAuthors.length > 0) setAuthors(nextAuthors.join(", "));
+    if (nextYear != null) setYear(String(nextYear));
+    if (nextUrl) setUrl(nextUrl);
+    setExtraMetadata(rest);
   };
 
   const detectAndAutofill = async () => {
-    const request = ++metadataRequest.current;
     const nextDetection = detectQuickAddReference(source, title);
     setAddedId("");
     setCopied(false);
@@ -116,17 +121,34 @@ export function QuickAddReferenceCard({ references, embedded = false }: QuickAdd
     setUrl(nextDetection.url ?? "");
     setNote("");
     if (nextDetection.kind !== "doi" && nextDetection.kind !== "pmid") return;
+    if (lastFetchedId.current === nextDetection.id) return;
+    lastFetchedId.current = nextDetection.id;
+    const request = ++metadataRequest.current;
 
     setIsLoading(true);
     try {
       const metadata = await fetchReferenceMetadata(nextDetection);
       if (metadata && request === metadataRequest.current) applyMetadata(metadata);
     } catch {
+      lastFetchedId.current = "";
       if (request === metadataRequest.current) setNote("Metadata could not be loaded. You can complete the fields manually.");
     } finally {
       if (request === metadataRequest.current) setIsLoading(false);
     }
   };
+
+  const autofillRef = useRef(detectAndAutofill);
+  autofillRef.current = detectAndAutofill;
+  const detectionId = detection?.id ?? "";
+  const detectionKind = detection?.kind ?? "";
+  const hasExistingReference = Boolean(existingReference);
+
+  useEffect(() => {
+    if (!detectionId || hasExistingReference || (detectionKind !== "doi" && detectionKind !== "pmid")) return;
+    if (lastFetchedId.current === detectionId) return;
+    const timer = window.setTimeout(() => { void autofillRef.current(); }, 180);
+    return () => window.clearTimeout(timer);
+  }, [detectionId, detectionKind, hasExistingReference]);
 
   const handleAdd = () => {
     const nextDetection = detectQuickAddReference(source, title);
@@ -134,6 +156,7 @@ export function QuickAddReferenceCard({ references, embedded = false }: QuickAdd
     if (!nextDetection || !referenceTitle || existingReference || isLoading) return;
 
     const reference: Reference = buildQuickAddReference({
+      ...extraMetadata,
       detection: nextDetection,
       title: referenceTitle,
       authors: parseReferenceAuthors(authors),
@@ -148,6 +171,10 @@ export function QuickAddReferenceCard({ references, embedded = false }: QuickAdd
   const handleSourceKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
+      if (detection && (detection.kind === "doi" || detection.kind === "pmid") && !title.trim() && !existingReference) {
+        void detectAndAutofill();
+        return;
+      }
       handleAdd();
     }
   };

@@ -4,7 +4,7 @@ import type { Doc, Id } from "../../lib/postgres/runtime/dataModel";
 import type { AuthorizedActor } from "./auth";
 import { assertDataWritesNotFrozen } from "../../lib/runtime/dataWriteFreeze";
 import { contentHash } from "../../lib/proposals/contentHash";
-import { articleChangePatch, articleConflict, articleDocument, validateArticleChange, type ArticleDocument } from "./articleLifecycleValidation";
+import { articleChangePatch, articleConflict, articleDocument, sameArticleValue, validateArticleChange, type ArticleDocument } from "./articleLifecycleValidation";
 import { articleBaseHash, loadArticle, recordArticleRevision } from "./articleRevisionJournal";
 import { ingestSubstanceArticle, type SubstanceIngestionOutcome, toSubstanceSnapshot } from "./substanceIngestion";
 import { projectPublicArticle } from "../../src/data/projections/substanceReadProjections";
@@ -26,11 +26,13 @@ export function withStoredEditorialReview<T>(before: ArticleDocument, input: T):
   return (before.editorial_review === undefined ? rest : { ...rest, editorial_review: before.editorial_review }) as T;
 }
 
-export async function commitArticleChange(ctx: MutationCtx, input: RevisionInput & { row: Doc<"substanceIndex"> }) {
+export async function commitArticleChange(ctx: MutationCtx, input: RevisionInput & { row: Doc<"substanceIndex">; verifiedBaseHash?: string }) {
   assertDataWritesNotFrozen("articleWrite:commit");
-  if (await articleBaseHash(ctx, articleDocument(input.row)) !== input.baseHash) articleConflict();
-  await ctx.db.patch(input.row._id, articleChangePatch(input.before, input.after));
-  return recordArticleRevision(ctx, input);
+  const currentBaseHash = input.verifiedBaseHash ?? await articleBaseHash(ctx, articleDocument(input.row));
+  if (currentBaseHash !== input.baseHash) articleConflict();
+  const patch = articleChangePatch(input.before, input.after);
+  await ctx.db.patch(input.row._id, patch);
+  return recordArticleRevision(ctx, { ...input, changed: Object.keys(patch) });
 }
 
 export type ArticleCommand =
@@ -65,9 +67,9 @@ export async function writeArticle(ctx: MutationCtx, actor: Actor, command: Arti
   const before = articleDocument(row);
   if (command.baseHash !== await articleBaseHash(ctx, before)) articleConflict();
   const after = validateArticleChange(before, withStoredEditorialReview(before, { ...command.article, section_gaps: before.section_gaps }), true, options.restoring);
-  const unchanged = contentHash(before) === contentHash(after);
+  const unchanged = sameArticleValue(before, after);
   const revision = unchanged ? null : await commitArticleChange(ctx, {
-    row, before, after, actor, baseHash: command.baseHash, ...options,
+    row, before, after, actor, baseHash: command.baseHash, verifiedBaseHash: command.baseHash, ...options,
   });
   const outcome: SubstanceIngestionOutcome = {
     target: before.id === null ? `slug:${slug}` : `id:${before.id}`,

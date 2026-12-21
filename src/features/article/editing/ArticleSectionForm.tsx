@@ -10,6 +10,7 @@ import { buildDevTagOptions } from "@/hooks/useDevTagOptions";
 import type { SubstanceArticle } from "@/schema";
 import { articleChangeIssues, articleIssueFieldPath, articleIssuesBlocking, describeArticleIssue, referenceIndexForPath } from "./articleIssues";
 import { CITE_TOKEN_PATTERN } from "@/lib/citations/citationTokens";
+import { sameArticleValue } from "../../../../server/lib/articleLifecycleValidation";
 import { ArticleFormProvider } from "@/features/dev/forms/ArticleFormContext";
 import { PublishedArticleProvider } from "@/features/dev/forms/PublishedArticleContext";
 import { OverviewFieldsRHF } from "@/features/dev/forms/OverviewFieldsRHF";
@@ -98,12 +99,13 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, ad
       }
       const values = methods.getValues();
       const next = { ...article };
-      const referencesChanged = JSON.stringify(values.references) !== JSON.stringify(initial.current.references);
+      const referencesChanged = !sameArticleValue(values.references, initial.current.references);
       for (const key of Object.keys(values) as (keyof SubstanceArticle)[]) {
         if (key.startsWith("_") || key === "editorial_review") continue;
+        if (sameArticleValue(values[key], initial.current[key])) continue;
         const allowed = key === section || key === "references" || (section === "dosage" && key === "duration") || (section === "identification" && key === "title");
         const citationCleanup = referencesChanged && JSON.stringify(values[key])?.replace(CITE_TOKEN_PATTERN, "") === JSON.stringify(initial.current[key])?.replace(CITE_TOKEN_PATTERN, "");
-        if ((allowed || section === "references" || citationCleanup) && JSON.stringify(values[key]) !== JSON.stringify(initial.current[key])) {
+        if (allowed || section === "references" || citationCleanup) {
           Object.assign(next, { [key]: values[key] });
         }
       }
@@ -153,7 +155,7 @@ export function ArticleSectionForm({ section, article, slug, form, handleRef, ad
             ariaControls={referencesId}
           />
           <div id={referencesId} hidden={!referencesExpanded}>
-            <ReferencesFieldsRHF embedded highlightIndex={referenceFocus?.index ?? null} />
+            {referencesExpanded ? <ReferencesFieldsRHF embedded highlightIndex={referenceFocus?.index ?? null} /> : null}
           </div>
         </section>
       ) : <ReferencesFieldsRHF embedded highlightIndex={referenceFocus?.index ?? null} />}

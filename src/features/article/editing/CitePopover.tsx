@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,10 @@ import {
   detectQuickAddReference,
   fetchReferenceMetadata,
   hasReferenceMetadataLookup,
+  prefetchReferenceMetadata,
   type ReferenceMetadata,
 } from "@/lib/citations/referenceIntake";
+import { findEquivalentReference } from "../../../../lib/citations/referenceIdentity.mjs";
 import type { Reference } from "@/schema";
 
 export type CitePopoverProps = {
@@ -27,6 +29,7 @@ export type CitePopoverProps = {
 };
 
 const MAX_SUGGESTIONS = 6;
+const PREFETCH_DEBOUNCE_MS = 180;
 
 function referenceLabel(reference: Reference): string {
   const year = reference.year ? ` (${reference.year})` : "";
@@ -39,15 +42,28 @@ export function CitePopover({ references, addReference, onInsert, open, onOpenCh
   const focusOnMount = useCallback((node: HTMLInputElement | null) => { node?.focus(); }, []);
   const [busy, setBusy] = useState(false);
 
-  const detection = detectQuickAddReference(query);
+  const detection = useMemo(() => detectQuickAddReference(query), [query]);
+  const existingMatch = useMemo(() => {
+    if (!detection) return undefined;
+    return findEquivalentReference(references, buildQuickAddReference({ detection, title: "" }));
+  }, [detection, references]);
+
+  useEffect(() => {
+    if (!open || !detection || existingMatch || !hasReferenceMetadataLookup(detection)) return;
+    const timer = window.setTimeout(() => prefetchReferenceMetadata(detection), PREFETCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, detection, existingMatch]);
+
   const needle = query.trim().toLowerCase();
-  const matches = needle.length === 0
-    ? references.slice(0, MAX_SUGGESTIONS)
-    : references
-      .filter((reference) => referenceLabel(reference).toLowerCase().includes(needle)
-        || (reference.doi ?? "").toLowerCase().includes(needle)
-        || (reference.id ?? "").toLowerCase().includes(needle))
-      .slice(0, MAX_SUGGESTIONS);
+  const matches = useMemo(() => (
+    needle.length === 0
+      ? references.slice(0, MAX_SUGGESTIONS)
+      : references
+        .filter((reference) => referenceLabel(reference).toLowerCase().includes(needle)
+          || (reference.doi ?? "").toLowerCase().includes(needle)
+          || (reference.id ?? "").toLowerCase().includes(needle))
+        .slice(0, MAX_SUGGESTIONS)
+  ), [needle, references]);
 
   const close = () => {
     onOpenChange(false);
@@ -62,6 +78,10 @@ export function CitePopover({ references, addReference, onInsert, open, onOpenCh
 
   const addPasted = async () => {
     if (!detection || busy) return;
+    if (existingMatch?.id) {
+      insert(existingMatch.id);
+      return;
+    }
     setBusy(true);
     let metadata: ReferenceMetadata | null = null;
     if (hasReferenceMetadataLookup(detection)) {
@@ -129,7 +149,7 @@ export function CitePopover({ references, addReference, onInsert, open, onOpenCh
           onKeyDown={onQueryKeyDown}
         />
         {detection && <Button type="button" className="w-full" disabled={busy} onClick={() => { void addPasted(); }}>
-          {busy ? "Adding" : `Add ${detection.label} and cite it here`}
+          {busy ? "Adding" : existingMatch ? "Cite existing source here" : `Add ${detection.label} and cite it here`}
         </Button>}
         {matches.length > 0 && <div className="space-y-1">
           <p className="theme-text-muted text-xs">Already cited on this article</p>

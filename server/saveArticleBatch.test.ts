@@ -24,8 +24,10 @@ let statements = 0;
 let outboxInserts = 0;
 const sql = async (statement: string, values?: unknown[]) => {
   statements += 1;
-  if (statement.startsWith('INSERT INTO "publicCachePublications"')) outboxInserts += 1;
-  if (failure && (statement.startsWith(`INSERT INTO "${failure}"`) || (failure === "second-outbox" && outboxInserts === 2 && statement.startsWith('INSERT INTO "publicCachePublications"')))) throw new Error("Injected atomic write failure");
+  const isInsertInto = (table: string) =>
+    statement.startsWith(`INSERT INTO "${table}"`) || statement.startsWith(`WITH inserted AS (INSERT INTO "${table}"`);
+  if (isInsertInto("publicCachePublications")) outboxInserts += 1;
+  if (failure && (isInsertInto(failure) || (failure === "second-outbox" && outboxInserts === 2 && isInsertInto("publicCachePublications")))) throw new Error("Injected atomic write failure");
   if (statement.includes(";") && !values?.length) {
     const results = await database.exec(statement);
     const result = results[results.length - 1];

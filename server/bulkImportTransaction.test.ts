@@ -35,7 +35,7 @@ function fakePostgres({ failInsertNumber }: { failInsertNumber?: number } = {}) 
     if (aborted) {
       throw pgError("25P02", "current transaction is aborted, commands ignored until end of transaction block");
     }
-    const insert = /^INSERT INTO "(tripReports|replications|substanceIndex)"/.exec(statement);
+    const insert = /^(?:WITH inserted AS \()?INSERT INTO "(tripReports|replications|substanceIndex)"/.exec(statement);
     if (insert) {
       inserts += 1;
       if (inserts === failInsertNumber) {

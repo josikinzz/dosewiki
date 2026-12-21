@@ -6,7 +6,7 @@ import { dosageRouteSchema, dosageSchema } from "../../src/schema/substance/dosa
 import { durationRouteSchema, durationSchema } from "../../src/schema/substance/duration";
 import { legalitySchema, usStateLegalitySchema } from "../../src/schema/substance/legality";
 import { countryLegalitySchema, referenceSchema, type CountryLegality, type Reference } from "../../src/schema/substance/shared";
-import { contentHash } from "../../lib/proposals/contentHash";
+import { stableStringify } from "../../lib/proposals/contentHash";
 import { extractCitationTokens } from "../../lib/citations/citationTokens.mjs";
 import { haveCompatibleReferenceIdentity, referenceIdentitiesOverlap } from "../../lib/citations/referenceIdentity.mjs";
 import { MAX_ARTICLE_REFERENCES, normalizeIncomingReference } from "./articleReferenceWrites";
@@ -18,8 +18,38 @@ export function articleDocument(row: Doc<"substanceIndex">): ArticleDocument {
   const { _id: _id, _creationTime: _time, ...article } = row;
   return article;
 }
+export function sameArticleValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (left == null || right == null) return left == null && right == null;
+  if (typeof left !== typeof right || typeof left !== "object") return false;
+  if (Array.isArray(left)) {
+    if (!Array.isArray(right) || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index += 1) {
+      if (!sameArticleValue(left[index], right[index])) return false;
+    }
+    return true;
+  }
+  if (Array.isArray(right)) return false;
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  let aCount = 0;
+  for (const key in a) {
+    if (!Object.prototype.hasOwnProperty.call(a, key)) continue;
+    const value = a[key];
+    if (value === undefined) continue;
+    aCount += 1;
+    if (!Object.prototype.hasOwnProperty.call(b, key) || b[key] === undefined) return false;
+    if (!sameArticleValue(value, b[key])) return false;
+  }
+  let bCount = 0;
+  for (const key in b) {
+    if (!Object.prototype.hasOwnProperty.call(b, key) || b[key] === undefined) continue;
+    bCount += 1;
+  }
+  return aCount === bCount;
+}
 function same(left: unknown, right: unknown): boolean {
-  return left === right || contentHash({ value: left }) === contentHash({ value: right });
+  return sameArticleValue(left, right);
 }
 export function articleChangePatch(before: ArticleDocument, after: ArticleDocument): Partial<ArticleDocument> {
   const patch: Partial<ArticleDocument> = {};
@@ -101,7 +131,12 @@ function parseSection(key: string, before: unknown, value: unknown, schema: Fiel
   if (same(before, value)) return before;
   if (key === "references" && Array.isArray(value)) {
     const old = Array.isArray(before) ? before : [];
-    return value.map((reference, index) => parseChanged(referenceSchema, old.find((entry) => entry?.id === reference?.id), reference, `references[${index}]`));
+    const oldById = new Map<unknown, unknown>();
+    for (const entry of old) {
+      const id = entry?.id;
+      if (!oldById.has(id)) oldById.set(id, entry);
+    }
+    return value.map((reference, index) => parseChanged(referenceSchema, oldById.get(reference?.id), reference, `references[${index}]`));
   }
   if ((key === "dosage" || key === "duration") && isRecord(value) && Array.isArray(value.routes)) {
     const old = isRecord(before) ? before : {};
@@ -170,9 +205,14 @@ function referenceList(value: unknown): Reference[] {
 function parseReferences(before: unknown, value: unknown, issues: ArticleChangeIssue[], malformed: Set<number>): unknown {
   if (same(before, value) || !Array.isArray(value)) return parseSection("references", before, value, substanceArticleStorageSchema.shape.references);
   const old = Array.isArray(before) ? before : [];
+  const oldById = new Map<unknown, unknown>();
+  for (const entry of old) {
+    const id = entry?.id;
+    if (!oldById.has(id)) oldById.set(id, entry);
+  }
   return value.map((reference, index) => {
     try {
-      return parseChanged(referenceSchema, old.find((entry) => entry?.id === reference?.id), reference, `references[${index}]`);
+      return parseChanged(referenceSchema, oldById.get(reference?.id), reference, `references[${index}]`);
     } catch (failure) {
       const found = thrownIssues(failure);
       if (!found) throw failure;
@@ -209,22 +249,50 @@ export function checkArticleChange(before: ArticleDocument, input: unknown, publ
   const knownIds = new Set([...oldIds, ...baseReferences.map((reference) => reference?.id)]);
   const integrity: ArticleIssueSeverity = publication ? "error" : "warning";
   if (referencesChanged) {
-    const unchangedReferenceCounts = new Map<string, number>();
-    for (const ref of oldReferences) {
-      const hash = contentHash(ref);
-      unchangedReferenceCounts.set(hash, (unchangedReferenceCounts.get(hash) ?? 0) + 1);
-    }
-    const baseHashes = new Set(baseReferences.map((ref) => contentHash(ref)));
-    for (const [index, ref] of references.entries()) {
-      if (!comparable(index)) continue;
-      const hash = contentHash(ref);
-      const unchangedCount = unchangedReferenceCounts.get(hash) ?? 0;
-      if (unchangedCount > 0) {
-        unchangedReferenceCounts.set(hash, unchangedCount - 1);
-        continue;
+    const matchedOld = new Uint8Array(oldReferences.length);
+    const matchedNew = new Uint8Array(references.length);
+    const minLen = Math.min(oldReferences.length, references.length);
+    for (let index = 0; index < minLen; index += 1) {
+      if (comparable(index) && same(oldReferences[index], references[index])) {
+        matchedOld[index] = 1;
+        matchedNew[index] = 1;
       }
-      if (baseHashes.has(hash)) continue;
-      const old = oldReferences.find((entry) => entry.id === ref.id);
+    }
+    const unchangedReferenceCounts = new Map<string, number>();
+    for (let index = 0; index < oldReferences.length; index += 1) {
+      if (matchedOld[index]) continue;
+      const key = stableStringify(oldReferences[index]);
+      unchangedReferenceCounts.set(key, (unchangedReferenceCounts.get(key) ?? 0) + 1);
+    }
+    let baseKeys: Set<string> | null = null;
+    const oldById = new Map<string, Reference>();
+    for (const entry of oldReferences) {
+      if (!oldById.has(entry.id)) oldById.set(entry.id, entry);
+    }
+    const comparableIdCounts = new Map<string, number>();
+    for (let index = 0; index < references.length; index += 1) {
+      if (!comparable(index)) continue;
+      const id = references[index].id;
+      comparableIdCounts.set(id, (comparableIdCounts.get(id) ?? 0) + 1);
+    }
+    for (const [index, ref] of references.entries()) {
+      if (matchedNew[index] || !comparable(index)) continue;
+      if (unchangedReferenceCounts.size > 0) {
+        const key = stableStringify(ref);
+        const unchangedCount = unchangedReferenceCounts.get(key) ?? 0;
+        if (unchangedCount > 0) {
+          unchangedReferenceCounts.set(key, unchangedCount - 1);
+          continue;
+        }
+        if (baseReferences.length > 0) {
+          baseKeys ??= new Set(baseReferences.map((entry) => stableStringify(entry)));
+          if (baseKeys.has(key)) continue;
+        }
+      } else if (baseReferences.length > 0) {
+        baseKeys ??= new Set(baseReferences.map((entry) => stableStringify(entry)));
+        if (baseKeys.has(stableStringify(ref))) continue;
+      }
+      const old = oldById.get(ref.id);
       const normalized = normalizeIncomingReference(ref, { tolerate: ["citationId", "title"] });
       if (normalized.ok === false) {
         for (const problem of normalized.problems) issues.push(referenceIssue(index, ref, problem.reason, "error"));
@@ -234,7 +302,7 @@ export function checkArticleChange(before: ArticleDocument, input: unknown, publ
         if (problem.kind === "citationId" && knownIds.has(ref.id)) continue;
         issues.push(referenceIssue(index, ref, problem.reason, "warning", problem.kind === "citationId" ? ".id" : `.${problem.kind}`));
       }
-      if (references.some((entry, other) => other !== index && comparable(other) && entry.id === ref.id)) issues.push(referenceIssue(index, ref, "Use a unique stable reference ID.", integrity, ".id"));
+      if ((comparableIdCounts.get(ref.id) ?? 0) > 1) issues.push(referenceIssue(index, ref, "Use a unique stable reference ID.", integrity, ".id"));
       if (old && !haveCompatibleReferenceIdentity(old, ref)) issues.push(referenceIssue(index, ref, "This ID already names another source. Add a new reference ID instead.", integrity, ".id"));
       const equivalent = references.find((entry, other) => other !== index && comparable(other) && entry.id !== ref.id && haveCompatibleReferenceIdentity(entry, ref) && referenceIdentitiesOverlap(entry, ref));
       if (equivalent) issues.push(referenceIssue(index, ref, `Keep canonical source ID ${equivalent.id}.`, integrity, ".id"));
@@ -251,17 +319,36 @@ export function checkArticleChange(before: ArticleDocument, input: unknown, publ
       }
     }
   }
-  if (publication) walk(article, before, "", (value, old, path) => {
-    if (path.startsWith("references") || path.startsWith("editorial_review") || path.startsWith("section_gaps")) return;
-    if (typeof value !== "string" && !(path.endsWith("reference_ids") && Array.isArray(value))) return;
-    const changed = !same(value, old);
-    for (const token of extractCitationTokens(value)) {
-      if (!ids.has(token.id) && (changed || oldIds.has(token.id))) issues.push({ path, message: `Citation ${token.id} has no reference. Add the source or remove its marker.`, severity: "warning" });
+  if (publication) {
+    let removedAnyId = false;
+    for (const id of oldIds) {
+      if (!ids.has(id)) { removedAnyId = true; break; }
     }
-    if (path.endsWith("reference_ids") && Array.isArray(value)) for (const id of value) {
-      if (!ids.has(id) && (changed || oldIds.has(id))) issues.push({ path, message: `Reference ${id} does not exist.`, severity: "warning" });
-    }
-  });
+    const walkCitations = (value: unknown, old: unknown, path: string) => {
+      if (path.startsWith("references") || path.startsWith("editorial_review") || path.startsWith("section_gaps")) return;
+      if (!removedAnyId && value === old && path !== "") return;
+      if (typeof value === "string") {
+        const changed = !same(value, old);
+        for (const token of extractCitationTokens(value)) {
+          if (!ids.has(token.id) && (changed || oldIds.has(token.id))) issues.push({ path, message: `Citation ${token.id} has no reference. Add the source or remove its marker.`, severity: "warning" });
+        }
+        return;
+      }
+      if (Array.isArray(value)) {
+        if (path.endsWith("reference_ids")) {
+          const changed = !same(value, old);
+          for (const id of value) {
+            if (!ids.has(id) && (changed || oldIds.has(id))) issues.push({ path, message: `Reference ${id} does not exist.`, severity: "warning" });
+          }
+          return;
+        }
+        value.forEach((entry, index) => walkCitations(entry, Array.isArray(old) ? old[index] : undefined, `${path}[${index}]`));
+      } else if (isRecord(value)) {
+        for (const [key, entry] of Object.entries(value)) walkCitations(entry, isRecord(old) ? old[key] : undefined, path ? `${path}.${key}` : key);
+      }
+    };
+    walkCitations(article, before, "");
+  }
   for (const section of ["dosage", "duration"] as const) {
     if (same(before[section], article[section])) continue;
     const routes = article[section].routes as Array<{ route: string }>;

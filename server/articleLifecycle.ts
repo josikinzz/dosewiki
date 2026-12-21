@@ -6,10 +6,10 @@ import { mutation, internalMutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
 import { contentHash } from "../lib/proposals/contentHash";
 import { substanceArticleLightValidator } from "./lib/validators";
-import { articleConflict, articleDocument, validateArticleChange } from "./lib/articleLifecycleValidation";
-import { articleBaseHash, articleRevisionResult, findArticleBase, loadArticle, revisionResultHash, type ArticleBaseLookup } from "./lib/articleRevisionJournal";
+import { articleConflict, articleDocument, sameArticleValue, validateArticleChange } from "./lib/articleLifecycleValidation";
+import { articleBaseHash, articleRevisionHash, articleRevisionResult, findArticleBase, loadArticle, revisionResultHash, type ArticleBaseLookup } from "./lib/articleRevisionJournal";
 import { submitHandler } from "./changeProposals";
-import { readProposalTarget } from "./lib/changeProposalTargets";
+import { proposalHashDocument } from "./lib/changeProposalTargets";
 import type { Id } from "../lib/postgres/runtime/dataModel";
 import { projectProposalSummary } from "../lib/proposals/proposalPublic";
 import { articleFieldChanges } from "../lib/proposals/articlePatch";
@@ -24,14 +24,14 @@ export const get = query({
     const actor = await requireRole(ctx, { ...args, adminIntent: "editorArticleWrite" }, "editor");
     const row = await loadArticle(ctx, args.slug);
     const article = articleDocument(row);
-    const [draft, history, baseHash, proposalLinks] = await Promise.all([
+    const [draft, history, proposalLinks] = await Promise.all([
       ctx.db.query("articleDrafts").withIndex("by_owner_slug", (q) => q.eq("ownerEmail", actor.email).eq("slug", args.slug)).unique(),
       ctx.db.query("articleRevisions").withIndex("by_slug", (q) => q.eq("slug", args.slug)).order("desc").take(4),
-      articleBaseHash(ctx, article),
       actor.role === "admin"
         ? ctx.db.query("articleProposalTargets").withIndex("by_slug_created", (q) => q.eq("slug", args.slug)).order("desc").take(4)
         : ctx.db.query("articleProposalTargets").withIndex("by_owner_slug_created", (q) => q.eq("ownerEmail", actor.email).eq("slug", args.slug)).order("desc").take(4),
     ]);
+    const baseHash = articleRevisionHash(article, history[0]?._id ?? null);
     const proposals = await Promise.all(proposalLinks.map((link) => ctx.db.get(link.proposalId)));
     const draftBaseHash = args.baseHash?.trim() || (draft?.article ? draft.baseHash : null);
     const base: ArticleBaseLookup = draftBaseHash ? await findArticleBase(ctx, article, baseHash, draftBaseHash) : { status: "current", article: null };
@@ -159,14 +159,17 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
       args.action === "restore",
       { tolerateWarnings: args.action === "submit" },
     );
-    if (contentHash(article) === contentHash(before)) throw new PostgresError({ code: "ARTICLE_UNCHANGED", message: "No article content changed." });
+    if (sameArticleValue(article, before)) throw new PostgresError({ code: "ARTICLE_UNCHANGED", message: "No article content changed." });
     const feedbackRef = args.action === "restore" ? undefined : await checkedFeedbackRef(ctx, args.feedbackRef, args.slug);
     if (args.action === "submit") {
       const proposal = await submitHandler(ctx, {
         apiKey: args.apiKey, actorEmail: args.actorEmail, payload: { articles: [article] }, summary,
-        baselines: [{ kind: "article", key: args.slug, document: await readProposalTarget(ctx, { kind: "article", key: args.slug }) }],
+        baselines: [{ kind: "article", key: args.slug, document: proposalHashDocument("article", before) }],
         ...(args.revisionOf ? { revisionOf: args.revisionOf } : {}),
         ...(feedbackRef ? { feedbackRef } : {}),
+      }, {
+        actor,
+        preloadedArticles: new Map([[args.slug, { row, validated: article }]]),
       });
       if (feedbackRef) {
         await recordFeedbackCorrectionLink(ctx, { feedbackId: feedbackRef.id, slug: args.slug, actor: actor.email, change: { kind: "proposal", id: proposal.proposalId } });
@@ -174,7 +177,7 @@ export async function writeHandler(ctx: MutationCtx, args: WriteArgs) {
       result = { ...proposal, status: "submitted", changeId: args.changeId, baseHash };
     } else {
       result = await commitArticleChange(ctx, {
-        row, before, after: article, actor, changeId: args.changeId, baseHash, summary,
+        row, before, after: article, actor, changeId: args.changeId, baseHash, verifiedBaseHash: baseHash, summary,
         ...(args.action === "restore" ? { restoredFrom: args.revisionId } : {}),
         ...(args.action === "publish" && args.autosave ? { changelogSession: true, autosave: true } : {}),
       });

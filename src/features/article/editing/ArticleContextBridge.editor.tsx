@@ -207,15 +207,15 @@ function ArticleEditingSession({ slug, article, children, layoutProps, workbench
   }, []);
   const [formEpoch, setFormEpoch] = useState(0);
   const formSource = useRef(lifecycle.article);
-  if (!formDirty) formSource.current = lifecycle.article;
+  if (section && !formDirty) formSource.current = lifecycle.article;
   const form = useArticleForm({ article: formSource.current, preserveStructure: section !== "dosage", onMutate: () => { if (section) setFormDirty(true); } });
   const { resetForm } = form;
   const resetEpoch = useRef(formEpoch);
   useEffect(() => {
     if (resetEpoch.current === formEpoch) return;
     resetEpoch.current = formEpoch;
-    resetForm(lifecycle.article);
-  }, [formEpoch, resetForm, lifecycle.article]);
+    if (section) resetForm(lifecycle.article);
+  }, [formEpoch, resetForm, lifecycle.article, section]);
   const [summary, setSummary] = useState("");
   const [summaryEdited, setSummaryEdited] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);

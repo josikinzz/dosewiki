@@ -28,7 +28,7 @@ class Query implements AsyncIterable<Doc> {
     private readonly table: TableName,
     private readonly indexFields: readonly string[],
     private readonly range: IndexRange | null,
-    private readonly onRow: (id: string, table: TableName) => void,
+    private readonly onRow: (id: string, table: TableName, fullDoc?: Doc) => void,
   ) {}
 
   order(direction: Order) {
@@ -115,7 +115,7 @@ class Query implements AsyncIterable<Doc> {
       const result = await this.client.query(`SELECT ${select} FROM ${quote(this.table)} ${where} ORDER BY ${orderBy}`, fetch.params);
       for (const row of result.rows) {
         const doc = this.decode(row as Record<string, unknown>);
-        this.onRow(doc._id, this.table);
+        this.onRow(doc._id, this.table, this.projection ? undefined : doc);
         if (this.matches(doc)) yield doc;
       }
       return;
@@ -127,7 +127,7 @@ class Query implements AsyncIterable<Doc> {
       const result = await this.client.query(sql, fetch.params);
       for (const row of result.rows) {
         const doc = this.decode(row as Record<string, unknown>);
-        this.onRow(doc._id, this.table);
+        this.onRow(doc._id, this.table, this.projection ? undefined : doc);
         if (this.matches(doc)) yield doc;
       }
       if (result.rows.length < limit) return;
@@ -205,7 +205,7 @@ export class QueryInitializer extends Query {
   constructor(
     private readonly c: SqlExecutor,
     private readonly t: TableName,
-    private readonly seen: (id: string, table: TableName) => void,
+    private readonly seen: (id: string, table: TableName, fullDoc?: Doc) => void,
   ) {
     super(c, t, ["_creationTime"], null, seen);
   }

@@ -51,7 +51,7 @@ export function withPublicReadIndexes(ctx: MutationCtx, onIndexFailure?: (error:
             await syncGalleryCandidates(ctx, sourceId, property === "delete" ? null : await target.get(sourceId));
           } else if (table === "changelog" || historyId) {
             const sourceId = historyId ?? result as Id<"changelog">;
-            await syncArticleHistory(ctx, sourceId, property === "delete" ? null : await target.get(sourceId));
+            await syncArticleHistory(ctx, sourceId, property === "delete" ? null : await target.get(sourceId), inserted);
           } else if (table === "substanceIndex" || articleId) {
             const sourceId = articleId ?? result as Id<"substanceIndex">;
             await syncReviewedArticle(ctx, sourceId, property === "delete" ? null : await target.get(sourceId));

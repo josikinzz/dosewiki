@@ -67,14 +67,18 @@ export interface DatabaseReader extends EditorialProjectionReads {
   get<Table extends TableNames>(id: Id<Table>): Promise<Doc<Table> | null>;
   get<Table extends TableNames>(table: Table, id: Id<Table>): Promise<Doc<Table> | null>;
   getMany<Table extends TableNames>(table: Table, ids: readonly Id<Table>[]): Promise<Array<Doc<Table> | null>>;
+  getPublicCachePublicationsByKeys?(keys: readonly string[]): Promise<Array<Doc<"publicCachePublications">>>;
   query<Table extends TableNames>(table: Table): QueryInitializer<Doc<Table>>;
   normalizeId<Table extends TableNames>(table: Table, id: string): Id<Table> | null;
   system: { get(id: Id<"_storage"> | Id<"_scheduled_functions">): Promise<null>; query(table: string): never };
 }
 export interface DatabaseWriter extends DatabaseReader {
+  mintId?<Table extends TableNames>(table: Table): Id<Table>;
   insert<Table extends TableNames>(table: Table, value: Omit<Doc<Table>, "_id" | "_creationTime">): Promise<Id<Table>>;
+  insertWithId?<Table extends TableNames>(table: Table, id: Id<Table>, value: Omit<Doc<Table>, "_id" | "_creationTime">): Promise<Id<Table>>;
   patch<Table extends TableNames>(id: Id<Table>, value: Partial<Omit<Doc<Table>, "_id" | "_creationTime">>): Promise<void>;
   patch<Table extends TableNames>(table: Table, id: Id<Table>, value: Partial<Omit<Doc<Table>, "_id" | "_creationTime">>): Promise<void>;
+  patchMany?<Table extends TableNames>(table: Table, ids: readonly Id<Table>[], value: Partial<Omit<Doc<Table>, "_id" | "_creationTime">>): Promise<number>;
   replace<Table extends TableNames>(id: Id<Table>, value: Omit<Doc<Table>, "_id" | "_creationTime">): Promise<void>;
   replace<Table extends TableNames>(table: Table, id: Id<Table>, value: Omit<Doc<Table>, "_id" | "_creationTime">): Promise<void>;
   delete<Table extends TableNames>(id: Id<Table>): Promise<void>;

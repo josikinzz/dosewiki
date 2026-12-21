@@ -8,6 +8,7 @@ import {
 import {
   buildQuickAddReference,
   detectQuickAddReference,
+  fetchPmidMetadataBatch,
   fetchReferenceMetadata,
   hasReferenceMetadataLookup,
   type QuickAddReferenceDetection,
@@ -133,7 +134,7 @@ export async function resolveInlineCitationLinks({
   references,
   addReference,
   fetchMetadata = fetchReferenceMetadata,
-  concurrency = 4,
+  concurrency = 6,
 }: ResolveInlineCitationLinksInput): Promise<ResolveInlineCitationLinksResult> {
   const links = findInlineCitationLinks(text);
   if (links.length === 0) {
@@ -160,14 +161,32 @@ export async function resolveInlineCitationLinks({
     }
   }
 
-  const outcomes = await mapWithConcurrency<InlineCitationLink, LookupOutcome>(pending, concurrency, async (link) => {
+  const useBatchPubMed = fetchMetadata === fetchReferenceMetadata;
+  const pmidBatchIds = useBatchPubMed
+    ? pending.flatMap((link) => (link.detection.kind === "pmid" && link.detection.pmid ? [link.detection.pmid] : []))
+    : [];
+  let batchedPubMed: Map<string, ReferenceMetadata | null> | null = null;
+  const pubMedBatchTask = pmidBatchIds.length > 1
+    ? fetchPmidMetadataBatch(pmidBatchIds)
+      .then((map) => { batchedPubMed = map; })
+      .catch(() => { batchedPubMed = new Map(); })
+    : Promise.resolve();
+
+  const nonBatchedTask = mapWithConcurrency<InlineCitationLink, LookupOutcome>(pending, concurrency, async (link) => {
     if (!hasReferenceMetadataLookup(link.detection)) return { metadata: null, failed: false };
+    if (pmidBatchIds.length > 1 && link.detection.kind === "pmid" && link.detection.pmid) {
+      await pubMedBatchTask;
+      const metadata = batchedPubMed?.get(link.detection.pmid) ?? null;
+      return metadata ? { metadata, failed: false } : { metadata: null, failed: true };
+    }
     try {
       return { metadata: await fetchMetadata(link.detection), failed: false };
     } catch {
       return { metadata: null, failed: true };
     }
   });
+
+  const [, outcomes] = await Promise.all([pubMedBatchTask, nonBatchedTask]);
 
   const failedLookups: string[] = [];
   let addedCount = 0;
