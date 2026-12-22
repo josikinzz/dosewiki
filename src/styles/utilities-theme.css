@@ -522,6 +522,9 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-citation-marker {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   text-decoration-color: color-mix(
     in srgb,
     var(--theme-inline-reference-text) 46%,

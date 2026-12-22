@@ -13,11 +13,15 @@
 .theme-inline-citations > .theme-citation-marker + .theme-citation-marker {
   margin-inline-start: 0.15em;
 }
+/* Keep each marker intact even inside long clusters and wrap-anywhere prose. */
 .theme-inline-citations > .theme-citation-marker {
   color: var(--theme-inline-reference-text);
   background: none;
   box-shadow: none;
   padding: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .theme-inline-citations > .theme-citation-marker::before { content: "["; }
 .theme-inline-citations > .theme-citation-marker::after { content: "]"; }
