@@ -93,6 +93,7 @@ function buildChatRequest({
   reasoningEffort,
   disableReasoning = false,
   excludeReasoning = false,
+  responseFormat,
 }) {
   const request = {
     model,
@@ -104,6 +105,10 @@ function buildChatRequest({
     temperature,
     maxTokens,
   };
+
+  if (responseFormat) {
+    request.responseFormat = responseFormat;
+  }
 
   if (excludeReasoning) {
     request.reasoning = { effort: reasoningEffort || "low", exclude: true };
@@ -129,6 +134,7 @@ function normalizeUsage(usage) {
     promptTokens: usage?.promptTokens || 0,
     completionTokens: usage?.completionTokens || 0,
     totalTokens: usage?.totalTokens || 0,
+    cost: typeof usage?.cost === "number" ? usage.cost : null,
   };
 }
 
@@ -184,6 +190,7 @@ export async function callOpenRouterChat({
   reasoningEffort,
   disableReasoning = false,
   excludeReasoning = false,
+  responseFormat,
   signal,
 }) {
   try {
@@ -199,6 +206,7 @@ export async function callOpenRouterChat({
         reasoningEffort,
         disableReasoning,
         excludeReasoning,
+        responseFormat,
       }),
     }, signal ? { signal, retries: { strategy: "none" } } : undefined);
     signal?.throwIfAborted();
