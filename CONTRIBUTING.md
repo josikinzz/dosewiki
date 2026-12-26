@@ -162,6 +162,7 @@ discover tests by filename. For example, `src/utils/search.test.ts` runs with
 | `bun run test:evidence -- --runs <n>` | Reruns every suite `n` times and writes `.test-evidence/report.{json,md}`; exits 1 if any file failed or had every test skipped in any run, or if a first-party test file was missing from the results |
 | `bun run typecheck` | Generates `next-env.d.ts` and the route types with `next typegen`, then runs the application type check with strict null checks on |
 | `bun run lint` | ESLint over the repository; `vercel-guardrails/no-unsafe-api-patterns` fails a file under an `api/` path that calls `eval`, `new Function`, or `exec`/`spawn` with an interpolated template |
+| `bun run lint:cached` | Local repeat runs reuse ESLint results by file content. API routes always run fresh because their access checks follow imports. Run `bun run lint` for a clean check before review. |
 | `bun run lint:files -- <path>...` | ESLint for the selected paths |
 | `bun run schema:check` | Fails when the `src/data/schema/` helpers drift from `bun run generate:schema`, or when a field override or section list names an unknown or malformed path; writes nothing |
 | `bun run check:function-references` | Fails when a call site names an owned Postgres function this checkout does not define |
