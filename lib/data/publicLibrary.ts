@@ -42,8 +42,13 @@ import {
   getPublicSubstanceSearchSummaries,
 } from "./publicData";
 import type { PublicationSource, PublicationTarget } from "../next/publicationWire";
-import { getPublicDerivedCacheIdentity, PUBLIC_SEARCH_SOURCE_TAGS, publicDataCache } from "./publicData.cache";
-import { PUBLIC_TRANSLATIONS_TAG } from "./publicData.cacheTags";
+import {
+  getPublicDerivedCacheIdentity,
+  PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+  PUBLIC_SEARCH_SOURCE_TAGS,
+  publicDataCache,
+} from "./publicData.cache";
+import { PUBLIC_DATA_CACHE_TAGS, PUBLIC_TRANSLATIONS_TAG } from "./publicData.cacheTags";
 import { buildSearchSourceSignature } from "./publicSearchSignature";
 import { projectArticleNormalization } from "../../src/data/builders/articleNormalization";
 import { buildCategorySystem, resolveSubstanceClassDetail } from "../../src/data/builders/libraryBuilderCategories";
@@ -203,6 +208,34 @@ export const getPublicLibrary = cache(async (): Promise<LibraryData> => {
   return pending;
 });
 
+async function readPublicSearchSources() {
+  const [effectDefinitions, reports, profiles] = await Promise.all([
+    getPublicEffectArticles(),
+    getPublicReports(),
+    getPublicContributorProfiles(),
+  ]);
+  return { effectDefinitions, reports, profiles };
+}
+
+// Next skips cached entries inside another cached read, so this signature
+// describes the database rows, not the cached copies an index may be built from.
+const readPublicSearchSourceSignature = publicDataCache(
+  async (): Promise<string> => {
+    const { effectDefinitions, reports, profiles } = await readPublicSearchSources();
+    return buildSearchSourceSignature(effectDefinitions, reports, profiles);
+  },
+  ["public-search-source-signature-v1"],
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: [
+      PUBLIC_DATA_CACHE_TAGS.all,
+      PUBLIC_DATA_CACHE_TAGS.effects,
+      PUBLIC_DATA_CACHE_TAGS.reports,
+      PUBLIC_DATA_CACHE_TAGS.contributors,
+    ],
+  },
+);
+
 export const getPublicSearchIndex = cache(async (): Promise<SearchIndex> => {
   const readTarget = getPublicServerReadTarget().selectedUrl;
   const durableIdentity = await getPublicDerivedCacheIdentity("search");
@@ -211,24 +244,34 @@ export const getPublicSearchIndex = cache(async (): Promise<SearchIndex> => {
   const existing = publicSearchInFlight.get(identity);
   if (existing) return existing;
 
+  const usableIndex = () =>
+    publicSearchIndexCache?.identity === durableIdentity && publicSearchIndexCache.expiresAt > Date.now()
+      ? publicSearchIndexCache
+      : null;
+  const matchingIndex = (library: LibraryData, sourceSignature: string | null) => {
+    const cachedIndex = usableIndex();
+    return cachedIndex?.library === library && cachedIndex.sourceSignature === sourceSignature
+      ? cachedIndex.value
+      : null;
+  };
+
   const pending = (async () => {
-    const [library, effectDefinitions, reports, profiles] = await Promise.all([
+    if (usableIndex()) {
+      // A failed signature read falls through to the source reads, which report their own errors.
+      const current = matchingIndex(...await Promise.all([
+        getPublicLibrary(),
+        readPublicSearchSourceSignature().catch(() => null),
+      ]));
+      if (current) return current;
+    }
+
+    const [library, { effectDefinitions, reports, profiles }] = await Promise.all([
       getPublicLibrary(),
-      getPublicEffectArticles(),
-      getPublicReports(),
-      getPublicContributorProfiles(),
+      readPublicSearchSources(),
     ]);
     const sourceSignature = buildSearchSourceSignature(effectDefinitions, reports, profiles);
-    const cachedIndex = publicSearchIndexCache;
-    if (
-      cachedIndex &&
-      cachedIndex.identity === durableIdentity &&
-      cachedIndex.expiresAt > Date.now() &&
-      cachedIndex.library === library &&
-      cachedIndex.sourceSignature === sourceSignature
-    ) {
-      return cachedIndex.value;
-    }
+    const current = matchingIndex(library, sourceSignature);
+    if (current) return current;
 
     const searchIndex = buildSearchIndex(
       createSearchIndexInput(library, { effectDefinitions, reports, profiles }),
