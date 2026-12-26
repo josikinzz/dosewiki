@@ -108,6 +108,14 @@ export const replicationArtistProjection = {
   columns: ["_id", "_creationTime", "artist"],
 } as const satisfies ColumnProjection<"replications">;
 
+export const changeProposalSummaryProjection = {
+  columns: [
+    "_id", "_creationTime", "proposedBy", "createdAt", "updatedAt", "status", "targets", "payload",
+    "summary", "revisionOf", "reviewedBy", "reviewedAt", "reviewNotes", "comments", "appliedAt", "conflictReason",
+  ],
+  expressions: { payload: `jsonb_build_object('feedbackRef', "payload"->'feedbackRef')` },
+} as const satisfies ColumnProjection<"changeProposals">;
+
 export const publicSubstanceCoverageColumns = [
   "_id", "_creationTime", "title", "slug", "priority", "index_categories",
   "dosage", "duration", "subjective_effects", "pharmacology", "interactions",
@@ -191,6 +199,7 @@ export type PublicSubstanceCoverageRow = SubstanceRow<typeof publicSubstanceCove
 export type MoleculePickerRow = SubstanceRow<typeof moleculePickerColumns>;
 export type MoleculeSourceRow = SubstanceRow<typeof moleculeSourceColumns>;
 export type MoleculeEditSourceRow = ProjectedRow<"moleculeOverrides", typeof moleculeEditSourceColumns>;
+export type ChangeProposalSummaryRow = ProjectedRow<"changeProposals", typeof changeProposalSummaryProjection.columns>;
 export type EditorLibraryArticleRow = SubstanceRow<typeof editorLibraryColumns>;
 export type PublicEffectProjection = keyof typeof publicEffectProjectionColumns;
 export type PublicEffectProjectionRow<Projection extends PublicEffectProjection> =
@@ -315,7 +324,7 @@ export interface EditorialProjectionReads extends PublicProjectionReads {
   getMoleculeEditSourceBySlug(slug: string): Promise<MoleculeEditSourceRow | null>;
   getEditorLibraryPage(args: { numItems: number; cursor: string | null }): Promise<EditorLibraryPage>;
   getStudioReplicationTotal(): Promise<number>;
-  getPublishedArticleRevisions(): Promise<Array<{ slug: string; revision: string }>>;
+  getPublishedArticleRevisions(slugs?: readonly string[]): Promise<Array<{ slug: string; revision: string }>>;
   getReviewRecommendationRows(): Promise<ReviewRecommendationRow[]>;
   getFeedbackQueuePage(
     table: FeedbackQueueTable,
@@ -323,7 +332,9 @@ export interface EditorialProjectionReads extends PublicProjectionReads {
   ): Promise<{ rows: StoredDocument[]; nextCursor: string | null }>;
   getFeedbackQueueCounts(table: FeedbackQueueTable, search: string | undefined): Promise<FeedbackQueueStatusCounts>;
   getFeedbackCountByStatuses(table: FeedbackQueueTable, statuses: readonly string[]): Promise<number>;
+  getSubmittedProposalCount(proposedBy?: string): Promise<number>;
   getCitationEvidenceReviewRows(slug: string): Promise<CitationEvidenceReviewRow[]>;
+  getOpenCitationArticleCount(): Promise<number>;
   getCitationQueueSummaries(): Promise<CitationQueueSummary[]>;
   getReplicationPlaylistSummaryRows(ownerEmail?: string): Promise<ReplicationPlaylistSummaryRow[]>;
 }

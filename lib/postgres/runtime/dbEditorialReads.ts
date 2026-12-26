@@ -33,13 +33,17 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
     return Number(result.rows[0]?.totalCount ?? 0);
   }
 
-  async getPublishedArticleRevisions(): Promise<Array<{ slug: string; revision: string }>> {
+  async getPublishedArticleRevisions(slugs?: readonly string[]): Promise<Array<{ slug: string; revision: string }>> {
+    if (slugs?.length === 0) return [];
+    const where = slugs ? 'WHERE "slug" COLLATE "C" = ANY($1::text[])' : "";
+    const params = slugs ? [slugs] : [];
     const [articles, molecules] = await Promise.all([
-      this.client.query(`SELECT ${losslessSelectList("substanceIndex")} FROM "substanceIndex"`),
+      this.client.query(`SELECT ${losslessSelectList("substanceIndex")} FROM "substanceIndex" ${where}`, params),
       this.client.query(
         `SELECT ${losslessSelectList("moleculeOverrides", ["_id", "_creationTime", "slug", "molblock", "smiles", "boldBonds"])}
-         FROM "moleculeOverrides"
+         FROM "moleculeOverrides" ${where}
          ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+        params,
       ),
     ]);
     const chemistry = new Map<string, Doc>();
@@ -217,6 +221,15 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
     return Number(result.rows[0]?.count ?? 0);
   }
 
+  async getSubmittedProposalCount(proposedBy?: string): Promise<number> {
+    const result = await this.client.query(
+      `SELECT count(*)::int AS "count" FROM "changeProposals"
+       WHERE "status" COLLATE "C" = 'submitted'${proposedBy === undefined ? "" : ' AND "proposedBy" COLLATE "C" = $1'}`,
+      proposedBy === undefined ? [] : [proposedBy],
+    );
+    return Number(result.rows[0].count);
+  }
+
   async getCitationEvidenceReviewRows(slug: string): Promise<CitationEvidenceReviewRow[]> {
     const fields = [
       "_id", "_creationTime", "slug", "section", "claimKey", "claimText", "fieldPath",
@@ -239,6 +252,15 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
           .map((field) => [field, decoded[field]]),
       );
     });
+  }
+
+  async getOpenCitationArticleCount(): Promise<number> {
+    const result = await this.client.query(
+      `SELECT count(*)::int AS "count" FROM (
+         SELECT DISTINCT "slug" FROM "citationEvidence" WHERE "status" IS DISTINCT FROM 'approved'
+       ) open_articles`,
+    );
+    return Number(result.rows[0].count);
   }
 
   async getCitationQueueSummaries(): Promise<CitationQueueSummary[]> {

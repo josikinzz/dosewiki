@@ -25,6 +25,7 @@ export function createCtx(seed: Record<string, Row[]>) {
         }
         return api;
       },
+      select: () => api,
       take: async (count: number) => matches.slice(0, count),
       first: async () => matches[0] ?? null,
       unique: async () => {
