@@ -1,0 +1,56 @@
+name: CI speed bench (temporary)
+on:
+  push:
+    branches: [ci-speed/bench]
+permissions:
+  contents: read
+jobs:
+  bench:
+    name: ${{ matrix.name }} ${{ matrix.os }} r${{ matrix.rep }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+        rep: [1, 2]
+        name: [vitest-workers, vitest-cache, lint, types]
+    env:
+      DATA_BACKEND: postgres
+      DATA_WRITES_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+        with:
+          bun-version: "1.3.5"
+      - run: bun install --frozen-lockfile
+      - name: Bench
+        env:
+          NAME: ${{ matrix.name }}
+          REP: ${{ matrix.rep }}
+        run: |
+          nproc; lscpu | grep 'Model name'
+          t() { local label="$1"; shift; local s=$(date +%s.%N); "$@" > /tmp/out 2>&1; local rc=$?; echo "BENCH|$NAME|$label|$(echo "$(date +%s.%N)-$s" | bc)|rc=$rc"; grep -E '^\S* *(Duration|Test Files|Tests)|FAIL|Error:' /tmp/out | head -12 || true; }
+          set +e
+          case "$NAME" in
+            vitest-workers)
+              if [ "$REP" = 1 ]; then t w3 npx vitest run; t w4 npx vitest run --maxWorkers=4; t w5 npx vitest run --maxWorkers=5
+              else t w5 npx vitest run --maxWorkers=5; t w4 npx vitest run --maxWorkers=4; t w3 npx vitest run; fi ;;
+            vitest-cache)
+              t base npx vitest run
+              t fscold npx vitest run --experimental.fsModuleCache
+              t fswarm npx vitest run --experimental.fsModuleCache
+              t threads npx vitest run --pool=threads
+              du -sh node_modules/.experimental-vitest-cache node_modules/.vite 2>/dev/null ;;
+            lint)
+              t base npx eslint .; t auto npx eslint . --concurrency=auto; t c4 npx eslint . --concurrency=4; t c3 npx eslint . --concurrency=3; t c2 npx eslint . --concurrency=2; t base2 npx eslint . ;;
+            types)
+              t typegen npx next typegen; t app-cold npx tsc --noEmit; ls -la *.tsbuildinfo; t app-warm npx tsc --noEmit
+              t scripts npx tsc --noEmit -p scripts/config/tsconfig.scripts.json
+              t handlers npx tsc --noEmit -p scripts/config/tsconfig.handlers.json
+              rm -f tsconfig.tsbuildinfo
+              s=$(date +%s); npx tsc --noEmit & npx tsc --noEmit -p scripts/config/tsconfig.scripts.json & npx tsc --noEmit -p scripts/config/tsconfig.handlers.json & wait; echo "BENCH|types|all3-parallel|$(( $(date +%s)-s ))|"
+              for i in openchemlib:verify provenance:check schema:check check:function-references check:build-wiring check:repository-policy perf:guardrails translate:ui:coverage translate:ui:packs verify:drift security:check; do t "$i" bun run $i; done
+              t wf npx node scripts/test/run-workflow-tests.mjs ;;
+          esac
+          true
