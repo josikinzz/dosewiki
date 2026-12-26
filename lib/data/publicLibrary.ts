@@ -236,9 +236,22 @@ const readPublicSearchSourceSignature = publicDataCache(
   },
 );
 
+let searchRevisionInFlight: { generation: number; value: Promise<string> } | null = null;
+
+// Each concurrent miss would mint its own revision, and so start its own index build.
+function readSharedSearchRevision(): Promise<string> {
+  if (searchRevisionInFlight?.generation === searchGeneration) return searchRevisionInFlight.value;
+  const slot = { generation: searchGeneration, value: getPublicDerivedCacheIdentity("search") };
+  searchRevisionInFlight = slot;
+  void slot.value.finally(() => {
+    if (searchRevisionInFlight === slot) searchRevisionInFlight = null;
+  }).catch(() => undefined);
+  return slot.value;
+}
+
 export const getPublicSearchIndex = cache(async (): Promise<SearchIndex> => {
   const readTarget = getPublicServerReadTarget().selectedUrl;
-  const durableIdentity = await getPublicDerivedCacheIdentity("search");
+  const durableIdentity = await readSharedSearchRevision();
   const generation = searchGeneration;
   const identity = `${readTarget ?? ""}\u0000${durableIdentity}\u0000${generation}`;
   const existing = publicSearchInFlight.get(identity);
