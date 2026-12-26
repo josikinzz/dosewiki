@@ -56,6 +56,9 @@ describe("DosageDurationSection route tabs", () => {
 
     expect(screen.getByText("Insufflated")).toBeVisible();
     expect(screen.queryByRole("tablist")).toBeNull();
+    const label = screen.getByText("Insufflated").closest(".theme-route-label");
+    expect(label).not.toBeNull();
+    expect(label?.querySelector(".theme-route-label-icon")).not.toBeNull();
     expect(screen.getByText("4-8 mg")).toBeInTheDocument();
     expect(screen.getByText("5-10 minutes")).toBeInTheDocument();
   });
