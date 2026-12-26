@@ -17,7 +17,7 @@ This table groups common commands by task. For production writes, see the [appro
 | Group | Commands | Reference |
 | --- | --- | --- |
 | Local development | `dev`, `predev`, `start`, `dev:screenshot-viewer`, `dev:screenshot`, `dev:journeys-server`, `test:journeys`, `hygiene:check`, `hygiene:clean`, `prepare` | [Run](../CONTRIBUTING.md#run). `predev` runs before `dev`, and `prepare` runs on install |
-| Tests and checks | `test`, `test:watch`, `test:coverage`, `test:workflow`, `test:evidence`, `typecheck`, `typecheck:scripts`, `typecheck:handlers`, `lint`, `lint:files`, `knip`, `security:check`, `provenance:check`, `schema:check`, `postgres:check-schema`, `postgres:verify-migrations`, `check:function-references`, `check:build-wiring`, `check:repository-policy`, `verify`, `verify:checkout`, `verify:drift` | [Verify](../CONTRIBUTING.md#verify) |
+| Tests and checks | `test`, `test:watch`, `test:coverage`, `test:workflow`, `test:evidence`, `typecheck`, `typecheck:scripts`, `typecheck:handlers`, `lint`, `lint:files`, `knip`, `security:check`, `provenance:check`, `schema:check`, `postgres:check-schema`, `postgres:verify-migrations`, `check:function-references`, `check:build-wiring`, `check:repository-policy`, `verify`, `verify:checkout`, `verify:static`, `verify:drift` | [Verify](../CONTRIBUTING.md#verify) |
 | Build and release | `build`, `prebuild`, `build:vercel`, `build:census`, `warm:public-routes`, `deploy:localization-preflight` | [Deployment](../docs/operations/deployment.md). `prebuild` runs before `build` |
 | Generated code and styles | `generate:schema`, `generate:postgres-schema`, `generate:postgres-functions`, `generate:appearance-palette-data`, `generate:appearance-css`, `generate:accent-css`, `generate:chroma-css`, `generate:surface-css`, `generate:appearance-sheets`, `generate:icon-data`, `generate:theme-lab-bootstrap`, `generate:chemical-class-aliases`, `generate:home-tile-glyphs`, `generate:smiles`, `generate:favicons`, `generate:mantra-spiral`, `generate:world-map`, `generate:subjective-effects-provenance` | The output's `refresh` entry in `data/lineage.json` ([format](../data/README.md)) |
 | Social cards | `generate:social-cards`, `publish:social-cards`, `verify:social-cards` | [Social cards](../docs/operations/social-cards.md) |
@@ -107,7 +107,7 @@ One row per directory that ships in the repository. Every script keeps its input
 | `scripts/migrate/` | Effect Index and legacy-shape migrations into Postgres, prompt sync, citation restructuring. |
 | `scripts/parsers/` | Source-document parsers behind `parse:sources`. |
 | `scripts/postgres/` | Local database, migrations, snapshot import, derived-table rebuilds, and rehearsal suites. |
-| `scripts/perf/` | Cold-load and bundle measurements, and the performance ratchet: `budgets.json` (down-only ceilings), `verify-guardrails.mjs` (`perf:guardrails`, part of `verify:checkout`), `verify-artifact.mjs` (`perf:artifact`, run by the Vercel build) and `smoke-check.mjs` (`perf:smoke -- --base-url=<origin>`). |
+| `scripts/perf/` | Cold-load and bundle measurements, and the performance ratchet: `budgets.json` (down-only ceilings), `verify-guardrails.mjs` (`perf:guardrails`, part of `verify:static`), `verify-artifact.mjs` (`perf:artifact`, run by the Vercel build) and `smoke-check.mjs` (`perf:smoke -- --base-url=<origin>`). |
 | `scripts/prepopulate/` | Source-citation prepopulation from legacy articles. |
 | `scripts/reports/` | Trip report timeline formatting. |
 | `scripts/research/` | PsychonautWiki 2015 subjective-effects collection. |

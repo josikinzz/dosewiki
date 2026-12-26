@@ -186,7 +186,8 @@
     "perf:guardrails": "node scripts/perf/verify-guardrails.mjs",
     "perf:artifact": "node scripts/perf/verify-artifact.mjs",
     "perf:smoke": "node scripts/perf/smoke-check.mjs",
-    "verify:checkout": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run openchemlib:verify && bun run test && bun run test:workflow && bun run typecheck && bun run lint && bun run typecheck:scripts && bun run typecheck:handlers && bun run provenance:check && bun run schema:check && bun run check:function-references && bun run check:build-wiring && bun run check:repository-policy && bun run perf:guardrails && bun run translate:ui:coverage && bun run translate:ui:packs",
+    "verify:static": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run openchemlib:verify && bun run typecheck:scripts && bun run typecheck:handlers && bun run provenance:check && bun run schema:check && bun run check:function-references && bun run check:build-wiring && bun run check:repository-policy && bun run perf:guardrails && bun run translate:ui:coverage && bun run translate:ui:packs",
+    "verify:checkout": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run test && bun run test:workflow && bun run typecheck && bun run lint && bun run verify:static",
     "verify:drift": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run postgres:verify-migrations && bun run postgres:check-schema",
     "verify": "export DATA_BACKEND=postgres DATA_WRITES_FROZEN=1 && bun run security:check && bun run verify:checkout && bun run verify:drift"
   },
