@@ -130,7 +130,7 @@ export const getByArticleSlug = query({
   },
 });
 
-export const getArticleHistoryEntryIds = query({
+export const getArticleHistoryEntryRefs = query({
   args: {
     slug: v.string(),
     limit: v.optional(v.number()),
@@ -142,17 +142,17 @@ export const getArticleHistoryEntryIds = query({
         .withIndex("by_slug_created", (query) => query.eq("slug", args.slug))
         .order("desc")
         .take(limit);
-      return links.map((link) => link.changelog_id);
+      return links.map(({ changelog_id, createdAt }) => ({ id: changelog_id, createdAt }));
     }
-    const ids: Id<"changelog">[] = [];
+    const refs: { id: Id<"changelog">; createdAt: string }[] = [];
     const rows = ctx.db.query("changelog").withIndex("by_created_at").order("desc")
-      .select({ columns: ["_id", "articles"] });
+      .select({ columns: ["_id", "createdAt", "articles"] });
     for await (const row of rows) {
       if (!row.articles.some((article) => article.slug === args.slug)) continue;
-      ids.push(row._id);
-      if (ids.length >= limit) break;
+      refs.push({ id: row._id, createdAt: row.createdAt });
+      if (refs.length >= limit) break;
     }
-    return ids;
+    return refs;
   },
 });
 
