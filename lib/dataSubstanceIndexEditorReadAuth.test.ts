@@ -24,7 +24,7 @@ function createCtx({
       getEditorLibraryPage: paginate,
       query: vi.fn((table: string) => {
         if (table === "substanceIndex") {
-          return { paginate };
+          return { paginate, select: () => ({ paginate }) };
         }
 
         return {
