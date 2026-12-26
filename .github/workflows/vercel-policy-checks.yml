@@ -71,6 +71,16 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # TypeScript compares every file's content with this record and checks again
+      # whatever changed, and whatever depends on it. Errors are recorded too.
+      - name: Restore TypeScript build info
+        if: matrix.name == 'Typecheck'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tsconfig.tsbuildinfo
+          key: tsbuildinfo-${{ hashFiles('bun.lock', 'tsconfig.json') }}-${{ github.sha }}
+          restore-keys: tsbuildinfo-${{ hashFiles('bun.lock', 'tsconfig.json') }}-
+
       - name: ${{ matrix.name }}
         run: ${{ matrix.run }}
 
