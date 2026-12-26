@@ -54,7 +54,10 @@ export const getMetadataBySlug = query({
 export const listSlugs = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.query("moleculeOverrides").collect();
+    const rows = await ctx.db
+      .query("moleculeOverrides")
+      .select({ columns: ["slug", "updatedAt", "source"] })
+      .collect();
     return rows.map((row) => ({
       slug: row.slug,
       updatedAt: row.updatedAt,
