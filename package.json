@@ -176,7 +176,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p scripts/config/tsconfig.scripts.json",
     "typecheck:handlers": "tsc --noEmit -p scripts/config/tsconfig.handlers.json",
-    "lint": "eslint .",
+    "lint": "eslint . --concurrency=auto",
     "lint:files": "eslint --no-warn-ignored --pass-on-no-patterns",
     "prepare": "husky || true",
     "security:check": "node scripts/security/scan-secrets.mjs --tracked",
