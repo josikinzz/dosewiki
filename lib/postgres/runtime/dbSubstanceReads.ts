@@ -5,7 +5,6 @@ import { projectedSelectList } from "./dbQuery";
 import {
   aboutAggregateSubstanceColumns,
   editorialReviewStatusExpression,
-  libraryReferenceIdentifiersExpression,
   publicSubstanceArticleProjection,
   publicSubstanceCoverageColumns,
   publicSubstanceEffectMembershipColumns,
@@ -144,6 +143,8 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
     };
   }
 
+  // The library and search never use an article's references, and even their
+  // identifiers are most of the row, so they are sent as an empty list.
   async getPublicSubstanceLibraryInputPage(
     cursor: string | undefined,
     limit: number,
@@ -171,7 +172,7 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
          THEN jsonb_build_object('addiction_liability', "harm_potential"->'addiction_liability')
          ELSE "harm_potential" END)::text AS "harm_potential",
        (${editorialReviewStatusExpression})::text AS "editorial_review",
-       (${libraryReferenceIdentifiersExpression})::text AS "references"
+       '[]'::text AS "references"
        FROM "substanceIndex" ${where}
        ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC LIMIT $${params.length}`,
       params,
