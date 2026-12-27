@@ -10,7 +10,7 @@
 // REPEATABLE READ READ ONLY and the recording client refuses mutations.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -322,7 +322,6 @@ async function captureCorpus(session: PostgresReadSnapshotSession, recorder: Cor
     () => reads.getPublishedEffectIndexArticles(),
     () => reads.getPublicArtistCreditRows(),
     () => reads.getPublicSubstanceTaxonomyInput(),
-    () => reads.getPublicGlossaryUsageCorpus?.(),
     () => reads.getPublicAudioReplications(),
     () => reads.getPublicSitemapReplications(),
     () => reads.getPublicDisplayableArtistNames(),
@@ -511,10 +510,16 @@ async function main() {
   };
   // Reads finish in network order; sorting keeps the file stable per snapshot.
   const lines = [...recorder.lines].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, line]) => line);
-  const body = [snapshotLine("h", "header", header), ...lines].join("");
   mkdirSync(path.dirname(options.out), { recursive: true });
   const temporary = `${options.out}.${process.pid}.tmp`;
-  writeFileSync(temporary, body);
+  let totalBytes = 0;
+  const fd = openSync(temporary, "w");
+  try {
+    totalBytes += writeSync(fd, snapshotLine("h", "header", header), null, "utf8");
+    for (const line of lines) totalBytes += writeSync(fd, line, null, "utf8");
+  } finally {
+    closeSync(fd);
+  }
   renameSync(temporary, options.out);
 
   const moleculeCount = options.molecules ? writeStaticMolecules(options.molecules, captured.molecules) : 0;
@@ -523,7 +528,7 @@ async function main() {
       `${stats?.statements ?? 0} statements sent on ${stats?.connections ?? 0} connections, ${stats?.batchedReads ?? 0} reads merged into batches, ` +
       `${stats?.prefetchedReads ?? 0} keyset pages read ahead, ` +
       `${stats?.memoHits ?? 0} repeats answered from memory), ` +
-      `${(Buffer.byteLength(body) / 1_048_576).toFixed(1)} MiB, captured at ${captured.capturedAt} in ${(captureMs / 1000).toFixed(1)}s` +
+      `${(totalBytes / 1_048_576).toFixed(1)} MiB, captured at ${captured.capturedAt} in ${(captureMs / 1000).toFixed(1)}s` +
       (options.molecules ? `; ${moleculeCount} static molecules in ${path.relative(REPO_ROOT, options.molecules)}` : ""),
   );
 }
