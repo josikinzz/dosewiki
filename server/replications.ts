@@ -20,6 +20,9 @@ import {
   searchPlaylistCandidatesHandler,
 getPublicReplicationSortRowsHandler,
 getPublicSitemapHandler,
+  publicTranslationReplicationsResult,
+getPublicReplicationSortRowsHandler,
+getPublicTranslationReplicationsHandler,
 } from "./lib/replicationGalleryReads";
 import * as recovery from "./lib/replicationRecovery";
 import * as studio from "./lib/replicationStudio";
@@ -139,6 +142,10 @@ export const getPlaylistCandidatesBySlugs = query({
   args: { slugs: v.array(v.string()) },
   returns: playlistCandidatesResult,
   handler: getPlaylistCandidatesBySlugsHandler,
+export const getPublicTranslationReplications = query({
+  args: {},
+  returns: publicTranslationReplicationsResult,
+  handler: getPublicTranslationReplicationsHandler,
 });
 
 export const getPublicReplicationSortRows = query({

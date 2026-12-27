@@ -72,6 +72,19 @@ export const publicSubstanceArticleProjection = {
   },
 } as const satisfies ColumnProjection<"substanceIndex">;
 
+// One signed-off article: the sign-off is compared with a hash of the stored
+// references, so those come whole and projectPublicArticle strips them after.
+export const publicSubstanceArticleReviewProjection = {
+  columns: publicSubstanceArticleProjection.columns,
+  expressions: {
+    editorial_review: `CASE WHEN jsonb_typeof("editorial_review") = 'object'
+  THEN jsonb_build_object('status', "editorial_review"->'status', 'reviewed_revision', "editorial_review"->'reviewed_revision')
+  ELSE "editorial_review" END`,
+    references: `CASE WHEN "editorial_review"->>'status' = 'completed' THEN "references"
+  ELSE ${publicReferencesExpression} END`,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
+
 export const publicSubstanceGalleryTargetProjection = {
   columns: ["_id", "_creationTime", "slug", "classification"],
 } as const satisfies ColumnProjection<"substanceIndex">;
@@ -220,6 +233,10 @@ export const publicGalleryMembershipColumns = [
   "publication_state", "replication_status",
 ] as const satisfies readonly Column<"replications">[];
 
+export const publicTranslationReplicationColumns = [
+  "slug", "title",
+] as const satisfies readonly Column<"replications">[];
+
 export const publishedArticleIndexColumns = [
   "slug", "title", "tags", "publication_status", "featured", "shortDescription",
   "publicationDate", "kind", "bodyFormat", "authors", "authorProfileKeys",
@@ -290,6 +307,7 @@ export type PublicTripReportPreviewRow = ProjectedRow<"tripReports", typeof publ
 export type PublicTripReportBrowseRow = PublicTripReportPreviewRow & { excerpt_source: string | null };
 export type PublicTripReportContributorRow = ProjectedRow<"tripReports", typeof publicTripReportContributorColumns>;
 export type PublicGalleryMembershipRow = ProjectedRow<"replications", typeof publicGalleryMembershipColumns>;
+export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
 export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
 export type PublicAudioReplicationRow = ProjectedRow<"replications", typeof publicAudioReplicationColumns>;
 export type PublicPlaylistCandidateRow = ProjectedRow<"replications", typeof publicPlaylistCandidateColumns>;
@@ -406,6 +424,7 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]>;
   getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryMembershipRow[]>;
+  getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]>;
   getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
   getPublicAudioReplicationRows(): Promise<PublicAudioReplicationRow[]>;
   searchPublicPlaylistCandidateRows(args: {

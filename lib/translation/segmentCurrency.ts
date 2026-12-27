@@ -21,7 +21,7 @@ export type SegmentCurrencyReport = SegmentCurrency & { staleHashes: string[] };
 type Definitions = Map<string, string>;
 type LocaleIndex = { definitions: Definitions; matched: Map<string, readonly string[]> };
 
-type CachedReport = { key: string; at: number; report: SegmentCurrencyReport };
+type CachedReport = { key: string; revision: number; at: number; report: SegmentCurrencyReport; rows: ReadonlyMap<string, LocaleSegmentRow> };
 
 const DELTA_LIMIT = 40;
 const REPORT_TTL_MS = 5000;
@@ -68,13 +68,20 @@ async function refreshIndex(context: TranslationContext, index: LocaleIndex | un
   return { definitions, matched };
 }
 
-async function computeCurrency(context: TranslationContext, maxAgeMs: number): Promise<{ report: SegmentCurrencyReport; matched: ReadonlyMap<string, readonly string[]> }> {
+async function computeCurrency(context: TranslationContext, maxAgeMs: number): Promise<SegmentTermIndex> {
   const locale = context.locale.code;
   const key = contextKey(context);
   const cached = reports.get(locale);
   const known = indexes.get(locale);
-  if (cached && known && cached.key === key && Date.now() - cached.at < maxAgeMs) return { report: cached.report, matched: known.matched };
+  if (maxAgeMs > 0 && cached && known && cached.key === key && Date.now() - cached.at < maxAgeMs) {
+    return { report: cached.report, matched: known.matched, rows: cached.rows };
+  }
   const stored = await readLocaleSegmentRows(locale);
+  if (cached && known && cached.key === key && cached.revision === stored.revision) {
+    cached.at = Date.now();
+    cached.rows = stored.rows;
+    return { report: cached.report, matched: known.matched, rows: stored.rows };
+  }
   const index = await refreshIndex(context, known, stored.rows);
   for (const row of stored.rows.values()) {
     if (!index.matched.has(row.hash)) index.matched.set(row.hash, context.stamper.matchedTerms(row.source));
@@ -95,8 +102,8 @@ async function computeCurrency(context: TranslationContext, maxAgeMs: number): P
     for (const hash of [...index.matched.keys()]) if (!stored.rows.has(hash)) index.matched.delete(hash);
   }
   indexes.set(locale, index);
-  reports.set(locale, { key, at: Date.now(), report });
-  return { report, matched: index.matched };
+  reports.set(locale, { key, revision: stored.revision, at: Date.now(), report, rows: stored.rows });
+  return { report, matched: index.matched, rows: stored.rows };
 }
 
 function queued<T>(locale: string, run: () => Promise<T>): Promise<T> {
@@ -109,7 +116,7 @@ function queued<T>(locale: string, run: () => Promise<T>): Promise<T> {
   return next;
 }
 
-export type SegmentTermIndex = { report: SegmentCurrencyReport; matched: ReadonlyMap<string, readonly string[]> };
+export type SegmentTermIndex = { report: SegmentCurrencyReport; matched: ReadonlyMap<string, readonly string[]>; rows: ReadonlyMap<string, LocaleSegmentRow> };
 
 export function readSegmentTermIndex(context: TranslationContext, options: { maxAgeMs?: number } = {}): Promise<SegmentTermIndex> {
   return queued(context.locale.code, () => computeCurrency(context, options.maxAgeMs ?? 0));

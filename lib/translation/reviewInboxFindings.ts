@@ -27,7 +27,6 @@ import {
 import { readTranslationRejections } from "./segmentStore";
 import { coveragePagePath } from "./pageReview";
 import { readLinkedInventory } from "./linkedInventory";
-import { readLocaleSegmentRows } from "./localeSegmentRows";
 import { readSegmentTermIndex } from "./segmentCurrency";
 import { readPublicArticleSlugs } from "./publicRecordCensus";
 
@@ -248,8 +247,7 @@ async function scanFindings(reads: PublicDataReadAdapter, locale: string, glossa
     loadTranslationContext(locale),
     readArticleCorrections(reads, locale),
   ]);
-  const { matched } = await readSegmentTermIndex(context, { maxAgeMs: 5000 });
-  const { rows } = await readLocaleSegmentRows(locale);
+  const { matched, rows } = await readSegmentTermIndex(context);
   const stored = new Map<string, string>();
   const records: ScanRecord[] = [];
   for (const record of linked.records) {
@@ -272,8 +270,11 @@ export const FINDINGS_STATE_CTES = `"inboxRejections" AS (
      "inboxRecordLinks" AS (
        SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) AS "v" FROM "translationRecordSegments"),
      "inboxSegments" AS (
-       SELECT COUNT(*) || ':' || COALESCE(MAX("created_at"), 0) || ':' || COALESCE(SUM(hashtextextended("hash" || chr(31) || COALESCE("segment_version", '') || chr(31) || "prompt_version" || chr(31) || "target", 0)), 0) AS "v"
-         FROM "translationSegments" WHERE "locale" = $1)`;
+       SELECT
+         COALESCE((SELECT string_agg("prompt_version" || '=' || "c"::text, ',' ORDER BY "prompt_version" COLLATE "C")
+           FROM (SELECT "prompt_version", COUNT(*) AS "c" FROM "translationSegments" WHERE "locale" = $1 GROUP BY "prompt_version") p), '')
+         || ':' || (SELECT COUNT(*) FROM "translationSegments" WHERE "locale" = $1 AND "segment_version" IS NULL)
+         || ':' || COALESCE((SELECT MAX("id") FROM "translationSegmentHistory" WHERE "locale" = $1), 0) AS "v")`;
 export const FINDINGS_STATE_COLUMNS = `concat_ws('|',
        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) FROM "translationGlossary" g WHERE g."locale" = $1 AND g."status" = 'approved'),
        (SELECT "v" FROM "inboxRejections"),
