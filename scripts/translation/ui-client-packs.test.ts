@@ -13,15 +13,25 @@ const read = (relative: string) => readFileSync(path.join(repoRoot, relative), "
 const readPack = (locale: string, pack: string): Record<string, string> => JSON.parse(read(uiClientPackFile(locale, pack)));
 const CALL = /\b(t|msg)\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\$]|\\.)*)`)/g;
 
+const messageCalls = new Map<string, Array<{ kind: string; key: string }>>();
+
+function messageCallsIn(file: string) {
+  let calls = messageCalls.get(file);
+  if (!calls) {
+    calls = [...read(file).matchAll(CALL)].map((match) => {
+      const text = (match[2] ?? match[3] ?? match[4] ?? "").replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch));
+      return { kind: match[1]!, key: uiMessageId(text) };
+    });
+    messageCalls.set(file, calls);
+  }
+  return calls;
+}
+
 function literalMessageKeys(scope: Scope): Set<string> {
   const keys = new Set<string>();
   const collect = (file: string, kinds: ReadonlySet<string>) => {
     if (!/\.(tsx?|jsx?|mjs)$/.test(file) || file.startsWith("src/i18n/")) return;
-    for (const match of read(file).matchAll(CALL)) {
-      if (!kinds.has(match[1]!)) continue;
-      const text = (match[2] ?? match[3] ?? match[4] ?? "").replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch));
-      keys.add(uiMessageId(text));
-    }
+    for (const { kind, key } of messageCallsIn(file)) if (kinds.has(kind)) keys.add(key);
   };
   for (const file of scope.client) collect(file, new Set(["t", "msg"]));
   for (const file of scope.server) collect(file, new Set(["msg"]));
@@ -56,7 +66,8 @@ describe("client UI message packs", () => {
         const route = readPack(locale, pack);
         const missing = keys.filter((key) => key in catalog && !(key in core) && !(key in route));
         expect(missing, `${locale} ${page} (${pack} pack)`).toEqual([]);
-        for (const [key, value] of Object.entries(route)) expect(value, key).toBe(catalog[key]);
+        const changed = Object.entries(route).filter(([key, value]) => value !== catalog[key]);
+        expect(changed, `${locale} ${pack} pack`).toEqual([]);
       }
     }
   }, 30_000);
