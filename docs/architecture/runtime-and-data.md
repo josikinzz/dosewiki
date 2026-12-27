@@ -224,7 +224,9 @@ definition of what may be published, and it is applied at the app-side read
 boundary, `getPublicReplications` and `getPublicReplicationsByEffect` in
 `lib/data/publicData.effects.ts`, `getReplicationsByContributor` in
 `lib/data/publicData.replications.ts`, and the single-row check in
-`loadReplicationRoute`. Those four cover every public replication surface:
+`loadReplicationRoute`. `/api/v1/replications` takes its order from
+`getPublicReplicationOrder`, whose query applies the same helper. Those five
+cover every public replication surface:
 gallery, effect article sections, contributor profiles, the homepage panel,
 `/replications/[slug]` (with its JSON-LD and `generateStaticParams`), the
 sitemap, `/api/v1/replications*`, and the About page's credit counts.

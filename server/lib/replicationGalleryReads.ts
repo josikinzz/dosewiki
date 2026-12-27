@@ -70,6 +70,15 @@ export const publicGalleryPageResult = v.object({
 
 export const publicGalleryMembershipResult = v.array(publicGalleryPreviewValidator);
 
+export const publicReplicationSortRowsResult = v.array(v.object({
+  slug: v.string(),
+  type: v.union(v.literal("image"), v.literal("video"), v.literal("audio")),
+  format: v.string(),
+  has_audio: v.optional(v.boolean()),
+  effect_slug: v.optional(v.string()),
+  position: v.optional(v.number()),
+}));
+
 export function clampPublicGalleryPageSize(requested: number): number {
   const normalized = Number.isFinite(requested)
     ? Math.floor(requested)
@@ -176,6 +185,27 @@ export async function getPublicGalleryMembershipHandler(ctx: QueryCtx) {
         kind: row.date_info.kind,
       } } : {}),
       ...(Object.keys(positions).length > 0 ? { effect_order_index: positions } : {}),
+    };
+  }));
+  return projected.filter(defined);
+}
+
+/** Same rows as a full drain of `getPublicGalleryPage`, with only what ordering and filtering need. */
+export async function getPublicReplicationSortRowsHandler(ctx: QueryCtx) {
+  const rows = (await ctx.db.getPublicGalleryMembershipRows()).filter(isPublishableReplication);
+  const effectSlugs = [...new Set(rows.flatMap((row) => row.effect_slug || []))];
+  const orderByEffect = await readEffectGalleryPositions(ctx, effectSlugs, rows);
+  const urls = memoizedStorageUrls(ctx);
+  const projected = await Promise.all(rows.map(async (row) => {
+    if (!(await resolvePrimaryUrl(urls, row))) return null;
+    const position = row.effect_slug ? orderByEffect.get(row.effect_slug)?.get(row.slug) : undefined;
+    return {
+      slug: row.slug,
+      type: row.type,
+      format: row.format,
+      ...(defined(row.has_audio) ? { has_audio: row.has_audio } : {}),
+      ...(row.effect_slug ? { effect_slug: row.effect_slug } : {}),
+      ...(defined(position) ? { position } : {}),
     };
   }));
   return projected.filter(defined);

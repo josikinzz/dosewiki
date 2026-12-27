@@ -5,9 +5,9 @@ import { projectedSelectList } from "./dbQuery";
 import {
   aboutAggregateSubstanceColumns,
   editorialReviewStatusExpression,
-  libraryReferenceIdentifiersExpression,
   publicSubstanceArticleProjection,
   publicSubstanceCoverageColumns,
+  publicSubstanceCoverageProjection,
   publicSubstanceEffectMembershipColumns,
   publicSubstanceLibraryInputColumns,
   publicSubstanceLibraryInputNarrowedColumns,
@@ -144,6 +144,8 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
     };
   }
 
+  // The library and search never use these six columns, which are most of the
+  // row, so they are sent empty.
   async getPublicSubstanceLibraryInputPage(
     cursor: string | undefined,
     limit: number,
@@ -171,7 +173,12 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
          THEN jsonb_build_object('addiction_liability', "harm_potential"->'addiction_liability')
          ELSE "harm_potential" END)::text AS "harm_potential",
        (${editorialReviewStatusExpression})::text AS "editorial_review",
-       (${libraryReferenceIdentifiersExpression})::text AS "references"
+       '[]'::text AS "references",
+       '{"routes":[]}'::text AS "dosage",
+       '{"routes":[]}'::text AS "duration",
+       '{}'::text AS "tolerance",
+       '[]'::text AS "source_citations",
+       '[]'::text AS "citations"
        FROM "substanceIndex" ${where}
        ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC LIMIT $${params.length}`,
       params,
@@ -233,7 +240,7 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
       : "";
     params.push(limit + 1);
     const result = await this.client.query(
-      `SELECT ${losslessSelectList("substanceIndex", publicSubstanceCoverageColumns)} FROM "substanceIndex" ${where}
+      `SELECT ${projectedSelectList("substanceIndex", publicSubstanceCoverageProjection)} FROM "substanceIndex" ${where}
        ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC LIMIT $${params.length}`,
       params,
     );

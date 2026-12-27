@@ -76,34 +76,43 @@ function inRouteContext(text, start, end) {
   return CELL_START.test(before) && (DOSE_NEAR.test(before) || DOSE_NEAR.test(after));
 }
 
-const NON_PROSE = [
-  /\[(?:cite:[^\]\n]*|citation-needed)\]/g,
-  /\[\/?[a-z][a-z0-9-]*(?:\s+[a-z-]+="[^"\n]*")*\s*\/?\]/g,
-  /\]\((?:[^()\n]|\([^()\n]*\))*\)/g,
-  /\{\{[^{}\n]*\}\}/g,
-  /<\/?[A-Za-z][^<>\n]*>/g,
-  /\b(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)\S+/g,
-  /\b10\.\d{4,}\/\S+/g,
-  /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
-  /`[^`\s]+`/g,
-  /(?<![\w./])\/(?:[\w.~-]+\/)*[\w.~-]+\/?/g,
-];
+const NON_PROSE_CITE = /\[(?:cite:[^\]\n]*|citation-needed)\]/g;
+const NON_PROSE_SHORTCODE = /\[\/?[a-z][a-z0-9-]*(?:\s+[a-z-]+="[^"\n]*")*\s*\/?\]/g;
+const NON_PROSE_LINK = /\]\((?:[^()\n]|\([^()\n]*\))*\)/g;
+const NON_PROSE_PLACEHOLDER = /\{\{[^{}\n]*\}\}/g;
+const NON_PROSE_TAG = /<\/?[A-Za-z][^<>\n]*>/g;
+const NON_PROSE_URL = /\b(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)\S+/g;
+const NON_PROSE_DOI = /\b10\.\d{4,}\/\S+/g;
+const NON_PROSE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const NON_PROSE_CODE = /`[^`\s]+`/g;
+const NON_PROSE_PATH = /(?<![\w./])\/(?:[\w.~-]+\/)*[\w.~-]+\/?/g;
 const MAYBE_NON_PROSE = /[[{<`@/]|www\./;
 const blank = (match) => " ".repeat(match.length);
 
 export function proseOf(text) {
   const value = String(text ?? "");
   if (!MAYBE_NON_PROSE.test(value)) return value;
-  return NON_PROSE.reduce((current, pattern) => current.replace(pattern, blank), value);
+  let current = value;
+  if (current.includes("[cit")) current = current.replace(NON_PROSE_CITE, blank);
+  if (current.includes("[")) current = current.replace(NON_PROSE_SHORTCODE, blank);
+  if (current.includes("](")) current = current.replace(NON_PROSE_LINK, blank);
+  if (current.includes("{{")) current = current.replace(NON_PROSE_PLACEHOLDER, blank);
+  if (current.includes("<")) current = current.replace(NON_PROSE_TAG, blank);
+  if (current.includes("://") || current.includes("www.")) current = current.replace(NON_PROSE_URL, blank);
+  if (current.includes("10.") && current.includes("/")) current = current.replace(NON_PROSE_DOI, blank);
+  if (current.includes("@")) current = current.replace(NON_PROSE_EMAIL, blank);
+  if (current.includes("`")) current = current.replace(NON_PROSE_CODE, blank);
+  if (current.includes("/")) current = current.replace(NON_PROSE_PATH, blank);
+  return current;
 }
 
 const cache = new Map();
 
-function compiled(term, exact) {
+function compiled(term, exact, parsedTokens = null) {
   const key = `${exact ? "E" : "A"}\u0000${term}`;
   let entry = cache.get(key);
   if (!entry) {
-    const body = tokens(term, exact)
+    const body = (parsedTokens ?? tokens(term, exact))
       .map((token) => {
         if (token.literal) return escape(token.text);
         const alternatives = token.suffixes.filter(Boolean).sort((a, b) => b.length - a.length);
@@ -162,21 +171,25 @@ function inReagentContext(text, start, end, exact) {
   return besideAnotherReagent(text, start, end, exact);
 }
 
-function spansInProse(prose, term, options = {}) {
-  const exact = termIsExactCase(term, options.matchCase);
-  const entry = compiled(term, exact);
+function regexSpans(prose, entry, exact, reagent) {
   if (!entry.test.test(prose)) return [];
-  const reagent = kindMatching(options.kind) === "reagent";
   const spans = [];
   entry.all.lastIndex = 0;
-  for (const match of prose.matchAll(entry.all)) {
+  let match;
+  while ((match = entry.all.exec(prose)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
+    if (end === start) entry.all.lastIndex += 1;
     if (entry.roman && !inRouteContext(prose, start, end)) continue;
     if (reagent && !inReagentContext(prose, start, end, exact)) continue;
     spans.push([start, end]);
   }
   return spans;
+}
+
+function spansInProse(prose, term, options = {}) {
+  const exact = termIsExactCase(term, options.matchCase);
+  return regexSpans(prose, compiled(term, exact), exact, kindMatching(options.kind) === "reagent");
 }
 
 export function termSpans(text, term, options = {}) {
@@ -221,58 +234,270 @@ export function kindScope(kind) {
 
 const suppresses = (longer, shorter) => longer.scope === "any" || longer.scope === shorter.scope;
 
-function coveredByLonger(span, entry, found) {
-  const length = span[1] - span[0];
-  return found.some((other) => other !== entry && suppresses(other, entry)
-    && other.spans.some((wider) => wider[1] - wider[0] > length && wider[0] <= span[0] && span[1] <= wider[1]));
+function spanCoveredBy(spans, start, end, length) {
+  let low = 0;
+  let high = spans.length - 1;
+  let idx = -1;
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    if (spans[mid][0] <= start) {
+      idx = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  if (idx < 0) return false;
+  const wider = spans[idx];
+  if (end <= wider[1] && wider[1] - wider[0] > length) return true;
+  if (length === 0 && idx > 0) {
+    const prev = spans[idx - 1];
+    return end <= prev[1] && prev[1] - prev[0] > 0;
+  }
+  return false;
+}
+
+function coveredByLonger(span, entry, found, maxLengths) {
+  const start = span[0];
+  const end = span[1];
+  const length = end - start;
+  for (let i = 0; i < found.length; i += 1) {
+    if (maxLengths[i] <= length) continue;
+    const other = found[i];
+    if (other !== entry && suppresses(other, entry) && spanCoveredBy(other.spans, start, end, length)) return true;
+  }
+  return false;
 }
 
 function longestSpans(found) {
   if (found.length < 2) return found.map(({ item }) => item);
-  return found.filter((entry) => entry.spans.some((span) => !coveredByLonger(span, entry, found))).map(({ item }) => item);
+  const maxLengths = new Int32Array(found.length);
+  for (let i = 0; i < found.length; i += 1) {
+    let max = 0;
+    const spans = found[i].spans;
+    for (let j = 0; j < spans.length; j += 1) {
+      const length = spans[j][1] - spans[j][0];
+      if (length > max) max = length;
+    }
+    maxLengths[i] = max;
+  }
+  const kept = [];
+  for (let i = 0; i < found.length; i += 1) {
+    const entry = found[i];
+    const spans = entry.spans;
+    for (let j = 0; j < spans.length; j += 1) {
+      if (!coveredByLonger(spans[j], entry, found, maxLengths)) {
+        kept.push(entry.item);
+        break;
+      }
+    }
+  }
+  return kept;
 }
 
-const ALNUM_RUN = /[A-Za-z0-9]+/g;
-const KEY_LENGTH = 3;
 const NO_OPTIONS = Object.freeze({});
+const IS_ALNUM = new Uint8Array(128);
+for (let code = 48; code <= 57; code += 1) IS_ALNUM[code] = 1;
+for (let code = 65; code <= 90; code += 1) IS_ALNUM[code] = 1;
+for (let code = 97; code <= 122; code += 1) IS_ALNUM[code] = 1;
+
+const ALNUM_TOKEN = /[A-Za-z0-9]/;
+const SINGLE_ALNUM_WORD = /^[A-Za-z0-9]+$/;
+const UNDERSCORE = 95;
+const FNV_OFFSET = 2166136261;
+const FNV_PRIME = 16777619;
+const MAX_BLOOM_WORDS = 16384; // 64 KB = 524,288 bits
+const MIN_BLOOM_WORDS = 128; // 512 B = 4,096 bits
+
+function hashAsciiLower(value) {
+  let hash = FNV_OFFSET;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = Math.imul(hash ^ (value.charCodeAt(i) | 32), FNV_PRIME);
+  }
+  return hash >>> 0;
+}
+
+function tokenForms(token, lower) {
+  if (token.literal) return [lower ? token.text.toLowerCase() : token.text];
+  const stem = lower ? token.stem.toLowerCase() : token.stem;
+  return token.suffixes.map((suffix) => `${stem}${lower ? suffix.toLowerCase() : suffix}`);
+}
+
+function anchorToken(alnumTokens) {
+  let best = alnumTokens[0];
+  let bestLength = best.literal ? best.text.length : best.stem.length;
+  for (let i = 1; i < alnumTokens.length; i += 1) {
+    const candidate = alnumTokens[i];
+    const length = candidate.literal ? candidate.text.length : candidate.stem.length;
+    if (length > bestLength) {
+      best = candidate;
+      bestLength = length;
+    }
+  }
+  return best;
+}
 
 export function termFinder(items, termOf = (item) => item, optionsOf = () => NO_OPTIONS) {
-  const byKey = new Map();
+  const count = items.length;
+  if (count === 0) return () => [];
+
+  const byWord = new Map();
   const always = [];
-  items.forEach((item, index) => {
-    const anchor = tokens(termOf(item)).find((token) => /[A-Za-z0-9]/.test(token.text));
-    const key = anchor ? (anchor.literal ? anchor.text : anchor.stem).toLowerCase().slice(0, KEY_LENGTH) : "";
-    if (!key) {
-      always.push(index);
-      return;
+  const byLabel = new Map();
+
+  for (let index = 0; index < count; index += 1) {
+    const item = items[index];
+    const term = termOf(item);
+    const options = optionsOf(item) ?? NO_OPTIONS;
+    const scope = kindScope(options.kind);
+    if (options.labelOnly) {
+      const key = fold(term);
+      const list = byLabel.get(key);
+      if (list) list.push({ index, item, scope });
+      else byLabel.set(key, [{ index, item, scope }]);
+      continue;
     }
-    const list = byKey.get(key);
-    if (list) list.push(index);
-    else byKey.set(key, [index]);
-  });
+
+    const exact = termIsExactCase(term, options.matchCase);
+    const parsed = tokens(term, exact);
+    const reagent = kindMatching(options.kind) === "reagent";
+    const singleWord = parsed.length === 1 && SINGLE_ALNUM_WORD.test(parsed[0].text);
+    const entry = singleWord
+      ? {
+          index,
+          item,
+          scope,
+          exact,
+          reagent,
+          roman: exact && ROMAN.test(term),
+          singleWord: true,
+          exactForms: exact ? new Set(tokenForms(parsed[0], false)) : null,
+          compiled: null,
+        }
+      : {
+          index,
+          item,
+          scope,
+          exact,
+          reagent,
+          roman: false,
+          singleWord: false,
+          exactForms: null,
+          compiled: compiled(term, exact, parsed),
+        };
+
+    const alnumTokens = parsed.filter((token) => ALNUM_TOKEN.test(token.text));
+    if (alnumTokens.length === 0) {
+      always.push(entry);
+      continue;
+    }
+    const forms = new Set(tokenForms(anchorToken(alnumTokens), true));
+    for (const form of forms) {
+      const list = byWord.get(form);
+      if (list) list.push(entry);
+      else byWord.set(form, [entry]);
+    }
+  }
+
+  const hasLabels = byLabel.size > 0;
+  const hasWords = byWord.size > 0;
+  let bloom = null;
+  let bloomMask = 0;
+  if (hasWords) {
+    const words = Math.min(MAX_BLOOM_WORDS, Math.max(MIN_BLOOM_WORDS, 1 << (Math.ceil(Math.log2(byWord.size)) + 1)));
+    bloom = new Uint32Array(words);
+    bloomMask = (words << 5) - 1;
+    for (const form of byWord.keys()) {
+      const bit = hashAsciiLower(form) & bloomMask;
+      bloom[bit >>> 5] |= 1 << (bit & 31);
+    }
+  }
+
+  const seen = new Int32Array(count);
+  const hitSlot = new Int32Array(count);
+  let stamp = 0;
+  const multiBuf = [];
+
   return (source) => {
     const text = String(source ?? "");
     const prose = proseOf(text);
-    const candidates = new Set(always);
-    for (const [run] of prose.matchAll(ALNUM_RUN)) {
-      const lower = run.toLowerCase();
-      for (let length = 1; length <= Math.min(KEY_LENGTH, lower.length); length += 1) {
-        for (const index of byKey.get(lower.slice(0, length)) ?? []) candidates.add(index);
-      }
+    stamp += 1;
+    if (stamp >= 0x7fffffff) {
+      seen.fill(0);
+      stamp = 1;
     }
+    multiBuf.length = 0;
     const found = [];
-    for (const index of [...candidates].sort((a, b) => a - b)) {
-      const item = items[index];
-      const term = termOf(item);
-      const options = optionsOf(item) ?? NO_OPTIONS;
-      const scope = kindScope(options.kind);
-      if (options.labelOnly) {
-        if (fold(text) === fold(term)) found.push({ item, scope, spans: [[0, text.length]] });
-        continue;
-      }
-      const spans = spansInProse(prose, term, options);
-      if (spans.length > 0) found.push({ item, scope, spans });
+
+    for (let i = 0; i < always.length; i += 1) {
+      const entry = always[i];
+      seen[entry.index] = stamp;
+      multiBuf.push(entry);
     }
+
+    if (hasLabels) {
+      const labelHits = byLabel.get(fold(text));
+      if (labelHits) {
+        for (let i = 0; i < labelHits.length; i += 1) {
+          const hit = labelHits[i];
+          found.push({ index: hit.index, item: hit.item, scope: hit.scope, spans: [[0, text.length]] });
+        }
+      }
+    }
+
+    if (hasWords) {
+      const length = prose.length;
+      let pos = 0;
+      while (pos < length) {
+        let code = prose.charCodeAt(pos);
+        if (code >= 128 || !IS_ALNUM[code]) {
+          pos += 1;
+          continue;
+        }
+        const start = pos;
+        let hash = Math.imul(FNV_OFFSET ^ (code | 32), FNV_PRIME);
+        pos += 1;
+        while (pos < length) {
+          code = prose.charCodeAt(pos);
+          if (code >= 128 || !IS_ALNUM[code]) break;
+          hash = Math.imul(hash ^ (code | 32), FNV_PRIME);
+          pos += 1;
+        }
+        const bit = hash & bloomMask;
+        if ((bloom[bit >>> 5] & (1 << (bit & 31))) === 0) continue;
+        const end = pos;
+        const raw = prose.slice(start, end);
+        const list = byWord.get(raw.toLowerCase());
+        if (!list) continue;
+        for (let i = 0; i < list.length; i += 1) {
+          const entry = list[i];
+          if (entry.singleWord) {
+            if ((start > 0 && prose.charCodeAt(start - 1) === UNDERSCORE) || (end < length && prose.charCodeAt(end) === UNDERSCORE)) continue;
+            if (entry.exactForms && !entry.exactForms.has(raw)) continue;
+            if (entry.roman && !inRouteContext(prose, start, end)) continue;
+            if (entry.reagent && !inReagentContext(prose, start, end, entry.exact)) continue;
+            if (seen[entry.index] !== stamp) {
+              seen[entry.index] = stamp;
+              hitSlot[entry.index] = found.length;
+              found.push({ index: entry.index, item: entry.item, scope: entry.scope, spans: [[start, end]] });
+            } else {
+              found[hitSlot[entry.index]].spans.push([start, end]);
+            }
+          } else if (seen[entry.index] !== stamp) {
+            seen[entry.index] = stamp;
+            multiBuf.push(entry);
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < multiBuf.length; i += 1) {
+      const entry = multiBuf[i];
+      const spans = regexSpans(prose, entry.compiled, entry.exact, entry.reagent);
+      if (spans.length > 0) found.push({ index: entry.index, item: entry.item, scope: entry.scope, spans });
+    }
+
+    if (found.length > 1) found.sort((a, b) => a.index - b.index);
     return longestSpans(found);
   };
 }

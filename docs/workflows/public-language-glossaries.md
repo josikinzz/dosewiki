@@ -99,24 +99,31 @@ entry list with examples, as before.
 `/api/glossary-usage`, which returns titles and links but never the matching
 paragraph text.
 
-The page data comes from three public data caches that never call another
-cached read (Next skips the cache lookup for a cached read inside another):
-the language's renderings and the English definitions (60 seconds, so an
-approval shows within a minute, as before), the required term list (300
-seconds), and the in-context examples (300 seconds, read only by
-`/glossary-page.json`). A stale entry is served while it refreshes in the
-background. The examples entry reads the public corpus through the uncached
-read adapter, 32 substance documents per page; the cached adapter pages 4 at a
-time so each page fits a cache entry, which made a cold examples fill about
-145 sequential page reads (15 to 18 seconds on production). The in-process
-usage index behind examples and "Where it is used" is also served stale while
-it rebuilds after its five-minute lifetime. A failed rebuild is logged and
-retried after 60 seconds while the previous index keeps serving; once that
-index is 30 minutes old, requests fail with an error instead of serving it.
+The page data comes from public data caches: the language's renderings and the
+English definitions (60 seconds, so an approval shows within a minute, as
+before), the required term list (300 seconds), and the in-context examples (300
+seconds, read only by `/glossary-page.json`). A stale entry is served while it
+refreshes in the background. Next skips the cache lookup for a cached read
+inside another, so the examples entry leaves its own cache context to read the
+English sentences that use each term. Those are kept for an hour and shared by
+every language, because finding them reads the whole corpus: with regular
+traffic a corpus edit takes up to about 70 minutes to change an example, while
+a new translation still shows after the examples entry's five minutes. The
+sentence search reads the public corpus through the uncached read adapter, 32
+substance documents per page; the cached adapter pages 4 at a time so each page
+fits a cache entry, which made a cold examples fill about 145 sequential page
+reads (15 to 18 seconds on production). The in-process usage index behind
+examples and "Where it is used" lives for five minutes. "Where it is used" is
+served from the old index while it rebuilds; a failed rebuild is logged and
+retried after 60 seconds while the previous index keeps serving, and once that
+index is 30 minutes old, requests fail with an error instead of serving it. The
+example sentences are kept for longer, so they wait for the rebuild and are
+never stored from an index older than five minutes.
 
 The hourly `/api/warm` cron on the public deployment requests `/glossary` on
-the apex and on every mirror host, and each mirror's examples URL, before it
-warms substance pages. The post-promotion warm in the
+the apex and on every mirror host before it warms substance pages. Every sixth
+hour (UTC) it also requests each mirror's examples URL, which reads the whole
+article corpus when its entry has expired. The post-promotion warm in the
 [deployment runbook](../operations/deployment.md#build-and-release-sequence)
 requests the same URLs on every host it is given.
 

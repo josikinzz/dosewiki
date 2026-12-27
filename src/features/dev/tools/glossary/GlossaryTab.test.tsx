@@ -247,9 +247,12 @@ it("keeps newer revision estimates when a previous request finishes late", async
   const field = edit("Time distortion", "Nieuw");
   const saved = { ...rows[0], target: "Nieuw", revision: "new" };
   writes.mockReturnValueOnce(Response.json({ row: saved, rows: [saved], pending: [] }));
-  fireEvent.keyDown(field, { key: "Enter" });
-  await screen.findAllByText(/Approving retranslates no stored paragraphs/);
+  expect(impact).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    fireEvent.keyDown(field, { key: "Enter" });
+  });
   expect(impact).toHaveBeenCalledTimes(2);
+  expect(screen.getAllByText(/Approving retranslates no stored paragraphs/).length).toBeGreaterThan(0);
   await act(async () => { finish(Response.json({}, { status: 500 })); });
   expect(screen.queryByText(/Couldn’t estimate/)).toBeNull();
   expect(field).toHaveValue("Nieuw");

@@ -8,6 +8,7 @@ import { contributorMatchNames, profileMatchesName } from "../contributorProfile
 import type { NormalizedUserProfile } from "../../src/data/userProfiles";
 import type { ContributorEffectCredit } from "../../src/types/effectCredits";
 import { isPublishableReplication, depictsEffect, type GalleryReplication, type ReplicationWithUrl } from "../../src/types/replications";
+import { replicationMediaRank } from "../../src/features/replications/mediaRank";
 import { getPublicDataReadAdapter } from "./publicData.reads";
 import {
   type PublicEffectArticle,
@@ -21,6 +22,7 @@ const PUBLIC_REPLICATION_MAX_PAGES = 512;
 const PUBLIC_REPLICATION_MAX_ROWS = 20_000;
 export const PUBLIC_EFFECT_ARTICLE_CHUNK_SIZE = 48;
 export const PUBLIC_EFFECT_REPLICATIONS_CHUNK_SIZE = 256;
+const PUBLIC_REPLICATION_ORDER_CHUNK_SIZE = 8_192;
 
 
 export const getPublicEffects = cache(publicDataCache(async (): Promise<PublicEffectPreview[]> => {
@@ -198,6 +200,39 @@ async function readPublicReplicationCorpus(effectSlug?: string): Promise<Gallery
 export const getPublicReplications = cache(async (): Promise<GalleryReplication[]> =>
   readPublicReplicationCorpus(),
 );
+
+export type PublicReplicationOrderRow = Pick<GalleryReplication, "slug" | "type" | "effect_slug">;
+
+// Stored as short tuples: the public API reads the whole order on every request.
+const readPublicReplicationOrder = publicDataChunkedCache(
+  async (): Promise<PublicReplicationOrderRow[]> =>
+    (await getPublicDataReadAdapter().getPublicReplicationSortRows())
+      .sort((a, b) =>
+        replicationMediaRank(a) - replicationMediaRank(b)
+        || (a.effect_slug ?? "").localeCompare(b.effect_slug ?? "")
+        || (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER)
+        || a.slug.localeCompare(b.slug))
+      .map(({ slug, type, effect_slug }) => ({ slug, type, effect_slug })),
+  ["data-public-replication-order-v1"],
+  (rows) => {
+    const effects = [...new Set(rows.map((row) => row.effect_slug ?? null))];
+    const effectIndex = new Map(effects.map((effect, index) => [effect, index]));
+    return {
+      shell: effects,
+      items: rows.map((row) => [row.slug, row.type, effectIndex.get(row.effect_slug ?? null)!] as const),
+    };
+  },
+  (effects, items) => items.map(([slug, type, effect]) => ({ slug, type, effect_slug: effects[effect] ?? undefined })),
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications],
+    chunkSize: PUBLIC_REPLICATION_ORDER_CHUNK_SIZE,
+  },
+);
+
+/** Every published work in public API order: media rank, effect, curated position, slug. */
+export const getPublicReplicationOrder = cache(async (): Promise<PublicReplicationOrderRow[]> =>
+  (await readPublicReplicationOrder()) ?? []);
 
 export const getPublicReplicationBySlug = cache(publicDataCache(async (slug: string): Promise<ReplicationWithUrl | null> => {
   return await getPublicDataReadAdapter().getPublicReplicationBySlug(slug);

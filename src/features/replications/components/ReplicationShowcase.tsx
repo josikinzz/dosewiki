@@ -87,7 +87,7 @@ function ShowcasePoster({
   return (
     <div ref={ref} className="absolute inset-0" aria-busy={loading || undefined}>
       {loading ? (
-        <span aria-hidden className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0 animate-pulse motion-reduce:animate-none" />
+        <span aria-hidden className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0" />
       ) : null}
       {url && poster !== "failed" ? (
         <AppImage

@@ -190,7 +190,7 @@ export function GalleryMediaTile({
               {poster === "pending" ? (
                 <span
                   aria-hidden
-                  className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0 animate-pulse motion-reduce:animate-none"
+                  className="theme-skeleton-pulse theme-skeleton-pulse-soft absolute inset-0"
                 />
               ) : null}
               <AppImage

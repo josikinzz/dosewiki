@@ -171,6 +171,10 @@ export const publicDataReadCatalog = {
     functionName: "replications:getPlaylistCandidatesBySlugs",
     args: (slugs: string[]) => ({ slugs }),
   },
+  publicReplicationSortRows: {
+    functionName: "replications:getPublicReplicationSortRows",
+    args: () => ({}),
+  },
   publicReplicationGalleryPage: {
     functionName: "replications:getPublicGalleryPage",
     args: (cursor?: string, limit = PUBLIC_REPLICATION_GALLERY_PAGE_SIZE, effectSlug?: string) => ({

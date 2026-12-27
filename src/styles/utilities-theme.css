@@ -4021,7 +4021,8 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 /* A section jump needs real heights above its destination. */
-.theme-toc-strip-scope[data-toc-jump] .theme-offscreen-defer {
+.theme-toc-strip-scope[data-toc-jump] .theme-offscreen-defer,
+.theme-toc-strip-scope[data-toc-jump] .theme-reference-item {
   content-visibility: visible;
 }
 
@@ -4155,10 +4156,21 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
     padding-bottom: 2rem;
     margin-bottom: -2rem;
   }
+
+  .theme-reference-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 4rem;
+  }
+
+  .theme-reference-item:focus-within,
+  .theme-reference-item:target {
+    content-visibility: visible;
+  }
 }
 
 @media print {
-  .theme-offscreen-defer {
+  .theme-offscreen-defer,
+  .theme-reference-item {
     content-visibility: visible;
   }
 }

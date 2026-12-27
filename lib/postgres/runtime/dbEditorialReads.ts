@@ -9,6 +9,7 @@ import {
   moleculeEditSourceColumns,
   moleculePickerColumns,
   moleculeSourceColumns,
+  substanceGalleryCurationTargetColumns,
   type CitationEvidenceReviewRow,
   type EditorialProjectionReads,
   type EditorLibraryPage,
@@ -17,6 +18,7 @@ import {
   type MoleculeSourceRow,
   type ReplicationPlaylistSummaryRow,
   type ReviewRecommendationRow,
+  type SubstanceGalleryCurationCandidatePage,
 } from "./projectionReads";
 import {
   readFeedbackQueueCounts,
@@ -33,13 +35,17 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
     return Number(result.rows[0]?.totalCount ?? 0);
   }
 
-  async getPublishedArticleRevisions(): Promise<Array<{ slug: string; revision: string }>> {
+  async getPublishedArticleRevisions(slugs?: readonly string[]): Promise<Array<{ slug: string; revision: string }>> {
+    if (slugs?.length === 0) return [];
+    const where = slugs ? 'WHERE "slug" COLLATE "C" = ANY($1::text[])' : "";
+    const params = slugs ? [slugs] : [];
     const [articles, molecules] = await Promise.all([
-      this.client.query(`SELECT ${losslessSelectList("substanceIndex")} FROM "substanceIndex"`),
+      this.client.query(`SELECT ${losslessSelectList("substanceIndex")} FROM "substanceIndex" ${where}`, params),
       this.client.query(
         `SELECT ${losslessSelectList("moleculeOverrides", ["_id", "_creationTime", "slug", "molblock", "smiles", "boldBonds"])}
-         FROM "moleculeOverrides"
+         FROM "moleculeOverrides" ${where}
          ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+        params,
       ),
     ]);
     const chemistry = new Map<string, Doc>();
@@ -109,6 +115,79 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
       continueCursor: last
         ? JSON.stringify(encodeDocumentValue({ _creationTime: last._creationTime, _id: last._id }))
         : (args.cursor ?? ""),
+      isDone: result.rows.length <= limit,
+    };
+  }
+
+  async getSubstanceGalleryCurationCandidatesPage(args: {
+    numItems: number;
+    cursor: string | null;
+  }): Promise<SubstanceGalleryCurationCandidatePage> {
+    let after: { _creationTime: number; _id: string } | undefined;
+    if (args.cursor) {
+      try {
+        const decoded = decodeDocumentValue(JSON.parse(args.cursor));
+        if (
+          !decoded || typeof decoded !== "object" || Array.isArray(decoded) ||
+          !("_id" in decoded) || typeof decoded._id !== "string" || !/^[a-z0-9]{32}$/.test(decoded._id) ||
+          !("_creationTime" in decoded) || typeof decoded._creationTime !== "number" || !Number.isFinite(decoded._creationTime)
+        ) {
+          throw new Error("Invalid pagination cursor");
+        }
+        after = { _creationTime: decoded._creationTime, _id: decoded._id };
+      } catch {
+        throw new Error("Invalid pagination cursor");
+      }
+    }
+    const limit = Math.min(Math.max(Math.floor(args.numItems), 1), 100);
+    const params: unknown[] = [];
+    const continuation = after
+      ? (params.push(after._creationTime, after._id), 'WHERE (s."_creationTime", s."_id" COLLATE "C") > ($1::double precision, $2::text COLLATE "C")')
+      : "";
+    params.push(limit + 1);
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("substanceIndex", substanceGalleryCurationTargetColumns)},
+              COALESCE(gallery."curated", FALSE) AS "curated",
+              COALESCE(gallery."curated_count", 0)::int AS "curated_count",
+              COALESCE(gallery."removed_count", 0)::int AS "removed_count"
+       FROM "substanceIndex" s
+       LEFT JOIN LATERAL (
+         SELECT TRUE AS "curated",
+                COALESCE(
+                  CASE WHEN jsonb_typeof(g."curated_slugs") = 'array'
+                    THEN jsonb_array_length(g."curated_slugs")
+                    ELSE 0 END,
+                  0
+                )::int AS "curated_count",
+                COALESCE(
+                  CASE WHEN jsonb_typeof(g."removed_slugs") = 'array'
+                    THEN jsonb_array_length(g."removed_slugs")
+                    ELSE 0 END,
+                  0
+                )::int AS "removed_count"
+         FROM "substanceGalleries" g
+         WHERE s."slug" IS NOT NULL
+           AND g."substance_slug" COLLATE "C" = s."slug" COLLATE "C"
+         ORDER BY g."_creationTime" ASC, g."_id" COLLATE "C" ASC
+         LIMIT 1
+       ) gallery ON true
+       ${continuation}
+       ORDER BY s."_creationTime" ASC, s."_id" COLLATE "C" ASC
+       LIMIT $${params.length}`,
+      params,
+    );
+    const page = result.rows.slice(0, limit).map((row) => ({
+      article: fromProjectedRow("substanceIndex", substanceGalleryCurationTargetColumns, row),
+      curated: row.curated === true,
+      curated_count: Number(row.curated_count ?? 0),
+      removed_count: Number(row.removed_count ?? 0),
+    }));
+    const last = page[page.length - 1]?.article ?? after;
+    return {
+      page,
+      continueCursor: JSON.stringify(
+        encodeDocumentValue(last ? { _creationTime: last._creationTime, _id: last._id } : {}),
+      ),
       isDone: result.rows.length <= limit,
     };
   }
@@ -217,6 +296,15 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
     return Number(result.rows[0]?.count ?? 0);
   }
 
+  async getSubmittedProposalCount(proposedBy?: string): Promise<number> {
+    const result = await this.client.query(
+      `SELECT count(*)::int AS "count" FROM "changeProposals"
+       WHERE "status" COLLATE "C" = 'submitted'${proposedBy === undefined ? "" : ' AND "proposedBy" COLLATE "C" = $1'}`,
+      proposedBy === undefined ? [] : [proposedBy],
+    );
+    return Number(result.rows[0].count);
+  }
+
   async getCitationEvidenceReviewRows(slug: string): Promise<CitationEvidenceReviewRow[]> {
     const fields = [
       "_id", "_creationTime", "slug", "section", "claimKey", "claimText", "fieldPath",
@@ -239,6 +327,15 @@ export class EditorialProjectionReader extends PublicProjectionReader implements
           .map((field) => [field, decoded[field]]),
       );
     });
+  }
+
+  async getOpenCitationArticleCount(): Promise<number> {
+    const result = await this.client.query(
+      `SELECT count(*)::int AS "count" FROM (
+         SELECT DISTINCT "slug" FROM "citationEvidence" WHERE "status" IS DISTINCT FROM 'approved'
+       ) open_articles`,
+    );
+    return Number(result.rows[0].count);
   }
 
   async getCitationQueueSummaries(): Promise<CitationQueueSummary[]> {

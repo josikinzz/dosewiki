@@ -1,6 +1,9 @@
 import { v } from "../lib/postgres/runtime/values";
 import { paginationOptsValidator, query, type MutationCtx } from "../lib/postgres/runtime/server";
-import { publicSubstanceArticleProjection } from "../lib/postgres/runtime/projectionReads";
+import {
+  publicSubstanceArticleProjection,
+  tagRegistrySubstanceProjection,
+} from "../lib/postgres/runtime/projectionReads";
 import { mutation, internalMutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
 import { publicReviewFields } from "./lib/articleRevisionJournal";
@@ -160,11 +163,14 @@ export const getTagRegistryPage = query({
       adminIntent: "editorArticleWrite",
     }, "editor");
 
-    const result = await ctx.db.query("substanceIndex").paginate({
-      ...args.paginationOpts,
-      numItems: clampPublicCorpusPageSize(args.paginationOpts.numItems),
-    });
-    return { ...result, page: result.page.map(projectTagRegistryEntry) };
+    const result = await ctx.db
+      .query("substanceIndex")
+      .select(tagRegistrySubstanceProjection)
+      .paginate({
+        ...args.paginationOpts,
+        numItems: clampPublicCorpusPageSize(args.paginationOpts.numItems),
+      });
+    return { ...result, page: result.page.map((article) => projectTagRegistryEntry(article)) };
   },
 });
 

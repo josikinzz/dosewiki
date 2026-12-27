@@ -62,6 +62,7 @@ export {
   getPublicEffectAudioIndex,
   getPublicEffectContributorCredits,
   getPublicReplicationBySlug,
+  getPublicReplicationOrder,
   getPublicReplications,
   getPublicReplicationsByEffect,
 } from "./publicData.effects";
