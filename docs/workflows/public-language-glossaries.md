@@ -115,8 +115,9 @@ retried after 60 seconds while the previous index keeps serving; once that
 index is 30 minutes old, requests fail with an error instead of serving it.
 
 The hourly `/api/warm` cron on the public deployment requests `/glossary` on
-the apex and on every mirror host, and each mirror's examples URL, before it
-warms substance pages. The post-promotion warm in the
+the apex and on every mirror host before it warms substance pages. Every sixth
+hour (UTC) it also requests each mirror's examples URL, which reads the whole
+article corpus when its entry has expired. The post-promotion warm in the
 [deployment runbook](../operations/deployment.md#build-and-release-sequence)
 requests the same URLs on every host it is given.
 
