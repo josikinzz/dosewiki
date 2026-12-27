@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UnsavedWorkProvider } from "@/features/dev/components/unsavedWork";
@@ -14,7 +14,7 @@ const mira = { username: "Mira", email: "mira@example.org", role: "contributor" 
 const directory = { self: "admin@example.org", members: [sol, mira], links: [] };
 const record = { email: sol.email, locale: "fr", accepted: 4, edited: 2, declined: 0, pending: 1, withdrawn: 0 };
 
-function renderPeople({ stats = [record], failFirst = false, person = sol } = {}) {
+async function renderPeople({ stats = [record], failFirst = false, person = sol } = {}) {
   const reads = { stats: 0, credit: 0 };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/dev/people") return Response.json({ ...directory, members: [person, mira] });
@@ -29,11 +29,13 @@ function renderPeople({ stats = [record], failFirst = false, person = sol } = {}
     }
     throw new Error(`Unexpected request: ${url}`);
   }));
-  render(
-    <UnsavedWorkProvider>
-      <PeopleTab profiles={[]} sessionProfileKey="" isDirectoryLoading={false} initialPerson={sol.email} />
-    </UnsavedWorkProvider>,
-  );
+  await act(async () => {
+    render(
+      <UnsavedWorkProvider>
+        <PeopleTab profiles={[]} sessionProfileKey="" isDirectoryLoading={false} initialPerson={sol.email} />
+      </UnsavedWorkProvider>,
+    );
+  });
   return reads;
 }
 
@@ -49,7 +51,7 @@ afterEach(() => {
 
 it("restores an existing proofreader and their languages after toggling both roles", async () => {
   const user = userEvent.setup();
-  renderPeople();
+  await renderPeople();
   const fields = within(await screen.findByRole("group", { name: "Permissions for Sol" }));
   const editor = fields.getByRole("checkbox", { name: "Editor" });
   const translator = fields.getByRole("checkbox", { name: "Translator" });
@@ -72,7 +74,7 @@ it("restores an existing proofreader and their languages after toggling both rol
 
 it("pauses hidden controls, restores a draft and guards selection of the only search result", async () => {
   const user = userEvent.setup();
-  renderPeople();
+  await renderPeople();
   const editor = await screen.findByRole("checkbox", { name: "Editor" });
   const ban = screen.getByRole("button", { name: "Ban" });
   const reset = screen.getByRole("button", { name: "Reset password" });
@@ -103,7 +105,7 @@ it("pauses hidden controls, restores a draft and guards selection of the only se
 
 it.each(["member", "invite"])("returns keyboard focus from the complete role guide to %s permissions", async (source) => {
   const user = userEvent.setup();
-  renderPeople();
+  await renderPeople();
   await screen.findByRole("heading", { name: "Sol" });
   if (source === "invite") await user.click(screen.getByRole("tab", { name: "Invites" }));
   const fields = screen.getByRole("group", { name: source === "invite" ? "Invite permissions" : "Permissions for Sol" });
@@ -118,7 +120,7 @@ it.each(["member", "invite"])("returns keyboard focus from the complete role gui
 
 it("announces and retries each failed secondary read without losing a permission draft", async () => {
   const user = userEvent.setup();
-  const reads = renderPeople({ failFirst: true });
+  const reads = await renderPeople({ failFirst: true });
   const proof = within(await screen.findByRole("region", { name: "Proofreading record" }));
   const credit = within(await screen.findByRole("region", { name: "Translation credit" }));
   expect(proof.getByRole("alert")).toHaveTextContent("Could not load the proofreading record");
@@ -137,7 +139,7 @@ it("announces and retries each failed secondary read without losing a permission
 });
 
 it("omits promotion guidance when every recorded language already has translation access", async () => {
-  renderPeople({ person: { ...sol, role: "translator", glossaryLocales: ["fr"], proofreadLocales: [] } });
+  await renderPeople({ person: { ...sol, role: "translator", glossaryLocales: ["fr"], proofreadLocales: [] } });
   expect(await screen.findByRole("row", { name: /French/ })).toHaveTextContent("Translator");
   expect(screen.queryByText(/Make translator/)).toBeNull();
 });

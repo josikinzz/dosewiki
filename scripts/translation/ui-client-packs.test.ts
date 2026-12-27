@@ -13,18 +13,27 @@ const read = (relative: string) => readFileSync(path.join(repoRoot, relative), "
 const readPack = (locale: string, pack: string): Record<string, string> => JSON.parse(read(uiClientPackFile(locale, pack)));
 const CALL = /\b(t|msg)\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\$]|\\.)*)`)/g;
 
+const literalCache = new Map<string, { client: string[]; server: string[] }>();
+
 function literalMessageKeys(scope: Scope): Set<string> {
   const keys = new Set<string>();
-  const collect = (file: string, kinds: ReadonlySet<string>) => {
-    if (!/\.(tsx?|jsx?|mjs)$/.test(file) || file.startsWith("src/i18n/")) return;
-    for (const match of read(file).matchAll(CALL)) {
-      if (!kinds.has(match[1]!)) continue;
-      const text = (match[2] ?? match[3] ?? match[4] ?? "").replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch));
-      keys.add(uiMessageId(text));
+  for (const side of ["client", "server"] as const) {
+    for (const file of scope[side]) {
+      if (!/\.(tsx?|jsx?|mjs)$/.test(file) || file.startsWith("src/i18n/")) continue;
+      let literals = literalCache.get(file);
+      if (!literals) {
+        literals = { client: [], server: [] };
+        for (const match of read(file).matchAll(CALL)) {
+          const text = (match[2] ?? match[3] ?? match[4] ?? "").replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch));
+          const key = uiMessageId(text);
+          literals.client.push(key);
+          if (match[1] === "msg") literals.server.push(key);
+        }
+        literalCache.set(file, literals);
+      }
+      for (const key of literals[side]) keys.add(key);
     }
-  };
-  for (const file of scope.client) collect(file, new Set(["t", "msg"]));
-  for (const file of scope.server) collect(file, new Set(["msg"]));
+  }
   return keys;
 }
 
@@ -52,11 +61,16 @@ describe("client UI message packs", () => {
       const core = readPack(locale, "core");
       const uncovered = [...coreKeys].filter((key) => key in catalog && !(key in core));
       expect(uncovered, `${locale} core`).toEqual([]);
+      const packs = new Map<string, Record<string, string>>();
       for (const { page, pack, keys } of routeKeys) {
-        const route = readPack(locale, pack);
+        let route = packs.get(pack);
+        if (!route) {
+          route = readPack(locale, pack);
+          for (const [key, value] of Object.entries(route)) expect(value, key).toBe(catalog[key]);
+          packs.set(pack, route);
+        }
         const missing = keys.filter((key) => key in catalog && !(key in core) && !(key in route));
         expect(missing, `${locale} ${page} (${pack} pack)`).toEqual([]);
-        for (const [key, value] of Object.entries(route)) expect(value, key).toBe(catalog[key]);
       }
     }
   }, 30_000);

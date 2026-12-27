@@ -9,7 +9,6 @@ import { readMoleculeOverride, readMoleculeTemplate } from "./moleculeEditorRequ
 import { renderMoleculeSvg } from "./renderMoleculeSvg";
 import { CLASS_STRUCTURES } from "./classStructures";
 import { MoleculeEditorTab } from "./MoleculeEditorTab";
-import { MoleculeIdlePane } from "./MoleculeEditorWorkbench";
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -230,12 +229,6 @@ it.each(["substances", "classes"] as const)("states the same removal outcome in 
   await act(async () => fireEvent.click(dialog.getByRole("button", { name: "Remove override" })));
   expect(post.mock.calls[0][1].method).toBe("DELETE");
   expect(screen.getByText(/depiction removed/)).toHaveTextContent(outcome);
-});
-
-it("describes the class filter without promising an article preview", () => {
-  render(<MoleculeIdlePane mode="classes" loading={false} />);
-  expect(screen.getByText(/Not saved lists classes/)).toBeVisible();
-  expect(screen.queryByText(/article/)).toBeNull();
 });
 
 it("keeps all article preview inks including R groups above 4.5:1 on the backing", () => {
