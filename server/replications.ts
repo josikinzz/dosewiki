@@ -9,6 +9,9 @@ import {
   getPublicDisplayableArtistNamesHandler,
   getPublicGalleryMembershipHandler,
   getPublicGalleryPageHandler,
+  getPublicReplicationSortRowsHandler,
+  getPublicSitemapHandler,
+  getPublicTranslationReplicationsHandler,
   playlistCandidatesResult,
   publicArtistGalleryWorksResult,
   publicAudioReplicationsResult,
@@ -17,12 +20,8 @@ import {
   publicGalleryPageResult,
   publicReplicationSortRowsResult,
   publicSitemapReplicationsResult,
-  searchPlaylistCandidatesHandler,
-getPublicReplicationSortRowsHandler,
-getPublicSitemapHandler,
   publicTranslationReplicationsResult,
-getPublicReplicationSortRowsHandler,
-getPublicTranslationReplicationsHandler,
+  searchPlaylistCandidatesHandler,
 } from "./lib/replicationGalleryReads";
 import * as recovery from "./lib/replicationRecovery";
 import * as studio from "./lib/replicationStudio";
@@ -142,6 +141,8 @@ export const getPlaylistCandidatesBySlugs = query({
   args: { slugs: v.array(v.string()) },
   returns: playlistCandidatesResult,
   handler: getPlaylistCandidatesBySlugsHandler,
+});
+
 export const getPublicTranslationReplications = query({
   args: {},
   returns: publicTranslationReplicationsResult,
