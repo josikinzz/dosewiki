@@ -2,7 +2,6 @@ import { losslessSelectList } from "../documentCodec";
 import { fromProjectedRow, fromTableRow } from "./dbRows";
 import type { Doc } from "./dataModel";
 import {
-  publicArtistCreditColumns,
   publicAudioReplicationColumns,
   publicContributorIdentityColumns,
   publicEffectProjectionColumns,
@@ -325,9 +324,6 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
        GROUP BY lower(btrim("artist"))
        ORDER BY min("_creationTime") ASC, min("_id") ASC`,
       [hasMediaBaseUrl, [...withheldEffectSlugs]],
-      `SELECT ${losslessSelectList("replications", publicArtistCreditColumns)} FROM "replications"
-       WHERE ${PUBLISHABLE_REPLICATION_SQL}
-       ORDER BY "_creationTime" ASC, "_id" ASC`,
     );
     return result.rows.map((row) => ({
       artist: String(row.artist),

@@ -325,7 +325,6 @@ export type PublicArtistCreditSummaryRow = {
 };
 export type PublicGlossaryUsageArticleRow = ProjectedRow<"effectIndexArticles", typeof publicGlossaryUsageArticleColumns>;
 export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
-export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
 export type PublicAudioReplicationRow = ProjectedRow<"replications", typeof publicAudioReplicationColumns>;
 export type PublicPlaylistCandidateRow = ProjectedRow<"replications", typeof publicPlaylistCandidateColumns>;
 export type PublicSitemapReplicationRow = ProjectedRow<"replications", typeof publicSitemapReplicationColumns>;
