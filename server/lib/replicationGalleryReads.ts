@@ -69,6 +69,12 @@ export const publicGalleryPageResult = v.object({
 
 export const publicGalleryMembershipResult = v.array(publicGalleryPreviewValidator);
 
+export const publicTranslationReplicationsResult = v.array(
+  v.object({
+    slug: v.string(),
+    title: v.string(),
+  }),
+);
 export const publicReplicationSortRowsResult = v.array(v.object({
   slug: v.string(),
   type: v.union(v.literal("image"), v.literal("video"), v.literal("audio")),
@@ -271,6 +277,11 @@ async function projectGalleryRow(
         : {};
     })(),
   };
+}
+
+export async function getPublicTranslationReplicationsHandler(ctx: QueryCtx) {
+  const rows = await ctx.db.getPublicTranslationReplicationRows(replicationMediaBaseUrl() !== null);
+  return rows.map((row) => ({ slug: row.slug, title: row.title }));
 }
 
 export async function getPublicGalleryPageHandler(
