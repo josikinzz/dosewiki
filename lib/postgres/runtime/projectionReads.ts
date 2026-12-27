@@ -45,12 +45,12 @@ export type ColumnProjection<Table extends TableNames, Columns extends Column<Ta
 export const publicSubstanceLibraryInputColumns = [
   "_id", "_creationTime", "id", "title", "slug", "priority",
   "index_categories", "identification", "classification", "summary",
-  "dosage", "duration", "subjective_effects", "pharmacology", "interactions",
-  "reagent_testing", "tolerance", "source_citations", "citations",
+  "subjective_effects", "pharmacology", "interactions", "reagent_testing",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const publicSubstanceLibraryInputNarrowedColumns = [
   "harm_potential", "editorial_review", "references",
+  "dosage", "duration", "tolerance", "source_citations", "citations",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const editorialReviewStatusExpression = `CASE WHEN jsonb_typeof("editorial_review") = 'object'
