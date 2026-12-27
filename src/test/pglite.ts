@@ -1,14 +1,76 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
 import type { Pool } from "pg";
 import type { Mock } from "vitest";
 
 const MIGRATIONS = "lib/postgres/migrations";
 
-export async function migratedPGlite() {
+const SNAPSHOTS = "node_modules/.cache/dosewiki-pglite";
+const BUILD_WAIT_MS = 5_000;
+
+function readMigrations() {
+  return readdirSync(MIGRATIONS)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => ({ name, sql: readFileSync(`${MIGRATIONS}/${name}`, "utf8") }));
+}
+
+function snapshotPath(migrations: ReturnType<typeof readMigrations>) {
+  const hash = createHash("sha256").update(readFileSync("node_modules/@electric-sql/pglite/package.json"));
+  for (const { name, sql } of migrations) hash.update(`\0${name}\0${sql}`);
+  return path.join(SNAPSHOTS, `${hash.digest("hex").slice(0, 32)}.tar`);
+}
+
+function claimBuild(lock: string) {
+  try {
+    closeSync(openSync(lock, "wx"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForBuild(snapshot: string, lock: string) {
+  while (!existsSync(snapshot)) {
+    const started = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
+    if (started === undefined || Date.now() - started > BUILD_WAIT_MS) return;
+    await sleep(50);
+  }
+}
+
+async function migrate(migrations: ReturnType<typeof readMigrations>) {
   const database = new PGlite();
-  for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort())
-    await database.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));
+  for (const { sql } of migrations) await database.exec(sql);
+  return database;
+}
+
+export async function migratedPGlite() {
+  const migrations = readMigrations();
+  const snapshot = snapshotPath(migrations);
+  const lock = `${snapshot}.lock`;
+  if (!existsSync(snapshot)) {
+    mkdirSync(SNAPSHOTS, { recursive: true });
+    const building = claimBuild(lock);
+    if (!building) await waitForBuild(snapshot, lock);
+    if (!existsSync(snapshot)) {
+      try {
+        const database = await migrate(migrations);
+        const partial = `${snapshot}.${randomUUID()}`;
+        writeFileSync(partial, Buffer.from(await (await database.dumpDataDir("none")).arrayBuffer()));
+        renameSync(partial, snapshot);
+        for (const name of readdirSync(SNAPSHOTS))
+          if (name.endsWith(".tar") && name !== path.basename(snapshot)) rmSync(path.join(SNAPSHOTS, name), { force: true });
+        await database.close();
+      } finally {
+        rmSync(lock, { force: true });
+      }
+    }
+  }
+  const database = new PGlite({ loadDataDir: new Blob([readFileSync(snapshot)]) });
+  await database.waitReady;
   return database;
 }
 
