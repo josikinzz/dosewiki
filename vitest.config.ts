@@ -1,6 +1,7 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { availableParallelism } from 'node:os';
 import path from 'path';
 
 export default defineConfig({
@@ -11,6 +12,8 @@ export default defineConfig({
     globals: true,
     maxWorkers: availableParallelism() > 12 ? 12 : undefined,
     environment: 'node',
+    pool: 'threads',
+    maxWorkers: Math.min(8, Math.max(1, availableParallelism() - 1)),
     setupFiles: ['./src/test/setup.ts'],
     projects: [
       {
