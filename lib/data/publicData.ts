@@ -50,8 +50,11 @@ export {
 
 export {
   getEffectArticlesByContributor,
+  getPublicAudioReplications,
   getPublicEffectArticles,
   getPublicEffectBySlug,
+  getPublicEffectShowcaseMetaBySlugs,
+  getPublicEffectShowcaseReplications,
   getPublicEffects,
   getPublicEffectIndex,
   getPublicEffectSlugs,
@@ -78,12 +81,17 @@ export {
 } from "./publicData.blog";
 
 export {
-  getPublicFeaturedReplicationSlugs,
   getPublicArtistCreditRows,
+  getPublicArtistGalleryWorks,
+  getPublicDisplayableArtistNames,
+  getPublicFeaturedReplicationSlugs,
   getPublicGalleryReplicationBySlug,
   getPublicGalleryReplications,
+  getPublicPlaylistCandidatesBySlugs,
   getPublicReplicationsForSubstance,
+  getPublicSitemapReplications,
   getReplicationsByContributor,
+  searchPublicPlaylistCandidates,
 } from "./publicData.replications";
 
 export {
