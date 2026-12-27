@@ -1,11 +1,22 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { openAsBlob, readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Pool } from "pg";
-import type { Mock } from "vitest";
+import { inject, type Mock } from "vitest";
+
+declare module "vitest" {
+  interface ProvidedContext {
+    pgliteTemplate?: string;
+  }
+}
 
 const MIGRATIONS = "lib/postgres/migrations";
 
 export async function migratedPGlite() {
+  const template = inject("pgliteTemplate");
+  return template ? PGlite.create({ loadDataDir: await openAsBlob(template) }) : createMigratedDatabase();
+}
+
+export async function createMigratedDatabase() {
   const database = new PGlite();
   for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort())
     await database.exec(readFileSync(`${MIGRATIONS}/${file}`, "utf8"));

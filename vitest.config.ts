@@ -8,8 +8,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
-    pool: 'threads',
-    maxWorkers: availableParallelism() > 16 ? 16 : undefined,
+    maxWorkers: Math.min(availableParallelism(), 16),
+    globalSetup: ['./src/test/pgliteSetup.ts'],
+    env: {
+      NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE ?? path.resolve(__dirname, 'node_modules/.cache/vitest-node'),
+    },
     environment: 'node',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'lib/**/*.{test,spec}.{ts,tsx}', 'server/**/*.{test,spec}.ts'],
