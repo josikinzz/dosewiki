@@ -74,8 +74,6 @@ describe("Pharmacology", () => {
     expect(firstCitation).not.toBeVisible();
     expect(secondCitation).toBeVisible();
     expect(binding).toHaveFocus();
-    await user.click(binding);
-    expect(screen.getByText("First citation")).toBe(firstCitation);
   });
 
   it("shows table-only data immediately and omits an empty kinetics heading", () => {

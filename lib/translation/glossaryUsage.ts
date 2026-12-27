@@ -295,7 +295,7 @@ function refreshUsageIndex(current: UsageIndexSnapshot, sources?: GlossaryUsageR
   });
 }
 
-async function getGlossaryUsageIndex(sources?: GlossaryUsageReads): Promise<GlossaryUsageIndex> {
+async function getGlossaryUsageIndex(sources?: GlossaryUsageReads, awaitRefreshAfterMs = MAX_STALE_MS): Promise<GlossaryUsageIndex> {
   const reads = getPublicDataReadAdapter();
   const target = resolveRuntimePostgresTarget().url;
   if (!snapshot || snapshot.target !== target || snapshot.reads !== reads) {
@@ -310,10 +310,10 @@ async function getGlossaryUsageIndex(sources?: GlossaryUsageReads): Promise<Glos
   if (snapshot.value && snapshot.expiresAt <= Date.now() && !snapshot.refreshing) {
     refreshUsageIndex(snapshot, sources);
   }
-  if (snapshot.value && Date.now() - snapshot.builtAt > MAX_STALE_MS) {
+  if (snapshot.value && Date.now() - snapshot.builtAt > awaitRefreshAfterMs) {
     const current = snapshot;
     await current.refreshing;
-    if (Date.now() - current.builtAt > MAX_STALE_MS) throw new Error("The glossary usage index could not be refreshed.");
+    if (Date.now() - current.builtAt > awaitRefreshAfterMs) throw new Error("The glossary usage index could not be refreshed.");
     return current.value!;
   }
   return snapshot.value ?? snapshot.promise;
@@ -378,9 +378,9 @@ export function queryGlossaryExampleCandidates(index: GlossaryUsageIndex, term: 
 const uniqueTerms = (terms: readonly GlossaryUsageTerm[]): GlossaryUsageTerm[] =>
   [...new Map(terms.map((entry) => [entry.term, { term: entry.term, kind: entry.kind ?? null }])).values()];
 
-export async function getGlossaryExampleCandidates(terms: readonly GlossaryUsageTerm[], sources?: GlossaryUsageReads): Promise<Record<string, GlossaryExampleCandidate[]>> {
+export async function getGlossaryExampleCandidates(terms: readonly GlossaryUsageTerm[], sources: GlossaryUsageReads): Promise<Record<string, GlossaryExampleCandidate[]>> {
   if (terms.length === 0) return {};
-  const index = await getGlossaryUsageIndex(sources);
+  const index = await getGlossaryUsageIndex(sources, CACHE_TTL_MS);
   return Object.fromEntries(uniqueTerms(terms).map((entry) => [entry.term, queryGlossaryExampleCandidates(index, entry.term, entry.kind)]));
 }
 

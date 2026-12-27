@@ -18,16 +18,11 @@ interface Membership {
   groups: GalleryGroup[];
   facets: GalleryFacets;
 }
-const memberships = new Map<string, Membership>();
-let membershipRevision = "";
+const memberships = new Map<string, { identity: string; canonical: GalleryBrowseIndex["canonical"]; membership: Membership }>();
 
 function selectMembership(index: GalleryBrowseIndex, browse: GalleryBrowseState, focus: GalleryFocus | null, key: string): Membership {
-  if (membershipRevision !== index.cacheIdentity) {
-    memberships.clear();
-    membershipRevision = index.cacheIdentity;
-  }
   const existing = memberships.get(key);
-  if (existing) return existing;
+  if (existing?.identity === index.cacheIdentity) return existing.membership;
   const effectName = effectNameLookup(index.effects);
   const canonicalName = effectNameLookup(index.canonical.effects);
   const canonicalById = new Map(index.canonical.rows.map((row) => [row._id, row]));
@@ -53,8 +48,10 @@ function selectMembership(index: GalleryBrowseIndex, browse: GalleryBrowseState,
   const ordered = (!focus && browse.query.trim() ? sortWithinGroup(filtered) : groups.flatMap((group) => group.items))
     .filter((item) => seen.has(item._id) ? false : (seen.add(item._id), true));
   const membership = { ordered, facets, groups };
+  memberships.delete(key);
+  for (const [heldKey, held] of memberships) if (held.canonical !== index.canonical) memberships.delete(heldKey);
   if (memberships.size >= 32) memberships.delete(memberships.keys().next().value!);
-  memberships.set(key, membership);
+  memberships.set(key, { identity: index.cacheIdentity, canonical: index.canonical, membership });
   return membership;
 }
 

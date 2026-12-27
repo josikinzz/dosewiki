@@ -45,7 +45,7 @@ const summaryDateWithYearFormat = new Intl.DateTimeFormat("en-GB", {
 function trimRecentChangeSiblings(
   changes: ArticleRecentChange[],
 ): ArticleRecentChange[] {
-  return changes.map((change) => {
+  return changes.map(({ citedReferenceIds: _citedReferenceIds, ...change }) => {
     const siblings = change.articles.filter(
       (touched) => touched.slug !== change.subjectSlug,
     );
@@ -61,7 +61,37 @@ function trimRecentChangeSiblings(
   });
 }
 
-function projectRecentChanges(
+export function filterRecentChangeCitationNumbers(
+  numbersById: ReadonlyMap<string, number>,
+  changes: readonly ArticleRecentChange[],
+): Record<string, number> {
+  const proseDiffChanges = changes.filter(
+    (change) => change.kind === "prose" && change.hasDiff,
+  );
+  if (proseDiffChanges.length === 0) return {};
+
+  // Only narrow when every prose diff summary carries its extracted citation IDs.
+  if (proseDiffChanges.some((change) => !Array.isArray(change.citedReferenceIds))) {
+    return Object.fromEntries(numbersById);
+  }
+
+  const neededIds = new Set<string>();
+  for (const change of proseDiffChanges) {
+    for (const id of change.citedReferenceIds ?? []) {
+      neededIds.add(id);
+    }
+  }
+  if (neededIds.size === 0) return {};
+
+  const filtered: Record<string, number> = {};
+  for (const id of neededIds) {
+    const number = numbersById.get(id);
+    if (number !== undefined) filtered[id] = number;
+  }
+  return filtered;
+}
+
+export function projectRecentChanges(
   article: SubstanceArticle,
   changes: ArticleRecentChange[],
 ): RecentChangesProjection | undefined {
@@ -73,8 +103,9 @@ function projectRecentChanges(
     latestDate.getUTCFullYear() === new Date().getUTCFullYear()
       ? summaryDayFormat
       : summaryDateWithYearFormat;
-  const numbers = Object.fromEntries(
+  const numbers = filterRecentChangeCitationNumbers(
     getArticleCitationModel(article).numbersById,
+    changes,
   );
   const slug = latest.subjectSlug;
 

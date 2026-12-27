@@ -273,6 +273,22 @@ export function profileMatchesName(profile: ContributorMatchableProfile, name: s
   return normalized.length > 0 && contributorMatchNames(profile).includes(normalized);
 }
 
+// Galleries look up thousands of artists against one profile list, so each list
+// is indexed once. A list must not change after its first lookup.
+const profilesByAuthorName = new WeakMap<object, Map<string, ContributorMatchableProfile>>();
+
+function authorNameIndex<T extends ContributorMatchableProfile>(profiles: readonly T[]): Map<string, T> {
+  const held = profilesByAuthorName.get(profiles) as Map<string, T> | undefined;
+  if (held) return held;
+  const index = new Map<string, T>();
+  for (const profile of profiles) {
+    // Two profiles can claim one name; the first in list order keeps it.
+    for (const name of contributorMatchNames(profile)) if (!index.has(name)) index.set(name, profile);
+  }
+  profilesByAuthorName.set(profiles, index);
+  return index;
+}
+
 export function findContributorProfileByAuthorName<T extends ContributorMatchableProfile>(
   profiles: readonly T[],
   authorName: string,
@@ -282,5 +298,5 @@ export function findContributorProfileByAuthorName<T extends ContributorMatchabl
     return null;
   }
 
-  return profiles.find((profile) => profileMatchesName(profile, normalized)) ?? null;
+  return authorNameIndex(profiles).get(normalized) ?? null;
 }

@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import { getStaticEffectParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { buildPublicPageMetadata, buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { loadEffectMetadataRoute, loadEffectRoute } from "@server/next/routeLoaders.substances";
+import { settleBeforeMetadata, settleBeforeRender } from "@server/next/settleBeforeRender";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
-import { EffectArticleServer } from "@/app/_components/public-routes/EffectArticleServer";
+import { EffectArticleServer, effectSectionReads } from "@/app/_components/public-routes/EffectArticleServer";
 import { buildSubjectiveEffectSchema } from "@/utils/seo/structuredData";
 import { effectBreadcrumbJsonLd, serializeJsonLdNode } from "@server/next/jsonLd";
 import { entitySocialCardImage } from "@/data/mappings/entitySocialCardUrl";
@@ -50,11 +51,13 @@ export async function generateMetadata({ params }: EffectPageProps) {
   }
 
   const canonicalPath = getPublicRoutePath(result.canonicalRoute);
+  const languages = await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("effect", effectSlug, canonicalPath));
 
+  await settleBeforeMetadata();
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
-    languages: await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("effect", effectSlug, canonicalPath)),
+    languages,
     socialImage: entitySocialCardImage(
       "effects",
       effectSlug,
@@ -77,6 +80,11 @@ export default async function EffectPage({ params }: EffectPageProps) {
   const jsonLd = serializeJsonLdNode([
     buildSubjectiveEffectSchema(sourceEffect, canonicalUrl),
     effectBreadcrumbJsonLd(sourceEffect.name, effectSlug),
+  ]);
+
+  await settleBeforeRender([
+    ...effectSectionReads(effectSlug, pageProps),
+    englishPageAlternates("effect", effectSlug, getPublicRoutePath(result.canonicalRoute)),
   ]);
 
   return (

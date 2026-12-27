@@ -123,6 +123,10 @@ type PublicGalleryReplicationPage = {
   isDone: boolean;
 }
 
+export type PublicReplicationSortRow = Pick<GalleryReplication, "slug" | "type" | "format" | "has_audio" | "effect_slug"> & {
+  position?: number;
+}
+
 type PublicMatchableReplicationPage = {
   items: SubstanceGalleryMatchableRow[];
   cursor: string;
@@ -177,6 +181,7 @@ export type PublicDataReadAdapter = {
   getPublicEffectIndexPostBySlug(slug: string): Promise<PublicEffectIndexPost | null>;
   getPublicArtistCreditRows(): Promise<Pick<PublicGalleryReplicationPreview, "artist" | "artist_url" | "effect_slug" | "url">[]>;
   getPublicReplications(): Promise<GalleryReplication[]>;
+  getPublicReplicationSortRows(): Promise<PublicReplicationSortRow[]>;
   getPublicGalleryReplicationPage(cursor?: string, limit?: number, effectSlug?: string): Promise<PublicGalleryReplicationPage>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryReplicationPreview[]>;
   getPublicReplicationArtistsByKeys(keys: string[]): Promise<PublicReplicationArtistTaxonomy[]>;
@@ -548,6 +553,8 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
         publicDataReadCatalog.publicReplicationGalleryMembership.functionName,
         {},
       ),
+    getPublicReplicationSortRows: () =>
+      query<PublicReplicationSortRow[]>(publicDataReadCatalog.publicReplicationSortRows.functionName, {}),
     getPublicGalleryReplicationPage: (cursor, limit = 64, effectSlug) =>
       query<PublicGalleryReplicationPage, { cursor?: string; limit: number; effectSlug?: string }>(
         publicDataReadCatalog.publicReplicationGalleryPage.functionName,

@@ -54,7 +54,9 @@ async function buildCanonicalIndex(): Promise<CanonicalIndex> {
   };
 }
 let canonicalCache: { revision: string; value: Promise<CanonicalIndex> } | undefined;
-let localizedCache: { revision: string; value: Promise<CanonicalIndex> } | undefined;
+// One entry per language. An entry built from an older canonical index would keep
+// that whole index in memory, so those are dropped when any language is rebuilt.
+const localizedCache = new Map<UiLocale, { revision: string; canonical: CanonicalIndex; value: Promise<CanonicalIndex> }>();
 
 export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBrowseIndex> {
   const revision = await sourceRevision();
@@ -68,7 +70,8 @@ export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBr
   if (locale === "en") return { ...canonical, canonical, revision: canonical.contentRevision, cacheIdentity: revision };
   const localizedRevision = `${canonical.contentRevision}:${await getLocalizedLeavesRevision(locale, canonical.translationHashes)}`;
   const cacheIdentity = `${revision}:${localizedRevision}`;
-  if (localizedCache?.revision !== cacheIdentity) {
+  let localized = localizedCache.get(locale);
+  if (localized?.revision !== cacheIdentity) {
     const value = (async () => {
       const [labels, titles, names] = await Promise.all([
         getLocalizedLeaves([...canonical.rows.map((row) => row.title), ...canonical.effects.map((effect) => effect.name)], locale),
@@ -80,11 +83,13 @@ export async function getGalleryBrowseIndex(locale: UiLocale): Promise<GalleryBr
         effects: canonical.effects.map((effect) => ({ ...effect, name: names.get(effect.slug) ?? labels.get(effect.name) ?? effect.name })),
       };
     })();
-    const entry = { revision: cacheIdentity, value };
-    localizedCache = entry;
-    void value.catch(() => { if (localizedCache === entry) localizedCache = undefined; });
+    const entry = { revision: cacheIdentity, canonical, value };
+    for (const [key, held] of localizedCache) if (held.canonical !== canonical) localizedCache.delete(key);
+    localizedCache.set(locale, entry);
+    void value.catch(() => { if (localizedCache.get(locale) === entry) localizedCache.delete(locale); });
+    localized = entry;
   }
-  return { ...await localizedCache.value, canonical, revision: localizedRevision, cacheIdentity };
+  return { ...await localized.value, canonical, revision: localizedRevision, cacheIdentity };
 }
 
 export async function hydrateGalleryPage(rows: readonly PublicGalleryReplicationPreview[], locale: UiLocale) {
