@@ -118,6 +118,36 @@ type PublicSubstanceGalleryCuration = {
   disabled?: boolean;
 }
 
+export type PublicSitemapReplication = {
+  slug: string;
+  title: string;
+  artist: string;
+  effect_slug?: string;
+  created_at: string;
+  url: string;
+};
+
+export type PublicEffectShowcaseMeta = {
+  slug: string;
+  name: string;
+  gallery_order?: string[];
+};
+
+export type PublicArtistGalleryWorks = {
+  items: PublicGalleryReplicationPreview[];
+  effects: Array<{ slug: string; name: string }>;
+};
+
+export type PublicPlaylistCandidate = {
+  slug: string;
+  title: string;
+  artist: string;
+  type: "image" | "video" | "audio";
+  thumbnail_url: string | null;
+  url: string | null;
+  duration: number | null;
+};
+
 export type PublicDataReadAdapter = {
   getPublicOverviewCounts(): Promise<PublicOverviewCounts>;
   getRawSubstances(): Promise<PublicSubstanceLibraryRecord[]>;
@@ -144,6 +174,7 @@ export type PublicDataReadAdapter = {
   getPublicEffectBySlug(slug: string): Promise<SubjectiveEffectDetailRecord | null>;
   getPublicEffectArticles(): Promise<PublicEffectArticle[]>;
   getPublicEffectSummariesBySlugs(slugs: string[]): Promise<PublicEffectSummary[]>;
+  getPublicEffectShowcaseMetaBySlugs(slugs: string[]): Promise<PublicEffectShowcaseMeta[]>;
   getPublicEffectAudioIndex(): Promise<Pick<PublicEffectArticle, "slug" | "name" | "audio_replications">[]>;
   getPublicEffectContributorCredits(names?: string[]): Promise<Pick<PublicEffectArticle, "slug" | "name" | "contributors">[]>;
   getPublicEffectsByCategory(category: string): Promise<PublicEffectPreview[]>;
@@ -159,6 +190,14 @@ export type PublicDataReadAdapter = {
   getPublicReplicationSortRows(): Promise<PublicReplicationSortRow[]>;
   getPublicGalleryReplicationPage(cursor?: string, limit?: number, effectSlug?: string): Promise<PublicGalleryReplicationPage>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryReplicationPreview[]>;
+  getPublicAudioReplications(): Promise<ReplicationWithUrl[]>;
+  getPublicSitemapReplications(): Promise<PublicSitemapReplication[]>;
+  getPublicReplicationsByEffect(effectSlug: string): Promise<ReplicationWithUrl[]>;
+  getPublicEffectShowcaseReplications(effectSlugs: string[]): Promise<ReplicationWithUrl[]>;
+  getPublicDisplayableArtistNames(): Promise<string[]>;
+  getPublicArtistGalleryWorks(artists: string[]): Promise<PublicArtistGalleryWorks>;
+  searchPublicPlaylistCandidates(query: string): Promise<PublicPlaylistCandidate[]>;
+  getPublicPlaylistCandidatesBySlugs(slugs: string[]): Promise<PublicPlaylistCandidate[]>;
   getPublicReplicationArtistsByKeys(keys: string[]): Promise<PublicReplicationArtistTaxonomy[]>;
   getPublicReplicationBySlug(slug: string): Promise<ReplicationWithUrl | null>;
   getPublicReplicationsBySlugs(slugs: string[]): Promise<ReplicationWithUrl[]>;
@@ -392,6 +431,13 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
         long_summary_ast: normalizeVCodeContent(row.long_summary_ast, row.long_summary_raw),
       }));
     },
+    getPublicEffectShowcaseMetaBySlugs: (slugs) => {
+      if (slugs.length === 0) return Promise.resolve([]);
+      return query<PublicEffectShowcaseMeta[], { slugs: string[] }>(
+        publicDataReadCatalog.publicEffectShowcaseMetaBySlugs.functionName,
+        publicDataReadCatalog.publicEffectShowcaseMetaBySlugs.args(slugs),
+      );
+    },
     getPublicEffectAudioIndex: () => query("subjectiveEffects:getPublicAudioIndex", {}),
     getPublicEffectContributorCredits: (names) => query("subjectiveEffects:getPublicContributorCredits", names ? { names } : {}),
     getPublicEffectsByCategory: async (category) =>
@@ -453,6 +499,52 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
         publicDataReadCatalog.publicReplicationGalleryMembership.functionName,
         {},
       ),
+    getPublicAudioReplications: () =>
+      query<ReplicationWithUrl[]>(
+        publicDataReadCatalog.publicAudioReplications.functionName,
+        {},
+      ),
+    getPublicSitemapReplications: () =>
+      query<PublicSitemapReplication[]>(
+        publicDataReadCatalog.publicSitemapReplications.functionName,
+        {},
+      ),
+    getPublicReplicationsByEffect: (effectSlug) =>
+      query<ReplicationWithUrl[], { effectSlug: string }>(
+        publicDataReadCatalog.publicReplicationsByEffect.functionName,
+        publicDataReadCatalog.publicReplicationsByEffect.args(effectSlug),
+      ),
+    getPublicEffectShowcaseReplications: (effectSlugs) => {
+      if (effectSlugs.length === 0) return Promise.resolve([]);
+      return query<ReplicationWithUrl[], { effectSlugs: string[] }>(
+        publicDataReadCatalog.publicEffectShowcaseReplications.functionName,
+        publicDataReadCatalog.publicEffectShowcaseReplications.args(effectSlugs),
+      );
+    },
+    getPublicDisplayableArtistNames: () =>
+      query<string[]>(
+        publicDataReadCatalog.publicDisplayableArtistNames.functionName,
+        {},
+      ),
+    getPublicArtistGalleryWorks: (artists) => {
+      if (artists.length === 0) return Promise.resolve({ items: [], effects: [] });
+      return query<PublicArtistGalleryWorks, { artists: string[] }>(
+        publicDataReadCatalog.publicArtistGalleryWorks.functionName,
+        publicDataReadCatalog.publicArtistGalleryWorks.args(artists),
+      );
+    },
+    searchPublicPlaylistCandidates: (searchQuery) =>
+      query<PublicPlaylistCandidate[], { query: string }>(
+        publicDataReadCatalog.searchPlaylistCandidates.functionName,
+        publicDataReadCatalog.searchPlaylistCandidates.args(searchQuery),
+      ),
+    getPublicPlaylistCandidatesBySlugs: (slugs) => {
+      if (slugs.length === 0) return Promise.resolve([]);
+      return query<PublicPlaylistCandidate[], { slugs: string[] }>(
+        publicDataReadCatalog.playlistCandidatesBySlugs.functionName,
+        publicDataReadCatalog.playlistCandidatesBySlugs.args(slugs),
+      );
+    },
     getPublicReplicationSortRows: () =>
       query<PublicReplicationSortRow[]>(publicDataReadCatalog.publicReplicationSortRows.functionName, {}),
     getPublicGalleryReplicationPage: (cursor, limit = 64, effectSlug) =>

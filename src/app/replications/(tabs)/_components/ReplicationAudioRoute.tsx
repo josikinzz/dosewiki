@@ -3,7 +3,7 @@ import { SmartLink } from "@/components/common/SmartLink";
 import { proseLinkClassName } from "@/components/common/ProseLink";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { SectionCard } from "@/components/common/SectionCard";
-import { getPublicEffectAudioIndex, getPublicReplications } from "@server/data/publicData";
+import { getPublicAudioReplications, getPublicEffectAudioIndex } from "@server/data/publicData";
 import { getLocalizedEffectNames } from "@server/translation/localizedRecords";
 import type { LiveLocale } from "@server/next/localeHostPolicy";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
@@ -30,9 +30,9 @@ export async function getReplicationAudioMetadata() {
 }
 
 export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLocale | null }) {
-  const [audioIndex, replications] = await Promise.all([
+  const [audioIndex, audioReplications] = await Promise.all([
     getPublicEffectAudioIndex(),
-    getPublicReplications(),
+    getPublicAudioReplications(),
   ]);
   let effects = audioIndex;
   if (locale) {
@@ -44,7 +44,7 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
   }
   const entries = collectAudioReplications(
     effects,
-    replications.filter((row) => row.type === "audio"),
+    audioReplications,
   );
   const artistCount = countAudioReplicationArtists(entries);
   const [termsBefore, termsAfter] = t(

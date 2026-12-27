@@ -5,7 +5,12 @@ import { publicDataChunkedCache } from "./publicData.chunkedCache";
 import { publicSubstanceGalleryTag, PUBLIC_DATA_CACHE_TAGS } from "./publicData.cacheTags";
 import { cache } from "react";
 import { contributorMatchNames, findContributorProfileByAuthorName } from "../contributorProfileIdentity";
-import { getPublicDataReadAdapter } from "./publicData.reads";
+import {
+  getPublicDataReadAdapter,
+  type PublicArtistGalleryWorks,
+  type PublicPlaylistCandidate,
+  type PublicSitemapReplication,
+} from "./publicData.reads";
 import type { NormalizedUserProfile } from "../../src/data/userProfiles";
 import {
   isPublishableReplication,
@@ -29,12 +34,21 @@ import {
 } from "../../src/data/substanceReplicationGallery";
 import { getPublicSubstanceBySlug } from "./publicData.substances";
 
-export type { PublicSubstanceGallery, SubstanceGalleryItem, SubstanceGalleryMatchProvenance };
+export type {
+  PublicArtistGalleryWorks,
+  PublicPlaylistCandidate,
+  PublicSitemapReplication,
+  PublicSubstanceGallery,
+  SubstanceGalleryItem,
+  SubstanceGalleryMatchProvenance,
+};
 
 const PUBLIC_MATCHABLE_CORPUS_MAX_PAGES = 512;
 const PUBLIC_MATCHABLE_CORPUS_MAX_ROWS = 20_000;
 export const PUBLIC_SUBSTANCE_GALLERY_CHUNK_SIZE = 256;
 const PUBLIC_GALLERY_MEMBERSHIP_CHUNK_SIZE = 512;
+const PUBLIC_SITEMAP_REPLICATIONS_CHUNK_SIZE = 1024;
+const PUBLIC_ARTIST_GALLERY_WORKS_CHUNK_SIZE = 256;
 
 const getPublicReplicationArtistTaxonomyBatch = cache(publicDataCache(async (
   keys: string[],
@@ -289,6 +303,67 @@ const readPublicGalleryMembership = publicDataChunkedCache(
 
 export const getPublicGalleryReplications = cache(async (): Promise<PublicGalleryReplicationPreview[]> =>
   (await readPublicGalleryMembership()) ?? []);
+
+const readPublicSitemapReplications = publicDataChunkedCache(
+  async (): Promise<PublicSitemapReplication[]> => getPublicDataReadAdapter().getPublicSitemapReplications(),
+  ["data-public-sitemap-replications-chunked-v1"],
+  (rows) => ({ shell: null, items: rows }),
+  (_shell, rows) => rows,
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => [
+      PUBLIC_DATA_CACHE_TAGS.all,
+      PUBLIC_DATA_CACHE_TAGS.replications,
+    ],
+    chunkSize: PUBLIC_SITEMAP_REPLICATIONS_CHUNK_SIZE,
+  },
+);
+
+export const getPublicSitemapReplications = cache(async (): Promise<PublicSitemapReplication[]> =>
+  (await readPublicSitemapReplications()) ?? []);
+
+export const getPublicDisplayableArtistNames = cache(publicDataCache(
+  async (): Promise<string[]> => getPublicDataReadAdapter().getPublicDisplayableArtistNames(),
+  ["data-public-displayable-artist-names-v1"],
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications],
+  },
+));
+
+const readPublicArtistGalleryWorks = publicDataChunkedCache(
+  async (artists: string[]): Promise<PublicArtistGalleryWorks> =>
+    getPublicDataReadAdapter().getPublicArtistGalleryWorks(artists),
+  ["data-public-artist-gallery-works-chunked-v1"],
+  ({ items, effects }) => ({ shell: { effects }, items }),
+  (shell, items) => ({ items, effects: shell.effects }),
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => [
+      PUBLIC_DATA_CACHE_TAGS.all,
+      PUBLIC_DATA_CACHE_TAGS.replications,
+      PUBLIC_DATA_CACHE_TAGS.effects,
+    ],
+    chunkSize: PUBLIC_ARTIST_GALLERY_WORKS_CHUNK_SIZE,
+  },
+);
+
+export const getPublicArtistGalleryWorks = cache(async (
+  artists: string[],
+): Promise<PublicArtistGalleryWorks> => {
+  const uniqueArtists = [...new Set(artists)].sort();
+  if (uniqueArtists.length === 0) return { items: [], effects: [] };
+  return (await readPublicArtistGalleryWorks(uniqueArtists)) ?? { items: [], effects: [] };
+});
+
+export async function searchPublicPlaylistCandidates(query: string): Promise<PublicPlaylistCandidate[]> {
+  return await getPublicDataReadAdapter().searchPublicPlaylistCandidates(query);
+}
+
+export async function getPublicPlaylistCandidatesBySlugs(slugs: string[]): Promise<PublicPlaylistCandidate[]> {
+  if (slugs.length === 0) return [];
+  return await getPublicDataReadAdapter().getPublicPlaylistCandidatesBySlugs(slugs);
+}
 
 const getPublicArtistCreditRecords = cache(publicDataCache(
   async () => getPublicDataReadAdapter().getPublicArtistCreditRows(),

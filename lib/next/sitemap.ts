@@ -9,8 +9,16 @@ import { buildPublicSitemapEntry, PUBLIC_SITE, type PublicSiteIdentity } from ".
 import { englishSitemapAlternates, englishSitemapAlternatesByPath, mirrorSitemapPages } from "./translatedPageIndexing";
 import {
   getPublicEffectIndexPosts,
-  getPublishedEffectIndexArticles,
 } from "@server/data/publicData";
+import { PUBLIC_DATA_CACHE_REVALIDATE_SECONDS } from "../data/publicData.cache";
+import { publicDataChunkedCache } from "../data/publicData.chunkedCache";
+import {
+  PUBLIC_DATA_CACHE_TAGS,
+  PUBLIC_SUBSTANCE_CONTENT_TAG,
+  PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_TRANSLATED_PAGE_INDEX_TAG,
+  PUBLIC_TRANSLATIONS_TAG,
+} from "../data/publicData.cacheTags";
 import {
   isEffectIndex,
   isFlavorRouteEnabled,
@@ -116,33 +124,51 @@ export function buildFlavorGatedSitemapPaths(
   return paths;
 }
 
-async function loadFlavorGatedSitemapInput(
-  config: SiteFlavorConfig,
-): Promise<FlavorGatedSitemapInput> {
-  if (!isFlavorRouteEnabled("blog", config)) {
-    return { blogPostSlugs: [] };
+const PUBLIC_SITEMAP_CACHE_CHUNK_SIZE = 2048;
+
+const SITEMAP_CACHE_TAGS = [
+  PUBLIC_DATA_CACHE_TAGS.all,
+  PUBLIC_DATA_CACHE_TAGS.substances,
+  PUBLIC_SUBSTANCE_LISTS_TAG,
+  PUBLIC_SUBSTANCE_CONTENT_TAG,
+  PUBLIC_DATA_CACHE_TAGS.layouts,
+  PUBLIC_DATA_CACHE_TAGS.effects,
+  PUBLIC_DATA_CACHE_TAGS.replications,
+  PUBLIC_DATA_CACHE_TAGS.articles,
+  PUBLIC_DATA_CACHE_TAGS.blog,
+  PUBLIC_DATA_CACHE_TAGS.reports,
+  PUBLIC_DATA_CACHE_TAGS.contributors,
+  PUBLIC_TRANSLATED_PAGE_INDEX_TAG,
+  PUBLIC_TRANSLATIONS_TAG,
+];
+
+function reviveSitemapEntry(entry: MetadataRoute.Sitemap[number]): MetadataRoute.Sitemap[number] {
+  if (typeof entry.lastModified === "string") {
+    const parsed = validDate(entry.lastModified);
+    return parsed ? { ...entry, lastModified: parsed } : entry;
   }
-
-  if (isEffectIndex(config)) {
-    const posts = await getPublicEffectIndexPosts();
-    return { blogPostSlugs: posts.map((post) => post.slug) };
-  }
-
-  const rows = await getPublishedEffectIndexArticles();
-
-  return {
-    blogPostSlugs: rows.filter((row) => row.kind === "blog").map((row) => row.slug),
-  };
+  return entry;
 }
 
-export async function buildSitemapEntries(
-  site: PublicSiteIdentity = PUBLIC_SITE,
-  config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
+async function computeSitemapEntries(
+  site: PublicSiteIdentity,
+  config: SiteFlavorConfig,
 ): Promise<MetadataRoute.Sitemap> {
-  const [source, flavorInput] = await Promise.all([
+  const [source, effectIndexPosts] = await Promise.all([
     getPublicRouteSource(),
-    loadFlavorGatedSitemapInput(config),
+    isFlavorRouteEnabled("blog", config) && isEffectIndex(config)
+      ? getPublicEffectIndexPosts()
+      : Promise.resolve(null),
   ]);
+  const flavorInput: FlavorGatedSitemapInput = !isFlavorRouteEnabled("blog", config)
+    ? { blogPostSlugs: [] }
+    : effectIndexPosts !== null
+      ? { blogPostSlugs: effectIndexPosts.map((post) => post.slug) }
+      : {
+          blogPostSlugs: source.records.articles
+            .filter((row) => row.publication_status === "published" && row.kind === "blog")
+            .map((row) => row.slug),
+        };
   const { plan } = source;
   const alternates = await englishSitemapAlternatesByPath(source);
   const lastModified = buildSitemapLastModified(source.records);
@@ -160,11 +186,47 @@ export async function buildSitemapEntries(
   });
 }
 
+const readCachedDefaultSitemapEntries = publicDataChunkedCache(
+  async (_siteUrl: string, _flavor: string): Promise<MetadataRoute.Sitemap> =>
+    computeSitemapEntries(PUBLIC_SITE, SITE_FLAVOR_CONFIG),
+  ["public-sitemap-entries-chunked-v1"],
+  (entries) => ({ shell: null, items: entries }),
+  (_shell, entries) => entries.map(reviveSitemapEntry),
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => SITEMAP_CACHE_TAGS,
+    chunkSize: PUBLIC_SITEMAP_CACHE_CHUNK_SIZE,
+  },
+);
+
+export async function buildSitemapEntries(
+  site: PublicSiteIdentity = PUBLIC_SITE,
+  config: SiteFlavorConfig = SITE_FLAVOR_CONFIG,
+): Promise<MetadataRoute.Sitemap> {
+  if (site === PUBLIC_SITE && config === SITE_FLAVOR_CONFIG) {
+    return (await readCachedDefaultSitemapEntries(site.url, config.flavor)) ?? [];
+  }
+  return await computeSitemapEntries(site, config);
+}
+
+const readCachedMirrorSitemapEntries = publicDataChunkedCache(
+  async (localeCode: string, _flavor: string): Promise<MetadataRoute.Sitemap> =>
+    (await mirrorSitemapPages(localeCode)).map(({ url, languages }) => ({
+      url,
+      changeFrequency: "weekly",
+      priority: 0.8,
+      ...(languages ? { alternates: { languages } } : {}),
+    })),
+  ["public-mirror-sitemap-entries-chunked-v1"],
+  (entries) => ({ shell: null, items: entries }),
+  (_shell, entries) => entries,
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => SITEMAP_CACHE_TAGS,
+    chunkSize: PUBLIC_SITEMAP_CACHE_CHUNK_SIZE,
+  },
+);
+
 export async function buildMirrorSitemapEntries(localeCode: string): Promise<MetadataRoute.Sitemap> {
-  return (await mirrorSitemapPages(localeCode)).map(({ url, languages }) => ({
-    url,
-    changeFrequency: "weekly",
-    priority: 0.8,
-    ...(languages ? { alternates: { languages } } : {}),
-  }));
+  return (await readCachedMirrorSitemapEntries(localeCode, SITE_FLAVOR_CONFIG.flavor)) ?? [];
 }
