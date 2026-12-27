@@ -280,8 +280,8 @@ export const publicDataReadCatalog = {
     args: (slug: string, limit: number) => ({ slug, limit }),
   },
   publicChangelogRecent: { functionName: "changelog:getRecent", args: (limit: number) => ({ limit }) },
-  publicChangelogEntryIdsByArticleSlug: {
-    functionName: "changelog:getArticleHistoryEntryIds",
+  publicChangelogEntryRefsByArticleSlug: {
+    functionName: "changelog:getArticleHistoryEntryRefs",
     args: (slug: string, limit: number) => ({ slug, limit }),
   },
   publicChangelogRecentEntryIds: {

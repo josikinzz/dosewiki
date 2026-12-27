@@ -11,6 +11,10 @@ import { publicChangelogSubmitter, redactChangelogEmails } from "./publicChangel
 
 export const PUBLIC_CHANGELOG_DIFF_CHAR_LIMIT = 50_000;
 
+// Projected entries are cached for a day. Bump this when the projection or the
+// email redaction changes, or readers keep seeing the old output.
+export const PUBLIC_CHANGELOG_SUMMARY_VERSION = "v3";
+
 export type PublicChangelogSummaryInput = {
   entryId: string;
   createdAt: string;
@@ -28,6 +32,8 @@ type PublicChangelogEntryChange = ChangeDescription & {
   hasDiff: boolean;
   citedReferenceIds?: string[];
 };
+
+export type PublicChangelogEntryRef = { id: string; createdAt: string };
 
 export type PublicChangelogEntrySummary = {
   id: string;

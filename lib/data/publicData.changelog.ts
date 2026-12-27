@@ -19,7 +19,9 @@ import { publicChangelogSubmitter, redactChangelogEmails } from "../changelog/pu
 import {
   assemblePublicChangelogSummaries,
   PUBLIC_CHANGELOG_DIFF_CHAR_LIMIT,
+  PUBLIC_CHANGELOG_SUMMARY_VERSION,
   truncatePublicChangelogDiff,
+  type PublicChangelogEntryRef,
   type PublicChangelogEntrySummary,
   type PublicChangelogSummary,
 } from "../changelog/publicChangelogSummary";
@@ -29,6 +31,7 @@ import {
   expandLegacyContributorHandles,
   findContributorProfileByKeyOrAlias,
 } from "../contributorProfileIdentity";
+import { PUBLIC_CONTENT_REVALIDATE_SECONDS } from "../next/revalidatePolicy";
 import { publicHref } from "../../src/utils/publicHref";
 import { getPublicDataReadAdapter } from "./publicData.reads";
 import type { PublicChangelogRow } from "./publicData.shared";
@@ -174,34 +177,42 @@ function loadEntrySummary(id: string): Promise<PublicChangelogEntrySummary | nul
 
 const readChangelogEntrySummary = cache(
   publicDataCache(
-    loadEntrySummary,
-    ["data-public-changelog-entry-summary", "v2"],
+    (id: string, _createdAt: string) => loadEntrySummary(id),
+    ["data-public-changelog-entry-summary", PUBLIC_CHANGELOG_SUMMARY_VERSION],
     {
-      revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
-      tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, PUBLIC_CHANGELOG_LISTS_TAG],
+      revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS,
+      tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog],
     },
   ),
 );
 
-async function assembleChangelogSummaries(ids: string[], subjectSlug: string | null): Promise<StampedArticleChange[]> {
-  return assemblePublicChangelogSummaries(await Promise.all(ids.map((id) => readChangelogEntrySummary(id))), subjectSlug);
-}
-
-const readChangelogByArticleSlug = cache(
-  publicDataCache(
-  async (slug: string, limit: number): Promise<StampedArticleChange[]> =>
-    assembleChangelogSummaries(await getPublicDataReadAdapter().getPublicChangelogEntryIdsByArticleSlug(slug, limit), slug),
-  ["data-public-changelog-by-article-slug", "summaries-v5"],
+const readArticleHistoryRefs = publicDataCache(
+  async (slug: string, limit: number): Promise<PublicChangelogEntryRef[]> =>
+    getPublicDataReadAdapter().getPublicChangelogEntryRefsByArticleSlug(slug, limit),
+  ["data-public-changelog-article-entry-refs", "v1"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: (slug) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, publicArticleHistoryTag(slug)],
-  },),
+  },
 );
+
+// unstable_cache skips its lookup inside another cached callback, so the entry
+// reads stay outside one. createdAt is in their key because an edit session
+// rewrites its changelog row in place and moves createdAt each time.
+const readChangelogByArticleSlug = cache(async (slug: string, limit: number): Promise<StampedArticleChange[]> => {
+  const refs = await readArticleHistoryRefs(slug, limit);
+  return assemblePublicChangelogSummaries(
+    await Promise.all(refs.map(({ id, createdAt }) => readChangelogEntrySummary(id, createdAt))),
+    slug,
+  );
+});
 
 const readRecentChangelog = cache(
   publicDataCache(
-    async (limit: number): Promise<StampedArticleChange[]> =>
-      assembleChangelogSummaries(await getPublicDataReadAdapter().getPublicRecentChangelogEntryIds(limit), null),
+    async (limit: number): Promise<StampedArticleChange[]> => {
+      const ids = await getPublicDataReadAdapter().getPublicRecentChangelogEntryIds(limit);
+      return assemblePublicChangelogSummaries(await Promise.all(ids.map((id) => loadEntrySummary(id))), null);
+    },
   ["data-public-changelog-recent-changes", "summaries-v5"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,

@@ -4,7 +4,7 @@ import type { NormalizedUserProfile } from "../../src/data/userProfiles";
 import type { SubstanceEffectMembershipInput } from "../../src/data/projections/substanceReadProjections";
 import type { SubstanceSearchSummaryProjection as SubstanceSearchSummary } from "../../src/data/projections/substanceReadProjections";
 import type { PublicOverviewCounts } from "./publicData.shared";
-import type { PublicChangelogEntrySummary } from "../changelog/publicChangelogSummary";
+import type { PublicChangelogEntryRef, PublicChangelogEntrySummary } from "../changelog/publicChangelogSummary";
 import type { CoverageRow } from "../../src/features/coverage/coverageModel";
 import type {
   GalleryReplication,
@@ -224,7 +224,7 @@ export type PublicDataReadAdapter = {
   getPublicChangelogBySubmitters(submitters: string[], limit: number): Promise<PublicChangelogRow[]>;
   getPublicChangelogByArticleSlug(slug: string, limit: number): Promise<PublicChangelogRow[]>;
   getPublicRecentChangelog(limit: number): Promise<PublicChangelogRow[]>;
-  getPublicChangelogEntryIdsByArticleSlug(slug: string, limit: number): Promise<string[]>;
+  getPublicChangelogEntryRefsByArticleSlug(slug: string, limit: number): Promise<PublicChangelogEntryRef[]>;
   getPublicRecentChangelogEntryIds(limit: number): Promise<string[]>;
   getPublicChangelogEntrySummaries(ids: string[]): Promise<Array<PublicChangelogEntrySummary | null>>;
   getPublicChangelogById(entryId: string): Promise<PublicChangelogRow | null>;
@@ -688,10 +688,10 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
       );
       return override ? { svg: override.svg, updatedAt: override.updatedAt } : null;
     },
-    getPublicChangelogEntryIdsByArticleSlug: (slug, limit) =>
-      query<string[], { slug: string; limit: number }>(
-        publicDataReadCatalog.publicChangelogEntryIdsByArticleSlug.functionName,
-        publicDataReadCatalog.publicChangelogEntryIdsByArticleSlug.args(slug, limit),
+    getPublicChangelogEntryRefsByArticleSlug: (slug, limit) =>
+      query<PublicChangelogEntryRef[], { slug: string; limit: number }>(
+        publicDataReadCatalog.publicChangelogEntryRefsByArticleSlug.functionName,
+        publicDataReadCatalog.publicChangelogEntryRefsByArticleSlug.args(slug, limit),
       ),
     getPublicRecentChangelogEntryIds: (limit) =>
       query<string[], { limit: number }>(
