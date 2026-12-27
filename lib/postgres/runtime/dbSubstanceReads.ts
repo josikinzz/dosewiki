@@ -7,6 +7,7 @@ import {
   editorialReviewStatusExpression,
   publicSubstanceArticleProjection,
   publicSubstanceCoverageColumns,
+  publicSubstanceCoverageProjection,
   publicSubstanceEffectMembershipColumns,
   publicSubstanceLibraryInputColumns,
   publicSubstanceLibraryInputNarrowedColumns,
@@ -239,7 +240,7 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
       : "";
     params.push(limit + 1);
     const result = await this.client.query(
-      `SELECT ${losslessSelectList("substanceIndex", publicSubstanceCoverageColumns)} FROM "substanceIndex" ${where}
+      `SELECT ${projectedSelectList("substanceIndex", publicSubstanceCoverageProjection)} FROM "substanceIndex" ${where}
        ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC LIMIT $${params.length}`,
       params,
     );

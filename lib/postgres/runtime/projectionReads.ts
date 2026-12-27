@@ -160,6 +160,16 @@ export const publicSubstanceCoverageColumns = [
   "references", "source_citations", "citations", "editorial_review",
 ] as const satisfies readonly SubstanceColumn[];
 
+// Coverage only asks whether an article has references, and they are most of
+// the row. The size check answers that without loading the stored list; a value
+// this small may be empty, so it is returned as it is.
+export const publicSubstanceCoverageProjection = {
+  columns: publicSubstanceCoverageColumns,
+  expressions: {
+    references: `CASE WHEN pg_column_size("references") > 64 THEN '[{}]'::jsonb ELSE "references" END`,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
+
 export const moleculePickerColumns = [
   "_id", "_creationTime", "slug", "title", "priority", "index_categories", "classification",
 ] as const satisfies readonly SubstanceColumn[];
