@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
-import { settleBeforeRender } from "@server/next/settleBeforeRender";
+import { settleBeforeMetadata, settleBeforeRender } from "@server/next/settleBeforeRender";
 import { getStaticSubstanceParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
 import { getSubstanceShowcaseWorks } from "@server/replications/showcaseCollections";
@@ -47,6 +47,7 @@ export async function generateMetadata({ params }: SubstancePageProps) {
     ? await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("article", slug, canonicalPath))
     : undefined;
 
+  await settleBeforeMetadata();
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
