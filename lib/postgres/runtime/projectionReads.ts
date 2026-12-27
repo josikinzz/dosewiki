@@ -72,6 +72,19 @@ export const publicSubstanceArticleProjection = {
   },
 } as const satisfies ColumnProjection<"substanceIndex">;
 
+// One signed-off article: the sign-off is compared with a hash of the stored
+// references, so those come whole and projectPublicArticle strips them after.
+export const publicSubstanceArticleReviewProjection = {
+  columns: publicSubstanceArticleProjection.columns,
+  expressions: {
+    editorial_review: `CASE WHEN jsonb_typeof("editorial_review") = 'object'
+  THEN jsonb_build_object('status', "editorial_review"->'status', 'reviewed_revision', "editorial_review"->'reviewed_revision')
+  ELSE "editorial_review" END`,
+    references: `CASE WHEN "editorial_review"->>'status' = 'completed' THEN "references"
+  ELSE ${publicReferencesExpression} END`,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
+
 export const publicSubstanceGalleryTargetProjection = {
   columns: ["_id", "_creationTime", "slug", "classification"],
 } as const satisfies ColumnProjection<"substanceIndex">;

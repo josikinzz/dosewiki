@@ -274,12 +274,11 @@ export async function publishedArticleRevision(ctx: QueryCtx | MutationCtx, slug
 
 export type PublicReviewFields = { review_state: ReviewState; reviewed_revision?: string };
 
-export async function publicReviewFields(ctx: QueryCtx | MutationCtx, slug: string, status: unknown): Promise<PublicReviewFields> {
-  if (status !== "completed") return { review_state: deriveReviewState({ status }, "") };
-  const article = await loadArticle(ctx, slug);
+export async function publicReviewFields(ctx: QueryCtx | MutationCtx, slug: string, article: Doc<"substanceIndex">): Promise<PublicReviewFields> {
   const review = article.editorial_review as { status?: unknown; reviewed_revision?: unknown } | undefined;
+  if (review?.status !== "completed") return { review_state: deriveReviewState(review, "") };
   const revision = articleReviewRevision(articleDocument(article), await moleculeChemistry(ctx, slug));
-  const signed = review?.reviewed_revision;
+  const signed = review.reviewed_revision;
   return { review_state: deriveReviewState(review, revision), ...(typeof signed === "string" ? { reviewed_revision: signed } : {}) };
 }
 
