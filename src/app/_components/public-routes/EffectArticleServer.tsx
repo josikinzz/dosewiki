@@ -14,6 +14,7 @@ import { icons } from "@/utils/iconNames";
 import { buildArtistCreditLinks, resolveArtistCreditLink } from "@/features/effects/vcode/artistCreditLinks";
 import { getPublicArtistCreditRows, getPublicContributorDirectory } from "@server/data/publicData";
 import { getPublicEffectDetail } from "@server/data/publicLibrary";
+import { getEffectShowcaseWorks } from "@server/replications/showcaseCollections";
 
 const getArtistLinks = cache(async () => buildArtistCreditLinks(await getPublicArtistCreditRows()));
 
@@ -55,6 +56,20 @@ function Toc({ article, strip = false }: { article: EffectArticleModel; strip?: 
 async function ResolvedToc({ article, effectSlug, strip }: { article: EffectArticleModel; effectSlug: string; strip?: boolean }) {
   const detail = await getPublicEffectDetail(effectSlug);
   return <Toc article={detail?.groups.length ? article : { ...article, sections: article.sections.filter(section => section.kind !== "relatedSubstances") }} strip={strip} />;
+}
+
+/** The reads that the streamed sections of an English page wait on. */
+export function effectSectionReads(
+  effectSlug: string,
+  { article, replicationsSection }: Pick<ComponentProps<typeof EffectArticlePage>, "article" | "replicationsSection">,
+): Promise<unknown>[] {
+  const creditsPeople = article.sections.some(section =>
+    section.kind === "contributors" || (section.kind === "personalCommentary" && section.attribution));
+  return [
+    getPublicEffectDetail(effectSlug),
+    ...(replicationsSection ? [getEffectShowcaseWorks(effectSlug, "en")] : []),
+    ...(creditsPeople ? [getPublicContributorDirectory()] : []),
+  ];
 }
 
 export function EffectArticleServer({ effectSlug, ...props }: ComponentProps<typeof EffectArticlePage> & { effectSlug: string }) {
