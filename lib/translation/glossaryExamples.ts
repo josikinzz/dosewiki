@@ -6,7 +6,7 @@ import { acceptedRenderings, isExactTerm, type MatchCase } from "../../scripts/t
 import type { GlossaryExample } from "../../src/features/language-glossary/languageGlossary";
 import { getPostgresClient } from "../postgres/runtime/backend";
 import { activeBuildCorpusSnapshot } from "../postgres/runtime/buildCorpusSnapshot";
-import { getGlossaryExampleCandidates, type GlossaryExampleCandidate, type GlossaryUsageReads } from "./glossaryUsage";
+import type { GlossaryExampleCandidate, GlossaryUsageTerm } from "./glossaryUsage";
 
 const ENGLISH_RADIUS = 60;
 const ELLIPSIS = "…";
@@ -96,9 +96,9 @@ async function readExampleTranslations(locale: string, hashes: readonly string[]
 export async function readGlossaryExamples(
   locale: string,
   entries: readonly GlossaryExampleEntry[],
-  sources?: GlossaryUsageReads,
+  readCandidates: (terms: readonly GlossaryUsageTerm[]) => Promise<Record<string, GlossaryExampleCandidate[]>>,
 ): Promise<Map<string, GlossaryExample>> {
-  const candidates = await getGlossaryExampleCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })), sources);
+  const candidates = await readCandidates(entries.map((entry) => ({ term: entry.term, kind: entry.kind })));
   const hashes = [...new Set(Object.values(candidates).flat().map((candidate) => candidate.hash))];
   const translations = await readExampleTranslations(locale, hashes);
   const examples = new Map<string, GlossaryExample>();

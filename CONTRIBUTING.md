@@ -153,7 +153,8 @@ holds, so it reproduces CI. Add a new fast check to `verify:static`; a check
 that needs its own job goes in both `verify:checkout` and the workflow's
 matrix. Pull request CI does not build.
 For quick feedback, choose the checks that cover your change. Both test runners
-discover tests by filename. For example, `src/utils/search.test.ts` runs with
+discover tests by filename. `bun run test` uses at most eight worker threads;
+set `VITEST_MAX_WORKERS` to use fewer or more. For example, `src/utils/search.test.ts` runs with
 `bun run test` and `scripts/build/search.test.mjs` with `bun run test:workflow`.
 
 | Command | Covers |

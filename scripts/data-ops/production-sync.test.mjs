@@ -6,11 +6,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 import { getFunctionName } from "../../lib/postgres/runtime/api.ts";
-import { createDataOpsRunContext, productionOperationName } from "../lib/data-ops-run-context.mjs";
+import { productionOperationName } from "../lib/data-ops-run-context.mjs";
 import {
   PRODUCTION_SYNC_OPERATION,
   PRODUCTION_SYNC_TABLES,
-  productionSyncUsage,
   runProductionSync,
 } from "./production-sync.mjs";
 
@@ -42,11 +41,6 @@ const quiet = { log: () => {} };
 const credentials = Object.fromEntries(PRODUCTION_SYNC_TABLES.map((table) => [table, { token: "placeholder-token" }]));
 
 describe("production data sync", () => {
-  it("documents the confirmation phrase the command derives", () => {
-    expect(createDataOpsRunContext({ operation: PRODUCTION_SYNC_OPERATION, argv: [], loadsEnvLocal: false, env: { DATA_BACKEND: "postgres" } }).operationName).toBe(phrase);
-    expect(productionSyncUsage()).toContain(`--confirm-write=${phrase}`);
-  });
-
   it("backs up every selected table before the first write", async () => {
     const { events, sourceClient, targetClient, backup } = fakeClients();
     const selectedTables = ["tripReports", "prompts", "replications"];

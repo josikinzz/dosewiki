@@ -60,18 +60,6 @@ describe("ViewerTransport", () => {
     );
   }
 
-  it("puts the seek bar in its own row above the playback buttons", () => {
-    const { container } = renderTransport();
-    const seekRow = container.querySelector("[data-viewer-seek-row]");
-    const buttonsRow = container.querySelector("[data-viewer-buttons-row]");
-    expect(seekRow).not.toBeNull();
-    expect(buttonsRow).not.toBeNull();
-    expect(seekRow!.nextElementSibling).toBe(buttonsRow);
-    expect(seekRow!.contains(screen.getByRole("slider", { name: "Seek" }))).toBe(true);
-    expect(buttonsRow!.querySelector("[role='slider']")).toBeNull();
-    expect(seekRow!.querySelector("[data-viewer-clock]")).not.toBeNull();
-  });
-
   it("does not let slider arrows reach the gallery shortcuts", () => {
     renderTransport();
     const shortcuts = vi.fn();

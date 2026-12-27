@@ -1,6 +1,8 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { publicDataCache } from "../data/publicData.cache";
 import { PUBLIC_DATA_CACHE_TAGS } from "../data/publicData.cacheTags";
+import { kindMatching } from "../../scripts/translation/term-match.mjs";
 import releases from "../../src/i18n/languageReleases.json";
 import {
   glossaryLanguage,
@@ -22,6 +24,7 @@ import { readGlosses } from "./glossaryGloss";
 import { collectGlossaryTerms, type GlossaryTerm } from "./glossaryTerms";
 import { languageReadiness, type LanguageRelease } from "./languageReadiness";
 import { readGlossaryExamples } from "./glossaryExamples";
+import { getGlossaryExampleCandidates, type GlossaryExampleCandidate, type GlossaryUsageTerm } from "./glossaryUsage";
 
 type GlossaryExampleEntry = Parameters<typeof readGlossaryExamples>[1][number] & {
   variants?: readonly string[];
@@ -32,6 +35,8 @@ type PublicGloss = { term: string; kind: string; gloss: string };
 
 const GLOSSARY_ROWS_REVALIDATE_SECONDS = 60;
 const GLOSSARY_EXAMPLES_REVALIDATE_SECONDS = 300;
+const EXAMPLE_CANDIDATES_REVALIDATE_SECONDS = 3600;
+const EXAMPLE_CANDIDATES_CHUNK_TERMS = 100;
 const GLOSSARY_ROW_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 const GLOSSARY_EXAMPLE_TAGS = [PUBLIC_DATA_CACHE_TAGS.all];
 
@@ -116,7 +121,29 @@ function projectLanguageGlossary(
   return projectGlossary([...definitions.values()], rows);
 }
 
-const readLanguageGlossaryExamples = publicDataCache(
+// Finding the English sentences that use a term drains the whole corpus, so
+// they are kept longer than the localized examples built from them.
+const readExampleCandidateChunk = publicDataCache(
+  (terms: readonly GlossaryUsageTerm[]) => getGlossaryExampleCandidates(terms, corpusReads()),
+  ["public-glossary-example-candidates-v1"],
+  { revalidate: EXAMPLE_CANDIDATES_REVALIDATE_SECONDS, awaitRefresh: true, tags: GLOSSARY_EXAMPLE_TAGS },
+);
+
+async function readExampleCandidates(terms: readonly GlossaryUsageTerm[]): Promise<Record<string, GlossaryExampleCandidate[]>> {
+  // Languages file the same term under different kinds, and only a reagent name
+  // is matched differently, so the other kinds are dropped to share the entries.
+  const shared = terms.map(({ term, kind }) => ({ term, kind: kindMatching(kind) ? kind : null }));
+  const sorted = shared.sort((a, b) => (a.term < b.term ? -1 : a.term > b.term ? 1 : 0));
+  const chunks = Array.from({ length: Math.ceil(sorted.length / EXAMPLE_CANDIDATES_CHUNK_TERMS) }, (_, index) =>
+    sorted.slice(index * EXAMPLE_CANDIDATES_CHUNK_TERMS, (index + 1) * EXAMPLE_CANDIDATES_CHUNK_TERMS));
+  return Object.assign({}, ...await Promise.all(chunks.map((chunk) => readExampleCandidateChunk(chunk))));
+}
+
+type RunInContext = ReturnType<typeof AsyncLocalStorage.snapshot>;
+const callersContext = new AsyncLocalStorage<RunInContext>();
+const runHere: RunInContext = (read, ...args) => read(...args);
+
+const cachedLanguageGlossaryExamples = publicDataCache(
   async (locale: string): Promise<Record<string, GlossaryExample>> => {
     // The required terms and glosses come from their own shared entries, so
     // a miss here drains the corpus once (for the usage index), not twice.
@@ -138,13 +165,21 @@ const readLanguageGlossaryExamples = publicDataCache(
         variants: entry.variants,
         labelOnly: labelOnly.has(entry.term),
       })),
-      corpusReads(),
+      (terms) => (callersContext.getStore() ?? runHere)(readExampleCandidates, terms),
     );
     return Object.fromEntries(examples);
   },
   ["public-language-glossary-examples-v1"],
   { revalidate: GLOSSARY_EXAMPLES_REVALIDATE_SECONDS, tags: GLOSSARY_EXAMPLE_TAGS },
 );
+
+// unstable_cache skips its lookup inside another cached callback, so the
+// candidates are read in the context this function was called from. A stale
+// chunk must be awaited there (awaitRefresh): Next has already collected the
+// refreshes it keeps the instance alive for.
+function readLanguageGlossaryExamples(locale: string): Promise<Record<string, GlossaryExample>> {
+  return callersContext.run(AsyncLocalStorage.snapshot(), () => cachedLanguageGlossaryExamples(locale));
+}
 
 function readinessFor(
   locale: string,

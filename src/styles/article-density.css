@@ -109,7 +109,7 @@ html[data-visual-style="pro"] .theme-article-density h2.type-section-title {
 @media (min-width: 1200px) {
   .theme-article-density #sources ol.list-none.space-y-4 { columns: 2; column-gap: 40px; }
   .theme-article-density #sources ol.list-none.space-y-4 > li { break-inside: avoid; margin-top: 0 !important; margin-bottom: 12px; }
-  .theme-article-density #sources ol.list-none.space-y-4 > li span.hyphenate { max-width: none !important; }
+  .theme-article-density #sources ol.list-none.space-y-4 > li :is(.theme-reference-body, span.hyphenate) { max-width: none !important; }
 }
 
 .theme-reading-layout { display: flex; align-items: center; gap: 8px; }

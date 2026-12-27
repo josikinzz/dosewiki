@@ -96,6 +96,11 @@ export const getCopyByKeys = cache(async (keys: readonly string[]): Promise<Copy
   return createCopyResolver(await getCopyBlocksByKeysCached(normalizedKeys));
 });
 
+// React cache compares arrays by identity, so callers share this one.
+const NOT_FOUND_COPY_KEYS = ["not-found-title", "not-found-body"];
+
+export const getNotFoundCopy = () => getCopyByKeys(NOT_FOUND_COPY_KEYS);
+
 export function getCopyKeysByPrefix(prefix: string): string[] {
   return COPY_BLOCK_DEFAULTS.flatMap((definition) =>
     definition.key.startsWith(prefix) ? [definition.key] : [],

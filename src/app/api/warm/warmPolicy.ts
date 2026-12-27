@@ -6,8 +6,10 @@ import { isEditorHost } from "@server/next/publicHostPolicy";
 import {
   glossaryWarmTargets,
   mirrorOriginsFor,
+  warmTargetUrl,
   type WarmTarget,
 } from "../../../../scripts/deploy/warm-public-routes.lib.mjs";
+import { GLOSSARY_PAGE_PATH } from "../../../lib/glossary/glossaryPageData.mjs";
 
 export const WARM_TICK_MS = 60 * 60 * 1000;
 export const WARM_ROTATION_STEP = 120;
@@ -49,9 +51,16 @@ export function planWarmTargets(
     );
 }
 
-export function planGlossaryWarmTargets(siteUrl: string): WarmTarget[] {
+const GLOSSARY_EXAMPLES_EVERY_HOURS = 6;
+
+// Refilling the examples reads the whole article corpus. An expired entry is still
+// served while it refills, so these visits only keep it from being evicted.
+export function planGlossaryWarmTargets(siteUrl: string, now: number): WarmTarget[] {
   if (isEditorHost(new URL(siteUrl).hostname)) return [];
-  return [siteUrl, ...mirrorOriginsFor(siteUrl)].flatMap((origin) => glossaryWarmTargets(origin));
+  const warmExamples = new Date(now).getUTCHours() % GLOSSARY_EXAMPLES_EVERY_HOURS === 0;
+  return [siteUrl, ...mirrorOriginsFor(siteUrl)]
+    .flatMap((origin) => glossaryWarmTargets(origin))
+    .filter((target) => warmExamples || new URL(warmTargetUrl(target)).pathname === GLOSSARY_PAGE_PATH);
 }
 
 export function warmRotationForTick(now: number): number {

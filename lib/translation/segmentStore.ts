@@ -61,10 +61,12 @@ type SqlReader = Pick<PostgresRuntimeClient, "sql">;
 
 export async function readLocaleTranslationRows(locale: string, client: SqlReader = getPostgresClient()): Promise<Array<[hash: string, target: string]>> {
   const rows = await client.sql<{ hash: string; target: string }>(
-    'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 ORDER BY "hash"',
+    'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1',
     [locale],
   );
-  return rows.map((row) => [row.hash, row.target]);
+  return rows
+    .map((row): [string, string] => [row.hash, row.target])
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
 }
 
 export async function readRecordSegmentRows(client: SqlReader = getPostgresClient()): Promise<Array<[slug: string, hashes: string[]]>> {

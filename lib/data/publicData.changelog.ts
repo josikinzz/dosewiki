@@ -175,7 +175,7 @@ function loadEntrySummary(id: string): Promise<PublicChangelogEntrySummary | nul
 const readChangelogEntrySummary = cache(
   publicDataCache(
     loadEntrySummary,
-    ["data-public-changelog-entry-summary", "v1"],
+    ["data-public-changelog-entry-summary", "v2"],
     {
       revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
       tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, PUBLIC_CHANGELOG_LISTS_TAG],
@@ -191,7 +191,7 @@ const readChangelogByArticleSlug = cache(
   publicDataCache(
   async (slug: string, limit: number): Promise<StampedArticleChange[]> =>
     assembleChangelogSummaries(await getPublicDataReadAdapter().getPublicChangelogEntryIdsByArticleSlug(slug, limit), slug),
-  ["data-public-changelog-by-article-slug", "summaries-v4"],
+  ["data-public-changelog-by-article-slug", "summaries-v5"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: (slug) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, publicArticleHistoryTag(slug)],
@@ -202,7 +202,7 @@ const readRecentChangelog = cache(
   publicDataCache(
     async (limit: number): Promise<StampedArticleChange[]> =>
       assembleChangelogSummaries(await getPublicDataReadAdapter().getPublicRecentChangelogEntryIds(limit), null),
-  ["data-public-changelog-recent-changes", "summaries-v4"],
+  ["data-public-changelog-recent-changes", "summaries-v5"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, PUBLIC_CHANGELOG_LISTS_TAG],
