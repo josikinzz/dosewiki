@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import {
-  getPublicReplications,
+  getPublicReplicationOrder,
   getPublicReplicationsBySlugs,
 } from "@server/data/publicData";
-import { replicationMediaRank } from "@/features/replications/mediaRank";
-import { curatedEffectPosition } from "@/types/replications";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 import {
   PUBLIC_API_VERSION,
@@ -48,10 +46,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const all = (await getPublicReplications())
-      .filter((item) => !effect || item.effect_slug === effect)
-      .filter((item) => !type || item.type === type)
-      .sort((a, b) => replicationMediaRank(a) - replicationMediaRank(b) || (a.effect_slug ?? "").localeCompare(b.effect_slug ?? "") || (curatedEffectPosition(a) ?? Number.MAX_SAFE_INTEGER) - (curatedEffectPosition(b) ?? Number.MAX_SAFE_INTEGER) || a.slug.localeCompare(b.slug));
+    const all = (await getPublicReplicationOrder())
+      .filter((item) => (!effect || item.effect_slug === effect) && (!type || item.type === type));
 
     if (offset > all.length) {
       return NextResponse.json(publicApiError("invalid_cursor", "cursor is outside the available result set."), {

@@ -25,6 +25,7 @@ export type ArticleRecentChange = {
     avatarUrl: string | null;
   } | null;
   hasDiff: boolean;
+  citedReferenceIds?: string[];
   articles: ChangeLogArticleSummary[];
   siblingTotal?: number;
   subjectSlug: string | null;

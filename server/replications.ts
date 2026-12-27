@@ -5,11 +5,13 @@ import * as reads from "./lib/replicationReads";
 import {
   getPublicGalleryMembershipHandler,
   getPublicGalleryPageHandler,
-  getPublicTranslationReplicationsHandler,
   publicGalleryMembershipResult,
   publicGalleryPageArgs,
   publicGalleryPageResult,
+  publicReplicationSortRowsResult,
   publicTranslationReplicationsResult,
+getPublicReplicationSortRowsHandler,
+getPublicTranslationReplicationsHandler,
 } from "./lib/replicationGalleryReads";
 import * as recovery from "./lib/replicationRecovery";
 import * as studio from "./lib/replicationStudio";
@@ -88,6 +90,12 @@ export const getPublicTranslationReplications = query({
   args: {},
   returns: publicTranslationReplicationsResult,
   handler: getPublicTranslationReplicationsHandler,
+});
+
+export const getPublicReplicationSortRows = query({
+  args: {},
+  returns: publicReplicationSortRowsResult,
+  handler: getPublicReplicationSortRowsHandler,
 });
 
 export const resolveStorageUrls = query({

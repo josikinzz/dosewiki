@@ -119,11 +119,11 @@ describe("Revision evidence", () => {
   });
 
   it("lets an editor recommend a changed article without opening the comparison", async () => {
-    const { fetch, post } = setup({ ...signed, flags });
+    const { fetch, post, user } = setup({ ...signed, flags });
     expect(await find("Recommend as reviewed")).toBeEnabled();
     expect(screen.getByRole("region", { name: "Changed since review" })).toHaveTextContent("optional");
-    key("r");
-    expect(screen.getByRole("dialog")).toHaveTextContent("Recommend Alpha as reviewed?");
+    await user.keyboard("r");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Recommend Alpha as reviewed?");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: {
       ...signed, recommendation: { revision: "v2", recommended_by: "editor@example.org", recommended_at: "2026-01-02", note: "" },
     } }));
@@ -263,15 +263,16 @@ describe("Role and recovery", () => {
   });
 
   it.each(["v1", "v2"])("confirms signed Hold for %s and never offers admin-only Undo to an editor", async (reviewed_revision) => {
-    const { fetch, post } = setup({ ...signed, reviewed_revision });
+    const { fetch, post, user } = setup({ ...signed, reviewed_revision });
     await find("Hold and remove sign-off");
     await waitFor(() => expect(screen.queryByText(/Checking published revisions/)).toBeNull());
-    key("h");
-    expect(screen.getByRole("dialog")).toHaveTextContent("Put Alpha on hold?");
-    expect(screen.getByRole("dialog")).toHaveTextContent("Only an admin");
+    await user.keyboard("h");
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Put Alpha on hold?");
+    expect(dialog).toHaveTextContent("Only an admin");
     expect(fetch).toHaveBeenCalledTimes(1);
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: { status: "in_progress" } }));
-    fireEvent.click(button("Remove sign-off and hold"));
+    fireEvent.click(await find("Remove sign-off and hold"));
     await find("Release hold");
     expect(post()).toEqual({ slug: "alpha", status: "in_progress" });
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -280,13 +281,13 @@ describe("Role and recovery", () => {
   });
 
   it("offers flags without changing a completed review or promising an editor can undo it", async () => {
-    const { fetch } = setup({ ...signed, reviewed_revision: "v2", flags });
+    const { fetch, user } = setup({ ...signed, reviewed_revision: "v2", flags });
     const reviewed = await find("Reviewed");
     expect(reviewed).toBeDisabled();
     expect(reviewed).not.toHaveAttribute("aria-keyshortcuts");
     expect(screen.queryByText(/approves recommendations/)).toBeNull();
-    fireEvent.click(button("Hold and remove sign-off"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByText("Add flag"));
+    await user.click(button("Hold and remove sign-off"));
+    await user.click(within(await screen.findByRole("dialog")).getByText("Add flag"));
     expect(await screen.findByRole("textbox", { name: "Note" })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -296,7 +297,7 @@ describe("Role and recovery", () => {
     await find("Confirm reviewed");
     key("h");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: { status: "in_progress" } }));
-    fireEvent.click(button("Remove sign-off and hold"));
+    fireEvent.click(await find("Remove sign-off and hold"));
     await find("Undo");
     fetch.mockResolvedValueOnce(ok({ slug: "alpha", editorial_review: signed }));
     key("u");
