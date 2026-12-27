@@ -4,7 +4,7 @@ import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 
 export const runtime = "nodejs";
 
-const PAGE_LIMIT = 32;
+const PAGE_LIMIT = 100;
 const MAX_PAGES = 400;
 
 type CandidateItem = {

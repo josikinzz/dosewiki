@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { getPostgresClient } from "@server/postgres/runtime/backend";
 import { activeBuildCorpusSnapshot, type BuildCorpusSnapshot } from "@server/postgres/runtime/buildCorpusSnapshot";
 import { PUBLIC_LOCALES } from "../../src/i18n/localeRegistry.mjs";
@@ -257,9 +258,9 @@ const readServedLocalesForPage = publicDataCache(
   },
 );
 
-export async function servedLocalesForPage(kind: TranslationRecordKind, slug: string): Promise<string[]> {
+export const servedLocalesForPage = cache(async (kind: TranslationRecordKind, slug: string): Promise<string[]> => {
   if (!isIndexedKind(kind)) return [];
   const title = await PAGE_SOURCE_TITLE[kind](slug);
   if (title === null) return [];
   return readServedLocalesForPage(kind, slug, title ? segmentHash(title) : "");
-}
+});

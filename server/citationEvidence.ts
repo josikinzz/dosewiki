@@ -435,6 +435,22 @@ export const getQueueSummary = query({
   },
 });
 
+export const getOpenArticleCount = query({
+  args: {
+    apiKey: v.optional(v.string()),
+    actorEmail: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, {
+      apiKey: args.apiKey,
+      actorEmail: args.actorEmail,
+      adminIntent: "citationEvidenceReview",
+    }, "editor");
+
+    return await ctx.db.getOpenCitationArticleCount();
+  },
+});
+
 async function applyEvidenceWrite({
   ctx,
   slug,

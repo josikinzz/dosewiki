@@ -43,8 +43,12 @@ export const DosageDurationSectionView = memo(
       return (
         <ArticleSection {...section} className="theme-single-route">
           <span className="theme-route-label">
-            {singleRoute.icon && <Icon icon={singleRoute.icon} size={16} />}
-            {t(singleRoute.label)}
+            {singleRoute.icon ? (
+              <span className="theme-route-label-icon">
+                <Icon icon={singleRoute.icon} size={16} />
+              </span>
+            ) : null}
+            <span className="relative">{t(singleRoute.label)}</span>
           </span>
           {singleRoute.panel}
         </ArticleSection>

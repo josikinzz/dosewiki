@@ -253,3 +253,47 @@ test("adjacent placeholder and real token assignments both scan cleanly and flag
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("staged batches keep binary bytes, empty files and repeated blobs separate", async () => {
+  const root = await createRepo();
+  const token = ["ghp", "B".repeat(36)].join("_");
+
+  try {
+    for (let i = 0; i < 126; i++) {
+      await writeFile(path.join(root, `a empty ${i}.txt`), "");
+    }
+    await writeFile(path.join(root, "b.bin"), Buffer.from([0, 255, 10, 0, 13]));
+    for (const file of ["c.txt", "d.txt"]) {
+      await writeFile(path.join(root, file), `\0☃\n${token}`);
+    }
+    git(root, "add", ".");
+    await writeFile(path.join(root, "d.txt"), "clean replacement");
+
+    const result = runScanner(root, "--staged");
+
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /GITHUB_CLASSIC_PAT\s+c\.txt/);
+    assert.match(result.stdout, /GITHUB_CLASSIC_PAT\s+d\.txt/);
+    assert.doesNotMatch(result.stdout + result.stderr, new RegExp(token));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a newline in a staged path cannot inject a batch request", { skip: process.platform === "win32" }, async () => {
+  const root = await createRepo();
+  const token = ["ghp", "B".repeat(36)].join("_");
+
+  try {
+    await writeFile(path.join(root, "line\nbreak.txt"), token);
+    git(root, "add", ".");
+
+    const result = runScanner(root, "--staged");
+
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /GITHUB_CLASSIC_PAT\s+line\\nbreak\.txt/);
+    assert.doesNotMatch(result.stdout + result.stderr, new RegExp(token));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

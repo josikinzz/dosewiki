@@ -45,6 +45,7 @@ const option = (name: string) => screen.getByRole("option", { name: new RegExp(n
 const nameField = () => screen.findByRole("textbox", { name: "Display name" });
 const change = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 async function confirmAction(label: string) {
+  await waitFor(() => expect(button(label)).toBeEnabled());
   fireEvent.click(button(label));
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: label }));
@@ -181,7 +182,7 @@ describe("Profile publication", () => {
     expect(name).toHaveValue("Later name");
     expect(posts).toHaveLength(1);
     fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
-    const retry = screen.getByRole("dialog", { name: "Retry the original save for Original name?" });
+    const retry = await screen.findByRole("dialog", { name: "Retry the original save for Original name?" });
     expect(retry).toHaveTextContent("the name, bio and archival flag");
     expect(retry).toHaveTextContent("Archival profile: off to on.");
     fireEvent.click(within(retry).getByRole("button", { name: "Retry original save" }));

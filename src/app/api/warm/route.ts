@@ -41,7 +41,7 @@ export const GET = cronRoute(async function GET(request: Request) {
   const rotateBy = rotate ?? warmRotationForTick(startedAt);
   const lookup = await getPublicSubstanceLookup();
   const targets = [
-    ...planGlossaryWarmTargets(PUBLIC_SITE.url),
+    ...planGlossaryWarmTargets(PUBLIC_SITE.url, startedAt),
     ...planCoreIndexWarmTargets(PUBLIC_SITE.url),
     ...planWarmTargets(lookup, PUBLIC_SITE.url, {
       includeLow,

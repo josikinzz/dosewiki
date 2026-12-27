@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET } from "./route";
 
 const mocks = vi.hoisted(() => ({
   getPublicReplicationBySlug: vi.fn(),
@@ -35,7 +36,6 @@ describe("public replication detail API", () => {
   });
 
   it("serves the public projection with CORS and without private storage fields", async () => {
-    const { GET } = await import("./route");
     const response = await GET(new Request("https://dose.wiki/api/v1/replications/drifting"), {
       params: Promise.resolve({ slug: "drifting" }),
     });

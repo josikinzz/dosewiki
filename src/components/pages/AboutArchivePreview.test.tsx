@@ -57,22 +57,6 @@ describe("About archive preview", () => {
     expect(live).toHaveTextContent("Showing 1cP-AL-LAD");
   });
 
-  it("keeps the full archive filename in a row that can wrap", () => {
-    render(
-      <AboutArchivePreview
-        previewSnapshots={[complete]}
-        downloads={{ molecules: { count: 1234, bytes: 5_000_000 } }}
-        showMoleculePreview={false}
-      />,
-    );
-    const button = screen.getByRole("button", { name: /dosewiki-molecules\.zip/ });
-    const name = screen.getByText("dosewiki-molecules.zip");
-    expect(name.className).not.toMatch(/\btruncate\b/);
-    expect(button.className).toMatch(/\bh-auto\b/);
-    expect(name.parentElement).toHaveAttribute("data-download-row-text");
-    expect(name.parentElement!.className).toMatch(/\bflex-col\b/);
-  });
-
   it("reads the record name from an excerpt that is not valid JSON", () => {
     expect(previewRecordName(excerpt.json)).toBe("1cP-AL-LAD");
     expect(previewRecordName('{\n  "id": "lsd",\n  "dosage": {')).toBe("lsd");

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { resolveRuntimePostgresTarget } from "../postgres/runtime/target";
@@ -22,6 +23,9 @@ function getPostgresCacheTarget(): string {
   }
   return postgresTargetIdentity;
 }
+
+// The context outside every publicDataCache callback now running.
+const outsideCachedReads = new AsyncLocalStorage<ReturnType<typeof AsyncLocalStorage.snapshot>>();
 
 let bypassForCorpusCapture = false;
 
@@ -51,7 +55,8 @@ export function publicDataCache<Args extends unknown[], Result>(
     const target = getPostgresCacheTarget();
     const tags = typeof options.tags === "function" ? options.tags(...args) : options.tags;
     let currentRead: Promise<Result> | undefined;
-    const cached = await unstable_cache(async (...values: Args): Promise<PublicCachedValue<Result>> => {
+    const outside = outsideCachedReads.getStore() ?? AsyncLocalStorage.snapshot();
+    const cached = await outsideCachedReads.run(outside, () => unstable_cache(async (...values: Args): Promise<PublicCachedValue<Result>> => {
       const result = await (currentRead ??= callback(...values));
       const entry = { cacheable: true as const, value: result };
       const bytes = Buffer.byteLength(JSON.stringify(JSON.stringify(entry)), "utf8");
@@ -60,7 +65,7 @@ export function publicDataCache<Args extends unknown[], Result>(
         return { cacheable: false };
       }
       return entry;
-    }, [...keyParts, target, callbackKey], { ...cacheOptions, tags })(...args);
+    }, [...keyParts, target, callbackKey], { ...cacheOptions, tags })(...args));
     if (awaitRefresh && cached.cacheable && currentRead) {
       await currentRead.catch(() => undefined);
     }
@@ -101,10 +106,13 @@ const getPublicSearchRevision = publicDataCache(
   { revalidate: false, tags: PUBLIC_SEARCH_SOURCE_TAGS },
 );
 
+// Next skips the lookup when one cached read runs inside another but still stores
+// the result, so a revision read there would replace the shared one and make every
+// server rebuild its library and search index.
 export async function getPublicDerivedCacheIdentity(
   identity: PublicDerivedCacheIdentity,
 ): Promise<string> {
-  return identity === "library"
-    ? getPublicLibraryRevision()
-    : getPublicSearchRevision();
+  const read = identity === "library" ? getPublicLibraryRevision : getPublicSearchRevision;
+  const outside = outsideCachedReads.getStore();
+  return outside ? outside(read) : read();
 }

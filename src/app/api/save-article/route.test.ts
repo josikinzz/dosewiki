@@ -81,14 +81,7 @@ describe("save-article route", () => {
   it("does not revalidate when an atomic save fails at a later layout", async () => {
     const client = {
       query: vi.fn(),
-      mutation: vi.fn(async (name: string) => {
-        if (name === "substanceIndex.saveSubstances") return {
-          created: 0, updated: 1, errors: [], affectedPaths: ["/lsd"],
-          outcomes: [{ target: "id:1", action: "updated", title: "LSD", requestedSlug: "lsd", fallbackSlug: "lsd", canonicalSlug: "lsd", previous: { id: 1, title: "LSD", slug: "lsd" }, next: { id: 1, title: "LSD", slug: "lsd" }, affectedPaths: ["/lsd"], publicRevision: "revision-2", publicationDependency: "content" }],
-        };
-        if (name === "indexLayouts.save") throw new Error("layout write failed");
-        throw new Error(`Unexpected mutation ${name}`);
-      }),
+      mutation: vi.fn().mockRejectedValue(new Error("layout write failed")),
     };
     mocks.getServerDataWriteCapability.mockReturnValue({ ok: true, capability: { adminKey: "admin-key", client } });
     const { POST } = await import("./route");
@@ -103,7 +96,12 @@ describe("save-article route", () => {
       phase: "article-mutation",
     });
     expect(nextCacheMocks.revalidatePath).not.toHaveBeenCalled();
-    expect(client.mutation).toHaveBeenCalledTimes(1);
+    expect(nextCacheMocks.revalidateTag).not.toHaveBeenCalled();
+    expect(client.mutation).toHaveBeenCalledExactlyOnceWith("saveArticleBatch.save", expect.objectContaining({
+      operationId: "route-test-batch-operation",
+      articles: [{ kind: "replace-existing", baseHash: "stored-base-hash", article: { id: 1, title: "LSD", slug: "lsd" } }],
+      indexLayouts: [{ type: "chemical", version: 2, categories: [], expected: null, expectedRevision: 0 }],
+    }));
   });
 
   it("maps a mutation freeze to 503 before any public refresh", async () => {
