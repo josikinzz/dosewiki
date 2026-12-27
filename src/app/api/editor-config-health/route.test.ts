@@ -12,17 +12,16 @@ vi.mock("@/lib/auth/requireEditorSession", () => ({
 vi.mock("@server/http/nextRateLimit", () => ({ enforceRateLimit: vi.fn(async () => null) }));
 
 const originalEnv = process.env;
-beforeEach(() => {
+let GET: typeof import("./route").GET;
+beforeEach(async () => {
   vi.resetModules();
   process.env = { NODE_ENV: "test", DATA_BACKEND: "postgres", POSTGRES_POOLED_URL: "postgres://private-user:private-password@localhost/dosewiki", DATA_ADMIN_KEY: "admin-secret" };
   probe.mockReset().mockResolvedValue(undefined);
+  ({ GET } = await import("./route"));
 });
 afterEach(() => { process.env = originalEnv; vi.restoreAllMocks(); });
 
-const request = async () => {
-  const { GET } = await import("./route");
-  return GET(new Request("https://dose.wiki/api/editor-config-health"));
-};
+const request = () => GET(new Request("https://dose.wiki/api/editor-config-health"));
 
 describe("editor Postgres diagnostics", () => {
   it("reports a healthy Postgres capability without exposing connection credentials", async () => {

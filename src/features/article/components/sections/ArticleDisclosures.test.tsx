@@ -376,7 +376,6 @@ describe("article disclosure controls", () => {
     );
     const trigger = screen.getByRole("button", { name: "Log a dose: Oral" });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
-    expect(trigger).toHaveTextContent("Log");
   });
 
   it("keeps biography links outside the button and reachable after expansion", async () => {

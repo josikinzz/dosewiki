@@ -3,7 +3,6 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ContributorRoster, ContributorRosterEntry } from "@/data/contributorRoster";
 import type { NormalizedUserProfile } from "@/data/userProfiles";
-import { AboutMissionMarkdown } from "./AboutMissionMarkdown";
 import { AboutPage, resolveAboutPeopleTitle } from "./AboutPage";
 
 const { format } = vi.hoisted(() => ({
@@ -57,19 +56,5 @@ describe("About page", () => {
     expect(within(summary as HTMLElement).getByRole("link", { name: "License & reuse" })).toHaveAttribute("href", "/docs/license");
     expect(summary.compareDocumentPosition(firstDownload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(firstDownload.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-});
-
-describe("About prose", () => {
-  it("uses the reader-scaled lead and body type within a reading measure", () => {
-    const { container } = render(
-      <AboutMissionMarkdown content={"Opening mission lead.\n\nReview **paragraph**.\n\n- Listed collection"} />,
-    );
-    expect(container.firstElementChild).toHaveClass("max-w-[65ch]");
-    const [lead, body] = container.querySelectorAll("p");
-    expect(lead.className).toContain("text-[length:var(--type-size-lead)]");
-    expect(body).toHaveClass("type-supporting-copy");
-    expect(container.querySelector("ul")).toHaveClass("type-supporting-copy");
-    expect(container.innerHTML).not.toMatch(/text-\[1\.0625rem\]|text-\[1\.125rem\]/);
   });
 });

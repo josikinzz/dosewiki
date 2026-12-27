@@ -60,6 +60,13 @@ describe("trip report submission promotion route", () => {
 
     const response = await POST(promoteRequest({ publish: true }), context);
 
+    expect(mocks.storePromote).toHaveBeenCalledExactlyOnceWith("submission-1", {
+      actorEmail: ADMIN.email,
+      notes: expect.any(String),
+      profileKey: undefined,
+      confirmAuthorNameClaim: false,
+    });
+    expect(mocks.storePreviewPromotion).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({
       ok: true,
       published: true,

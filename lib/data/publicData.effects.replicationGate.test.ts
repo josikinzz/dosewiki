@@ -2,11 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GalleryReplication } from "../../src/types/replications";
 import type { PublicDataReadAdapter } from "./publicData.reads";
 
-beforeEach(() => {
+let effects: typeof import("./publicData.effects");
+beforeEach(async () => {
   vi.stubEnv("DATA_BACKEND", "postgres");
   vi.stubEnv("POSTGRES_POOLED_URL", "postgres://localhost/dosewiki_test");
   vi.stubEnv("POSTGRES_DIRECT_URL", undefined);
   vi.stubEnv("TARGET_POSTGRES_URL", undefined);
+  vi.resetModules();
+  const reads = await import("./publicData.reads");
+  const rows = [
+    row({ slug: "live-work" }),
+    row({ slug: "fresh-upload", publication_state: "unpublished", rights_status: "unknown" }),
+    row({ slug: "published-upload", publication_state: "published", source_url: "https://artist.test/work" }),
+  ];
+  reads.setPublicDataReadAdapterForTest({
+    getPublicGalleryReplicationPage: async () => ({ items: rows, cursor: "done", isDone: true }),
+    getPublicReplicationsBySlugs: async (slugs: string[]) => rows.filter((item) => slugs.includes(item.slug)),
+  } as unknown as PublicDataReadAdapter);
+  effects = await import("./publicData.effects");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -38,37 +51,10 @@ function row(overrides: Partial<GalleryReplication> = {}): GalleryReplication {
   };
 }
 
-async function loadWithRows(rows: GalleryReplication[], details = rows) {
-  vi.resetModules();
-
-  const reads = await import("./publicData.reads");
-  reads.setPublicDataReadAdapterForTest({
-    getPublicGalleryReplicationPage: async () => ({
-      items: rows,
-      cursor: "done",
-      isDone: true,
-    }),
-    getPublicReplicationsBySlugs: async (slugs: string[]) =>
-      details.filter((item) => slugs.includes(item.slug)),
-  } as unknown as PublicDataReadAdapter);
-
-  return await import("./publicData.effects");
-}
-
 describe("the replication publication gate", () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   it("withholds an unpublished studio upload until its provenance is complete and it publishes", async () => {
-    const live = row({ slug: "live-work" });
-    const held = row({ slug: "fresh-upload", publication_state: "unpublished", rights_status: "unknown" });
-    const published = row({ slug: "published-upload", publication_state: "published", source_url: "https://artist.test/work" });
-
-    const { getPublicReplications, getPublicReplicationsByEffect } = await loadWithRows([live, held, published]);
-
-    expect((await getPublicReplications()).map((item) => item.slug)).toEqual(["live-work", "published-upload"]);
-    expect((await getPublicReplicationsByEffect("geometry")).map((item) => item.slug)).toEqual([
+    expect((await effects.getPublicReplications()).map((item) => item.slug)).toEqual(["live-work", "published-upload"]);
+    expect((await effects.getPublicReplicationsByEffect("geometry")).map((item) => item.slug)).toEqual([
       "live-work",
       "published-upload",
     ]);
