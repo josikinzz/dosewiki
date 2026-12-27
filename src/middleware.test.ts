@@ -56,7 +56,7 @@ describe("middleware role policy adapter", () => {
     }
   });
 
-  it("lets only the exact publication-delivery cron GET reach its CRON_SECRET gate without a session", async () => {
+  it("lets only allowlisted cron GETs reach their secret gate without a session", async () => {
     mocks.getToken.mockResolvedValue(null);
     const { middleware } = await import("./middleware");
     makeRequest("/");
@@ -78,6 +78,9 @@ describe("middleware role policy adapter", () => {
       ["/api/cron/translation-refresh", "POST"],
       ["/api/cron/translation-bulk", "POST"],
       ["/api/cron/other", "GET"],
+      ["/api/cron", "GET"],
+      ["/api/cron/unknown", "GET"],
+      ["/api/warm", "GET"],
     ]) {
       expect((await middleware(new NextRequest(
         `https://${host}${path}`, { method, headers: { host } },

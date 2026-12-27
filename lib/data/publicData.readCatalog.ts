@@ -111,6 +111,10 @@ export const publicDataReadCatalog = {
   publicEffectIndex: { functionName: "subjectiveEffects:getPublicIndex", args: () => ({}) },
   publicEffectBySlug: { functionName: "subjectiveEffects:getPublicBySlug", args: (slug: string) => ({ slug }) },
   publicEffectArticles: { functionName: "subjectiveEffects:getPublicArticles", args: () => ({}) },
+  publicEffectShowcaseMetaBySlugs: {
+    functionName: "subjectiveEffects:getPublicShowcaseMetaBySlugs",
+    args: (slugs: string[]) => ({ slugs }),
+  },
   publicEffectsByCategory: {
     functionName: "subjectiveEffects:getPublicByCategory",
     args: (category: string) => ({ category }),
@@ -133,6 +137,46 @@ export const publicDataReadCatalog = {
   },
   publicReplicationGalleryMembership: {
     functionName: "replications:getPublicGalleryMembership",
+    args: () => ({}),
+  },
+  publicAudioReplications: {
+    functionName: "replications:getPublicAudio",
+    args: () => ({}),
+  },
+  publicSitemapReplications: {
+    functionName: "replications:getPublicSitemap",
+    args: () => ({}),
+  },
+  publicReplicationsByEffect: {
+    functionName: "replications:getPublicByEffect",
+    args: (effectSlug: string) => ({ effectSlug }),
+  },
+  publicEffectShowcaseReplications: {
+    functionName: "replications:getPublicEffectShowcaseReplications",
+    args: (effectSlugs: string[]) => ({ effectSlugs }),
+  },
+  publicDisplayableArtistNames: {
+    functionName: "replications:getPublicDisplayableArtistNames",
+    args: () => ({}),
+  },
+  publicArtistGalleryWorks: {
+    functionName: "replications:getPublicArtistGalleryWorks",
+    args: (artists: string[]) => ({ artists }),
+  },
+  searchPlaylistCandidates: {
+    functionName: "replications:searchPlaylistCandidates",
+    args: (query: string) => ({ query }),
+  },
+  playlistCandidatesBySlugs: {
+    functionName: "replications:getPlaylistCandidatesBySlugs",
+    args: (slugs: string[]) => ({ slugs }),
+  },
+  publicTranslationReplications: {
+    functionName: "replications:getPublicTranslationReplications",
+    args: () => ({}),
+  },
+  publicReplicationSortRows: {
+    functionName: "replications:getPublicReplicationSortRows",
     args: () => ({}),
   },
   publicReplicationGalleryPage: {

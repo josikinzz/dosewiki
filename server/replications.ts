@@ -3,11 +3,25 @@ import { query } from "../lib/postgres/runtime/server";
 import { internalMutation, mutation } from "./lib/indexedMutation";
 import * as reads from "./lib/replicationReads";
 import {
+  getPlaylistCandidatesBySlugsHandler,
+  getPublicArtistGalleryWorksHandler,
+  getPublicAudioHandler,
+  getPublicDisplayableArtistNamesHandler,
   getPublicGalleryMembershipHandler,
   getPublicGalleryPageHandler,
+  getPublicReplicationSortRowsHandler,
+  getPublicSitemapHandler,
+  getPublicTranslationReplicationsHandler,
+  playlistCandidatesResult,
+  publicArtistGalleryWorksResult,
+  publicAudioReplicationsResult,
   publicGalleryMembershipResult,
   publicGalleryPageArgs,
   publicGalleryPageResult,
+  publicReplicationSortRowsResult,
+  publicSitemapReplicationsResult,
+  publicTranslationReplicationsResult,
+  searchPlaylistCandidatesHandler,
 } from "./lib/replicationGalleryReads";
 import * as recovery from "./lib/replicationRecovery";
 import * as studio from "./lib/replicationStudio";
@@ -80,6 +94,65 @@ export const getPublicGalleryMembership = query({
   args: {},
   returns: publicGalleryMembershipResult,
   handler: getPublicGalleryMembershipHandler,
+});
+
+export const getPublicAudio = query({
+  args: {},
+  returns: publicAudioReplicationsResult,
+  handler: getPublicAudioHandler,
+});
+
+export const getPublicSitemap = query({
+  args: {},
+  returns: publicSitemapReplicationsResult,
+  handler: getPublicSitemapHandler,
+});
+
+export const getPublicByEffect = query({
+  args: { effectSlug: v.string() },
+  returns: v.array(validators.resolvedReplication),
+  handler: reads.getPublicByEffectHandler,
+});
+
+export const getPublicEffectShowcaseReplications = query({
+  args: { effectSlugs: v.array(v.string()) },
+  handler: reads.getPublicEffectShowcaseReplicationsHandler,
+});
+
+export const getPublicDisplayableArtistNames = query({
+  args: {},
+  returns: v.array(v.string()),
+  handler: getPublicDisplayableArtistNamesHandler,
+});
+
+export const getPublicArtistGalleryWorks = query({
+  args: { artists: v.array(v.string()) },
+  returns: publicArtistGalleryWorksResult,
+  handler: getPublicArtistGalleryWorksHandler,
+});
+
+export const searchPlaylistCandidates = query({
+  args: { query: v.string() },
+  returns: playlistCandidatesResult,
+  handler: searchPlaylistCandidatesHandler,
+});
+
+export const getPlaylistCandidatesBySlugs = query({
+  args: { slugs: v.array(v.string()) },
+  returns: playlistCandidatesResult,
+  handler: getPlaylistCandidatesBySlugsHandler,
+});
+
+export const getPublicTranslationReplications = query({
+  args: {},
+  returns: publicTranslationReplicationsResult,
+  handler: getPublicTranslationReplicationsHandler,
+});
+
+export const getPublicReplicationSortRows = query({
+  args: {},
+  returns: publicReplicationSortRowsResult,
+  handler: getPublicReplicationSortRowsHandler,
 });
 
 export const resolveStorageUrls = query({

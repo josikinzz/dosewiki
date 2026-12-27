@@ -1,6 +1,10 @@
 import { v } from "../lib/postgres/runtime/values";
 import { paginationOptsValidator, query, type MutationCtx } from "../lib/postgres/runtime/server";
-import { publicSubstanceArticleProjection } from "../lib/postgres/runtime/projectionReads";
+import {
+  publicSubstanceArticleProjection,
+  publicSubstanceArticleReviewProjection,
+  tagRegistrySubstanceProjection,
+} from "../lib/postgres/runtime/projectionReads";
 import { mutation, internalMutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
 import { publicReviewFields } from "./lib/articleRevisionJournal";
@@ -160,11 +164,14 @@ export const getTagRegistryPage = query({
       adminIntent: "editorArticleWrite",
     }, "editor");
 
-    const result = await ctx.db.query("substanceIndex").paginate({
-      ...args.paginationOpts,
-      numItems: clampPublicCorpusPageSize(args.paginationOpts.numItems),
-    });
-    return { ...result, page: result.page.map(projectTagRegistryEntry) };
+    const result = await ctx.db
+      .query("substanceIndex")
+      .select(tagRegistrySubstanceProjection)
+      .paginate({
+        ...args.paginationOpts,
+        numItems: clampPublicCorpusPageSize(args.paginationOpts.numItems),
+      });
+    return { ...result, page: result.page.map((article) => projectTagRegistryEntry(article)) };
   },
 });
 
@@ -398,11 +405,10 @@ export const getPublicBySlug = query({
     const matches = await ctx.db
       .query("substanceIndex")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .select(publicSubstanceArticleProjection)
+      .select(publicSubstanceArticleReviewProjection)
       .take(2);
     if (matches.length !== 1) return null;
-    const status = (matches[0].editorial_review as { status?: unknown } | undefined)?.status;
-    return { ...projectPublicArticle(matches[0]), ...(await publicReviewFields(ctx, args.slug, status)) };
+    return { ...projectPublicArticle(matches[0]), ...(await publicReviewFields(ctx, args.slug, matches[0])) };
   },
 });
 

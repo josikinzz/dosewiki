@@ -256,7 +256,10 @@ export const getCurationMatchDigest = query({
       { apiKey: args.apiKey, actorEmail: args.actorEmail, adminIntent: "replicationMaintenance" },
       "editor",
     );
-    const rows = await ctx.db.query("replications").collect();
+    const rows = await ctx.db
+      .query("replications")
+      .select(publicMatchableReplicationProjection)
+      .collect();
     return substanceGalleryMatchDigest(rows);
   },
 });
@@ -280,29 +283,22 @@ export const listCurationCandidatesPage = query({
       Math.max(Math.floor(args.limit ?? CURATION_CANDIDATE_PAGE_SIZE), 1),
       CURATION_CANDIDATE_MAX_PAGE_SIZE,
     );
-    const page = await ctx.db.query("substanceIndex").paginate({
+    const page = await ctx.db.getSubstanceGalleryCurationCandidatesPage({
       cursor: args.cursor ?? null,
       numItems,
     });
 
-    const items = await Promise.all(
-      page.page.map(async (substance) => {
-        const target = substanceGalleryTargetOf(substance);
-        const gallery = await ctx.db
-          .query("substanceGalleries")
-          .withIndex("by_substance", (q) => q.eq("substance_slug", substance.slug))
-          .first();
-
-        return {
-          slug: substance.slug,
-          title: substance.title,
-          match_count: target ? countSubstanceGalleryMatches(args.digest, target) : 0,
-          curated: gallery !== null,
-          curated_count: gallery?.curated_slugs.length ?? 0,
-          removed_count: gallery?.removed_slugs.length ?? 0,
-        };
-      }),
-    );
+    const items = page.page.map(({ article, curated, curated_count, removed_count }) => {
+      const target = substanceGalleryTargetOf(article);
+      return {
+        slug: article.slug,
+        title: article.title,
+        match_count: target ? countSubstanceGalleryMatches(args.digest, target) : 0,
+        curated,
+        curated_count,
+        removed_count,
+      };
+    });
 
     return { items, cursor: page.continueCursor, isDone: page.isDone };
   },

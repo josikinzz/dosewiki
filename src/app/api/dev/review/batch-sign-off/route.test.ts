@@ -6,17 +6,18 @@ import {
   routeMocks,
 } from "@/test/routeHarness";
 
-vi.mock("next/cache", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/cache")>()),
+const publication = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
-  revalidateTag: vi.fn(),
+  revalidateSavedPaths: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: publication.revalidatePath }));
+vi.mock("../../../save-article/revalidateSavedPaths", () => ({
+  revalidateSavedPaths: publication.revalidateSavedPaths,
 }));
 
 installProtectedRouteMocks();
-
-async function loadPost() {
-  return (await import("./route")).POST;
-}
+const { POST } = await import("./route");
 
 function signOffRequest(items: unknown) {
   return new Request("https://dose.wiki/api/dev/review/batch-sign-off", {
@@ -30,6 +31,8 @@ const items = [{ slug: "2c-b", publishedRevision: "a1b2c3" }, { slug: "lsd", pub
 
 describe("batch review sign-off route", () => {
   beforeEach(() => {
+    publication.revalidatePath.mockClear();
+    publication.revalidateSavedPaths.mockClear();
     resetRouteMocks("admin", { email: "admin@example.com", name: "Admin" });
     vi.stubEnv("DATA_WRITES_FROZEN", "0");
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -37,6 +40,7 @@ describe("batch review sign-off route", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
@@ -46,7 +50,6 @@ describe("batch review sign-off route", () => {
       skipped: [{ slug: "lsd", reason: "The article changed after you loaded it. Review the new version." }],
       reviews: { "2c-b": { status: "completed", notes: "", reviewed_revision: "a1b2c3" } },
     });
-    const POST = await loadPost();
     const response = await POST(signOffRequest(items));
 
     expect(response.status).toBe(200);
@@ -54,11 +57,12 @@ describe("batch review sign-off route", () => {
       expect.anything(),
       expect.objectContaining({ actorEmail: "admin@example.com", items }),
     );
+    expect(publication.revalidatePath).toHaveBeenCalledExactlyOnceWith("/about/coverage");
+    expect(publication.revalidateSavedPaths).toHaveBeenCalledExactlyOnceWith(["/2c-b"], "manual");
     await expect(response.json()).resolves.toMatchObject({ signed: ["2c-b"], skipped: [{ slug: "lsd" }] });
   });
 
   it("refuses an empty, oversized or malformed batch before touching Postgres", async () => {
-    const POST = await loadPost();
     const oversized = Array.from({ length: 51 }, (_, index) => ({ slug: `s-${index}`, publishedRevision: "abc" }));
     for (const body of [[], oversized, [{ slug: "lsd" }], [{ slug: "../x", publishedRevision: "abc" }]]) {
       expect((await POST(signOffRequest(body))).status).toBe(400);
@@ -68,7 +72,6 @@ describe("batch review sign-off route", () => {
 
   it("answers 503 while writes are frozen without calling the mutation", async () => {
     vi.stubEnv("DATA_WRITES_FROZEN", "1");
-    const POST = await loadPost();
     const response = await POST(signOffRequest(items));
 
     expect(response.status).toBe(503);
@@ -80,5 +83,5 @@ describe("batch review sign-off route", () => {
 describeRoleFloor({
   floor: "admin",
   refused: "editor",
-  calls: [{ name: "POST", call: async () => (await loadPost())(signOffRequest(items)) }],
+  calls: [{ name: "POST", call: () => POST(signOffRequest(items)) }],
 });

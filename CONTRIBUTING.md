@@ -143,15 +143,18 @@ complete example of a guarded read and write.
 
 ## Verify
 
-Every pull request runs the CI verification job in
-`.github/workflows/vercel-policy-checks.yml`. Its two graph steps call
-`bun run verify:checkout` and `bun run verify:drift`, and its first step scans
-tracked files for secrets before install. `bun run verify` runs all three.
-All three set the job's `DATA_BACKEND=postgres` and `DATA_WRITES_FROZEN=1`
-themselves, overriding whatever your shell holds. The job has no inline
-checks, so `bun run verify` reproduces it. Pull request CI does not build.
+Every pull request runs `.github/workflows/vercel-policy-checks.yml`. Its jobs
+run side by side: a secret scan, the app tests in four shards, the workflow
+tests, the application type check, lint, and `verify:static` with
+`verify:drift`. The `Verification & Policy Checks` job passes only when all of
+them pass. `bun run verify` runs the same scripts one after another, with
+`DATA_BACKEND=postgres` and `DATA_WRITES_FROZEN=1` set over whatever your shell
+holds, so it reproduces CI. Add a new fast check to `verify:static`; a check
+that needs its own job goes in both `verify:checkout` and the workflow's
+matrix. Pull request CI does not build.
 For quick feedback, choose the checks that cover your change. Both test runners
-discover tests by filename. For example, `src/utils/search.test.ts` runs with
+discover tests by filename. `bun run test` uses at most eight worker threads;
+set `VITEST_MAX_WORKERS` to use fewer or more. For example, `src/utils/search.test.ts` runs with
 `bun run test` and `scripts/build/search.test.mjs` with `bun run test:workflow`.
 
 | Command | Covers |
@@ -162,11 +165,13 @@ discover tests by filename. For example, `src/utils/search.test.ts` runs with
 | `bun run test:evidence -- --runs <n>` | Reruns every suite `n` times and writes `.test-evidence/report.{json,md}`; exits 1 if any file failed or had every test skipped in any run, or if a first-party test file was missing from the results |
 | `bun run typecheck` | Generates `next-env.d.ts` and the route types with `next typegen`, then runs the application type check with strict null checks on |
 | `bun run lint` | ESLint over the repository; `vercel-guardrails/no-unsafe-api-patterns` fails a file under an `api/` path that calls `eval`, `new Function`, or `exec`/`spawn` with an interpolated template |
+| `bun run lint:cached` | Local repeat runs reuse ESLint results by file content. API routes always run fresh because their access checks follow imports. Run `bun run lint` for a clean check before review. |
 | `bun run lint:files -- <path>...` | ESLint for the selected paths |
 | `bun run schema:check` | Fails when the `src/data/schema/` helpers drift from `bun run generate:schema`, or when a field override or section list names an unknown or malformed path; writes nothing |
 | `bun run check:function-references` | Fails when a call site names an owned Postgres function this checkout does not define |
 | `bun run check:build-wiring` | Fails when `vercel.json`, `build:vercel`, or `.vercelignore` break the Vercel build chain |
 | `bun run check:repository-policy` | Fails when a `vercel.json` function exceeds the Pro plan memory or duration limit, or a tracked file other than `.env.example` is named `.env*` |
+| `bun run verify:static` | The fast CI checks: the chemistry fork, script and handler types, generated data, build wiring, repository policy, performance guardrails and translation coverage |
 | `bun run verify:checkout` | CI checks for the chemistry fork, app and workflow tests, types, lint, generated data, build wiring, security and translation coverage |
 | `bun run verify:drift` | CI's migration and Drizzle schema drift checks |
 | `bun run security:check` | CI's secret scan over every tracked file |

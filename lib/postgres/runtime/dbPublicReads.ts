@@ -3,24 +3,35 @@ import { fromProjectedRow, fromTableRow } from "./dbRows";
 import type { Doc } from "./dataModel";
 import {
   publicArtistCreditColumns,
+  publicAudioReplicationColumns,
   publicContributorIdentityColumns,
   publicEffectProjectionColumns,
+  publicEffectShowcaseReplicationColumns,
   publicGalleryMembershipColumns,
   publicGalleryPageProjection,
+  publicPlaylistCandidateColumns,
+  publicSitemapReplicationColumns,
+  publicTranslationReplicationColumns,
   publicTripReportContributorColumns,
   publicTripReportPreviewColumns,
   publishedArticleIndexColumns,
   publishedBlogIndexColumns,
   type PublicArtistCreditRow,
   type PublicArtistTaxonomyRow,
+  type PublicAudioReplicationRow,
   type PublicContributorIdentityRow,
   type PublicEffectGalleryPositionRow,
   type PublicEffectProjection,
   type PublicEffectProjectionRow,
   type PublicEffectReplicationPage,
+  type PublicEffectShowcaseReplicationRow,
   type PublicGalleryMembershipRow,
+  type PublicGalleryPageRow,
   type PublicOverviewCounts,
+  type PublicPlaylistCandidateRow,
   type PublicProjectionReads,
+  type PublicSitemapReplicationRow,
+  type PublicTranslationReplicationRow,
   type PublicTripReportBrowseRow,
   type PublicTripReportContributorRow,
   type PublicTripReportPreviewRow,
@@ -28,6 +39,13 @@ import {
   type PublishedBlogIndexRow,
 } from "./projectionReads";
 import { SubstanceProjectionReader } from "./dbSubstanceReads";
+
+const PUBLISHABLE_REPLICATION_SQL = `
+  COALESCE(to_jsonb("role") #>> '{}', 'replication') = 'replication'
+  AND COALESCE(to_jsonb("publication_state") #>> '{}', 'published') = 'published'
+  AND (to_jsonb("replication_status") #>> '{}') IS DISTINCT FROM 'not-replication'
+  AND (to_jsonb("type") #>> '{}') IN ('image', 'video', 'audio')
+`;
 
 export class PublicProjectionReader extends SubstanceProjectionReader implements PublicProjectionReads {
   async getPublicCopyBlocksByKeys(keys: readonly string[]): Promise<Doc<"copyBlocks">[]> {
@@ -158,6 +176,33 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
     return result.rows.map((row) => fromProjectedRow("replications", publicGalleryMembershipColumns, row));
   }
 
+  async getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]> {
+    const result = await this.client.query(
+      String.raw`SELECT ${losslessSelectList("replications", publicTranslationReplicationColumns)}
+       FROM "replications"
+       WHERE COALESCE(to_jsonb("role") #>> '{}', 'replication') = 'replication'
+         AND COALESCE(to_jsonb("publication_state") #>> '{}', 'published') = 'published'
+         AND (to_jsonb("replication_status") #>> '{}') IS DISTINCT FROM 'not-replication'
+         AND (to_jsonb("type") #>> '{}') IN ('image', 'video', 'audio')
+         AND (
+           COALESCE("url", '') <> ''
+           OR ($1::boolean AND "r2_key" ~ '^media/sha256/([0-9a-f]{2})/\1[0-9a-f]{62}\.[a-z0-9]{2,5}$')
+           OR (
+             COALESCE("storage_id", '') <> ''
+             AND "storage_id" NOT LIKE 'placeholder-%'
+             AND EXISTS (
+               SELECT 1 FROM "storageObjects" s
+               WHERE s."storage_id" = "replications"."storage_id"
+                 AND COALESCE(s."url", '') <> ''
+             )
+           )
+         )
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      [hasMediaBaseUrl],
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicTranslationReplicationColumns, row));
+  }
+
   async getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]> {
     if (slugs.length === 0) return [];
     const result = await this.client.query(
@@ -248,13 +293,133 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
   async getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]> {
     const result = await this.client.query(
       `SELECT ${losslessSelectList("replications", publicArtistCreditColumns)} FROM "replications"
-       WHERE COALESCE(to_jsonb("role") #>> '{}', 'replication') = 'replication'
-         AND COALESCE(to_jsonb("publication_state") #>> '{}', 'published') = 'published'
-         AND (to_jsonb("replication_status") #>> '{}') IS DISTINCT FROM 'not-replication'
-         AND (to_jsonb("type") #>> '{}') IN ('image', 'video', 'audio')
+       WHERE ${PUBLISHABLE_REPLICATION_SQL}
        ORDER BY "_creationTime" ASC, "_id" ASC`,
     );
     return result.rows.map((row) => fromProjectedRow("replications", publicArtistCreditColumns, row));
+  }
+
+  async getPublicAudioReplicationRows(): Promise<PublicAudioReplicationRow[]> {
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("replications", publicAudioReplicationColumns)}
+       FROM "replications"
+       WHERE (to_jsonb("type") #>> '{}') = 'audio'
+         AND ${PUBLISHABLE_REPLICATION_SQL}
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicAudioReplicationColumns, row));
+  }
+
+  async searchPublicPlaylistCandidateRows(args: {
+    words: readonly string[];
+    limit: number;
+    offset: number;
+  }): Promise<PublicPlaylistCandidateRow[]> {
+    const limit = Number.isFinite(args.limit) ? Math.min(Math.max(Math.floor(args.limit), 1), 256) : 64;
+    const offset = Number.isFinite(args.offset) ? Math.max(Math.floor(args.offset), 0) : 0;
+    const params: unknown[] = [];
+    const wordClauses = args.words.map((word) => {
+      params.push(`%${word.replace(/[\\%_]/g, "\\$&")}%`);
+      return `lower(concat_ws(' ', COALESCE("title", ''), COALESCE("artist", ''), COALESCE("slug", ''))) LIKE $${params.length} ESCAPE '\\'`;
+    });
+    const whereExtra = wordClauses.length > 0 ? `AND ${wordClauses.join(" AND ")}` : "";
+    params.push(limit, offset);
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("replications", publicPlaylistCandidateColumns)}
+       FROM "replications"
+       WHERE ${PUBLISHABLE_REPLICATION_SQL}
+         AND (to_jsonb("type") #>> '{}') IN ('image', 'video')
+         AND COALESCE("showcase_excluded", false) = false
+         ${whereExtra}
+       ORDER BY COALESCE("created_at", '') DESC, "slug" COLLATE "C" ASC
+       LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicPlaylistCandidateColumns, row));
+  }
+
+  async getPublicPlaylistCandidateRowsBySlugs(slugs: readonly string[]): Promise<PublicPlaylistCandidateRow[]> {
+    if (slugs.length === 0) return [];
+    const result = await this.client.query(
+      `SELECT DISTINCT ON ("slug" COLLATE "C") ${losslessSelectList("replications", publicPlaylistCandidateColumns)}
+       FROM "replications"
+       WHERE "slug" COLLATE "C" = ANY($1::text[])
+         AND ${PUBLISHABLE_REPLICATION_SQL}
+         AND (to_jsonb("type") #>> '{}') IN ('image', 'video')
+         AND COALESCE("showcase_excluded", false) = false
+       ORDER BY "slug" COLLATE "C", "_creationTime" DESC, "_id" COLLATE "C" DESC`,
+      [slugs],
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicPlaylistCandidateColumns, row));
+  }
+
+  async getPublicSitemapReplicationRows(): Promise<PublicSitemapReplicationRow[]> {
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("replications", publicSitemapReplicationColumns)}
+       FROM "replications"
+       WHERE ${PUBLISHABLE_REPLICATION_SQL}
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicSitemapReplicationColumns, row));
+  }
+
+  async getPublicReplicationsByEffect(effectSlug: string): Promise<Doc<"replications">[]> {
+    const result = await this.client.query(
+      `SELECT * FROM (
+         SELECT DISTINCT ON ("slug" COLLATE "C") ${losslessSelectList("replications")}
+         FROM "replications"
+         WHERE ("effect_slug" COLLATE "C" = $1::text COLLATE "C" OR "effect_tags" @> jsonb_build_array($1::text))
+           AND ${PUBLISHABLE_REPLICATION_SQL}
+         ORDER BY "slug" COLLATE "C", "_creationTime" ASC, "_id" COLLATE "C" ASC
+       ) AS "deduped"
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      [effectSlug],
+    );
+    return result.rows.map((row) => fromTableRow("replications", row));
+  }
+
+  async getPublicEffectShowcaseReplicationRows(effectSlugs: readonly string[]): Promise<PublicEffectShowcaseReplicationRow[]> {
+    if (effectSlugs.length === 0) return [];
+    const result = await this.client.query(
+      `SELECT * FROM (
+         SELECT DISTINCT ON ("slug" COLLATE "C") ${losslessSelectList("replications", publicEffectShowcaseReplicationColumns)}
+         FROM "replications"
+         WHERE (
+           "effect_slug" COLLATE "C" = ANY($1::text[])
+           OR (jsonb_typeof("effect_tags") = 'array' AND "effect_tags" ?| $1::text[])
+         )
+           AND ${PUBLISHABLE_REPLICATION_SQL}
+         ORDER BY "slug" COLLATE "C", "_creationTime" ASC, "_id" COLLATE "C" ASC
+       ) AS "deduped"
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      [effectSlugs],
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicEffectShowcaseReplicationColumns, row));
+  }
+
+  async getPublicDisplayableArtistNames(): Promise<string[]> {
+    const result = await this.client.query(
+      `SELECT DISTINCT "artist"
+       FROM "replications"
+       WHERE ${PUBLISHABLE_REPLICATION_SQL}
+         AND COALESCE("effect_slug", '') <> 'unspeakable-horrors'
+       ORDER BY "artist" ASC`,
+    );
+    return result.rows.map((row) => String(row.artist ?? ""));
+  }
+
+  async getPublicArtistGalleryRows(artists: readonly string[]): Promise<PublicGalleryPageRow[]> {
+    if (artists.length === 0) return [];
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("replications", publicGalleryPageProjection.columns)}
+       FROM "replications"
+       WHERE "artist" COLLATE "C" = ANY($1::text[])
+         AND ${PUBLISHABLE_REPLICATION_SQL}
+         AND COALESCE("effect_slug", '') <> 'unspeakable-horrors'
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      [artists],
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicGalleryPageProjection.columns, row));
   }
 
   async getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]> {

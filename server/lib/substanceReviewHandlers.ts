@@ -394,7 +394,8 @@ export async function listReviewRecommendationsHandler(
     actorEmail: args.actorEmail,
     adminIntent: "editorArticleWrite",
   }, "admin");
-  const [rows, revisions] = await Promise.all([ctx.db.getReviewRecommendationRows(), ctx.db.getPublishedArticleRevisions()]);
+  const rows = await ctx.db.getReviewRecommendationRows();
+  const revisions = await ctx.db.getPublishedArticleRevisions(rows.map((row) => row.slug));
   const published = new Map(revisions.map(({ slug, revision }) => [slug, revision]));
   return rows
     .flatMap((row) => {

@@ -208,20 +208,9 @@ describe("contributorProfiles.setContributorOrdering", () => {
 
 describe("profile validator surfaces", () => {
   it("keeps the staff-only fields off the self-serve validator surface", () => {
-    const selfServeFields = Object.keys(profileInputValidator.fields);
-    expect(selfServeFields).not.toContain("archival");
-    expect(selfServeFields).not.toContain("staffNote");
-    expect(selfServeFields).not.toContain("exclude_from_gallery");
-    expect(selfServeFields).not.toContain("approved_replicator");
-
-    const editorFields = Object.keys(editorProfilePatchValidator.fields);
-    expect(editorFields).toEqual(
-      expect.arrayContaining([
-        "archival",
-        "staffNote",
-        "exclude_from_gallery",
-        "approved_replicator",
-      ]),
-    );
+    for (const field of ["archival", "staffNote", "exclude_from_gallery", "approved_replicator"]) {
+      expect(profileInputValidator.fields).not.toHaveProperty(field);
+      expect(editorProfilePatchValidator.fields).toHaveProperty(field);
+    }
   });
 });

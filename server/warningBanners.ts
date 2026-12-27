@@ -1,5 +1,6 @@
 import { PostgresError, v } from "../lib/postgres/runtime/values";
 import { query, type QueryCtx, type MutationCtx } from "../lib/postgres/runtime/server";
+import { warningBannerTargetProjection } from "../lib/postgres/runtime/projectionReads";
 import { mutation } from "./lib/indexedMutation";
 import { requireRole } from "./lib/auth";
 import { contentHash } from "../lib/proposals/contentHash";
@@ -90,10 +91,13 @@ export const listSubstanceTargetsPage = query({
       Math.max(Math.floor(args.limit ?? TARGET_PAGE_SIZE), 1),
       TARGET_MAX_PAGE_SIZE,
     );
-    const page = await ctx.db.query("substanceIndex").paginate({
-      cursor: args.cursor ?? null,
-      numItems,
-    });
+    const page = await ctx.db
+      .query("substanceIndex")
+      .select(warningBannerTargetProjection)
+      .paginate({
+        cursor: args.cursor ?? null,
+        numItems,
+      });
 
     const items: { slug: string; title: string; classes: string[] }[] = [];
 

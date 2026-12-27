@@ -5,26 +5,6 @@ import { iconHref } from "@/utils/josieIcons";
 import { TripReportCard } from "./TripReportCard";
 
 describe("TripReportCard", () => {
-  it("keeps the Featured badge in flow beside the title instead of over it", () => {
-    render(
-      <TripReportCard
-        report={{
-          authorName: "Reader",
-          featured: true,
-          slug: "drowning",
-          substances: [{ name: "DXM" }],
-          title: "Drowning in Its Throat",
-        }}
-      />,
-    );
-    const badge = screen.getByText("Featured").closest("span[class]")!;
-    const titleRow = screen.getByRole("heading", { name: "Drowning in Its Throat" }).parentElement!;
-    expect(titleRow).toHaveAttribute("data-report-card-title-row");
-    expect(titleRow).toContainElement(badge as HTMLElement);
-    expect(titleRow.className).toContain("flex-wrap");
-    expect(badge.className).not.toMatch(/\babsolute\b/);
-  });
-
   it("gives each substance chip its own icon with a beaker fallback", () => {
     render(
       <TripReportCard

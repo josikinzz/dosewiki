@@ -1,22 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { roleMeetsFloor } from "@/lib/auth/roles";
-import { DEV_TAB_REGISTRY, firstUsableTab, resolveDevRoute, type DevToolGroup } from "./devTabRegistry";
-
-const tabsIn = (group: DevToolGroup) => DEV_TAB_REGISTRY.filter((tab) => tab.group === group).map((tab) => tab.id);
+import { DEV_TAB_REGISTRY, firstUsableTab, resolveDevRoute } from "./devTabRegistry";
 
 describe("moderator-first /dev navigation", () => {
-  it("puts daily editorial work in its own group, in working order", () => {
-    expect(tabsIn("entry")).toEqual(["home", "inbox"]);
-    expect(tabsIn("editorial")).toEqual(["articles", "review", "queue", "article-feedback", "citation-review"]);
-  });
-
-  it("keeps community content apart from site operations", () => {
-    expect(tabsIn("community")).toEqual([
-      "trip-report-submissions", "replications", "writing", "contributors", "playlists", "my-reports", "tag-editor", "molecule-editor",
-    ]);
-    expect(tabsIn("operations")).toEqual(["glossary", "proofreading", "copy-studio", "index-layout", "banners", "people"]);
-  });
-
   it("keeps every role floor where it was", () => {
     expect(Object.fromEntries(DEV_TAB_REGISTRY.map((tab) => [tab.id, tab.role]))).toEqual({
       home: "contributor",

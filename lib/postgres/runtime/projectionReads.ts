@@ -45,26 +45,17 @@ export type ColumnProjection<Table extends TableNames, Columns extends Column<Ta
 export const publicSubstanceLibraryInputColumns = [
   "_id", "_creationTime", "id", "title", "slug", "priority",
   "index_categories", "identification", "classification", "summary",
-  "dosage", "duration", "subjective_effects", "pharmacology", "interactions",
-  "reagent_testing", "tolerance", "source_citations", "citations",
+  "subjective_effects", "pharmacology", "interactions", "reagent_testing",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const publicSubstanceLibraryInputNarrowedColumns = [
   "harm_potential", "editorial_review", "references",
+  "dosage", "duration", "tolerance", "source_citations", "citations",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const editorialReviewStatusExpression = `CASE WHEN jsonb_typeof("editorial_review") = 'object'
   THEN jsonb_build_object('status', "editorial_review"->'status')
   ELSE "editorial_review" END`;
-
-export const libraryReferenceIdentifiersExpression = `CASE WHEN jsonb_typeof("references") = 'array'
-  THEN (SELECT COALESCE(jsonb_agg(CASE WHEN jsonb_typeof(reference.value) = 'object'
-      THEN (SELECT COALESCE(jsonb_object_agg(identifier.key, reference.value->identifier.key), '{}'::jsonb)
-        FROM unnest(ARRAY['url', 'doi', 'pmid', 'isbn']) AS identifier(key)
-        WHERE reference.value ? identifier.key)
-      ELSE reference.value END ORDER BY reference.position), '[]'::jsonb)
-    FROM jsonb_array_elements("references") WITH ORDINALITY AS reference(value, position))
-  ELSE "references" END`;
 
 const publicReferencesExpression = `CASE WHEN jsonb_typeof("references") = 'array'
   THEN (SELECT COALESCE(jsonb_agg(CASE WHEN jsonb_typeof(reference.value) = 'object'
@@ -81,9 +72,68 @@ export const publicSubstanceArticleProjection = {
   },
 } as const satisfies ColumnProjection<"substanceIndex">;
 
+// One signed-off article: the sign-off is compared with a hash of the stored
+// references, so those come whole and projectPublicArticle strips them after.
+export const publicSubstanceArticleReviewProjection = {
+  columns: publicSubstanceArticleProjection.columns,
+  expressions: {
+    editorial_review: `CASE WHEN jsonb_typeof("editorial_review") = 'object'
+  THEN jsonb_build_object('status', "editorial_review"->'status', 'reviewed_revision', "editorial_review"->'reviewed_revision')
+  ELSE "editorial_review" END`,
+    references: `CASE WHEN "editorial_review"->>'status' = 'completed' THEN "references"
+  ELSE ${publicReferencesExpression} END`,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
+
 export const publicSubstanceGalleryTargetProjection = {
   columns: ["_id", "_creationTime", "slug", "classification"],
 } as const satisfies ColumnProjection<"substanceIndex">;
+
+export const warningBannerTargetProjection = {
+  columns: ["_id", "_creationTime", "slug", "title", "index_categories", "classification"],
+} as const satisfies ColumnProjection<"substanceIndex">;
+
+export const tagRegistryPharmacologyExpression = `CASE WHEN jsonb_typeof("pharmacology") = 'object'
+  THEN (SELECT COALESCE(jsonb_object_agg(entry.key, "pharmacology"->entry.key), '{}'::jsonb)
+    FROM unnest(ARRAY['binding_sites', 'receptor_profile', 'mechanism_of_action', 'receptor_binding']) AS entry(key)
+    WHERE "pharmacology" ? entry.key)
+  ELSE "pharmacology" END`;
+
+export const tagRegistrySubstanceProjection = {
+  columns: [
+    "_id", "_creationTime", "id", "slug", "title",
+    "identification", "index_categories", "classification", "pharmacology",
+  ],
+  expressions: {
+    pharmacology: tagRegistryPharmacologyExpression,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
+
+export const substanceGalleryCurationTargetColumns = [
+  "_id", "_creationTime", "slug", "title", "classification",
+] as const satisfies readonly SubstanceColumn[];
+
+export const substanceGalleryCurationTargetProjection = {
+  columns: substanceGalleryCurationTargetColumns,
+} as const satisfies ColumnProjection<"substanceIndex">;
+
+export const curationDetailReplicationProjection = {
+  columns: [
+    "_id", "_creationTime", "slug", "title", "artist", "type", "role",
+    "effect_slug", "effect_tags", "title_drugs", "title_class_mentions",
+    "showcase_excluded", "replication_status", "publication_state",
+    "credit_line", "rights_status", "format",
+    "storage_id", "thumbnail_storage_id", "r2_key", "thumbnail_r2_key", "url", "thumbnail_url",
+  ],
+} as const satisfies ColumnProjection<"replications">;
+
+export const subjectiveEffectNameProjection = {
+  columns: ["_id", "_creationTime", "slug", "name"],
+} as const satisfies ColumnProjection<"subjectiveEffects">;
+
+export const moleculeOverrideMetadataProjection = {
+  columns: ["_id", "_creationTime", "slug", "updatedAt", "source"],
+} as const satisfies ColumnProjection<"moleculeOverrides">;
 
 export const publicGalleryPageProjection = {
   columns: [
@@ -108,12 +158,30 @@ export const replicationArtistProjection = {
   columns: ["_id", "_creationTime", "artist"],
 } as const satisfies ColumnProjection<"replications">;
 
+export const changeProposalSummaryProjection = {
+  columns: [
+    "_id", "_creationTime", "proposedBy", "createdAt", "updatedAt", "status", "targets", "payload",
+    "summary", "revisionOf", "reviewedBy", "reviewedAt", "reviewNotes", "comments", "appliedAt", "conflictReason",
+  ],
+  expressions: { payload: `jsonb_build_object('feedbackRef', "payload"->'feedbackRef')` },
+} as const satisfies ColumnProjection<"changeProposals">;
+
 export const publicSubstanceCoverageColumns = [
   "_id", "_creationTime", "title", "slug", "priority", "index_categories",
   "dosage", "duration", "subjective_effects", "pharmacology", "interactions",
   "tolerance", "harm_potential", "history_culture", "legality",
   "references", "source_citations", "citations", "editorial_review",
 ] as const satisfies readonly SubstanceColumn[];
+
+// Coverage only asks whether an article has references, and they are most of
+// the row. The size check answers that without loading the stored list; a value
+// this small may be empty, so it is returned as it is.
+export const publicSubstanceCoverageProjection = {
+  columns: publicSubstanceCoverageColumns,
+  expressions: {
+    references: `CASE WHEN pg_column_size("references") > 64 THEN '[{}]'::jsonb ELSE "references" END`,
+  },
+} as const satisfies ColumnProjection<"substanceIndex">;
 
 export const moleculePickerColumns = [
   "_id", "_creationTime", "slug", "title", "priority", "index_categories", "classification",
@@ -136,6 +204,7 @@ export const publicEffectProjectionColumns = {
   preview: ["_id", "_creationTime", "slug", "name", "tags", "featured", "summary"],
   index: ["_id", "_creationTime", "slug", "name", "tags", "featured"],
   summary: ["_id", "_creationTime", "slug", "name", "long_summary_raw", "long_summary_ast", "citations", "subarticles"],
+  showcase: ["_id", "_creationTime", "slug", "name", "gallery_order"],
   slugs: ["_id", "_creationTime", "slug", "name"],
   audio: ["_id", "_creationTime", "slug", "name", "audio_replications"],
   credits: ["_id", "_creationTime", "slug", "name", "contributors"],
@@ -164,6 +233,10 @@ export const publicGalleryMembershipColumns = [
   "publication_state", "replication_status",
 ] as const satisfies readonly Column<"replications">[];
 
+export const publicTranslationReplicationColumns = [
+  "slug", "title",
+] as const satisfies readonly Column<"replications">[];
+
 export const publishedArticleIndexColumns = [
   "slug", "title", "tags", "publication_status", "featured", "shortDescription",
   "publicationDate", "kind", "bodyFormat", "authors", "authorProfileKeys",
@@ -175,6 +248,37 @@ export const publishedBlogIndexColumns = [
 
 export const publicArtistCreditColumns = [
   "_id", "_creationTime", "artist", "artist_url", "effect_slug", "storage_id", "r2_key", "url",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicAudioReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "artist_url",
+  "role", "publication_state", "replication_status", "type", "format",
+  "effect_slug", "effect_tags", "storage_id", "r2_key", "url",
+  "duration", "has_audio", "created_at",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicPlaylistCandidateColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "type", "role",
+  "publication_state", "replication_status", "showcase_excluded",
+  "title_drugs", "title_class_mentions", "effect_slug", "duration",
+  "created_at", "storage_id", "thumbnail_storage_id", "r2_key",
+  "thumbnail_r2_key", "url", "thumbnail_url",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicSitemapReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "effect_slug",
+  "created_at", "storage_id", "r2_key", "url",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicEffectShowcaseReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "artist_url",
+  "role", "publication_state", "replication_status", "type", "format",
+  "effect_slug", "effect_tags", "viewing_mode", "viewing_mode_tags",
+  "content_family", "content_tags", "storage_id", "thumbnail_storage_id",
+  "preview_storage_id", "motion_storage_id", "motion_poster_storage_id",
+  "r2_key", "thumbnail_r2_key", "preview_r2_key", "motion_r2_key",
+  "motion_poster_r2_key", "url", "thumbnail_url", "width", "height",
+  "duration", "has_audio", "created_at",
 ] as const satisfies readonly Column<"replications">[];
 
 export type AboutAggregateSubstanceRow = SubstanceRow<typeof aboutAggregateSubstanceColumns>;
@@ -191,7 +295,9 @@ export type PublicSubstanceCoverageRow = SubstanceRow<typeof publicSubstanceCove
 export type MoleculePickerRow = SubstanceRow<typeof moleculePickerColumns>;
 export type MoleculeSourceRow = SubstanceRow<typeof moleculeSourceColumns>;
 export type MoleculeEditSourceRow = ProjectedRow<"moleculeOverrides", typeof moleculeEditSourceColumns>;
+export type ChangeProposalSummaryRow = ProjectedRow<"changeProposals", typeof changeProposalSummaryProjection.columns>;
 export type EditorLibraryArticleRow = SubstanceRow<typeof editorLibraryColumns>;
+export type SubstanceGalleryCurationTargetRow = SubstanceRow<typeof substanceGalleryCurationTargetColumns>;
 export type PublicEffectProjection = keyof typeof publicEffectProjectionColumns;
 export type PublicEffectProjectionRow<Projection extends PublicEffectProjection> =
   ProjectedRow<"subjectiveEffects", (typeof publicEffectProjectionColumns)[Projection]>;
@@ -201,7 +307,12 @@ export type PublicTripReportPreviewRow = ProjectedRow<"tripReports", typeof publ
 export type PublicTripReportBrowseRow = PublicTripReportPreviewRow & { excerpt_source: string | null };
 export type PublicTripReportContributorRow = ProjectedRow<"tripReports", typeof publicTripReportContributorColumns>;
 export type PublicGalleryMembershipRow = ProjectedRow<"replications", typeof publicGalleryMembershipColumns>;
+export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
 export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
+export type PublicAudioReplicationRow = ProjectedRow<"replications", typeof publicAudioReplicationColumns>;
+export type PublicPlaylistCandidateRow = ProjectedRow<"replications", typeof publicPlaylistCandidateColumns>;
+export type PublicSitemapReplicationRow = ProjectedRow<"replications", typeof publicSitemapReplicationColumns>;
+export type PublicEffectShowcaseReplicationRow = ProjectedRow<"replications", typeof publicEffectShowcaseReplicationColumns>;
 export type PublicGalleryPageRow = ProjectedRow<"replications", typeof publicGalleryPageProjection.columns>;
 export type PublicArtistTaxonomyRow = { key: string; primary_type: unknown; artist_type_tags: unknown };
 export type PublishedArticleIndexRow = ProjectedRow<"effectIndexArticles", typeof publishedArticleIndexColumns> & {
@@ -235,6 +346,17 @@ export type MoleculePickerPage = {
 
 export type EditorLibraryPage = {
   page: Array<{ article: EditorLibraryArticleRow; referenceCount: number }>;
+  continueCursor: string;
+  isDone: boolean;
+};
+
+export type SubstanceGalleryCurationCandidatePage = {
+  page: Array<{
+    article: SubstanceGalleryCurationTargetRow;
+    curated: boolean;
+    curated_count: number;
+    removed_count: number;
+  }>;
   continueCursor: string;
   isDone: boolean;
 };
@@ -302,7 +424,20 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]>;
   getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryMembershipRow[]>;
+  getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]>;
   getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
+  getPublicAudioReplicationRows(): Promise<PublicAudioReplicationRow[]>;
+  searchPublicPlaylistCandidateRows(args: {
+    words: readonly string[];
+    limit: number;
+    offset: number;
+  }): Promise<PublicPlaylistCandidateRow[]>;
+  getPublicPlaylistCandidateRowsBySlugs(slugs: readonly string[]): Promise<PublicPlaylistCandidateRow[]>;
+  getPublicSitemapReplicationRows(): Promise<PublicSitemapReplicationRow[]>;
+  getPublicReplicationsByEffect(effectSlug: string): Promise<Doc<"replications">[]>;
+  getPublicEffectShowcaseReplicationRows(effectSlugs: readonly string[]): Promise<PublicEffectShowcaseReplicationRow[]>;
+  getPublicDisplayableArtistNames(): Promise<string[]>;
+  getPublicArtistGalleryRows(artists: readonly string[]): Promise<PublicGalleryPageRow[]>;
   getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]>;
   getPublicEffectReplicationPage(args: { effectSlug: string; cursor?: string; limit: number }): Promise<PublicEffectReplicationPage>;
   getPublishedArticleIndex(): Promise<PublishedArticleIndexRow[]>;
@@ -314,8 +449,12 @@ export interface EditorialProjectionReads extends PublicProjectionReads {
   getMoleculeSourceBySlug(slug: string): Promise<MoleculeSourceRow | null>;
   getMoleculeEditSourceBySlug(slug: string): Promise<MoleculeEditSourceRow | null>;
   getEditorLibraryPage(args: { numItems: number; cursor: string | null }): Promise<EditorLibraryPage>;
+  getSubstanceGalleryCurationCandidatesPage(args: {
+    numItems: number;
+    cursor: string | null;
+  }): Promise<SubstanceGalleryCurationCandidatePage>;
   getStudioReplicationTotal(): Promise<number>;
-  getPublishedArticleRevisions(): Promise<Array<{ slug: string; revision: string }>>;
+  getPublishedArticleRevisions(slugs?: readonly string[]): Promise<Array<{ slug: string; revision: string }>>;
   getReviewRecommendationRows(): Promise<ReviewRecommendationRow[]>;
   getFeedbackQueuePage(
     table: FeedbackQueueTable,
@@ -323,7 +462,9 @@ export interface EditorialProjectionReads extends PublicProjectionReads {
   ): Promise<{ rows: StoredDocument[]; nextCursor: string | null }>;
   getFeedbackQueueCounts(table: FeedbackQueueTable, search: string | undefined): Promise<FeedbackQueueStatusCounts>;
   getFeedbackCountByStatuses(table: FeedbackQueueTable, statuses: readonly string[]): Promise<number>;
+  getSubmittedProposalCount(proposedBy?: string): Promise<number>;
   getCitationEvidenceReviewRows(slug: string): Promise<CitationEvidenceReviewRow[]>;
+  getOpenCitationArticleCount(): Promise<number>;
   getCitationQueueSummaries(): Promise<CitationQueueSummary[]>;
   getReplicationPlaylistSummaryRows(ownerEmail?: string): Promise<ReplicationPlaylistSummaryRow[]>;
 }

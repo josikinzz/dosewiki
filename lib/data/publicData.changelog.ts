@@ -213,7 +213,7 @@ const readRecentChangelog = cache(
       const ids = await getPublicDataReadAdapter().getPublicRecentChangelogEntryIds(limit);
       return assemblePublicChangelogSummaries(await Promise.all(ids.map((id) => loadEntrySummary(id))), null);
     },
-  ["data-public-changelog-recent-changes", "summaries-v4"],
+  ["data-public-changelog-recent-changes", "summaries-v5"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.changelog, PUBLIC_CHANGELOG_LISTS_TAG],

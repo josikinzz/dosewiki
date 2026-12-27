@@ -2,6 +2,7 @@ import { PostgresError, v } from "../lib/postgres/runtime/values";
 import { query, type MutationCtx, type QueryCtx } from "../lib/postgres/runtime/server";
 import { mutation } from "./lib/indexedMutation";
 import type { Doc, Id } from "../lib/postgres/runtime/dataModel";
+import { changeProposalSummaryProjection, type ChangeProposalSummaryRow } from "../lib/postgres/runtime/projectionReads";
 import { canTransition, type ProposalStatus } from "../lib/proposals/proposalStatus";
 import { contentHash } from "../lib/proposals/contentHash";
 import { proposalComparableDocument, type ProposalBaseline } from "../lib/proposals/proposalBaseline";
@@ -265,7 +266,7 @@ function proposalNameResolver(ctx: QueryCtx | MutationCtx) {
   };
 }
 
-async function summarizeProposals(ctx: QueryCtx, rows: Doc<"changeProposals">[], actorEmail: string) {
+async function summarizeProposals(ctx: QueryCtx, rows: ChangeProposalSummaryRow[], actorEmail: string) {
   const nameOf = proposalNameResolver(ctx);
   return Promise.all(rows.map(async (row) => projectProposalSummary({
     ...row,
@@ -307,11 +308,7 @@ export async function countHandler(ctx: QueryCtx, args: { apiKey?: string; actor
     { apiKey: args.apiKey, actorEmail: args.actorEmail, adminIntent: "editorArticleWrite" },
     "editor",
   );
-  const submitted = actor.role === "admin"
-    ? await ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", "submitted")).collect()
-    : await ctx.db.query("changeProposals")
-      .withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", "submitted")).collect();
-  return { submitted: submitted.length };
+  return { submitted: await ctx.db.getSubmittedProposalCount(actor.role === "admin" ? undefined : actor.email) };
 }
 
 export const count = query({
@@ -334,30 +331,30 @@ export async function listHandler(
     "editor",
   );
   const status = args.status;
-  const isActive = (row: Doc<"changeProposals">) =>
+  const isActive = (row: ChangeProposalSummaryRow) =>
     row.status === "submitted" || row.status === "changes_requested";
-  let rows: Doc<"changeProposals">[];
+  let rows: ChangeProposalSummaryRow[];
   if (actor.role !== "admin") {
     if (status) {
       const matches = ctx.db.query("changeProposals")
-        .withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", status)).order("desc");
+        .withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", status)).order("desc").select(changeProposalSummaryProjection);
       rows = status === "submitted" || status === "changes_requested" ? await matches.collect() : await matches.take(LIST_LIMIT);
     } else {
       const [submitted, returned, recent] = await Promise.all([
-        ctx.db.query("changeProposals").withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", "submitted")).collect(),
-        ctx.db.query("changeProposals").withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", "changes_requested")).collect(),
-        ctx.db.query("changeProposals").withIndex("by_proposed_by", (q) => q.eq("proposedBy", actor.email)).order("desc").take(LIST_LIMIT),
+        ctx.db.query("changeProposals").withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", "submitted")).select(changeProposalSummaryProjection).collect(),
+        ctx.db.query("changeProposals").withIndex("by_proposed_by_status", (q) => q.eq("proposedBy", actor.email).eq("status", "changes_requested")).select(changeProposalSummaryProjection).collect(),
+        ctx.db.query("changeProposals").withIndex("by_proposed_by", (q) => q.eq("proposedBy", actor.email)).order("desc").select(changeProposalSummaryProjection).take(LIST_LIMIT),
       ]);
       rows = [...submitted, ...returned, ...recent.filter((row) => !isActive(row))];
     }
   } else if (status) {
-    const matches = ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", status)).order("desc");
+    const matches = ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", status)).order("desc").select(changeProposalSummaryProjection);
     rows = status === "submitted" || status === "changes_requested" ? await matches.collect() : await matches.take(LIST_LIMIT);
   } else {
     const [submitted, returned, recent] = await Promise.all([
-      ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", "submitted")).collect(),
-      ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", "changes_requested")).collect(),
-      ctx.db.query("changeProposals").order("desc").take(LIST_LIMIT),
+      ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", "submitted")).select(changeProposalSummaryProjection).collect(),
+      ctx.db.query("changeProposals").withIndex("by_status", (q) => q.eq("status", "changes_requested")).select(changeProposalSummaryProjection).collect(),
+      ctx.db.query("changeProposals").order("desc").select(changeProposalSummaryProjection).take(LIST_LIMIT),
     ]);
     rows = [...submitted, ...returned, ...recent.filter((row) => !isActive(row))];
   }

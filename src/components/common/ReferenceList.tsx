@@ -12,6 +12,7 @@ import type { ProjectedCitation } from "@/lib/citationProjection";
 import { isPlainLeftClick, prefersReducedMotion, scrollIntoViewRespectingMotion } from "@/utils/navigation";
 
 export const REFERENCE_LIST_VISIBLE_LIMIT = 10;
+const LARGE_REFERENCE_REVEAL_LIMIT = 20;
 
 export type CitationBacklink = {
   href: string;
@@ -221,7 +222,7 @@ export function ReferenceListItem({
       id={citation.anchorId}
       tabIndex={-1}
       className={cn(
-        "theme-navigation-target grid max-w-full scroll-mt-20 grid-cols-[2.3em_minmax(0,1fr)] gap-2",
+        "theme-navigation-target theme-reference-item grid max-w-full scroll-mt-20 grid-cols-[2.3em_minmax(0,1fr)] gap-2",
         "text-sm leading-relaxed",
       )}
     >
@@ -234,7 +235,7 @@ export function ReferenceListItem({
       >
         {citation.number}
       </span>
-      <span className={cn("hyphenate min-w-0 max-w-[76ch] text-pretty wrap-anywhere", reveal && "theme-reveal-enter")}>
+      <span className={cn("theme-reference-body min-w-0 max-w-[76ch] wrap-anywhere", reveal && "theme-reveal-enter")}>
         <ReferenceLabel citation={citation} />
         {citation.archiveUrl ? (
           <>
@@ -369,7 +370,12 @@ export function ReferenceCitationList({
             hidden={!isExpanded}
             className="mt-4 max-w-full list-none space-y-4 p-0"
           >
-            {isExpanded && citations.slice(visibleLimit).map((citation) => renderCitation(citation, true))}
+            {isExpanded &&
+              citations
+                .slice(visibleLimit)
+                .map((citation) =>
+                  renderCitation(citation, hiddenCount <= LARGE_REFERENCE_REVEAL_LIMIT),
+                )}
           </ol>
         </>
       ) : null}

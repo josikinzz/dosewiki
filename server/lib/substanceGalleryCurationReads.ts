@@ -1,4 +1,9 @@
 import type { QueryCtx } from "../../lib/postgres/runtime/server"
+import {
+  curationDetailReplicationProjection,
+  subjectiveEffectNameProjection,
+  substanceGalleryCurationTargetProjection,
+} from "../../lib/postgres/runtime/projectionReads";
 import { requireRole } from "./auth";
 import { memoizedStorageUrls, resolveReplicationUrls } from "./replicationUrls";
 import {
@@ -11,6 +16,7 @@ export async function uniqueSubstanceBySlug(ctx: QueryCtx, slug: string) {
   const matches = await ctx.db
     .query("substanceIndex")
     .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .select(substanceGalleryCurationTargetProjection)
     .take(2);
   return matches.length === 1 ? matches[0] : null;
 }
@@ -30,7 +36,10 @@ export async function getCurationDetailHandler(
     return null;
   }
 
-  const rows = await ctx.db.query("replications").collect();
+  const rows = await ctx.db
+    .query("replications")
+    .select(curationDetailReplicationProjection)
+    .collect();
   const target = substanceGalleryTargetOf(substance);
   const matches = target
     ? matchSubstanceGalleryReplications(rows, target).matches
@@ -42,13 +51,19 @@ export async function getCurationDetailHandler(
     .first();
   const available = includeDirectlyAssociatedRows(rows, matches, gallery);
 
-  const effects = await ctx.db.query("subjectiveEffects").collect();
+  const effects = await ctx.db
+    .query("subjectiveEffects")
+    .select(subjectiveEffectNameProjection)
+    .collect();
   const effectNames = new Map(effects.map((effect) => [effect.slug, effect.name ?? effect.slug]));
 
   const resolvedUrls = memoizedStorageUrls(ctx);
   const resolved = await Promise.all(
     available.map(async ({ row, provenance }) => {
-      const { url, thumbnail_url } = await resolveReplicationUrls(resolvedUrls, row, { preview: false });
+      const { url, thumbnail_url } = await resolveReplicationUrls(resolvedUrls, row, {
+        preview: false,
+        motion: false,
+      });
       return {
         replication: {
           id: row._id,

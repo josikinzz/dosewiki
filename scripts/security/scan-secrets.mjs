@@ -58,16 +58,21 @@ const rules = [
   ],
 ];
 
-function runGit(args, encoding = "utf8") {
+function failIndexRead() {
+  console.error("Secret scan could not read the Git index.");
+  process.exit(2);
+}
+
+function runGit(args, input) {
   try {
     return execFileSync("git", args, {
-      encoding,
       maxBuffer: 128 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
+      input,
+      stdio: ["pipe", "pipe", "pipe"],
     });
-  } catch {
-    console.error("Secret scan could not read the Git index.");
-    process.exit(2);
+  } catch (error) {
+    if (input && error.code === "ENOBUFS") return null;
+    failIndexRead();
   }
 }
 
@@ -80,12 +85,12 @@ function splitNullSeparated(buffer) {
 
 function listPaths(mode) {
   if (mode === "--tracked") {
-    return splitNullSeparated(runGit(["ls-files", "-z"], "buffer"));
+    return splitNullSeparated(runGit(["ls-files", "-z"]));
   }
 
   if (mode === "--staged") {
     return splitNullSeparated(
-      runGit(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"], "buffer"),
+      runGit(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]),
     );
   }
 
@@ -93,11 +98,34 @@ function listPaths(mode) {
   process.exit(2);
 }
 
-async function readTrackedContent(pathname, mode) {
-  if (mode === "--staged") {
-    return runGit(["show", `:${pathname}`], "buffer");
-  }
+function* stagedBlobs(paths) {
+  const batchSize = 128;
+  for (let i = 0; i < paths.length; i += batchSize) {
+    const batch = paths.slice(i, i + batchSize);
+    const input = batch.map((file) => `:${file}\n`).join("");
+    const data = batch.some((file) => /[\r\n]/.test(file))
+      ? null
+      : runGit(["cat-file", "--batch=%(objecttype) %(objectsize)"], input);
+    if (!data) {
+      for (const file of batch) yield runGit(["show", `:${file}`]);
+      continue;
+    }
 
+    let offset = 0;
+    for (let j = 0; j < batch.length; j++) {
+      const newline = data.indexOf(10, offset);
+      const header = data.toString("ascii", offset, newline);
+      if (newline < 0 || !/^blob [0-9]+$/.test(header)) failIndexRead();
+      const end = newline + 1 + Number(header.slice(5));
+      if (data[end] !== 10) failIndexRead();
+      offset = end + 1;
+      if (j === batch.length - 1 && offset !== data.length) failIndexRead();
+      yield data.subarray(newline + 1, end);
+    }
+  }
+}
+
+async function readTrackedContent(pathname) {
   try {
     const stats = await lstat(pathname);
     if (stats.isSymbolicLink()) {
@@ -105,7 +133,7 @@ async function readTrackedContent(pathname, mode) {
     }
     return await readFile(pathname);
   } catch {
-    return runGit(["show", `:${pathname}`], "buffer");
+    return runGit(["show", `:${pathname}`]);
   }
 }
 
@@ -131,8 +159,10 @@ const mode = process.argv[2] ?? "--tracked";
 const paths = listPaths(mode);
 const findings = [];
 
+const staged = mode === "--staged" ? stagedBlobs(paths) : null;
 for (const pathname of paths) {
-  const content = (await readTrackedContent(pathname, mode)).toString("utf8");
+  const blob = staged ? staged.next().value : await readTrackedContent(pathname);
+  const content = blob.toString("utf8");
   for (const [ruleId, pattern, acceptsMatch] of rules) {
     if (hasAcceptedMatch(content, pattern, acceptsMatch)) {
       findings.push({ ruleId, pathname });

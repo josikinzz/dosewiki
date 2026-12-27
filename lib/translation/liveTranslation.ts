@@ -168,9 +168,11 @@ export async function publicRecordSlugs(reads: PublicDataReadAdapter, kind: Tran
         .filter((article) => article.kind !== "blog")
         .map(({ slug }) => slug);
     case "replication":
-      return (await reads.getPublicReplications())
-        .filter((replication) => isPublishableReplication(replication))
-        .map(({ slug }) => slug);
+      return reads.getPublicTranslationReplications
+        ? (await reads.getPublicTranslationReplications()).map(({ slug }) => slug)
+        : (await reads.getPublicReplications())
+          .filter((replication) => isPublishableReplication(replication))
+          .map(({ slug }) => slug);
     case "profile":
       return (await reads.getPublicContributorProfiles()).map(({ key }) => key);
   }
@@ -195,8 +197,10 @@ export async function publicRecords(
       return (await reads.getPublishedEffectIndexArticles())
         .filter((article) => article.kind !== "blog") as unknown as PublicRecord[];
     case "replication":
-      return (await reads.getPublicReplications())
-        .filter((replication) => isPublishableReplication(replication)) as unknown as PublicRecord[];
+      return reads.getPublicTranslationReplications
+        ? (await reads.getPublicTranslationReplications()) as unknown as PublicRecord[]
+        : (await reads.getPublicReplications())
+          .filter((replication) => isPublishableReplication(replication)) as unknown as PublicRecord[];
     case "article":
     case "effect": {
       const slugs = await publicRecordSlugs(reads, kind);
