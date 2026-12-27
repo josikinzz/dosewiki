@@ -57,7 +57,7 @@ import { createEffectDetailResolvers, createMechanismDetailResolvers } from "../
 import { createManualLayoutTaxonomy, normalizeTaxonomyKey } from "../../src/data/builders/taxonomy";
 import { buildSubstanceRecord, type SubstanceRecord } from "../../src/data/builders/contentBuilder";
 
-const LIBRARY_CACHE_TTL_MS = 60 * 60 * 1000;
+const LIBRARY_CACHE_TTL_MS = 15 * 60 * 1000;
 const SEARCH_INDEX_CACHE_TTL_MS = 10 * 60 * 1000;
 const LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -411,8 +411,11 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
 // A new serverless instance would otherwise rebuild the library and search
 // index (about 3.6 s) before it could answer its first search.
 const readPublicSearchManifest = publicDataCache(
-  async (locale: string): Promise<SearchManifest> =>
-    createSearchManifest(await getPublicLocalizedSearchIndex(locale), locale),
+  async (locale: string): Promise<SearchManifest> => {
+    const index = await getPublicSearchIndex();
+    // The in-memory translated index can be 5 minutes old, and this entry lasts 5 more.
+    return createSearchManifest(locale === "en" ? index : await buildPublicLocalizedSearchIndex(index, locale), locale);
+  },
   ["public-search-manifest-v1"],
   {
     revalidate: LOCALIZED_SEARCH_INDEX_CACHE_TTL_MS / 1000,
