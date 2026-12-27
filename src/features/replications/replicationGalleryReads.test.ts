@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { QueryCtx } from "@server/postgres/runtime/server";
 import {
   getPublicGalleryPageHandler,
+  getPublicReplicationSortRowsHandler,
 } from "../../../server/lib/replicationGalleryReads";
 
 describe("public replication gallery pagination", () => {
@@ -127,5 +128,36 @@ describe("public replication gallery pagination", () => {
     expect(result.items.map((item) => item.slug)).toEqual(["owner", "tagged"]);
     expect(result.items.map((item) => item.effect_order_index?.drifting)).toEqual([1, 0]);
     expect(result.isDone).toBe(false);
+  });
+
+  it("gives the public API order the same works as the page reader", async () => {
+    const work = (slug: string, overrides = {}) => ({
+      _id: slug, _creationTime: 1, slug, title: slug, artist: "Excluded Artist",
+      type: "image", format: "webp", storage_id: slug, created_at: "2026-01-01",
+      effect_slug: "drifting", ...overrides,
+    });
+    const rows = [
+      work("placed"), work("unplaced"), work("no-effect", { effect_slug: undefined }),
+      work("figure", { role: "figure" }),
+      work("suppressed", { publication_state: "duplicate-suppressed" }),
+      work("unpublished-upload", { publication_state: "unpublished" }),
+      work("non-replication", { replication_status: "not-replication" }),
+      work("missing-media"),
+    ];
+    const ctx = {
+      db: {
+        getPublicGalleryMembershipRows: async () => rows,
+        getPublicEffectReplicationPage: async () => ({ page: rows, continueCursor: "", isDone: true }),
+        getPublicEffectGalleryPositions: async () => [{ effect_slug: "drifting", slug: "placed", position: 0 }],
+      },
+      storage: {
+        getUrl: async (id: string) => id === "missing-media" ? null : `https://media.example/${id}`,
+      },
+    } as unknown as QueryCtx;
+    const sortRows = await getPublicReplicationSortRowsHandler(ctx);
+    const page = await getPublicGalleryPageHandler(ctx, { limit: 64, effectSlug: "drifting" });
+    expect(sortRows.map((row) => row.slug)).toEqual(["placed", "unplaced", "no-effect"]);
+    expect(sortRows.map((row) => row.slug)).toEqual(page.items.map((item) => item.slug));
+    expect(sortRows.map((row) => row.position)).toEqual([0, undefined, undefined]);
   });
 });

@@ -60,3 +60,34 @@ describe("the replication publication gate", () => {
     ]);
   });
 });
+
+describe("the public API replication order", () => {
+  it("orders by media rank, effect, curated position, then slug", async () => {
+    vi.resetModules();
+    const reads = await import("./publicData.reads");
+    const image = { type: "image" as const, format: "jpg" };
+    reads.setPublicDataReadAdapterForTest({
+      getPublicReplicationSortRows: async () => [
+        { slug: "b-unplaced", ...image, effect_slug: "geometry" },
+        { slug: "a-unplaced", ...image, effect_slug: "geometry" },
+        { slug: "second", ...image, effect_slug: "geometry", position: 1 },
+        { slug: "first", ...image, effect_slug: "geometry", position: 0 },
+        { slug: "drift", ...image, effect_slug: "drifting", position: 9 },
+        { slug: "no-effect", ...image },
+        { slug: "animated", type: "image", format: "GIF", effect_slug: "tracers" },
+        { slug: "silent", type: "video", format: "mp4", effect_slug: "geometry" },
+        { slug: "loud", type: "video", format: "mp4", has_audio: true, effect_slug: "tracers" },
+        { slug: "sound", type: "audio", format: "mp3", effect_slug: "hearing" },
+      ],
+    } as unknown as PublicDataReadAdapter);
+    const { getPublicReplicationOrder } = await import("./publicData.effects");
+
+    const order = await getPublicReplicationOrder();
+    expect(order.map((row) => row.slug)).toEqual([
+      "loud", "silent", "animated", "no-effect", "drift",
+      "first", "second", "a-unplaced", "b-unplaced", "sound",
+    ]);
+    expect(order[3]).toEqual({ slug: "no-effect", type: "image", effect_slug: undefined });
+    expect(order[9]).toEqual({ slug: "sound", type: "audio", effect_slug: "hearing" });
+  });
+});
