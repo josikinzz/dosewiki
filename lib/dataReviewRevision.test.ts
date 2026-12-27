@@ -88,14 +88,14 @@ describe("review sign-off revision", () => {
 
   it("tells public readers when a sign-off no longer covers the published article", async () => {
     const { ctx, rowsOf } = createCtx({ memberships: [admin], substanceIndex: [storedLsd] });
-    expect(await publicReviewFields(ctx, "lsd", "needed")).toEqual({ review_state: "needed" });
+    expect(await publicReviewFields(ctx, "lsd", await loadArticle(ctx, "lsd"))).toEqual({ review_state: "needed" });
     await setEditorialReviewHandler(ctx, { ...asAdmin, slug: "lsd", status: "completed" });
     const signed = storedReview(rowsOf).reviewed_revision;
-    expect(await publicReviewFields(ctx, "lsd", "completed")).toEqual({ review_state: "completed", reviewed_revision: signed });
+    expect(await publicReviewFields(ctx, "lsd", await loadArticle(ctx, "lsd"))).toEqual({ review_state: "completed", reviewed_revision: signed });
 
     await publish(ctx, "Edited after review", "change-after-0002");
 
-    expect(await publicReviewFields(ctx, "lsd", "completed")).toEqual({ review_state: "stale", reviewed_revision: signed });
+    expect(await publicReviewFields(ctx, "lsd", await loadArticle(ctx, "lsd"))).toEqual({ review_state: "stale", reviewed_revision: signed });
   });
 
   it("refuses a revision that is not a published state of the article", async () => {
