@@ -33,7 +33,8 @@ type Store = {
 
 type LocaleSegmentState = { prompts: string; unstamped: number; historyId: bigint };
 
-const FULL_SYNC_SAFETY_MS = 60 * 60_000;
+// Keep well above reviewInboxFindings' 60-minute FINDINGS_SAFETY_MS so hourly rescans stay on the cheap state check.
+const FULL_SYNC_SAFETY_MS = 12 * 60 * 60_000;
 const PROMPT_DELTA_ROW_LIMIT = 2000;
 
 const stores = new Map<string, Store>();

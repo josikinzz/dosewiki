@@ -45,6 +45,19 @@ describe("readLocaleSegmentRows delta sync and inbox fingerprints", () => {
     expect(idle.changed).toEqual([]);
     expect(idle.revision).toBe(cold.revision);
 
+    // Hourly rescan (past 60-minute FINDINGS_SAFETY_MS) still uses the single index-only state query.
+    const realNow = Date.now();
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(realNow + 65 * 60_000);
+    try {
+      transport.sql.mockClear();
+      const afterOneHour = await readLocaleSegmentRows(LOCALE);
+      expect(transport.sql).toHaveBeenCalledTimes(1);
+      expect(afterOneHour.changed).toEqual([]);
+      expect(afterOneHour.revision).toBe(cold.revision);
+    } finally {
+      nowSpy.mockRestore();
+    }
+
     // Insert + update via writeTranslations (creates translationSegmentHistory entries).
     await writeTranslations([
       { locale: LOCALE, hash: "h2", source: "Beta", target: "乙更新", model: "m", prompt_version: "p1", segment_version: "v2b", glossary_terms: {} },
