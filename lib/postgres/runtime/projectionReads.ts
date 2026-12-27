@@ -45,26 +45,17 @@ export type ColumnProjection<Table extends TableNames, Columns extends Column<Ta
 export const publicSubstanceLibraryInputColumns = [
   "_id", "_creationTime", "id", "title", "slug", "priority",
   "index_categories", "identification", "classification", "summary",
-  "dosage", "duration", "subjective_effects", "pharmacology", "interactions",
-  "reagent_testing", "tolerance", "source_citations", "citations",
+  "subjective_effects", "pharmacology", "interactions", "reagent_testing",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const publicSubstanceLibraryInputNarrowedColumns = [
   "harm_potential", "editorial_review", "references",
+  "dosage", "duration", "tolerance", "source_citations", "citations",
 ] as const satisfies readonly SubstanceColumn[];
 
 export const editorialReviewStatusExpression = `CASE WHEN jsonb_typeof("editorial_review") = 'object'
   THEN jsonb_build_object('status', "editorial_review"->'status')
   ELSE "editorial_review" END`;
-
-export const libraryReferenceIdentifiersExpression = `CASE WHEN jsonb_typeof("references") = 'array'
-  THEN (SELECT COALESCE(jsonb_agg(CASE WHEN jsonb_typeof(reference.value) = 'object'
-      THEN (SELECT COALESCE(jsonb_object_agg(identifier.key, reference.value->identifier.key), '{}'::jsonb)
-        FROM unnest(ARRAY['url', 'doi', 'pmid', 'isbn']) AS identifier(key)
-        WHERE reference.value ? identifier.key)
-      ELSE reference.value END ORDER BY reference.position), '[]'::jsonb)
-    FROM jsonb_array_elements("references") WITH ORDINALITY AS reference(value, position))
-  ELSE "references" END`;
 
 const publicReferencesExpression = `CASE WHEN jsonb_typeof("references") = 'array'
   THEN (SELECT COALESCE(jsonb_agg(CASE WHEN jsonb_typeof(reference.value) = 'object'
