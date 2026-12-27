@@ -130,6 +130,7 @@ export const publicDataReadCatalog = {
   publicGlossaryUsageEffectArticles: {
     functionName: "subjectiveEffects:getPublicGlossaryUsageArticles",
     args: (stems?: string[]) => (stems && stems.length > 0 ? { stems } : {}),
+  },
   publicEffectShowcaseMetaBySlugs: {
     functionName: "subjectiveEffects:getPublicShowcaseMetaBySlugs",
     args: (slugs: string[]) => ({ slugs }),
