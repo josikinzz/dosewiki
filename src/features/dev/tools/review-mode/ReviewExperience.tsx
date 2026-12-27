@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -184,7 +184,7 @@ export const ReviewExperience = memo(function ReviewExperience({
   const comparisonRef = useRef<ComparisonControl>(null);
   const [prompt, setPrompt] = useState<{ key: string; type: "hold" | "recommend" } | null>(null);
   const decision = prompt?.key === decisionKey ? prompt.type : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPrompt(null);
   }, [decisionKey]);
 
@@ -334,7 +334,7 @@ export const ReviewExperience = memo(function ReviewExperience({
     setNotesMode(null);
   }, [currentSlug]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || decision || (event.repeat && /^[rhu]$/i.test(event.key))) return;
       if (isTypingTarget(event.target) || isWidgetTarget(event.target)) return;
