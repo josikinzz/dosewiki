@@ -2,16 +2,16 @@ import { losslessSelectList } from "../documentCodec";
 import { fromProjectedRow, fromTableRow } from "./dbRows";
 import type { Doc } from "./dataModel";
 import {
-  publicArtistCreditColumns,
   publicContributorIdentityColumns,
   publicEffectProjectionColumns,
   publicGalleryMembershipColumns,
   publicGalleryPageProjection,
+  publicGlossaryUsageArticleColumns,
   publicTripReportContributorColumns,
   publicTripReportPreviewColumns,
   publishedArticleIndexColumns,
   publishedBlogIndexColumns,
-  type PublicArtistCreditRow,
+  type PublicArtistCreditSummaryRow,
   type PublicArtistTaxonomyRow,
   type PublicContributorIdentityRow,
   type PublicEffectGalleryPositionRow,
@@ -19,6 +19,7 @@ import {
   type PublicEffectProjectionRow,
   type PublicEffectReplicationPage,
   type PublicGalleryMembershipRow,
+  type PublicGlossaryUsageArticleRow,
   type PublicOverviewCounts,
   type PublicProjectionReads,
   type PublicTripReportBrowseRow,
@@ -27,7 +28,7 @@ import {
   type PublishedArticleIndexRow,
   type PublishedBlogIndexRow,
 } from "./projectionReads";
-import { SubstanceProjectionReader } from "./dbSubstanceReads";
+import { buildStemLikePredicates, SubstanceProjectionReader } from "./dbSubstanceReads";
 
 export class PublicProjectionReader extends SubstanceProjectionReader implements PublicProjectionReads {
   async getPublicCopyBlocksByKeys(keys: readonly string[]): Promise<Doc<"copyBlocks">[]> {
@@ -245,16 +246,84 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
     return result.rows.map((row) => fromProjectedRow("subjectiveEffects", publicEffectProjectionColumns.credits, row));
   }
 
-  async getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]> {
+  async getPublicArtistCreditRows(
+    hasMediaBaseUrl: boolean,
+    withheldEffectSlugs: readonly string[],
+  ): Promise<PublicArtistCreditSummaryRow[]> {
     const result = await this.client.query(
-      `SELECT ${losslessSelectList("replications", publicArtistCreditColumns)} FROM "replications"
+      `SELECT
+         (array_agg("artist" ORDER BY "_creationTime" ASC, "_id" ASC))[1] AS "artist",
+         (array_agg(NULLIF(btrim("artist_url"), '') ORDER BY "_creationTime" ASC, "_id" ASC)
+           FILTER (WHERE NULLIF(btrim("artist_url"), '') IS NOT NULL))[1] AS "artist_url",
+         bool_or(COALESCE("effect_slug", '') <> ALL($2::text[])) AS "has_artist_page"
+       FROM "replications"
        WHERE COALESCE(to_jsonb("role") #>> '{}', 'replication') = 'replication'
          AND COALESCE(to_jsonb("publication_state") #>> '{}', 'published') = 'published'
          AND (to_jsonb("replication_status") #>> '{}') IS DISTINCT FROM 'not-replication'
          AND (to_jsonb("type") #>> '{}') IN ('image', 'video', 'audio')
-       ORDER BY "_creationTime" ASC, "_id" ASC`,
+         AND NULLIF(btrim(COALESCE("artist", '')), '') IS NOT NULL
+         AND (
+           ($1::boolean
+             AND "r2_key" ~ '^media/sha256/[0-9a-f]{2}/[0-9a-f]{64}\\.[a-z0-9]{2,5}$'
+             AND substring("r2_key" FROM 14 FOR 2) = substring("r2_key" FROM 17 FOR 2))
+           OR (
+             "storage_id" IS NOT NULL AND "storage_id" <> '' AND "storage_id" NOT LIKE 'placeholder-%'
+             AND EXISTS (
+               SELECT 1 FROM "storageObjects" s
+               WHERE s."storage_id" = "replications"."storage_id"
+                 AND s."url" IS NOT NULL AND s."url" <> ''
+             )
+           )
+           OR ("url" IS NOT NULL AND "url" <> '')
+         )
+       GROUP BY lower(btrim("artist"))
+       ORDER BY min("_creationTime") ASC, min("_id") ASC`,
+      [hasMediaBaseUrl, [...withheldEffectSlugs]],
     );
-    return result.rows.map((row) => fromProjectedRow("replications", publicArtistCreditColumns, row));
+    return result.rows.map((row) => ({
+      artist: String(row.artist),
+      ...(typeof row.artist_url === "string" && row.artist_url.length > 0 ? { artist_url: row.artist_url } : {}),
+      has_artist_page: row.has_artist_page === true,
+    }));
+  }
+
+  async getPublicGlossaryUsageEffectRows(stems?: readonly string[]): Promise<Doc<"subjectiveEffects">[]> {
+    const params: unknown[] = [];
+    const predicates = buildStemLikePredicates(
+      `concat_ws(' ', "name", "summary", "description_raw", "analysis_raw", "style_variations_raw", "personal_commentary_raw")`,
+      stems,
+      params,
+    );
+    const where = predicates.length > 0 ? `WHERE ${predicates.join(" AND ")}` : "";
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("subjectiveEffects")}
+       FROM "subjectiveEffects" ${where}
+       ORDER BY "_creationTime" ASC, "_id" ASC`,
+      params,
+    );
+    return result.rows.map((row) => fromTableRow("subjectiveEffects", row));
+  }
+
+  async getPublicGlossaryUsageArticleRows(stems?: readonly string[]): Promise<PublicGlossaryUsageArticleRow[]> {
+    const params: unknown[] = [];
+    const predicates = [
+      `"status" IS DISTINCT FROM 'draft'`,
+      `"publication_status" = 'published'`,
+      `"kind" IS DISTINCT FROM 'blog'`,
+      ...buildStemLikePredicates(
+        `concat_ws(' ', "title", "shortDescription", "body_raw")`,
+        stems,
+        params,
+      ),
+    ];
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("effectIndexArticles", publicGlossaryUsageArticleColumns)}
+       FROM "effectIndexArticles"
+       WHERE ${predicates.join(" AND ")}
+       ORDER BY "_creationTime" ASC, "_id" ASC`,
+      params,
+    );
+    return result.rows.map((row) => fromProjectedRow("effectIndexArticles", publicGlossaryUsageArticleColumns, row));
   }
 
   async getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]> {

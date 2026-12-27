@@ -1,17 +1,22 @@
 import { query } from "../lib/postgres/runtime/server";
-import { memoizedStorageUrls, resolveReplicationUrls } from "./lib/replicationUrls";
+import { ARTIST_VIEW_WITHHELD_EFFECT_SLUGS } from "../src/features/effects/gallery/galleryArtistIdentity";
+import { replicationMediaBaseUrl } from "./lib/replicationUrls";
+
+const withheldEffectSlugs = [...ARTIST_VIEW_WITHHELD_EFFECT_SLUGS];
+const withheldSentinelSlug = withheldEffectSlugs[0] ?? "unspeakable-horrors";
 
 export const getRows = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.getPublicArtistCreditRows();
-    const urls = memoizedStorageUrls(ctx);
-    const resolved = await Promise.all(rows.map(async (row) => {
-      const { url } = await resolveReplicationUrls(urls, {
-        storage_id: row.storage_id ?? "", r2_key: row.r2_key, url: row.url,
-      });
-      return url ? { artist: row.artist, artist_url: row.artist_url, effect_slug: row.effect_slug, url } : null;
+    const rows = await ctx.db.getPublicArtistCreditRows(
+      replicationMediaBaseUrl() !== null,
+      withheldEffectSlugs,
+    );
+    return rows.map((row) => ({
+      artist: row.artist,
+      ...(row.artist_url ? { artist_url: row.artist_url } : {}),
+      ...(row.has_artist_page ? {} : { effect_slug: withheldSentinelSlug }),
+      url: "1",
     }));
-    return resolved.filter((row) => row !== null);
   },
 });

@@ -486,3 +486,32 @@ export function parsePublicSubstanceLibraryInputRecords(
 ): PublicSubstanceLibraryInputRecord[] {
   return inputs.map(parsePublicSubstanceLibraryInputRecord);
 }
+
+const publicSubstanceReagentTestingSchema = z.object({
+  slug: z.string().min(1),
+  reagent_testing: substanceArticleSchema.shape.reagent_testing,
+});
+
+export type PublicSubstanceReagentTestingRecord = z.infer<
+  typeof publicSubstanceReagentTestingSchema
+>;
+
+export function parsePublicSubstanceReagentTestingRecord(
+  input: unknown,
+): PublicSubstanceReagentTestingRecord {
+  const normalized = isRecord(input)
+    ? {
+        ...input,
+        reagent_testing: isRecord(input.reagent_testing) ? input.reagent_testing : {},
+      }
+    : input;
+  const parsed = publicSubstanceReagentTestingSchema.safeParse(normalized);
+  if (!parsed.success) {
+    throw new PublicSubstanceContractError(
+      "public substance reagent testing",
+      recordSlug(input),
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+}

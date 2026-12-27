@@ -37,6 +37,11 @@ export const publicSubstanceEffectMembershipColumns = [
   "index_categories", "identification", "classification", "subjective_effects",
 ] as const satisfies readonly SubstanceColumn[];
 
+export const publicSubstanceTaxonomyColumns = [
+  "_id", "_creationTime", "id", "title", "slug", "priority",
+  "index_categories", "identification", "classification",
+] as const satisfies readonly SubstanceColumn[];
+
 export type ColumnProjection<Table extends TableNames, Columns extends Column<Table> & string = Column<Table> & string> = {
   readonly columns: readonly Columns[];
   readonly expressions?: Partial<Record<Columns, string>>;
@@ -83,6 +88,10 @@ export const publicSubstanceArticleProjection = {
 
 export const publicSubstanceGalleryTargetProjection = {
   columns: ["_id", "_creationTime", "slug", "classification"],
+} as const satisfies ColumnProjection<"substanceIndex">;
+
+export const publicSubstanceReagentTestingProjection = {
+  columns: ["_id", "_creationTime", "slug", "title", "identification", "reagent_testing"],
 } as const satisfies ColumnProjection<"substanceIndex">;
 
 export const publicGalleryPageProjection = {
@@ -173,9 +182,9 @@ export const publishedBlogIndexColumns = [
   "slug", "title", "publication_status", "publicationDate", "kind", "teaser", "coverImageUrl",
 ] as const satisfies readonly Column<"effectIndexArticles">[];
 
-export const publicArtistCreditColumns = [
-  "_id", "_creationTime", "artist", "artist_url", "effect_slug", "storage_id", "r2_key", "url",
-] as const satisfies readonly Column<"replications">[];
+export const publicGlossaryUsageArticleColumns = [
+  "_id", "_creationTime", "slug", "title", "tags", "publication_status", "kind", "shortDescription", "body_raw",
+] as const satisfies readonly Column<"effectIndexArticles">[];
 
 export type AboutAggregateSubstanceRow = SubstanceRow<typeof aboutAggregateSubstanceColumns>;
 export type PublicSubstanceMechanismRow = SubstanceRow<typeof publicSubstanceMechanismColumns>;
@@ -184,6 +193,8 @@ export type PublicSubstancePreviewRow = SubstanceRow<typeof publicSubstancePrevi
 export type PublicSubstanceSlugRow = SubstanceRow<typeof publicSubstanceSlugColumns>;
 export type PublicSubstanceSlugCandidateRow = SubstanceRow<typeof publicSubstanceSlugCandidateColumns>;
 export type PublicSubstanceEffectMembershipRow = SubstanceRow<typeof publicSubstanceEffectMembershipColumns>;
+export type PublicSubstanceTaxonomyRow = SubstanceRow<typeof publicSubstanceTaxonomyColumns>;
+export type PublicSubstancePreviewOffsetPage = { rows: PublicSubstancePreviewRow[]; total: number };
 export type PublicSubstanceLibraryInputRow = SubstanceRow<
   typeof publicSubstanceLibraryInputColumns | typeof publicSubstanceLibraryInputNarrowedColumns
 >;
@@ -201,7 +212,12 @@ export type PublicTripReportPreviewRow = ProjectedRow<"tripReports", typeof publ
 export type PublicTripReportBrowseRow = PublicTripReportPreviewRow & { excerpt_source: string | null };
 export type PublicTripReportContributorRow = ProjectedRow<"tripReports", typeof publicTripReportContributorColumns>;
 export type PublicGalleryMembershipRow = ProjectedRow<"replications", typeof publicGalleryMembershipColumns>;
-export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
+export type PublicArtistCreditSummaryRow = {
+  artist: string;
+  artist_url?: string;
+  has_artist_page: boolean;
+};
+export type PublicGlossaryUsageArticleRow = ProjectedRow<"effectIndexArticles", typeof publicGlossaryUsageArticleColumns>;
 export type PublicGalleryPageRow = ProjectedRow<"replications", typeof publicGalleryPageProjection.columns>;
 export type PublicArtistTaxonomyRow = { key: string; primary_type: unknown; artist_type_tags: unknown };
 export type PublishedArticleIndexRow = ProjectedRow<"effectIndexArticles", typeof publishedArticleIndexColumns> & {
@@ -272,8 +288,11 @@ export interface SubstanceProjectionReads {
   getAboutAggregateSubstanceRows(): Promise<AboutAggregateSubstanceRow[]>;
   getPublicAboutPreviewRows(limit: number): Promise<Doc<"substanceIndex">[]>;
   getPublicSubstanceMechanismRows(): Promise<PublicSubstanceMechanismRow[]>;
+  getPublicSubstanceTaxonomyRows(): Promise<PublicSubstanceTaxonomyRow[]>;
   getPublicSubstanceLookupPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstanceLookupRow>>;
   getPublicSubstancePreviewsPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstancePreviewRow>>;
+  getPublicSubstancePreviewsOffsetPage(offset: number, limit: number): Promise<PublicSubstancePreviewOffsetPage>;
+  getPublicGlossaryUsageSubstanceRows(stems?: readonly string[]): Promise<Doc<"substanceIndex">[]>;
   getPublicSubstanceSlugsPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstanceSlugRow>>;
   getPublicSubstanceSlugsByCandidates(candidates: readonly string[]): Promise<PublicSubstanceSlugCandidateRow[]>;
   getPublicSubstanceEffectMembershipPage(
@@ -302,7 +321,12 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]>;
   getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryMembershipRow[]>;
-  getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
+  getPublicArtistCreditRows(
+    hasMediaBaseUrl: boolean,
+    withheldEffectSlugs: readonly string[],
+  ): Promise<PublicArtistCreditSummaryRow[]>;
+  getPublicGlossaryUsageEffectRows(stems?: readonly string[]): Promise<Doc<"subjectiveEffects">[]>;
+  getPublicGlossaryUsageArticleRows(stems?: readonly string[]): Promise<PublicGlossaryUsageArticleRow[]>;
   getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]>;
   getPublicEffectReplicationPage(args: { effectSlug: string; cursor?: string; limit: number }): Promise<PublicEffectReplicationPage>;
   getPublishedArticleIndex(): Promise<PublishedArticleIndexRow[]>;

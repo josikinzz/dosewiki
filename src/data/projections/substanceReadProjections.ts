@@ -136,6 +136,10 @@ export type SubstanceEffectMembershipInput = Pick<SubstanceLibraryInputProjectio
   "id" | "title" | "slug" | "priority" | "index_categories" | "identification" | "classification" | "subjective_effects"
 >;
 
+export type SubstanceTaxonomyInput = Pick<SubstanceLibraryInputProjection,
+  "id" | "title" | "slug" | "priority" | "index_categories" | "identification" | "classification"
+>;
+
 export function projectEffectMembershipInput(
   article: Pick<SubstanceArticleRecord,
     "id" | "title" | "slug" | "priority" | "index_categories" | "identification" | "classification" | "subjective_effects"
@@ -150,6 +154,22 @@ export function projectEffectMembershipInput(
     identification: article.identification,
     classification: article.classification,
     subjective_effects: article.subjective_effects,
+  });
+}
+
+export function projectTaxonomyInput(
+  article: Pick<SubstanceArticleRecord,
+    "id" | "title" | "slug" | "priority" | "index_categories" | "identification" | "classification"
+  >,
+): SubstanceTaxonomyInput {
+  return omitUndefinedDeep({
+    id: article.id,
+    title: article.title,
+    slug: resolveSubstanceSlug(article),
+    priority: normalizeSubstancePriority(article.priority),
+    index_categories: article.index_categories,
+    identification: article.identification,
+    classification: article.classification,
   });
 }
 

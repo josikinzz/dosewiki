@@ -23,6 +23,22 @@ export const publicDataReadCatalog = {
     functionName: "substanceIndex:getPublicLibraryInputPage",
     args: (cursor?: string) => ({ ...publicSubstancePageArgs(cursor), projection: "effect-membership" }),
   },
+  publicSubstanceTaxonomyInput: {
+    functionName: "substanceIndex:getPublicTaxonomyInput",
+    args: () => ({}),
+  },
+  publicSubstancePreviewsOffsetPage: {
+    functionName: "substanceIndex:getPublicPreviewsOffsetPage",
+    args: (offset: number, limit: number) => ({ offset, limit }),
+  },
+  publicSubstanceReagentTestingBySlug: {
+    functionName: "substanceIndex:getPublicReagentTestingBySlug",
+    args: (slug: string) => ({ slug }),
+  },
+  publicGlossaryUsageSubstanceDocuments: {
+    functionName: "substanceIndex:getPublicGlossaryUsageDocuments",
+    args: (stems?: string[]) => (stems && stems.length > 0 ? { stems } : {}),
+  },
   publicSubstanceCoverageInput: {
     functionName: "substanceIndex:getPublicCoverageInputPage",
     args: (cursor?: string) => ({
@@ -111,6 +127,10 @@ export const publicDataReadCatalog = {
   publicEffectIndex: { functionName: "subjectiveEffects:getPublicIndex", args: () => ({}) },
   publicEffectBySlug: { functionName: "subjectiveEffects:getPublicBySlug", args: (slug: string) => ({ slug }) },
   publicEffectArticles: { functionName: "subjectiveEffects:getPublicArticles", args: () => ({}) },
+  publicGlossaryUsageEffectArticles: {
+    functionName: "subjectiveEffects:getPublicGlossaryUsageArticles",
+    args: (stems?: string[]) => (stems && stems.length > 0 ? { stems } : {}),
+  },
   publicEffectsByCategory: {
     functionName: "subjectiveEffects:getPublicByCategory",
     args: (category: string) => ({ category }),
@@ -118,6 +138,10 @@ export const publicDataReadCatalog = {
   publicEffectIndexArticles: {
     functionName: "effectIndexArticles:getAll",
     args: () => ({}),
+  },
+  publicGlossaryUsageArticles: {
+    functionName: "effectIndexArticles:getPublicGlossaryUsageArticles",
+    args: (stems?: string[]) => (stems && stems.length > 0 ? { stems } : {}),
   },
   publicEffectIndexArticleBySlug: {
     functionName: "effectIndexArticles:getBySlug",

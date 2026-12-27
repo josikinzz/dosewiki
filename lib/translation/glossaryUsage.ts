@@ -32,7 +32,33 @@ const REFRESH_RETRY_MS = 60 * 1000;
 const sections = getSubstanceSectionManifestEntries();
 const subcategoryLabels = new Set(SUBCATEGORY_LABELS);
 const normalize = (text: string) => text.trim().toLocaleLowerCase("en-US").replace(/\s+/g, " ");
+const addNormalizedLabelVariants = (target: Set<string>, label: string) => {
+  const normalized = normalize(label);
+  if (normalized) target.add(normalized);
+  const stripped = normalize(label.replace(/^\d+\.\s+/, ""));
+  if (stripped) target.add(stripped);
+};
+const STATIC_SUBSTANCE_LABELS = (() => {
+  const labels = new Set<string>();
+  for (const section of sections) {
+    if (section.public.visible && section.public.toc) addNormalizedLabelVariants(labels, section.label);
+  }
+  for (const label of SUBCATEGORY_LABELS) addNormalizedLabelVariants(labels, label);
+  for (const tier of DOSE_TIERS) addNormalizedLabelVariants(labels, tier.label);
+  for (const stage of DURATION_STAGES) addNormalizedLabelVariants(labels, stage.label);
+  return labels;
+})();
+const STATIC_EFFECT_LABELS = (() => {
+  const labels = new Set<string>();
+  for (const title of Object.values(EFFECT_ARTICLE_SECTION_TITLES)) addNormalizedLabelVariants(labels, title);
+  return labels;
+})();
 const words = (text: string) => normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+const extractAsciiQueryStems = (term: string): string[] | undefined => {
+  const stems = [...new Set(termFragments(term).flatMap((fragment) => words(fragment)))];
+  if (stems.length === 0 || stems.some((stem) => /[^\x20-\x7e]/.test(stem))) return undefined;
+  return stems;
+};
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const present = (value: unknown): boolean => {
   if (Array.isArray(value)) return value.some(present);
@@ -235,8 +261,17 @@ const MAX_STALE_MS = 30 * 60 * 1000;
 
 let snapshot: UsageIndexSnapshot | undefined;
 
-function buildUsageIndex(reads: PublicDataReadAdapter, sources?: GlossaryUsageReads) {
-  return buildGlossaryUsageIndex(sources ?? {
+async function buildUsageIndex(reads: PublicDataReadAdapter, sources?: GlossaryUsageReads) {
+  if (sources) return buildGlossaryUsageIndex(sources);
+  if (reads.getPublicGlossaryUsageCorpus) {
+    const corpus = await reads.getPublicGlossaryUsageCorpus();
+    return buildGlossaryUsageIndex({
+      getPublicSubstanceDocuments: async () => corpus.substances,
+      getPublicEffectArticles: async () => corpus.effects,
+      getPublishedEffectIndexArticles: async () => corpus.articles,
+    });
+  }
+  return buildGlossaryUsageIndex({
     getPublicSubstanceDocuments: () => reads.getPublicSubstanceDocuments(),
     getPublicEffectArticles,
     getPublishedEffectIndexArticles,
@@ -293,11 +328,38 @@ const GLOSSARY_USAGE_TAGS = [
   PUBLIC_DATA_CACHE_TAGS.layouts,
 ];
 
-// Building the index drains the whole corpus (about 14 s on a cold instance),
-// so each answered page is kept in the shared cache, not only in this instance.
+async function queryTermGlossaryUsage(term: string, offset: number, kind: string | null): Promise<GlossaryUsageResponse> {
+  const reads = getPublicDataReadAdapter();
+  const target = resolveRuntimePostgresTarget().url;
+  if (
+    snapshot?.value &&
+    snapshot.target === target &&
+    snapshot.reads === reads &&
+    snapshot.expiresAt > Date.now()
+  ) {
+    return queryGlossaryUsage(snapshot.value, term, offset, kind);
+  }
+  if (reads.getPublicGlossaryUsageCorpus) {
+    const key = normalize(term);
+    const stems = extractAsciiQueryStems(term);
+    const corpus = await reads.getPublicGlossaryUsageCorpus({
+      substanceStems: STATIC_SUBSTANCE_LABELS.has(key) ? undefined : stems,
+      effectStems: STATIC_EFFECT_LABELS.has(key) ? undefined : stems,
+      articleStems: stems,
+    });
+    const index = await buildGlossaryUsageIndex({
+      getPublicSubstanceDocuments: async () => corpus.substances,
+      getPublicEffectArticles: async () => corpus.effects,
+      getPublishedEffectIndexArticles: async () => corpus.articles,
+    });
+    return queryGlossaryUsage(index, term, offset, kind);
+  }
+  return queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset, kind);
+}
+
+// Each answered page is kept in the shared cache, not only in this instance.
 const readGlossaryUsagePage = publicDataCache(
-  async (term: string, offset: number, kind: string | null): Promise<GlossaryUsageResponse> =>
-    queryGlossaryUsage(await getGlossaryUsageIndex(), term, offset, kind),
+  queryTermGlossaryUsage,
   ["glossary-usage-page-v1"],
   { revalidate: 300, tags: GLOSSARY_USAGE_TAGS },
 );

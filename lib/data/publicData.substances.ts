@@ -8,8 +8,15 @@ import {
   PUBLIC_DATA_CACHE_TAGS,
 } from "./publicData.cacheTags";
 import { cache } from "react";
-import { getPublicDataReadAdapter, type PublicFullSubstanceDocument } from "./publicData.reads";
-import type { PublicSubstanceArticleRecord } from "./publicData.substanceContract";
+import {
+  getPublicDataReadAdapter,
+  type PublicFullSubstanceDocument,
+  type PublicSubstancePreviewOffsetPage,
+} from "./publicData.reads";
+import type {
+  PublicSubstanceArticleRecord,
+  PublicSubstanceReagentTestingRecord,
+} from "./publicData.substanceContract";
 import type {
   ContributorReviewedArticle,
   ReviewedArticleCredit,
@@ -31,6 +38,21 @@ export const getRawSubstances = cache(async (): Promise<PublicSubstanceLibraryRe
 export const getPublicEffectMembershipInput = cache(async () =>
   getPublicDataReadAdapter().getPublicEffectMembershipInput(),
 );
+
+export const getPublicSubstanceTaxonomyInput = cache(publicDataCache(
+  async (): Promise<PublicSubstanceLibraryRecord[]> =>
+    getPublicDataReadAdapter().getPublicSubstanceTaxonomyInput(),
+  ["data-public-substance-taxonomy-input-v1"],
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: [
+      PUBLIC_DATA_CACHE_TAGS.all,
+      PUBLIC_DATA_CACHE_TAGS.substances,
+      PUBLIC_SUBSTANCE_CONTENT_TAG,
+      PUBLIC_SUBSTANCE_LISTS_TAG,
+    ],
+  },
+));
 
 export const getPublicMechanismRouteInput = cache(
   async (): Promise<PublicMechanismRouteInput[]> =>
@@ -86,6 +108,16 @@ export const getPublicSubstances = cache(publicDataCache(async (): Promise<Publi
   tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.substances, PUBLIC_SUBSTANCE_CONTENT_TAG],
 }));
 
+export const getPublicSubstancesPage = cache(publicDataCache(async (
+  offset: number,
+  limit: number,
+): Promise<PublicSubstancePreviewOffsetPage> => {
+  return await getPublicDataReadAdapter().getPublicSubstancePreviewsOffsetPage(offset, limit);
+}, ["data-public-substance-previews-page-v1"], {
+  revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+  tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.substances, PUBLIC_SUBSTANCE_CONTENT_TAG],
+}));
+
 export const getPublicSubstanceSearchSummaries = cache(publicDataCache(async () => {
   return await getPublicDataReadAdapter().getPublicSubstanceSearchSummaries();
 }, ["data-public-substance-search-summaries"], {
@@ -136,6 +168,15 @@ export const getReviewedArticleCredits = cache(publicDataCache(async (): Promise
 export const getPublicSubstanceBySlug = cache(publicDataCache(async (slug: string): Promise<PublicSubstanceRecord | null> => {
   return await getPublicDataReadAdapter().getPublicSubstanceBySlug(slug);
 }, ["data-public-substance-by-slug"], {
+  revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+  tags: (slug) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.substances, publicSubstanceTag(slug)],
+}));
+
+export const getPublicSubstanceReagentTestingBySlug = cache(publicDataCache(async (
+  slug: string,
+): Promise<PublicSubstanceReagentTestingRecord | null> => {
+  return await getPublicDataReadAdapter().getPublicSubstanceReagentTestingBySlug(slug);
+}, ["data-public-substance-reagent-testing-by-slug-v1"], {
   revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
   tags: (slug) => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.substances, publicSubstanceTag(slug)],
 }));
