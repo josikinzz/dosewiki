@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState, type ReactNode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -155,4 +155,51 @@ it("selects the inactive route before focusing its nested note", async () => {
   await waitFor(() => expect(screen.getByText("Note")).toHaveFocus());
   expect(screen.getByRole("tab", { name: "Second", selected: true })).toBeVisible();
   expect(screen.getByText("Note")).toBeVisible();
+});
+
+it("keeps full DOM and hash-jump parity on large lists while skipping bulk reveal animations", async () => {
+  const user = userEvent.setup();
+  const largeCitations = Array.from({ length: 35 }, (_, index) => ({
+    number: index + 1,
+    role: "reference" as const,
+    anchorId: `ref-item-${index + 1}`,
+    label: `Reference study ${index + 1}`,
+    url: `https://example.org/study-${index + 1}`,
+    referenceId: `item-${index + 1}`,
+    favicon: null,
+  }));
+
+  render(
+    <ReferenceCitationList
+      citations={largeCitations}
+      referenceBacklinks={{
+        "item-30": [
+          { href: "#cite-use-item-30-1", referenceId: "item-30", label: "1", occurrenceIndex: 0 },
+        ],
+      }}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Show 25 more citations" }));
+  const items = document.querySelectorAll("li.theme-reference-item");
+  expect(items).toHaveLength(35);
+  expect(document.querySelectorAll(".theme-reveal-enter")).toHaveLength(0);
+
+  const item30 = document.getElementById("ref-item-30");
+  expect(item30).not.toBeNull();
+  expect(item30?.textContent).toContain("Reference study 30");
+  expect(item30?.querySelector("a[href='https://example.org/study-30']")).not.toBeNull();
+  expect(item30?.querySelector("a[href='#cite-use-item-30-1']")).not.toBeNull();
+  expect(item30?.querySelector(".hyphenate")).toBeNull();
+  expect(item30?.querySelector(".text-pretty")).toBeNull();
+
+  // Collapse and verify deep hash jump reveals and focuses #ref-item-30
+  await user.click(screen.getByRole("button", { name: "Show only the first 10 citations" }));
+  expect(document.getElementById("ref-item-30")).toBeNull();
+
+  act(() => {
+    window.history.replaceState(null, "", "#ref-item-30");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await waitFor(() => expect(document.getElementById("ref-item-30")).toHaveFocus());
 });

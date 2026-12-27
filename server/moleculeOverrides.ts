@@ -1,4 +1,5 @@
 import { query } from "../lib/postgres/runtime/server";
+import { moleculeOverrideMetadataProjection } from "../lib/postgres/runtime/projectionReads";
 import { mutation } from "./lib/indexedMutation";
 import { v } from "../lib/postgres/runtime/values";
 import { requireRole } from "./lib/auth";
@@ -44,6 +45,7 @@ export const getMetadataBySlug = query({
     const row = await ctx.db
       .query("moleculeOverrides")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .select(moleculeOverrideMetadataProjection)
       .first();
     return row
       ? { slug: row.slug, updatedAt: row.updatedAt, source: row.source }
@@ -54,7 +56,10 @@ export const getMetadataBySlug = query({
 export const listSlugs = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db.query("moleculeOverrides").collect();
+    const rows = await ctx.db
+      .query("moleculeOverrides")
+      .select(moleculeOverrideMetadataProjection)
+      .collect();
     return rows.map((row) => ({
       slug: row.slug,
       updatedAt: row.updatedAt,

@@ -270,8 +270,8 @@ in-site navigation is warm.
 
 For scheduled warming, `src/app/api/warm/route.ts` owns bounds, priority selection,
 timeouts and query overrides; `vercel.json` owns scheduling. Each run warms the
-glossary pages and mirror examples (`planGlossaryWarmTargets`) ahead of
-substance pages, on the canonical public host and, when that host is the
+glossary pages, and every sixth hour the mirror examples
+(`planGlossaryWarmTargets`), ahead of substance pages, on the canonical public host and, when that host is the
 English public host, on every locale mirror. Keep the canonical
 public target, CRON_SECRET authentication and rate-limit gate. Broader deployment
 warming is an explicit branch, not routine whole-corpus work to hide expensive

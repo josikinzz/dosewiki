@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { loadSubstanceMetadataRoute, loadSubstanceRoute } from "@server/next/routeLoaders.substances";
+import { settleBeforeMetadata, settleBeforeRender } from "@server/next/settleBeforeRender";
 import { getStaticSubstanceParams, renderEditorOnRequest } from "@server/next/staticParams";
 import { englishPageAlternates } from "@server/next/translatedPageIndexing";
+import { getSubstanceShowcaseWorks } from "@server/replications/showcaseCollections";
 import { SubstanceArticlePage } from "@/features/article/pages/SubstanceArticlePage";
 import { buildSiteUrl, getPublicRoutePath } from "@server/next/publicSite";
 import { buildSubstanceSchema } from "@/utils/seo/structuredData";
@@ -45,6 +47,7 @@ export async function generateMetadata({ params }: SubstancePageProps) {
     ? await (canonicalPath === speculativePath ? speculativeLanguages : englishPageAlternates("article", slug, canonicalPath))
     : undefined;
 
+  await settleBeforeMetadata();
   return buildPublicPageMetadata({
     ...result.metadata,
     route: result.canonicalRoute,
@@ -76,6 +79,12 @@ export default async function SubstancePage({ params }: SubstancePageProps) {
   const canonicalUrl = buildSiteUrl(getPublicRoutePath(result.canonicalRoute));
   const article = buildSubstanceSchema(result.pageProps.article, canonicalUrl);
   const jsonLd = serializeJsonLdNode([article, substanceBreadcrumbJsonLd(article.name, slug)]);
+
+  await settleBeforeRender([
+    ...result.sectionReads,
+    getSubstanceShowcaseWorks(slug, "en"),
+    englishPageAlternates("article", slug, getPublicRoutePath(result.canonicalRoute)),
+  ]);
 
   return (
     <>

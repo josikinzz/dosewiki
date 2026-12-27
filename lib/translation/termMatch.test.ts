@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { glossaryMatcher, termApplies } from "../../scripts/translation/glossary-use.mjs";
 import { buildBatchPrompt, resolveLocale } from "../../scripts/translation/locales.mjs";
-import { findTerm, mentionsTerm, REAGENT_NAMES, termIsExactCase } from "../../scripts/translation/term-match.mjs";
+import { findTerm, mentionsTerm, REAGENT_NAMES, termFinder, termIsExactCase } from "../../scripts/translation/term-match.mjs";
 import { REAGENT_LABELS } from "../../src/lib/reagentTesting";
 import { validateSegment } from "../../scripts/translation/validate.mjs";
 import { mentionedTerms } from "./glossaryConflicts";
@@ -194,5 +194,52 @@ describe("prompt, stamp, validator and editor checks share the matcher", () => {
   it("lists the same terms for a human correction", () => {
     const index = Object.entries(glossary).map(([term, target]) => ({ term, target, kind: kinds[term] }));
     expect(mentionedTerms("Respiratory depression in Schedule IV.", index).map((entry) => entry.term)).toEqual(["Respiratory depression"]);
+  });
+});
+
+describe("indexed termFinder preserves boundary, inflection, Unicode and non-prose semantics", () => {
+  it("handles underscores, hyphens, short tokens, inflections, Unicode, metacharacters, label-only and overlaps in input order", () => {
+    const items = [
+      { term: "foo" },
+      { term: "foo_bar" },
+      { term: "2C-B" },
+      { term: "E" },
+      { term: "TripSit", matchCase: "exact" as const },
+      { term: "action" },
+      { term: "try" },
+      { term: "run" },
+      { term: "α-PVP" },
+      { term: "naïve" },
+      { term: "a+b" },
+      { term: "Depression", kind: "effect-name" },
+      { term: "Respiratory depression", kind: "effect-name" },
+      { term: "Light", labelOnly: true, kind: "enum:dose-tier" },
+    ];
+    const find = termFinder(items, (item) => item.term, (item) => ({
+      labelOnly: item.labelOnly,
+      matchCase: item.matchCase,
+      kind: item.kind,
+    }));
+    const terms = (text: string) => find(text).map((item) => item.term);
+
+    expect(terms("x_foo _foo foo_ foo_bar")).toEqual(["foo_bar"]);
+    expect(terms("foo and 2C-B and E and e and tripsit and TripSits")).toEqual(["foo", "2C-B", "E", "TripSit"]);
+    expect(terms("They acted, tried, and kept running with naïve a+b dosing (and α-PVP).")).toEqual([
+      "action",
+      "try",
+      "run",
+      "naïve",
+      "a+b",
+    ]);
+    expect(terms("xα-PVP")).toEqual(["α-PVP"]);
+    expect(terms("Respiratory depression differs from depression.")).toEqual(["Depression", "Respiratory depression"]);
+    expect(terms("  light  ")).toEqual(["Light"]);
+    expect(terms("Light dose")).toEqual([]);
+  });
+
+  it("skips markdown links, inline code spans and overlapping non-prose syntax without hiding surrounding prose", () => {
+    expect(matched("See [notes](https://example.org/wiki/(Depression)) and `Depression` plus `Euphoria`.")).toEqual([]);
+    expect(matched("https://example.org/<b>Depression</b> and `[tag]Euphoria` remain visible.")).toEqual(["Depression", "Euphoria"]);
+    expect(matched("10.1000/xyz<br>Depression and user@euphoria.org /effects/depression.")).toEqual(["Depression"]);
   });
 });
