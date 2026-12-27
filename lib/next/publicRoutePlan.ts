@@ -11,15 +11,15 @@ import { mapArtistPageKeysByProfile } from "../../src/features/replications/gall
 import { PSYCHOACTIVE_SUMMARY_DEFINITIONS } from "../../src/features/psychoactive-summaries/summaryDefinitions";
 import {
   getPublicCategoryLayout,
-  getPublicContributorDirectory,
+  getPublicContributorIdentities,
   getPublicEffectIndexArticles,
   getPublicEffects,
   getPublicMechanismRouteInput,
-  getPublicGalleryReplications,
-  getPublicReplications,
   getPublicReports,
+  getPublicSitemapReplications,
   getPublicSubstanceLookup,
 } from "../data/publicData";
+import { dropGalleryExcludedArtistWorks } from "../data/publicData.replications";
 import { getPublicRoutePath } from "./publicSite";
 import { getSubstanceRouteAlias } from "./substanceRouteAliases";
 
@@ -353,7 +353,7 @@ export type PublicRouteSource = {
   plan: PublicRoutePlan;
   records: {
     effects: Awaited<ReturnType<typeof getPublicEffects>>;
-    replications: Awaited<ReturnType<typeof getPublicReplications>>;
+    replications: Awaited<ReturnType<typeof getPublicSitemapReplications>>;
     articles: Awaited<ReturnType<typeof getPublicEffectIndexArticles>>;
     reports: Awaited<ReturnType<typeof getPublicReports>>;
   };
@@ -366,22 +366,32 @@ export const getPublicRouteSource = cache(
       categoryLayout,
       effects,
       replications,
-      galleryReplications,
       articles,
       reports,
-      contributorDirectory,
+      contributorIdentities,
       mechanismRouteInput,
     ] = await Promise.all([
       getPublicSubstanceLookup(),
       getPublicCategoryLayout(),
       getPublicEffects(),
-      getPublicReplications(),
-      getPublicGalleryReplications(),
+      getPublicSitemapReplications(),
       getPublicEffectIndexArticles(),
       getPublicReports(),
-      getPublicContributorDirectory(),
+      getPublicContributorIdentities(),
       getPublicMechanismRouteInput(),
     ]);
+
+    const contributorDirectory = contributorIdentities.map((profile) => ({
+      key: profile.key,
+      displayName: profile.displayName,
+      aliases: profile.aliases,
+      avatarUrl: profile.avatarUrl,
+      ...(profile.approved_replicator === true ? { approvedReplicator: true } : {}),
+    }));
+    const galleryReplications = dropGalleryExcludedArtistWorks(
+      replications,
+      contributorIdentities,
+    );
 
     return {
       plan: buildPublicRoutePlan({

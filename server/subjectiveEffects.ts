@@ -116,6 +116,18 @@ export const getPublicSummariesBySlugs = query({
   },
 });
 
+export const getPublicShowcaseMetaBySlugs = query({
+  args: { slugs: v.array(v.string()) },
+  handler: async (ctx, { slugs }) => {
+    const rows = await ctx.db.getPublicEffectProjection("showcase", slugs);
+    return rows.map(({ slug, name, gallery_order }) => ({
+      slug,
+      name,
+      ...(gallery_order ? { gallery_order } : {}),
+    }));
+  },
+});
+
 export const getPublicAudioIndex = query({
   args: {},
   handler: async (ctx) => (await ctx.db.getPublicEffectProjection("audio"))

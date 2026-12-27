@@ -55,25 +55,16 @@ async function resolveRows<Row extends ResolvableReplication>(
 
 export const PUBLIC_SLUG_BATCH_LIMIT = 100;
 
-export async function getBySlugsHandler(
-  ctx: QueryCtx,
-  args: { slugs: string[] },
-) {
-  const slugs = [...new Set(args.slugs)];
-  if (slugs.length > PUBLIC_SLUG_BATCH_LIMIT) {
-    throw new Error(`getBySlugs accepts at most ${PUBLIC_SLUG_BATCH_LIMIT} slugs`);
-  }
-
-  const selected = await ctx.db.getReplicationsBySlugs(slugs);
-  const bySlug = new Map(selected.map((row) => [row.slug, row]));
-  const rows: Doc<"replications">[] = [];
-  for (const slug of slugs) {
-    const found = bySlug.get(slug);
-    if (found) rows.push(found);
-  }
-  const resolved = await resolveRows(ctx, rows);
-
-  return resolved.flatMap((row) => {
+function stripNullOptionalUrls<
+  Row extends {
+    url: string | null;
+    thumbnail_url: string | null;
+    preview_url: string | null;
+    motion_url: string | null;
+    motion_poster_url: string | null;
+  },
+>(rows: readonly Row[]) {
+  return rows.flatMap((row) => {
     if (!row.url) return [];
     const {
       thumbnail_url,
@@ -93,6 +84,52 @@ export async function getBySlugsHandler(
       },
     ];
   });
+}
+
+export async function getBySlugsHandler(
+  ctx: QueryCtx,
+  args: { slugs: string[] },
+) {
+  const slugs = [...new Set(args.slugs)];
+  if (slugs.length > PUBLIC_SLUG_BATCH_LIMIT) {
+    throw new Error(`getBySlugs accepts at most ${PUBLIC_SLUG_BATCH_LIMIT} slugs`);
+  }
+
+  const selected = await ctx.db.getReplicationsBySlugs(slugs);
+  const bySlug = new Map(selected.map((row) => [row.slug, row]));
+  const rows: Doc<"replications">[] = [];
+  for (const slug of slugs) {
+    const found = bySlug.get(slug);
+    if (found) rows.push(found);
+  }
+  const resolved = await resolveRows(ctx, rows);
+
+  return stripNullOptionalUrls(resolved);
+}
+
+export async function getPublicByEffectHandler(
+  ctx: QueryCtx,
+  args: { effectSlug: string },
+) {
+  const rows = await ctx.db.getPublicReplicationsByEffect(args.effectSlug);
+  const resolved = await resolveRows(ctx, rows);
+  return stripNullOptionalUrls(resolved);
+}
+
+const PUBLIC_EFFECT_SHOWCASE_BATCH_LIMIT = 64;
+
+export async function getPublicEffectShowcaseReplicationsHandler(
+  ctx: QueryCtx,
+  args: { effectSlugs: string[] },
+) {
+  const effectSlugs = [...new Set(args.effectSlugs)];
+  if (effectSlugs.length === 0) return [];
+  if (effectSlugs.length > PUBLIC_EFFECT_SHOWCASE_BATCH_LIMIT) {
+    throw new Error(`getPublicEffectShowcaseReplications accepts at most ${PUBLIC_EFFECT_SHOWCASE_BATCH_LIMIT} effect slugs`);
+  }
+  const rows = await ctx.db.getPublicEffectShowcaseReplicationRows(effectSlugs);
+  const resolved = await resolveRows(ctx, rows);
+  return stripNullOptionalUrls(resolved);
 }
 
 export async function getAllHandler(ctx: QueryCtx) {

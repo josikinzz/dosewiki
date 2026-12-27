@@ -3,6 +3,7 @@ import type { QueryCtx } from "../../lib/postgres/runtime/server"
 import { v } from "../../lib/postgres/runtime/values"
 import { publicGalleryPageProjection, type PublicGalleryPageRow } from "../../lib/postgres/runtime/projectionReads";
 import { findContributorProfileByAuthorName } from "../../lib/contributorProfileIdentity";
+import { isShowcaseEligible } from "../../src/data/substanceReplicationGallery";
 import { replicationDateKind } from "./replicationDateValidators";
 import {
   artistTypeTagValidator,
@@ -104,7 +105,10 @@ function defined<T>(value: T | undefined | null): value is T {
   return value !== undefined && value !== null;
 }
 
-async function resolvePrimaryUrl(urls: StorageUrlReader, row: Doc<"replications">): Promise<string | null> {
+async function resolvePrimaryUrl(
+  urls: StorageUrlReader,
+  row: Pick<Doc<"replications">, "r2_key" | "storage_id" | "url">,
+): Promise<string | null> {
   const base = replicationMediaBaseUrl();
   if (base && isValidR2Key(row.r2_key)) return `${base}/${row.r2_key}`;
   if (!isPlaceholderStorageId(row.storage_id)) {
@@ -217,6 +221,7 @@ async function projectGalleryRow(
   urls: StorageUrlReader,
   row: PublicGalleryPageRow,
   orderByEffect: ReadonlyMap<string, ReadonlyMap<string, number>>,
+  artistTypeTags?: ("replicator" | "traditional-psychedelic-artist")[],
 ) {
   const resolved = await resolveReplicationUrls(urls, {
     ...row,
@@ -244,6 +249,7 @@ async function projectGalleryRow(
       : {}),
     ...(row.drug_classes ? { drug_classes: row.drug_classes } : {}),
     ...(row.content_family ? { content_family: row.content_family } : {}),
+    ...(artistTypeTags ? { artist_type_tags: artistTypeTags } : {}),
     url: resolved.url,
     ...(resolved.thumbnail_url
       ? { thumbnail_url: resolved.thumbnail_url }
@@ -315,4 +321,261 @@ export async function getPublicGalleryPageHandler(
     cursor: result.continueCursor,
     isDone: result.isDone,
   };
+}
+
+export const publicAudioReplicationsResult = v.array(
+  v.object({
+    _id: v.id("replications"),
+    _creationTime: v.number(),
+    slug: v.string(),
+    title: v.string(),
+    artist: v.string(),
+    artist_url: v.optional(v.string()),
+    type: v.literal("audio"),
+    format: v.string(),
+    effect_slug: v.optional(v.string()),
+    effect_tags: v.optional(v.array(v.string())),
+    url: v.string(),
+    duration: v.optional(v.number()),
+    has_audio: v.optional(v.boolean()),
+    created_at: v.string(),
+  }),
+);
+
+export async function getPublicAudioHandler(ctx: QueryCtx) {
+  const rows = (await ctx.db.getPublicAudioReplicationRows()).filter(
+    (row) => isPublishableReplication(row) && row.type === "audio",
+  );
+  const urls = memoizedStorageUrls(ctx);
+  const projected = await Promise.all(
+    rows.map(async (row) => {
+      const url = await resolvePrimaryUrl(urls, row);
+      if (!url) return null;
+      return {
+        _id: row._id,
+        _creationTime: row._creationTime,
+        slug: row.slug,
+        title: row.title,
+        artist: row.artist,
+        ...(row.artist_url ? { artist_url: row.artist_url } : {}),
+        type: "audio" as const,
+        format: row.format,
+        ...(row.effect_slug ? { effect_slug: row.effect_slug } : {}),
+        ...(row.effect_tags ? { effect_tags: row.effect_tags } : {}),
+        url,
+        ...(defined(row.duration) ? { duration: row.duration } : {}),
+        ...(defined(row.has_audio) ? { has_audio: row.has_audio } : {}),
+        created_at: row.created_at,
+      };
+    }),
+  );
+  return projected.filter(defined);
+}
+
+export const publicSitemapReplicationsResult = v.array(
+  v.object({
+    slug: v.string(),
+    title: v.string(),
+    artist: v.string(),
+    effect_slug: v.optional(v.string()),
+    created_at: v.string(),
+    url: v.string(),
+  }),
+);
+
+export async function getPublicSitemapHandler(ctx: QueryCtx) {
+  const rows = await ctx.db.getPublicSitemapReplicationRows();
+  const urls = memoizedStorageUrls(ctx);
+  const projected = await Promise.all(
+    rows.map(async (row) => {
+      const url = await resolvePrimaryUrl(urls, row);
+      if (!url) return null;
+      return {
+        slug: row.slug,
+        title: row.title,
+        artist: row.artist,
+        ...(row.effect_slug ? { effect_slug: row.effect_slug } : {}),
+        created_at: row.created_at,
+        url,
+      };
+    }),
+  );
+  return projected.filter(defined);
+}
+
+export const publicArtistGalleryWorksResult = v.object({
+  items: v.array(publicGalleryPreviewValidator),
+  effects: v.array(v.object({ slug: v.string(), name: v.string() })),
+});
+
+export async function getPublicDisplayableArtistNamesHandler(ctx: QueryCtx) {
+  return await ctx.db.getPublicDisplayableArtistNames();
+}
+
+export async function getPublicArtistGalleryWorksHandler(
+  ctx: QueryCtx,
+  args: { artists: string[] },
+) {
+  const artists = [...new Set(args.artists)];
+  if (artists.length === 0) {
+    return { items: [], effects: [] };
+  }
+  const rows = (await ctx.db.getPublicArtistGalleryRows(artists)).filter(isPublishableGalleryRow);
+  if (rows.length === 0) {
+    return { items: [], effects: [] };
+  }
+
+  const artistKeys = [...new Set(rows.map((row) => row.artist.trim().toLowerCase()).filter(Boolean))];
+  const effectSlugs = [...new Set(rows.flatMap(depictedEffects))];
+  const [artistTaxonomy, orderByEffect, effectRows] = await Promise.all([
+    ctx.db.getPublicArtistTaxonomyByKeys(artistKeys),
+    readEffectGalleryPositions(ctx, effectSlugs, rows),
+    ctx.db.getPublicEffectProjection("slugs", effectSlugs),
+  ]);
+  const artistTagsByKey = new Map(
+    artistTaxonomy.map((artist) => [
+      artist.key,
+      artist.artist_type_tags as ("replicator" | "traditional-psychedelic-artist")[] | undefined,
+    ]),
+  );
+
+  const urls = memoizedStorageUrls(ctx);
+  const projected = await Promise.all(
+    rows.map((row) =>
+      projectGalleryRow(
+        urls,
+        row,
+        orderByEffect,
+        artistTagsByKey.get(row.artist.trim().toLowerCase()),
+      ),
+    ),
+  );
+  const items = projected.filter(defined);
+  const displayableEffectSlugs = new Set(items.flatMap(depictedEffects));
+  const effects = effectRows
+    .filter((effect) => displayableEffectSlugs.has(effect.slug))
+    .map(({ slug, name }) => ({ slug, name }));
+
+  return { items, effects };
+}
+
+const PLAYLIST_CANDIDATE_SEARCH_LIMIT = 24;
+const PLAYLIST_CANDIDATE_SEARCH_BATCH_SIZE = 64;
+const PLAYLIST_CANDIDATE_SEARCH_MAX_SCAN = 2048;
+const PLAYLIST_CANDIDATE_SLUG_LIMIT = 250;
+
+export const playlistCandidateValidator = v.object({
+  slug: v.string(),
+  title: v.string(),
+  artist: v.string(),
+  type: v.union(v.literal("image"), v.literal("video"), v.literal("audio")),
+  thumbnail_url: v.union(v.string(), v.null()),
+  url: v.union(v.string(), v.null()),
+  duration: v.union(v.number(), v.null()),
+});
+
+export const playlistCandidatesResult = v.array(playlistCandidateValidator);
+
+export async function searchPlaylistCandidatesHandler(
+  ctx: QueryCtx,
+  args: { query: string },
+) {
+  const words = args.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const urls = memoizedStorageUrls(ctx);
+  const candidates: Array<{
+    slug: string;
+    title: string;
+    artist: string;
+    type: "image" | "video" | "audio";
+    thumbnail_url: string | null;
+    url: string | null;
+    duration: number | null;
+  }> = [];
+
+  for (let offset = 0; offset < PLAYLIST_CANDIDATE_SEARCH_MAX_SCAN; offset += PLAYLIST_CANDIDATE_SEARCH_BATCH_SIZE) {
+    const rows = await ctx.db.searchPublicPlaylistCandidateRows({
+      words,
+      limit: PLAYLIST_CANDIDATE_SEARCH_BATCH_SIZE,
+      offset,
+    });
+    const eligible = rows.filter(isShowcaseEligible);
+    const resolved = await Promise.all(
+      eligible.map(async (row) => {
+        const media = await resolveReplicationUrls(
+          urls,
+          { ...row, storage_id: row.storage_id ?? "" },
+          { preview: false, motion: false },
+        );
+        return media.url ? { row, media } : null;
+      }),
+    );
+    for (const entry of resolved) {
+      if (!entry) continue;
+      const { row, media } = entry;
+      candidates.push({
+        slug: row.slug,
+        title: row.title,
+        artist: row.artist,
+        type: row.type,
+        thumbnail_url: media.thumbnail_url ?? null,
+        url: row.type === "image" ? (media.url ?? null) : null,
+        duration: typeof row.duration === "number" ? row.duration : null,
+      });
+      if (candidates.length === PLAYLIST_CANDIDATE_SEARCH_LIMIT) {
+        return candidates;
+      }
+    }
+    if (rows.length < PLAYLIST_CANDIDATE_SEARCH_BATCH_SIZE) {
+      break;
+    }
+  }
+  return candidates;
+}
+
+export async function getPlaylistCandidatesBySlugsHandler(
+  ctx: QueryCtx,
+  args: { slugs: string[] },
+) {
+  const uniqueSlugs = [...new Set(args.slugs)];
+  if (uniqueSlugs.length === 0) return [];
+  if (uniqueSlugs.length > PLAYLIST_CANDIDATE_SLUG_LIMIT) {
+    throw new Error(`getPlaylistCandidatesBySlugs accepts at most ${PLAYLIST_CANDIDATE_SLUG_LIMIT} slugs`);
+  }
+  const rows = (await ctx.db.getPublicPlaylistCandidateRowsBySlugs(uniqueSlugs)).filter(isShowcaseEligible);
+  const urls = memoizedStorageUrls(ctx);
+  const bySlug = new Map<
+    string,
+    {
+      slug: string;
+      title: string;
+      artist: string;
+      type: "image" | "video" | "audio";
+      thumbnail_url: string | null;
+      url: string | null;
+      duration: number | null;
+    }
+  >();
+  await Promise.all(
+    rows.map(async (row) => {
+      const media = await resolveReplicationUrls(
+        urls,
+        { ...row, storage_id: row.storage_id ?? "" },
+        { preview: false, motion: false },
+      );
+      if (!media.url) return;
+      bySlug.set(row.slug, {
+        slug: row.slug,
+        title: row.title,
+        artist: row.artist,
+        type: row.type,
+        thumbnail_url: media.thumbnail_url ?? null,
+        url: row.type === "image" ? (media.url ?? null) : null,
+        duration: typeof row.duration === "number" ? row.duration : null,
+      });
+    }),
+  );
+  return args.slugs.flatMap((slug) => {
+    const candidate = bySlug.get(slug);
+    return candidate ? [candidate] : [];
+  });
 }

@@ -10,7 +10,6 @@ import type { ContributorEffectCredit } from "../../src/types/effectCredits";
 import { isPublishableReplication, depictsEffect, type GalleryReplication, type ReplicationWithUrl } from "../../src/types/replications";
 import { replicationMediaRank } from "../../src/features/replications/mediaRank";
 import { getPublicDataReadAdapter } from "./publicData.reads";
-import { getPublicReplicationsBySlugs } from "./publicData.replicationDetails";
 import {
   type PublicEffectArticle,
   type PublicEffectPreview,
@@ -22,6 +21,7 @@ const PUBLIC_REPLICATION_PAGE_LIMIT = 64;
 const PUBLIC_REPLICATION_MAX_PAGES = 512;
 const PUBLIC_REPLICATION_MAX_ROWS = 20_000;
 export const PUBLIC_EFFECT_ARTICLE_CHUNK_SIZE = 48;
+export const PUBLIC_EFFECT_REPLICATIONS_CHUNK_SIZE = 256;
 const PUBLIC_REPLICATION_ORDER_CHUNK_SIZE = 8_192;
 
 
@@ -74,6 +74,12 @@ export const getPublicEffectSummariesBySlugs = cache(publicDataCache(
   { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.effects] },
 ));
 
+export const getPublicEffectShowcaseMetaBySlugs = cache(publicDataCache(
+  async (slugs: string[]) => getPublicDataReadAdapter().getPublicEffectShowcaseMetaBySlugs(slugs),
+  ["data-public-effect-showcase-meta-by-slugs-v1"],
+  { revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS, tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.effects] },
+));
+
 export const getPublicEffectAudioIndex = cache(publicDataCache(
   async () => getPublicDataReadAdapter().getPublicEffectAudioIndex(),
   ["data-public-effect-audio-index"],
@@ -103,22 +109,42 @@ export const getEffectArticlesByContributor = cache(async (
     .sort((left, right) => left.name.localeCompare(right.name));
 });
 
+const readPublicReplicationsByEffect = publicDataChunkedCache(
+  async (effectSlug: string): Promise<ReplicationWithUrl[]> =>
+    getPublicDataReadAdapter().getPublicReplicationsByEffect(effectSlug),
+  ["data-public-replications-by-effect-chunked-v1"],
+  (replications) => ({ shell: null, items: replications }),
+  (_shell, replications) => replications,
+  {
+    revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+    tags: () => [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications],
+    chunkSize: PUBLIC_EFFECT_REPLICATIONS_CHUNK_SIZE,
+  },
+);
+
 export const getPublicReplicationsByEffect = cache(async (
   effectSlug: string,
 ): Promise<ReplicationWithUrl[]> => {
-  const slugs = new Set<string>();
-  for (const row of await readPublicReplicationCorpus(effectSlug)) {
-    if (depictsEffect(row, effectSlug)) slugs.add(row.slug);
-  }
-  const details = await getPublicReplicationsBySlugs([...slugs]);
-  const bySlug = new Map(details.map((row) => [row.slug, row]));
-  const collection: ReplicationWithUrl[] = [];
-  for (const slug of slugs) {
-    const row = bySlug.get(slug);
-    if (row && depictsEffect(row, effectSlug)) collection.push(row);
-  }
-  return collection;
+  const rows = (await readPublicReplicationsByEffect(effectSlug)) ?? [];
+  return rows.filter((row) => isPublishableReplication(row) && depictsEffect(row, effectSlug));
 });
+
+export const getPublicEffectShowcaseReplications = cache(async (
+  effectSlugs: string[],
+): Promise<ReplicationWithUrl[]> => {
+  const uniqueSlugs = [...new Set(effectSlugs.filter(Boolean))];
+  if (uniqueSlugs.length === 0) return [];
+  const rows = await getPublicDataReadAdapter().getPublicEffectShowcaseReplications(uniqueSlugs);
+  return rows.filter(isPublishableReplication);
+});
+
+export const getPublicAudioReplications = cache(publicDataCache(async (): Promise<ReplicationWithUrl[]> => {
+  const rows = await getPublicDataReadAdapter().getPublicAudioReplications();
+  return rows.filter((row) => isPublishableReplication(row) && row.type === "audio");
+}, ["data-public-audio-replications-v1"], {
+  revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
+  tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications],
+}));
 
 const getPublicReplicationCorpusPage = cache(publicDataCache(async (
   cursor?: string,

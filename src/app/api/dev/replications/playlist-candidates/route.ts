@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getPublicReplications } from "@server/data/publicData";
+import {
+  getPublicPlaylistCandidatesBySlugs,
+  searchPublicPlaylistCandidates,
+} from "@server/data/publicData";
 import { JsonBodyError } from "@/lib/http/readJsonBody";
 import { protectedRouteOperation } from "@/lib/http/protectedRouteOperation";
 import { isValidReplicationSlug } from "@/features/dev/tools/replication-studio/replicationStudioModel";
 import {
   CANDIDATE_QUERY_MAX,
   CANDIDATE_SLUG_LIMIT,
-  resolveCandidates,
-  searchCandidates,
-  type CandidateSourceRow,
 } from "@/features/dev/tools/playlists/playlistCandidates";
 
 export const runtime = "nodejs";
@@ -42,8 +42,9 @@ export const GET = protectedRouteOperation({
   unexpectedErrorMessage: "Unable to look up works right now.",
   operation: async ({ request }) => {
     const ask = parseCandidateRequest(request);
-    const rows = (await getPublicReplications()) as unknown as CandidateSourceRow[];
-    const candidates = ask.kind === "slugs" ? resolveCandidates(rows, ask.slugs) : searchCandidates(rows, ask.query);
+    const candidates = ask.kind === "slugs"
+      ? await getPublicPlaylistCandidatesBySlugs(ask.slugs)
+      : await searchPublicPlaylistCandidates(ask.query);
     return NextResponse.json({ ok: true, candidates });
   },
 });

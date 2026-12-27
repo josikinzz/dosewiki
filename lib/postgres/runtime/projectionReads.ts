@@ -213,6 +213,7 @@ export const publicEffectProjectionColumns = {
   preview: ["_id", "_creationTime", "slug", "name", "tags", "featured", "summary"],
   index: ["_id", "_creationTime", "slug", "name", "tags", "featured"],
   summary: ["_id", "_creationTime", "slug", "name", "long_summary_raw", "long_summary_ast", "citations", "subarticles"],
+  showcase: ["_id", "_creationTime", "slug", "name", "gallery_order"],
   slugs: ["_id", "_creationTime", "slug", "name"],
   audio: ["_id", "_creationTime", "slug", "name", "audio_replications"],
   credits: ["_id", "_creationTime", "slug", "name", "contributors"],
@@ -258,6 +259,37 @@ export const publicGlossaryUsageArticleColumns = [
   "_id", "_creationTime", "slug", "title", "tags", "publication_status", "kind", "shortDescription", "body_raw",
 ] as const satisfies readonly Column<"effectIndexArticles">[];
 
+export const publicAudioReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "artist_url",
+  "role", "publication_state", "replication_status", "type", "format",
+  "effect_slug", "effect_tags", "storage_id", "r2_key", "url",
+  "duration", "has_audio", "created_at",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicPlaylistCandidateColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "type", "role",
+  "publication_state", "replication_status", "showcase_excluded",
+  "title_drugs", "title_class_mentions", "effect_slug", "duration",
+  "created_at", "storage_id", "thumbnail_storage_id", "r2_key",
+  "thumbnail_r2_key", "url", "thumbnail_url",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicSitemapReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "effect_slug",
+  "created_at", "storage_id", "r2_key", "url",
+] as const satisfies readonly Column<"replications">[];
+
+export const publicEffectShowcaseReplicationColumns = [
+  "_id", "_creationTime", "slug", "title", "artist", "artist_url",
+  "role", "publication_state", "replication_status", "type", "format",
+  "effect_slug", "effect_tags", "viewing_mode", "viewing_mode_tags",
+  "content_family", "content_tags", "storage_id", "thumbnail_storage_id",
+  "preview_storage_id", "motion_storage_id", "motion_poster_storage_id",
+  "r2_key", "thumbnail_r2_key", "preview_r2_key", "motion_r2_key",
+  "motion_poster_r2_key", "url", "thumbnail_url", "width", "height",
+  "duration", "has_audio", "created_at",
+] as const satisfies readonly Column<"replications">[];
+
 export type AboutAggregateSubstanceRow = SubstanceRow<typeof aboutAggregateSubstanceColumns>;
 export type PublicSubstanceMechanismRow = SubstanceRow<typeof publicSubstanceMechanismColumns>;
 export type PublicSubstanceLookupRow = SubstanceRow<typeof publicSubstanceLookupColumns>;
@@ -293,6 +325,11 @@ export type PublicArtistCreditSummaryRow = {
 };
 export type PublicGlossaryUsageArticleRow = ProjectedRow<"effectIndexArticles", typeof publicGlossaryUsageArticleColumns>;
 export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
+export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
+export type PublicAudioReplicationRow = ProjectedRow<"replications", typeof publicAudioReplicationColumns>;
+export type PublicPlaylistCandidateRow = ProjectedRow<"replications", typeof publicPlaylistCandidateColumns>;
+export type PublicSitemapReplicationRow = ProjectedRow<"replications", typeof publicSitemapReplicationColumns>;
+export type PublicEffectShowcaseReplicationRow = ProjectedRow<"replications", typeof publicEffectShowcaseReplicationColumns>;
 export type PublicGalleryPageRow = ProjectedRow<"replications", typeof publicGalleryPageProjection.columns>;
 export type PublicArtistTaxonomyRow = { key: string; primary_type: unknown; artist_type_tags: unknown };
 export type PublishedArticleIndexRow = ProjectedRow<"effectIndexArticles", typeof publishedArticleIndexColumns> & {
@@ -414,7 +451,18 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicGlossaryUsageEffectRows(stems?: readonly string[]): Promise<Doc<"subjectiveEffects">[]>;
   getPublicGlossaryUsageArticleRows(stems?: readonly string[]): Promise<PublicGlossaryUsageArticleRow[]>;
   getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]>;
-  getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
+  getPublicAudioReplicationRows(): Promise<PublicAudioReplicationRow[]>;
+  searchPublicPlaylistCandidateRows(args: {
+    words: readonly string[];
+    limit: number;
+    offset: number;
+  }): Promise<PublicPlaylistCandidateRow[]>;
+  getPublicPlaylistCandidateRowsBySlugs(slugs: readonly string[]): Promise<PublicPlaylistCandidateRow[]>;
+  getPublicSitemapReplicationRows(): Promise<PublicSitemapReplicationRow[]>;
+  getPublicReplicationsByEffect(effectSlug: string): Promise<Doc<"replications">[]>;
+  getPublicEffectShowcaseReplicationRows(effectSlugs: readonly string[]): Promise<PublicEffectShowcaseReplicationRow[]>;
+  getPublicDisplayableArtistNames(): Promise<string[]>;
+  getPublicArtistGalleryRows(artists: readonly string[]): Promise<PublicGalleryPageRow[]>;
   getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]>;
   getPublicEffectReplicationPage(args: { effectSlug: string; cursor?: string; limit: number }): Promise<PublicEffectReplicationPage>;
   getPublishedArticleIndex(): Promise<PublishedArticleIndexRow[]>;

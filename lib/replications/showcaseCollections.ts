@@ -17,11 +17,14 @@ import { findContributorProfileByAuthorName } from "@server/contributorProfileId
 import {
   getPublicContributorProfiles,
   getPublicEffectBySlug,
+  getPublicEffectShowcaseMetaBySlugs,
+  getPublicEffectShowcaseReplications,
   getPublicEffects,
   getPublicReplicationsByEffect,
   getPublicReplicationsForSubstance,
   getPublicSubstanceBySlug,
 } from "@server/data/publicData";
+import { depictsEffect } from "@/types/replications";
 import { getLocalizedPublicEffectBySlug, getLocalizedPublicEffects } from "@server/translation/localizedRecords";
 import { localizeRecords } from "@server/translation/liveTranslation";
 
@@ -101,3 +104,42 @@ export const getEffectShowcaseWorks = cache(
     };
   },
 );
+
+export async function getEffectShowcaseWorksBatch(
+  effectSlugs: readonly string[],
+  locale: UiLocale = "en",
+): Promise<Array<{ slug: string; label: string; works: ShowcaseWork[] }>> {
+  const uniqueSlugs = [...new Set(effectSlugs.filter(Boolean))];
+  if (uniqueSlugs.length === 0) return [];
+  if (uniqueSlugs.length === 1 || locale !== "en") {
+    const resolved = await Promise.all(
+      uniqueSlugs.map(async (slug) => {
+        const result = await getEffectShowcaseWorks(slug, locale);
+        return result ? { slug, label: result.effectName ?? slug, works: result.works } : null;
+      }),
+    );
+    return resolved.filter((group): group is NonNullable<typeof group> => group !== null);
+  }
+
+  const [effectMetas, replications] = await Promise.all([
+    getPublicEffectShowcaseMetaBySlugs(uniqueSlugs),
+    getPublicEffectShowcaseReplications(uniqueSlugs),
+  ]);
+  const effectBySlug = new Map(effectMetas.map((effect) => [effect.slug, effect]));
+  const groups: Array<{ slug: string; label: string; works: ShowcaseWork[] }> = [];
+  for (const slug of uniqueSlugs) {
+    const effect = effectBySlug.get(slug);
+    const matching = replications.filter((replication) => depictsEffect(replication, slug));
+    if (!effect && matching.length === 0) continue;
+    groups.push({
+      slug,
+      label: effect?.name ?? slug,
+      works: buildEffectShowcaseWorks(matching, {
+        effectSlug: slug,
+        effectName: effect?.name,
+        galleryOrder: effect?.gallery_order,
+      }),
+    });
+  }
+  return groups;
+}

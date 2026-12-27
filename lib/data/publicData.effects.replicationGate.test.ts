@@ -51,13 +51,53 @@ function row(overrides: Partial<GalleryReplication> = {}): GalleryReplication {
   };
 }
 
+async function loadWithRows(rows: GalleryReplication[], details = rows) {
+  vi.resetModules();
+
+  const reads = await import("./publicData.reads");
+  reads.setPublicDataReadAdapterForTest({
+    getPublicGalleryReplicationPage: async () => ({
+      items: rows,
+      cursor: "done",
+      isDone: true,
+    }),
+    getPublicReplicationsBySlugs: async (slugs: string[]) =>
+      details.filter((item) => slugs.includes(item.slug)),
+    getPublicReplicationsByEffect: async (effectSlug: string) =>
+      details.filter((item) => item.effect_slug === effectSlug || item.effect_tags?.includes(effectSlug)),
+    getPublicAudioReplications: async () =>
+      details.filter((item) => item.type === "audio"),
+  } as unknown as PublicDataReadAdapter);
+
+  return await import("./publicData.effects");
+}
+
 describe("the replication publication gate", () => {
   it("withholds an unpublished studio upload until its provenance is complete and it publishes", async () => {
-    expect((await effects.getPublicReplications()).map((item) => item.slug)).toEqual(["live-work", "published-upload"]);
-    expect((await effects.getPublicReplicationsByEffect("geometry")).map((item) => item.slug)).toEqual([
+    const live = row({ slug: "live-work" });
+    const held = row({ slug: "fresh-upload", publication_state: "unpublished", rights_status: "unknown" });
+    const published = row({ slug: "published-upload", publication_state: "published", source_url: "https://artist.test/work" });
+    const audioLive = row({ slug: "audio-live", type: "audio", effect_slug: "auditory-distortion" });
+    const audioHeld = row({ slug: "audio-held", type: "audio", publication_state: "unpublished", effect_slug: "auditory-distortion" });
+
+    const { getPublicReplications, getPublicReplicationsByEffect, getPublicAudioReplications } = await loadWithRows([
+      live,
+      held,
+      published,
+      audioLive,
+      audioHeld,
+    ]);
+
+    expect((await getPublicReplications()).map((item) => item.slug)).toEqual([
+      "live-work",
+      "published-upload",
+      "audio-live",
+    ]);
+    expect((await getPublicReplicationsByEffect("geometry")).map((item) => item.slug)).toEqual([
       "live-work",
       "published-upload",
     ]);
+    expect((await getPublicAudioReplications()).map((item) => item.slug)).toEqual(["audio-live"]);
   });
 });
 
