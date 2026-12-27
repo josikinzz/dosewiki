@@ -151,7 +151,8 @@ All three set the job's `DATA_BACKEND=postgres` and `DATA_WRITES_FROZEN=1`
 themselves, overriding whatever your shell holds. The job has no inline
 checks, so `bun run verify` reproduces it. Pull request CI does not build.
 For quick feedback, choose the checks that cover your change. Both test runners
-discover tests by filename. For example, `src/utils/search.test.ts` runs with
+discover tests by filename. `bun run test` uses at most eight worker threads;
+set `VITEST_MAX_WORKERS` to use fewer or more. For example, `src/utils/search.test.ts` runs with
 `bun run test` and `scripts/build/search.test.mjs` with `bun run test:workflow`.
 
 | Command | Covers |
