@@ -37,6 +37,11 @@ export const publicSubstanceEffectMembershipColumns = [
   "index_categories", "identification", "classification", "subjective_effects",
 ] as const satisfies readonly SubstanceColumn[];
 
+export const publicSubstanceTaxonomyColumns = [
+  "_id", "_creationTime", "id", "title", "slug", "priority",
+  "index_categories", "identification", "classification",
+] as const satisfies readonly SubstanceColumn[];
+
 export type ColumnProjection<Table extends TableNames, Columns extends Column<Table> & string = Column<Table> & string> = {
   readonly columns: readonly Columns[];
   readonly expressions?: Partial<Record<Columns, string>>;
@@ -87,6 +92,10 @@ export const publicSubstanceArticleReviewProjection = {
 
 export const publicSubstanceGalleryTargetProjection = {
   columns: ["_id", "_creationTime", "slug", "classification"],
+} as const satisfies ColumnProjection<"substanceIndex">;
+
+export const publicSubstanceReagentTestingProjection = {
+  columns: ["_id", "_creationTime", "slug", "title", "identification", "reagent_testing"],
 } as const satisfies ColumnProjection<"substanceIndex">;
 
 export const warningBannerTargetProjection = {
@@ -246,9 +255,9 @@ export const publishedBlogIndexColumns = [
   "slug", "title", "publication_status", "publicationDate", "kind", "teaser", "coverImageUrl",
 ] as const satisfies readonly Column<"effectIndexArticles">[];
 
-export const publicArtistCreditColumns = [
-  "_id", "_creationTime", "artist", "artist_url", "effect_slug", "storage_id", "r2_key", "url",
-] as const satisfies readonly Column<"replications">[];
+export const publicGlossaryUsageArticleColumns = [
+  "_id", "_creationTime", "slug", "title", "tags", "publication_status", "kind", "shortDescription", "body_raw",
+] as const satisfies readonly Column<"effectIndexArticles">[];
 
 export const publicAudioReplicationColumns = [
   "_id", "_creationTime", "slug", "title", "artist", "artist_url",
@@ -288,6 +297,8 @@ export type PublicSubstancePreviewRow = SubstanceRow<typeof publicSubstancePrevi
 export type PublicSubstanceSlugRow = SubstanceRow<typeof publicSubstanceSlugColumns>;
 export type PublicSubstanceSlugCandidateRow = SubstanceRow<typeof publicSubstanceSlugCandidateColumns>;
 export type PublicSubstanceEffectMembershipRow = SubstanceRow<typeof publicSubstanceEffectMembershipColumns>;
+export type PublicSubstanceTaxonomyRow = SubstanceRow<typeof publicSubstanceTaxonomyColumns>;
+export type PublicSubstancePreviewOffsetPage = { rows: PublicSubstancePreviewRow[]; total: number };
 export type PublicSubstanceLibraryInputRow = SubstanceRow<
   typeof publicSubstanceLibraryInputColumns | typeof publicSubstanceLibraryInputNarrowedColumns
 >;
@@ -307,8 +318,13 @@ export type PublicTripReportPreviewRow = ProjectedRow<"tripReports", typeof publ
 export type PublicTripReportBrowseRow = PublicTripReportPreviewRow & { excerpt_source: string | null };
 export type PublicTripReportContributorRow = ProjectedRow<"tripReports", typeof publicTripReportContributorColumns>;
 export type PublicGalleryMembershipRow = ProjectedRow<"replications", typeof publicGalleryMembershipColumns>;
+export type PublicArtistCreditSummaryRow = {
+  artist: string;
+  artist_url?: string;
+  has_artist_page: boolean;
+};
+export type PublicGlossaryUsageArticleRow = ProjectedRow<"effectIndexArticles", typeof publicGlossaryUsageArticleColumns>;
 export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
-export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
 export type PublicAudioReplicationRow = ProjectedRow<"replications", typeof publicAudioReplicationColumns>;
 export type PublicPlaylistCandidateRow = ProjectedRow<"replications", typeof publicPlaylistCandidateColumns>;
 export type PublicSitemapReplicationRow = ProjectedRow<"replications", typeof publicSitemapReplicationColumns>;
@@ -394,8 +410,11 @@ export interface SubstanceProjectionReads {
   getAboutAggregateSubstanceRows(): Promise<AboutAggregateSubstanceRow[]>;
   getPublicAboutPreviewRows(limit: number): Promise<Doc<"substanceIndex">[]>;
   getPublicSubstanceMechanismRows(): Promise<PublicSubstanceMechanismRow[]>;
+  getPublicSubstanceTaxonomyRows(): Promise<PublicSubstanceTaxonomyRow[]>;
   getPublicSubstanceLookupPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstanceLookupRow>>;
   getPublicSubstancePreviewsPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstancePreviewRow>>;
+  getPublicSubstancePreviewsOffsetPage(offset: number, limit: number): Promise<PublicSubstancePreviewOffsetPage>;
+  getPublicGlossaryUsageSubstanceRows(stems?: readonly string[]): Promise<Doc<"substanceIndex">[]>;
   getPublicSubstanceSlugsPage(cursor: string | undefined, limit: number): Promise<PublicSubstancePage<PublicSubstanceSlugRow>>;
   getPublicSubstanceSlugsByCandidates(candidates: readonly string[]): Promise<PublicSubstanceSlugCandidateRow[]>;
   getPublicSubstanceEffectMembershipPage(
@@ -424,8 +443,13 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]>;
   getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryMembershipRow[]>;
+  getPublicArtistCreditRows(
+    hasMediaBaseUrl: boolean,
+    withheldEffectSlugs: readonly string[],
+  ): Promise<PublicArtistCreditSummaryRow[]>;
+  getPublicGlossaryUsageEffectRows(stems?: readonly string[]): Promise<Doc<"subjectiveEffects">[]>;
+  getPublicGlossaryUsageArticleRows(stems?: readonly string[]): Promise<PublicGlossaryUsageArticleRow[]>;
   getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]>;
-  getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
   getPublicAudioReplicationRows(): Promise<PublicAudioReplicationRow[]>;
   searchPublicPlaylistCandidateRows(args: {
     words: readonly string[];

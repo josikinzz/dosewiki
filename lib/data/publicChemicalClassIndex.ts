@@ -23,7 +23,7 @@ import {
   moleculeOverrideImageUrl,
 } from "./publicData.molecules";
 import { getIndexLayoutByType } from "./publicData.layouts";
-import { getPublicLibrary } from "./publicLibrary";
+import { getPublicCategoryTaxonomySource } from "./publicLibrary";
 
 interface ManualChemicalClass {
   key: string;
@@ -193,8 +193,8 @@ function buildEntry(
 }
 
 const getChemicalClassComputation = cache(async (): Promise<ChemicalClassComputation> => {
-  const [library, psychoactiveLayout] = await Promise.all([
-    getPublicLibrary(),
+  const [taxonomy, psychoactiveLayout] = await Promise.all([
+    getPublicCategoryTaxonomySource(),
     getIndexLayoutByType("psychoactive"),
   ]);
   const homepageSubstanceSlugs = new Set(
@@ -206,7 +206,7 @@ const getChemicalClassComputation = cache(async (): Promise<ChemicalClassComputa
   const aliasToClassKey = buildAliasToClassKey();
 
   const classRecords = new Map<string, Map<string, SubstanceRecord>>();
-  for (const record of library.allSubstanceRecords) {
+  for (const record of taxonomy.allSubstanceRecords) {
     if (record.isHidden || record.isDirectUrlOnly) continue;
     if (homepageSubstanceSlugs.size > 0 && !homepageSubstanceSlugs.has(record.slug)) continue;
     const matched = new Set<string>();

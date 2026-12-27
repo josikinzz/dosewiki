@@ -1,7 +1,10 @@
 import "server-only";
 
 import type { NormalizedUserProfile } from "../../src/data/userProfiles";
-import type { SubstanceEffectMembershipInput } from "../../src/data/projections/substanceReadProjections";
+import type {
+  SubstanceEffectMembershipInput,
+  SubstanceTaxonomyInput,
+} from "../../src/data/projections/substanceReadProjections";
 import type { SubstanceSearchSummaryProjection as SubstanceSearchSummary } from "../../src/data/projections/substanceReadProjections";
 import type { PublicOverviewCounts } from "./publicData.shared";
 import type { PublicChangelogEntryRef, PublicChangelogEntrySummary } from "../changelog/publicChangelogSummary";
@@ -49,7 +52,9 @@ import {
 } from "./publicData.shared";
 import {
   type PublicSubstanceArticleRecord,
+  type PublicSubstanceReagentTestingRecord,
   parsePublicSubstanceLibraryInputRecords,
+  parsePublicSubstanceReagentTestingRecord,
 } from "./publicData.substanceContract";
 import { queryData } from "./serverClient";
 import { normalizeVCodeContent } from "../../src/features/effects/vcode/normalize";
@@ -94,6 +99,23 @@ const ABOUT_PREVIEW_MAX_PAGES = 128;
 const ABOUT_PREVIEW_MAX_ROWS = 8_192;
 
 export type PublicFullSubstanceDocument = Record<string, unknown>;
+
+export type GlossaryUsageCorpusFilter = {
+  substanceStems?: string[];
+  effectStems?: string[];
+  articleStems?: string[];
+};
+
+export type GlossaryUsageCorpusData = {
+  substances: PublicSubstanceArticleRecord[];
+  effects: PublicEffectArticle[];
+  articles: PublicEffectIndexArticle[];
+};
+
+export type PublicSubstancePreviewOffsetPage = {
+  items: PublicSubstancePreview[];
+  total: number;
+};
 
 type PublicGalleryReplicationPage = {
   items: PublicGalleryReplicationPreview[];
@@ -152,8 +174,10 @@ export type PublicDataReadAdapter = {
   getPublicOverviewCounts(): Promise<PublicOverviewCounts>;
   getRawSubstances(): Promise<PublicSubstanceLibraryRecord[]>;
   getPublicEffectMembershipInput(): Promise<PublicSubstanceLibraryRecord[]>;
+  getPublicSubstanceTaxonomyInput(): Promise<PublicSubstanceLibraryRecord[]>;
   getPublicCoverageSubstances(): Promise<CoverageRow[]>;
   getPublicSubstanceDocuments(): Promise<PublicSubstanceArticleRecord[]>;
+  getPublicGlossaryUsageCorpus?(filter?: GlossaryUsageCorpusFilter): Promise<GlossaryUsageCorpusData>;
   getPublicTranslationSubstanceDocuments?(): Promise<PublicSubstanceArticleRecord[]>;
   getPublicMechanismRouteInput(): Promise<PublicMechanismRouteInput[]>;
   getPublicAboutPreviewSubstances(): Promise<PublicSubstanceArticleRecord[]>;
@@ -161,11 +185,13 @@ export type PublicDataReadAdapter = {
   getPublicSubstanceLookup(): Promise<PublicSubstanceLookupEntry[]>;
   getPublicSubstanceLookupBySlug(slug: string): Promise<Pick<PublicSubstanceLookupEntry, "slug" | "name"> | null>;
   getPublicSubstancePreviews(): Promise<PublicSubstancePreview[]>;
+  getPublicSubstancePreviewsOffsetPage(offset: number, limit: number): Promise<PublicSubstancePreviewOffsetPage>;
   getPublicSubstanceSearchSummaries(): Promise<SubstanceSearchSummary[]>;
   getPublicSubstanceSlugs(): Promise<string[]>;
   getPublicSubstanceSlugsByCandidates(slugs: string[]): Promise<string[]>;
   getPublicEffectSlugs(): Promise<string[]>;
   getPublicSubstanceBySlug(slug: string): Promise<PublicSubstanceRecord | null>;
+  getPublicSubstanceReagentTestingBySlug(slug: string): Promise<PublicSubstanceReagentTestingRecord | null>;
   getPublicReviewedArticlesByContributor(profileKey: string): Promise<ContributorReviewedArticle[]>;
   getPublicReviewedArticleCredits(): Promise<ReviewedArticleCredit[]>;
   getPublicFullSubstanceDocuments(): Promise<PublicFullSubstanceDocument[]>;
@@ -281,12 +307,80 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
           expert_reviewed: false,
         }))),
       ),
+    getPublicSubstanceTaxonomyInput: async () => {
+      const records = await query<SubstanceTaxonomyInput[]>(
+        publicDataReadCatalog.publicSubstanceTaxonomyInput.functionName,
+        publicDataReadCatalog.publicSubstanceTaxonomyInput.args(),
+      );
+      return parsePublicSubstanceLibraryInputRecords(records.map((record) => ({
+        ...record,
+        summary: "",
+        dosage: { routes: [] },
+        duration: { routes: [] },
+        subjective_effects: {},
+        pharmacology: {},
+        harm_potential: {},
+        references: [],
+        interactions: { dangerous: [], unsafe: [], caution: [] },
+        citations: [],
+        expert_reviewed: false,
+      })));
+    },
     getPublicSubstanceDocuments: () =>
       queryPaginatedPublicProjectionRead(
         query,
         publicDataReadCatalog.publicSubstanceDocumentsPage,
         parsePublicSubstanceRecordsWithoutProvenance,
       ),
+    getPublicGlossaryUsageCorpus: async (filter) => {
+      const [rawSubstances, rawEffects, rawArticles] = await Promise.all([
+        query<unknown[], { stems?: string[] }>(
+          publicDataReadCatalog.publicGlossaryUsageSubstanceDocuments.functionName,
+          publicDataReadCatalog.publicGlossaryUsageSubstanceDocuments.args(filter?.substanceStems),
+        ),
+        query<SubjectiveEffectDetailRecord[], { stems?: string[] }>(
+          publicDataReadCatalog.publicGlossaryUsageEffectArticles.functionName,
+          publicDataReadCatalog.publicGlossaryUsageEffectArticles.args(filter?.effectStems),
+        ),
+        query<Array<{
+          slug: string;
+          title: string;
+          tags: string[];
+          publication_status: string;
+          kind?: "article" | "blog";
+          shortDescription?: string;
+          body_raw: string;
+        }>, { stems?: string[] }>(
+          publicDataReadCatalog.publicGlossaryUsageArticles.functionName,
+          publicDataReadCatalog.publicGlossaryUsageArticles.args(filter?.articleStems),
+        ),
+      ]);
+      const articles: PublicEffectIndexArticle[] = rawArticles.flatMap((article) => {
+        if (
+          typeof article.slug !== "string" ||
+          typeof article.title !== "string" ||
+          typeof article.publication_status !== "string" ||
+          !Array.isArray(article.tags) ||
+          typeof article.body_raw !== "string"
+        ) {
+          return [];
+        }
+        return [{
+          slug: article.slug,
+          title: article.title,
+          tags: article.tags,
+          publication_status: article.publication_status,
+          body_raw: article.body_raw,
+          ...(typeof article.shortDescription === "string" ? { shortDescription: article.shortDescription } : {}),
+          ...(article.kind === "article" || article.kind === "blog" ? { kind: article.kind } : {}),
+        }];
+      });
+      return {
+        substances: parsePublicSubstanceRecordsWithoutProvenance(rawSubstances),
+        effects: normalizePublicEffectArticles(rawEffects),
+        articles,
+      };
+    },
     getPublicTranslationSubstanceDocuments: () =>
       queryPaginatedPublicProjectionRead(
         query,
@@ -349,6 +443,11 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
               : left.title.localeCompare(right.title);
           }),
       ),
+    getPublicSubstancePreviewsOffsetPage: (offset, limit) =>
+      query<PublicSubstancePreviewOffsetPage, { offset: number; limit: number }>(
+        publicDataReadCatalog.publicSubstancePreviewsOffsetPage.functionName,
+        publicDataReadCatalog.publicSubstancePreviewsOffsetPage.args(offset, limit),
+      ),
     getPublicSubstanceSearchSummaries: () =>
       queryPaginatedPublicProjectionRead(
         query,
@@ -375,6 +474,13 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
         publicDataReadCatalog.publicSubstanceBySlug.args(slug),
       );
       return substance ? parsePublicSubstanceRecordWithoutProvenance(substance) : null;
+    },
+    getPublicSubstanceReagentTestingBySlug: async (slug) => {
+      const record = await query<unknown | null, { slug: string }>(
+        publicDataReadCatalog.publicSubstanceReagentTestingBySlug.functionName,
+        publicDataReadCatalog.publicSubstanceReagentTestingBySlug.args(slug),
+      );
+      return record ? parsePublicSubstanceReagentTestingRecord(record) : null;
     },
     getPublicFullSubstanceDocuments: () =>
       drainDataPaginationPages<PublicFullSubstanceDocument>(

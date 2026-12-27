@@ -16,6 +16,7 @@ import {
   publicSubstancePreviewColumns,
   publicSubstanceSlugCandidateColumns,
   publicSubstanceSlugColumns,
+  publicSubstanceTaxonomyColumns,
   type AboutAggregateSubstanceRow,
   type PublicSubstanceCoverageRow,
   type PublicSubstanceEffectMembershipRow,
@@ -23,11 +24,25 @@ import {
   type PublicSubstanceLookupRow,
   type PublicSubstanceMechanismRow,
   type PublicSubstancePage,
+  type PublicSubstancePreviewOffsetPage,
   type PublicSubstancePreviewRow,
   type PublicSubstanceSlugCandidateRow,
   type PublicSubstanceSlugRow,
+  type PublicSubstanceTaxonomyRow,
   type SubstanceProjectionReads,
 } from "./projectionReads";
+
+export function buildStemLikePredicates(
+  expression: string,
+  stems: readonly string[] | undefined,
+  params: unknown[],
+): string[] {
+  if (!stems || stems.length === 0) return [];
+  return stems.map((stem) => {
+    params.push(`%${stem.replace(/[\\%_]/g, "\\$&")}%`);
+    return `${expression} ILIKE $${params.length} ESCAPE '\\'`;
+  });
+}
 
 const publicSubstanceLibraryInputDecodedColumns = [
   ...publicSubstanceLibraryInputColumns,
@@ -53,6 +68,72 @@ export class SubstanceProjectionReader implements SubstanceProjectionReads {
        ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
     );
     return result.rows.map((row) => fromProjectedRow("substanceIndex", publicSubstanceMechanismColumns, row));
+  }
+
+  async getPublicSubstanceTaxonomyRows(): Promise<PublicSubstanceTaxonomyRow[]> {
+    const result = await this.client.query(
+      `SELECT ${losslessSelectList("substanceIndex", publicSubstanceTaxonomyColumns)}
+       FROM "substanceIndex"
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+    );
+    return result.rows.map((row) => fromProjectedRow("substanceIndex", publicSubstanceTaxonomyColumns, row));
+  }
+
+  async getPublicSubstancePreviewsOffsetPage(
+    offset: number,
+    limit: number,
+  ): Promise<PublicSubstancePreviewOffsetPage> {
+    const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
+    const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), 100) : 25;
+    const result = await this.client.query(
+      `WITH total AS (SELECT count(*)::int AS "total" FROM "substanceIndex"),
+       page AS (
+         SELECT ${publicSubstancePreviewColumns.map(quote).join(", ")},
+                row_number() OVER ()::int AS "_rn"
+         FROM (
+           SELECT ${losslessSelectList("substanceIndex", publicSubstancePreviewColumns)}
+           FROM "substanceIndex"
+           ORDER BY
+             CASE COALESCE(to_jsonb("priority") #>> '{}', 'normal')
+               WHEN 'high' THEN 0
+               WHEN 'low' THEN 2
+               WHEN 'hide_for_now' THEN 2
+               ELSE 1
+             END ASC,
+             "title" COLLATE "und-x-icu" ASC,
+             "_creationTime" ASC,
+             "_id" ASC
+           LIMIT $1 OFFSET $2
+         ) ordered
+       )
+       SELECT t."total", p."_rn", ${publicSubstancePreviewColumns.map((col) => `p.${quote(col)}`).join(", ")}
+       FROM total t
+       LEFT JOIN page p ON true
+       ORDER BY p."_rn" ASC`,
+      [safeLimit, safeOffset],
+    );
+    const total = Number(result.rows[0]?.total ?? 0);
+    const rows = result.rows
+      .filter((row) => row._rn != null)
+      .map((row) => fromProjectedRow("substanceIndex", publicSubstancePreviewColumns, row));
+    return { rows, total };
+  }
+
+  async getPublicGlossaryUsageSubstanceRows(stems?: readonly string[]): Promise<Doc<"substanceIndex">[]> {
+    const params: unknown[] = [];
+    const predicates = buildStemLikePredicates(
+      `concat_ws(' ', "title", "summary", "dosage"::text, "duration"::text, "subjective_effects"::text, "comparisons"::text, "reagent_testing"::text, "pharmacology"::text, "interactions"::text, "tolerance"::text, "harm_potential"::text, "history_culture"::text, "legality"::text)`,
+      stems,
+      params,
+    );
+    const where = predicates.length > 0 ? `WHERE ${predicates.join(" AND ")}` : "";
+    const result = await this.client.query(
+      `SELECT ${projectedSelectList("substanceIndex", publicSubstanceArticleProjection)}
+       FROM "substanceIndex" ${where}
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      params,
+    );
+    return result.rows.map((row) => fromTableRow("substanceIndex", row));
   }
 
   async getPublicAboutPreviewRows(limit: number): Promise<Doc<"substanceIndex">[]> {

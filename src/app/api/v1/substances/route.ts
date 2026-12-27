@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicSubstances } from "@server/data/publicData";
+import { getPublicSubstancesPage } from "@server/data/publicData";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 import {
   PUBLIC_API_VERSION,
@@ -41,15 +41,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    const substances = await getPublicSubstances();
-    if (offset > substances.length) {
+    const { items: page, total } = await getPublicSubstancesPage(offset, limit);
+    if (offset > total) {
       return NextResponse.json(
         publicApiError("invalid_cursor", "cursor is outside the available result set."),
         { status: 400, headers: getPublicApiResponseHeaders({ cache: false }) },
       );
     }
 
-    const page = substances.slice(offset, offset + limit);
     const nextOffset = offset + page.length;
 
     return NextResponse.json(
@@ -57,10 +56,10 @@ export async function GET(request: Request) {
         data: page.map(projectPublicApiSubstancePreview),
         pagination: {
           limit,
-          next_cursor: nextOffset < substances.length ? encodePublicApiCursor(nextOffset) : null,
-          has_more: nextOffset < substances.length,
+          next_cursor: nextOffset < total ? encodePublicApiCursor(nextOffset) : null,
+          has_more: nextOffset < total,
         },
-        meta: { api_version: PUBLIC_API_VERSION, total: substances.length },
+        meta: { api_version: PUBLIC_API_VERSION, total },
       },
       { headers: getPublicApiResponseHeaders() },
     );

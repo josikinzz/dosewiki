@@ -62,6 +62,11 @@ export const getPublishedIndex = query({
     : (await ctx.db.getPublishedArticleIndex()).map(publishedArticleIndexEntry),
 });
 
+export const getPublicGlossaryUsageArticles = query({
+  args: { stems: v.optional(v.array(v.string())) },
+  handler: async (ctx, args) => await ctx.db.getPublicGlossaryUsageArticleRows(args.stems),
+});
+
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {

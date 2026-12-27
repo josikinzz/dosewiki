@@ -154,6 +154,12 @@ export const getPublicArticles = query({
   },
 });
 
+export const getPublicGlossaryUsageArticles = query({
+  args: { stems: v.optional(v.array(v.string())) },
+  handler: async (ctx, args) =>
+    (await ctx.db.getPublicGlossaryUsageEffectRows(args.stems)).map((effect) => projectPublicEffectArticle(effect)),
+});
+
 export const getPublicBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {

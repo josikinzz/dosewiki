@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicSubstanceBySlug } from "@server/data/publicData";
+import { getPublicSubstanceReagentTestingBySlug } from "@server/data/publicData";
 import { enforceRateLimit } from "@server/http/nextRateLimit";
 import { getCachedReagentDataForArticle } from "@server/reagentData";
 import {
@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   }
 
   try {
-    const article = await getPublicSubstanceBySlug(slug);
+    const article = await getPublicSubstanceReagentTestingBySlug(slug);
     if (!article) {
       return NextResponse.json(publicApiError("not_found", "Substance not found."), {
         status: 404,

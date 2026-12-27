@@ -2,7 +2,8 @@ import { v } from "../lib/postgres/runtime/values";
 import { paginationOptsValidator, query, type MutationCtx } from "../lib/postgres/runtime/server";
 import {
   publicSubstanceArticleProjection,
-  publicSubstanceArticleReviewProjection,
+publicSubstanceArticleReviewProjection,
+publicSubstanceReagentTestingProjection,
   tagRegistrySubstanceProjection,
 } from "../lib/postgres/runtime/projectionReads";
 import { mutation, internalMutation } from "./lib/indexedMutation";
@@ -20,6 +21,7 @@ import {
   projectPublicPreview,
   projectSearchInput,
   projectSubstanceSearchSummary,
+  projectTaxonomyInput,
 } from "../src/data/projections/substanceReadProjections";
 import { resolveSubstanceSlug } from "../src/data/projections/substanceProjectionCore";
 import { getCoverageColumns } from "../src/features/coverage/coverageModel";
@@ -261,6 +263,29 @@ export const getPublicPreviewsPage = query({
   },
 });
 
+export const getPublicPreviewsOffsetPage = query({
+  args: {
+    offset: v.number(),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const { rows, total } = await ctx.db.getPublicSubstancePreviewsOffsetPage(args.offset, args.limit);
+    return { items: rows.map((row) => projectPublicPreview(row)), total };
+  },
+});
+
+export const getPublicTaxonomyInput = query({
+  args: {},
+  handler: async (ctx) =>
+    (await ctx.db.getPublicSubstanceTaxonomyRows()).map((row) => projectTaxonomyInput(row)),
+});
+
+export const getPublicGlossaryUsageDocuments = query({
+  args: { stems: v.optional(v.array(v.string())) },
+  handler: async (ctx, args) =>
+    (await ctx.db.getPublicGlossaryUsageSubstanceRows(args.stems)).map((row) => projectPublicArticle(row)),
+});
+
 export const getPublicSearchSummariesPage = query({
   args: publicCorpusPageArgs,
   handler: async (ctx, args) => {
@@ -409,6 +434,22 @@ export const getPublicBySlug = query({
       .take(2);
     if (matches.length !== 1) return null;
     return { ...projectPublicArticle(matches[0]), ...(await publicReviewFields(ctx, args.slug, matches[0])) };
+  },
+});
+
+export const getPublicReagentTestingBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, args) => {
+    const matches = await ctx.db
+      .query("substanceIndex")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .select(publicSubstanceReagentTestingProjection)
+      .take(2);
+    if (matches.length !== 1) return null;
+    return {
+      slug: resolveSubstanceSlug(matches[0]),
+      reagent_testing: matches[0].reagent_testing,
+    };
   },
 });
 

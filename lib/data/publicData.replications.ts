@@ -367,7 +367,7 @@ export async function getPublicPlaylistCandidatesBySlugs(slugs: string[]): Promi
 
 const getPublicArtistCreditRecords = cache(publicDataCache(
   async () => getPublicDataReadAdapter().getPublicArtistCreditRows(),
-  ["data-public-artist-credit-rows"],
+  ["data-public-artist-credit-rows-v2"],
   {
     revalidate: PUBLIC_DATA_CACHE_REVALIDATE_SECONDS,
     tags: [PUBLIC_DATA_CACHE_TAGS.all, PUBLIC_DATA_CACHE_TAGS.replications],

@@ -29,6 +29,7 @@ import {
   getPublicEffectArticles,
   getPublicEffectMembershipInput,
   getPublicReports,
+  getPublicSubstanceTaxonomyInput,
   getRawSubstances,
   type IndexLayoutType,
 } from "./publicData";
@@ -124,6 +125,8 @@ type TaxonomySource = Awaited<ReturnType<typeof buildPublicTaxonomySource>>;
 type MechanismMembership = ReturnType<typeof buildMechanismData>;
 let taxonomySourceCache: { identity: string; expiresAt: number; value: TaxonomySource } | null = null;
 const taxonomySourceInFlight = new Map<string, Promise<TaxonomySource>>();
+let categoryTaxonomySourceCache: { identity: string; expiresAt: number; value: TaxonomySource } | null = null;
+const categoryTaxonomySourceInFlight = new Map<string, Promise<TaxonomySource>>();
 const mechanismMembershipBySource = new WeakMap<TaxonomySource, MechanismMembership>();
 
 export function invalidatePublicDerivedDataCache(
@@ -150,6 +153,7 @@ export function invalidatePublicDerivedDataCache(
     publicLibraryCache = null;
     effectMembershipCache = null;
     taxonomySourceCache = null;
+    categoryTaxonomySourceCache = null;
   }
   if (invalidatesSearch) {
     searchGeneration += 1;
@@ -481,6 +485,37 @@ const getPublicTaxonomySource = cache(async (): Promise<TaxonomySource> => {
   return pending;
 });
 
+async function buildPublicCategoryTaxonomySource() {
+  const [articles, psychoactive] = await Promise.all([
+    getPublicSubstanceTaxonomyInput(),
+    getNormalizedLayout("psychoactive"),
+  ]);
+  return { ...projectArticleNormalization(articles), psychoactive };
+}
+
+export const getPublicCategoryTaxonomySource = cache(async (): Promise<TaxonomySource> => {
+  const readTarget = getPublicServerReadTarget().selectedUrl;
+  const revision = await getPublicDerivedCacheIdentity("library");
+  const generation = libraryGeneration;
+  const identity = `${readTarget ?? ""}\u0000${revision}\u0000${generation}`;
+  if (categoryTaxonomySourceCache?.identity === identity && categoryTaxonomySourceCache.expiresAt > Date.now()) {
+    return categoryTaxonomySourceCache.value;
+  }
+  const existing = categoryTaxonomySourceInFlight.get(identity);
+  if (existing) return existing;
+  const pending = buildPublicCategoryTaxonomySource().then((value) => {
+    if (libraryGeneration === generation) {
+      categoryTaxonomySourceCache = { identity, value, expiresAt: Date.now() + LIBRARY_CACHE_TTL_MS };
+    }
+    return value;
+  });
+  categoryTaxonomySourceInFlight.set(identity, pending);
+  void pending.finally(() => {
+    if (categoryTaxonomySourceInFlight.get(identity) === pending) categoryTaxonomySourceInFlight.delete(identity);
+  }).catch(() => undefined);
+  return pending;
+});
+
 function buildDetailContext(
   records: Iterable<SubstanceRecord>,
   psychoactive: NormalizedManualIndexConfig,
@@ -492,7 +527,7 @@ function buildDetailContext(
 }
 
 export const getPublicCategoryDetail = cache(async (categoryKey: string): Promise<CategoryDetail | null> => {
-  const { psychoactive, substanceBySlug, substanceRecords } = await getPublicTaxonomySource();
+  const { psychoactive, substanceBySlug, substanceRecords } = await getPublicCategoryTaxonomySource();
   const category = createManualLayoutTaxonomy(psychoactive).categoryLookup.get(normalizeTaxonomyKey(categoryKey));
   if (!category) return resolveArticleClassCategory(categoryKey, substanceRecords);
   return resolveSubstanceClassDetail(category, substanceBySlug);
