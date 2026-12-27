@@ -17,7 +17,12 @@ export type TagRegistryEntry = {
   };
 };
 
-export function projectTagRegistryEntry(article: SubstanceArticleRecord): TagRegistryEntry {
+export type TagRegistryProjectionInput = Pick<
+  SubstanceArticleRecord,
+  "id" | "slug" | "title" | "identification" | "index_categories" | "classification" | "pharmacology"
+>;
+
+export function projectTagRegistryEntry(article: TagRegistryProjectionInput): TagRegistryEntry {
   const pharmacology = normalizePharmacologySection(article.pharmacology);
   return {
     id: article.id,
