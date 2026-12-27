@@ -135,6 +135,10 @@ export const publicDataReadCatalog = {
     functionName: "replications:getPublicGalleryMembership",
     args: () => ({}),
   },
+  publicTranslationReplications: {
+    functionName: "replications:getPublicTranslationReplications",
+    args: () => ({}),
+  },
   publicReplicationGalleryPage: {
     functionName: "replications:getPublicGalleryPage",
     args: (cursor?: string, limit = PUBLIC_REPLICATION_GALLERY_PAGE_SIZE, effectSlug?: string) => ({

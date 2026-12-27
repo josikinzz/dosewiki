@@ -164,6 +164,10 @@ export const publicGalleryMembershipColumns = [
   "publication_state", "replication_status",
 ] as const satisfies readonly Column<"replications">[];
 
+export const publicTranslationReplicationColumns = [
+  "slug", "title",
+] as const satisfies readonly Column<"replications">[];
+
 export const publishedArticleIndexColumns = [
   "slug", "title", "tags", "publication_status", "featured", "shortDescription",
   "publicationDate", "kind", "bodyFormat", "authors", "authorProfileKeys",
@@ -201,6 +205,7 @@ export type PublicTripReportPreviewRow = ProjectedRow<"tripReports", typeof publ
 export type PublicTripReportBrowseRow = PublicTripReportPreviewRow & { excerpt_source: string | null };
 export type PublicTripReportContributorRow = ProjectedRow<"tripReports", typeof publicTripReportContributorColumns>;
 export type PublicGalleryMembershipRow = ProjectedRow<"replications", typeof publicGalleryMembershipColumns>;
+export type PublicTranslationReplicationRow = ProjectedRow<"replications", typeof publicTranslationReplicationColumns>;
 export type PublicArtistCreditRow = ProjectedRow<"replications", typeof publicArtistCreditColumns>;
 export type PublicGalleryPageRow = ProjectedRow<"replications", typeof publicGalleryPageProjection.columns>;
 export type PublicArtistTaxonomyRow = { key: string; primary_type: unknown; artist_type_tags: unknown };
@@ -302,6 +307,7 @@ export interface PublicProjectionReads extends SubstanceProjectionReads {
   getPublicTripReportPreviewsBySubstanceNames(names: readonly string[]): Promise<PublicTripReportPreviewRow[]>;
   getPublicTripReportsByContributor(profileKey: string, authorNames: readonly string[]): Promise<PublicTripReportContributorRow[]>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryMembershipRow[]>;
+  getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]>;
   getPublicArtistCreditRows(): Promise<PublicArtistCreditRow[]>;
   getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]>;
   getPublicEffectReplicationPage(args: { effectSlug: string; cursor?: string; limit: number }): Promise<PublicEffectReplicationPage>;

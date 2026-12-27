@@ -151,6 +151,7 @@ export type PublicDataReadAdapter = {
   getPublicEffectIndexPostBySlug(slug: string): Promise<PublicEffectIndexPost | null>;
   getPublicArtistCreditRows(): Promise<Pick<PublicGalleryReplicationPreview, "artist" | "artist_url" | "effect_slug" | "url">[]>;
   getPublicReplications(): Promise<GalleryReplication[]>;
+  getPublicTranslationReplications?(): Promise<Array<{ slug: string; title: string }>>;
   getPublicGalleryReplicationPage(cursor?: string, limit?: number, effectSlug?: string): Promise<PublicGalleryReplicationPage>;
   getPublicGalleryMembershipRows(): Promise<PublicGalleryReplicationPreview[]>;
   getPublicReplicationArtistsByKeys(keys: string[]): Promise<PublicReplicationArtistTaxonomy[]>;
@@ -436,6 +437,11 @@ export function createDataPublicDataReadAdapter(query: QueryTransport = queryDat
       drainPublicCorpusPages<GalleryReplication>(
         query,
         publicDataReadCatalog.publicReplicationGalleryPage,
+      ),
+    getPublicTranslationReplications: () =>
+      query<Array<{ slug: string; title: string }>>(
+        publicDataReadCatalog.publicTranslationReplications.functionName,
+        {},
       ),
     getPublicGalleryMembershipRows: () =>
       query<PublicGalleryReplicationPreview[]>(
