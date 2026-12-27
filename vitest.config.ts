@@ -5,17 +5,32 @@ import path from 'path';
 
 export default defineConfig({
   envDir: false,
+  optimizeDeps: { noDiscovery: true },
   plugins: [react()],
   test: {
     globals: true,
-    maxWorkers: Math.min(availableParallelism(), 16),
-    globalSetup: ['./src/test/pgliteSetup.ts'],
-    env: {
-      NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE ?? path.resolve(__dirname, 'node_modules/.cache/vitest-node'),
-    },
+    maxWorkers: availableParallelism() > 12 ? 12 : undefined,
     environment: 'node',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'lib/**/*.{test,spec}.{ts,tsx}', 'server/**/*.{test,spec}.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          include: ['{src,lib,server}/**/*.{test,spec}.ts'],
+          globalSetup: ['./src/test/pgliteSetup.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'tsx',
+          include: ['{src,lib}/**/*.{test,spec}.tsx'],
+          pool: 'vmForks',
+          sequence: { groupOrder: 1 },
+        },
+      },
+    ],
     exclude: ['node_modules', 'dist', 'dist-inline', 'scripts'],
     coverage: {
       provider: 'v8',
