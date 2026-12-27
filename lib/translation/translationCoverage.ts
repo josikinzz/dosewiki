@@ -153,10 +153,11 @@ async function readCoverageRecords(reads: PublicDataReadAdapter, locale: string)
 
 export async function getTranslationCoverageCounts(reads: PublicDataReadAdapter, context: TranslationContext): Promise<TranslationCoverageCounts> {
   const locale = context.locale.code;
-  const [inventory, latinNames, termIndex, { rows }, rejections, queue, lockedPages] = await Promise.all([
-    readCoverageRecords(reads, locale), readPublicArticleSlugs(reads), readSegmentTermIndex(context, { maxAgeMs: 5000 }),
-    readLocaleSegmentRows(locale), readTranslationRejections(locale), translationQueueCoverage(locale), readLockedPages(locale),
+  const [inventory, latinNames, termIndex, rejections, queue, lockedPages] = await Promise.all([
+    readCoverageRecords(reads, locale), readPublicArticleSlugs(reads), readSegmentTermIndex(context),
+    readTranslationRejections(locale), translationQueueCoverage(locale), readLockedPages(locale),
   ]);
+  const { rows } = termIndex;
   const { counts } = inventory;
   const locked = new Set(lockedPages.map((page) => lockedPageKey(page.kind, page.slug)));
   const uses = context.uses ?? {};

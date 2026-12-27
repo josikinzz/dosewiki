@@ -30,8 +30,6 @@ import { afterEditorResponse, EDITOR_WARM_START_SECONDS, sharedPackedEditorRead 
 import { getPublicDataReadAdapter } from "../data/publicData.reads";
 import {
   catchUpInboxFindings,
-  FINDINGS_STATE_COLUMNS,
-  FINDINGS_STATE_CTES,
   getInboxFindings,
   hydrateFindingTexts,
   inboxFindingsKey,
@@ -282,26 +280,133 @@ export type ReviewInboxOptions = {
 const SNAPSHOT_REFRESH_SECONDS = 600;
 const RECORD_PUBLICATION_KINDS = ["article", "effect", "report", "library", "replication", "contributor", "substance-lists"];
 
-type InboxFingerprint = { fingerprint: string; findings: string; segments: string };
+export type InboxFingerprint = { fingerprint: string; findings: string; segments: string };
+
+export async function readInboxFingerprints(locales: readonly string[]): Promise<Map<string, InboxFingerprint>> {
+  const unique = [...new Set(locales)];
+  const out = new Map<string, InboxFingerprint>();
+  if (unique.length === 0) return out;
+  const rows = await getPostgresClient().sql<InboxFingerprint & { locale: string }>(
+    `WITH "locales" AS (
+       SELECT l AS "locale" FROM UNNEST($1::text[]) AS l
+     ),
+     "shared" AS MATERIALIZED (
+       SELECT
+         (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(t::text, 0)), 0) FROM "translationGlossaryTerms" t) AS "glossaryTerms",
+         (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended("slug" || chr(31) || "hash", 0)), 0) FROM "translationRecordSegments") AS "recordLinks",
+         (SELECT COUNT(*) || ':' || COALESCE(SUM("generation"), 0) FROM "publicCachePublications" WHERE "target"->>'kind' = ANY($2::text[])) AS "publications"
+     ),
+     "reviews" AS (
+       SELECT e."locale",
+         COUNT(*) || ':' || COALESCE(SUM(hashtextextended(e."scope" || chr(31) || e."source_id" || chr(31) || e."revision" || chr(31) || e."updated_at", 0)), 0) AS "all_v",
+         COUNT(*) FILTER (WHERE e."scope" = 'narrative') || ':' || COALESCE(SUM(e."revision") FILTER (WHERE e."scope" = 'narrative'), 0) || ':' || COALESCE(MAX(e."updated_at") FILTER (WHERE e."scope" = 'narrative'), 0) AS "narrative_v"
+       FROM "translationReviewEntries" e
+       WHERE e."locale" = ANY($1::text[])
+       GROUP BY e."locale"
+     ),
+     "glossary" AS (
+       SELECT g."locale",
+         COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) AS "all_v",
+         COUNT(*) FILTER (WHERE g."status" = 'approved') || ':' || COALESCE(SUM(hashtextextended(g::text, 0)) FILTER (WHERE g."status" = 'approved'), 0) AS "approved_v"
+       FROM "translationGlossary" g
+       WHERE g."locale" = ANY($1::text[])
+       GROUP BY g."locale"
+     ),
+     "rejections" AS (
+       SELECT j."locale",
+         COUNT(*) || ':' || COALESCE(SUM(hashtextextended(j::text, 0)), 0) AS "v"
+       FROM "translationRejections" j
+       WHERE j."locale" = ANY($1::text[])
+       GROUP BY j."locale"
+     ),
+     "pageReviews" AS (
+       SELECT p."locale",
+         COUNT(*) || ':' || COALESCE(SUM(hashtextextended(p::text, 0)), 0) AS "v"
+       FROM "translationPageReviews" p
+       WHERE p."locale" = ANY($1::text[])
+       GROUP BY p."locale"
+     ),
+     "checkFindings" AS (
+       SELECT f."locale",
+         COUNT(*) || ':' || COALESCE(SUM(hashtextextended(f::text, 0)), 0) AS "v"
+       FROM "translationCheckFindings" f
+       WHERE f."locale" = ANY($1::text[])
+       GROUP BY f."locale"
+     ),
+     "checkRuns" AS (
+       SELECT "locale", COALESCE(MAX("finished_at"), 0)::text AS "v"
+       FROM "translationCheckRuns"
+       WHERE "locale" = ANY($1::text[]) AND "check_kind" = 'mechanical' AND "status" = 'done'
+       GROUP BY "locale"
+     ),
+     "segPrompts" AS (
+       SELECT "locale", string_agg("prompt_version" || '=' || "c"::text, ',' ORDER BY "prompt_version" COLLATE "C") AS "v"
+       FROM (
+         SELECT "locale", "prompt_version", COUNT(*) AS "c"
+         FROM "translationSegments"
+         WHERE "locale" = ANY($1::text[])
+         GROUP BY "locale", "prompt_version"
+       ) p
+       GROUP BY "locale"
+     ),
+     "segUnstamped" AS (
+       SELECT "locale", COUNT(*) AS "c"
+       FROM "translationSegments"
+       WHERE "locale" = ANY($1::text[]) AND "segment_version" IS NULL
+       GROUP BY "locale"
+     ),
+     "segHistory" AS (
+       SELECT loc."locale", COALESCE((SELECT MAX("id") FROM "translationSegmentHistory" h WHERE h."locale" = loc."locale"), 0) AS "id"
+       FROM "locales" loc
+     ),
+     "seg" AS (
+       SELECT loc."locale",
+         COALESCE(sp."v", '') || ':' || COALESCE(su."c", 0) || ':' || shist."id" AS "v"
+       FROM "locales" loc
+       LEFT JOIN "segPrompts" sp ON sp."locale" = loc."locale"
+       LEFT JOIN "segUnstamped" su ON su."locale" = loc."locale"
+       JOIN "segHistory" shist ON shist."locale" = loc."locale"
+     )
+     SELECT
+       loc."locale",
+       concat_ws('|',
+         COALESCE(r."all_v", '0:0'),
+         COALESCE(g."all_v", '0:0'),
+         sh."glossaryTerms",
+         COALESCE(pr."v", '0:0'),
+         COALESCE(cf."v", '0:0'),
+         COALESCE(cr."v", '0'),
+         seg."v",
+         COALESCE(rej."v", '0:0'),
+         sh."recordLinks",
+         sh."publications"
+       ) AS "fingerprint",
+       concat_ws('|',
+         COALESCE(g."approved_v", '0:0'),
+         COALESCE(rej."v", '0:0'),
+         sh."recordLinks",
+         COALESCE(r."narrative_v", '0:0:0')
+       ) AS "findings",
+       seg."v" AS "segments"
+     FROM "locales" loc
+     CROSS JOIN "shared" sh
+     LEFT JOIN "reviews" r ON r."locale" = loc."locale"
+     LEFT JOIN "glossary" g ON g."locale" = loc."locale"
+     LEFT JOIN "rejections" rej ON rej."locale" = loc."locale"
+     LEFT JOIN "pageReviews" pr ON pr."locale" = loc."locale"
+     LEFT JOIN "checkFindings" cf ON cf."locale" = loc."locale"
+     LEFT JOIN "checkRuns" cr ON cr."locale" = loc."locale"
+     JOIN "seg" ON seg."locale" = loc."locale"`,
+    [unique, RECORD_PUBLICATION_KINDS],
+  );
+  for (const row of rows) {
+    out.set(row.locale, { fingerprint: row.fingerprint ?? "", findings: row.findings ?? "", segments: row.segments ?? "" });
+  }
+  return out;
+}
 
 async function readInboxFingerprint(locale: string): Promise<InboxFingerprint> {
-  const [row] = await getPostgresClient().sql<InboxFingerprint>(
-    `WITH ${FINDINGS_STATE_CTES}
-     SELECT concat_ws('|',
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(e."scope" || chr(31) || e."source_id" || chr(31) || e."revision" || chr(31) || e."updated_at", 0)), 0)
-          FROM "translationReviewEntries" e WHERE e."locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(g::text, 0)), 0) FROM "translationGlossary" g WHERE g."locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(t::text, 0)), 0) FROM "translationGlossaryTerms" t),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(p::text, 0)), 0) FROM "translationPageReviews" p WHERE p."locale" = $1),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtextextended(f::text, 0)), 0) FROM "translationCheckFindings" f WHERE f."locale" = $1),
-       (SELECT COALESCE(MAX("finished_at"), 0)::text FROM "translationCheckRuns" WHERE "locale" = $1 AND "check_kind" = 'mechanical' AND "status" = 'done'),
-       (SELECT "v" FROM "inboxSegments"),
-       (SELECT "v" FROM "inboxRejections"),
-       (SELECT "v" FROM "inboxRecordLinks"),
-       (SELECT COUNT(*) || ':' || COALESCE(SUM("generation"), 0) FROM "publicCachePublications" WHERE "target"->>'kind' = ANY($2::text[]))
-     ) AS "fingerprint", ${FINDINGS_STATE_COLUMNS}`,
-    [locale, RECORD_PUBLICATION_KINDS],
-  );
+  const row = (await readInboxFingerprints([locale])).get(locale);
   return { fingerprint: row?.fingerprint ?? "", findings: row?.findings ?? "", segments: row?.segments ?? "" };
 }
 
@@ -448,9 +553,9 @@ async function settlePage(reads: PublicDataReadAdapter, locale: string, snapshot
 
 export type InboxWarmOutcome = { state: string; rebuilt: boolean; scanned: boolean };
 
-export async function warmReviewInbox(locale: string, warmedState?: string): Promise<InboxWarmOutcome> {
+export async function warmReviewInbox(locale: string, warmedState?: string, preRead?: InboxFingerprint): Promise<InboxWarmOutcome> {
   const reads = getPublicDataReadAdapter();
-  const print = await readInboxFingerprint(locale);
+  const print = preRead ?? await readInboxFingerprint(locale);
   const state = `${print.fingerprint}|${await inboxFindingsKey(reads, locale, print)}`;
   if (state === warmedState) {
     await publishLatestInboxFindings(locale);

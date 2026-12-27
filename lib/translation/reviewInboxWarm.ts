@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { LIVE_LOCALE_CODES } from "../next/localeHostPolicy";
 import { clearInboxStaleMark, inboxStaleMark } from "./inboxStaleness";
 import { isDataWriteFreezeActive } from "../runtime/dataWriteFreeze";
-import { warmReviewInbox } from "./reviewInbox";
+import { readInboxFingerprints, warmReviewInbox, type InboxFingerprint } from "./reviewInbox";
 import { acquireTranslationWorkerLease, releaseTranslationWorkerLease } from "./segmentStore";
 
 const TICK_BUDGET_MS = 40_000;
@@ -28,11 +28,11 @@ function tickOrder(): string[] {
   );
 }
 
-async function warmLocale(locale: string): Promise<InboxWarmLocale> {
+async function warmLocale(locale: string, preRead?: InboxFingerprint): Promise<InboxWarmLocale> {
   const started = Date.now();
   const mark = inboxStaleMark(locale);
   try {
-    const outcome = await warmReviewInbox(locale, mark === undefined ? warmedStates.get(locale) : undefined);
+    const outcome = await warmReviewInbox(locale, mark === undefined ? warmedStates.get(locale) : undefined, preRead);
     warmedStates.set(locale, outcome.state);
     clearInboxStaleMark(locale, mark);
     return { locale, status: outcome.rebuilt ? "rebuilt" : "unchanged", scanned: outcome.scanned, durationMs: Date.now() - started };
@@ -47,13 +47,30 @@ async function warmLocale(locale: string): Promise<InboxWarmLocale> {
 
 async function tick(): Promise<InboxWarmRun> {
   const started = Date.now();
+  const order = tickOrder();
+  let prints: Map<string, InboxFingerprint>;
+  try {
+    prints = await readInboxFingerprints(order);
+  } catch (error) {
+    console.error("Review inbox warm fingerprint failed", error);
+    const now = Date.now();
+    return {
+      busy: false,
+      durationMs: now - started,
+      locales: order.map((locale) => {
+        warmedStates.delete(locale);
+        visitedAt.set(locale, now);
+        return { locale, status: "failed", scanned: false, durationMs: 0 };
+      }),
+    };
+  }
   const locales: InboxWarmLocale[] = [];
-  for (const locale of tickOrder()) {
+  for (const locale of order) {
     if (Date.now() - started >= TICK_BUDGET_MS) {
       locales.push({ locale, status: "skipped", scanned: false, durationMs: 0 });
       continue;
     }
-    locales.push(await warmLocale(locale));
+    locales.push(await warmLocale(locale, prints.get(locale)));
   }
   return { busy: false, durationMs: Date.now() - started, locales };
 }

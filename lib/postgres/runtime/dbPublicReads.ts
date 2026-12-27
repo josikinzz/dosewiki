@@ -7,6 +7,7 @@ import {
   publicGalleryMembershipColumns,
   publicGalleryPageProjection,
   publicGlossaryUsageArticleColumns,
+  publicTranslationReplicationColumns,
   publicTripReportContributorColumns,
   publicTripReportPreviewColumns,
   publishedArticleIndexColumns,
@@ -22,6 +23,7 @@ import {
   type PublicGlossaryUsageArticleRow,
   type PublicOverviewCounts,
   type PublicProjectionReads,
+  type PublicTranslationReplicationRow,
   type PublicTripReportBrowseRow,
   type PublicTripReportContributorRow,
   type PublicTripReportPreviewRow,
@@ -157,6 +159,33 @@ export class PublicProjectionReader extends SubstanceProjectionReader implements
        ORDER BY "_creationTime" ASC, "_id" ASC`,
     );
     return result.rows.map((row) => fromProjectedRow("replications", publicGalleryMembershipColumns, row));
+  }
+
+  async getPublicTranslationReplicationRows(hasMediaBaseUrl: boolean): Promise<PublicTranslationReplicationRow[]> {
+    const result = await this.client.query(
+      String.raw`SELECT ${losslessSelectList("replications", publicTranslationReplicationColumns)}
+       FROM "replications"
+       WHERE COALESCE(to_jsonb("role") #>> '{}', 'replication') = 'replication'
+         AND COALESCE(to_jsonb("publication_state") #>> '{}', 'published') = 'published'
+         AND (to_jsonb("replication_status") #>> '{}') IS DISTINCT FROM 'not-replication'
+         AND (to_jsonb("type") #>> '{}') IN ('image', 'video', 'audio')
+         AND (
+           COALESCE("url", '') <> ''
+           OR ($1::boolean AND "r2_key" ~ '^media/sha256/([0-9a-f]{2})/\1[0-9a-f]{62}\.[a-z0-9]{2,5}$')
+           OR (
+             COALESCE("storage_id", '') <> ''
+             AND "storage_id" NOT LIKE 'placeholder-%'
+             AND EXISTS (
+               SELECT 1 FROM "storageObjects" s
+               WHERE s."storage_id" = "replications"."storage_id"
+                 AND COALESCE(s."url", '') <> ''
+             )
+           )
+         )
+       ORDER BY "_creationTime" ASC, "_id" COLLATE "C" ASC`,
+      [hasMediaBaseUrl],
+    );
+    return result.rows.map((row) => fromProjectedRow("replications", publicTranslationReplicationColumns, row));
   }
 
   async getReplicationsBySlugs(slugs: readonly string[]): Promise<Doc<"replications">[]> {
