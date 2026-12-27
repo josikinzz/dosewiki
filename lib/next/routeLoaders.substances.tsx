@@ -98,6 +98,7 @@ function interactionCandidateSlugs(substance: SubstanceArticle): string[] {
 export type SubstanceRouteResult =
   | (OkRouteResult<SubstanceArticleViewModel["pageProps"]> & {
     publicRevision?: string;
+    sectionReads: readonly Promise<unknown>[];
     review?: PageReviewState;
     translatorNotes?: ApprovedTranslatorNotes;
   })
@@ -220,6 +221,7 @@ export const loadSubstanceRoute = cache(async (slug: string, locale: LiveLocale 
     kind: "ok",
     publicRevision: "publicRevision" in substance && typeof substance.publicRevision === "string"
       ? substance.publicRevision : undefined,
+    sectionReads: Object.values(secondaryData),
     ...(review ? { review } : {}),
     ...(translatorNotes ? { translatorNotes } : {}),
     pageProps: viewModel.pageProps,
