@@ -5,6 +5,8 @@ import { SITE_FLAVOR_CONFIGS } from "@/config/siteFlavor";
 import {
   buildThemeBootstrapScript,
   COLOR_SCHEME_STORAGE_KEY,
+  FONT_STORAGE_KEY,
+  isFontPreference,
   SURFACE_CHROMA_STORAGE_KEY,
   VISUAL_STYLE_STORAGE_KEY,
 } from "@/theme";
@@ -79,4 +81,11 @@ it.each(["light", "dark"])("loads Wiki before its %s palette on the first paint"
     `appearance-chroma-wiki-${scheme}`,
   ]);
   expect(document.documentElement.style.getPropertyValue("--dw-surface-level")).toBe("0.4");
+});
+
+it("accepts and pre-paints the Wiki serif font option", () => {
+  expect(isFontPreference("serif")).toBe(true);
+  localStorage.setItem(FONT_STORAGE_KEY, "serif");
+  runBootstrap();
+  expect(document.documentElement.dataset.font).toBe("serif");
 });

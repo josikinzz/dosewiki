@@ -34,6 +34,11 @@ html[data-font="titillium"][data-font][data-font] {
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+html[data-font="serif"][data-font][data-font] {
+  --font-family-body: "Linux Libertine", Georgia, Times, "Times New Roman", serif;
+  --font-family-display: "Linux Libertine", Georgia, Times, "Times New Roman", serif;
+}
+
 html[data-font="system"][data-font][data-font] {
   --font-family-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-family-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -70,6 +75,10 @@ html[data-reader-leading] li {
 .theme-font-preview-titillium {
   font-family: var(--font-pro, "Titillium Web"), "Titillium Web", Inter, system-ui,
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.theme-font-preview-serif {
+  font-family: "Linux Libertine", Georgia, Times, "Times New Roman", serif;
 }
 
 .theme-font-preview-system {

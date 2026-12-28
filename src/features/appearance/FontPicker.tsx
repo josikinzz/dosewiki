@@ -43,6 +43,11 @@ const FONT_OPTIONS: readonly {
     labelClassName: "theme-font-preview-titillium",
   },
   {
+    value: "serif",
+    label: "Serif",
+    labelClassName: "theme-font-preview-serif",
+  },
+  {
     value: "system",
     label: "System UI",
     labelClassName: "theme-font-preview-system",
