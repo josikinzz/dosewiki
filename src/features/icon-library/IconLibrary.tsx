@@ -148,7 +148,7 @@ function Details({ drawing, sprite, onClose }: { drawing: IconDrawing; sprite: s
       </div>
       <DownloadButton label="Download SVG" run={() => downloadOne(sprite, drawing.slug)} />
       <details className="flex flex-col gap-1">
-        <summary className="theme-focus-ring theme-text-secondary cursor-pointer rounded-control text-xs">For developers</summary>
+        <summary className="theme-focus-ring theme-text-secondary cursor-pointer rounded-control py-1 text-xs [@media(pointer:coarse)]:py-3.5">For developers</summary>
         <div className="mt-2 flex flex-col gap-1">
         <h3 className="type-meta-label theme-text-muted">
           {drawing.keys.length === 1 ? "Key" : `${drawing.keys.length} keys`}
