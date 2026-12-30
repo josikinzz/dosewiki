@@ -17,7 +17,7 @@ import { Icon } from "@/components/common/Icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StylePicker } from "@/features/appearance/StylePicker";
-import { SchemeToggle } from "@/features/appearance/SchemeToggle";
+import { ThemeToggle } from "@/features/appearance/ThemeToggle";
 import { EditorBackLink, EditorSelect } from "@/features/dev/components";
 
 import { StoryCard } from "./components/CatalogPrimitives";
@@ -89,9 +89,9 @@ export function KitCatalog() {
                 </Button>
               ) : null}
             </div>
-            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-3 sm:max-w-[22rem] lg:grid-cols-1 lg:gap-2">
+            <div className="grid w-full grid-cols-1 items-center gap-2 sm:max-w-[26rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-cols-1">
               <StylePicker />
-              <SchemeToggle />
+              <ThemeToggle />
             </div>
             <nav ref={directory} aria-label="Component directory" className="hidden min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain py-1 pr-3 pl-1 lg:flex">
               {!term ? (

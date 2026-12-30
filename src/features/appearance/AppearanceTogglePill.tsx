@@ -125,7 +125,7 @@ export function AppearanceTogglePill<Value extends string>({
                 {option.icon}
               </span>
             ) : null}
-            <span className={option.labelClassName}>{option.label}</span>
+            <span className={cn("truncate", option.labelClassName)}>{option.label}</span>
           </button>
         );
       })}

@@ -62,6 +62,13 @@ function ensureAppearanceStylesheet(
   link.id = id;
   link.rel = "stylesheet";
   link.href = href;
+  link.addEventListener(
+    "error",
+    () => {
+      if (link.parentNode) link.remove();
+    },
+    { once: true },
+  );
   const before = document.querySelector(anchor);
   document.head.insertBefore(link, before?.parentNode === document.head ? before : null);
   return link;
@@ -86,17 +93,22 @@ export function ensureVisualStyleStylesheet(visualStyle: VisualStyle): HTMLLinkE
   return ensureAppearanceStylesheet(sheet.id, sheet.href, sheet.anchor);
 }
 
-export function whenStylesheetLoaded(link: HTMLLinkElement): Promise<void> {
+export function whenStylesheetLoaded(link: HTMLLinkElement): Promise<boolean> {
   if (link.sheet) {
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   return new Promise((resolve) => {
-    const settle = () => {
-      link.removeEventListener("load", settle);
-      link.removeEventListener("error", settle);
-      resolve();
+    const onLoad = () => {
+      link.removeEventListener("load", onLoad);
+      link.removeEventListener("error", onError);
+      resolve(true);
     };
-    link.addEventListener("load", settle);
-    link.addEventListener("error", settle);
+    const onError = () => {
+      link.removeEventListener("load", onLoad);
+      link.removeEventListener("error", onError);
+      resolve(false);
+    };
+    link.addEventListener("load", onLoad);
+    link.addEventListener("error", onError);
   });
 }

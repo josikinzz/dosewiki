@@ -8,7 +8,7 @@ import { KitCatalog } from "./KitCatalog";
 vi.setConfig({ testTimeout: 15_000 });
 
 vi.mock("@/features/appearance/StylePicker", () => ({ StylePicker: () => <button>Style</button> }));
-vi.mock("@/features/appearance/SchemeToggle", () => ({ SchemeToggle: () => <button>Mode</button> }));
+vi.mock("@/features/appearance/ThemeToggle", () => ({ ThemeToggle: () => <button>Mode</button> }));
 vi.mock("next/navigation", () => ({ useSelectedLayoutSegments: () => [] }));
 
 const scroll = vi.fn();

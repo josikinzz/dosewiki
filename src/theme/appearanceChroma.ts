@@ -86,6 +86,13 @@ export function ensureChromaStylesheet(
   link.id = id;
   link.rel = "stylesheet";
   link.href = chromaStylesheetHref(visualStyle, colorScheme);
+  link.addEventListener(
+    "error",
+    () => {
+      if (link.parentNode) link.remove();
+    },
+    { once: true },
+  );
   document.head.appendChild(link);
   return link;
 }
@@ -111,13 +118,12 @@ export function isBakedChromaDefault(
 
 let chromaWriteSequence = 0;
 
-export function applyChromaToDocument(
+export function writeChromaProperties(
   surfaceLevel: number | null,
   accentLevel: number | null,
   surfaceHue: number | null,
   accentHue: number | null,
-  look?: { readonly visualStyle: VisualStyle; readonly colorScheme: ColorScheme },
-): void {
+): boolean {
   const root = document.documentElement;
   const properties: readonly [property: string, value: string | null][] = [
     [SURFACE_LEVEL_PROPERTY, surfaceLevel === null ? null : String(surfaceLevel)],
@@ -132,13 +138,34 @@ export function applyChromaToDocument(
   ) {
     delete root.dataset.chroma;
     for (const [property] of properties) root.style.removeProperty(property);
-    return;
+    return false;
   }
-  const sequence = ++chromaWriteSequence;
   for (const [property, value] of properties) {
     if (value === null) root.style.removeProperty(property);
     else root.style.setProperty(property, value);
   }
+  return true;
+}
+
+export function applyChromaToDocument(
+  surfaceLevel: number | null,
+  accentLevel: number | null,
+  surfaceHue: number | null,
+  accentHue: number | null,
+  look?: { readonly visualStyle: VisualStyle; readonly colorScheme: ColorScheme },
+): void {
+  const root = document.documentElement;
+  if (
+    look &&
+    (root.dataset.visualStyle !== look.visualStyle || root.dataset.theme !== look.colorScheme)
+  ) {
+    // Wait for applyAppearanceToDocument to commit the target theme/style and chroma atomically.
+    return;
+  }
+  if (!writeChromaProperties(surfaceLevel, accentLevel, surfaceHue, accentHue)) {
+    return;
+  }
+  const sequence = ++chromaWriteSequence;
   const visualStyle = look?.visualStyle ?? root.dataset.visualStyle;
   const theme = look?.colorScheme ?? root.dataset.theme;
   if (isBakedChromaDefault(visualStyle, theme, surfaceLevel, accentLevel, surfaceHue, accentHue)) {

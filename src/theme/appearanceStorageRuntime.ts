@@ -13,7 +13,6 @@ import {
   SUPPORTED_VISUAL_STYLES,
   TEXT_SIZE_STORAGE_KEY,
   VISUAL_STYLE_STORAGE_KEY,
-  isColorScheme,
   isColorSchemePreference,
   isFontPreference,
   LEGACY_FONT_PREFERENCES,
@@ -78,6 +77,7 @@ export function removeStoredKey(storageKey: string) {
 type HydrationOptions = {
   initialColorScheme: ColorScheme;
   initialVisualStyle: VisualStyle;
+  isColorSchemeLocked: boolean;
   isVisualStyleLocked: boolean;
   isSurfaceLocked: boolean;
   isAccentLocked: boolean;
@@ -153,8 +153,11 @@ function resolveLegacyColourway<K extends string>(
 }
 
 export function hydrateStoredAppearance(options: HydrationOptions): HydratedAppearance {
+  const defaultColorSchemePreference: ColorSchemePreference = options.isColorSchemeLocked
+    ? options.initialColorScheme
+    : "system";
   const result: HydratedAppearance = {
-    colorSchemePreference: options.initialColorScheme,
+    colorSchemePreference: defaultColorSchemePreference,
     visualStyle: options.initialVisualStyle,
     fontPreference: "standard",
     textSize: null,
@@ -163,19 +166,14 @@ export function hydrateStoredAppearance(options: HydrationOptions): HydratedAppe
     savedChroma: {},
   };
 
-  let storedPreference: ColorSchemePreference | null = null;
-  try {
-    const stored = options.isColorSchemePersistent
-      ? window.localStorage.getItem(COLOR_SCHEME_STORAGE_KEY)
-      : null;
-    if (isColorSchemePreference(stored)) storedPreference = stored;
-  } catch {
-  }
-  if (storedPreference) result.colorSchemePreference = storedPreference;
-  else if (options.isColorSchemePersistent) {
-    result.colorSchemePreference =
-      resolvePaintedAxis("theme", COLOR_SCHEME_STORAGE_KEY, isColorScheme) ??
-      result.colorSchemePreference;
+  if (options.isColorSchemePersistent && !options.isColorSchemeLocked) {
+    try {
+      const stored = window.localStorage.getItem(COLOR_SCHEME_STORAGE_KEY);
+      if (isColorSchemePreference(stored)) {
+        result.colorSchemePreference = stored;
+      }
+    } catch {
+    }
   }
 
   if (!options.isVisualStyleLocked) {
