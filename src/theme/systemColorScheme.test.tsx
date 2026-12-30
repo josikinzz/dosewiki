@@ -189,6 +189,16 @@ describe("theme bootstrap pre-paint system color scheme", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
+  it("removes failed bootstrap-created stylesheet links so post-hydration switches can retry", () => {
+    installMatchMedia("light");
+    new Function(buildThemeBootstrapScript(SITE_FLAVOR_CONFIGS.dosewiki))();
+
+    const lightSheet = document.getElementById("theme-light-mode") as HTMLLinkElement;
+    expect(lightSheet).not.toBeNull();
+    lightSheet.dispatchEvent(new Event("error"));
+    expect(document.getElementById("theme-light-mode")).toBeNull();
+  });
+
   it("honors ?theme= on /embed/replications before paint without reading site localStorage", () => {
     installMatchMedia("light");
     localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, "light");
@@ -425,13 +435,13 @@ describe("ThemeProvider + AppearancePanel system color scheme runtime", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 
-  it("deduplicates theme-color meta tags if hydration introduced a stale copy", () => {
+  it("updates all matching theme-color meta tags in place without removing React-owned nodes", () => {
     installMatchMedia("light");
-    const staleDuplicate = document.createElement("meta");
-    staleDuplicate.id = THEME_META_ID;
-    staleDuplicate.name = "theme-color";
-    staleDuplicate.content = "#000000";
-    document.head.appendChild(staleDuplicate);
+    const reactOwnedMeta = document.createElement("meta");
+    reactOwnedMeta.id = THEME_META_ID;
+    reactOwnedMeta.name = "theme-color";
+    reactOwnedMeta.content = "#000000";
+    document.head.appendChild(reactOwnedMeta);
     seedLoadedStylesheet("theme-light-mode");
     seedLoadedStylesheet("appearance-chroma-fun-light");
 
@@ -441,8 +451,12 @@ describe("ThemeProvider + AppearancePanel system color scheme runtime", () => {
       </ThemeProvider>,
     );
 
-    const metas = document.head.querySelectorAll('meta[name="theme-color"]');
-    expect(metas).toHaveLength(1);
-    expect(metas[0]?.getAttribute("content")).toBe(APPEARANCE_META_COLORS.fun.light);
+    const metas = [...document.head.querySelectorAll('meta[name="theme-color"]')];
+    expect(metas).toHaveLength(2);
+    expect(metas.map((meta) => meta.getAttribute("content"))).toEqual([
+      APPEARANCE_META_COLORS.fun.light,
+      APPEARANCE_META_COLORS.fun.light,
+    ]);
+    expect(reactOwnedMeta.parentNode).toBe(document.head);
   });
 });

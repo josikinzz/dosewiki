@@ -325,6 +325,9 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
       link.id = id;
       link.rel = "stylesheet";
       if (blocksFirstPaint) link.setAttribute("blocking", "render");
+      link.onerror = () => {
+        if (link.parentNode) link.remove();
+      };
       link.href = href;
       const before = anchor ? document.querySelector(anchor) : null;
       document.head.insertBefore(link, before && before.parentNode === document.head ? before : null);

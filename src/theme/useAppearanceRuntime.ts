@@ -100,15 +100,11 @@ function flipAppearanceAttributes({
     });
   }
   root.style.colorScheme = colorScheme;
-  const metas = Array.from(
-    document.querySelectorAll<HTMLMetaElement>(`#${THEME_META_ID}, meta[name="theme-color"]`),
-  );
-  if (metas.length > 0) {
-    const [primary, ...duplicates] = metas;
-    primary.content = getAppearanceMetaColor({ colorScheme, visualStyle });
-    for (const duplicate of duplicates) {
-      duplicate.remove();
-    }
+  const metaColor = getAppearanceMetaColor({ colorScheme, visualStyle });
+  for (const meta of document.querySelectorAll<HTMLMetaElement>(
+    `#${THEME_META_ID}, meta[name="theme-color"]`,
+  )) {
+    meta.content = metaColor;
   }
 }
 
