@@ -1,4 +1,4 @@
-export const TRANSLATION_FIXTURE_LOCALES = Object.freeze(["zh-Hans", "nl", "ar", "cs", "de", "es", "fr", "hi", "ja", "ko", "pl", "pt", "ru"]);
+export const TRANSLATION_FIXTURE_LOCALES = Object.freeze(["zh-Hans", "nl", "ar", "cs", "de", "es", "fa", "fr", "hi", "ja", "ko", "pl", "pt", "ru"]);
 const LIVE = new Set(["zh-Hans"]);
 
 const TERMS = Object.freeze([

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "locale": "fa",
+  "entries": {
+    "languageGlossary.example.source": {
+      "source": "df837c49f611a97c"
+    },
+    "languageGlossary.reference": {
+      "source": "0e570ca6fabe24f9"
+    },
+    "languageGlossary.status.all": {
+      "source": "8ee57323a6f24cc7"
+    },
+    "languageGlossary.status.filter": {
+      "source": "920e413c7d411b61"
+    },
+    "languageGlossary.status.human_review": {
+      "source": "c6723b09c417841c"
+    },
+    "languageGlossary.status.legacy_unverified": {
+      "source": "d300772d3d136644"
+    },
+    "languageGlossary.status.machine_suggestion": {
+      "source": "fb82d9f537741e2a"
+    },
+    "languageGlossary.status.missing": {
+      "source": "4dc9a83ef6a1e53c"
+    },
+    "languageGlossary.suggest.better": {
+      "source": "04d108ea6678a250"
+    },
+    "translationCredits.title": {
+      "source": "fa620123d75fa941"
+    }
+  }
+}

@@ -4735,5 +4735,67 @@
         "targetDigest": "2e2bb188147db68619af8e5450d600afaca555d612d62d5bb328531bb08dca20"
       }
     }
+  },
+  "fa": {
+    "compiledAt": "2026-12-30T21:39:15.094Z",
+    "catalogDigest": "3a141d8104d3e8edadd1ba29c849cc92a02b114d6d7ce24562a5f4db6629d3f6",
+    "approvedUiDigest": null,
+    "approvedUiSource": "offline-unverified",
+    "sourceInventoryDigest": "7385bf635ce4a4c817e5972ae6fef2daae96d70887b611d7baaa0f8fe55d8ba3",
+    "pendingRefresh": [],
+    "pendingRefreshStatus": "not-refreshed",
+    "qaGlossaryMisses": [],
+    "exactLabels": {
+      "languageGlossary.suggest.better": {
+        "source": "Suggest a better translation",
+        "target": "پیشنهاد ترجمه بهتر",
+        "targetDigest": "998913b91a3efacb15e3c4982280e60548e0c96c50cfea99132ca5840d69052f"
+      },
+      "languageGlossary.status.filter": {
+        "source": "Status",
+        "target": "وضعیت",
+        "targetDigest": "68d7eb08efbc31942ded73e6d6667a6265be643817d2cf4d42bd01516d0f606a"
+      },
+      "languageGlossary.status.all": {
+        "source": "All statuses",
+        "target": "همه وضعیت‌ها",
+        "targetDigest": "751ffe9c113bfbedd3e9d4094a2efc2aa99d58ff977263392cbecbf55d4f1647"
+      },
+      "languageGlossary.status.human_review": {
+        "source": "Checked by a person",
+        "target": "بررسی‌شده توسط انسان",
+        "targetDigest": "f51ee5b2c0697967cf1674d69e1e62cc97497a13f5a5505f7231f313d33a8fd7"
+      },
+      "languageGlossary.status.machine_suggestion": {
+        "source": "Machine suggestion",
+        "target": "پیشنهاد ماشینی",
+        "targetDigest": "8267df353f3c6f3d1fca3b1c018fa5f95f2c2bc1ba6ef59856d15483876b0b83"
+      },
+      "languageGlossary.status.legacy_unverified": {
+        "source": "Live, not yet checked",
+        "target": "منتشرشده، هنوز بررسی نشده",
+        "targetDigest": "785fa2d77e685c12011eca845c4b635ef32bf0ead8f8e79bebe38678e1cec38a"
+      },
+      "languageGlossary.status.missing": {
+        "source": "Not translated yet",
+        "target": "هنوز ترجمه نشده",
+        "targetDigest": "44a4aa974936ae91c890ec060a39a1b8d0f1d94fa71172f11c27d8a7f70b8d48"
+      },
+      "languageGlossary.example.source": {
+        "source": "See this sentence on the site",
+        "target": "مشاهده این جمله در سایت",
+        "targetDigest": "534b0d058c4eff11f73eb3b0ba0f5e1eb7d383b2d05602d25f3ac9e0a1c16ccd"
+      },
+      "languageGlossary.reference": {
+        "source": "Source",
+        "target": "منبع",
+        "targetDigest": "8a52f7bc3f5c5823cbded9577c85ed9f18752d0f2fe43380b95c70736ed22f14"
+      },
+      "translationCredits.title": {
+        "source": "Translation contributors",
+        "target": "مشارکت‌کنندگان در ترجمه",
+        "targetDigest": "279a83ba8d2e36bfb6522b92197d00496da6353d0dbd705149291404a2538068"
+      }
+    }
   }
 }
