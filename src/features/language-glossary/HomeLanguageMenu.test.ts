@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeLanguageEnglishLabel, orderHomeLanguages } from "./HomeLanguageMenu";
+import { homeLanguageEnglishLabel, homeLanguageHref, orderHomeLanguages } from "./HomeLanguageMenu";
 
 describe("orderHomeLanguages", () => {
   it("deduplicates English and places unknown languages alphabetically at the end", () => {
@@ -12,5 +12,9 @@ describe("orderHomeLanguages", () => {
     ]);
     expect(ordered.map((language) => language.code)).toEqual(["en", "zh-Hans", "cs", "it", "vi"]);
     expect(ordered.map(homeLanguageEnglishLabel)).toEqual([null, "Chinese", "Czech", "Italian", "Vietnamese"]);
+  });
+
+  it("links glossary-only languages without a mirror directly to their glossary page", () => {
+    expect(homeLanguageHref("fa")).toBe("https://dose.wiki/glossary?locale=fa");
   });
 });

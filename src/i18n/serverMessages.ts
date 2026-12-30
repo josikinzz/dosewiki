@@ -3,6 +3,7 @@ import nl from "@content/i18n/messages/nl.json";
 import cs from "@content/i18n/messages/cs.json";
 import de from "@content/i18n/messages/de.json";
 import es from "@content/i18n/messages/es.json";
+import fa from "@content/i18n/messages/fa.json";
 import fr from "@content/i18n/messages/fr.json";
 import pl from "@content/i18n/messages/pl.json";
 import pt from "@content/i18n/messages/pt.json";
@@ -28,6 +29,7 @@ const UI_CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   cs: withLocaleSeeds("cs", cs),
   de: withLocaleSeeds("de", de),
   es: withLocaleSeeds("es", es),
+  fa: withLocaleSeeds("fa", fa),
   fr: withLocaleSeeds("fr", fr),
   pl: withLocaleSeeds("pl", pl),
   pt: withLocaleSeeds("pt", pt),

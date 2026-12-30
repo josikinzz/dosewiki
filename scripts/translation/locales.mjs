@@ -88,6 +88,17 @@ ${SHARED_RULES}
 ${SHARED_RULES}
 9. REGISTER: neutral international Spanish, avoiding regional slang and using established medical terminology.`,
   },
+  fa: {
+    code: "fa",
+    label: translationLocaleNames.fa,
+    scriptGate: "none",
+    script: "Arab",
+    lengthBand: [0.4, 1.8],
+    systemPrompt: `You are a professional Persian (fa) localizer for dose.wiki, a harm-reduction encyclopedia about psychoactive substances.
+
+${SHARED_RULES}
+9. REGISTER: standard modern written Iranian Persian (فارسی معیار), neutral and encyclopedic, avoiding colloquial slang. Use standard Persian orthography (Persian ی and ک, half-space / ZWNJ where appropriate), prefer established medical and pharmacological terminology, and preserve Latin-script identifiers and Western source numerals.`,
+  },
   fr: {
     code: "fr",
     label: translationLocaleNames.fr,

@@ -2,12 +2,15 @@ import { LOCALE_REGISTRY, isLocaleCode, type LocaleDirection } from "./localeReg
 
 export type { LocaleDirection };
 
-const DIRECTION_BY_LANGUAGE: ReadonlyMap<string, LocaleDirection> = new Map(
-  Object.values(LOCALE_REGISTRY).flatMap((locale) => [
+const RTL_FALLBACK_LANGUAGES = new Set(["ar", "fa", "he", "ur"]);
+
+const DIRECTION_BY_LANGUAGE: ReadonlyMap<string, LocaleDirection> = new Map([
+  ...[...RTL_FALLBACK_LANGUAGES].map((code) => [code, "rtl" as const] as const),
+  ...Object.values(LOCALE_REGISTRY).flatMap((locale) => [
     [locale.code.toLowerCase(), locale.direction] as const,
     [locale.htmlLanguage.toLowerCase(), locale.direction] as const,
   ]),
-);
+]);
 
 // Accepts registry codes ("ar", "zh-Hans") and BCP 47 tags ("ar-EG", "zh-CN").
 // Anything unknown is left to right, the direction of the English baseline.

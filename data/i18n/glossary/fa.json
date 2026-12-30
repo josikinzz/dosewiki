@@ -1,0 +1,5255 @@
+{
+  "locale": "fa",
+  "note": "پیش‌نویس اولیه واژه‌نامه فارسی (فارسی معیار) تهیه‌شده با هوش مصنوعی، بدون بررسی و تأیید انسانی. همه ترجمه‌ها نیازمند بازبینی فارسی‌زبانان و متخصصان حوزه کاهش آسیب و داروشناسی هستند. این فایل به‌تنهایی زبان را فعال یا منتشر نمی‌کند.",
+  "counts": {
+    "approved": 0,
+    "draft": 694
+  },
+  "terms": {
+    "1,2-Diarylethylamine (diarylethylamines)": {
+      "target": "1,2-دی‌آریل‌اتیل‌آمین (دی‌آریل‌اتیل‌آمین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "1,3-Propanediol dicarbamate": {
+      "target": "1,3-پروپان‌دی‌ال دی‌کاربامات",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "1,4-Benzodiazepine (benzodiazepines)": {
+      "target": "1,4-بنزودیازپین (بنزودیازپین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "1,5-Benzodiazepine": {
+      "target": "1,5-بنزودیازپین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "1. Taking Off": {
+      "target": "1. برخاستن",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "1. اوج‌گیری"
+      ]
+    },
+    "2,5-Dimethoxyamphetamine (DOx)": {
+      "target": "2,5-دی‌متوکسی‌آمفتامین (DOx)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2,5-Dimethoxyphenethylamine (2C-x)": {
+      "target": "2,5-دی‌متوکسی‌فنتیل‌آمین (2C-x)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2,5-dimethoxyamphetamine": {
+      "target": "2,5-دی‌متوکسی‌آمفتامین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Amino-5-aryloxazoline (aminorexes)": {
+      "target": "2-آمینو-5-آریل‌اکسازولین (آمینورکس‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Aminoindane (aminoindanes)": {
+      "target": "2-آمینوایندان (آمینوایندان‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Benzylbenzimidazole (nitazenes)": {
+      "target": "2-بنزیل‌بنزیمیدازول (نیتازن‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Benzylpiperidine": {
+      "target": "2-بنزیل‌پیپریدین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Phenylmorpholine (phenylmorpholines)": {
+      "target": "2-فنیل‌مورفولین (فنیل‌مورفولین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-Pyrrolidinone (racetams)": {
+      "target": "2-پیرولیدینون (راستام‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "2-amino-5-aryloxazoline": {
+      "target": "2-آمینو-5-آریل‌اکسازولین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "2. The Waiting Room": {
+      "target": "2. اتاق انتظار",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "25x-NB3OMe": {
+      "target": "25x-NB3OMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "25x-NB4OMe": {
+      "target": "25x-NB4OMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "25x-NBF": {
+      "target": "25x-NBF",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "25x-NBOH": {
+      "target": "25x-NBOH",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "25x-NBOMe": {
+      "target": "25x-NBOMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "2C-X": {
+      "target": "2C-X",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "3,5-Dimethoxyamphetamine (3C-x)": {
+      "target": "3,5-دی‌متوکسی‌آمفتامین (3C-x)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "3,5-Dimethoxyphenethylamine (scalines)": {
+      "target": "3,5-دی‌متوکسی‌فنتیل‌آمین (اسکالین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "3,5-dimethoxyamphetamine": {
+      "target": "3,5-دی‌متوکسی‌آمفتامین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "3,5-dimethoxyphenethylamine": {
+      "target": "3,5-دی‌متوکسی‌فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "3. The Other Side": {
+      "target": "3. سوی دیگر",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "3. آن‌سو"
+      ]
+    },
+    "3C-x": {
+      "target": "3C-x",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "4. Coming Down": {
+      "target": "4. پایین آمدن",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "4. فرود آمدن"
+      ]
+    },
+    "A-typical Hallucinogen": {
+      "target": "توهم‌زای غیرمتعارف",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "توهم‌زای آتیپیک"
+      ]
+    },
+    "Abnormal heartbeat": {
+      "target": "نامنظمی ضربان قلب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ضربان قلب غیرطبیعی",
+        "آریتمی"
+      ]
+    },
+    "Adamantane": {
+      "target": "آدامانتان",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Adamantane derivative": {
+      "target": "مشتق آدامانتان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Addiction suppression": {
+      "target": "سرکوب اعتیاد",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سرکوب میل به مصرف",
+        "کاهش ولع مصرف"
+      ]
+    },
+    "After Effects": {
+      "target": "اثرات پسین",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اثرات باقیمانده"
+      ],
+      "usage_note": "مرحله 5 از 6 مدت‌زمان اثر: اثرات باقیمانده پس از پایان تجربه اصلی؛ متفاوت از «فروکش اثر» (comedown).",
+      "label_only": true
+    },
+    "After images": {
+      "target": "پس‌تصویرها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "پس‌تصویر بینایی"
+      ]
+    },
+    "Alcohol": {
+      "target": "الکل",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "Structural chemical class (hydroxyl-bearing compounds); label-only so prose mentions of beverage alcohol are not conflated.",
+      "label_only": true
+    },
+    "Alkaloid (indole)": {
+      "target": "آلکالوئید (ایندول)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Alkaloid (mesembrine)": {
+      "target": "آلکالوئید (مزمبرین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Alkaloid (phenethylamine)": {
+      "target": "آلکالوئید (فنتیل‌آمین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Alkaloid (pyridine)": {
+      "target": "آلکالوئید (پیریدین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Alkaloid (tropane)": {
+      "target": "آلکالوئید (تروپان)",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آلکالوئید تروپانی"
+      ]
+    },
+    "Alkyl amine": {
+      "target": "آلکیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "All Effects": {
+      "target": "همه اثرات",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "All media": {
+      "target": "همه رسانه‌ها",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Alterations": {
+      "target": "تغییرات",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amine": {
+      "target": "آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Aminoindane": {
+      "target": "آمینوایندان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Aminorex": {
+      "target": "آمینورکس",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amnesia": {
+      "target": "فراموشی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آمنزی"
+      ]
+    },
+    "Amphetamine": {
+      "target": "آمفتامین",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amphetamine (psychedelic)": {
+      "target": "آمفتامین (روان‌گردان)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amphetamine (substituted)": {
+      "target": "آمفتامین (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amphetamines": {
+      "target": "آمفتامین‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Amplifications": {
+      "target": "تشدیدها",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Analysis": {
+      "target": "تحلیل",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Analysis enhancement": {
+      "target": "تقویت تحلیل",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت قدرت تحلیل"
+      ]
+    },
+    "Analysis suppression": {
+      "target": "سرکوب تحلیل",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تضعیف قدرت تحلیل"
+      ]
+    },
+    "Analytical": {
+      "target": "تحلیلی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anilidopiperidine": {
+      "target": "آنیلیدوپیپریدین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anilidopiperidine (fentanyls)": {
+      "target": "آنیلیدوپیپریدین (فنتانیل‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anilidopiperidine (opioid)": {
+      "target": "آنیلیدوپیپریدین (اپیوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anilinopiperidine": {
+      "target": "آنیلینوپیپریدین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anilinopiperidine (opioid)": {
+      "target": "آنیلینوپیپریدین (اپیوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anticipatory response": {
+      "target": "پاسخ انتظاری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "واکنش انتظاری"
+      ]
+    },
+    "Antidepressant": {
+      "target": "ضدافسردگی",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "داروی ضدافسردگی"
+      ]
+    },
+    "Antihistamines": {
+      "target": "آنتی‌هیستامین‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "در بخش هذیان‌آورهای فهرست مواد، منظور آنتی‌هیستامین‌های نسل اول با اثر آرام‌بخش و آنتی‌کولینرژیک است."
+    },
+    "Antipsychotic": {
+      "target": "ضدروان‌پریشی",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آنتی‌سایکوتیک",
+        "داروی ضدروان‌پریشی"
+      ]
+    },
+    "Anxiety": {
+      "target": "اضطراب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Anxiety suppression": {
+      "target": "سرکوب اضطراب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش اضطراب"
+      ]
+    },
+    "Appetite enhancement": {
+      "target": "افزایش اشتها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت اشتها"
+      ]
+    },
+    "Appetite suppression": {
+      "target": "سرکوب اشتها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش اشتها"
+      ]
+    },
+    "Approved replicator": {
+      "target": "بازساز تأییدشده تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سازنده تأییدشده بازسازی تجربه"
+      ],
+      "usage_note": "برچسب اعتبار برای هنرمندی که آثارش در گالری پذیرفته شده است؛ متفاوت از «بازساز احرازهویت‌شده تجربه» (Verified replicator)."
+    },
+    "Artist": {
+      "target": "هنرمند",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آفرینشگر"
+      ]
+    },
+    "Artist practice": {
+      "target": "شیوه فعالیت هنری",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سبک فعالیت هنرمند"
+      ]
+    },
+    "Artists": {
+      "target": "هنرمندان",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Arylalkylamine": {
+      "target": "آریل‌آلکیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Arylcyclohexyl-related NMDA antagonist": {
+      "target": "آنتاگونیست NMDA مرتبط با آریل‌سیکلوهگزیل",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Arylcyclohexylamine": {
+      "target": "آریل‌سیکلوهگزیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Audio": {
+      "target": "صوتی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "صدا"
+      ]
+    },
+    "Audio Replications": {
+      "target": "بازسازی‌های صوتی تجربه",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بازسازی‌های صوتی"
+      ]
+    },
+    "Auditory": {
+      "target": "شنوایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Auditory Effects": {
+      "target": "اثرات شنوایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Auditory distortion": {
+      "target": "تحریف شنوایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Auditory enhancement": {
+      "target": "تقویت شنوایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Auditory hallucination": {
+      "target": "توهم شنوایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "پنج توهم حسی در سراسر واژه‌نامه به‌صورت یکدست «توهم بینایی»، «توهم شنوایی»، «توهم لامسه»، «توهم بویایی» و «توهم چشایی» ترجمه می‌شوند."
+    },
+    "Auditory misinterpretation": {
+      "target": "تفسیر نادرست شنوایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "برداشت نادرست شنوایی"
+      ]
+    },
+    "Auditory suppression": {
+      "target": "سرکوب شنوایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Autonomic": {
+      "target": "عصبی خودمختار",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اتونوم"
+      ]
+    },
+    "Autonomous entity": {
+      "target": "موجودیت مستقل",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "موجود مستقل"
+      ]
+    },
+    "Autonomous voice communication": {
+      "target": "ارتباط با صدای درونی مستقل",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "گفت‌وگو با صدای درونی مستقل"
+      ]
+    },
+    "Back pain": {
+      "target": "درد پشت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کمردرد",
+        "پشت‌درد"
+      ]
+    },
+    "Barbiturate": {
+      "target": "باربیتورات",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Barbiturates": {
+      "target": "باربیتورات‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzamide": {
+      "target": "بنزامید",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzeneacetamide": {
+      "target": "بنزن‌استامید",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzeneacetamide (U-compounds)": {
+      "target": "بنزن‌استامید (ترکیبات U)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzhydrol": {
+      "target": "بنزهیدرول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzhydryl": {
+      "target": "بنزهیدریل",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzimidazole": {
+      "target": "بنزیمیدازول",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzimidazole (nitazene)": {
+      "target": "بنزیمیدازول (نیتازن)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzimidazole opioid": {
+      "target": "اپیوئید بنزیمیدازولی",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzochromene": {
+      "target": "بنزوکرومن",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepine": {
+      "target": "بنزودیازپین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepine (1,5-benzodiazepine)": {
+      "target": "بنزودیازپین (1,5-بنزودیازپین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepine (N-trifluoroethyl substituted)": {
+      "target": "بنزودیازپین (استخلاف‌شده با N-تری‌فلوئورواتیل)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepine (prodrug)": {
+      "target": "بنزودیازپین (پیش‌دارو)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepine (triazolobenzodiazepine)": {
+      "target": "بنزودیازپین (تریازولوبنزودیازپین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodiazepines": {
+      "target": "بنزودیازپین‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzodifuran": {
+      "target": "بنزودی‌فوران",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuran": {
+      "target": "بنزوفوران",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuran (benzodihydrodifuran)": {
+      "target": "بنزوفوران (بنزودی‌هیدرودی‌فوران)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuran (dihydrobenzofuran)": {
+      "target": "بنزوفوران (دی‌هیدروبنزوفوران)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuran (psychedelic)": {
+      "target": "بنزوفوران (روان‌گردان)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuran (substituted)": {
+      "target": "بنزوفوران (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzofuranethylamine (benzofurans)": {
+      "target": "بنزوفوران‌اتیل‌آمین (بنزوفوران‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzoylindole": {
+      "target": "بنزوئیل‌ایندول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzylamine": {
+      "target": "بنزیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzylpiperazine (piperazines)": {
+      "target": "بنزیل‌پیپرازین (پیپرازین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Benzylpiperidine": {
+      "target": "بنزیل‌پیپریدین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Beta-carboline": {
+      "target": "بتا-کاربولین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Bodily": {
+      "target": "بدنی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Bodily control enhancement": {
+      "target": "تقویت کنترل بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت کنترل بدنی"
+      ]
+    },
+    "Bodily pressures": {
+      "target": "احساس فشار در بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فشارهای بدنی"
+      ]
+    },
+    "Body odour alteration": {
+      "target": "تغییر بوی بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Brain zaps": {
+      "target": "احساس شوک الکتریکی در سر",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "شوک‌های الکتریکی مغزی",
+        "برین‌زپ"
+      ]
+    },
+    "Brightness alteration": {
+      "target": "تغییر روشنایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تغییر درخشندگی"
+      ]
+    },
+    "Brominated indole alkaloid": {
+      "target": "آلکالوئید ایندولی برم‌دار",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Bronchodilation": {
+      "target": "گشادی برونش‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اتساع نایژه‌ها",
+        "برونکودیلاتاسیون"
+      ]
+    },
+    "Buccal": {
+      "target": "گونه‌ای",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بوکال",
+        "مخاط گونه"
+      ],
+      "usage_note": "جذب از طریق مخاط داخلی گونه؛ متفاوت از «زیرزبانی» (Sublingual)."
+    },
+    "Cannabinoid": {
+      "target": "کانابینوئید",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cannabinoid (phytocannabinoid)": {
+      "target": "کانابینوئید (فیتوکانابینوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cannabinoid (synthetic)": {
+      "target": "کانابینوئید (سنتتیک)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Carbamate": {
+      "target": "کاربامات",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cardiovascular": {
+      "target": "قلبی‌عروقی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "قلبی و عروقی"
+      ]
+    },
+    "Cardiovascular Effects": {
+      "target": "اثرات قلبی‌عروقی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اثرات قلبی و عروقی"
+      ]
+    },
+    "Catharsis": {
+      "target": "پالایش هیجانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاتارسیس",
+        "تخلیه هیجانی"
+      ]
+    },
+    "Cathinone": {
+      "target": "کاتینون",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cathinone (substituted)": {
+      "target": "کاتینون (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Caution": {
+      "target": "احتیاط",
+      "kind": "enum:interaction-tier",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Changes in felt bodily form": {
+      "target": "تغییر در ادراک شکل بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تغییر در حس شکل بدن"
+      ]
+    },
+    "Changes in felt gravity": {
+      "target": "تغییر در ادراک گرانش",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تغییر در حس جاذبه",
+        "تغییر در احساس گرانش"
+      ]
+    },
+    "Chromatic aberration": {
+      "target": "ابیراهی رنگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حاشیه‌دار شدن رنگی"
+      ]
+    },
+    "Citations": {
+      "target": "ارجاعات",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "نشانگرها و فهرست ارجاعات درون‌متنی؛ در کنار «منابع» (References) و «مآخذ» (Sources) به کار می‌رود."
+    },
+    "Classification": {
+      "target": "رده‌بندی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "طبقه‌بندی"
+      ]
+    },
+    "Closed-eye": {
+      "target": "با چشمان بسته",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive": {
+      "target": "شناختی",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive Amplifications": {
+      "target": "تشدیدهای شناختی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive Effects": {
+      "target": "اثرات شناختی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive Suppressions": {
+      "target": "سرکوب‌های شناختی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive disconnection": {
+      "target": "قطع ارتباط شناختی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "«قطع ارتباط» به جداافتادگی کارکردهای شناختی، جسمی یا حسی اشاره دارد و زیرشاخه‌ای از «گسست» (Dissociation) است؛ رده دارویی dissociative همچنان «گسست‌آور» ترجمه می‌شود."
+    },
+    "Cognitive dysphoria": {
+      "target": "ناخوشی شناختی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ملالت شناختی",
+        "دیسفوری شناختی"
+      ]
+    },
+    "Cognitive euphoria": {
+      "target": "سرخوشی شناختی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cognitive fatigue": {
+      "target": "خستگی شناختی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خستگی ذهنی"
+      ]
+    },
+    "Colour enhancement": {
+      "target": "تقویت رنگ‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Colour replacement": {
+      "target": "جایگزینی رنگ‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "جایگزینی ثابت رنگ‌ها"
+      ]
+    },
+    "Colour shifting": {
+      "target": "تغییر پیوسته رنگ‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "چرخش رنگ‌ها"
+      ]
+    },
+    "Colour suppression": {
+      "target": "سرکوب رنگ‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کم‌رنگ شدن رنگ‌ها"
+      ]
+    },
+    "Come Up": {
+      "target": "اوج‌گیری اثر",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "صعود اثر"
+      ],
+      "usage_note": "مرحله 2 از 6 مدت‌زمان اثر: افزایش تدریجی اثرات به سوی اوج.",
+      "label_only": true
+    },
+    "Comfortable": {
+      "target": "خوشایند",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آسوده"
+      ],
+      "label_only": true
+    },
+    "Common": {
+      "target": "رایج",
+      "kind": "frequency",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "شایع"
+      ],
+      "label_only": true
+    },
+    "Component controllability": {
+      "target": "کنترل‌پذیری مؤلفه‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کنترل ارادی اجزای تجربه"
+      ]
+    },
+    "Compulsive redosing": {
+      "target": "تکرار اجباری دوز",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مصرف مجدد وسواسی",
+        "تکرار وسواسی دوز"
+      ]
+    },
+    "Conceptual thinking": {
+      "target": "تفکر مفهومی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Confirmed": {
+      "target": "تأییدشده",
+      "kind": "enum:carcinogenicity-level",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Confusion": {
+      "target": "سردرگمی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "گیجی ذهنی"
+      ]
+    },
+    "Constipation": {
+      "target": "یبوست",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Content family": {
+      "target": "دسته محتوا",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خانواده محتوا"
+      ]
+    },
+    "Contributors": {
+      "target": "مشارکت‌کنندگان",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Controlled precursor": {
+      "target": "پیش‌ساز تحت کنترل",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Coordination": {
+      "target": "هماهنگی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هماهنگی حرکتی"
+      ],
+      "label_only": true
+    },
+    "Cough suppression": {
+      "target": "سرکوب سرفه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مهار سرفه"
+      ]
+    },
+    "Creativity enhancement": {
+      "target": "تقویت خلاقیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Creativity suppression": {
+      "target": "سرکوب خلاقیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cycloalkylamine": {
+      "target": "سیکلوآلکیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Cyclopyrrolone": {
+      "target": "سیکلوپیرولون",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "DOx": {
+      "target": "DOx",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dangerous": {
+      "target": "خطرناک",
+      "kind": "enum:interaction-tier",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Dark surrealism": {
+      "target": "سوررئالیسم تاریک",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Decreased blood pressure": {
+      "target": "کاهش فشار خون",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افت فشار خون"
+      ]
+    },
+    "Decreased heart rate": {
+      "target": "کاهش ضربان قلب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "برادی‌کاردی",
+        "کندی ضربان قلب"
+      ]
+    },
+    "Decreased libido": {
+      "target": "کاهش میل جنسی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش لیبیدو"
+      ]
+    },
+    "Decriminalized": {
+      "target": "جرم‌زدایی‌شده",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dehydration": {
+      "target": "کم‌آبی بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دهیدراتاسیون"
+      ]
+    },
+    "Deja vu": {
+      "target": "دژاوو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آشناپنداری"
+      ]
+    },
+    "Deliriants": {
+      "target": "هذیان‌آورها",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Delirium": {
+      "target": "دلیریوم",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "روان‌آشفتگی حاد"
+      ],
+      "usage_note": "در روان‌پزشکی فارسی برای پرهیز از خلط با Delusion («هذیان»)، از «دلیریوم» برای اختلال حاد هوشیاری و آگاهی استفاده می‌شود."
+    },
+    "Delusion": {
+      "target": "هذیان",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "باور هذیانی"
+      ],
+      "usage_note": "در روان‌پزشکی فارسی «هذیان» به باور نادرست و راسخ (Delusion) اشاره دارد و نباید با «دلیریوم» (Delirium) یا «توهم» (Hallucination) اشتباه گرفته شود."
+    },
+    "Depersonalization": {
+      "target": "مسخ شخصیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خودبیگانگی"
+      ]
+    },
+    "Dephenylmethane": {
+      "target": "دی‌فنیل‌متان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "Source alias spelling for diphenylmethane; distinct from diphenylmethanol (دی‌فنیل‌متانول)."
+    },
+    "Depicted effect": {
+      "target": "اثر بازنمایی‌شده",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اثر به تصویر کشیده‌شده"
+      ]
+    },
+    "Depression": {
+      "target": "افسردگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Depression reduction": {
+      "target": "کاهش افسردگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تسکین افسردگی"
+      ]
+    },
+    "Depth perception distortions": {
+      "target": "تحریف درک عمق",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تحریف‌های درک عمق"
+      ]
+    },
+    "Derealization": {
+      "target": "مسخ واقعیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diarrhea": {
+      "target": "اسهال",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diarycycloheptene": {
+      "target": "دی‌آریل‌سیکلوهپتن",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "Source alias spelling for diarylcycloheptene."
+    },
+    "Diarylethylamine": {
+      "target": "دی‌آریل‌اتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diarylethylamine (substituted)": {
+      "target": "دی‌آریل‌اتیل‌آمین (استخلافی)",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دی‌آریل‌اتیل‌آمین جایگزین‌شده"
+      ]
+    },
+    "Dibenzopyran": {
+      "target": "دی‌بنزوپیران",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Difficulty urinating": {
+      "target": "دشواری در ادرار کردن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احتباس ادرار",
+        "سختی ادرار"
+      ]
+    },
+    "Diffraction": {
+      "target": "پراش نور",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "پراش"
+      ]
+    },
+    "Diol (alkanediol)": {
+      "target": "دی‌ال (آلکان‌دی‌ال)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylheptane (opioid)": {
+      "target": "دی‌فنیل‌هپتان (اپیوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylmethanethiol": {
+      "target": "دی‌فنیل‌متان‌تیول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylmethanethiol (modafinils)": {
+      "target": "دی‌فنیل‌متان‌تیول (مدافینیل‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylmethanol": {
+      "target": "دی‌فنیل‌متانول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylmethanol (benzhydrols)": {
+      "target": "دی‌فنیل‌متانول (بنزهیدرول‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylmethylsulfinylacetamide (modafinil analogue)": {
+      "target": "دی‌فنیل‌متیل‌سولفینیل‌استامید (آنالوگ مدافینیل)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Diphenylpropylamine": {
+      "target": "دی‌فنیل‌پروپیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Disconnection": {
+      "target": "قطع ارتباط",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "زیرمجموعه‌ای از گسست (Dissociation) که به جدا شدن ادراک، شناخت یا جسم از محیط اشاره دارد؛ در ترکیب‌هایی مانند قطع ارتباط شناختی، جسمی و بینایی به کار می‌رود."
+    },
+    "Disconnective": {
+      "target": "قطع ارتباط",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حس قطع ارتباط"
+      ],
+      "usage_note": "«قطع ارتباط» برای اثرات گسست از حس‌ها، بدن یا خود به کار می‌رود و نباید با دسته دارویی «گسست‌آور» (dissociative) خلط شود."
+    },
+    "Disconnective Effects": {
+      "target": "اثرات قطع ارتباط",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "«قطع ارتباط» برای دسته اثرات گسست از محیط، حس‌ها یا آگاهی (شناختی، جسمی و بینایی) به کار می‌رود؛ دسته دارویی dissociative همچنان «گسست‌آور» ترجمه می‌شود."
+    },
+    "Disinhibition": {
+      "target": "مهارگسیختگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش بازداری",
+        "بازداری‌زدایی"
+      ]
+    },
+    "Disregard Everything I Say": {
+      "target": "Disregard Everything I Say",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dissociation": {
+      "target": "گسست",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "حالت روان‌شناختی گسستگی از خود یا محیط؛ متفاوت از «گسست‌آور» (dissociative) برای رده مواد و «قطع ارتباط» (Disconnection) که زیرمجموعه آن است."
+    },
+    "Dissociatives": {
+      "target": "گسست‌آورها",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تجزیه‌کننده‌ها"
+      ]
+    },
+    "Distortions": {
+      "target": "تحریف‌ها",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dizziness": {
+      "target": "سرگیجه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dosage & Duration": {
+      "target": "دوز مصرفی و مدت‌زمان اثر",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دوز و مدت‌زمان"
+      ]
+    },
+    "Dosage independent intensity": {
+      "target": "شدت مستقل از دوز",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Double vision": {
+      "target": "دوبینی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dream potentiation": {
+      "target": "تقویت رویاها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تشدید رویاها",
+        "تقویت خواب‌دیدن"
+      ]
+    },
+    "Dream suppression": {
+      "target": "سرکوب رویاها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش رویاها"
+      ]
+    },
+    "Drifting": {
+      "target": "شناوری بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "موج‌دار شدن تصویر"
+      ],
+      "usage_note": "تنها برای تحریف بینایی (موج‌دار شدن، دگرشکلی، تنفس، ذوب‌شدگی یا جریان یافتن سطوح و اشیا) به کار می‌رود؛ در بافت‌های غیربینایی مانند سرگردانی ذهن یا شناور شدن بدن نباید از این اصطلاح استفاده کرد."
+    },
+    "Drug": {
+      "target": "ماده",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ماده روان‌فعال"
+      ]
+    },
+    "Drug class": {
+      "target": "رده ماده",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "رده مواد"
+      ]
+    },
+    "Drug class in title": {
+      "target": "رده ماده در عنوان",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Drug in title": {
+      "target": "نام ماده در عنوان",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Dry mouth": {
+      "target": "خشکی دهان",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Duration": {
+      "target": "مدت‌زمان اثر",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مدت‌زمان"
+      ]
+    },
+    "Editorial Review": {
+      "target": "بازبینی تحریریه",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Effect Index": {
+      "target": "Effect Index",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Effect illustrations": {
+      "target": "تصویرسازی‌های اثر",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تصویرسازی اثرات"
+      ]
+    },
+    "Ego death": {
+      "target": "مرگ ایگو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "انحلال ایگو",
+        "فنای نفس"
+      ]
+    },
+    "Ego inflation": {
+      "target": "تورم ایگو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بزرگ‌شدن ایگو",
+        "خودبزرگ‌بینی"
+      ]
+    },
+    "Ego replacement": {
+      "target": "جایگزینی ایگو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "جایگزینی هویت"
+      ]
+    },
+    "Ehrlich": {
+      "target": "ارلیخ",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Emotion intensification": {
+      "target": "تشدید احساسات",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تشدید هیجانات",
+        "تقویت احساسات"
+      ]
+    },
+    "Emotion suppression": {
+      "target": "سرکوب احساسات",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تخت‌شدن عاطفی",
+        "کندی هیجانی"
+      ]
+    },
+    "Emotional": {
+      "target": "هیجانی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "عاطفی"
+      ],
+      "label_only": true
+    },
+    "Empathy, affection, and sociability enhancement": {
+      "target": "تقویت همدلی، عاطفه و معاشرت‌پذیری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Enhancement and suppression cycles": {
+      "target": "چرخه‌های تقویت و سرکوب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Enhancements": {
+      "target": "تقویت‌ها",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Entactogen": {
+      "target": "انتاکتوژن",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "همدلی‌زا"
+      ]
+    },
+    "Environmental cubism": {
+      "target": "کوبیسم محیطی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مکعبی شدن محیط"
+      ]
+    },
+    "Environmental patterning": {
+      "target": "الگودار شدن محیط",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "شکل‌گیری الگو در محیط"
+      ]
+    },
+    "Ethanolamine": {
+      "target": "اتانول‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Ethanolamine derivative (antihistamine)": {
+      "target": "مشتق اتانول‌آمین (آنتی‌هیستامین)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Ether": {
+      "target": "اتر",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Euphoria": {
+      "target": "سرخوشی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Excessive yawning": {
+      "target": "خمیازه بیش‌ازحد",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خمیازه مفرط"
+      ]
+    },
+    "Existential self-realization": {
+      "target": "خودآگاهی وجودی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "درک وجودی خویشتن",
+        "خودتحقق‌یابی وجودی"
+      ]
+    },
+    "Experiential replications": {
+      "target": "بازسازی‌های تجربی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آثار بازسازی تجربه"
+      ]
+    },
+    "Explanatory figures": {
+      "target": "شکل‌ها و نمودارهای توضیحی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "نمودارهای توضیحی"
+      ]
+    },
+    "External hallucination": {
+      "target": "توهم بیرونی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "توهم خارجی"
+      ]
+    },
+    "Extremely High": {
+      "target": "بسیار بالا",
+      "kind": "enum:risk-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بسیار زیاد"
+      ],
+      "label_only": true
+    },
+    "Extremely Low": {
+      "target": "بسیار پایین",
+      "kind": "enum:risk-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بسیار کم"
+      ],
+      "label_only": true
+    },
+    "Feelings of impending doom": {
+      "target": "احساس فاجعه قریب‌الوقوع",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس خطر قریب‌الوقوع"
+      ]
+    },
+    "Fentanyl analogues": {
+      "target": "آنالوگ‌های فنتانیل",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هم‌ساخت‌های فنتانیل"
+      ]
+    },
+    "Field of view alteration": {
+      "target": "تغییر میدان دید",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Focus enhancement": {
+      "target": "تقویت تمرکز",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Focus suppression": {
+      "target": "سرکوب تمرکز",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش تمرکز"
+      ]
+    },
+    "Folin": {
+      "target": "فولین",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Frame rate suppression": {
+      "target": "سرکوب نرخ فریم",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش نرخ فریم بینایی",
+        "دید مقطع"
+      ]
+    },
+    "Frequent": {
+      "target": "پرتکرار",
+      "kind": "frequency",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بسیار رایج"
+      ],
+      "label_only": true
+    },
+    "Frequent urination": {
+      "target": "تکرر ادرار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Froehde": {
+      "target": "فروده",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Furanolactone": {
+      "target": "فورانولاکتون",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "GABA analogue": {
+      "target": "آنالوگ GABA",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "GABA analogue (gabapentinoid)": {
+      "target": "آنالوگ GABA (گاباپنتینوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "GABA analogue (prodrug)": {
+      "target": "آنالوگ GABA (پیش‌دارو)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "GABA analogues": {
+      "target": "آنالوگ‌های GABA",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هم‌ساخت‌های GABA"
+      ]
+    },
+    "Gabapentinoid": {
+      "target": "گاباپنتینوئید",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Gait alteration": {
+      "target": "تغییر نحوه راه‌رفتن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تغییر گام‌برداری",
+        "اختلال گام‌برداری"
+      ]
+    },
+    "Gallic": {
+      "target": "گالیک",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اسید گالیک"
+      ]
+    },
+    "Generative abstract art": {
+      "target": "هنر انتزاعی مولد",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هنر انتزاعی زایا"
+      ]
+    },
+    "Geometric Patterns": {
+      "target": "الگوهای هندسی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Geometry": {
+      "target": "هندسه بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هندسه"
+      ],
+      "usage_note": "در بافت اثرات بینایی به الگوها و فراکتال‌های هندسی پیچیده در میدان دید اشاره دارد، نه شاخه ریاضیات."
+    },
+    "Geometry Video Script": {
+      "target": "متن ویدیوی هندسه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فیلم‌نامه ویدیوی هندسه"
+      ],
+      "usage_note": "عنوان سند (متن روایت ویدیوی مربوط به اثر «هندسه») است و یک اثر ذهنی محسوب نمی‌شود.",
+      "label_only": true
+    },
+    "Glossolalia": {
+      "target": "گلوسولالیا",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "زبان‌گویی بی‌معنا",
+        "زبان‌گویی ناخودآگاه"
+      ],
+      "usage_note": "تولید ناخودآگاه آواها و عبارت‌های بی‌معنا که به یک زبان واقعی شباهت دارند."
+    },
+    "Gustatory": {
+      "target": "چشایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Gustatory Effects": {
+      "target": "اثرات چشایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Gustatory enhancement": {
+      "target": "تقویت چشایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حس چشایی"
+      ]
+    },
+    "Gustatory hallucination": {
+      "target": "توهم چشایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "در نظام پنج‌حسی توهم‌ها، اصطلاحات استاندارد عبارت‌اند از: توهم بینایی، توهم شنوایی، توهم لامسه‌ای، توهم بویایی و توهم چشایی."
+    },
+    "Gustatory suppression": {
+      "target": "سرکوب چشایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش حس چشایی"
+      ]
+    },
+    "Hallucinatory Effects": {
+      "target": "اثرات توهمی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Hallucinatory States": {
+      "target": "حالات توهمی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Harm Potential": {
+      "target": "پتانسیل آسیب",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ظرفیت آسیب‌زایی"
+      ]
+    },
+    "Harmala alkaloid": {
+      "target": "آلکالوئید هارمالا",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Headache": {
+      "target": "سردرد",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Heavy": {
+      "target": "سنگین",
+      "kind": "enum:dose-tier",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بسیار زیاد"
+      ],
+      "usage_note": "سطح 5 از 5 دوز مصرفی؛ به مقدار مصرف با خطر قابل‌توجه اشاره دارد، نه وزن.",
+      "label_only": true
+    },
+    "Hexahydroazepinoindole": {
+      "target": "هگزاهیدروآزپینوایندول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Hexahydroazepinoindole (ibogalogs)": {
+      "target": "هگزاهیدروآزپینوایندول (ایبوگالوگ‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "High": {
+      "target": "بالا",
+      "kind": "enum:risk-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "زیاد"
+      ],
+      "label_only": true
+    },
+    "History & Culture": {
+      "target": "تاریخچه و فرهنگ",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Hofmann": {
+      "target": "هافمن",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "IM": {
+      "target": "IM",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تزریق عضلانی"
+      ],
+      "usage_note": "مخفف بالینی استاندارد برای تزریق عضلانی (Intramuscular) در متون پزشکی و داروسازی ایران."
+    },
+    "IV": {
+      "target": "IV",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تزریق وریدی"
+      ],
+      "usage_note": "مخفف بالینی استاندارد برای تزریق وریدی (Intravenous) در متون پزشکی و داروسازی ایران."
+    },
+    "IV/IM": {
+      "target": "IV/IM",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Iboga alkaloid": {
+      "target": "آلکالوئید ایبوگا",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Ibogalog": {
+      "target": "ایبوگالوگ",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Identification": {
+      "target": "مشخصات شیمیایی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "شناسه شیمیایی"
+      ]
+    },
+    "Identity alteration": {
+      "target": "دگرگونی هویت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تغییر در حس هویت"
+      ]
+    },
+    "Illegal": {
+      "target": "غیرقانونی",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Illegal (analog/blanket ban)": {
+      "target": "غیرقانونی (ممنوعیت آنالوگ یا گروهی)",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Images": {
+      "target": "تصاویر",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Imidazobenzodiazepine": {
+      "target": "ایمیدازوبنزودیازپین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Imidazopyridine": {
+      "target": "ایمیدازوپیریدین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Immersion enhancement": {
+      "target": "تقویت غوطه‌وری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Impairment": {
+      "target": "اختلال عملکرد",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افت شناختی"
+      ],
+      "label_only": true
+    },
+    "Increased blood pressure": {
+      "target": "افزایش فشار خون",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Increased bodily temperature": {
+      "target": "افزایش دمای بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بالا رفتن دمای بدن"
+      ]
+    },
+    "Increased heart rate": {
+      "target": "افزایش ضربان قلب",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تاکیکاردی",
+        "تندی ضربان قلب"
+      ]
+    },
+    "Increased libido": {
+      "target": "افزایش میل جنسی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افزایش لیبیدو"
+      ]
+    },
+    "Increased music appreciation": {
+      "target": "افزایش لذت از موسیقی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت درک و لذت موسیقی"
+      ]
+    },
+    "Increased pareidolia": {
+      "target": "افزایش پاریدولیا",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تشدید پاریدولیا"
+      ]
+    },
+    "Increased perspiration": {
+      "target": "افزایش تعریق",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تعریق بیش‌ازحد"
+      ]
+    },
+    "Increased phlegm production": {
+      "target": "افزایش تولید خلط",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افزایش ترشح خلط"
+      ]
+    },
+    "Increased salivation": {
+      "target": "افزایش ترشح بزاق",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افزایش بزاق دهان"
+      ]
+    },
+    "Increased sense of humor": {
+      "target": "افزایش حس شوخ‌طبعی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حس شوخ‌طبعی"
+      ]
+    },
+    "Increased suggestibility": {
+      "target": "افزایش تلقین‌پذیری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Indazole": {
+      "target": "ایندازول",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Indazolecarboxamide (synthetic cannabinoid)": {
+      "target": "ایندازول‌کربوکسامید (کانابینوئید سنتتیک)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Indole": {
+      "target": "ایندول",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Indole alkaloid": {
+      "target": "آلکالوئید ایندولی",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Inhaled": {
+      "target": "استنشاقی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Injected": {
+      "target": "تزریقی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Insufflated": {
+      "target": "استنشاق از راه بینی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بینی"
+      ],
+      "usage_note": "مصرف پودر از راه بینی؛ متفاوت از «استنشاقی» (Inhaled، تنفس گاز یا بخار) و عنوان کلی «داخل‌بینی» (Intranasal)."
+    },
+    "Interactions": {
+      "target": "تداخل‌ها",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تداخل‌های دارویی"
+      ]
+    },
+    "Internal hallucination": {
+      "target": "توهم درونی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "توهم داخلی"
+      ]
+    },
+    "Intramuscular": {
+      "target": "تزریق عضلانی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "عضلانی"
+      ]
+    },
+    "Intranasal": {
+      "target": "داخل‌بینی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Intravenous": {
+      "target": "تزریق وریدی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "وریدی"
+      ]
+    },
+    "Introspection": {
+      "target": "درون‌نگری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Irritability": {
+      "target": "تحریک‌پذیری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "زودرنجی"
+      ]
+    },
+    "Isoxazole": {
+      "target": "ایزوکسازول",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Itchiness": {
+      "target": "خارش",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خارش پوست"
+      ]
+    },
+    "Jamais vu": {
+      "target": "ژامه‌وو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ناآشناپنداری"
+      ]
+    },
+    "Language suppression": {
+      "target": "سرکوب توانایی زبانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تضعیف کارکرد زبانی",
+        "سرکوب گفتار و زبان"
+      ]
+    },
+    "Laughter fits": {
+      "target": "حملات خنده",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خنده‌های غیرقابل‌کنترل"
+      ]
+    },
+    "Legal (regulated)": {
+      "target": "قانونی (تحت مقررات)",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Legality": {
+      "target": "وضعیت قانونی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Library": {
+      "target": "کتابخانه",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مجموعه منابع"
+      ],
+      "usage_note": "زبانه نوشتارهای بلند در نمایه اثرات، شامل مقیاس‌های شدت، راهنمای مواد و مقاله‌ها."
+    },
+    "Liebermann": {
+      "target": "لیبرمن",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Light": {
+      "target": "سبک",
+      "kind": "enum:dose-tier",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کم"
+      ],
+      "usage_note": "سطح 2 از 5 دوز مصرفی؛ به مقدار مصرف اشاره دارد، نه وزن یا روشنایی.",
+      "label_only": true
+    },
+    "Limited": {
+      "target": "محدود",
+      "kind": "enum:evidence-level",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Low": {
+      "target": "پایین",
+      "kind": "enum:risk-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کم"
+      ],
+      "label_only": true
+    },
+    "Lysergamide": {
+      "target": "لیزرگامید",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "MDxx": {
+      "target": "MDxx",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Machinescapes": {
+      "target": "چشم‌اندازهای مکانیکی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مناظر مکانیکی"
+      ]
+    },
+    "Magnification": {
+      "target": "بزرگ‌نمایی بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بزرگ‌نمایی"
+      ]
+    },
+    "Mandelin": {
+      "target": "ماندلین",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Mania": {
+      "target": "شیدایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مانیا"
+      ]
+    },
+    "Marquis": {
+      "target": "مارکی",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Mecke": {
+      "target": "مکه",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Media": {
+      "target": "رسانه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Memory enhancement": {
+      "target": "تقویت حافظه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Memory replays": {
+      "target": "بازپخش خاطرات",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بازآفرینی خاطرات"
+      ]
+    },
+    "Memory suppression": {
+      "target": "سرکوب حافظه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تضعیف حافظه"
+      ]
+    },
+    "Mesembrine alkaloid": {
+      "target": "آلکالوئید مزمبرین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Meta": {
+      "target": "اطلاعات صفحه",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فراداده"
+      ]
+    },
+    "Methylenedioxyphenethylamine (MDxx)": {
+      "target": "متیلن‌دی‌اکسی‌فنتیل‌آمین (MDxx)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Mindfulness": {
+      "target": "ذهن‌آگاهی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حضور ذهن"
+      ]
+    },
+    "Miscellaneous": {
+      "target": "متفرقه",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Mixed emotions": {
+      "target": "احساسات آمیخته",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساسات ترکیبی",
+        "احساسات درهم‌آمیخته"
+      ]
+    },
+    "Modafinil-like": {
+      "target": "شبه مدافینیل",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مواد مشابه مدافینیل"
+      ]
+    },
+    "Moderate": {
+      "target": "متوسط",
+      "kind": "enum:dose-tier",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "More Info": {
+      "target": "اطلاعات بیشتر",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Morphinan": {
+      "target": "مورفینان",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Morphinan (opioid)": {
+      "target": "مورفینان (اپیوئید)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Morphinan (substituted)": {
+      "target": "مورفینان (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Motivation enhancement": {
+      "target": "تقویت انگیزه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Motivation suppression": {
+      "target": "سرکوب انگیزه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش انگیزه",
+        "بی‌انگیزگی"
+      ]
+    },
+    "Motor control loss": {
+      "target": "از دست رفتن کنترل حرکتی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فقدان کنترل حرکتی",
+        "اختلال کنترل حرکتی"
+      ]
+    },
+    "Mouth numbing": {
+      "target": "بی‌حسی دهان",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Multiple thought streams": {
+      "target": "جریان‌های فکری متعدد",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "چندجریانی فکر"
+      ]
+    },
+    "Multisensory": {
+      "target": "چندحسی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Multisensory Effects": {
+      "target": "اثرات چندحسی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Muscle cramp": {
+      "target": "گرفتگی عضلانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اسپاسم عضلانی",
+        "کرامپ عضلانی"
+      ]
+    },
+    "Muscle relaxation": {
+      "target": "شل‌شدگی عضلانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آرامش عضلانی",
+        "انبساط عضلانی"
+      ]
+    },
+    "Muscle tension": {
+      "target": "تنش عضلانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سفتی عضلانی"
+      ]
+    },
+    "Muscle twitching": {
+      "target": "پرش عضلانی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فاسیکولاسیون عضلانی"
+      ]
+    },
+    "N-(2-Fluorobenzyl)phenethylamine (x-NBF)": {
+      "target": "N-(2-فلوئوروبنزیل)فنتیل‌آمین (x-NBF)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(2-Hydroxybenzyl)phenethylamine (x-NBOH)": {
+      "target": "N-(2-هیدروکسی‌بنزیل)فنتیل‌آمین (x-NBOH)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(2-Methoxybenzyl)phenethylamine (x-NBOMe)": {
+      "target": "N-(2-متوکسی‌بنزیل)فنتیل‌آمین (x-NBOMe)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(2-fluorobenzyl)phenethylamine": {
+      "target": "N-(2-فلوئوروبنزیل)فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(2-hydroxybenzyl)phenethylamine": {
+      "target": "N-(2-هیدروکسی‌بنزیل)فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(3-Methoxybenzyl)phenethylamine (x-NB3OMe)": {
+      "target": "N-(3-متوکسی‌بنزیل)فنتیل‌آمین (x-NB3OMe)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(3-methoxybenzyl)phenethylamine": {
+      "target": "N-(3-متوکسی‌بنزیل)فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(4-Methoxybenzyl)phenethylamine (x-NB4OMe)": {
+      "target": "N-(4-متوکسی‌بنزیل)فنتیل‌آمین (x-NB4OMe)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-(4-methoxybenzyl)phenethylamine": {
+      "target": "N-(4-متوکسی‌بنزیل)فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-Benzylphenethylamine (x-NBx)": {
+      "target": "N-بنزیل‌فنتیل‌آمین (x-NBx)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "N-benzylphenethylamine": {
+      "target": "N-بنزیل‌فنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NB3OMe": {
+      "target": "NB3OMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NB4OMe": {
+      "target": "NB4OMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NBF": {
+      "target": "NBF",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NBOH": {
+      "target": "NBOH",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NBOMe": {
+      "target": "NBOMe",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "NBOMes": {
+      "target": "NBOMes",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "NBx": {
+      "target": "NBx",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Naphthoylindole (synthetic cannabinoid)": {
+      "target": "نفتوئیل‌ایندول (کانابینوئید سنتتیک)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Naphthylaminopropane": {
+      "target": "نفتیل‌آمینوپروپان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Naphthylaminopropane (substituted)": {
+      "target": "نفتیل‌آمینوپروپان (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Natural": {
+      "target": "طبیعی",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Nausea": {
+      "target": "تهوع",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حالت تهوع"
+      ]
+    },
+    "Nausea suppression": {
+      "target": "سرکوب تهوع",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش تهوع"
+      ]
+    },
+    "Near universal": {
+      "target": "تقریباً همگانی",
+      "kind": "frequency",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقریباً عمومی"
+      ],
+      "label_only": true
+    },
+    "Negative": {
+      "target": "ردکننده",
+      "kind": "enum:evidence-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "منفی"
+      ],
+      "usage_note": "برچسب سطح شواهد: پژوهش‌ها این ادعا را رد می‌کنند. فقط برای برچسب جدول شواهد به کار می‌رود، نه به معنای اثر منفی یا خلق منفی.",
+      "label_only": true
+    },
+    "Neoclerodane diterpenoid": {
+      "target": "دی‌ترپنوئید نئوکلرودان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Neurological": {
+      "target": "نورولوژیک",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "عصبی"
+      ]
+    },
+    "Neurological Effects": {
+      "target": "اثرات نورولوژیک",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اثرات عصبی"
+      ]
+    },
+    "Nicotinic alkaloid": {
+      "target": "آلکالوئید نیکوتینی",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Nitazene": {
+      "target": "نیتازن",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Nitazepipne": {
+      "target": "نیتازپیپن",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "Nitazepipne"
+      ],
+      "usage_note": "Nitazenes with a piperidine sidechain; distinct from Nitazepyne (نیتازپین)."
+    },
+    "Nitazepyne": {
+      "target": "نیتازپین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "Nitazepyne"
+      ],
+      "usage_note": "Nitazenes with a pyrrolidine or azetidine sidechain; distinct from Nitazepipne (نیتازپیپن)."
+    },
+    "Nitrogen oxide": {
+      "target": "اکسید نیتروژن",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "No Evidence": {
+      "target": "فاقد شواهد",
+      "kind": "enum:carcinogenicity-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بدون شواهد"
+      ],
+      "usage_note": "برچسب سرطان‌زایی: در پژوهش‌ها نشانی از خطر سرطان‌زایی یافت نشده است؛ متفاوت از «نامشخص» (Unknown).",
+      "label_only": true
+    },
+    "Noble gas": {
+      "target": "گاز نجیب",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Non-metal nitride": {
+      "target": "نیترید نافلزی",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "None": {
+      "target": "بدون شواهد",
+      "kind": "enum:evidence-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هیچ"
+      ],
+      "usage_note": "برچسب سطح شواهد: پژوهشی درباره این ادعا وجود ندارد؛ به معنای رد ادعا نیست.",
+      "label_only": true
+    },
+    "Nootropic": {
+      "target": "نوتروپیک",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت‌کننده شناختی"
+      ]
+    },
+    "Not scheduled": {
+      "target": "خارج از فهرست کنترل‌شده",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فهرست‌نشده"
+      ]
+    },
+    "Novel Cognitive States": {
+      "target": "حالات شناختی بدیع",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حالات شناختی غیرمعمول"
+      ]
+    },
+    "Novel States": {
+      "target": "حالات بدیع",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حالات غیرمعمول"
+      ]
+    },
+    "Novelty enhancement": {
+      "target": "تقویت حس تازگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حس تازگی و شگفتی"
+      ]
+    },
+    "Object activation": {
+      "target": "جان گرفتن اشیا",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تحرک خودبه‌خودی اشیا"
+      ]
+    },
+    "Object alteration": {
+      "target": "تغییر شکل اشیا",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دگرگونی اشیا"
+      ]
+    },
+    "Offset": {
+      "target": "کاهش اثر",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "مرحله 4 از 6 مدت‌زمان اثر: دوره افت و کاهش تدریجی اثرات.",
+      "label_only": true
+    },
+    "Olfactory": {
+      "target": "بویایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Olfactory Effects": {
+      "target": "اثرات بویایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Olfactory enhancement": {
+      "target": "تقویت بویایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حس بویایی"
+      ]
+    },
+    "Olfactory hallucination": {
+      "target": "توهم بویایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "در نظام پنج‌حسی توهم‌ها، اصطلاحات استاندارد عبارت‌اند از: توهم بینایی، توهم شنوایی، توهم لامسه‌ای، توهم بویایی و توهم چشایی."
+    },
+    "Olfactory suppression": {
+      "target": "سرکوب بویایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش حس بویایی"
+      ]
+    },
+    "Onset": {
+      "target": "آغاز اثر",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "مرحله 1 از 6 مدت‌زمان اثر: فاصله زمانی از مصرف تا احساس نخستین اثرات.",
+      "label_only": true
+    },
+    "Open-eye": {
+      "target": "با چشمان باز",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Opioid": {
+      "target": "اپیوئید",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مواد افیونی"
+      ],
+      "usage_note": "رده دارویی اثرگذار بر گیرنده‌های اپیوئیدی؛ فراگیرتر از «افیونی» (opiate) که فقط به مشتقات طبیعی تریاک اشاره دارد."
+    },
+    "Optical and perceptual art": {
+      "target": "هنر دیداری و ادراکی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آپ‌آرت و هنر ادراکی"
+      ]
+    },
+    "Optical sliding": {
+      "target": "لغزش دید",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "لغزش میدان بینایی"
+      ]
+    },
+    "Oral": {
+      "target": "خوراکی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Orgasm suppression": {
+      "target": "سرکوب ارگاسم",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مهار ارگاسم",
+        "آنورگاسمی"
+      ]
+    },
+    "Other": {
+      "target": "سایر",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other GABAergics": {
+      "target": "سایر ترکیبات GABA‌ارژیک",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سایر ترکیبات گاباارژیک"
+      ]
+    },
+    "Other antidepressants": {
+      "target": "سایر ضدافسردگی‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other deliriants": {
+      "target": "سایر هذیان‌آورها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other dissociatives": {
+      "target": "سایر گسست‌آورها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other entactogens": {
+      "target": "سایر انتاکتوژن‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other opioids": {
+      "target": "سایر اپیوئیدها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Other stimulants": {
+      "target": "سایر محرک‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Overview": {
+      "target": "نمای کلی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Oxazolinone": {
+      "target": "اکسازولینون",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pain relief": {
+      "target": "تسکین درد",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش درد",
+        "بی‌دردی"
+      ]
+    },
+    "Panic attack": {
+      "target": "حمله پانیک",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حمله هراس"
+      ]
+    },
+    "Paranoia": {
+      "target": "پارانویا",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بدگمانی مفرط",
+        "سوءظن هذیانی"
+      ]
+    },
+    "Peak": {
+      "target": "اوج اثر",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اوج"
+      ],
+      "usage_note": "مرحله 3 از 6 مدت‌زمان اثر: بازه بیشترین شدت اثرات؛ متفاوت از «فلات» (Plateau).",
+      "label_only": true
+    },
+    "Perception": {
+      "target": "ادراک",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Perception of bodily heaviness": {
+      "target": "ادراک سنگینی بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس سنگینی بدن"
+      ]
+    },
+    "Perception of bodily lightness": {
+      "target": "ادراک سبکی بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس سبکی بدن"
+      ]
+    },
+    "Perception of eternalism": {
+      "target": "ادراک جاودانه‌گرایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ادراک ابدیت",
+        "احساس وجود هم‌زمان گذشته، حال و آینده"
+      ],
+      "usage_note": "به درک زمان به شکل یک کل ثابت و هم‌زمان (گذشته، حال و آینده) اشاره دارد و با «تحریف زمان» که سرعت گذر زمان را تغییر می‌دهد متفاوت است."
+    },
+    "Perception of interdependent opposites": {
+      "target": "ادراک اضداد وابسته‌به‌هم",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ادراک وحدت اضداد",
+        "ادراک وابستگی متقابل اضداد"
+      ]
+    },
+    "Perception of predeterminism": {
+      "target": "ادراک تقدیرگرایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ادراک ازپیش‌تعیین‌شدگی",
+        "احساس جبرگرایی"
+      ]
+    },
+    "Perception of self-design": {
+      "target": "ادراک خودطراحی واقعیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ادراک خودطراحی",
+        "احساس خالق‌بودن نسبت به واقعیت"
+      ]
+    },
+    "Peripheral information misinterpretation": {
+      "target": "تفسیر نادرست اطلاعات پیرامونی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "برداشت نادرست دید پیرامونی"
+      ]
+    },
+    "Personal Commentary": {
+      "target": "یادداشت شخصی نویسنده",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "توضیحات شخصی"
+      ]
+    },
+    "Personal bias suppression": {
+      "target": "سرکوب سوگیری‌های شخصی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش سوگیری شخصی",
+        "تضعیف پیش‌داوری‌های شخصی"
+      ]
+    },
+    "Personal meaning enhancement": {
+      "target": "تقویت معناداری شخصی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت معنای شخصی",
+        "افزایش برجستگی معنایی"
+      ]
+    },
+    "Personality regression": {
+      "target": "واپس‌روی شخصیت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "رگرسیون شخصیتی"
+      ]
+    },
+    "Perspective distortion": {
+      "target": "تحریف پرسپکتیو",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تحریف ژرفانمایی"
+      ]
+    },
+    "Perspective hallucination": {
+      "target": "توهم زاویه دید",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "توهم پرسپکتیو"
+      ]
+    },
+    "Pharmacology": {
+      "target": "فارماکولوژی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "داروشناسی"
+      ]
+    },
+    "Phenethylamine": {
+      "target": "فنتیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenethylamine (N-benzylated)": {
+      "target": "فنتیل‌آمین (N-بنزیله‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenethylamine (substituted)": {
+      "target": "فنتیل‌آمین (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenidate": {
+      "target": "فنیدات",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylalkylpyrrolidine": {
+      "target": "فنیل‌آلکیل‌پیرولیدین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylmorpholine": {
+      "target": "فنیل‌مورفولین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylmorpholine (substituted)": {
+      "target": "فنیل‌مورفولین (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylpiperazine": {
+      "target": "فنیل‌پیپرازین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylpropylamine": {
+      "target": "فنیل‌پروپیل‌آمین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenylpropylaminopentane": {
+      "target": "فنیل‌پروپیل‌آمینوپنتان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Phenyltropane": {
+      "target": "فنیل‌تروپان",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Photophobia": {
+      "target": "نورهراسی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حساسیت به نور",
+        "فتوفوبیا"
+      ]
+    },
+    "Physical": {
+      "target": "جسمی",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بدنی"
+      ]
+    },
+    "Physical Alterations": {
+      "target": "تغییرات جسمی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Physical Amplifications": {
+      "target": "تشدیدهای جسمی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Physical Effects": {
+      "target": "اثرات جسمی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Physical Suppressions": {
+      "target": "سرکوب‌های جسمی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Physical autonomy": {
+      "target": "خودمختاری جسمی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خودگردانی جسمی",
+        "حرکت خودکار بدن"
+      ]
+    },
+    "Physical disconnection": {
+      "target": "قطع ارتباط جسمی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "«قطع ارتباط» به جداافتادگی کارکردهای شناختی، جسمی یا حسی اشاره دارد و زیرشاخه‌ای از «گسست» (Dissociation) است؛ رده دارویی dissociative همچنان «گسست‌آور» ترجمه می‌شود."
+    },
+    "Physical euphoria": {
+      "target": "سرخوشی جسمی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Physical fatigue": {
+      "target": "خستگی جسمی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "خستگی بدنی"
+      ]
+    },
+    "Piperazine": {
+      "target": "پیپرازین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Piperidine": {
+      "target": "پیپریدین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pipradrol homologue": {
+      "target": "همولوگ پیپرادرول",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Plateau": {
+      "target": "فلات",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مرحله فلات"
+      ],
+      "usage_note": "به مرحله پایدار ماندن اثرات در سطحی مشخص اشاره دارد و با «اوج اثر» (Peak) متفاوت است."
+    },
+    "Positive": {
+      "target": "تأییدکننده",
+      "kind": "enum:evidence-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مثبت"
+      ],
+      "usage_note": "برچسب سطح شواهد: پژوهش‌ها این ادعا را تأیید می‌کنند. فقط برای برچسب جدول شواهد به کار می‌رود، نه به معنای اثر مثبت یا خلق مثبت.",
+      "label_only": true
+    },
+    "Possible": {
+      "target": "ممکن",
+      "kind": "enum:carcinogenicity-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احتمالی"
+      ],
+      "label_only": true
+    },
+    "Prescription only": {
+      "target": "فقط با نسخه پزشک",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model"
+    },
+    "Probable": {
+      "target": "محتمل",
+      "kind": "enum:carcinogenicity-level",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "به‌احتمال زیاد"
+      ],
+      "label_only": true
+    },
+    "Psychedelics": {
+      "target": "روان‌گردان‌ها",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سایکدلیک‌ها"
+      ]
+    },
+    "Psychological States": {
+      "target": "حالات روان‌شناختی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "PsychonautWiki": {
+      "target": "PsychonautWiki",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Psychosis": {
+      "target": "روان‌پریشی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سایکوز"
+      ]
+    },
+    "Pupil constriction": {
+      "target": "تنگی مردمک",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "میوز",
+        "کوچک‌شدن مردمک"
+      ]
+    },
+    "Pupil dilation": {
+      "target": "گشادی مردمک",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "میدریازیس",
+        "بزرگ‌شدن مردمک"
+      ]
+    },
+    "Purine alkaloid": {
+      "target": "آلکالوئید پورینی",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pyrazolopyrimidine": {
+      "target": "پیرازولوپیریمیدین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pyridine alkaloid": {
+      "target": "آلکالوئید پیریدینی",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pyrrolidine": {
+      "target": "پیرولیدین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pyrrolidine (substituted)": {
+      "target": "پیرولیدین (استخلاف‌شده)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Pyrrolidinophenone": {
+      "target": "پیرولیدینوفنون",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Quinazolinone": {
+      "target": "کینازولینون",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Racetam": {
+      "target": "راستام",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Racetam and peptide-like": {
+      "target": "راستام‌ها و ترکیبات شبه‌پپتیدی",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "راستام و شبه‌پپتیدها"
+      ]
+    },
+    "Rare": {
+      "target": "نادر",
+      "kind": "frequency",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Reagent Testing": {
+      "target": "آزمایش با معرف‌های شیمیایی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تست معرف"
+      ]
+    },
+    "Rectal": {
+      "target": "مقعدی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Recursion": {
+      "target": "تکرار بازگشتی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تودرتویی بازگشتی"
+      ]
+    },
+    "References": {
+      "target": "منابع",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Rejuvenation": {
+      "target": "تجدید قوای ذهنی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس نوشدن ذهنی",
+        "شادابی ذهنی"
+      ]
+    },
+    "Related Substances": {
+      "target": "مواد مرتبط",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Relaxation": {
+      "target": "آرامش",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "آرام‌سازی"
+      ],
+      "label_only": true
+    },
+    "Replicates": {
+      "target": "بازسازی می‌کند",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Replication": {
+      "target": "بازسازی تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بازآفرینی تجربه"
+      ],
+      "usage_note": "اثر دیداری یا شنیداری که اثرات ذهنی یک ماده را تا حد ممکن دقیق بازآفرینی می‌کند؛ به معنای کپی یا تکرار آزمایشگاهی نیست."
+    },
+    "Replications": {
+      "target": "بازسازی‌های تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بازآفرینی‌های تجربه"
+      ]
+    },
+    "Replicator": {
+      "target": "بازساز تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سازنده بازسازی تجربه"
+      ],
+      "usage_note": "هنرمندی که آثار بازسازی تجربه (Replication) می‌سازد؛ در متن می‌توان در صورت نیاز از «سازنده بازسازی تجربه» نیز استفاده کرد."
+    },
+    "Replicators": {
+      "target": "بازسازان تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سازندگان بازسازی تجربه"
+      ],
+      "usage_note": "هنرمندانی که آثار بازسازی تجربه (Replication) می‌سازند."
+    },
+    "Respiratory": {
+      "target": "تنفسی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Respiratory depression": {
+      "target": "تضعیف تنفسی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سرکوب تنفسی",
+        "دپرسیون تنفسی"
+      ]
+    },
+    "Restless legs": {
+      "target": "پاهای بی‌قرار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بی‌قراری پاها",
+        "سندرم پای بی‌قرار"
+      ]
+    },
+    "Restricted": {
+      "target": "دارای محدودیت",
+      "kind": "enum:legal-status",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "محدودشده"
+      ]
+    },
+    "Robadope": {
+      "target": "روبادوپ",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "Robadope"
+      ]
+    },
+    "Runny nose": {
+      "target": "آبریزش بینی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "رینوره"
+      ]
+    },
+    "SEI": {
+      "target": "SEI",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Scaline": {
+      "target": "اسکالین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Scalines": {
+      "target": "اسکالین‌ها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Sceletium alkaloid": {
+      "target": "آلکالوئید Sceletium",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Scenarios and plots": {
+      "target": "سناریوها و پیرنگ‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "موقعیت‌ها و داستان‌پردازی‌ها"
+      ]
+    },
+    "Scenery slicing": {
+      "target": "برش‌خوردگی منظره",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تکه‌تکه شدن منظره"
+      ]
+    },
+    "Scott": {
+      "target": "اسکات",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Sedation": {
+      "target": "آرام‌بخشی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تسکین",
+        "سداسیون"
+      ]
+    },
+    "Sedative-hypnotics": {
+      "target": "آرام‌بخش‌ها و خواب‌آورها",
+      "kind": "psychoactive-class",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سداتیو-هیپنوتیک‌ها"
+      ]
+    },
+    "Seizure": {
+      "target": "تشنج",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حمله تشنجی"
+      ]
+    },
+    "Seizure suppression": {
+      "target": "سرکوب تشنج",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مهار تشنج",
+        "پیشگیری از تشنج"
+      ]
+    },
+    "Sensed presence": {
+      "target": "احساس حضور دیگری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس حضور یک موجود"
+      ]
+    },
+    "Sensory": {
+      "target": "حسی",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Sensory overload": {
+      "target": "اضافه‌بار حسی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "فشار بیش‌ازحد حسی"
+      ]
+    },
+    "Serotonin syndrome": {
+      "target": "سندرم سروتونین",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Settings, sceneries, and landscapes": {
+      "target": "محیط‌ها، مناظر و چشم‌اندازها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Shadow people": {
+      "target": "آدم‌سایه‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سایه‌انسان‌ها",
+        "موجودات سایه‌ای"
+      ]
+    },
+    "Shakiness": {
+      "target": "لرزش",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "لرزش بدن",
+        "ترمور"
+      ]
+    },
+    "Simon": {
+      "target": "سایمون",
+      "kind": "reagent-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Skin flushing": {
+      "target": "برافروختگی پوست",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "قرمزی پوست",
+        "فلاشینگ پوست"
+      ]
+    },
+    "Sleep": {
+      "target": "خواب",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Sleepiness": {
+      "target": "خواب‌آلودگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Smell & Taste": {
+      "target": "بویایی و چشایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Smell & Taste Effects": {
+      "target": "اثرات بویایی و چشایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Smoked": {
+      "target": "تدخینی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دودی"
+      ]
+    },
+    "Social": {
+      "target": "اجتماعی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Sources": {
+      "target": "مآخذ",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "منابع اطلاعاتی"
+      ]
+    },
+    "Spatial disorientation": {
+      "target": "اختلال جهت‌یابی فضایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سرگشتگی فضایی"
+      ]
+    },
+    "Spirituality enhancement": {
+      "target": "تقویت معنویت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حس معنویت"
+      ]
+    },
+    "Spontaneous physical movements": {
+      "target": "حرکات جسمی خودبه‌خودی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حرکات بدنی خودبه‌خودی"
+      ]
+    },
+    "Spontaneous tactile sensations": {
+      "target": "حس‌های لامسه خودبه‌خودی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس‌های لامسه خودبه‌خودی"
+      ]
+    },
+    "Stamina enhancement": {
+      "target": "تقویت استقامت بدنی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افزایش استقامت"
+      ]
+    },
+    "Stimulation": {
+      "target": "تحریک انرژی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تحریک بدنی",
+        "برانگیختگی جسمی"
+      ],
+      "usage_note": "به افزایش سطح انرژی جسمی اشاره دارد (متضاد «آرام‌بخشی») و نباید با «تحریک‌پذیری» (Irritability) اشتباه گرفته شود."
+    },
+    "Stomach bloating": {
+      "target": "نفخ معده",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "نفخ شکم",
+        "اتساع معده"
+      ]
+    },
+    "Stomach cramp": {
+      "target": "گرفتگی معده",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اسپاسم معده"
+      ]
+    },
+    "Strong": {
+      "target": "قوی",
+      "kind": "enum:dose-tier",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "زیاد"
+      ],
+      "usage_note": "سطح 4 از 5 دوز مصرفی؛ به مقدار مصرف اشاره دارد، نه توان دارویی ماده.",
+      "label_only": true
+    },
+    "Style Variations": {
+      "target": "تنوع سبک‌های هنری",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "گونه‌های سبکی"
+      ]
+    },
+    "Subcutaneous": {
+      "target": "تزریق زیرجلدی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "زیرجلدی"
+      ]
+    },
+    "Subjective Effect Index": {
+      "target": "نمایه اثرات ذهنی",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Subjective Effects": {
+      "target": "اثرات ذهنی",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Sublingual": {
+      "target": "زیرزبانی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model"
+    },
+    "Substituted amine": {
+      "target": "آمین استخلاف‌شده",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Substituted aminorex": {
+      "target": "آمینورکس استخلاف‌شده",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Substituted amphetamine": {
+      "target": "آمفتامین استخلاف‌شده",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Substituted cathinone": {
+      "target": "کاتینون استخلاف‌شده",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Substituted phenethylamine": {
+      "target": "فنتیل‌آمین استخلاف‌شده",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Suggestibility suppression": {
+      "target": "سرکوب تلقین‌پذیری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش تلقین‌پذیری"
+      ]
+    },
+    "Suicidal ideation": {
+      "target": "افکار خودکشی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ایده‌پردازی خودکشی"
+      ]
+    },
+    "Summary": {
+      "target": "خلاصه",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "Supplements and oneirogens": {
+      "target": "مکمل‌ها و رؤیازاها",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مکمل‌ها و اونیروژن‌ها"
+      ]
+    },
+    "Suppressions": {
+      "target": "سرکوب‌ها",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Symmetrical texture repetition": {
+      "target": "تکرار متقارن بافت‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Synaesthesia": {
+      "target": "حس‌آمیزی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سینستزی"
+      ]
+    },
+    "Synthetic": {
+      "target": "سنتتیک",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مصنوعی",
+        "صناعی"
+      ]
+    },
+    "Tactile": {
+      "target": "لامسه",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Tactile Effects": {
+      "target": "اثرات لامسه",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tactile distortion": {
+      "target": "تحریف لامسه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tactile enhancement": {
+      "target": "تقویت لامسه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tactile hallucination": {
+      "target": "توهم لامسه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "پنج توهم حسی در سراسر واژه‌نامه به‌صورت یکدست «توهم بینایی»، «توهم شنوایی»، «توهم لامسه»، «توهم بویایی» و «توهم چشایی» ترجمه می‌شوند."
+    },
+    "Tactile suppression": {
+      "target": "سرکوب لامسه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کاهش حس لامسه"
+      ]
+    },
+    "Teeth chattering": {
+      "target": "به‌هم‌خوردن دندان‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "لرزش فک و دندان‌ها"
+      ]
+    },
+    "Teeth grinding": {
+      "target": "دندان‌قروچه",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "براکسیسم"
+      ]
+    },
+    "Temperature": {
+      "target": "دمای بدن",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دما"
+      ],
+      "label_only": true
+    },
+    "Temperature regulation suppression": {
+      "target": "سرکوب تنظیم دمای بدن",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اختلال در تنظیم دمای بدن"
+      ]
+    },
+    "Temporary erectile dysfunction": {
+      "target": "اختلال نعوظ موقت",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tertiary alcohol": {
+      "target": "الکل نوع سوم",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Texture liquidation": {
+      "target": "محوشدگی بافت‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ساده‌شدگی بافت‌ها"
+      ]
+    },
+    "Thienodiazepine": {
+      "target": "تیئنودیازپین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Thienotriazolodiazepine": {
+      "target": "تیئنوتریازولودیازپین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Thiobarbituric acid derivative": {
+      "target": "مشتق تیوباربیتوریک اسید",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Thiophene": {
+      "target": "تیوفن",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Thiopropamine": {
+      "target": "تیوپروپامین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Thought acceleration": {
+      "target": "شتاب افکار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تندشدن افکار",
+        "تسریع تفکر"
+      ]
+    },
+    "Thought connectivity": {
+      "target": "پیوندپذیری افکار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تداعی سیال افکار",
+        "اتصال‌پذیری افکار"
+      ]
+    },
+    "Thought deceleration": {
+      "target": "کندی افکار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کندشدن افکار",
+        "کاهش سرعت تفکر"
+      ]
+    },
+    "Thought disorganization": {
+      "target": "آشفتگی افکار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بی‌نظمی افکار"
+      ]
+    },
+    "Thought loops": {
+      "target": "حلقه‌های فکری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "چرخه‌های فکری تکراری"
+      ]
+    },
+    "Thought organization": {
+      "target": "سازمان‌یافتگی افکار",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "نظم‌یافتگی تفکر"
+      ]
+    },
+    "Threshold": {
+      "target": "آستانه",
+      "kind": "enum:dose-tier",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دوز آستانه"
+      ],
+      "label_only": true
+    },
+    "Time distortion": {
+      "target": "تحریف زمان",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "زیرانواع آن عبارت‌اند از: اتساع زمان (time dilation)، فشردگی زمان (time compression)، وارونگی زمان (time reversal) و بی‌زمانی (atemporality)."
+    },
+    "Tinnitus": {
+      "target": "وزوز گوش",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تینیتوس"
+      ]
+    },
+    "Total": {
+      "target": "مدت کل",
+      "kind": "enum:duration-stage",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Tracers": {
+      "target": "دنباله‌های بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ردهای بینایی"
+      ]
+    },
+    "Traditional cultural art": {
+      "target": "هنر فرهنگی سنتی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Traditional psychedelic artists": {
+      "target": "هنرمندان سنتی هنر روان‌گردان",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هنرمندان سبک سنتی روان‌گردان"
+      ]
+    },
+    "Transdermal": {
+      "target": "تراپوستی",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "پوستی",
+        "ترانس‌درمال"
+      ]
+    },
+    "Transformations": {
+      "target": "دگردیسی‌ها",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "دگرشکلی‌های بینایی",
+        "تبدیل اشیا"
+      ]
+    },
+    "Transpersonal": {
+      "target": "فراشخصی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model"
+    },
+    "Transpersonal Effects": {
+      "target": "حالات فراشخصی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "عنوان صفحه مقاله برای همان گروه «حالات فراشخصی» (Transpersonal States) است و باید دقیقاً یکسان ترجمه شود."
+    },
+    "Transpersonal States": {
+      "target": "حالات فراشخصی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Triazolobenzodiazepine": {
+      "target": "تریازولوبنزودیازپین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Trip Reports": {
+      "target": "گزارش‌های تجربه",
+      "kind": "section-heading",
+      "status": "draft",
+      "source": "model"
+    },
+    "TripSit": {
+      "target": "TripSit",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tropane": {
+      "target": "تروپان",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tryptamine": {
+      "target": "تریپتامین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tryptamine (derivative)": {
+      "target": "تریپتامین (مشتق)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Tryptamine (plant-derived)": {
+      "target": "تریپتامین (با منشأ گیاهی)",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "U-compound": {
+      "target": "ترکیب U",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "Unattributed": {
+      "target": "بدون ذکر نام",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بی‌نام"
+      ]
+    },
+    "Unclassified content": {
+      "target": "محتوای دسته‌بندی‌نشده",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Uncomfortable": {
+      "target": "ناخوشایند",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Uncomfortable Bodily Effects": {
+      "target": "اثرات بدنی ناخوشایند",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Uncomfortable Physical Effects": {
+      "target": "اثرات جسمی ناخوشایند",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Uncommon": {
+      "target": "غیررایج",
+      "kind": "frequency",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کم‌وقوع"
+      ],
+      "label_only": true
+    },
+    "Unity and interconnectedness": {
+      "target": "وحدت و به‌هم‌پیوستگی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "احساس یگانگی و پیوستگی"
+      ]
+    },
+    "Unknown": {
+      "target": "نامشخص",
+      "kind": "enum:carcinogenicity-level",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "برچسب سرطان‌زایی: پژوهش کافی برای اظهار نظر وجود ندارد؛ متفاوت از «فاقد شواهد» (No Evidence).",
+      "label_only": true
+    },
+    "Unsafe": {
+      "target": "ناایمن",
+      "kind": "enum:interaction-tier",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "غیرایمن"
+      ],
+      "label_only": true
+    },
+    "Unspeakable horrors": {
+      "target": "وحشت‌های توصیف‌ناپذیر",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هراس‌های بیان‌ناپذیر"
+      ]
+    },
+    "Vaporized": {
+      "target": "تبخیری",
+      "kind": "route",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "بخاردهی"
+      ]
+    },
+    "Vasoconstriction": {
+      "target": "تنگی عروق",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "انقباض عروق"
+      ]
+    },
+    "Vasodilation": {
+      "target": "گشادی عروق",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اتساع عروق"
+      ]
+    },
+    "Verified replicator": {
+      "target": "بازساز احرازهویت‌شده تجربه",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سازنده احرازهویت‌شده بازسازی تجربه"
+      ],
+      "usage_note": "برچسب اعتبار برای هنرمندی که هویت او توسط سایت تأیید شده است؛ سطحی بالاتر از «بازساز تأییدشده تجربه» (Approved replicator)."
+    },
+    "Vibrating vision": {
+      "target": "لرزش دید",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "نیستاگموس",
+        "لرزش بینایی"
+      ]
+    },
+    "Videos": {
+      "target": "ویدیوها",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model"
+    },
+    "Viewing mode": {
+      "target": "حالت مشاهده",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "شرایط دیداری"
+      ]
+    },
+    "Visionary psychedelic art": {
+      "target": "هنر روان‌گردان شهودی",
+      "kind": "replication",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هنر روان‌گردان مکاشفه‌ای"
+      ]
+    },
+    "Visual": {
+      "target": "بینایی",
+      "kind": "effect-subcategory",
+      "status": "draft",
+      "source": "model",
+      "label_only": true
+    },
+    "Visual Amplifications": {
+      "target": "تشدیدهای بینایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual Distortions": {
+      "target": "تحریف‌های بینایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual Effects": {
+      "target": "اثرات بینایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual Suppressions": {
+      "target": "سرکوب‌های بینایی",
+      "kind": "effect-category",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual acuity enhancement": {
+      "target": "تقویت وضوح بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تقویت حدت بینایی"
+      ]
+    },
+    "Visual acuity suppression": {
+      "target": "سرکوب وضوح بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تاری دید",
+        "کاهش حدت بینایی"
+      ]
+    },
+    "Visual agnosia": {
+      "target": "آگنوزی بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "ادراک‌پریشی بینایی"
+      ]
+    },
+    "Visual auras": {
+      "target": "هاله‌های بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual disconnection": {
+      "target": "قطع ارتباط بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "هم‌خانواده با «اثرات قطع ارتباط»، «قطع ارتباط شناختی» و «قطع ارتباط جسمی»؛ برای دسته دارویی dissociative از «گسست‌آور» استفاده می‌شود."
+    },
+    "Visual exposure to inner mechanics of consciousness": {
+      "target": "نمایش بینایی سازوکار درونی آگاهی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual exposure to semantic concept network": {
+      "target": "نمایش بینایی شبکه مفاهیم معنایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual flipping": {
+      "target": "وارونگی بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "وارونه شدن تصویر"
+      ]
+    },
+    "Visual hallucination": {
+      "target": "توهم بینایی",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "usage_note": "الگوی بالینی پنج حس در این واژه‌نامه: توهم بینایی، توهم شنوایی، توهم لامسه، توهم بویایی و توهم چشایی."
+    },
+    "Visual haze": {
+      "target": "مه‌آلودگی بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "غبارآلودگی دید"
+      ]
+    },
+    "Visual processing acceleration": {
+      "target": "تسریع پردازش بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "Visual stretching": {
+      "target": "کشیدگی بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "کشیده شدن تصویر"
+      ]
+    },
+    "Visual strobing": {
+      "target": "چشمک‌زنی استروبوسکوپی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "چشمک‌زنی سریع بینایی"
+      ]
+    },
+    "Visual twisting": {
+      "target": "پیچش بینایی",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "پیچش مارپیچی تصویر"
+      ]
+    },
+    "Wakefulness": {
+      "target": "بیداری",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "هوشیاری و بیداری"
+      ]
+    },
+    "Watery eyes": {
+      "target": "آبریزش چشم",
+      "kind": "effect-name",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اشک‌ریزش"
+      ]
+    },
+    "Xanthine": {
+      "target": "گزانتین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "Z-drugs": {
+      "target": "داروهای Z",
+      "kind": "index-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "come-up": {
+      "target": "بالا آمدن اثر",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "اوج‌گیری اثر",
+        "صعود اثر"
+      ],
+      "usage_note": "مرحله افزایش تدریجی اثرات پس از مصرف و پیش از رسیدن به اوج؛ در جدول مدت‌زمان (Come Up) به‌صورت «اوج‌گیری اثر» می‌آید."
+    },
+    "comedown": {
+      "target": "فروکش اثر",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "افت اثر"
+      ],
+      "usage_note": "مرحله کاهش و پایان یافتن اثرات که گاه با خستگی یا افت خلق همراه است؛ متفاوت از «علائم ترک» (withdrawal) و «اثرات پسین» (After Effects)."
+    },
+    "deliriant": {
+      "target": "هذیان‌آور",
+      "kind": "register",
+      "status": "draft",
+      "source": "model"
+    },
+    "dissociative": {
+      "target": "گسست‌آور",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تجزیه‌کننده",
+        "دیسوسیتیو"
+      ]
+    },
+    "dosage": {
+      "target": "دوز مصرفی",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "مقدار مصرف",
+        "دوز"
+      ]
+    },
+    "dose.wiki": {
+      "target": "dose.wiki",
+      "kind": "site-name",
+      "status": "draft",
+      "source": "model"
+    },
+    "empathogenic": {
+      "target": "همدلی‌زا",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "انتاکتوژن"
+      ],
+      "usage_note": "صفتی برای اثرات گشودگی عاطفی و همدلی مشابه MDMA؛ در این سایت یکسان با «entactogenic» (شکل ترجیحی) ترجمه می‌شود."
+    },
+    "entactogenic": {
+      "target": "همدلی‌زا",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "انتاکتوژن"
+      ],
+      "usage_note": "صفت ترجیحی سایت برای اثرات گشودگی عاطفی و حس نزدیکی مشابه MDMA؛ مترادف قدیمی‌تر آن «empathogenic» نیز همین‌گونه ترجمه می‌شود."
+    },
+    "hallucinogen": {
+      "target": "توهم‌زا",
+      "kind": "register",
+      "status": "draft",
+      "source": "model"
+    },
+    "harm reduction": {
+      "target": "کاهش آسیب",
+      "kind": "register",
+      "status": "draft",
+      "source": "model"
+    },
+    "psychedelic": {
+      "target": "روان‌گردان",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سایکدلیک"
+      ]
+    },
+    "set and setting": {
+      "target": "ذهنیت و محیط",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "حالت ذهنی و محیط"
+      ]
+    },
+    "stimulant": {
+      "target": "محرک",
+      "kind": "register",
+      "status": "draft",
+      "source": "model"
+    },
+    "tolerance": {
+      "target": "تحمل دارویی",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "تحمل"
+      ]
+    },
+    "trip report": {
+      "target": "گزارش تجربه",
+      "kind": "register",
+      "status": "draft",
+      "source": "model"
+    },
+    "withdrawal": {
+      "target": "علائم ترک",
+      "kind": "register",
+      "status": "draft",
+      "source": "model",
+      "variants": [
+        "سندرم ترک"
+      ],
+      "usage_note": "علائم ناشی از قطع مصرف پس از ایجاد وابستگی؛ متفاوت از «فروکش اثر» (comedown)."
+    },
+    "α-Methylphenethylamine (amphetamines)": {
+      "target": "α-متیل‌فنتیل‌آمین (آمفتامین‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "α-Pyrrolidinophenone (pyrrolidinophenones)": {
+      "target": "α-پیرولیدینوفنون (پیرولیدینوفنون‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "β-Carboline": {
+      "target": "β-کاربولین",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "β-Ketoamphetamine (cathinones)": {
+      "target": "β-کتوآمفتامین (کاتینون‌ها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    },
+    "β-keto phenethylamine": {
+      "target": "β-کتوفنتیل‌آمین",
+      "kind": "chemical-class-alias",
+      "status": "draft",
+      "source": "model"
+    },
+    "γ-Aminobutyric acid analogue (gabapentinoids)": {
+      "target": "آنالوگ γ-آمینوبوتیریک اسید (گاباپنتینوئیدها)",
+      "kind": "chemical-class",
+      "status": "draft",
+      "source": "model"
+    }
+  }
+}

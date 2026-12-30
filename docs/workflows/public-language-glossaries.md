@@ -257,7 +257,7 @@ production-shaped build and browser checks.
 
 The English reference is at `dose.wiki/glossary`. Chinese (`zh-Hans`) and
 Russian (`ru`) use `zh.dose.wiki/glossary` and `ru.dose.wiki/glossary`.
-Arabic (`ar`), Czech (`cs`), German (`de`), Spanish (`es`), French (`fr`),
+Arabic (`ar`), Czech (`cs`), German (`de`), Spanish (`es`), Persian (`fa`), French (`fr`),
 Hindi (`hi`), Japanese (`ja`), Korean (`ko`), Dutch (`nl`), Polish (`pl`),
 and Portuguese (`pt`) use `dose.wiki/glossary?locale=<code>` and have no
 language host. Glossary participation does not release a whole-site mirror.

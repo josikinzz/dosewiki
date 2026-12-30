@@ -14,6 +14,7 @@ const nativeNames: Record<keyof typeof names, string> = {
   cs: "Čeština",
   de: "Deutsch",
   es: "Español",
+  fa: "فارسی",
   fr: "Français",
   hi: "हिन्दी",
   ja: "日本語",

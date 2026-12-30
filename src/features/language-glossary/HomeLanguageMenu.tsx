@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useT, useUiLocale } from "@/i18n/client";
 import { localeDirection } from "@/i18n/localeDirection";
-import { LOCALE_REGISTRY, resolveLocaleIdentity, type LocaleCode } from "@/i18n/localeRegistry.mjs";
+import { LOCALE_REGISTRY, isLocaleCode, resolveLocaleIdentity, type LocaleCode } from "@/i18n/localeRegistry.mjs";
+import { glossaryHref } from "./glossaryRoutes";
 import type { LanguageDestination } from "./languageGlossary";
 import styles from "./HomeLanguageMenu.module.css";
 
@@ -68,13 +69,18 @@ export function orderHomeLanguages(languages: readonly LanguageChoice[]): Langua
   });
 }
 
-function siteHref(code: string) {
+export function homeLanguageHref(code: string, websites?: Readonly<Record<string, string>>): string {
+  if (websites?.[code]) return websites[code];
+  if (!isLocaleCode(code)) {
+    const href = glossaryHref(code);
+    return href.startsWith("https://") ? href : `${englishOrigin}${href}`;
+  }
   const { publicHost, pathPrefix } = resolveLocaleIdentity(code);
   return publicHost ? `https://${publicHost}/` : `${englishOrigin}${pathPrefix}`;
 }
 
 function languageGlossaryHref(code: string) {
-  return `${siteHref(code).replace(/\/$/, "")}/glossary`;
+  return `${homeLanguageHref(code).replace(/\/$/, "")}/glossary`;
 }
 
 const ENGLISH_MENU_LABELS: Partial<Record<string, string>> = {
@@ -109,7 +115,7 @@ export function HomeLanguageMenu({
       <DropdownMenuItem asChild key={language.code} textValue={englishLabel ?? language.name}>
         <SmartLink
           className={styles.item}
-          href={websites?.[language.code] ?? siteHref(language.code)}
+          href={homeLanguageHref(language.code, websites)}
           hrefLang={language.code}
           aria-current={active ? "page" : undefined}
         >
