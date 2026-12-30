@@ -31,6 +31,7 @@ import {
   CHROMA_DEFAULT_VALUE,
   ensureChromaStylesheet,
   isBakedChromaDefault,
+  writeChromaProperties,
 } from "@/theme/appearanceChroma";
 import { applyReaderTypeToDocument } from "@/theme/appearanceTypography";
 import {
@@ -63,33 +64,47 @@ function withTransitionsSuppressed(mutate: () => void) {
   });
 }
 
+type ChromaCoords = {
+  surfaceLevel: number | null;
+  accentLevel: number | null;
+  surfaceHue: number | null;
+  accentHue: number | null;
+};
+
 type AppearanceTarget = Pick<Appearance, "colorScheme" | "visualStyle"> & {
   /** The target look sits at the coordinates the generated defaults block paints. */
   chromaBaked: boolean;
+  getChroma: () => ChromaCoords;
 };
 
-function flipAppearanceAttributes({ colorScheme, visualStyle, chromaBaked }: AppearanceTarget) {
+function flipAppearanceAttributes({
+  colorScheme,
+  visualStyle,
+  chromaBaked,
+  getChroma,
+}: AppearanceTarget) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const willChangeLook =
+    root.dataset.theme !== colorScheme || root.dataset.visualStyle !== visualStyle;
   const engaged = root.dataset.chroma !== undefined;
   const chroma = !engaged ? undefined : chromaBaked ? CHROMA_DEFAULT_VALUE : "";
-  if (
-    root.dataset.theme !== colorScheme ||
-    root.dataset.visualStyle !== visualStyle ||
-    root.dataset.chroma !== chroma
-  ) {
+  if (willChangeLook || root.dataset.chroma !== chroma) {
+    const { surfaceLevel, accentLevel, surfaceHue, accentHue } = getChroma();
     withTransitionsSuppressed(() => {
       root.dataset.theme = colorScheme;
       root.dataset.visualStyle = visualStyle;
-      if (chroma !== undefined) root.dataset.chroma = chroma;
+      if (writeChromaProperties(surfaceLevel, accentLevel, surfaceHue, accentHue)) {
+        root.dataset.chroma = chromaBaked ? CHROMA_DEFAULT_VALUE : "";
+      }
     });
   }
   root.style.colorScheme = colorScheme;
-  const meta =
-    document.getElementById(THEME_META_ID) ??
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta instanceof HTMLMetaElement) {
-    meta.content = getAppearanceMetaColor({ colorScheme, visualStyle });
+  const metaColor = getAppearanceMetaColor({ colorScheme, visualStyle });
+  for (const meta of document.querySelectorAll<HTMLMetaElement>(
+    `#${THEME_META_ID}, meta[name="theme-color"]`,
+  )) {
+    meta.content = metaColor;
   }
 }
 
@@ -103,8 +118,10 @@ function applyAppearanceToDocument(target: AppearanceTarget) {
     chromaBaked ? null : ensureChromaStylesheet(visualStyle, colorScheme),
   ].filter((link): link is HTMLLinkElement => link !== null && link.sheet === null);
   if (pendingSheets.length > 0) {
-    void Promise.all(pendingSheets.map(whenStylesheetLoaded)).then(() => {
-      if (sequence === applyAppearanceSequence) flipAppearanceAttributes(target);
+    void Promise.all(pendingSheets.map(whenStylesheetLoaded)).then((results) => {
+      if (sequence === applyAppearanceSequence && results.every(Boolean)) {
+        flipAppearanceAttributes(target);
+      }
     });
     return;
   }
@@ -120,15 +137,27 @@ function chromaCoordinates(options: RuntimeOptions) {
   ] as const;
 }
 
-export function useSystemColorScheme(setSystemColorScheme: Dispatch<SetStateAction<ColorScheme>>) {
+export function useSystemColorScheme(
+  fallback: ColorScheme,
+  setSystemColorScheme: Dispatch<SetStateAction<ColorScheme>>,
+) {
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia("(prefers-color-scheme: light)");
-    const sync = () => setSystemColorScheme(query.matches ? "light" : "dark");
+    const lightQuery = window.matchMedia("(prefers-color-scheme: light)");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => {
+      setSystemColorScheme(
+        lightQuery.matches ? "light" : darkQuery.matches ? "dark" : fallback,
+      );
+    };
     sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, [setSystemColorScheme]);
+    lightQuery.addEventListener?.("change", sync);
+    darkQuery.addEventListener?.("change", sync);
+    return () => {
+      lightQuery.removeEventListener?.("change", sync);
+      darkQuery.removeEventListener?.("change", sync);
+    };
+  }, [fallback, setSystemColorScheme]);
 }
 
 type RuntimeOptions = {
@@ -145,6 +174,7 @@ type RuntimeOptions = {
   savedTextSize: number | null;
   savedLetterSpacing: number | null;
   savedLineHeight: number | null;
+  isColorSchemeLocked: boolean;
   isVisualStyleLocked: boolean;
   isSurfaceLocked: boolean;
   isAccentLocked: boolean;
@@ -158,8 +188,11 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
   const paintAtRef = useRef(0);
   const paintCostRef = useRef(0);
   const delayTimerRef = useRef<number | null>(null);
+  const lastColorSchemePreferenceRef = useRef<ColorSchemePreference | null>(null);
 
   const [surfaceLevel, accentLevel, surfaceHue, accentHue] = chromaCoordinates(options);
+  const chromaRef = useRef<ChromaCoords>({ surfaceLevel, accentLevel, surfaceHue, accentHue });
+  chromaRef.current = { surfaceLevel, accentLevel, surfaceHue, accentHue };
   const chromaBaked = isBakedChromaDefault(
     options.visualStyle,
     options.colorScheme,
@@ -175,14 +208,21 @@ export function useAppearanceRuntime(options: RuntimeOptions) {
       colorScheme: options.colorScheme,
       visualStyle: options.visualStyle,
       chromaBaked,
+      getChroma: () => chromaRef.current,
     });
-    if (options.isColorSchemePersistent) {
+    if (
+      options.isColorSchemePersistent &&
+      !options.isColorSchemeLocked &&
+      lastColorSchemePreferenceRef.current !== null &&
+      lastColorSchemePreferenceRef.current !== options.colorSchemePreference
+    ) {
       persistPreference(COLOR_SCHEME_STORAGE_KEY, options.colorSchemePreference);
     }
+    lastColorSchemePreferenceRef.current = options.colorSchemePreference;
     if (!options.isVisualStyleLocked) {
       persistPreference(VISUAL_STYLE_STORAGE_KEY, options.visualStyle);
     }
-  }, [options.hydrated, options.colorScheme, options.colorSchemePreference, options.visualStyle, options.isVisualStyleLocked, options.isColorSchemePersistent, chromaBaked]);
+  }, [options.hydrated, options.colorScheme, options.colorSchemePreference, options.visualStyle, options.isColorSchemeLocked, options.isVisualStyleLocked, options.isColorSchemePersistent, chromaBaked]);
 
   useEffect(() => {
     if (!options.hydrated || options.isFontLocked) return;

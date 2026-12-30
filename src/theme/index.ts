@@ -150,16 +150,33 @@ function buildAxisResolution({
     return `  const ${variable} = ${JSON.stringify(fallback)};`;
   }
 
-  const read = resolveSystem
-    ? `let stored = window.localStorage.getItem(${JSON.stringify(storageKey)});
-    if (stored === "system") {
-      stored = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    }`
-    : `const stored = window.localStorage.getItem(${JSON.stringify(storageKey)});`;
+  if (resolveSystem) {
+    const storedVar = `${variable}Stored`;
+    return `  let ${variable} = ${JSON.stringify(fallback)};
+  let ${storedVar} = null;
+  try {
+    if (window.location.pathname === "/embed/replications") {
+      ${storedVar} = new URLSearchParams(window.location.search).get("theme");
+    } else {
+      ${storedVar} = window.localStorage.getItem(${JSON.stringify(storageKey)});
+    }
+  } catch {}
+  if (Object.prototype.hasOwnProperty.call(${validitySet}, ${storedVar})) {
+    ${variable} = ${storedVar};
+  } else {
+    try {
+      if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+        ${variable} = "light";
+      } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        ${variable} = "dark";
+      }
+    } catch {}
+  }`;
+  }
 
   return `  let ${variable} = ${JSON.stringify(fallback)};
   try {
-    ${read}
+    const stored = window.localStorage.getItem(${JSON.stringify(storageKey)});
     if (Object.prototype.hasOwnProperty.call(${validitySet}, stored)) {
       ${variable} = stored;
     }
@@ -308,6 +325,9 @@ export function buildThemeBootstrapScript(policy: AppearancePolicy = SITE_FLAVOR
       link.id = id;
       link.rel = "stylesheet";
       if (blocksFirstPaint) link.setAttribute("blocking", "render");
+      link.onerror = () => {
+        if (link.parentNode) link.remove();
+      };
       link.href = href;
       const before = anchor ? document.querySelector(anchor) : null;
       document.head.insertBefore(link, before && before.parentNode === document.head ? before : null);

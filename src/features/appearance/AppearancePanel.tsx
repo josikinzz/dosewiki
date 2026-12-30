@@ -25,8 +25,8 @@ import {
   TEXT_SIZE_RANGE,
 } from "@/theme/appearanceTypography";
 import { FontPicker } from "./FontPicker";
-import { SchemeToggle } from "./SchemeToggle";
 import { StylePicker } from "./StylePicker";
+import { ThemeToggle } from "./ThemeToggle";
 import {
   ColorAxisSliders,
   axisDot,
@@ -177,7 +177,7 @@ export function AppearancePanel({
       ) : null}
 
       {showColorScheme ? (
-        <SchemeToggle />
+        <ThemeToggle />
       ) : null}
 
       {showSurface ? (

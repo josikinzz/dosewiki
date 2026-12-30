@@ -38,8 +38,8 @@ export const SPECULATION_RULES_CSP_HASH =
   "'sha256-azTqU/5hPLcR+1lRWnc0EOzImfaTvGiWlFQneJ67hQw='";
 
 export const THEME_BOOTSTRAP_CSP_HASHES: Readonly<Record<SiteFlavor, string>> = {
-  dosewiki: "'sha256-4ISY/ydPxiwmNwjr7dgnGFwXAkYF+oBt9omkZH25Jn0='",
-  effectindex: "'sha256-MaICrjJftWiAR3iAn+N/70SxaOEd5wY0QbsVIMNDq7I='",
+  dosewiki: "'sha256-yr5Hb8ias62UqHTbm8kMExBfsAjvN2DeNmhLYiVLUtY='",
+  effectindex: "'sha256-60zW61zAVmqvLZFwyY8lvWq2aGrTfZkvyDiTzp7qVd4='",
 };
 
 export const THEME_BOOTSTRAP_CSP_HASH = THEME_BOOTSTRAP_CSP_HASHES[SITE_FLAVOR];

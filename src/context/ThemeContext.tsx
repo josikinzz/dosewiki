@@ -100,6 +100,7 @@ export function ThemeProvider({
   children,
   initialColorScheme = SITE_FLAVOR_CONFIG.defaultColorScheme,
   initialVisualStyle = SITE_FLAVOR_CONFIG.defaultVisualStyle,
+  isColorSchemeLocked = !SITE_FLAVOR_CONFIG.showColorSchemeToggle,
   isVisualStyleLocked = !SITE_FLAVOR_CONFIG.showVisualStyleToggle,
   isAccentLocked = !SITE_FLAVOR_CONFIG.showAccentPicker,
   isSurfaceLocked = !SITE_FLAVOR_CONFIG.showSurfacePicker,
@@ -109,14 +110,18 @@ export function ThemeProvider({
   children: ReactNode;
   initialColorScheme?: ColorScheme;
   initialVisualStyle?: VisualStyle;
+  isColorSchemeLocked?: boolean;
   isVisualStyleLocked?: boolean;
   isAccentLocked?: boolean;
   isSurfaceLocked?: boolean;
   isFontLocked?: boolean;
   isColorSchemePersistent?: boolean;
 }) {
+  const defaultColorSchemePreference: ColorSchemePreference = isColorSchemeLocked
+    ? initialColorScheme
+    : "system";
   const [colorSchemePreference, setColorSchemePreferenceState] =
-    useState<ColorSchemePreference>(initialColorScheme);
+    useState<ColorSchemePreference>(defaultColorSchemePreference);
   const [systemColorScheme, setSystemColorScheme] = useState<ColorScheme>(initialColorScheme);
   const colorScheme =
     colorSchemePreference === "system" ? systemColorScheme : colorSchemePreference;
@@ -147,13 +152,14 @@ export function ThemeProvider({
     const stored = hydrateStoredAppearance({
       initialColorScheme,
       initialVisualStyle,
+      isColorSchemeLocked,
       isVisualStyleLocked,
       isSurfaceLocked,
       isAccentLocked,
       isFontLocked,
       isColorSchemePersistent,
     });
-    if (isColorSchemePersistent) {
+    if (isColorSchemePersistent && !isColorSchemeLocked) {
       setColorSchemePreferenceState(stored.colorSchemePreference);
     }
     if (!isVisualStyleLocked) {
@@ -182,9 +188,18 @@ export function ThemeProvider({
       });
     }
     setHydrated(true);
-  }, [isVisualStyleLocked, isSurfaceLocked, isAccentLocked, isFontLocked, isColorSchemePersistent]);
+  }, [
+    initialColorScheme,
+    initialVisualStyle,
+    isColorSchemeLocked,
+    isVisualStyleLocked,
+    isSurfaceLocked,
+    isAccentLocked,
+    isFontLocked,
+    isColorSchemePersistent,
+  ]);
 
-  useSystemColorScheme(setSystemColorScheme);
+  useSystemColorScheme(initialColorScheme, setSystemColorScheme);
   useAppearanceRuntime({
     hydrated,
     colorScheme,
@@ -199,6 +214,7 @@ export function ThemeProvider({
     savedTextSize,
     savedLetterSpacing,
     savedLineHeight,
+    isColorSchemeLocked,
     isVisualStyleLocked,
     isSurfaceLocked,
     isAccentLocked,
@@ -338,17 +354,32 @@ export function ThemeProvider({
     [isAccentLocked, visualStyle],
   );
 
-  const setColorSchemePreference = useCallback((value: ColorSchemePreference) => {
-    setColorSchemePreferenceState(value);
-  }, []);
+  const setColorSchemePreference = useCallback(
+    (value: ColorSchemePreference) => {
+      if (isColorSchemeLocked) {
+        return;
+      }
+      setColorSchemePreferenceState(value);
+    },
+    [isColorSchemeLocked],
+  );
 
-  const setColorScheme = useCallback((value: ColorScheme) => {
-    setColorSchemePreferenceState(value);
-  }, []);
+  const setColorScheme = useCallback(
+    (value: ColorScheme) => {
+      if (isColorSchemeLocked) {
+        return;
+      }
+      setColorSchemePreferenceState(value);
+    },
+    [isColorSchemeLocked],
+  );
 
   const toggleColorScheme = useCallback(() => {
+    if (isColorSchemeLocked) {
+      return;
+    }
     setColorSchemePreferenceState(colorScheme === "dark" ? "light" : "dark");
-  }, [colorScheme]);
+  }, [colorScheme, isColorSchemeLocked]);
 
   const toggleVisualStyle = useCallback(() => {
     if (isVisualStyleLocked) {
