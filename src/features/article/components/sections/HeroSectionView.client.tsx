@@ -243,7 +243,11 @@ export const HeroSectionView = memo(function HeroSectionView({
             }
           >
             <EditableValue label="Title" path="title" value={title}>
-              {displayTitle}
+              {locale === "fa" && !showEnglishSubtitle ? (
+                <span lang="en" dir="ltr">{displayTitle}</span>
+              ) : (
+                displayTitle
+              )}
             </EditableValue>
           </h1>
           {showEnglishSubtitle && (

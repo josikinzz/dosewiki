@@ -14,6 +14,8 @@ describe("measurementUnits", () => {
     expect(localizeDoseUnit("fa", "g")).toBe("گرم");
     expect(localizeDoseUnit("fa", "mL")).toBe("میلی‌لیتر");
     expect(localizeDoseUnit("fa", "mg/kg")).toBe("میلی‌گرم بر کیلوگرم");
+    expect(localizeDoseUnit("fa", "tabs")).toBe("tabs");
+    expect(localizeDoseUnit("fa", "hits")).toBe("hits");
     expect(localizeDoseUnit("en", "mg")).toBe("mg");
     expect(localizeDoseUnit("zh-Hans", "mg")).toBe("mg");
   });
@@ -24,7 +26,7 @@ describe("measurementUnits", () => {
     expect(formatMeasurementQuantity("en", "100-200", "mg")).toBe("100-200 mg");
   });
 
-  it("localizes units in Persian prose while preserving citations, URLs, and identifiers", () => {
+  it("localizes units in Persian prose while preserving citations, URLs, code spans, and grouped numbers", () => {
     expect(
       localizeMeasurementUnitsInProse("fa", "دوز معمول 100-200 mg یا 50 µg است [cite:10mg]."),
     ).toBe("دوز معمول \u2066100-200\u2069 میلی‌گرم یا \u206650\u2069 میکروگرم است [cite:10mg].");
@@ -32,8 +34,11 @@ describe("measurementUnits", () => {
       localizeMeasurementUnitsInProse("fa", "مقدار 2.5 mg/kg و 3 g در 10 ml آب."),
     ).toBe("مقدار \u20662.5\u2069 میلی‌گرم بر کیلوگرم و \u20663\u2069 گرم در \u206610\u2069 میلی‌لیتر آب.");
     expect(
-      localizeMeasurementUnitsInProse("fa", "مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg`."),
-    ).toBe("مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg`.");
+      localizeMeasurementUnitsInProse("fa", "مقدار 1,000,000 mg و بازه 1,000-2,000 mg و ناهماهنگ 12,34,56 mg."),
+    ).toBe("مقدار \u20661,000,000\u2069 میلی‌گرم و بازه \u20661,000-2,000\u2069 میلی‌گرم و ناهماهنگ 12,34,56 mg.");
+    expect(
+      localizeMeasurementUnitsInProse("fa", "مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg` و ``50 mg``."),
+    ).toBe("مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg` و ``50 mg``.");
     expect(localizeMeasurementUnitsInProse("en", "100 mg")).toBe("100 mg");
   });
 });

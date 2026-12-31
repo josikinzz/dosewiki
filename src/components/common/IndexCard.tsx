@@ -338,6 +338,8 @@ export const IndexCardList = memo(function IndexCardList({
 interface IndexCardListItemProps {
   id?: string;
   label: string;
+  labelLang?: string;
+  labelDir?: "ltr" | "rtl";
   icon?: IconName;
   href?: string;
   onClick?: () => void;
@@ -355,6 +357,8 @@ interface IndexCardListItemProps {
 export const IndexCardListItem = memo(function IndexCardListItem({
   id,
   label,
+  labelLang,
+  labelDir,
   icon,
   href,
   onClick,
@@ -396,7 +400,7 @@ export const IndexCardListItem = memo(function IndexCardListItem({
           />
         )}
       </span>
-      <span className="theme-index-card-label min-w-0 text-pretty">{label}{labelSuffix}</span>
+      <span lang={labelLang} dir={labelDir} className="theme-index-card-label min-w-0 text-pretty">{label}{labelSuffix}</span>
       {meta ? <span className="index-row-meta theme-text-muted">{meta}</span> : null}
     </>
   );

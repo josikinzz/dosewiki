@@ -33,16 +33,12 @@ const FA_DOSE_UNITS: Readonly<Record<string, string>> = Object.freeze({
   drops: "قطره",
   blotter: "بلاتر",
   blotters: "بلاتر",
-  tab: "بلاتر",
-  tabs: "بلاتر",
   cap: "کپسول",
   caps: "کپسول",
   capsule: "کپسول",
   capsules: "کپسول",
   puff: "پک",
   puffs: "پک",
-  hit: "پک",
-  hits: "پک",
 });
 
 export function localizeDoseUnit(locale: string | null | undefined, unit: string): string {
@@ -65,13 +61,31 @@ export function formatMeasurementQuantity(
 }
 
 const PROTECTED_PROSE_SPAN =
-  /(\[cite:[^\]]*\]|\[\/?[A-Za-z][^\]]*\]|\]\([^)\s]+(?:\s+"[^"]*")?\)|https?:\/\/\S+|`[^`]*`|\{\{\s*[A-Za-z0-9_]+\s*\}\})/g;
+  /\[cite:[^\]]*\]|\[\/?[A-Za-z][^\]]*\]|\]\([^)\s]+(?:\s+"[^"]*")?\)|https?:\/\/\S+|(`+)[\s\S]*?\1|\{\{\s*[A-Za-z0-9_]+\s*\}\}/g;
+
+const GROUPED_OR_PLAIN_NUMBER =
+  "(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.,]\\d+)?)";
 
 // Matches numeric doses/ranges followed by standard pharmacological units.
 // Single-letter units (`g`, `L`) require whitespace before the unit and exact
 // case so tokens like `5G` or identifiers are never touched.
-const PROSE_MEASUREMENT =
-  /(?<![A-Za-z0-9_/.-])((?:~|≈|≤|≥|<|>)?\d+(?:[.,]\d+)?(?:\s*[-–—~]\s*\d+(?:[.,]\d+)?)?\+?)(?:(\s*)(mg\/kg|µg\/kg|μg\/kg|ug\/kg|mcg\/kg|ng\/kg|g\/kg|mL\/kg|ml\/kg|mg\/mL|mg\/ml|mg\/L|mg\/l|µg\/mL|μg\/mL|ug\/mL|mcg\/mL|µg\/ml|μg\/ml|ug\/ml|mcg\/ml|ng\/mL|ng\/ml|mg|µg|μg|ug|mcg|ng|kg|mL|ml)|(\s+)(g|L))(?![A-Za-z0-9_/])/g;
+const PROSE_MEASUREMENT = new RegExp(
+  `(?<![A-Za-z0-9_/.,-])((?:~|≈|≤|≥|<|>)?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–—~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)(?:(\\s*)(mg\\/kg|µg\\/kg|μg\\/kg|ug\\/kg|mcg\\/kg|ng\\/kg|g\\/kg|mL\\/kg|ml\\/kg|mg\\/mL|mg\\/ml|mg\\/L|mg\\/l|µg\\/mL|μg\\/mL|ug\\/mL|mcg\\/mL|µg\\/ml|μg\\/ml|ug\\/ml|mcg\\/ml|ng\\/mL|ng\\/ml|mg|µg|μg|ug|mcg|ng|kg|mL|ml)|(\\s+)(g|L))(?![A-Za-z0-9_/])`,
+  "g",
+);
+
+function replaceMeasurementsInSegment(segment: string): string {
+  return segment.replace(
+    PROSE_MEASUREMENT,
+    (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
+      const unit = unit1 ?? unit2 ?? "";
+      const localized = FA_DOSE_UNITS[unit.toLowerCase()];
+      if (!localized) return _match;
+      const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
+      return `${LRI}${cleanQty}${PDI} ${localized}`;
+    },
+  );
+}
 
 export function localizeMeasurementUnitsInProse(
   locale: string | null | undefined,
@@ -81,20 +95,18 @@ export function localizeMeasurementUnitsInProse(
     return text;
   }
 
-  return text
-    .split(PROTECTED_PROSE_SPAN)
-    .map((part, index) => {
-      if (index % 2 === 1) return part;
-      return part.replace(
-        PROSE_MEASUREMENT,
-        (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
-          const unit = unit1 ?? unit2 ?? "";
-          const localized = FA_DOSE_UNITS[unit.toLowerCase()];
-          if (!localized) return _match;
-          const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
-          return `${LRI}${cleanQty}${PDI} ${localized}`;
-        },
-      );
-    })
-    .join("");
+  let result = "";
+  let cursor = 0;
+  for (const match of text.matchAll(PROTECTED_PROSE_SPAN)) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      result += replaceMeasurementsInSegment(text.slice(cursor, start));
+    }
+    result += match[0];
+    cursor = start + match[0].length;
+  }
+  if (cursor < text.length) {
+    result += replaceMeasurementsInSegment(text.slice(cursor));
+  }
+  return result;
 }

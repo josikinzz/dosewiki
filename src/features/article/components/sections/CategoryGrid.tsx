@@ -120,16 +120,22 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
           count={section.drugs.length}
         >
           <IndexCardList>
-            {section.drugs.map((drug) => (
-              <IndexCardListItem
-                key={drug.slug}
-                label={localizedSubstanceName(locale, drug.slug, drug.name)}
-                href={getDrugHref(drug.slug)}
-                slug={drug.slug}
-                onSelect={onSelectDrug}
-                actions={<IndexItem slug={drug.slug} name={drug.name} />}
-              />
-            ))}
+            {section.drugs.map((drug) => {
+              const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
+              const retainedLatin = locale === "fa" && displayName === drug.name;
+              return (
+                <IndexCardListItem
+                  key={drug.slug}
+                  label={displayName}
+                  labelLang={retainedLatin ? "en" : undefined}
+                  labelDir={retainedLatin ? "ltr" : undefined}
+                  href={getDrugHref(drug.slug)}
+                  slug={drug.slug}
+                  onSelect={onSelectDrug}
+                  actions={<IndexItem slug={drug.slug} name={drug.name} />}
+                />
+              );
+            })}
           </IndexCardList>
         </IndexCardSection>
       ))}

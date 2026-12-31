@@ -280,13 +280,20 @@ export function CategoryPage({
             count={detail.total}
           >
             <IndexCardList>
-              {detail.groups.flatMap((group) => group.drugs).map((drug) => (
-                <IndexCardListItem
-                  key={drug.slug}
-                  label={localizedSubstanceName(getRequestLocale(), drug.slug, drug.name)}
-                  href={`${drugHrefPrefix ?? "/"}${drug.slug}`}
-                />
-              ))}
+              {detail.groups.flatMap((group) => group.drugs).map((drug) => {
+                const locale = getRequestLocale();
+                const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
+                const retainedLatin = locale === "fa" && displayName === drug.name;
+                return (
+                  <IndexCardListItem
+                    key={drug.slug}
+                    label={displayName}
+                    labelLang={retainedLatin ? "en" : undefined}
+                    labelDir={retainedLatin ? "ltr" : undefined}
+                    href={`${drugHrefPrefix ?? "/"}${drug.slug}`}
+                  />
+                );
+              })}
             </IndexCardList>
           </IndexCard>
           <SmartLink
