@@ -33,3 +33,4 @@ export const bodyFont = null;
 export const bodyItalicFont = null;
 
 export const dyslexicFont = null;
+export const persianFont = null;

@@ -87,3 +87,17 @@ export const dyslexicFont = localFont({
     },
   ],
 });
+
+export const persianFont = localFont({
+  variable: "--font-persian",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  src: [
+    {
+      path: "../../../public/fonts/vazirmatn/vazirmatn-variable-normal-arabic.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
+});
