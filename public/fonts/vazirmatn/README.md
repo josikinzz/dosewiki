@@ -1,7 +1,7 @@
 # Vazirmatn, the Persian reading and display face
 
 Vazirmatn is the Persian (`fa`) face applied to `:lang(fa)` elements via
-`--font-persian` (`src/styles/base.css`). The dose.wiki build self-hosts this
+`--font-persian` (`src/styles/font-type.css`). The dose.wiki build self-hosts this
 committed WOFF2 variable font through `next/font/local` as `persianFont`
 (`src/app/_fonts/dosewiki.ts`) with `preload: false`, so non-Persian pages
 download zero bytes and Persian text renders in Vazirmatn on every platform
