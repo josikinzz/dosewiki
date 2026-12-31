@@ -47,5 +47,10 @@ describe("measurementUnits", () => {
     );
     expect(localizeMeasurementUnitsInProse("en", "100 mg")).toBe("100 mg");
     expect(localizeMeasurementUnitsInProse("en", "3-7 days")).toBe("3-7 days");
+    // Other RTL locales without a custom unit table still get BiDi numeric isolation.
+    expect(localizeMeasurementUnitsInProse("ar", "الجرعة 100-200 mg ولمدة 3-7 days.")).toBe(
+      "الجرعة \u2066100-200\u2069 mg ولمدة \u20663-7\u2069 days.",
+    );
+    expect(formatMeasurementQuantity("ar", "100-200", "mg")).toBe("\u2066100-200\u2069 mg");
   });
 });

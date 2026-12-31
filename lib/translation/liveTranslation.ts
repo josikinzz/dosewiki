@@ -51,13 +51,14 @@ import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
 import { englishFallbackPointers, fallbackSources, noteEnglishFallback, type FallbackPointer } from "./englishFallback";
+import { isRtlLocale } from "../../src/i18n/localeDirection";
 import { localizeMeasurementUnitsInProse } from "../../src/i18n/measurementUnits";
 
 function localizeDisplayTranslations(
   localeCode: string,
   translations: Map<string, string>,
 ): Map<string, string> {
-  if (localeCode !== "fa") return translations;
+  if (!isRtlLocale(localeCode)) return translations;
   const localized = new Map<string, string>();
   for (const [key, value] of translations) {
     localized.set(key, localizeMeasurementUnitsInProse(localeCode, value));
@@ -78,19 +79,22 @@ function localizeArticleMeasurementFields<T>(
   record: T,
   localeCode: string,
   kind: TranslationRecordKind,
+  fallbackKeys?: ReadonlySet<string>,
 ): T {
-  if (localeCode !== "fa" || kind !== "article" || !record || typeof record !== "object") {
+  if (!isRtlLocale(localeCode) || kind !== "article" || !record || typeof record !== "object") {
     return record;
   }
   const source = record as Record<string, unknown>;
   let next: Record<string, unknown> | null = null;
+  const localizeIfTranslated = (pathKey: string, value: unknown) =>
+    fallbackKeys?.has(pathKey) ? value : localizeOptionalField(localeCode, value);
 
   const tolerance = source.tolerance;
   if (tolerance && typeof tolerance === "object") {
     const tol = tolerance as Record<string, unknown>;
-    const full = localizeOptionalField(localeCode, tol.full_tolerance);
-    const half = localizeOptionalField(localeCode, tol.half_tolerance);
-    const baseline = localizeOptionalField(localeCode, tol.baseline_tolerance);
+    const full = localizeIfTranslated("tolerance.full_tolerance", tol.full_tolerance);
+    const half = localizeIfTranslated("tolerance.half_tolerance", tol.half_tolerance);
+    const baseline = localizeIfTranslated("tolerance.baseline_tolerance", tol.baseline_tolerance);
     if (full !== tol.full_tolerance || half !== tol.half_tolerance || baseline !== tol.baseline_tolerance) {
       next ??= { ...source };
       next.tolerance = { ...tol, full_tolerance: full, half_tolerance: half, baseline_tolerance: baseline };
@@ -100,7 +104,7 @@ function localizeArticleMeasurementFields<T>(
   const pharmacology = source.pharmacology;
   if (pharmacology && typeof pharmacology === "object") {
     const pharm = pharmacology as Record<string, unknown>;
-    const halfLife = localizeOptionalField(localeCode, pharm.half_life);
+    const halfLife = localizeIfTranslated("pharmacology.half_life", pharm.half_life);
     if (halfLife !== pharm.half_life) {
       next ??= { ...source };
       next.pharmacology = { ...pharm, half_life: halfLife };
@@ -112,10 +116,10 @@ function localizeArticleMeasurementFields<T>(
     const dur = duration as Record<string, unknown>;
     if (Array.isArray(dur.routes)) {
       let routesChanged = false;
-      const routes = dur.routes.map((route) => {
+      const routes = dur.routes.map((route, index) => {
         if (!route || typeof route !== "object") return route;
         const r = route as Record<string, unknown>;
-        const halfLife = localizeOptionalField(localeCode, r.half_life);
+        const halfLife = localizeIfTranslated(`duration.routes.${index}.half_life`, r.half_life);
         if (halfLife === r.half_life) return route;
         routesChanged = true;
         return { ...r, half_life: halfLife };
@@ -479,11 +483,13 @@ async function localizeRecordUncached<T extends { slug: string }>(
   );
   const review = pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash)));
   const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds, credits ?? undefined) : [];
+  const fallback = englishFallbackPointers(assembled.fallback);
+  const fallbackKeys = new Set(fallback.map((pointer) => pointer.join(".")));
   return {
-    record: localizeArticleMeasurementFields(assembled.dataset.items[0], localeCode, kind),
+    record: localizeArticleMeasurementFields(assembled.dataset.items[0], localeCode, kind, fallbackKeys),
     applied: assembled.applied,
     missing: assembled.missing,
-    fallback: englishFallbackPointers(assembled.fallback),
+    fallback,
     review: reviewers.length ? { ...review, reviewers } : review,
   };
 }
@@ -533,9 +539,19 @@ async function localizeRecordsUncached<T extends { slug: string }>(
       parse: CORPUS_PARSE[kind] ?? null,
     },
   );
+  const fallbackKeysBySlug = new Map<string, Set<string>>();
+  for (const entry of assembled.fallback as readonly { slug?: string; pointer: readonly (string | number)[]; markup?: true }[]) {
+    if (entry.markup || !entry.slug) continue;
+    let keys = fallbackKeysBySlug.get(entry.slug);
+    if (!keys) {
+      keys = new Set<string>();
+      fallbackKeysBySlug.set(entry.slug, keys);
+    }
+    keys.add(entry.pointer.join("."));
+  }
   return {
     records: (assembled.dataset.items as T[]).map((item) =>
-      localizeArticleMeasurementFields(item, localeCode, kind),
+      localizeArticleMeasurementFields(item, localeCode, kind, fallbackKeysBySlug.get(item.slug)),
     ),
     applied: assembled.applied,
     missing: assembled.missing,

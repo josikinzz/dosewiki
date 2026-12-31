@@ -10,7 +10,6 @@ import {
 } from "@/lib/reagentTesting";
 import type { SubstanceArticle } from "@/schema";
 import { slugify } from "@/utils/slug";
-import { ArticleText } from "../CitedText";
 import {
   ReagentSectionFallback,
   ReagentSectionView,
@@ -35,12 +34,6 @@ export const ReagentSection = memo(function ReagentSection({
   const staticEntries = reagentTesting.hasStaticData
     ? staticReagentRecordsToDisplayEntries(reagentTesting.staticEntries)
     : [];
-  const intro = (
-    <ArticleText cited={false} tone="muted">
-      Expected colorimetric results for common reagent tests. Colors show
-      reaction change over 1–2 minutes.
-    </ArticleText>
-  );
 
   if (externalReagentData === undefined) {
     const lookupIdentifier = reagentTesting.shouldFetchApiData
@@ -50,7 +43,6 @@ export const ReagentSection = memo(function ReagentSection({
       <ReagentSectionFallback
         lookupIdentifier={lookupIdentifier}
         staticEntries={staticEntries}
-        intro={intro}
       />
     );
   }
@@ -58,5 +50,5 @@ export const ReagentSection = memo(function ReagentSection({
   const entries = reagentTesting.hasStaticData
     ? staticEntries
     : reagentDataToDisplayEntries(externalReagentData);
-  return <ReagentSectionView entries={entries} intro={intro} />;
+  return <ReagentSectionView entries={entries} />;
 });

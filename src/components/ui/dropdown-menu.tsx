@@ -44,7 +44,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <Icon icon="lucide:chevron-right" size={16} className="ml-auto" />
+    <Icon icon="lucide:chevron-right" size={16} className="ms-auto rtl:rotate-180" />
   </DropdownMenuPrimitive.SubTrigger>
 ))
 DropdownMenuSubTrigger.displayName =
@@ -71,10 +71,13 @@ const DropdownMenuContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
     container?: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Portal>["container"]
   }
->(({ className, sideOffset = 4, container, ...props }, ref) => (
+>(({ className, sideOffset = 4, container, lang, ...props }, ref) => {
+  const locale = useUiLocale()
+  return (
   <DropdownMenuPrimitive.Portal container={container}>
     <DropdownMenuPrimitive.Content
       ref={ref}
+      lang={lang ?? locale}
       sideOffset={sideOffset}
       className={cn(
         "theme-overlay-surface z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-32 overflow-y-auto overflow-x-hidden rounded-card border p-1 shadow-[var(--theme-elevation-overlay)]",
@@ -86,7 +89,8 @@ const DropdownMenuContent = React.forwardRef<
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
-))
+  )
+})
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 const DropdownMenuItem = React.forwardRef<
@@ -115,13 +119,13 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pl-8 pr-2 text-sm outline-none",
+      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
       className
     )}
     checked={checked}
     {...props}
   >
-    <span className="absolute left-2 flex size-4 items-center justify-center">
+    <span className="absolute start-2 flex size-4 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
         <Icon icon="lucide:check" size={16} />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -139,12 +143,12 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pl-8 pr-2 text-sm outline-none",
+      "theme-menu-row relative flex cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
       className
     )}
     {...props}
   >
-    <span className="absolute left-2 flex size-4 items-center justify-center">
+    <span className="absolute start-2 flex size-4 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
         <Icon icon="lucide:circle" size={8} className="fill-current" />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -190,7 +194,7 @@ const DropdownMenuShortcut = ({
 }: React.HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
-      className={cn("theme-text-faint ml-auto text-xs tracking-widest", className)}
+      className={cn("theme-text-faint ms-auto text-xs tracking-widest", className)}
       {...props}
     />
   )
