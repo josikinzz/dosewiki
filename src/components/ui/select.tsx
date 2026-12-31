@@ -103,10 +103,14 @@ SelectScrollDownButton.displayName =
 const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
+>(({ className, children, position = "popper", dir, lang, ...props }, ref) => {
+  const locale = useUiLocale()
+  return (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
+      dir={dir ?? localeDirection(locale)}
+      lang={lang ?? locale}
       className={cn(
         "theme-overlay-surface relative z-[90] max-h-(--radix-select-content-available-height) min-w-32 overflow-y-auto overflow-x-hidden rounded-card border",
         "duration-[var(--motion-fast)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 origin-(--radix-select-content-transform-origin)",
@@ -130,7 +134,8 @@ const SelectContent = React.forwardRef<
       <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
-))
+  )
+})
 SelectContent.displayName = SelectPrimitive.Content.displayName
 
 const SelectLabel = React.forwardRef<
@@ -139,7 +144,7 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("theme-menu-label py-1.5 pl-8 pr-2", className)}
+    className={cn("theme-menu-label py-1.5 pe-2 ps-8", className)}
     {...props}
   />
 ))
@@ -152,12 +157,12 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "theme-menu-row relative flex w-full cursor-pointer select-none items-center py-1.5 pl-8 pr-2 text-sm outline-none",
+      "theme-menu-row relative flex w-full cursor-pointer select-none items-center py-1.5 pe-2 ps-8 text-sm outline-none",
       className
     )}
     {...props}
   >
-    <span className="absolute left-2 flex size-4 items-center justify-center">
+    <span className="absolute start-2 flex size-4 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
         <Icon icon="lucide:check" size={16} className="theme-accent-emphasis" />
       </SelectPrimitive.ItemIndicator>

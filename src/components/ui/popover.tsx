@@ -1,5 +1,9 @@
+"use client"
+
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
+import { useUiLocale } from "@/i18n/client"
+import { localeDirection } from "@/i18n/localeDirection"
 
 import { cn } from "@/lib/utils"
 
@@ -14,10 +18,14 @@ const PopoverAnchor = PopoverPrimitive.Anchor
 const PopoverContent = React.forwardRef<
   React.ComponentRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
+>(({ className, align = "center", sideOffset = 4, dir, lang, ...props }, ref) => {
+  const locale = useUiLocale()
+  return (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
+      dir={dir ?? localeDirection(locale)}
+      lang={lang ?? locale}
       align={align}
       sideOffset={sideOffset}
       className={cn(
@@ -30,7 +38,8 @@ const PopoverContent = React.forwardRef<
       {...props}
     />
   </PopoverPrimitive.Portal>
-))
+  )
+})
 PopoverContent.displayName = PopoverPrimitive.Content.displayName
 
 export { Popover, PopoverAnchor, PopoverTrigger, PopoverContent, PopoverArrow }

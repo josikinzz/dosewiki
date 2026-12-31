@@ -88,7 +88,7 @@ export const ReagentSectionView = memo(function ReagentSectionView({
   intro,
 }: {
   entries: readonly ReagentDisplayEntry[];
-  intro: ReactNode;
+  intro?: ReactNode;
 }) {
   const t = useT();
   if (entries.length === 0) return null;
@@ -98,7 +98,11 @@ export const ReagentSectionView = memo(function ReagentSectionView({
       icon={SUBSTANCE_SECTION_ICONS["reagent-testing"]}
       heading={t("Reagent Testing")}
     >
-      {intro}
+      {intro ?? (
+        <p className="theme-text-muted text-sm leading-relaxed">
+          {t("Expected colorimetric results for common reagent tests. Colors show reaction change over 1–2 minutes.")}
+        </p>
+      )}
       <div className="flow-root">
         <ExpandableList
           ariaLabelBase={t("reagent results")}
@@ -138,7 +142,7 @@ export const ReagentSectionFallback = memo(function ReagentSectionFallback({
 }: {
   lookupIdentifier: string;
   staticEntries: readonly ReagentDisplayEntry[];
-  intro: ReactNode;
+  intro?: ReactNode;
 }) {
   const t = useT();
   const { data, isLoading, isError } = useReagentData(
