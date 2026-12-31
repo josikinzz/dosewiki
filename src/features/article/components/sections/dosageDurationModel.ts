@@ -1,5 +1,6 @@
 import type { IconName } from "@/components/common/Icon";
 import type { Translate } from "@/i18n/messages";
+import { formatMeasurementQuantity } from "@/i18n/measurementUnits";
 import { ROUTE_LABELS } from "./routeLabels";
 
 export const ROUTE_ICONS: Record<string, IconName> = {
@@ -47,15 +48,16 @@ export function formatRouteLabel(t: Translate, route: string): string {
 export function formatDose(
   range: { min: number | null; max: number | null; unit: string } | null,
   isThreshold = false,
+  locale?: string,
 ): string {
   if (!range || (range.min === null && range.max === null)) return "N/A";
   if (range.min !== null && range.max !== null) {
-    if (range.min === range.max) return `${range.min} ${range.unit}`;
-    return `${range.min}-${range.max} ${range.unit}`;
+    const qty = range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`;
+    return formatMeasurementQuantity(locale, qty, range.unit);
   }
-  if (range.min !== null)
-    return isThreshold
-      ? `~${range.min} ${range.unit}`
-      : `${range.min}+ ${range.unit}`;
-  return `${range.max} ${range.unit}`;
+  if (range.min !== null) {
+    const qty = isThreshold ? `~${range.min}` : `${range.min}+`;
+    return formatMeasurementQuantity(locale, qty, range.unit);
+  }
+  return formatMeasurementQuantity(locale, `${range.max}`, range.unit);
 }

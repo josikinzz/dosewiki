@@ -1,0 +1,100 @@
+import { isRtlLocale } from "./localeDirection";
+
+const LRI = "\u2066";
+const PDI = "\u2069";
+
+const FA_DOSE_UNITS: Readonly<Record<string, string>> = Object.freeze({
+  mg: "میلی‌گرم",
+  "µg": "میکروگرم",
+  "μg": "میکروگرم",
+  ug: "میکروگرم",
+  mcg: "میکروگرم",
+  ng: "نانوگرم",
+  g: "گرم",
+  kg: "کیلوگرم",
+  ml: "میلی‌لیتر",
+  l: "لیتر",
+  "mg/kg": "میلی‌گرم بر کیلوگرم",
+  "µg/kg": "میکروگرم بر کیلوگرم",
+  "μg/kg": "میکروگرم بر کیلوگرم",
+  "ug/kg": "میکروگرم بر کیلوگرم",
+  "mcg/kg": "میکروگرم بر کیلوگرم",
+  "ng/kg": "نانوگرم بر کیلوگرم",
+  "g/kg": "گرم بر کیلوگرم",
+  "ml/kg": "میلی‌لیتر بر کیلوگرم",
+  "mg/ml": "میلی‌گرم بر میلی‌لیتر",
+  "mg/l": "میلی‌گرم بر لیتر",
+  "µg/ml": "میکروگرم بر میلی‌لیتر",
+  "μg/ml": "میکروگرم بر میلی‌لیتر",
+  "ug/ml": "میکروگرم بر میلی‌لیتر",
+  "mcg/ml": "میکروگرم بر میلی‌لیتر",
+  "ng/ml": "نانوگرم بر میلی‌لیتر",
+  drop: "قطره",
+  drops: "قطره",
+  blotter: "بلاتر",
+  blotters: "بلاتر",
+  tab: "بلاتر",
+  tabs: "بلاتر",
+  cap: "کپسول",
+  caps: "کپسول",
+  capsule: "کپسول",
+  capsules: "کپسول",
+  puff: "پک",
+  puffs: "پک",
+  hit: "پک",
+  hits: "پک",
+});
+
+export function localizeDoseUnit(locale: string | null | undefined, unit: string): string {
+  if (locale !== "fa") return unit;
+  const trimmed = unit.trim();
+  const normalized = trimmed.toLowerCase().replace(/\s+/g, "");
+  return FA_DOSE_UNITS[normalized] ?? unit;
+}
+
+export function formatMeasurementQuantity(
+  locale: string | null | undefined,
+  quantity: string,
+  unit: string,
+): string {
+  const localizedUnit = localizeDoseUnit(locale, unit);
+  if (isRtlLocale(locale)) {
+    return `${LRI}${quantity}${PDI} ${localizedUnit}`;
+  }
+  return `${quantity} ${localizedUnit}`;
+}
+
+const PROTECTED_PROSE_SPAN =
+  /(\[cite:[^\]]*\]|\[\/?[A-Za-z][^\]]*\]|\]\([^)\s]+(?:\s+"[^"]*")?\)|https?:\/\/\S+|`[^`]*`|\{\{\s*[A-Za-z0-9_]+\s*\}\})/g;
+
+// Matches numeric doses/ranges followed by standard pharmacological units.
+// Single-letter units (`g`, `L`) require whitespace before the unit and exact
+// case so tokens like `5G` or identifiers are never touched.
+const PROSE_MEASUREMENT =
+  /(?<![A-Za-z0-9_/.-])((?:~|≈|≤|≥|<|>)?\d+(?:[.,]\d+)?(?:\s*[-–—~]\s*\d+(?:[.,]\d+)?)?\+?)(?:(\s*)(mg\/kg|µg\/kg|μg\/kg|ug\/kg|mcg\/kg|ng\/kg|g\/kg|mL\/kg|ml\/kg|mg\/mL|mg\/ml|mg\/L|mg\/l|µg\/mL|μg\/mL|ug\/mL|mcg\/mL|µg\/ml|μg\/ml|ug\/ml|mcg\/ml|ng\/mL|ng\/ml|mg|µg|μg|ug|mcg|ng|kg|mL|ml)|(\s+)(g|L))(?![A-Za-z0-9_/])/g;
+
+export function localizeMeasurementUnitsInProse(
+  locale: string | null | undefined,
+  text: string,
+): string {
+  if (locale !== "fa" || !/\d/.test(text) || !/[a-zA-Zµμ]/.test(text)) {
+    return text;
+  }
+
+  return text
+    .split(PROTECTED_PROSE_SPAN)
+    .map((part, index) => {
+      if (index % 2 === 1) return part;
+      return part.replace(
+        PROSE_MEASUREMENT,
+        (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
+          const unit = unit1 ?? unit2 ?? "";
+          const localized = FA_DOSE_UNITS[unit.toLowerCase()];
+          if (!localized) return _match;
+          const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
+          return `${LRI}${cleanQty}${PDI} ${localized}`;
+        },
+      );
+    })
+    .join("");
+}

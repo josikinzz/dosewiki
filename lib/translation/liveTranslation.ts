@@ -51,6 +51,19 @@ import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
 import { englishFallbackPointers, fallbackSources, noteEnglishFallback, type FallbackPointer } from "./englishFallback";
+import { localizeMeasurementUnitsInProse } from "../../src/i18n/measurementUnits";
+
+function localizeDisplayTranslations(
+  localeCode: string,
+  translations: Map<string, string>,
+): Map<string, string> {
+  if (localeCode !== "fa") return translations;
+  const localized = new Map<string, string>();
+  for (const [key, value] of translations) {
+    localized.set(key, localizeMeasurementUnitsInProse(localeCode, value));
+  }
+  return localized;
+}
 
 export { createTranslationWave, type TranslationWave } from "./translationWave";
 
@@ -389,11 +402,16 @@ async function localizeRecordUncached<T extends { slug: string }>(
   const credits = localeCode === "en" ? null : getPublicReviewerCredits(localeCode);
   void credits?.catch(() => undefined);
   const { translations, reviewed } = await readReviewedTranslations(localeCode, kind, segments);
-  const assembled = assembleLocaleDataset({ items: [record] }, reviewed.segments, reviewed.translations, {
-    locale: localeCode,
-    corpus,
-    parse: CORPUS_PARSE[kind] ?? null,
-  });
+  const assembled = assembleLocaleDataset(
+    { items: [record] },
+    reviewed.segments,
+    localizeDisplayTranslations(localeCode, reviewed.translations),
+    {
+      locale: localeCode,
+      corpus,
+      parse: CORPUS_PARSE[kind] ?? null,
+    },
+  );
   const review = pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash)));
   const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds, credits ?? undefined) : [];
   return {
@@ -440,11 +458,16 @@ async function localizeRecordsUncached<T extends { slug: string }>(
   const items = records as unknown as Record<string, unknown>[];
   const segments: Segment[] = extractSegments({ items }, corpus).segments;
   const { translations, reviewed } = await readReviewedTranslations(localeCode, kind, segments);
-  const assembled = assembleLocaleDataset({ items }, reviewed.segments, reviewed.translations, {
-    locale: localeCode,
-    corpus,
-    parse: CORPUS_PARSE[kind] ?? null,
-  });
+  const assembled = assembleLocaleDataset(
+    { items },
+    reviewed.segments,
+    localizeDisplayTranslations(localeCode, reviewed.translations),
+    {
+      locale: localeCode,
+      corpus,
+      parse: CORPUS_PARSE[kind] ?? null,
+    },
+  );
   return {
     records: assembled.dataset.items as T[],
     applied: assembled.applied,

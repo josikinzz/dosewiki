@@ -14,7 +14,8 @@ import {
   routeHasBioavailability,
   routeHasHalfLife,
 } from "@/schema/substance/dosageDurationPresence";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { formatMeasurementQuantity } from "@/i18n/measurementUnits";
 import type { Translate } from "@/i18n/messages";
 import { useEditSlots } from "../../EditSlots";
 import { EditableValue, useArticleEdit } from "../../editing";
@@ -27,19 +28,18 @@ export { formatDose };
 export function formatDuration(
   t: Translate,
   stage: DurationStage | null,
+  locale?: string,
 ): string {
   if (!stage || (stage.min === null && stage.max === null)) return "N/A";
   const { min, max, unit } = normalizeDurationStageForDisplay(t, stage);
   if (min !== null && max !== null) {
-    if (min === max) {
-      return `${min} ${unit}`;
-    }
-    return `${min}-${max} ${unit}`;
+    const qty = min === max ? `${min}` : `${min}-${max}`;
+    return formatMeasurementQuantity(locale, qty, unit);
   }
   if (min !== null) {
-    return `${min}+ ${unit}`;
+    return formatMeasurementQuantity(locale, `${min}+`, unit);
   }
-  return `${max} ${unit}`;
+  return formatMeasurementQuantity(locale, `${max}`, unit);
 }
 
 function ExpandableNoteRow({
@@ -68,6 +68,7 @@ function ExpandableNoteRow({
   notesEmptyLabel?: string;
 }) {
   const t = useT();
+  const locale = useUiLocale();
   const editing = useArticleEdit();
   const [expanded, setExpanded] = useState(false);
   const hasNotes = !!notes?.trim();
@@ -171,6 +172,7 @@ export function DoseTiersTable({
   notesContent: ReactNode;
 }) {
   const t = useT();
+  const locale = useUiLocale();
   const editing = useArticleEdit();
   const hasNotes = !!route.notes?.trim();
   const routeId = route.route.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -190,7 +192,7 @@ export function DoseTiersTable({
         {DOSE_TIERS.map(({ key, label }) => {
           const range =
             route.dose_ranges[key as keyof typeof route.dose_ranges];
-          const value = formatDose(range, key === "threshold");
+          const value = formatDose(range, key === "threshold", locale);
           if (value === "N/A" && !canEdit) return null;
           return (
             <div
@@ -201,7 +203,7 @@ export function DoseTiersTable({
               <div
                 aria-hidden="true"
                 data-dose-tier={key}
-                className="pointer-events-none absolute bottom-0 left-0 top-0 rounded-l-lg"
+                className="pointer-events-none absolute bottom-0 start-0 top-0 rounded-s-lg"
               />
               <div className="relative flex items-center justify-between">
                 <span role="rowheader" className="theme-text-secondary font-medium">
@@ -280,6 +282,7 @@ export function DurationPanelView({
   headerAction,
 }: DurationPanelViewProps) {
   const t = useT();
+  const locale = useUiLocale();
   const editing = useArticleEdit();
   const routeId = route.route.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const routeLabel = formatRouteLabel(t, route.route);
@@ -309,7 +312,7 @@ export function DurationPanelView({
       >
         {DURATION_STAGES.map(({ key, label }) => {
           const stage = route.stages[key as keyof typeof route.stages];
-          const value = formatDuration(t, stage);
+          const value = formatDuration(t, stage, locale);
           if (value === "N/A" && !canEdit) return null;
           return (
             <div

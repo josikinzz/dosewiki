@@ -10,7 +10,8 @@ import {
   shownPlateauTiers,
   type PlateauTierKey,
 } from "@/schema/substance/dosageDurationProjection";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { formatMeasurementQuantity } from "@/i18n/measurementUnits";
 import { msg } from "@/i18n/messages";
 
 import { DoseTiersTable } from "./dosageDurationPanels.client";
@@ -35,6 +36,7 @@ function PlateauTiersTable({
   notesContent: ReactNode;
 }) {
   const t = useT();
+  const locale = useUiLocale();
   const tableId = useId();
   const [expandedPlateau, setExpandedPlateau] = useState<string | null>(null);
 
@@ -56,10 +58,12 @@ function PlateauTiersTable({
           const label = PLATEAU_TIER_LABELS[key];
           const doseText = hasDoseRange
             ? plateau.max !== null
-              ? plateau.min === plateau.max
-                ? `${plateau.min} ${plateau.unit}`
-                : `${plateau.min}-${plateau.max} ${plateau.unit}`
-              : `${plateau.min}+ ${plateau.unit}`
+              ? formatMeasurementQuantity(
+                  locale,
+                  plateau.min === plateau.max ? `${plateau.min}` : `${plateau.min}-${plateau.max}`,
+                  plateau.unit,
+                )
+              : formatMeasurementQuantity(locale, `${plateau.min}+`, plateau.unit)
             : t("via redosing");
 
           const hasEffects = !!plateau.effects?.trim();
