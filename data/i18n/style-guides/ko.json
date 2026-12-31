@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use South Korean encyclopedic endings in -다. Retain -을 수 있다 for possibility.",
+    "Write in Hangul, space dependent nouns in 할 수 있다 and end prose with a period.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: 카페인). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as 중추신경계 억제제. Expand CNS as 중추신경계 on first mention. Avoid mood terminology.",
+    "Use 과다 복용 for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use 해리성 약물. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up 효과가 강해지는 단계 for rising intensity and After Effects 잔류 효과 for lingering effects. Keep both separate from the peak.",
+    "Use 내성 for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use 금단 for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "ko-class",
+      "source": "Depressant",
+      "before": "항우울제",
+      "after": "중추신경계 억제제",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ko-rise",
+      "source": "Come Up",
+      "before": "효과의 정점",
+      "after": "효과가 강해지는 단계",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ko-residual",
+      "source": "After Effects",
+      "before": "금단 증상",
+      "after": "잔류 효과",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ko-tolerance",
+      "source": "Tolerance",
+      "before": "중독",
+      "after": "내성",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ko-risk",
+      "source": "Overdose is possible.",
+      "before": "과다 복용이 발생한다.",
+      "after": "과다 복용이 발생할 수 있다.",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373949
+    }
+  ]
+}

@@ -321,3 +321,29 @@ test("UI HTML parity keeps the source tag structure and rejects injected markup"
   }
   assert.equal(compareHtmlMarkup("<a href=\"javascript:x\">a</a>", "<a href=\"javascript:x\">a</a>").ok, false);
 });
+
+test("Persian prose rejects Arabic variants, suspect terms and repeated phrases", () => {
+  const check = (text) => defectsFor("These are common effects.", text, resolveLocale("fa")).includes(DEFECT_CODES.ORTHOGRAPHY);
+  for (const term of ["ي", "ك", "پسیلوسین", "پسیلوسایبین", "پسیلوسیبین", "پسودوافدرین", "مضعف", "مضعّف", "مهلّه", "دستگاه عصبی مرکزی دستگاه عصبی مرکزی"]) {
+    assert.ok(check(term), term);
+  }
+  assert.equal(check("دستگاه عصبی مرکزی"), false);
+  assert.equal(check("این یک نمونه است."), false);
+});
+
+test("Arabic allows Persian letters only in quoted text", () => {
+  const check = (text) => defectsFor("These are common effects.", text, resolveLocale("ar")).includes(DEFECT_CODES.ORTHOGRAPHY);
+  for (const letter of "پچژگیک") assert.ok(check("مثال " + letter), letter);
+  assert.equal(check('هذه أمثلة «پچژ» و"گیک".'), false);
+  assert.equal(check("هذه آثار شائعة."), false);
+});
+
+test("translated prose requires the locale script while identifiers may stay Latin", () => {
+  for (const [code, text] of Object.entries({ hi: "ये आम प्रभाव हैं।", ru: "Это обычные эффекты.", ko: "일반적인 효과입니다.", ja: "一般的な作用です。" })) {
+    const locale = resolveLocale(code);
+    const missing = (source, target) => defectsFor(source, target, locale).includes(DEFECT_CODES.UNTRANSLATED);
+    assert.ok(missing("These are common effects.", "Son efectos comunes."), code);
+    assert.equal(missing("These are common effects.", text), false, code);
+    assert.equal(missing("LSD", "LSD"), false, code);
+  }
+});

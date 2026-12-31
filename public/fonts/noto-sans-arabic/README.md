@@ -1,0 +1,9 @@
+# Noto Sans Arabic
+
+The upright Arabic subset supports variable weights 100 through 900.
+Dose.wiki serves it through `next/font/local` as `--font-arabic` without preloading.
+
+Source: [Fontsource Variable 6.0.1](https://www.npmjs.com/package/@fontsource-variable/noto-sans-arabic/v/6.0.1),
+`files/noto-sans-arabic-arabic-wght-normal.woff2`, renamed without modification.
+The [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/notosansarabic/OFL.txt)
+is included in `OFL.txt`.

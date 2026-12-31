@@ -116,3 +116,31 @@ export const persianFont = localFont({
     },
   ],
 });
+
+export const arabicFont = localFont({
+  variable: "--font-arabic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  src: [
+    {
+      path: "../../../public/fonts/noto-sans-arabic/noto-sans-arabic-variable.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
+});
+
+export const devanagariFont = localFont({
+  variable: "--font-devanagari",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  src: [
+    {
+      path: "../../../public/fonts/noto-sans-devanagari/noto-sans-devanagari-variable.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
+});

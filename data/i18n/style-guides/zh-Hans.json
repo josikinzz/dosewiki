@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use concise mainland Simplified Chinese. Keep 可能 for uncertainty and avoid addressing the reader as 您.",
+    "Write 药物 and 神经 in simplified characters. Use ， and 。 in prose and ASCII punctuation inside codes.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: 咖啡因). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as 中枢神经系统抑制剂. Expand CNS as 中枢神经系统 on first mention. Avoid mood terminology.",
+    "Use 过量使用 for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use 解离剂. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up 效应增强期 for rising intensity and After Effects 残余效应 for lingering effects. Keep both separate from the peak.",
+    "Use 耐受性 for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use 戒断 for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "zh-Hans-class",
+      "source": "Depressant",
+      "before": "抗抑郁药",
+      "after": "中枢神经系统抑制剂",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "zh-Hans-rise",
+      "source": "Come Up",
+      "before": "效应高峰期",
+      "after": "效应增强期",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "zh-Hans-residual",
+      "source": "After Effects",
+      "before": "戒断症状",
+      "after": "残余效应",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "zh-Hans-tolerance",
+      "source": "Tolerance",
+      "before": "成瘾",
+      "after": "耐受性",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "zh-Hans-risk",
+      "source": "Overdose is possible.",
+      "before": "会发生过量使用。",
+      "after": "可能发生过量使用。",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373950
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { parse } from "postcss";
 import { describe, expect, it } from "vitest";
 import { isRtlLocale, localeDirection } from "./localeDirection";
 import { formatMeasurementQuantity, localizeMeasurementUnitsInProse } from "./measurementUnits";
@@ -49,6 +50,40 @@ describe("foundational RTL guardrails", () => {
 
     const preview = read("src/components/pages/AboutArchivePreview.tsx");
     expect(preview).toContain('dir="ltr" lang="en"');
+  });
+
+  it("keeps script tracking at zero before restoring English text", () => {
+    const css = parse(read("src/styles/font-type.css"));
+    const declarations = (selector: string) => {
+      const values = new Map<string, string>();
+      css.walkRules((rule) => {
+        if (!rule.selectors.includes(selector)) return;
+        rule.walkDecls((decl) => {
+          values.set(decl.prop, decl.value);
+        });
+      });
+      return values;
+    };
+
+    for (const locale of ["ar", "ur", "hi", "he", "fa"]) {
+      const styles = declarations(`[lang="${locale}"]`);
+      expect(styles.get("letter-spacing"), locale).toBe("0");
+      for (const role of ["display", "heading", "body", "label"]) {
+        expect(styles.get(`--type-tracking-${role}`), locale).toBe("0");
+      }
+    }
+    expect(declarations('[lang="hi"] [lang="en"]').get("--font-family-body")).toContain(
+      "var(--font-body, Inter)",
+    );
+  });
+
+  it("ships complete WOFF2 subsets for Arabic and Devanagari", () => {
+    for (const script of ["arabic", "devanagari"]) {
+      const family = `noto-sans-${script}`;
+      const font = readFileSync(path.join(repoRoot, "public/fonts", family, `${family}-variable.woff2`));
+      expect(font.toString("ascii", 0, 4)).toBe("wOF2");
+      expect(font.readUInt32BE(8)).toBe(font.length);
+    }
   });
 
   it("preserves foundational [dir=rtl] CSS rules for code, English spans, gradients, and mobile chips", () => {

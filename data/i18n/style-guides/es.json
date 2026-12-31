@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use neutral international Spanish. Prefer puede causar to an imperative or categorical claim.",
+    "Keep accents in fármaco and sobredosis unaccented. Open questions with ¿ and close with ?.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: cafeína). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as depresor del sistema nervioso central. Expand CNS as sistema nervioso central (SNC) on first mention. Avoid mood terminology.",
+    "Use sobredosis for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use sustancia disociativa. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up fase de aumento de los efectos for rising intensity and After Effects efectos residuales for lingering effects. Keep both separate from the peak.",
+    "Use tolerancia for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use síndrome de abstinencia for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "es-class",
+      "source": "Depressant",
+      "before": "antidepresivo",
+      "after": "depresor del sistema nervioso central",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "es-rise",
+      "source": "Come Up",
+      "before": "pico de los efectos",
+      "after": "fase de aumento de los efectos",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "es-residual",
+      "source": "After Effects",
+      "before": "síntomas de abstinencia",
+      "after": "efectos residuales",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "es-tolerance",
+      "source": "Tolerance",
+      "before": "adicción",
+      "after": "tolerancia",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "es-risk",
+      "source": "Overdose is possible.",
+      "before": "Se produce una sobredosis.",
+      "after": "Puede producirse una sobredosis.",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373949
+    }
+  ]
+}
