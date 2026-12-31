@@ -109,6 +109,7 @@
     "translate:charset": "node scripts/translation/build-traditional-charset.mjs",
     "translate:audit": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/glossary-audit.mjs",
     "translate:ui": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/ui-catalog.ts",
+    "i18n:refresh-catalogs": "bun scripts/translation/refresh-ui-catalogs.ts",
     "translate:ui:coverage": "bun scripts/translation/ui-catalog-coverage.ts",
     "translate:ui:packs": "bun scripts/translation/ui-client-packs.ts",
     "translate:evaluation-candidates": "bun --preload ./scripts/postgres/preload-server-only.ts scripts/translation/evaluation-candidates.ts",
