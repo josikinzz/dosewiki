@@ -1,4 +1,5 @@
 import "./fontConfig";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
 import { iconBody } from "../../josieIconMarkup";
@@ -120,7 +121,7 @@ async function lettering(
 }
 
 // Only fetch site-published media, never URLs from request parameters.
-async function photo(source: string, portrait: boolean) {
+async function remoteImage(source: string) {
   const base = process.env.REPLICATION_MEDIA_BASE_URL;
   if (!base || !URL.canParse(source)) return;
   const url = new URL(source);
@@ -151,7 +152,16 @@ async function photo(source: string, portrait: boolean) {
     if (size > 8_000_000) return;
     chunks.push(Buffer.from(chunk));
   }
-  const picture = sharp(Buffer.concat(chunks), {
+  return Buffer.concat(chunks);
+}
+
+async function photo(source: string, portrait: boolean) {
+  const local = portrait && /^\/profile-avatars\/[a-zA-Z0-9_-]+\/avatar\.(webp|jpeg|png)$/.test(source);
+  const input = local
+    ? await readFile(join(process.cwd(), "public", source))
+    : await remoteImage(source);
+  if (!input) return;
+  const picture = sharp(input, {
     limitInputPixels: 32_000_000,
   }).rotate();
   if (portrait) {

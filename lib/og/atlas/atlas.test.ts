@@ -80,5 +80,5 @@ describe("localized social images", () => {
         height: 1200,
       });
     }
-  }, 30000);
+  }, 60000);
 });

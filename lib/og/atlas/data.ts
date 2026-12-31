@@ -1,3 +1,4 @@
+import { localizedSubstanceName } from "../../../src/i18n/substanceNames";
 import { substanceIconName, effectIconName } from "../../../src/utils/josieIcons";
 import {
   getPublicEffectBySlug,
@@ -99,7 +100,7 @@ export async function loadCard(
     const key = slug ?? family;
     const result = await loadSubstanceMetadataRoute(key, locale);
     if (result.kind !== "ok") return null;
-    const title = result.metadata.title;
+    const title = localizedSubstanceName(code, key, result.metadata.title);
     return {
       title,
       body: result.metadata.description,

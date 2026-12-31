@@ -451,7 +451,7 @@
       "role": "derived-code",
       "producer": "scripts/build/generateIconData.ts",
       "consumers": ["src/utils/josieIconCatalog.ts", "lib/josieIconMarkup.ts", "src/features/icon-library/iconLibraryData.ts"],
-      "inputs": ["Josie Icons manifest.json DoseWiki keys, effect IDs and aliases", "public/icons/josie.*.svg"],
+      "inputs": ["Josie Icons manifest.json DoseWiki keys, effect IDs and aliases", "public/icons/josie.*.svg", "scripts/build/receptorLettering.ts"],
       "freshnessRule": "Sync when the Josie Icons collection changes. Normal builds verify the local snapshot and static icon references without a sibling checkout.",
       "sourceDeployment": "Josie Icons working tree",
       "targetDeployment": null,
@@ -652,6 +652,24 @@
         "kind": "manual",
         "instructions": "Refresh only through the phased workflow in the runbook. scripts/build/generateSubstanceSocialCards.ts writes candidate cards from an approved Postgres read target. The R2 publisher then runs plan, canary, full apply, object verification and install. A human approves each phase, and the runbook has the exact flags and confirmations.",
         "runbook": "docs/operations/social-cards.md#substance-cards"
+      }
+    },
+    {
+      "id": "atlas-social-card-manifest",
+      "path": "src/data/atlasSocialCardManifest.generated.json",
+      "role": "derived-manifest",
+      "producer": "scripts/build/publishSocialCardsToR2.mjs",
+      "consumers": ["lib/og/atlas/image.ts"],
+      "inputs": ["Approved square social card JPEGs and local-path manifest", "content/i18n/localeRegistry.json"],
+      "freshnessRule": "Refresh when the approved card text, artwork or public route changes.",
+      "sourceDeployment": "Public DoseWiki editions and the approved social image set",
+      "targetDeployment": null,
+      "schemaVersion": "atlas-8, locale and public path to immutable JPEG",
+      "editPolicy": "do-not-edit-by-hand",
+      "refresh": {
+        "kind": "manual",
+        "instructions": "Plan the local-path manifest, publish the authorized canary and full apply, verify all immutable objects and install the matching candidate.",
+        "runbook": "docs/operations/social-cards.md#public-dosewiki-square-cards"
       }
     },
     {
