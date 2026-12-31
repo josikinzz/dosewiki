@@ -7,7 +7,8 @@ import { IndexPanelGrid, INDEX_PANEL_STACK_CLASS_NAME } from "@/components/commo
 import { useResponsiveColumnCount } from "@/hooks/useResponsiveColumnCount";
 import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.editor";
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { localizedSubstanceName } from "@/i18n/substanceNames";
 import { MIN_COLLAPSIBLE_ITEMS } from "@/components/common/indexCardRules";
 import { classSectionHref } from "@/data/config/categoryLinks";
 import { balanceSubstanceColumns, reservedCardHeight } from "./substanceGridLayout";
@@ -77,6 +78,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
   hideIcon,
 }: CategoryGroupCardProps) {
   const t = useT();
+  const locale = useUiLocale();
   const groupName = t(group.name);
   const visibleSections = group.sections?.filter((section) => section.drugs.length > 0);
   const sections = visibleSections?.length ? visibleSections : [{ name: undefined, drugs: group.drugs }];
@@ -96,7 +98,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
       onTitleClick={onSelectCategory ? () => onSelectCategory(group.key) : undefined}
       copySections={sections.map((section) => ({
         title: section.name && t(section.name),
-        items: section.drugs.map((drug) => drug.name),
+        items: section.drugs.map((drug) => localizedSubstanceName(locale, drug.slug, drug.name)),
       }))}
       toggleLabel={isExpanded
         ? t("Collapse {{category}} category", { category: groupName })
@@ -106,7 +108,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
       actions={<IndexCategory group={group} />}
     >
       {group.total === 0 ? (
-        <p className="py-2 pl-1 text-sm italic theme-text-faint">
+        <p className="py-2 ps-1 text-sm italic theme-text-faint">
           {t("No missing substances right now.")}
         </p>
       ) : sections.map((section, index) => (
@@ -121,7 +123,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
             {section.drugs.map((drug) => (
               <IndexCardListItem
                 key={drug.slug}
-                label={drug.name}
+                label={localizedSubstanceName(locale, drug.slug, drug.name)}
                 href={getDrugHref(drug.slug)}
                 slug={drug.slug}
                 onSelect={onSelectDrug}

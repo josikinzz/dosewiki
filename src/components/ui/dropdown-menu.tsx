@@ -1,15 +1,21 @@
+"use client"
+
 import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { Icon } from "@/components/common/Icon"
+import { useUiLocale } from "@/i18n/client"
+import { localeDirection } from "@/i18n/localeDirection"
 
 import { cn } from "@/lib/utils"
 
 const DropdownMenu = ({
   modal = false,
+  dir,
   ...props
-}: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) => (
-  <DropdownMenuPrimitive.Root modal={modal} {...props} />
-)
+}: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) => {
+  const locale = useUiLocale()
+  return <DropdownMenuPrimitive.Root modal={modal} dir={dir ?? localeDirection(locale)} {...props} />
+}
 DropdownMenu.displayName = DropdownMenuPrimitive.Root.displayName
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
@@ -32,7 +38,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "theme-menu-row flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm outline-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-      inset && "pl-8",
+      inset && "ps-8",
       className
     )}
     {...props}
@@ -94,7 +100,7 @@ const DropdownMenuItem = React.forwardRef<
     className={cn(
       "theme-menu-row relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm outline-none",
       "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-      inset && "pl-8",
+      inset && "ps-8",
       className
     )}
     {...props}
@@ -158,7 +164,7 @@ const DropdownMenuLabel = React.forwardRef<
     ref={ref}
     className={cn(
       "theme-menu-label px-2 py-1.5",
-      inset && "pl-8",
+      inset && "ps-8",
       className
     )}
     {...props}

@@ -232,6 +232,7 @@ export function ArticleLayout({
             opening={
               <HeroSection
                 article={article}
+                slug={fromSubstanceSlug}
                 chemistryPresentation={chemistryPresentation}
                 moleculeAsset={moleculeAssets[0]}
                 moleculeAssets={moleculeAssets}

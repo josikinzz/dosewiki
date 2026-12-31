@@ -1,12 +1,22 @@
+"use client"
+
 import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Icon } from "@/components/common/Icon"
 import { TOUCH_PILL } from "@/components/ui/touchTargets"
+import { useUiLocale } from "@/i18n/client"
+import { localeDirection } from "@/i18n/localeDirection"
 
 import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+const Select = ({
+  dir,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>) => {
+  const locale = useUiLocale()
+  return <SelectPrimitive.Root dir={dir ?? localeDirection(locale)} {...props} />
+}
 
 const SelectGroup = SelectPrimitive.Group
 
@@ -21,10 +31,10 @@ const selectTriggerVariants = cva(
         error: "border-[color:var(--theme-danger-field-border)] focus:border-[color:var(--theme-danger-text)] data-[state=open]:border-[color:var(--theme-danger-text)]",
       },
       selectSize: {
-        sm: `h-10 px-3 py-2 pr-10 text-[16px] md:text-sm ${TOUCH_PILL}`,
-        default: "h-11 px-3 py-2 pr-10 text-[16px] md:text-sm",
-        compact: "h-11 px-3 py-2 pr-10 text-[16px] md:text-sm",
-        lg: "h-12 px-4 py-3 pr-12 text-base",
+        sm: `h-10 px-3 py-2 pe-10 text-[16px] md:text-sm ${TOUCH_PILL}`,
+        default: "h-11 px-3 py-2 pe-10 text-[16px] md:text-sm",
+        compact: "h-11 px-3 py-2 pe-10 text-[16px] md:text-sm",
+        lg: "h-12 px-4 py-3 pe-12 text-base",
       },
     },
     defaultVariants: {
@@ -49,7 +59,7 @@ const SelectTrigger = React.forwardRef<
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <Icon icon="lucide:chevron-down" size={16} className="theme-text-faint absolute right-3" />
+      <Icon icon="lucide:chevron-down" size={16} className="theme-text-faint absolute end-3" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ))

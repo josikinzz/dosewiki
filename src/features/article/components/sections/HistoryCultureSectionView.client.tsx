@@ -37,7 +37,7 @@ function NotableIndividualCard({
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={isExpanded}
         aria-controls={panelId}
-        className="theme-focus-ring flex w-full items-center gap-3 rounded-card p-3 text-left hover:text-dose-accent-strong"
+        className="theme-focus-ring flex w-full items-center gap-3 rounded-card p-3 text-start hover:text-dose-accent-strong"
       >
         <span className="theme-author-avatar-placeholder theme-public-card-subtle flex size-10 shrink-0 items-center justify-center rounded-full border">
           <Icon icon="lucide:user" size={20} className="theme-icon-muted" />

@@ -308,7 +308,7 @@ export const AboutPage = memo(function AboutPage({
 
         <div className="relative flex flex-col gap-6 pt-6 sm:pt-8">
           <div className="relative flex flex-col gap-6">
-            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:justify-start sm:gap-6 sm:text-left">
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:justify-start sm:gap-6 sm:text-start">
               <span className="theme-home-logo-frame inline-flex shrink-0 items-center justify-center">
                 <DoseWikiLogo
                   alt={SITE_FLAVOR_CONFIG.logo.heroAlt}

@@ -143,7 +143,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("fixed")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-left transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -170,7 +170,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("planned")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-left transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -197,7 +197,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("other")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-left transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -224,7 +224,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("all")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-left transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"

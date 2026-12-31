@@ -120,21 +120,21 @@
   .prose :where(ul, ol):not(:where(.not-prose, .not-prose *)),
   .prose-fuchsia :where(ul, ol):not(:where(.not-prose, .not-prose *)),
   .prose-accent :where(ul, ol):not(:where(.not-prose, .not-prose *)) {
-    padding-left: 1.2rem;
+    padding-inline-start: 1.2rem;
   }
 
   .prose :where(li):not(:where(.not-prose, .not-prose *)),
   .prose-fuchsia :where(li):not(:where(.not-prose, .not-prose *)),
   .prose-accent :where(li):not(:where(.not-prose, .not-prose *)) {
     margin: 0.35rem 0;
-    padding-left: 0.2rem;
+    padding-inline-start: 0.2rem;
   }
 
   .prose :where(blockquote):not(:where(.not-prose, .not-prose *)),
   .prose-fuchsia :where(blockquote):not(:where(.not-prose, .not-prose *)),
   .prose-accent :where(blockquote):not(:where(.not-prose, .not-prose *)) {
-    border-left: 1px solid color-mix(in srgb, var(--theme-accent-strong) 38%, transparent);
-    padding-left: 1rem;
+    border-inline-start: 1px solid color-mix(in srgb, var(--theme-accent-strong) 38%, transparent);
+    padding-inline-start: 1rem;
     color: var(--theme-text-secondary);
   }
 

@@ -1190,7 +1190,7 @@ export function ReplicationViewerOverlay({
                         }
                       }}
                       className={cn(
-                        "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm focus:outline-none",
+                        "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-sm focus:outline-none",
                         focusRingClassName,
                       )}
                     >
@@ -1225,7 +1225,7 @@ export function ReplicationViewerOverlay({
                         aria-expanded={shortcutsOpen}
                         onClick={() => setShortcutsOpen((current) => !current)}
                         className={cn(
-                          "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs font-semibold focus:outline-none",
+                          "theme-media-settings-item theme-media-tile-title flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-xs font-semibold focus:outline-none",
                           focusRingClassName,
                         )}
                       >

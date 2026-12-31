@@ -56,7 +56,7 @@ const TABLE_WRAP_CLASS =
   "relative overflow-hidden border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent";
 const TABLE_SCROLL_CLASS = "overflow-x-auto";
 const TABLE_CLASS =
-  "w-full border-collapse text-left text-sm [&_tbody_td:first-child]:font-medium [&_tbody_td:first-child]:text-dose-text [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3.5";
+  "w-full border-collapse text-start text-sm [&_tbody_td:first-child]:font-medium [&_tbody_td:first-child]:text-dose-text [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3.5";
 const TABLE_HEAD_ROW_CLASS =
   "border-b border-dose-divider bg-dose-surface-muted/55";
 const TABLE_BODY_CLASS =

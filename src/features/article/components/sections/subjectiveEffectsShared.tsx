@@ -204,7 +204,7 @@ export function CollapsibleStage({
           aria-expanded={isExpanded}
           aria-controls={panelId}
           className={cn(
-            "theme-progressive-stage-trigger flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left",
+            "theme-progressive-stage-trigger flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start",
             "theme-focus-ring",
           )}
         >

@@ -125,7 +125,7 @@ html[data-visual-style="pro"] .theme-article-density h2.type-section-title {
 .theme-reading-layout-footer .theme-reading-layout-seg button::before { content: ""; position: absolute; inset: -9px 0; }
 .theme-section-order { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--theme-divider, var(--theme-field-border)); }
 .theme-section-order-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 32px; }
-.theme-section-order-expander { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--theme-text-secondary); font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.theme-section-order-expander { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--theme-text-secondary); font-size: var(--text-sm); text-align: start; cursor: pointer; }
 .theme-section-order-expander::before { content: ""; position: absolute; inset: -6px 0; }
 .theme-section-order-expander > span:not([data-expand-indicator]) { flex: 1; }
 .theme-section-order-expander > svg { color: var(--theme-text-faint, var(--theme-text-muted)); }
