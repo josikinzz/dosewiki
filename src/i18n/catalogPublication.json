@@ -1,7 +1,7 @@
 {
   "zh-Hans": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "2b182d70bffa42db9f396b40b2fdff6aea0d132a2d393492c2e87db4d5681f24",
+    "catalogDigest": "81501d8bb745a2efdc001b45070123d5fce737b76e99073a31d2a11704427b4c",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
     "sourceInventoryDigest": "73b3cad65d9f7fb3e51b42023cbb6aa51da830b135bdbec1461ad5a2c4818e54",
@@ -741,7 +741,7 @@
   },
   "ru": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "3de891fbf4c6df6079f78864e9d85f4b5956ee866c801f71af685e6cd45bd37d",
+    "catalogDigest": "d9383c9015cae947fbea16845b5307f92842fd4bac92a17c31cee17081ad8773",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
     "sourceInventoryDigest": "e54df24917a51ff8f39144fd205e07e1692838844bb7e6cc2380cc626d9abf1b",
@@ -3341,7 +3341,7 @@
   },
   "nl": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "20717df047625cfd67cc8cb09c8221310e78233da65690be271a05ff38fe0747",
+    "catalogDigest": "126caaf8be55353394ceb1fa1dec980512a86578092e36f01664c16a9c171dad",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -3468,7 +3468,7 @@
   },
   "ar": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "efc1b91499a33957c212d18756435db717f55449314d7ec24cad26a91ebc2674",
+    "catalogDigest": "0fd24906f346a7833cb6ef2fe159674f88ed6c6e24f364d5dc68163c367061cb",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -3595,7 +3595,7 @@
   },
   "cs": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "c4cba4b08d11b637e626e3c876e22e901a960218c170c7c984dcce701afa0859",
+    "catalogDigest": "9eb1e9a90f50a355e4a26cbb1102c3d0c9023a8e1af45647ca7b3f519210873b",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -3722,7 +3722,7 @@
   },
   "de": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "8e409be4473670021218fa77d645a06e66a526a4ba8f4e80d7003df52129de7f",
+    "catalogDigest": "1ace5fe5014308a123fa3b1465c3cfc4018e7fb288ce222dc085860e38586993",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -3849,7 +3849,7 @@
   },
   "es": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "f9e5ec62cc87e40c26d306236e32602dbe1116adcd367a0a4aa1e5c3796efd2b",
+    "catalogDigest": "2453f3e6c7c1fab7f2fbab303c9e172fdead859051220b24405742322fa7b3e0",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -3976,7 +3976,7 @@
   },
   "fr": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "f83d349253b76ca02ab9ffa3f0ada5b4fc5eefa18e4a58ee75ba258fbe4ae015",
+    "catalogDigest": "498f0d5c66dc64c912f79d6a2ae8b3cdfdec792c23c14a9ddd9c090c5f610893",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4103,7 +4103,7 @@
   },
   "hi": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "e4c8609ebc069353e77aa88d0f0d7fee05381deff134e671c953a293af559582",
+    "catalogDigest": "651bec221d5fab77f3b1a746c2a95d4cbd6a9a1879071035651ed8fc2b8ea027",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4230,7 +4230,7 @@
   },
   "ja": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "d7fca5cec708679a61f88532013c768f6197eb1a3e53b8ca72e52c5c3dcdbc8b",
+    "catalogDigest": "5f67971f2b802df41d1d35344d6375486082f9dcd01fa13cbf99741c1ee390b9",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4357,7 +4357,7 @@
   },
   "ko": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "9923ad62e3bc44f3284acf6e09aaa9bf38d0e89e10fd31951bfd4a5ef1936122",
+    "catalogDigest": "deee8b0f8e3096c8fff3a540a23c787b7cbe77711d0144dc3de7a2a13aa91468",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4484,7 +4484,7 @@
   },
   "pl": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "54a9998b186d7190a9b1bdf8793fd4db096e2d673f88146fd9310eb36211c616",
+    "catalogDigest": "351224015a0d53cc34e00eeb540fe5c9ce458de96edcf5f89930e52b425828d2",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4611,7 +4611,7 @@
   },
   "pt": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "7e9a96e96878b29e58206e9e7c0f1474d9ebc8883525a48dabac3c29a62bf3d3",
+    "catalogDigest": "e3631a97b15c7daf3f9f5c077c762e7201403337e0ba6bf3df640f7c5813da48",
     "approvedUiDigest": null,
     "approvedUiSource": "offline-unverified",
     "sourceInventoryDigest": "cbce5712913fa3e3cc78ac363904ffd094dd7fff8d19e5e4f8ec81adcb0ca0c5",
@@ -4738,7 +4738,7 @@
   },
   "fa": {
     "compiledAt": "2026-12-31T19:22:43.241Z",
-    "catalogDigest": "7d4f5a43c316297b04ceb397a5de5724f375f07c07b78d29761681d39e9c8878",
+    "catalogDigest": "f337bbef6a474861cc3ea413fcd40e7d5297b659b71e59f53e8c3febc02afbf6",
     "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "approvedUiSource": "store",
     "sourceInventoryDigest": "0dafdbd84aeb7b7ed471fe618db65c7cd4d787bc3ad01f848e10f447f15ac6bb",
