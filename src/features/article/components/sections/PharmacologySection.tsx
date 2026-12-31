@@ -6,6 +6,8 @@ import {
 import { normalizePharmacologySection } from "../../../../../lib/article/normalization.mjs";
 import { projectMetaboliteDisplay } from "@/lib/article/scientificFieldPolicy.mjs";
 import type { SubstanceArticle } from "@/schema";
+import { localizeMeasurementUnitsInProse } from "@/i18n/measurementUnits";
+import { getRequestLocale } from "@/i18n/server";
 import { ArticleText, CitationMarker } from "../CitedText";
 import { ReaderValue } from "../../EditSlots";
 import { EditableSlot, EditableValue } from "../../editing";
@@ -177,6 +179,7 @@ export const PharmacologySection = memo(function PharmacologySection({
       value={storedPharmacokinetics}
     />
   ) : null;
+  const locale = getRequestLocale();
   const halfLifeContent = hasHalfLife ? (
     <EditableValue
       as="div"
@@ -184,7 +187,7 @@ export const PharmacologySection = memo(function PharmacologySection({
       path="pharmacology.half_life"
       value={article.pharmacology?.half_life ?? ""}
     >
-      <ArticleText text={halfLife} article={article} />
+      <ArticleText text={localizeMeasurementUnitsInProse(locale, halfLife)} article={article} />
     </EditableValue>
   ) : null;
 
