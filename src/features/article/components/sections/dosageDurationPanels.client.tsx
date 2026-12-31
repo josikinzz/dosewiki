@@ -204,7 +204,7 @@ export function DoseTiersTable({
                 data-dose-tier={key}
                 className="pointer-events-none absolute bottom-0 start-0 top-0 rounded-s-lg"
               />
-              <div className="relative flex items-center justify-between">
+              <div className="relative flex items-center justify-between gap-3">
                 <span role="rowheader" className="theme-text-secondary font-medium">
                   {t(label)}
                 </span>{" "}

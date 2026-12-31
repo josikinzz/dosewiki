@@ -3446,6 +3446,12 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   background-image: var(--theme-plateau-row-fifth-image);
 }
 
+[dir="rtl"] .theme-dose-tier-row [data-dose-tier],
+[dir="rtl"] .theme-plateau-tier-row [data-plateau-tier] {
+  transform: scaleX(-1);
+  border-radius: 0;
+}
+
 .theme-dosage-mode-tab {
   border-color: transparent;
   background: transparent;
