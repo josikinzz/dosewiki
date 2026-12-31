@@ -107,10 +107,12 @@ describe("foundational RTL guardrails", () => {
   });
 
   it("applies BiDi numeric range isolation across all RTL locales", () => {
-    for (const locale of ["ar", "he", "ur"]) {
+    for (const locale of ["he", "ur"]) {
       expect(formatMeasurementQuantity(locale, "10-20", "mg")).toBe("\u206610-20\u2069 mg");
       expect(localizeMeasurementUnitsInProse(locale, "3-7 days")).toBe("\u20663-7\u2069 days");
     }
+    expect(formatMeasurementQuantity("ar", "10-20", "mg")).toBe("\u206610-20\u2069 ملغ");
+    expect(localizeMeasurementUnitsInProse("ar", "3-7 days")).toBe("\u20663-7\u2069 أيام");
     expect(formatMeasurementQuantity("fa", "10-20", "mg")).toBe("\u206610-20\u2069 میلی‌گرم");
     expect(localizeMeasurementUnitsInProse("fa", "3-7 days")).toBe("\u20663-7\u2069 روز");
   });
