@@ -112,6 +112,7 @@ function HueSlider({
       </div>
       <div className="px-1">
         <div
+          dir="ltr"
           className="theme-chroma-track"
           style={
             {
@@ -175,6 +176,7 @@ function ChromaSlider({
       </div>
       <div className="px-1">
         <div
+          dir="ltr"
           className="theme-chroma-track"
           style={
             {

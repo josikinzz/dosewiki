@@ -301,6 +301,7 @@ function TypeSliderRow({
       </div>
       <div className="px-1">
         <div
+          dir="ltr"
           className="theme-chroma-track"
           style={
             {

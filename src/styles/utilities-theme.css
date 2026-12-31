@@ -364,6 +364,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   align-items: center;
   height: 1.125rem;
   flex: 1;
+  direction: ltr;
 }
 
 .theme-chroma-track::before {
