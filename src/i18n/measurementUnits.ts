@@ -14,21 +14,6 @@ const FA_DOSE_UNITS: Readonly<Record<string, string>> = Object.freeze({
   kg: "کیلوگرم",
   ml: "میلی‌لیتر",
   l: "لیتر",
-  "mg/kg": "میلی‌گرم بر کیلوگرم",
-  "µg/kg": "میکروگرم بر کیلوگرم",
-  "μg/kg": "میکروگرم بر کیلوگرم",
-  "ug/kg": "میکروگرم بر کیلوگرم",
-  "mcg/kg": "میکروگرم بر کیلوگرم",
-  "ng/kg": "نانوگرم بر کیلوگرم",
-  "g/kg": "گرم بر کیلوگرم",
-  "ml/kg": "میلی‌لیتر بر کیلوگرم",
-  "mg/ml": "میلی‌گرم بر میلی‌لیتر",
-  "mg/l": "میلی‌گرم بر لیتر",
-  "µg/ml": "میکروگرم بر میلی‌لیتر",
-  "μg/ml": "میکروگرم بر میلی‌لیتر",
-  "ug/ml": "میکروگرم بر میلی‌لیتر",
-  "mcg/ml": "میکروگرم بر میلی‌لیتر",
-  "ng/ml": "نانوگرم بر میلی‌لیتر",
   drop: "قطره",
   drops: "قطره",
   blotter: "بلاتر",
@@ -64,12 +49,56 @@ const AR_DOSE_UNITS: Readonly<Record<string, string>> = {
   puffs: "نفثة",
 };
 
-const DOSE_UNITS_BY_LOCALE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+type Forms = string | [one: string, plural: string, few?: string];
+type DoseUnits = Readonly<Record<string, Forms>>;
+
+function countUnits(drop: Forms, blotter: Forms, capsule: Forms, puff: Forms): DoseUnits {
+  return {
+    drop,
+    drops: drop,
+    blotter,
+    blotters: blotter,
+    cap: capsule,
+    caps: capsule,
+    capsule,
+    capsules: capsule,
+    puff,
+    puffs: puff,
+  };
+}
+
+const DOSE_UNITS_BY_LOCALE: Readonly<Record<string, DoseUnits>> = {
+  cs: countUnits(
+    ["kapka", "kapek", "kapky"],
+    ["papírek", "papírků", "papírky"],
+    ["kapsle", "kapslí", "kapsle"],
+    "potáhnutí",
+  ),
+  de: countUnits("Tropfen", ["Löschpapierstück", "Löschpapierstücke"], ["Kapsel", "Kapseln"], ["Zug", "Züge"]),
+  es: countUnits(["gota", "gotas"], ["secante", "secantes"], ["cápsula", "cápsulas"], ["calada", "caladas"]),
+  fr: countUnits(["goutte", "gouttes"], ["buvard", "buvards"], ["gélule", "gélules"], ["bouffée", "bouffées"]),
+  hi: countUnits(["बूँद", "बूँदें"], "ब्लॉटर", "कैप्सूल", "कश"),
+  ja: countUnits("滴", "枚", "カプセル", "吸い"),
+  ko: countUnits("방울", "장", "캡슐", "모금"),
+  nl: countUnits(["druppel", "druppels"], ["zegel", "zegels"], ["capsule", "capsules"], ["trek", "trekken"]),
+  pl: countUnits(
+    ["kropla", "kropli", "krople"],
+    ["kartonik", "kartoników", "kartoniki"],
+    ["kapsułka", "kapsułek", "kapsułki"],
+    ["zaciągnięcie", "zaciągnięć", "zaciągnięcia"],
+  ),
+  pt: countUnits(["gota", "gotas"], ["mata-borrão", "mata-borrões"], ["cápsula", "cápsulas"], ["tragada", "tragadas"]),
+  ru: countUnits(
+    ["капля", "капель", "капли"],
+    ["марка", "марок", "марки"],
+    ["капсула", "капсул", "капсулы"],
+    ["затяжка", "затяжек", "затяжки"],
+  ),
+  "zh-Hans": countUnits("滴", "张吸墨纸", "粒胶囊", "口"),
   fa: FA_DOSE_UNITS,
   ar: AR_DOSE_UNITS,
 };
 
-type Forms = string | [one: string, plural: string, few?: string];
 type TimeUnits = Record<"second" | "minute" | "hour" | "day" | "week" | "month" | "year", Forms>;
 
 const TIME_UNITS_BY_LOCALE: Readonly<Record<string, TimeUnits>> = {
@@ -209,39 +238,57 @@ const TIME_ALIASES: Record<string, keyof TimeUnits> = {
   yr: "year",
 };
 
-function timeLabel(locale: string, quantity: string, unit: string): string {
-  const key = unit.toLowerCase().replace(/s$/, "");
-  const forms = TIME_UNITS_BY_LOCALE[locale]?.[TIME_ALIASES[key] ?? (key as keyof TimeUnits)];
-  if (!forms) return unit;
+const AR_DUAL: Record<keyof TimeUnits, string> = {
+  second: "ثانيتان",
+  minute: "دقيقتان",
+  hour: "ساعتان",
+  day: "يومان",
+  week: "أسبوعان",
+  month: "شهران",
+  year: "سنتان",
+};
+
+function quantityEnd(quantity: string): number {
+  const end = quantity
+    .replace(/^[~≈≤≥<>+]+|[~≈≤≥<>+]+$/g, "")
+    .split(/[-–\u2014~]/)
+    .pop()!
+    .trim();
+  return Number(/^\d{1,3}(,\d{3})+([.]\d+)?$/.test(end) ? end.replace(/,/g, "") : end.replace(",", "."));
+}
+
+function labelForQuantity(locale: string, quantity: string, forms: Forms): string {
   if (typeof forms === "string") return forms;
   const [one, plural, few] = forms;
-  if (quantity === "1") return one;
-  if (!few && locale !== "ar") return plural;
-  const end = Number(quantity.split(/[-–\u2014~]/).pop());
-  if (locale === "ar" && end > 10 && (end % 100 < 3 || end % 100 > 10)) return one;
+  const end = quantityEnd(quantity);
+  if (locale === "ar") return !Number.isInteger(end) || end === 1 || end > 10 ? one : plural;
+  if (locale === "fr") return Math.abs(end) < 2 ? one : plural;
   if (few) {
+    if (!Number.isInteger(end)) return few;
     const category = new Intl.PluralRules(locale).select(end);
     if (category === "one") return one;
     if (category === "few") return few;
   }
-  return plural;
+  return end === 1 ? one : plural;
 }
 
-export function localizeDoseUnit(locale: string | null | undefined, unit: string): string {
+export function localizeDoseUnit(locale: string | null | undefined, unit: string, quantity?: string): string {
   if (!locale) return unit;
   const table = DOSE_UNITS_BY_LOCALE[locale];
   if (!table) return unit;
-  const trimmed = unit.trim();
-  const normalized = trimmed.toLowerCase().replace(/\s+/g, "");
-  if (locale === "ar") {
+  const normalized = unit.trim().toLowerCase().replace(/\s+/g, "");
+  if (locale === "ar" || locale === "fa") {
     const ratio = /^(mg|µg|μg|ug|mcg|ng|g|ml)\/(kg|ml|l)$/.exec(normalized);
-    if (ratio) return `${table[ratio[1]]} لكل ${table[ratio[2]]}`;
+    if (ratio) return `${table[ratio[1]]} ${locale === "ar" ? "لكل" : "بر"} ${table[ratio[2]]}`;
   }
-  return table[normalized] ?? unit;
+  if (!Object.prototype.hasOwnProperty.call(table, normalized)) return unit;
+  const forms = table[normalized];
+  if (quantity !== undefined) return labelForQuantity(locale, quantity, forms);
+  return typeof forms === "string" ? forms : forms[normalized.endsWith("s") ? 1 : 0];
 }
 
 export function formatMeasurementQuantity(locale: string | null | undefined, quantity: string, unit: string): string {
-  const localizedUnit = localizeDoseUnit(locale, unit);
+  const localizedUnit = localizeDoseUnit(locale, unit, quantity);
   if (isRtlLocale(locale)) {
     return `${LRI}${quantity}${PDI} ${localizedUnit}`;
   }
@@ -254,32 +301,35 @@ const PROTECTED_PROSE_SPAN =
 const GROUPED_OR_PLAIN_NUMBER = "(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.,]\\d+)?)";
 
 const PROSE_MEASUREMENT = new RegExp(
-  `(?<![A-Za-z0-9_/.,-])((?:~|≈|≤|≥|<|>)?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–\\u2014~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)(?:\\s*((?:mg|µg|μg|ug|mcg|ng|g|mL|ml)/(?:kg|mL|ml|L|l)|mg|µg|μg|ug|mcg|ng|kg|mL|ml)|\\s+(g|L|l|drops?|blotters?|capsules?|caps?|puffs?))(?![A-Za-z0-9_/])`,
+  `(?<![A-Za-z0-9_/.,-])([~≈≤≥<>+]?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–\\u2014~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)(?:\\s*((?:mg|µg|μg|ug|mcg|ng|g|mL|ml)/(?:kg|mL|ml|L|l)|mg|µg|μg|ug|mcg|ng|kg|mL|ml)|\\s+(g|L|l|drops?|blotters?|capsules?|caps?|puffs?))(?![A-Za-z0-9_/])`,
   "g",
 );
 
 const PROSE_TIME_MEASUREMENT = new RegExp(
-  `(?<![A-Za-z0-9_/.,-])((?:~|≈|≤|≥|<|>)?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–\\u2014~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)\\s+(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|wks?|months?|years?|yrs?)(?![A-Za-z0-9_/])`,
+  `(?<![A-Za-z0-9_/.,-])([~≈≤≥<>+]?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–\\u2014~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)\\s+(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|wks?|months?|years?|yrs?)(?![A-Za-z0-9_/])`,
   "gi",
 );
 
 function replaceMeasurementsInSegment(locale: string, segment: string): string {
   const rtl = isRtlLocale(locale);
 
-  const withDoses = rtl
-    ? segment.replace(
-        PROSE_MEASUREMENT,
-        (_match, qty: string, unit1: string | undefined, unit2: string | undefined) => {
-          const unit = unit1 ?? unit2 ?? "";
-          if (localizeDoseUnit(locale, unit) === unit) return _match;
-          return formatMeasurementQuantity(locale, qty.replace(/\s*([-–\u2014~])\s*/g, "$1"), unit);
-        },
-      )
-    : segment;
+  const withDoses = segment.replace(
+    PROSE_MEASUREMENT,
+    (match, qty: string, unit1: string | undefined, unit2: string | undefined) => {
+      const unit = unit1 ?? unit2 ?? "";
+      if (!DOSE_UNITS_BY_LOCALE[locale]) return match;
+      if (!rtl && locale !== "zh-Hans" && !Object.prototype.hasOwnProperty.call(DOSE_UNITS_BY_LOCALE[locale], unit)) return match;
+      return formatMeasurementQuantity(locale, qty.replace(/\s*([-–\u2014~])\s*/g, "$1"), unit);
+    },
+  );
 
   return withDoses.replace(PROSE_TIME_MEASUREMENT, (_, qty: string, unit: string) => {
     const quantity = qty.replace(/\s*([-–\u2014~])\s*/g, "$1");
-    const label = timeLabel(locale, quantity, unit);
+    const alias = unit.toLowerCase().replace(/s$/, "");
+    const key = TIME_ALIASES[alias] ?? (alias as keyof TimeUnits);
+    const forms = TIME_UNITS_BY_LOCALE[locale]?.[key];
+    if (locale === "ar" && /^[0-9.,]+$/.test(quantity) && quantityEnd(quantity) === 2) return AR_DUAL[key];
+    const label = forms ? labelForQuantity(locale, quantity, forms) : unit;
     if (rtl) return `${LRI}${quantity}${PDI} ${label}`;
     const space = locale === "ja" || locale === "ko" || locale === "zh-Hans" ? "" : " ";
     return `${quantity}${space}${label}`;

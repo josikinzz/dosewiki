@@ -106,4 +106,91 @@ describe("measurementUnits", () => {
       ["ng", "g", "kg", "ml", "l", "blotters", "cap", "capsules", "puffs"].map((unit) => localizeDoseUnit("ar", unit)),
     ).toEqual(["نانوغرام", "غرام", "كيلوغرام", "مل", "لتر", "ورقة", "كبسولة", "كبسولة", "نفثة"]);
   });
+
+  it.each([
+    ["ru", "часа"],
+    ["cs", "hodiny"],
+    ["pl", "godziny"],
+  ])("uses fractional forms in %s", (locale, form) => {
+    for (const qty of ["0.5", "1.5", "2.5", "1,5", "1-2.5", "1,000.5"]) {
+      expect(localizeMeasurementUnitsInProse(locale, qty + " hours")).toBe(qty + " " + form);
+    }
+  });
+
+  it("keeps comparison marks and group separators while selecting the numeric form", () => {
+    for (const prefix of ["~", "≈", "≤", "≥", "<", ">", "+"]) {
+      expect(localizeMeasurementUnitsInProse("de", prefix + "1 hour")).toBe(prefix + "1 Stunde");
+    }
+    expect(localizeMeasurementUnitsInProse("ru", "2+ hours, 1,000 hours, 1,001 hours, ~1~4 hours")).toBe(
+      "2+ часа, 1,000 часов, 1,001 час, ~1~4 часа",
+    );
+    expect(localizeMeasurementUnitsInProse("fr", "0 hours, 0.5 hours, 1.5 hours, 1,5 hours, 2 hours, 2.5 hours")).toBe(
+      "0 heure, 0.5 heure, 1.5 heure, 1,5 heure, 2 heures, 2.5 heures",
+    );
+  });
+
+  it.each([
+    ["seconds", "ثانيتان", "ثانية"],
+    ["minutes", "دقيقتان", "دقيقة"],
+    ["hours", "ساعتان", "ساعة"],
+    ["days", "يومان", "يوم"],
+    ["weeks", "أسبوعان", "أسبوع"],
+    ["months", "شهران", "شهر"],
+    ["years", "سنتان", "سنة"],
+  ])("reserves the Arabic dual for exactly two %s", (unit, dual, singular) => {
+    expect(localizeMeasurementUnitsInProse("ar", "2 " + unit)).toBe(dual);
+    for (const qty of ["1.5", "3.5", "11", "103"]) {
+      expect(localizeMeasurementUnitsInProse("ar", qty + " " + unit)).toBe("\u2066" + qty + "\u2069 " + singular);
+    }
+  });
+
+  it("retains Arabic ranges, qualified quantities and plurals", () => {
+    for (const qty of ["1-2", "2+", "~2", "3", "10"]) {
+      expect(localizeMeasurementUnitsInProse("ar", qty + " hours")).toBe("\u2066" + qty + "\u2069 ساعات");
+    }
+  });
+
+  it.each([
+    ["g/ml", "گرم بر میلی‌لیتر"],
+    ["g/l", "گرم بر لیتر"],
+    ["ml/l", "میلی‌لیتر بر لیتر"],
+    ["µg/l", "میکروگرم بر لیتر"],
+    ["ng/l", "نانوگرم بر لیتر"],
+  ])("localizes Persian %s ratios", (unit, label) => {
+    expect(localizeMeasurementUnitsInProse("fa", "3 " + unit)).toBe("\u20663\u2069 " + label);
+  });
+
+  it.each([
+    ["cs", "kapky", "papírky", "kapsle", "potáhnutí"],
+    ["de", "Tropfen", "Löschpapierstücke", "Kapseln", "Züge"],
+    ["es", "gotas", "secantes", "cápsulas", "caladas"],
+    ["fr", "gouttes", "buvards", "gélules", "bouffées"],
+    ["hi", "बूँदें", "ब्लॉटर", "कैप्सूल", "कश"],
+    ["ja", "滴", "枚", "カプセル", "吸い"],
+    ["ko", "방울", "장", "캡슐", "모금"],
+    ["nl", "druppels", "zegels", "capsules", "trekken"],
+    ["pl", "krople", "kartoniki", "kapsułki", "zaciągnięcia"],
+    ["pt", "gotas", "mata-borrões", "cápsulas", "tragadas"],
+    ["ru", "капли", "марки", "капсулы", "затяжки"],
+    ["zh-Hans", "滴", "张吸墨纸", "粒胶囊", "口"],
+  ])("localizes counts and retains SI symbols in %s", (locale, drop, blotter, capsule, puff) => {
+    for (const [unit, label] of Object.entries({ drop, blotter, cap: capsule, capsule, puff })) {
+      for (const alias of [unit, unit + "s"]) {
+        expect(localizeMeasurementUnitsInProse(locale, "2 " + alias)).toBe("2 " + label);
+        expect(localizeDoseUnit(locale, alias)).toBe(
+          formatMeasurementQuantity(locale, alias === unit ? "1" : "5", alias).slice(2),
+        );
+      }
+    }
+    for (const unit of ["mg", "µg", "g", "kg", "mL", "L", "µg/mL"]) {
+      expect(localizeDoseUnit(locale, unit)).toBe(unit);
+      expect(localizeMeasurementUnitsInProse(locale, "10 " + unit)).toBe("10 " + unit);
+    }
+  });
+
+  it("separates Chinese doses while keeping durations compact", () => {
+    expect(
+      localizeMeasurementUnitsInProse("zh-Hans", "10mg, 10 minutes, 16 - 38 hours, 10分钟, 16-38小时, `10mg`"),
+    ).toBe("10 mg, 10分钟, 16-38小时, 10分钟, 16-38小时, `10mg`");
+  });
 });

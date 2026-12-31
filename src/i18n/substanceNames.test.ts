@@ -57,6 +57,23 @@ describe("localizedSubstanceName", () => {
     expect(slugs.map((slug) => localizedSubstanceName(locale, slug, ""))).toEqual(expected);
   });
 
+  it.each([
+    ["ru", "alcohol", "Алкоголь"],
+    ["zh-Hans", "phenibut", "菲尼布特"],
+    ["es", "datura", "Datura"],
+    ["pl", "huperzine-a", "Huperzyna A"],
+    ["cs", "salvia", "Šalvěj divotvorná"],
+    ["cs", "khat", "Kata jedlá"],
+  ])("uses the reviewed %s name for %s", (locale, slug, expected) => {
+    expect(localizedSubstanceName(locale, slug, "")).toBe(expected);
+  });
+
+  it("keeps the Hindi amphetamine stem consistent", () => {
+    for (const slug of ["amphetamine", "methamphetamine", "dextroamphetamine", "lisdexamfetamine"]) {
+      expect(localizedSubstanceName("hi", slug, "")).toMatch(/म्फ़ेटामीन$/);
+    }
+  });
+
   it("uses Simplified Chinese throughout", () => {
     for (const name of Object.values(SUBSTANCE_NAMES_BY_LOCALE["zh-Hans"])) {
       expect(findTraditionalCharacter(name), name).toBeNull();
