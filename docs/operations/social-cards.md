@@ -1,5 +1,34 @@
 # Social cards
 
+## Public DoseWiki square cards
+
+The public metadata resolver in `lib/og/atlas/image.ts` looks up the edition and unprefixed route in `src/data/atlasSocialCardManifest.generated.json`. The verified R2 entries take precedence. They are snapshots. Refresh them through the same publisher and verification steps below using the atlas manifest as the install target and a fresh local-path manifest as input. Do not edit a promoted digest or overwrite an immutable object.
+
+The other pages use `/api/social/v8/<locale>/<route>.jpg`. The renderer uses the public record readers, the site sprite and the approved background layers. It caches JPEGs on the CDN for a day. The reader index copy in `lib/og/atlas/readerPages.json` is a snapshot of headings, descriptions, paragraphs and homepage navigation from the corresponding public `/read/<locale>` pages. Refresh it with the page text when those pages change. Keep search terms out of image URLs. Only known example searches have custom images. Unsupported views use their collection card. Effect Index retains its existing branding.
+
+Run `bun run test -- lib/og/atlas/atlas.test.ts` and check both metadata tags and the returned JPEGs on the staged deployment, including Arabic, Persian, Japanese and a record outside the manifest. To update the MDL receptor paths, edit `scripts/build/receptorLettering.ts` and run `bun scripts/build/generateIconData.ts --refresh-receptors`.
+
+### Artwork credits
+
+Chelsea Morgan's *After images* is used in the replication and viewer cards. The photograph has been cropped, shaded and overlaid with text. Those adaptations are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Original work and attribution](https://dose.wiki/replications/after-images-chelsea-morgan).
+
+The contributors' profile images, report quotations, icons and other site material retain their original rights and credits. [DoseWiki licensing and reuse](https://dose.wiki/docs/license).
+
+
+
+The Replications index uses Chelsea Morgan’s [After images](https://dose.wiki/replications/after-images-chelsea-morgan) under the same terms as the viewer. The five effect guides use the following existing works, cropped and shaded for the cards.
+
+- [In the Tree](https://dose.wiki/psychoactive/psychedelic/visual) by Eddie Calz
+- [The K-Hole](https://dose.wiki/replications/the-k-hole-josikins) by Josikins
+- [700mg of DPH](https://dose.wiki/psychoactive/deliriant) by Stas Constantine
+- [Breakthrough](https://dose.wiki/replications/breakthrough-larry-carlson) by Larry Carlson
+- [Ayahuasca vision](https://dose.wiki/replications/ayahuasca-vision-paulo-jales) by Paulo Jales
+
+The original artists retain their rights. Site permissions do not establish a separate redistribution license for these mockups. The two psychedelic guide illustrations for cognition and miscellaneous effects are editorial selections from the replication collection. The molecule outlines come from the rounded Josie Icons set. Receptor lettering comes from Mindstate Design Labs.
+
+
+## Earlier manifest families
+
 Social cards are the Open Graph and Twitter images for substance, page, and entity routes. Builds never render or upload them. Each family has a tracked manifest that maps a route to an immutable R2 URL, and the phases below replace it. Run them in order, one family at a time.
 
 Reading Postgres to generate cards is a routine read. Writing to R2 (canary, full apply) and installing a manifest need human approval, as [data credentials](data-credentials.md) describes.

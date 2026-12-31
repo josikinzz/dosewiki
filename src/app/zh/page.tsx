@@ -12,7 +12,7 @@ import {
 } from "@server/next/copyBlocks";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl, openGraphLocale } from "@server/next/publicSite";
 import { interfacePageIndexing } from "@server/next/interfacePageIndexing";
-import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
+import { atlasImage } from "@lib/og/atlas/image";
 
 export const revalidate = 86400;
 
@@ -22,7 +22,7 @@ export async function generateMetadata() {
   setRequestLocale(LOCALE.code);
   const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
   const description = t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description));
-  const socialImage = pageSocialCardImage("home", t(msg("{{siteName}} home"), { siteName: PUBLIC_SITE.name }));
+  const socialImage = atlasImage(LOCALE.code, "/", t(msg("{{siteName}} home"), { siteName: PUBLIC_SITE.name }));
   const indexing = interfacePageIndexing("/", LOCALE.code);
   const canonicalUrl = indexing.canonicalUrl ?? buildSiteUrl("/");
 

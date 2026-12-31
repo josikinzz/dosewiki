@@ -23,6 +23,7 @@ const pureFreezeImports = [
 
 const apiRoute = (route, methods, access) => ({ route: `src/app/api/${route}/route.ts`, methods, access });
 const routeAccessExceptions = [
+  apiRoute('social/v8/[locale]/[...path]', ['GET'], 'public'),
   apiRoute('auth/[...nextauth]', ['GET', 'POST'], 'bootstrap'),
   apiRoute('invite/redeem', ['POST'], 'bootstrap'),
   apiRoute('reset-password', ['POST'], 'bootstrap'),

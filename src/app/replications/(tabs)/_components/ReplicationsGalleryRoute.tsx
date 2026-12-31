@@ -53,6 +53,7 @@ export async function getReplicationsGalleryMetadata(
     description:
       t(copy.text("seo-replications-description") || DESCRIPTION_FALLBACK),
     route: { family: "replications" },
+    socialPath: viewerSlug ? "/replications?viewer=" + encodeURIComponent(viewerSlug) : undefined,
     socialImage:
       (viewerSlug ? replicationViewerSocialCardImage(viewerSlug, t(msg("Linked replication card"))) : undefined) ??
       pageSocialCardImage("replications", `${SITE_FLAVOR_CONFIG.name} ${t(msg("Replications"))}`),

@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: GlossaryLocalePageProps) {
       msg("Help translate dose.wiki. Click any term to suggest a translation. A person reviews every suggestion before anything changes."),
     ),
     route: { family: "glossary" },
+    socialLocale: locale,
     noIndex: true,
   });
   return {

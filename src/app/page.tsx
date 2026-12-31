@@ -19,7 +19,7 @@ import {
 } from "@server/next/copyBlocks";
 import { PUBLIC_SITE, buildSiteAssetUrl, buildSiteUrl } from "@server/next/publicSite";
 import { interfacePageAlternates } from "@server/next/interfacePageIndexing";
-import { pageSocialCardImage } from "@/data/mappings/pageSocialCardUrl";
+import { atlasImage } from "@lib/og/atlas/image";
 import { homePageJsonLd } from "@server/next/jsonLd";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
     "home-hero-tagline",
     SITE_FLAVOR_CONFIG.description,
   );
-  const socialImage = pageSocialCardImage("home", "dose.wiki home");
+  const socialImage = atlasImage("en", "/", "dose.wiki home");
   const languages = interfacePageAlternates("/");
 
   return {

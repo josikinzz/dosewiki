@@ -44,6 +44,7 @@ export function readerMetadata(result: {
   return buildPublicPageMetadata({
     title: result.metadata.title,
     description: result.metadata.description,
+    route: result.canonicalRoute,
     canonicalUrl: buildSiteUrl(getPublicRoutePath(result.canonicalRoute)),
   });
 }

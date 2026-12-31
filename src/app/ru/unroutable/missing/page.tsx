@@ -1,3 +1,4 @@
+import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { getCopyByKeys } from "@server/next/copyBlocks";
 import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
 import { getStatusRecoveryLink } from "@server/next/statusRecoveryLinks";
@@ -8,6 +9,13 @@ import { NotFoundBody } from "../../../_components/NotFoundBody";
 export const revalidate = 21600;
 
 const LOCALE = LIVE_LOCALES["ru.dose.wiki"];
+
+export function generateMetadata() {
+  setRequestLocale(LOCALE.code);
+  return buildPublicPageMetadata({
+    title: "404", description: "", pathname: "/404", noIndex: true,
+  });
+}
 
 export default async function LocalizedNotFoundPage() {
   setRequestLocale(LOCALE.code);

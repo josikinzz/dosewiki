@@ -1,3 +1,4 @@
+import { atlasImage } from "../og/atlas/image";
 import type { Metadata, MetadataRoute } from "next";
 import {
   buildCanonicalPath,
@@ -108,6 +109,8 @@ export type PublicPageMetadataInput = {
   canonicalUrl?: string;
   languages?: Record<string, string>;
   socialImage?: PublicPageSocialImage;
+  socialPath?: string;
+  socialLocale?: string;
   // Markdown and JSON twins for <link rel="alternate">. Derived from the
   // canonical path when omitted; false suppresses them.
   machineAlternates?: false | { markdown?: string | null; json?: string | null };
@@ -236,7 +239,10 @@ export function buildPublicPageMetadata(
   const { title, description, noIndex = false, indexable = false, canonicalUrl, languages, socialImage, machineAlternates } = { ...input, ...interfaceIndexing };
   const absoluteUrl = canonicalUrl ?? buildSiteUrl(canonicalPath, site);
   const requestLocale = getRequestLocale();
-  const socialCard = socialImage ?? {
+  const atlas = site.flavor === "dosewiki"
+    ? atlasImage(input.socialLocale ?? requestLocale, input.socialPath ?? canonicalPath, t(title))
+    : undefined;
+  const socialCard = atlas ?? socialImage ?? {
     path: site.socialCard.path,
     width: site.socialCard.width,
     height: site.socialCard.height,

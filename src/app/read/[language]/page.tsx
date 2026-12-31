@@ -1,3 +1,4 @@
+import { atlasImage } from "@lib/og/atlas/image";
 import { readPublicLanguageDirectory } from "@server/translation/publicGlossary";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { t } from "@/i18n/server";
@@ -11,7 +12,10 @@ export async function generateMetadata({ params }: ReaderProps) {
   const { locale } = await readerParams(params);
   const copy = await getCopyByKeys([flavoredCopyKey("home-hero-tagline")]);
   const description = t(flavoredCopyText(copy, "home-hero-tagline", SITE_FLAVOR_CONFIG.description));
+  const image = atlasImage(locale.code, "/", SITE_FLAVOR_CONFIG.homeTitle) ?? PUBLIC_SITE.socialCard;
+  const url = buildSiteAssetUrl(image.path);
   return {
+    twitter: { card: "summary" as const, title: SITE_FLAVOR_CONFIG.rootMetadata.title, description, images: [url] },
     title: SITE_FLAVOR_CONFIG.homeTitle,
     description,
     alternates: { canonical: buildSiteUrl("/") },
@@ -22,7 +26,7 @@ export async function generateMetadata({ params }: ReaderProps) {
       description,
       url: buildSiteUrl("/"),
       locale: openGraphLocale(locale.code),
-      images: [{ url: buildSiteAssetUrl(PUBLIC_SITE.socialCard.path), width: PUBLIC_SITE.socialCard.width, height: PUBLIC_SITE.socialCard.height }],
+      images: [{ url, width: image.width, height: image.height, alt: SITE_FLAVOR_CONFIG.homeTitle }],
     },
   };
 }

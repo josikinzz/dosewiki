@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { receptorSymbols } from "./receptorLettering";
 import { argv } from "node:process";
 
 const ICON_DATA_PATH = "src/components/common/iconData.generated.json";
@@ -64,9 +65,27 @@ const snapshot = (): { sprite: string; catalog: Catalog; options: Record<string,
     license: read(LICENSE_PATH),
   };
 };
-const { sprite, catalog, options, license } = source ? importCollection(source) : snapshot();
+const refresh = argv.includes("--refresh-receptors");
+const { catalog, options, license, sprite: originalSprite } = source ? importCollection(source) : snapshot();
+let sprite = originalSprite;
 
 if (catalog.hash !== digest(sprite)) throw new Error("Sprite does not match the Josie Icons catalog");
+// A lettering-only refresh keeps the pinned collection intact. Full imports
+// apply the same override so a later icon sync cannot undo the website marks.
+if (source || refresh) {
+  const drawings = sprite.trim().split("\n").slice(1, -1).filter((line) =>
+    !receptorSymbols.has(line.match(/^ {2}<symbol id="([^"]+)"/)?.[1] ?? ""),
+  );
+  for (const [slug, { key, mark, symbol }] of receptorSymbols) {
+    drawings.push(symbol);
+    catalog.names[`target:${key}`] = slug;
+    catalog.names[`receptor:${key}`] = slug;
+    options[`josie:${slug}`] ??= mark;
+  }
+  sprite = `<svg xmlns="http://www.w3.org/2000/svg">\n${drawings.sort().join("\n")}\n</svg>\n`;
+  catalog.hash = digest(sprite);
+  catalog.names = Object.fromEntries(Object.entries(catalog.names).sort());
+}
 const SYMBOL_GROUP = '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">';
 const symbols = new Set<string>();
 const bodies = new Map<string, string>();
@@ -75,6 +94,13 @@ if (lines.shift() !== '<svg xmlns="http://www.w3.org/2000/svg">' || lines.pop() 
   throw new Error("Invalid SVG sprite");
 }
 for (const line of lines) {
+  const id = line.match(/^ {2}<symbol id="([^"]+)"/)?.[1];
+  if (id && receptorSymbols.has(id)) {
+    if (symbols.has(id) || receptorSymbols.get(id)?.symbol !== line) throw new Error("Stale receptor: " + id);
+    symbols.add(id);
+    bodies.set(id, line.slice(line.indexOf(">") + 1, -"</symbol>".length));
+    continue;
+  }
   const match = line.match(/^ {2}<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24">(.+)<\/symbol>$/);
   if (match && !(match[2].startsWith(SYMBOL_GROUP) && match[2].endsWith("</g>"))) throw new Error("Invalid symbol group");
   if (match) match[2] = match[2].slice(SYMBOL_GROUP.length, -"</g>".length);
@@ -84,7 +110,7 @@ for (const line of lines) {
     throw new Error(`Unexpected SVG markup in ${slug}`);
   }
   symbols.add(slug);
-  bodies.set(slug, body);
+  bodies.set(slug, SYMBOL_GROUP + body + "</g>");
 }
 for (const [key, slug] of Object.entries(catalog.names)) {
   if (!/^[a-z0-9-]+:[a-z0-9-]+$/.test(key) || !symbols.has(slug)) {
@@ -198,7 +224,7 @@ const core = [...new Set([...coreNames].map(slugOf))].sort();
 const chrome = [...new Set([...chromeNames].map(slugOf))].filter((slug) => core.includes(slug)).sort();
 const clientData = { hash: catalog.hash, fallback: slugOf("lucide:circle-help"), core, names: clientNames };
 const symbolMarkup = (slugs: string[]) =>
-  slugs.map((slug) => `<symbol id="dw-icon-${slug}" viewBox="0 0 24 24">${SYMBOL_GROUP}${bodies.get(slug)}</g></symbol>`).join("");
+  slugs.map((slug) => `<symbol id="dw-icon-${slug}" viewBox="0 0 24 24">${bodies.get(slug)}</symbol>`).join("");
 const coreSprite = {
   chrome: symbolMarkup(chrome),
   rest: symbolMarkup(core.filter((slug) => !chrome.includes(slug))),
@@ -208,7 +234,7 @@ const outputs: [string, string][] = [
   [CLIENT_DATA_PATH, JSON.stringify(clientData) + "\n"],
   [CORE_SPRITE_PATH, JSON.stringify(coreSprite) + "\n"],
 ];
-if (source) {
+if (source || refresh) {
   outputs.push(
     [spritePath(catalog.hash), sprite],
     [LICENSE_PATH, license],

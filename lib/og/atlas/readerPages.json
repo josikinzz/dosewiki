@@ -1,0 +1,2444 @@
+{
+  "ar": {
+    "/about": {
+      "art": "about",
+      "title": "حول dose.wiki",
+      "body": "موسوعة مفتوحة عن المواد المؤثرة نفسيًا وتأثيراتها"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "المقالات",
+      "body": "تصفّح مقالات فهرس التأثيرات المنشورة لـ 9 في dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "التغييرات الأخيرة",
+      "body": "كل التعديلات البشرية على مقالة dose.wiki، الأحدث أولاً."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "فهرس الأصناف الكيميائية",
+      "body": "تصفح شجرة الفئات الكيميائية المرتبة حسب النسب البنيوية على dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "كيف بُني dose.wiki",
+      "body": "جولة تعليمية في قاعدة كود dose.wiki: بنيتها، طبقة بياناتها، والأنظمة التي تشغّل الموقع العام."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "معرفية",
+      "body": "التأثيرات المعرفية هي تأثيرات ذاتية تغيّر عنصرًا من عناصر الإدراك لدى الشخص مباشرة أو تضيف محتوى جديدًا إليه.",
+      "tag": "فهرس التأثيرات الذاتية"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "مزيد من المعلومات",
+      "body": "فهرس التأثيرات الذاتية هو فهرس شامل للتأثيرات الذاتية 232 التي قد تحدث تحت تأثير المواد ذات التأثير النفسي.",
+      "tag": "فهرس التأثيرات الذاتية"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "المكتبة",
+      "body": "الكتابات المفصلة الكامنة وراء الفهرس: المقاييس التي تدرّج شدة هذه التأثيرات، والأدلة الخاصة بالمواد التي ترافق التجربة من بدايتها إلى نهايتها، والمقالات عن الحلم والتأمل.",
+      "tag": "فهرس التأثيرات الذاتية"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "جسدية",
+      "body": "التأثيرات الجسدية هي تأثيرات ذاتية تؤثر مباشرة في جزء من جسم الشخص.",
+      "tag": "فهرس التأثيرات الذاتية"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "حسية",
+      "body": "التأثيرات الحسية هي تأثيرات ذاتية تغيّر حواس الشخص مباشرة. ويمكن أن تشمل أي مزيج من البصر والسمع واللمس والتذوق والشم.",
+      "tag": "فهرس التأثيرات الذاتية"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "فهرس التأثيرات الذاتية",
+      "body": "تصفح مدخلات التأثيرات الذاتية 232 في dose.wiki. استكشف سجلات dose.wiki والمصادر وسياق مسار الإعاء المرتبطة."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "قاعدة بيانات موسوعية مفتوحة لدراسة علم الأدوية النفسية",
+      "labels": [
+        "المواد",
+        "التأثيرات",
+        "التقارير",
+        "إعادة إنتاج",
+        "حول"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "كيف تُصنع مقالات المواد في dose.wiki",
+      "body": "جولة تفصيلية في خط إنتاج محتوى dose.wiki: الكشط، واستخراج الاقتباسات، والتوليف بالذكاء الاصطناعي، والاستشهادات، والمراجعة البشرية المتخصصة."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "الترخيص وإعادة الاستخدام",
+      "body": "شروط إعادة استخدام محتوى dose.wiki ومجموعة البيانات وحزمة ملفات SVG للجزيئات ووسائط إعادة التجربة والكود المصدري وتقارير التجربة وتقييمات التفاعلات وبيانات اختبار الكواشف."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "التأثيرات المعرفية للمهلوسات",
+      "body": "دليل منسّق للتأثيرات المعرفية للمهلوسات، بما في ذلك التضخيمات والتثبيطات والحالات الجديدة والنفسية والمتجاوزة للذات."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "التأثيرات الذاتية للهذيانات",
+      "body": "دليل منقّح للتأثيرات البصرية والسمعية واللمسية ومتعددة الحواس والمعرفية والجسدية والمزعجة للهلوسينات الهذيانية."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "التأثيرات المتنوعة للمهلوسات",
+      "body": "دليل منسّق للتأثيرات السمعية واللمسية ومتعددة الحواس والجسدية وغير المريحة للمهلوسات."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "التأثيرات البصرية للمهلوسات",
+      "body": "دليل منسّق للتأثيرات البصرية للمهلوسات، من التضخيمات والتشوهات البصرية إلى الأنماط الهندسية وحالات الهلوسة."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "محاكاة الصوت",
+      "body": "إعادة إنتاج صوتية للتأثيرات الذاتية، منسوبة إلى الفنانين الذين صنعوها ومحفوظة من أرشيف Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "حول عمليات إعادة الإنتاج",
+      "body": "ما هي عمليات إعادة الإنتاج، ولماذا يُستضاف هذا الفن هنا، وكيف تُنسب الأعمال إلى الفنانين."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "شروحات إعادة الإنتاج",
+      "body": "شروحات وموارد لإعادة إنتاج تأثيرات ذاتية محددة، محفوظة من أرشيف Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "إعادة إنتاج",
+      "body": "إعادة إنتاج مصوّرة ومصوّرة بالفيديو وصوتية للتجارب الحسية الناتجة عن التأثيرات الذاتية."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "تقارير التجارب",
+      "body": "274 تقارير · 179 مواد · 26 كتّاب"
+    },
+    "/search": {
+      "art": "search",
+      "title": "ابحث عن dose.wiki",
+      "body": "ابحث في dose.wiki عن المواد والآثار والتقارير والملفات."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "مضاد اكتئاب",
+      "body": "مضادات الاكتئاب هي فئة من الأدوية المؤثرّة على العقل تعالج الاكتئاب والحالات المرتبطة به. تعمل معظم مضادات الاكتئاب على إبطاء إعادة امتصاص السيروتونين أو النورأدرينالين في الدماغ، ما يُبقي المزيد منها نشطًا مع مرور الوقت. لهذا السبب، ليس لها تأثير فوري وتحتاج أسابيع لتعمل. مضاد الاكتئاب ليس عكس دواء \"مثبّط\". فالكلمتان تستخدمان \"الإبطاط\" بمعنيين مختلفين: أحدهما يشير إلى اضطراب المزاج، والآخر يشير إلى جهاز عصبي أبطأ.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "مضاد ذهان",
+      "body": "مضادات الذهان (تُعرف أيضاً بالمهدئات العصبية) هي فئة من الأدوية النفسية المؤثرة تتعامل مع الذهان. يشمل الذهان الهلوسة والأوهام والفكر المضطرب. تحجب مضادات الذهان أساساً مستقبلات الدوبامين. هذا الحجب يقلل إشارات الدوبامين، التي يرى الباحثون أنها ترتفع أكثر من اللازم أثناء حالة الذهان.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "كانابينويد",
+      "body": "الكانابينويدات هي فئة من المواد النفسية المؤثرة تغيّر المزاج والشهية والذاكرة والإدراك والألم عبر جهاز الإندوكانابينويد في الجسم. تعمل على مستقبلات CB1 التي تستخدمها عادةً الإشارات الكيميائية الطبيعية الشبيهة بالكانابيس في الجسم. من التأثيرات الشائعة: الاسترخاء، وتغيّر الإحساس بالزمن، وزيادة الشهية. الاسم مشتق من نبات Cannabis، حيث حدّد الباحثون هذه المركبات أولاً.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "مُهلوِس هذيري",
+      "body": "المهلوسات الهذيرية هي فئة فرعية من المهلوسات تُنتج هذياناً: حالة تشوش، وعجز عن تمييز الهلوسة من الواقع، وفقدان ذاكرة متكرر بعد ذلك. تحجب المهلوستات الهذيرية الأسيتيل كولين، وهو ناقل عصبي يحتاجه الدماغ للذاكرة والانتباه ولرؤية مستقرة للعالم الواقعي. المهلوستات النفسية والمفكّكات تُحدث عادةً هلوسات يعرف المستخدم أنها غير واقعية. أما المهلوستات الهذيرية فتُنتج هلوسات \"حقيقية\" لا يستطيع المستخدم تمييزها عن الواقع. هذا الاختلاف يجعلها أكثر الفئات الفرعية الثلاث إرباكاً. الاسم مشتق من اللاتينية delirare، وتعني \"الخروج عن",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "المثبطات (تُعرف أيضاً بـ\"المهدئات\") هي فئة من المواد النفسية المؤثرة تُبطئ الجهاز العصبي المركزي. تُنتج استرخاءً وهدوءاً وتقليل القلق ونعاساً وانخفاض التثبيط. معظم المثبطات تقوّي GABA، وهو جهاز التثبيط الرئيسي أو \"الفرملة\" في الدماغ. تقوية جهاز GABA تقلل النشاط في كامل الجهاز العصبي. كلمة \"مثبط\" تعني خفض نشاط الجهاز العصبي، ولا تعني الحزن.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "فَصَم",
+      "body": "المفكّكات هي فئة فرعية من المهلوسات تُنتج إحساساً بالانفصال عن الجسد وعن الإحساس بالذات وعن المحيط. يرى الباحثون أن المفكّكات تحجب أساساً مستقبلات NMDA، وهي جزء من جهاز الغلوتامات. هذا الجهاز يربط المعلومات الحسية والذات في تجربة واحدة متماسكة. الحجب يقطع هذا الجهاز ويخلق إحساس الانفصال. عند الجرعات المنخفضة، يكون التأثير حالة طافية شبيهة بالحلم. عند الجرعات العالية، يكون التأثير تجربة خروج كاملة عن الجسد.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "مُعاطٍ",
+      "body": "المحسوسات العاطفية (المعروفة أيضًا بالمتعاطفات) هي فئة من المواد المؤثرّة على العقل تنتج انفتاحًا عاطفيًا وتعاطفًا ودفئًا وقربًا من الآخرين. تسبب المحسوسات العاطفية بشكل رئيسي إطلاقًا كبيرًا للسيروتونين، مع بعض الدوبامين والنورأدرينالين. هذا المزيج يجعل التجربة أبوية النشوة قليلًا واجتماعية، وليست هلوسة قوية. الاسم مشتق من اليونانية en (\"داخل\") واللاتينية tactus (\"لمس\") و*-gen* (\"يُنتج\"). تعني هذه الأجزاء مجتمعة \"اللمس من الداخل\".",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "مهدئات ومنومات",
+      "body": "المهدئات والمنومات هي مواد ذات تأثير نفسي تسبب عادةً التخدير أو النعاس أو النوم. تضم هذه الفئة عدة عائلات من الأدوية المثبطة بآليات مختلفة: البنزوديازيبينات، والباربيتورات، والكحول، ونظائر GABA، وبعض المواد التي تعمل على قنوات الكالسيوم المعتمدة على الجهد. للأفيونيات فئتها الخاصة.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "المهلوسات هي فئة من المواد المؤثرات النفسية تُحدث تغييرات قوية في الإدراك والمزاج والفكر. غالبًا ما تبدو التجربة كحالة وعي مختلفة، لا كنسخة أقوى أو أضعف من الوعي العادي. هناك ثلاث فئات فرعية من المهلوسات: المُوسِّعات النفسية، والفاصلة عن الواقع، والهذيانات. كل فئة فرعية تعمل على نظام دماغي مختلف وتُنتج نوعًا مختلفًا من التجربة. الاسم مشتق من اللاتينية hallucinari، وتعني \"التجول في العقل\".",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "معزز إدراكي",
+      "body": "المعززات الإدراكية (تُعرف أيضاً بالمحسّنات الإدراكية أو \"الأدوية الذكية\") هي فئة من المواد النفسية المؤثرة تدعم الأداء الذهني، كالذاكرة والتركيز والتعلم والدافعية. لها عادةً آثار جانبية قليلة. لا تشترك المعززات الإدراكية في آلية واحدة. تعمل المعززات المختلفة بطرق مختلفة: بعضها يغيّر مستويات النواقل العصبية، وبعضها يزيد تدفق الدم إلى الدماغ، وبعضها يحمي خلايا الدماغ. لذلك تأثيراتها صغيرة وتدريجية، ولا تُنتج نشوة واضحة. يعود المصطلح إلى 1972 وهو مشتق من اليونانية noos (\"العقل\") وtropein (\"يُحوِّل\")، ما يعني \"تحويل ال",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "أفيوني",
+      "body": "الأفيونيات هي فئة من المواد ذات التأثير النفسي تخفف الألم وتُحدث النشوة والاسترخاء والرضا. كما أنها تسبب التخدير. عند الجرعات العالية، تُبطئ الأفيونيات التنفس إلى درجة خطيرة. تحاكي الأفيونيات الإندورفينات، وهي المواد الكيميائية الطبيعية المسكّنة للألم في الجسم، وتعمل على نفس المستقبلات الأفيونية. يأتي الاسم من الأفيون، وهو مستخلص نبات الخشخاش، ومن اللاحقة -oid (\"المشابه\"). يشمل مصطلح \"أوبيات\" المشتقات الطبيعية للخشخاش فقط، أما \"أفيونيات\" فيشمل أي مادة تعمل على هذه المستقبلات.",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "مهلوس نفسي التأثير",
+      "body": "المهلوسات النفسية (تُعرف أيضاً بالمهلوسات السيروتونينية) هي فئة فرعية من المهلوسات تغيّر الإدراك والعاطفة والفكر. يبقى المستخدم عادةً مدركاً أن تجربة المخدّر سببها دواء. يرى الباحثون أن المهلوستات النفسية تعمل أساساً على مستقبل سيروتونين يُسمى 5-HT2A، ما يُرخي الترشيح الطبيعي للمعلومات الواردة في الدماغ. من التأثيرات الشائعة: تشدد الألوان، وأنماط هندسية متدفقة، وعاطفة أعمق، وإحساس بالبصيرة. يعود المصطلح إلى 1956. وهو مشتق من اليونانية psyche (\"العقل\") وdelos (\"الكشف\")، ويعني \"تجلي العقل\".",
+      "tag": "فهرس المواد"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "منشط",
+      "body": "المنشّطات (المعروفة أيضًا بـ\"uppers\") هي فئة من المواد المؤثرّة على العقل تُسرّع الجهاز العصبي المركزي. فهي تزيد الطاقة واليقظة والاستيقاظ والتركيز. كما تقلل الشهية والتعب. ترفع المنشّطات بشكل رئيسي مستويات الدوبامين والنورأدرينالين، وهما كيماويات الدافع واليقظة في الدماغ. هذه المستويات المرتفعة هي أيضًا سبب حدوث الانهيار غالبًا بعد زوال التأثيرات. الاسم مشتق من اللاتينية stimulare، التي تعني \"التحريض\".",
+      "tag": "فهرس المواد"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "فهرس المواد",
+      "body": "تصفح سجلات المواد في 266 ضمن dose.wiki. استكشف سجلات dose.wiki والمصادر وسياق مسار الإعاء المرتبطة."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "التأثيرات الذاتية للمفارقات",
+      "body": "دليل منسّق للتأثيرات الانفصالية والحسية والمعرفية والجسدية للمواد التفارقية."
+    }
+  },
+  "cs": {
+    "/about": {
+      "art": "about",
+      "title": "O projektu dose.wiki",
+      "body": "Otevřená encyklopedie psychoaktivních látek a jejich účinků"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Články",
+      "body": "Procházejte publikované články rejstříku účinků 9 v dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Nedávné změny",
+      "body": "Každá lidská editace článku dose.wiki, od nejnovějších."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Rejstřík chemických tříd",
+      "body": "Procházejte strom chemických tříd uspořádaný podle strukturální linie na dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Jak je dose.wiki postaveno",
+      "body": "Vzdělávací prohlídka kódové základny dose.wiki: její architektura, datová vrstva a systémy pohánějící veřejný web."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Kognitivní",
+      "body": "Kognitivní účinky jsou subjektivní účinky, které přímo mění nebo do prvku lidského poznávání vnášejí nový obsah.",
+      "tag": "Index subjektivních účinků"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Další informace",
+      "body": "Index subjektivních účinků je obsáhlý katalog 232 subjektivních účinků, které se mohou objevit pod vlivem psychoaktivních látek.",
+      "tag": "Index subjektivních účinků"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Knihovna",
+      "body": "Rozsáhlejší texty stojící za indexem: škály hodnotící intenzitu těchto účinků, průvodce látkami provázejícími zkušeností od začátku do konce a texty o snění a meditaci.",
+      "tag": "Index subjektivních účinků"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Tělesné",
+      "body": "Tělesné účinky jsou subjektivní účinky, které přímo ovlivňují část lidského těla.",
+      "tag": "Index subjektivních účinků"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Smyslové",
+      "body": "Senzorické účinky jsou subjektivní účinky, které přímo mění lidské smysly. Může jít o jakoukoli kombinaci zraku, sluchu, hmatu, chuti a čichu.",
+      "tag": "Index subjektivních účinků"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Index subjektivních účinků",
+      "body": "Procházejte položky subjektivních účinků 232 v dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Otevřená encyklopedická databáze pro studium psychofarmakologie",
+      "labels": [
+        "Látky",
+        "Účinky",
+        "Zprávy",
+        "Replikace",
+        "O projektu"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Jak vznikají články o látkách na dose.wiki",
+      "body": "Podrobný průvodce obsahovým pipeline dose.wiki: stahování, extrakce citátů, AI syntéza, citace a odborná lidská revize."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licence a opětovné použití",
+      "body": "Podmínky opětovného použití obsahu dose.wiki, datové sady, balíčku molekulových SVG, replikačních médií, zdrojového kódu, zpráv o zážitcích, hodnocení interakcí a dat z testů..."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Kognitivní účinky psychedelik",
+      "body": "Uspořádaný průvodce kognitivními účinky psychedelik, včetně zesílení, útlumů, nových, psychologických a transpersonálních stavů."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Subjektivní účinky deliriantů",
+      "body": "Uspořádaný průvodce zrakovými, sluchovými, hmatovými, multisenzorickými, kognitivními, tělesnými a nepříjemnými účinky deliriantů."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Různé účinky psychedelik",
+      "body": "Uspořádaný průvodce sluchovými, hmatovými, multisenzorickými, tělesnými a nepříjemnými účinky psychedelik."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Zrakové účinky psychedelik",
+      "body": "Uspořádaný průvodce zrakovými účinky psychedelik, od zrakového zesílení a zkreslení po geometrii a halucinační stavy."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Zvukové replikace",
+      "body": "Audio rekonstrukce subjektivních účinků, připisované umělcům, kteří je vytvořili, a zachované z archivu Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "O replikacích",
+      "body": "Co replikace jsou, proč je toto umění hostováno zde a jak jsou připisováni umělci."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Návody na replikace",
+      "body": "Návody a zdroje pro replikaci konkrétních subjektivních účinků, zachované z archivu Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Replikace",
+      "body": "Obrazové, video a zvukové rekonstrukce smyslových zážitků vyvolaných subjektivními účinky."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Zprávy o zkušenostech",
+      "body": "274 zpráv · 179 látek · 26 autorů"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Hledat dose.wiki",
+      "body": "Hledejte na dose.wiki látky, účinky, zprávy a profily."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidepresivum",
+      "body": "Antidepresiva jsou třídou psychoaktivních léků, které léčí depresi a související stavy. Většina antidepresiv zpomaluje vstřebávání serotoninu nebo noradrenalinu v mozku, čímž zůstává déle aktivních více z nich. Z tohoto důvodu nemají okamžitý účinek a začínají působit až po týdnech. Antidepresivum není opakem „depressanta“. Tato dvě slova používají „depress“ v různých významech: jedno se vztahuje k poruše nálady a druhé k zpomalení nervového systému.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsychotikum",
+      "body": "Antipsychotika (též nazývaná neuroleptika) jsou třída psychoaktivních léků, které zvládají psychózu. Psychóza zahrnuje halucinace, bludy a poruchy myšlení. Antipsychotika především blokují dopaminové receptory. Tato blokáda snižuje dopaminovou signalizaci, kterou badatelé považují za během psychotického stavu přehnaně zvýšenou.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Kanabinoid",
+      "body": "Kannabinoidy jsou skupinou psychoaktivních látek, které prostřednictvím endokannabinoidního systému těla ovlivňují náladu, chuť k jídlu, paměť, vnímání a bolest. Působí na receptory CB1, které tělo běžně využívá prostřednictvím přirozených signálních látek podobných konopím. Mezi běžné účinky patří uvolnění, změněný pocit času a zvýšená chuť k jídlu. Název pochází z rostliny Cannabis, u níž výzkumníci tyto sloučeniny poprvé identifikovali.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Deliriant",
+      "body": "Delirianta jsou podtřída halucinogenů, které vyvolávají delirium: stav zmatenosti, neschopnost rozlišit halucinace od reality a častou amnézii poté. Delirianta blokují acetylcholin, neurotransmiter, který mozek potřebuje pro paměť, pozornost a stabilní vnímání reálného světa. Psychedelika a dissociativa obvykle způsobují halucinace, o kterých uživatel ví, že nejsou skutečné. Delirianta naopak produkují „skutečné“ halucinace, které uživatel nedokáže odlišit od reality. Tento rozdíl činí delirianta nejvíce dezorientu",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depresiva (známé také jako „downery“) jsou skupinou psychoaktivních látek, které zpomalují centrální nervový systém. Vyvolávají relaxaci, klid, menší úzkost, ospalost a sníženou inhibici. Většina depresiv posiluje GABA, hlavní inhibiční neboli „brzdový“ systém mozku. Silnější GABA systém snižuje aktivitu v celém nervovém systému. Slovo „depresivum“ znamená sníženou aktivitu nervového systému. Neznamená to smutek.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Dissociativní",
+      "body": "Dissociativní látky jsou podskupinou halucinogenů, které vyvolávají pocit odcizení od těla, od vlastního já a od okolí. Výzkumníci se domnívají, že dissociativy především blokují NMDA receptory, které jsou součástí glutamátového systému. Tento systém spojuje smyslové podněty a já do jednoho uceleného prožitku. Blokáda tento systém přeruší a vytvoří pocit odloučení. V nízkých dávkách je účinkem lehký, snový stav. V vysokých dávkách je účinkem plnohodnotný zážitek mimo tělo.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entaktogen",
+      "body": "Entaktogeny (známé také jako empátogeny) jsou třídou psychoaktivních látek, které vyvolávají emocionální otevřenost, empatii, teplo a blízkost k jiným lidem. Entaktogeny hlavně způsobují velké uvolnění serotoninu, s určitým množstvím dopaminu a noradrenalinu. Tato směs činí prožitek mírně euforickým a sociálním, nikoli silně halucinatorickým. Název pochází z řeckého en („uvnitř“), latinského tactus („dotyk“) a -gen („vytvářet“). Tyto části dohromady znamenají „dotýkat se uvnitř“.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedativa-hypnotika",
+      "body": "Sedativa-hypnotika jsou psychoaktivní látky, které obvykle způsobují sedaci, ospalost nebo spánek. Tato skupina zahrnuje několik rodin depresivních látek s odlišnými mechanismy: benzodiazepiny, barbituráty, alkohol, analogy GABA a některé látky působící na napěťově řízené vápníkové kanály. Opioidy mají vlastní kategorii.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Halucinogeny jsou třída psychoaktivních látek, které vyvolávají silné změny vnímání, nálady a myšlení. Prožitek často působí jako jiný stav vědomí, nikoli silnější nebo slabší verze běžného vědomí. Halucinogeny mají tři podtřídy: psychedelika, dissociativa a deliranty. Každá podtřída působí na jiný mozkový systém a vyvolává jiný typ prožitku. Název pochází z latinského hallucinari, což znamená „bloudit myslí“.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootropikum",
+      "body": "Nootropika (také známá jako kognitivní enhancery neboli „chytré drogy\") jsou skupina psychoaktivních látek, které podporují duševní výkonnost, například paměť, soustředění, učení a motivaci. Obvykle mají málo vedlejších účinků. Nootropika nesdílejí jeden mechanismus. Různá nootropika fungují různými způsoby: některá mění hladiny neurotransmiterů, některá zvyšují průtok krve do mozku a některá chrání mozkové buňky. Jejich účinky jsou proto malé a postupné a nevyvolávají zjevné opojení. Termín pochází z 1972 a vycház",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioid",
+      "body": "Opioidy jsou skupina psychoaktivních látek, které zmírňují bolest a vyvolávají euforii, relaxaci a pocit spokojenosti. Rovněž způsobují sedaci. Ve vysokých dávkách opioidy zpomalují dýchání do nebezpečné míry. Opioidy napodobují endorfiny, přirozené látky těla tlumící bolest, a působí na stejné opioidní receptory. Název pochází z opia, výtažku z máku, a přípony -oid („podobný“). Pojem „opiat“ zahrnuje pouze přirozené deriváty máku, zatímco „opioid“ zahrnuje každou látku působící na tyto receptory.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "Psychedelikum",
+      "body": "Psychedelika (též známá jako serotoninergní halucinogeny) jsou podtřídou halucinogenů, které mění vnímání, emoce a myšlení. Uživatel si obvykle zachovává vědomí, že zážitek způsobuje droga. Výzkumníci se domnívají, že psychedelika působí především na serotoninový receptor zvaný 5-HT2A, který uvolňuje běžné filtrování přicházejících informací v mozku. Běžné účinky jsou výraznější barvy, plynoucí geometrické vzory, prohloubené emoce a pocit vhledu. Termín pochází z roku 1956. Vychází z řeckých slov psyche („mysl“) a ",
+      "tag": "Rejstřík látek"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Stimulans",
+      "body": "Stimulancia (známá také jako „povzbuzující látky“) jsou třídou psychoaktivních látek, které urychlují centrální nervový systém. Zvyšují energii, bdělost, probdělost a soustředění. Rovněž snižují chuť k jídlu a únavu. Stimulancia hlavně zvyšují hladiny dopaminu a noradrenalinu, chemických látek mozku odpovědných za pohon a bdělost. Tyto zvýšené hladiny jsou také důvodem, proč na účinky často následuje pád. Název pochází z latinského stimulare, což znamená „pobízet“.",
+      "tag": "Rejstřík látek"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Rejstřík látek",
+      "body": "Procházet záznamy látek 266 v dose.wiki. Prozkoumat související záznamy dose.wiki, zdroje a kontext cesty podání."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Subjektivní účinky dissociativ",
+      "body": "Uspořádaný průvodce disconnectivními, senzorickými, kognitivními a tělesnými účinky dissociativ."
+    }
+  },
+  "de": {
+    "/about": {
+      "art": "about",
+      "title": "Über uns dose.wiki",
+      "body": "Eine offene Enzyklopädie psychoaktiver Substanzen und ihrer Wirkungen"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Artikel",
+      "body": "Stöbere in veröffentlichten Effekt-Index-Artikeln zu 9 in dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Letzte Änderungen",
+      "body": "Jede menschliche Bearbeitung eines dose.wiki-Artikels, neueste zuerst."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Chemische Klassen-Index",
+      "body": "Durchsuchen Sie den chemischen Klassenbaum auf dose.wiki, geordnet nach struktureller Abstammung."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Wie dose.wiki aufgebaut ist",
+      "body": "Eine lehrreiche Tour durch die dose.wiki-Codebasis: Architektur, Datenschicht und die Systeme, die die öffentliche Website antreiben."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Kognitiv",
+      "body": "Kognitive Effekte sind subjektive Effekte, die ein Element der Kognition einer Person direkt verändern oder neue Inhalte darin einführen.",
+      "tag": "Index subjektiver Effekte"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Weitere Informationen",
+      "body": "Der Subjective Effect Index ist ein umfassender Katalog von 232 subjektiven Effekten, die unter dem Einfluss psychoaktiver Substanzen auftreten können.",
+      "tag": "Index subjektiver Effekte"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Bibliothek",
+      "body": "Die ausführlichen Texte hinter dem Index: die Skalen, die die Intensität dieser Effekte einstufen, die Substanzführer, die ein Erlebnis von Anfang bis Ende begleiten, und die Artikel über Träumen und Meditation.",
+      "tag": "Index subjektiver Effekte"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Körperlich",
+      "body": "Körperliche Effekte sind subjektive Effekte, die direkt einen Teil des physischen Körpers einer Person betreffen.",
+      "tag": "Index subjektiver Effekte"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Sensorisch",
+      "body": "Sensorische Effekte sind subjektive Effekte, die die Sinne einer Person direkt verändern. Dazu können beliebige Kombinationen von Sehen, Hören, Tasten, Schmecken und Riechen gehören.",
+      "tag": "Index subjektiver Effekte"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Index subjektiver Effekte",
+      "body": "Durchsuche 232 Einträge zu subjektiven Wirkungen in dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Eine offene enzyklopädische Datenbank für das Studium der Psychopharmakologie",
+      "labels": [
+        "Substanzen",
+        "Effekte",
+        "Berichte",
+        "Nachbildungen",
+        "Über uns"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Wie dose.wiki-Substanzartikel entstehen",
+      "body": "Eine ausführliche Darstellung der dose.wiki-Content-Pipeline: Scraping, Zitatextraktion, KI-Synthese, Zitate und menschliche Expertenprüfung."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Lizenzierung und Wiederverwendung",
+      "body": "Nutzungsbedingungen für dose.wiki-Inhalte, Datensätze, Molekül-SVG-Pakete, Replikationsmedien, Quellcode, Tripberichte, Interaktionsbewertungen und Reagenztest-Daten."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Kognitive Effekte von Psychedelika",
+      "body": "Ein kuratierter Leitfaden zu den kognitiven Effekten von Psychedelika, einschließlich Verstärkungen, Verminderungen, neuartigen, psychologischen und transpersonalen Zuständen."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Subjektive Effekte von Delirianten",
+      "body": "Ein kuratierter Leitfaden zu den visuellen, auditiven, taktilen, multisensorischen, kognitiven, körperlichen und unangenehmen Effekten von Delirianten."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Sonstige Effekte von Psychedelika",
+      "body": "Ein kuratierter Leitfaden zu den auditiven, taktilen, multisensorischen, körperlichen und unangenehmen Effekten von Psychedelika."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Visuelle Effekte von Psychedelika",
+      "body": "Ein kuratierter Leitfaden zu den visuellen Effekten von Psychedelika, von visuellen Verstärkungen und Verzerrungen bis hin zu Geometrie und halluzinatorischen Zuständen."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Audio-Replikationen",
+      "body": "Audio-Nachstellungen subjektiver Wirkungen, den jeweiligen Künstlerinnen und Künstlern zugeordnet und aus dem Effect-Index-Archiv übernommen."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "Über Replikationen",
+      "body": "Was Replikationen sind, warum diese Kunst hier gehostet wird und wie Künstler zugeordnet werden."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Replikationsanleitungen",
+      "body": "Anleitungen und Ressourcen zur Nachstellung bestimmter subjektiver Wirkungen, aus dem Effect-Index-Archiv übernommen."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Nachbildungen",
+      "body": "Bildliche, Video- und Audio-Replikationen der sensorischen Erfahrungen, die durch subjektive Effekte hervorgerufen werden."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Erfahrungsberichte",
+      "body": "274 Berichte · 179 Substanzen · 26 Autoren"
+    },
+    "/search": {
+      "art": "search",
+      "title": "dose.wiki durchsuchen",
+      "body": "Durchsuche dose.wiki nach Substanzen, Effekten, Berichten und Profilen."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidepressivum",
+      "body": "Antidepressiva sind eine Klasse psychoaktiver Medikamente, die Depressionen und verwandte Zustände behandeln. Die meisten Antidepressiva verlangsamen die Wiederaufnahme von Serotonin oder Noradrenalin im Gehirn, wodurch über Zeit mehr davon aktiv bleibt. Aus diesem Grund wirken sie nicht sofort und brauchen Wochen, um zu wirken. Ein Antidepressivum ist nicht das Gegenteil eines „Depressivum“. Die beiden Wörter verwenden „depress“ in verschiedenen Bedeutungen: das eine bezieht sich auf die affektive Störung, das and",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsychotikum",
+      "body": "Antipsychotika (auch als Neuroleptika bekannt) sind eine Klasse psychoaktiver Medikamente, die Psychosen behandeln. Eine Psychose umfasst Halluzinationen, Wahnvorstellungen und gestörtes Denken. Antipsychotika blockieren hauptsächlich Dopaminrezeptoren. Diese Blockade reduziert die Dopaminsignalisierung, die nach Ansicht von Forschern während eines psychotischen Zustands zu hoch verläuft.",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Cannabinoid",
+      "body": "Cannabinoide sind eine Klasse psychoaktiver Substanzen, die Stimmung, Appetit, Gedächtnis, Wahrnehmung und Schmerz über das Endocannabinoidsystem des Körpers verändern. Sie wirken an den CB1-Rezeptoren, die normalerweise von den natürlichen cannabisähnlichen Signalchemikalien des Körpers genutzt werden. Häufige Wirkungen sind Entspannung, ein verändertes Zeitempfinden und gesteigerter Appetit. Der Name stammt von der Cannabis-Pflanze, in der Forscher diese Verbindungen erstmals identifizierten.",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Delirans",
+      "body": "Deliranzien sind eine Unterklasse der Halluzinogene, die Delirium hervorrufen: einen Zustand von Verwirrtheit, eine Unfähigkeit, Halluzinationen von der Realität zu unterscheiden, und häufig eine Amnesie im Nachhinein. Deliranzien blockieren Acetylcholin, einen Neurotransmitter, den das Gehirn für Gedächtnis, Aufmerksamkeit und eine stabile Wahrnehmung der realen Welt benötigt. Psychedelika und Dissoziativa verursachen in der Regel Halluzinationen, bei denen der Anwendende weiß, dass sie nicht real sind. Deliranzie",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depressantien (umgangssprachlich auch „Downer“ genannt) sind eine Klasse psychoaktiver Substanzen, die das zentrale Nervensystem verlangsamen. Sie bewirken Entspannung, Ruhe, weniger Angst, Schläfrigkeit und eine geringere Hemmung. Die meisten Depressantien verstärken GABA, das wichtigste hemmende bzw. „bremsende“ System des Gehirns. Ein stärkeres GABA-System reduziert die Aktivität im gesamten Nervensystem. Der Begriff „Depressans“ bedeutet eine verringerte Aktivität des Nervensystems. Er bedeutet nicht Traurigkei",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Dissoziativ",
+      "body": "Dissoziativa sind eine Unterklasse der Halluzinogene, die ein Gefühl der Ablösung vom Körper, vom Selbst und von der Umgebung hervorrufen. Forscher vermuten, dass Dissoziativa hauptsächlich NMDA-Rezeptoren blockieren, die Teil des Glutamatsystems sind. Dieses System verbindet Sinnesinformationen und das Selbst zu einem kohärenten Erlebnis. Die Blockade unterbricht dieses System und erzeugt das Gefühl der Losgelöstheit. Bei niedrigen Dosen ist die Wirkung ein schwebender, traumartiger Zustand. Bei hohen Dosen ist di",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entaktogen",
+      "body": "Entaktogene (auch Empathogene genannt) sind eine Klasse psychoaktiver Substanzen, die emotionale Offenheit, Empathie, Wärme und Nähe zu anderen Menschen hervorrufen. Entaktogene verursachen hauptsächlich eine große Freisetzung von Serotonin, mit etwas Dopamin und Noradrenalin. Diese Mischung macht die Erfahrung mild euphorisch und sozial, nicht stark halluzinatorisch. Der Name stammt vom griechischen en („innen“), dem lateinischen tactus („Berührung“) und -gen („erzeugen“). Zusammen bedeuten diese Teile „nach innen",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedativ-Hypnotika",
+      "body": "Sedativa-Hypnotika sind psychoaktive Substanzen, die in der Regel Sedierung, Schläfrigkeit oder Schlaf verursachen. Diese Klasse umfasst mehrere Familien von Depressiva mit unterschiedlichen Wirkmechanismen: Benzodiazepine, Barbiturate, Alkohol, GABA-Analoga und einige Substanzen, die an spannungsabhängigen Calciumkanälen wirken. Opioide haben eine eigene Kategorie.",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Halluzinogene sind eine Klasse psychoaktiver Substanzen, die starke Veränderungen von Wahrnehmung, Stimmung und Denken hervorrufen. Die Erfahrung fühlt sich oft wie ein anderer Bewusstseinszustand an, nicht wie eine stärkere oder schwächere Version des normalen Bewusstseins. Es gibt drei Unterklassen von Halluzinogenen: Psychedelika, Dissoziativa und Delirantia. Jede Unterklasse wirkt auf ein anderes Hirnsystem und erzeugt eine andere Art von Erfahrung. Der Name stammt vom lateinischen hallucinari, was „im Geist um",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootropikum",
+      "body": "Nootropika (auch bekannt als kognitive Enhancer oder „Smart Drugs“) sind eine Klasse psychoaktiver Substanzen, die die geistige Leistungsfähigkeit unterstützen, etwa Gedächtnis, Konzentration, Lernen und Motivation. Sie haben in der Regel wenige Nebenwirkungen. Nootropika teilen keinen gemeinsamen Wirkmechanismus. Verschiedene Nootropika wirken auf unterschiedliche Weise: manche verändern die Neurotransmitterspiegel, manche erhöhen die Durchblutung des Gehirns, und manche schützen die Gehirnzellen. Ihre Effekte sin",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioid",
+      "body": "Opioide sind eine Klasse psychoaktiver Substanzen, die Schmerzen lindern und Euphorie, Entspannung und Zufriedenheit erzeugen. Sie bewirken zudem Sedierung. In hohen Dosen verlangsamen Opioide die Atmung in gefährlichem Maße. Opioide imitieren Endorphine, die natürlichen schmerzlindernden Chemikalien des Körpers, und wirken an denselben Opioidrezeptoren. Der Name stammt von Opium, dem Extrakt des Mohns, und -oid („ähnlich\"). Der Begriff „Opiat\" umfasst nur natürliche Mohnderivate, während „Opioid\" jede Substanz ein",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "Psychedelik",
+      "body": "Psychedelika (auch serotonerge Halluzinogene genannt) sind eine Unterklasse der Halluzinogene, die Wahrnehmung, Emotion und Denken verändern. Die Konsumierenden bleiben sich meist bewusst, dass eine Droge das Erlebnis verursacht. Forschende vermuten, dass Psychedelika hauptsächlich an einem Serotoninrezeptor namens 5-HT2A wirken, wodurch die normale Filterung einlaufender Informationen im Gehirn gelockert wird. Häufige Effekte sind intensivere Farben, fließende geometrische Muster, vertiefte Emotionen und ein Gefüh",
+      "tag": "Substanzindex"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Stimulans",
+      "body": "Stimulanzien (auch „Uppers“ genannt) sind eine Klasse psychoaktiver Substanzen, die das zentrale Nervensystem beschleunigen. Sie steigern Energie, Wachheit, Wachsamkeit und Konzentration. Sie verringern auch Appetit und Müdigkeit. Stimulanzien erhöhen hauptsächlich die Spiegel von Dopamin und Noradrenalin, der Antriebs- und Wachheitschemikalien des Gehirns. Diese erhöhten Spiegel sind auch der Grund, warum auf die Effekte oft ein Crash folgt. Der Name stammt vom lateinischen stimulare, was „antreiben“ bedeutet.",
+      "tag": "Substanzindex"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Substanzindex",
+      "body": "Substanzdatensätze auf 266 in dose.wiki durchsuchen."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Subjektive Effekte von Dissoziativa",
+      "body": "Ein kuratierter Leitfaden zu den entkoppelnden, sensorischen, kognitiven und körperlichen Effekten von Dissoziativa."
+    }
+  },
+  "es": {
+    "/about": {
+      "art": "about",
+      "title": "Acerca de dose.wiki",
+      "body": "Una enciclopedia abierta de sustancias psicoactivas y sus efectos"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Artículos",
+      "body": "Explora los artículos del Índice de Efectos publicados en 9 en dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Cambios recientes",
+      "body": "Todas las ediciones humanas a un artículo de dose.wiki, de la más reciente a la más antigua."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Índice de clases químicas",
+      "body": "Explora el árbol de clases químicas organizado por linaje estructural en dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Cómo está construido dose.wiki",
+      "body": "Un recorrido educativo por el código de dose.wiki: su arquitectura, capa de datos y los sistemas que impulsan el sitio público."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Cognitivos",
+      "body": "Los efectos cognitivos son efectos subjetivos que alteran directamente o introducen contenido nuevo en un elemento de la cognición de una persona.",
+      "tag": "Índice de efectos subjetivos"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Más información",
+      "body": "El Índice de Efectos Subjetivos es un catálogo exhaustivo de 232 efectos subjetivos que pueden ocurrir bajo la influencia de sustancias psicoactivas.",
+      "tag": "Índice de efectos subjetivos"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Biblioteca",
+      "body": "Los textos extensos detrás del índice: las escalas que gradúan la intensidad de estos efectos, las guías de sustancias que recorren una experiencia de principio a fin y los artículos sobre los sueños y la meditación.",
+      "tag": "Índice de efectos subjetivos"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Físicos",
+      "body": "Los efectos físicos son efectos subjetivos que afectan directamente a una parte del cuerpo físico de una persona.",
+      "tag": "Índice de efectos subjetivos"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Sensoriales",
+      "body": "Los efectos sensoriales son efectos subjetivos que alteran directamente los sentidos de una persona. Pueden incluir cualquier combinación de vista, oído, tacto, gusto y olfato.",
+      "tag": "Índice de efectos subjetivos"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Índice de efectos subjetivos",
+      "body": "Explora 232 entradas de efectos subjetivos en dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Una base de datos enciclopédica abierta para el estudio de la psicofarmacología",
+      "labels": [
+        "Sustancias",
+        "Efectos",
+        "Informes",
+        "Recreaciones",
+        "Acerca de"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Cómo se elaboran los artículos de sustancias de dose.wiki",
+      "body": "Un recorrido detallado del pipeline de contenido de dose.wiki: scraping, extracción de citas, síntesis con IA, citas y revisión por expertos humanos."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licencias y reutilización",
+      "body": "Términos de reutilización del contenido de dose.wiki: conjunto de datos, paquete de SVG de moléculas, medios de replicación, código fuente, informes de experiencia,..."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Efectos cognitivos de los psicodélicos",
+      "body": "Una guía curada de los efectos cognitivos de los psicodélicos, incluyendo amplificaciones, atenuaciones, estados novedosos, psicológicos y transpersonales."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Efectos subjetivos de los delirantes",
+      "body": "Una guía curada de los efectos visuales, auditivos, táctiles, multisensoriales, cognitivos, físicos e incómodos de los deliriantes."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Efectos misceláneos de los psicodélicos",
+      "body": "Una guía curada de los efectos auditivos, táctiles, multisensoriales, físicos y desagradables de los psicodélicos."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Efectos visuales de los psicodélicos",
+      "body": "Una guía curada de los efectos visuales de los psicodélicos, desde amplificaciones y distorsiones visuales hasta geometría y estados alucinatorios."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Replicaciones de audio",
+      "body": "Recreaciones en audio de efectos subjetivos, acreditadas a los artistas que las crearon y conservadas del archivo de Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "Acerca de las replicaciones",
+      "body": "Qué son las replicaciones, por qué se aloja este arte aquí y cómo se acredita a los artistas."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Tutoriales de replicación",
+      "body": "Tutoriales y recursos para replicar efectos subjetivos específicos, conservados del archivo de Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Recreaciones",
+      "body": "Recreaciones en imagen, video y audio de las experiencias sensoriales producidas por los efectos subjetivos."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Relatos de experiencia",
+      "body": "274 informes · 179 sustancias · 26 autores"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Buscar en dose.wiki",
+      "body": "Busca en dose.wiki sustancias, efectos, informes y perfiles."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidepresivo",
+      "body": "Los antidepresivos son una clase de medicamentos psicoactivos que tratan la depresión y afecciones relacionadas. La mayoría de los antidepresivos ralentizan la reabsorción de serotonina o noradrenalina en el cerebro, lo que mantiene más cantidad activa durante más tiempo. Por esta razón, no tienen efecto inmediato y tardan semanas en funcionar. Un antidepresivo no es lo contrario de un fármaco «depresivo». Las dos palabras usan «deprimir» en sentidos distintos: una se refiere al trastorno del estado de ánimo, y la ",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsicótico",
+      "body": "Antipsicóticos (también conocidos como neurolépticos) son una clase de medicamentos psicoactivos que manejan la psicosis. La psicosis incluye alucinaciones, delirios y pensamiento desordenado. Los antipsicóticos bloquean principalmente los receptores de dopamina. Este bloqueo reduce la señalización de dopamina, que los investigadores creen que funciona demasiado alta durante un estado psicótico.",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Cannabinoide",
+      "body": "Cannabinoides son una clase de sustancias psicoactivas que alteran el estado de ánimo, el apetito, la memoria, la percepción y el dolor a través del sistema endocannabinoide del cuerpo. Actúan sobre los receptores CB1 que las sustancias señalizadoras naturales del cuerpo similares al cannabis utilizan normalmente. Los efectos comunes son relajación, una percepción alterada del tiempo y más apetito. El nombre proviene de la planta Cannabis, donde los investigadores identificaron por primera vez estos compuestos.",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Deliriante",
+      "body": "Delirantes son una subclase de alucinógeno que producen delirio: un estado de confusión, una incapacidad para distinguir las alucinaciones de la realidad y frecuentes amnesia después. Los delirantes bloquean la acetilcolina, un neurotransmisor que el cerebro necesita para la memoria, la atención y una visión estable del mundo real. Los psicodélicos y los disociativos suelen causar alucinaciones que el usuario sabe que son irreales. Los delirantes, en cambio, producen alucinaciones «verdaderas», que el usuario no pu",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depresores (también conocidos como «downers») son una clase de sustancias psicoactivas que ralentizan el sistema nervioso central. Producen relajación, calma, menos ansiedad, somnolencia y menor inhibición. La mayoría de los depresores potencian el GABA, el principal sistema inhibidor o «de frenado» del cerebro. Un sistema de GABA más fuerte reduce la actividad en todo el sistema nervioso. La palabra «depresor» significa menor actividad del sistema nervioso. No significa tristeza.",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Disociativo",
+      "body": "Disociativos son una subclase de alucinógeno que producen una sensación de desapego del cuerpo, del sentido del yo y del entorno. Los investigadores creen que los disociativos bloquean principalmente los receptores NMDA, que forman parte del sistema de glutamato. Este sistema une la información sensorial y el yo en una experiencia coherente. El bloqueo interrumpe este sistema y crea la sensación de desconexión. A dosis bajas, el efecto es un estado flotante y ensoñador. A dosis altas, el efecto es una experiencia c",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entactógeno",
+      "body": "Los entactógenos (también conocidos como empatógenos) son una clase de sustancias psicoactivas que producen apertura emocional, empatía, calidez y cercanía con otras personas. Los entactógenos provocan principalmente una gran liberación de serotonina, con algo de dopamina y noradrenalina. Esta mezcla hace que la experiencia sea levemente eufórica y social, no fuertemente alucinatoria. El nombre procede del griego en («dentro»), del latín tactus («tacto») y de -gen («producir»). Juntas, estas partes significan «toca",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedantes-hipnóticos",
+      "body": "Sedantes-hipnóticos son sustancias psicoactivas que suelen causar sedación, somnolencia o sueño. Esta clase abarca varias familias de depresores con mecanismos diferentes: benzodiazepinas, barbitúricos, alcohol, análogos del GABA y algunas sustancias que actúan sobre los canales de calcio dependientes de voltaje. Los opioides tienen su propia categoría.",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Los alucinógenos son una clase de sustancias psicoactivas que producen cambios fuertes en la percepción, el estado de ánimo y el pensamiento. La experiencia a menudo se siente como un estado de conciencia diferente, no como una versión más fuerte o más débil de la conciencia normal. Hay tres subclases de alucinógenos: psicodélicos, disociativos y delirantes. Cada subclase actúa sobre un sistema cerebral distinto y produce un tipo de experiencia diferente. El nombre proviene del latín hallucinari, que significa \"div",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootrópico",
+      "body": "Nootrópicos (también conocidos como potenciadores cognitivos o «drogas inteligentes») son una clase de sustancias psicoactivas que favorecen el rendimiento mental, como la memoria, la concentración, el aprendizaje y la motivación. Suelen tener pocos efectos secundarios. Los nootrópicos no comparten un único mecanismo. Los distintos nootrópicos funcionan de maneras diferentes: algunos modifican los niveles de neurotransmisores, otros aumentan el flujo sanguíneo al cerebro y otros protegen las células cerebrales. Por",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioide",
+      "body": "Los opioides son una clase de sustancias psicoactivas que alivian el dolor y producen euforia, relajación y bienestar. También causan sedación. A dosis altas, los opioides ralentizan la respiración hasta un grado peligroso. Los opioides imitan a las endorfinas, las sustancias químicas analgésicas naturales del cuerpo, y actúan sobre los mismos receptores opioides. El nombre procede de opium, el extracto de la amapola, y de -oide («parecido a»). El término «opioide» abarca solo los derivados naturales de la amapola,",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "Psicodélico",
+      "body": "Psicodélicos (también conocidos como alucinógenos serotoninérgicos) son una subclase de alucinógeno que alteran la percepción, la emoción y el pensamiento. El usuario normalmente sigue consciente de que una droga causa la experiencia. Los investigadores creen que los psicodélicos actúan principalmente sobre un receptor de serotonina llamado 5-HT2A, que afloja el filtrado normal de la información entrante en el cerebro. Los efectos comunes son colores más intensos, patrones geométricos fluidos, emociones más profund",
+      "tag": "Índice de sustancias"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Estimulante",
+      "body": "Los estimulantes (también conocidos como «upper») son una clase de sustancias psicoactivas que aceleran el sistema nervioso central. Aumentan la energía, la alerta, la vigilia y la concentración. También reducen el apetito y la fatiga. Los estimulantes elevan principalmente los niveles de dopamina y noradrenalina, las sustancias químicas de impulso y alerta del cerebro. Estos niveles elevados son también la razón de que a los efectos les siga a menudo un desplome. El nombre procede del latín stimulare, que signific",
+      "tag": "Índice de sustancias"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Índice de sustancias",
+      "body": "Explora los registros de sustancias de 266 en dose.wiki."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Efectos subjetivos de los disociativos",
+      "body": "Una guía curada de los efectos de desconexión, sensoriales, cognitivos y físicos de los disociativos."
+    }
+  },
+  "fr": {
+    "/about": {
+      "art": "about",
+      "title": "À propos dose.wiki",
+      "body": "Une encyclopédie ouverte des substances psychoactives et de leurs effets"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Articles",
+      "body": "Parcourez les articles de l'Index des effets publiés par 9 dans dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Modifications récentes",
+      "body": "Toutes les modifications humaines d'un article de dose.wiki, de la plus récente à la plus ancienne."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Index des classes chimiques",
+      "body": "Parcourir l'arborescence des classes chimiques organisée par lignée structurale sur dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Comment dose.wiki est construit",
+      "body": "Une visite pédagogique du code source de dose.wiki : son architecture, sa couche de données et les systèmes qui alimentent le site public."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Cognitif",
+      "body": "Les effets cognitifs sont des effets subjectifs qui altèrent directement un élément de la cognition d'une personne ou y introduisent un contenu nouveau.",
+      "tag": "Index des effets subjectifs"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Informations complémentaires",
+      "body": "L'index des effets subjectifs est un catalogue complet des 232 effets subjectifs pouvant survenir sous l'influence de substances psychoactives.",
+      "tag": "Index des effets subjectifs"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Bibliothèque",
+      "body": "Les textes longs qui sous-tendent l'index : les échelles qui graduent l'intensité de ces effets, les guides de substances qui accompagnent une expérience de bout en bout, et les articles sur le rêve et la méditation.",
+      "tag": "Index des effets subjectifs"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Physique",
+      "body": "Les effets physiques sont des effets subjectifs qui affectent directement une partie du corps physique d'une personne.",
+      "tag": "Index des effets subjectifs"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Sensoriel",
+      "body": "Les effets sensoriels sont des effets subjectifs qui altèrent directement les sens d'une personne. Ils peuvent inclure toute combinaison de vue, d'ouïe, de toucher, de goût et d'odorat.",
+      "tag": "Index des effets subjectifs"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Index des effets subjectifs",
+      "body": "Parcourez les entrées d'effets subjectifs 232 dans dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Une base de données encyclopédique ouverte pour l'étude de la psychopharmacologie",
+      "labels": [
+        "Substances",
+        "Effets",
+        "Rapports",
+        "Reproductions",
+        "À propos"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Comment sont rédigés les articles de substances de dose.wiki",
+      "body": "Un parcours détaillé du pipeline de contenu de dose.wiki : scraping, extraction de citations, synthèse par IA, citations et relecture par des experts humains."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licences et réutilisation",
+      "body": "Conditions de réutilisation du contenu de dose.wiki : jeu de données, pack de SVG de molécules, médias de réplication, code source, rapports d'expérience, évaluations..."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Effets cognitifs des psychédéliques",
+      "body": "Un guide organisé des effets cognitifs des psychédéliques, incluant les amplifications, les atténuations, ainsi que les états nouveaux, psychologiques et transpersonnels."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Effets subjectifs des déliriants",
+      "body": "Un guide curated des effets visuels, auditifs, tactiles, multisensoriels, cognitifs, physiques et inconfortables des déliriants."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Effets divers des psychédéliques",
+      "body": "Un guide organisé des effets auditifs, tactiles, multisensoriels, physiques et désagréables des psychédéliques."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Effets visuels des psychédéliques",
+      "body": "Un guide organisé des effets visuels des psychédéliques, des amplifications et distorsions visuelles aux motifs géométriques et états hallucinatoires."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Réplications auditives",
+      "body": "Recréations audio d'effets subjectifs, créditées aux artistes qui les ont réalisées et conservées depuis les archives de l'Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "À propos des réplications",
+      "body": "Ce que sont les réplications, pourquoi cet art est hébergé ici, et comment les artistes sont crédités."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Tutoriels de réplication",
+      "body": "Tutoriels et ressources pour répliquer des effets subjectifs spécifiques, conservés depuis les archives de l'Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Reproductions",
+      "body": "Recréations en image, vidéo et audio des expériences sensorielles produites par les effets subjectifs."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Récits d'expérience",
+      "body": "274 récits · 179 substances · 26 auteurs"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Rechercher dose.wiki",
+      "body": "Rechercher sur dose.wiki des substances, effets, rapports et profils."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidépresseur",
+      "body": "Les antidépresseurs sont une classe de médicaments psychoactifs qui traitent la dépression et les affections apparentées. La plupart des antidépresseurs ralentissent la réabsorption de la sérotonine ou de la noradrénaline dans le cerveau, ce qui en maintient une plus grande quantité active dans le temps. Pour cette raison, ils n'ont pas d'effet immédiat et mettent des semaines à agir. Un antidépresseur n'est pas l'opposé d'un médicament « dépresseur ». Les deux mots emploient « dépresser » en des sens différents : ",
+      "tag": "Index des substances"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsychotique",
+      "body": "Antipsychotiques (également appelés neuroleptiques) sont une classe de médicaments psychoactifs qui gèrent la psychose. La psychose comprend les hallucinations, les délires et la pensée désordonnée. Les antipsychotiques bloquent principalement les récepteurs dopaminergiques. Ce blocage réduit la signalisation dopaminergique, que les chercheurs pensent trop élevée lors d'un état psychotique.",
+      "tag": "Index des substances"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Cannabinoïde",
+      "body": "Cannabinoides sont une classe de substances psychoactives qui modifient l'humeur, l'appétit, la mémoire, la perception et la douleur par le biais du système endocannabinoïde du corps. Ils agissent sur les récepteurs CB1 que les messagers chimiques naturels du corps ressemblant au cannabis utilisent normalement. Les effets courants sont la relaxation, une perception modifiée du temps et un appétit accru. Le nom vient de la plante de Cannabis, où les chercheurs ont identifié ces composés pour la première fois.",
+      "tag": "Index des substances"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Délirant",
+      "body": "Déliirants sont une sous-classe d'hallucinogènes qui produisent un délire : un état de confusion, une incapacité à distinguer les hallucinations de la réalité, et fréquemment une amnésie par la suite. Les déliirants bloquent l'acétylcholine, un neurotransmetteur dont le cerveau a besoin pour la mémoire, l'attention et une vision stable du monde réel. Les psychédéliques et les dissociatifs provoquent généralement des hallucinations que l'utilisateur sait irréelles. Les déliirants produisent au contraire des hallucin",
+      "tag": "Index des substances"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Dépresseurs (également appelés « downers ») sont une classe de substances psychoactives qui ralentissent le système nerveux central. Ils produisent la relaxation, le calme, moins d'anxiété, la somnolence et une inhibition réduite. La plupart des dépresseurs renforcent le GABA, le principal système inhibiteur ou « frein » du cerveau. Un système GABA renforcé réduit l'activité dans l'ensemble du système nerveux. Le mot « dépresseur » signifie une activité réduite du système nerveux. Il ne signifie pas tristesse.",
+      "tag": "Index des substances"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Dissociatif",
+      "body": "Dissociatifs sont une sous-classe d'hallucinogènes qui produisent un sentiment de détachement du corps, du sens de soi et de l'environnement. Les chercheurs pensent que les dissociatifs bloquent principalement les récepteurs NMDA, qui font partie du système glutamatergique. Ce système lie les informations sensorielles et le soi en une expérience cohérente. Le blocage interrompt ce système et crée le sentiment de déconnexion. À faibles doses, l'effet est un état flottant et onirique. À doses élevées, l'effet est une",
+      "tag": "Index des substances"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entactogène",
+      "body": "Les entactogènes (également appelés empathogènes) sont une classe de substances psychoactives qui produisent une ouverture émotionnelle, de l'empathie, de la chaleur et de la proximité avec autrui. Les entactogènes provoquent principalement une importante libération de sérotonine, avec un peu de dopamine et de noradrénaline. Ce mélange rend l'expérience légèrement euphorique et sociale, sans être fortement hallucinatoire. Le nom vient du grec en (« en dedans »), du latin tactus (« toucher ») et de -gen (« produire ",
+      "tag": "Index des substances"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sédatifs-hypnotiques",
+      "body": "Les sédatifs-hypnotiques sont des substances psychoactives qui provoquent généralement une sédation, une somnolence ou un sommeil. Cette classe regroupe plusieurs familles de dépresseurs aux mécanismes différents : benzodiazépines, barbituriques, alcool, analogues du GABA et certaines substances qui agissent sur les canaux calciques voltage-dépendants. Les opioïdes ont leur propre catégorie.",
+      "tag": "Index des substances"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Les hallucinogènes sont une classe de substances psychoactives qui produisent de forts changements de perception, d'humeur et de pensée. L'expérience ressemble souvent à un état de conscience différent, et non à une version plus forte ou plus faible de la conscience ordinaire. Il existe trois sous-classes d'hallucinogènes : les psychédéliques, les dissociatifs et les déliriants. Chaque sous-classe agit sur un système cérébral différent et produit un type d'expérience différent. Le nom vient du latin hallucinari, qu",
+      "tag": "Index des substances"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootropique",
+      "body": "Nootropiques (également appelés améliorateurs cognitifs ou « drogues intelligentes ») sont une classe de substances psychoactives qui soutiennent les performances mentales, telles que la mémoire, la concentration, l'apprentissage et la motivation. Ils ont généralement peu d'effets secondaires. Les nootropiques ne partagent pas un mécanisme unique. Différents nootropiques agissent de différentes manières : certains modifient les niveaux de neurotransmetteurs, certains augmentent le flux sanguin vers le cerveau, et c",
+      "tag": "Index des substances"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioïde",
+      "body": "Les opioïdes sont une classe de substances psychoactives qui soulagent la douleur et produisent de l'euphorie, de la relaxation et un sentiment de bien-être. Ils provoquent également une sédation. À doses élevées, les opioïdes ralentissent la respiration à un degré dangereux. Les opioïdes imitent les endorphines, les analgésiques naturels du corps, et agissent sur les mêmes récepteurs opioïdes. Le nom vient d'opium, l'extrait du pavot, et de -oïde (« ressemblant à »). Le terme « opiacé » ne couvre que les dérivés n",
+      "tag": "Index des substances"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "Psychédélique",
+      "body": "Psychédéliques (également appelés hallucinogènes sérotoninergiques) sont une sous-classe d'hallucinogènes qui modifient la perception, les émotions et la pensée. L'utilisateur reste généralement conscient qu'une drogue est à l'origine de l'expérience. Les chercheurs pensent que les psychédéliques agissent principalement sur un récepteur sérotoninergique appelé 5-HT2A, ce qui relâche le filtrage normal des informations entrantes dans le cerveau. Les effets courants sont des couleurs plus intenses, des motifs géométr",
+      "tag": "Index des substances"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Stimulant",
+      "body": "Les stimulants (également appelés « excitants ») sont une classe de substances psychoactives qui accélèrent le système nerveux central. Ils augmentent l'énergie, la vigilance, l'éveil et la concentration. Ils réduisent également l'appétit et la fatigue. Les stimulants élèvent principalement les niveaux de dopamine et de noradrénaline, les substances chimiques de la motivation et de la vigilance du cerveau. Ces niveaux élevés expliquent aussi qu'un crash suive souvent les effets. Le nom vient du latin stimulare, qui",
+      "tag": "Index des substances"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Index des substances",
+      "body": "Parcourir les fiches de substances de 266 dans dose.wiki."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Effets subjectifs des dissociatifs",
+      "body": "Un guide organisé des effets de déconnexion, sensoriels, cognitifs et physiques des dissociatifs."
+    }
+  },
+  "hi": {
+    "/about": {
+      "art": "about",
+      "title": "परिचय dose.wiki",
+      "body": "मनोसक्रिय पदार्थों और उनके प्रभावों का एक खुला विश्वकोश"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "लेख",
+      "body": "dose.wiki में 9 के प्रकाशित प्रभाव सूचकांक लेख देखें।"
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "हाल के बदलाव",
+      "body": "dose.wiki लेख में हर मानवीय संपादन, नवीनतम पहले।. संबंधित dose.wiki रिकॉर्ड, स्रोत, और रूट संदर्भ देखें।"
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "रासायनिक वर्ग सूची",
+      "body": "dose.wiki पर संरचनात्मक वंशानुक्रम के अनुसार व्यवस्थित रासायनिक वर्ग वृक्ष ब्राउज़ करें।"
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "dose.wiki कैसे बनाया गया है",
+      "body": "dose.wiki कोडबेस का शैक्षिक दौरा: इसकी आर्किटेक्चर, डेटा लेयर, और सार्वजनिक साइट को संचालित करने वाली सिस्टम।"
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "संज्ञानात्मक",
+      "body": "संज्ञानात्मक प्रभाव वे अधीनत्मक प्रभाव हैं जो किसी व्यक्ति के संज्ञान के किसी तत्व को सीधे बदल देते हैं या उसमें नई सामग्री जोड़ देते हैं।",
+      "tag": "व्यक्तिपरक प्रभाव सूचकांक"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "अधिक जानकारी",
+      "body": "Subjective Effect Index (अधीनत्मक प्रभाव सूची) 232 अधीनत्मक प्रभावों का एक व्यापक सूचीकरण है जो मनोसक्रिय पदार्थों के प्रभाव में घटित हो सकते हैं।",
+      "tag": "व्यक्तिपरक प्रभाव सूचकांक"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "लेख-संग्रह",
+      "body": "सूची के पीछे का विस्तृत लेखन: वे पैमाने जो इन प्रभावों की तीव्रता को ग्रेड करते हैं, वे पदार्थ गाइड जो एक अनुभव को आरंभ से अंत तक चलाते हैं, और स्वप्न तथा ध्यान पर के लेख।",
+      "tag": "व्यक्तिपरक प्रभाव सूचकांक"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "शारीरिक",
+      "body": "शारीरिक प्रभाव वे अधीनत्मक प्रभाव हैं जो किसी व्यक्ति के शारीरिक शरीर के किसी भाग को सीधे प्रभावित करते हैं।",
+      "tag": "व्यक्तिपरक प्रभाव सूचकांक"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "संवेदी",
+      "body": "संवेदी प्रभाव वे अधीनत्मक प्रभाव हैं जो किसी व्यक्ति की इंद्रियों को सीधे बदल देते हैं। इनमें दृष्टि, ध्वनि, स्पर्श, स्वाद और गंध का कोई भी संयोजन शामिल हो सकता है।",
+      "tag": "व्यक्तिपरक प्रभाव सूचकांक"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "व्यक्तिपरक प्रभाव सूचकांक",
+      "body": "dose.wiki में 232 व्यक्तिपरक प्रभाव प्रविष्टियाँ देखें।"
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "मनो-फार्माकोलॉजी के अध्ययन के लिए एक खुला विश्वकोशीय डेटाबेस",
+      "labels": [
+        "पदार्थ",
+        "प्रभाव",
+        "वृत्तांत",
+        "पुनर्निरूपण",
+        "परिचय"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "dose.wiki पदार्थ लेख कैसे बनते हैं",
+      "body": "dose.wiki सामग्री पाइपलाइन का विस्तृत विवरण: स्क्रैपिंग, उद्धरण निष्कर्षण, AI संश्लेषण, संदर्भ, और मानव विशेषज्ञ समीक्षा।"
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "लाइसेंसिंग और पुनः उपयोग",
+      "body": "dose.wiki सामग्री, डेटासेट, मोलेक्यूल SVG पैक, रेप्लिकेशन मीडिया, सोर्स कोड, ट्रिप रिपोर्ट, इंटरैक्शन रेटिंग, और रीएजेंट-टेस्ट डेटा के पुनः उपयोग की शर्तें।"
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "मनोसक्रिय पदार्थों के संज्ञानात्मक प्रभाव",
+      "body": "मनोसक्रिय पदार्थों के संज्ञानात्मक प्रभावों की एक संकलित मार्गदर्शिका, जिसमें प्रबलन, दमन, नवीन, मनोवैज्ञानिक और व्यक्तित्वातीत अवस्थाएँ शामिल हैं।"
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "डेलिरिएंट के सब्जेक्टिव प्रभाव",
+      "body": "डेलिरियंट के दृश्य, श्रव्य, स्पर्श, बहु-संवेदी, संज्ञानात्मक, शारीरिक और असहज करने वाले प्रभावों की एक चयनित मार्गदर्शिका।"
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "मनोसक्रिय पदार्थों के विविध प्रभाव",
+      "body": "मनोसक्रिय पदार्थों के श्रवण, स्पर्श, बहु-इंद्रिय, शारीरिक और असुविधाजनक प्रभावों की एक संकलित मार्गदर्शिका।"
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "साइकेडेलिक के दृष्टि प्रभाव",
+      "body": "मनोसक्रिय पदार्थों (psychedelics) के दृष्टि प्रभावों की एक संकलित मार्गदर्शिका, जिसमें दृष्टि प्रबलन और विकृतियों से लेकर ज्यामिति और विभ्रमात्मक अवस्थाओं तक शामिल हैं।"
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "ध्वनि प्रतिकृतियाँ",
+      "body": "व्यक्तिपरक प्रभावों के ऑडियो पुनर्निर्माण, जिन्हें बनाने वाले कलाकारों को श्रेय दिया गया है और जो Effect Index संग्रह से सुरक्षित हैं।"
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "रेप्लिकेशन के बारे में",
+      "body": "रेप्लिकेशन क्या हैं, यह कला यहाँ क्यों होस्ट की जाती है, और कलाकारों को कैसे श्रेय दिया जाता है।"
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "रेप्लिकेशन ट्यूटोरियल",
+      "body": "विशिष्ट व्यक्तिपरक प्रभावों को रेप्लिकेट करने के लिए ट्यूटोरियल और संसाधन, Effect Index संग्रह से सुरक्षित।"
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "पुनर्निरूपण",
+      "body": "व्यक्तिपरक प्रभावों द्वारा उत्पन्न संवेदी अनुभवों के चित्र, वीडियो और ऑडियो पुनर्निर्माण।"
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "अनुभव वृत्तांत",
+      "body": "274 वृत्तांत · 179 पदार्थ · 26 लेखक"
+    },
+    "/search": {
+      "art": "search",
+      "title": "dose.wiki खोजें",
+      "body": "dose.wiki पर पदार्थ, प्रभाव, रिपोर्ट और प्रोफ़ाइल खोजें।"
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "अवसादरोधी",
+      "body": "Antidepressants साइकोएक्टिव दवाओं का एक वर्ग हैं जो अवसाद और संबंधित स्थितियों का इलाज करते हैं। अधिकांश antidepressants मस्तिष्क में सेरोटोनिन या नॉरएड्रेनालिन के पुनःअवशोषण को धीमा कर देते हैं, जिससे समय के साथ इसका अधिक हिस्सा सक्रिय रहता है। इस कारण, इनका कोई तत्काल प्रभाव नहीं होता और काम करने में हफ़्तों लगते हैं। एक antidepressant, \"depressant\" दवा का विपरीत नहीं है। दोनों शब्द \"depress\" का प्रयोग अलग-अलग अर्थों में करते हैं: एक मनोदशा विकार की ओर इशारा करता है, और दूसरा धीमी तंत्रिका तंत्र की ओर।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "मनोविकाररोधी",
+      "body": "एंटीसाइकोटिक्स (न्यूरोलेप्टिक्स के नाम से भी जाने जाते हैं) मनोसक्रिय दवाओं का एक वर्ग है जो साइकोसिस को नियंत्रित करता है। साइकोसिस में मतिभ्रम, भ्रम-धारणाएँ और विकृत विचार शामिल हैं। एंटीसाइकोटिक्स मुख्य रूप से डोपामिन रिसेप्टर्स को अवरुद्ध करते हैं। यह अवरोध डोपामिन संकेतन को कम करता है, जो शोधकर्ताओं के अनुसार साइकोटिक अवस्था के दौरान बहुत अधिक चलता है।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "कैनाबिनॉयड",
+      "body": "कैनाबिनॉयड्स मनोसक्रिय पदार्थों का एक वर्ग है जो शरीर की एंडोकैनाबिनॉयड प्रणाली के माध्यम से मनोदशा, भूख, स्मृति, धारणा और दर्द को बदलता है। ये CB1 रिसेप्टर्स पर कार्य करते हैं जिनका उपयोग शरीर के प्राकृतिक कैनाबिस-सदृश्य संकेत रसायन सामान्यतः करते हैं। सामान्य प्रभावों में विश्राम, समय की बदली हुई अनुभूति और अधिक भूख शामिल हैं। यह नाम Cannabis पौधे से आया है, जहाँ शोधकर्ताओं ने पहली बार इन यौगिकों की पहचान की थी।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "डिलिरिएंट",
+      "body": "डेलिरिएंट्स हैलुसिनोजेन का एक उपवर्ग है जो डेलिरियम उत्पन्न करता है: भ्रम की अवस्था, मतिभ्रम और वास्तविकता में अंतर करने में असमर्थता, और बाद में बार-बार स्मृतिलोप। डेलिरिएंट्स एसिटाइलकोलीन को अवरुद्ध करते हैं, जो एक न्यूरोट्रांसमीटर है जिसकी मस्तिष्क को स्मृति, ध्यान और वास्तविक दुनिया के स्थिर दृष्टिकोण के लिए आवश्यकता होती है। साइकेडेलिक्स और डिसोसिएटिव्स आमतौर पर ऐसे मतिभ्रम उत्पन्न करते हैं जिन्हें उपयोगकर्ता अवास्तविक जानता है। डेलिरिएंट्स के बजाय \"सच्चे\" मतिभ्रम उत्पन्न करते हैं, जिन्हें उपयोगकर्ता वास्तविकत",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "डिप्रेसेंट्स (\"डाउनर्स\" के नाम से भी जाने जाते हैं) मनोसक्रिय पदार्थों का एक वर्ग है जो केंद्रीय तंत्रिका तंत्र को धीमा कर देता है। ये विश्राम, शांति, कम चिंता, तंद्रा और कम निषेध उत्पन्न करते हैं। अधिकांश डिप्रेसेंट्स GABA को मजबूत करते हैं, जो मस्तिष्क की मुख्य निरोधी या \"ब्रेकिंग\" प्रणाली है। अधिक मजबूत GABA प्रणाली तंत्रिका तंत्र में गतिविधि को कम करती है। \"डिप्रेसेंट\" शब्द का अर्थ है तंत्रिका तंत्र की गतिविधि का कम होना। इसका अर्थ दुख नहीं है।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "वियोजक",
+      "body": "डिसोसिएटिव्स हैलुसिनोजेन का एक उपवर्ग है जो शरीर, आत्म-बोध और परिवेश से अलगाव की अनुभूति उत्पन्न करता है। शोधकर्ताओं का मानना है कि डिसोसिएटिव्स मुख्य रूप से NMDA रिसेप्टर्स को अवरुद्ध करते हैं, जो ग्लूटामेट प्रणाली का हिस्सा होते हैं। यह प्रणाली संवेदी सूचना और आत्म को एक सुसंगत अनुभव में बाँधती है। यह अवरोध इस प्रणाली को बाधित करता है और अलगाव की अनुभूति उत्पन्न करता है। कम खुराक पर प्रभाव एक हल्की, स्वप्निल अवस्था होता है। उच्च खुराक पर प्रभाव एक पूर्ण शरीर-से-बाहर अनुभव होता है।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "एनटैक्टोजेन",
+      "body": "Entactogens (empathogens के नाम से भी जाने जाते हैं) साइकोएक्टिव पदार्थों का एक वर्ग हैं जो भावनात्मक खुलेपन, सहानुभूति, गर्मजोशी और अन्य लोगों के साथ निकटता उत्पन्न करते हैं। Entactogens मुख्य रूप से सेरोटोनिन की बड़ी मात्रा में रिहाई कराते हैं, साथ में कुछ डोपामिन और नॉरएड्रेनालिन। यह मिश्रण अनुभव को हल्का यूफोरिक और सामाजिक बनाता है, दृढ़ता से हैलुसिनेटरी नहीं। यह नाम ग्रीक en (\"भीतर\"), लैटिन tactus (\"स्पर्श\") और -gen (\"उत्पन्न करना\") से आया है। ये भाग मिलकर \"भीतर स्पर्श करना\" का अर्थ रखते हैं।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "शामक-निद्रावसादक",
+      "body": "निद्रा-हाइप्नोटिक मनोसक्रिय पदार्थ होते हैं जो सामान्यतः निद्राभाव, तंद्रा या नींद उत्पन्न करते हैं। इस वर्ग में विभिन्न तंत्रों वाले अवसादक दवाओं के कई परिवार शामिल हैं: बेंजोडायजेपाइन, बार्बिचुरेट, अल्कोहल, GABA समरूप और कुछ पदार्थ जो वोल्टेज-गेटेड कैल्शियम चैनलों पर कार्य करते हैं। ओपिओइड की अपनी अलग श्रेणी है।",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "मतिभ्रमकारी मनोसक्रिय पदार्थों का एक वर्ग है जो बोध, मनोदशा और चिंतन में प्रबल बदलाव उत्पन्न करते हैं। यह अनुभव प्रायः चेतना की एक भिन्न अवस्था जैसा महसूस होता है, सामान्य जागरूकता का कोई अधिक या कम प्रबल संस्करण नहीं। मतिभ्रमकारी के तीन उपवर्ग हैं: साइकेडेलिक्स, डिसोसिएटिव्स और डेलिरियंट्स। प्रत्येक उपवर्ग मस्तिष्क की भिन्न प्रणाली पर कार्य करता है और भिन्न प्रकार का अनुभव उत्पन्न करता है। यह नाम लैटिन hallucinari से आया है, जिसका अर्थ है \"मन में विचरना।\"",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "नूट्रोपिक",
+      "body": "नूट्रोपिक्स (कॉग्निटिव एन्हांसर या \"स्मार्ट ड्रग्स\" के नाम से भी जाने जाते हैं) मनोसक्रिय पदार्थों का एक वर्ग है जो स्मृति, एकाग्रता, सीखने और प्रेरणा जैसे मानसिक प्रदर्शन को सहारा देता है। इनके दुष्प्रभाव आमतौर पर कम होते हैं। नूट्रोपिक्स की कोई एक साझा क्रियाविधि नहीं होती। विभिन्न नूट्रोपिक्स विभिन्न तरीकों से कार्य करते हैं: कुछ न्यूरोट्रांसमीटर स्तर बदलते हैं, कुछ मस्तिष्क में रक्त प्रवाह बढ़ाते हैं, और कुछ मस्तिष्क कोशिकाओं की रक्षा करते हैं। इसलिए इनके प्रभाव छोटे और क्रमिक होते हैं, और ये कोई स्पष्ट नशा उत्",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "ओपिओइड",
+      "body": "ओपिओइड मनोसक्रिय पदार्थों का एक वर्ग है जो दर्द से राहत देते हैं और उत्सुकता (euphoria), विश्राम तथा संतोष उत्पन्न करते हैं। ये निद्राभाव (sedation) भी पैदा करते हैं। उच्च खुराक पर ओपिओइड श्वास को खतरनाक स्तर तक धीमा कर देते हैं। ओपिओइड एंडॉर्फिन – शरीर के स्वाभाविक दर्द-निवारक रसायन – की नकल करते हैं और उन्हीं ओपिओइड रिसेप्टर्स पर कार्य करते हैं। यह नाम अफीम (opium), अर्थात पोस्ते के निचोड़े, और -oid (\"समान\") से आया है। \"opiate\" शब्द केवल पोस्ते के प्राकृतिक व्युत्पन्नों को दर्शाता है, जबकि \"opioid\" इन रिसेप्टर्स ",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "साइकेडेलिक",
+      "body": "साइकेडेलिक्स (सेरोटोनर्जिक हैलुसिनोजेन्स के नाम से भी जाने जाते हैं) हैलुसिनोजेन का एक उपवर्ग है जो धारणा, भावना और विचार को बदल देता है। उपयोगकर्ता को आमतौर पर यह ज्ञात रहता है कि यह अनुभव किसी दवा के कारण है। शोधकर्ताओं का मानना है कि साइकेडेलिक्स मुख्य रूप से 5-HT2A नामक सेरोटोनिन रिसेप्टर पर कार्य करते हैं, जो मस्तिष्क में आने वाली सूचना के सामान्य फ़िल्टरिंग को ढीला कर देता है। सामान्य प्रभावों में गहरे रंग, बहते हुए ज्यामितीय प्रतिरूप, गहरी भावना और अंतर्दृष्टि का बोध शामिल हैं। यह शब्द 1956 से आया है। यह यून",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "उत्तेजक",
+      "body": "Stimulants (\"uppers\" के नाम से भी जाने जाते हैं) साइकोएक्टिव पदार्थों का एक वर्ग हैं जो केंद्रीय तंत्रिका तंत्र को तेज कर देते हैं। वे ऊर्जा, सतर्कता, जागृति और एकाग्रता बढ़ाते हैं। वे भूख और थकान भी कम करते हैं। Stimulants मुख्य रूप से डोपामिन और नॉरएड्रेनालिन के स्तर बढ़ाते हैं, जो मस्तिष्क के प्रेरणा और सतर्कता के रसायन हैं। यही बढ़े हुए स्तर इस बात का कारण भी हैं कि प्रभावों के बाद अक्सर क्रैश आता है। यह नाम लैटिन stimulare से आया है, जिसका अर्थ है \"आगे बढ़ाना।\"",
+      "tag": "पदार्थ सूची"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "पदार्थ सूची",
+      "body": "dose.wiki में 266 पदार्थ रिकॉर्ड ब्राउज़ करें।. संबंधित dose.wiki रिकॉर्ड, स्रोत, और रूट संदर्भ देखें।"
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "डिसोसिएटिव के सब्जेक्टिव प्रभाव",
+      "body": "वियोजकों के वियोजन, इंद्रिय, संज्ञानात्मक और शारीरिक प्रभावों की एक संकलित मार्गदर्शिका।"
+    }
+  },
+  "ja": {
+    "/about": {
+      "art": "about",
+      "title": "概要 dose.wiki",
+      "body": "向精神薬とその効果に関するオープンな百科事典"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "記事",
+      "body": "9に掲載されているEffect Index(効果指標)の記事をdose.wikiで閲覧する。"
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "最近の変更",
+      "body": "dose.wikiの記事に対する人間による全編集履歴、新しい順。"
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "化学クラス索引",
+      "body": "dose.wikiで構造的系統に沿って整理された化学分類ツリーを閲覧する。"
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "dose.wikiの構成",
+      "body": "dose.wikiコードベースの教育ツアー:アーキテクチャ、データ層、公開サイトを支えるシステム。"
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "認知",
+      "body": "認知効果とは、人の認知の要素に直接変化をもたらす、あるいは新たな内容を導入する主観的効果である。",
+      "tag": "主観的効果指標"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "詳細情報",
+      "body": "主観的効果指標とは、向精神物質の影響下で生じうる232主観的効果の包括的なカタログである。",
+      "tag": "主観的効果指標"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "資料集",
+      "body": "指標を支える長文のコンテンツ。効果の強度を段階付けする尺度、体験全体を端から端まで案内する物質ガイド、そして夢と瞑想に関する記事。",
+      "tag": "主観的効果指標"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "身体",
+      "body": "身体効果とは、人の身体の一部に直接影響を与える主観的効果である。",
+      "tag": "主観的効果指標"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "感覚",
+      "body": "感覚効果とは、人の感覚に直接変化をもたらす主観的効果である。視覚、聴覚、触覚、味覚、嗅覚の任意の組み合わせが含まれうる。",
+      "tag": "主観的効果指標"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "主観的効果指標",
+      "body": "232の主観的効果の項目をdose.wikiで閲覧。 関連するdose.wikiレコード、情報源、投与経路の文脈を調べる。"
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "精神薬理学の研究のためのオープンな百科事典的データベース",
+      "labels": [
+        "物質",
+        "作用",
+        "レポート",
+        "効果の再現作品",
+        "概要"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "dose.wikiの物質記事はどのように作られるか",
+      "body": "dose.wikiのコンテンツパイプラインの詳細な解説:スクレイピング、引用抽出、AI合成、出典、人間の専門家による査読。"
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "ライセンスと再利用",
+      "body": "dose.wikiのコンテンツ、データセット、分子SVGパック、効果の再現作品メディア、ソースコード、トリップレポート、相互作用評価、試薬テストデータの再利用条件。"
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "サイケデリクスの認知効果",
+      "body": "増強、抑制、新奇状態、心理的状態、超個人的状態を含む、サイケデリクスの認知効果への厳選ガイド。"
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "デリリアント（せん妄誘発薬）の主観的効果",
+      "body": "デリリアント（せん妄誘発薬）の視覚・聴覚・触覚・多感覚・認知・身体・不快感にわたる作用の厳選ガイド。"
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "サイケデリクスのその他の作用",
+      "body": "サイケデリクスの聴覚・触覚・多感覚・身体・不快感にわたる作用の厳選ガイド。"
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "サイケデリクスの視覚効果",
+      "body": "視覚の増強や歪みから幾何学模様、幻覚状態に至るまで、サイケデリクスの視覚効果への厳選ガイド。"
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "音声による効果の再現",
+      "body": "主観的効果の音声による再現。制作したアーティストがクレジットされ、効果指標のアーカイブから保存されたものです。"
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "効果の再現作品について",
+      "body": "効果の再現作品とは何か、なぜこの芸術がここでホストされているのか、そしてアーティストがどのようにクレジットされるのか。"
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "効果の再現作品チュートリアル",
+      "body": "特定の主観的効果を再現するためのチュートリアルとリソース。効果指標のアーカイブから保存されたものです。"
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "効果の再現作品",
+      "body": "主観的効果が生み出す感覚体験の画像・動画・音声による再現。"
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "体験レポート",
+      "body": "報告 274 件 · 物質 179 件 · 著者 26 名"
+    },
+    "/search": {
+      "art": "search",
+      "title": "dose.wikiを検索",
+      "body": "物質、効果、レポート、プロフィールをdose.wikiで検索する。"
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "抗うつ薬",
+      "body": "抗うつ薬は、抑うつおよび関連する状態を治療する向精神薬のクラスである。 多くの抗うつ薬は、脳内でのセロトニンまたはノルアドレナリンの再取り込みを遅らせ、それにより時間の経過とともに多くが活性状態に保たれる。このため、即時の効果はなく、効き始めまでに数週間を要する。抗うつ薬は「中枢神経抑制薬」の対義語ではない。この二つの語は「depress」を異なる意味で用いている。一方は気分障害を指し、他方は神経系の減速を指す。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "抗精神病薬",
+      "body": "抗精神病薬（神経遮断薬とも呼ばれる）は、精神病状態を管理する向精神薬の分類である。 精神病状態には幻覚、妄想、思考の混乱が含まれる。抗精神病薬は主にドーパミン受容体を遮断する。この遮断はドーパミンシグナルを減少させる。研究者は、精神病状態の間、このシグナルが過剰に高まっていると考えている。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "カンナビノイド",
+      "body": "カンナビノイドは、身体のエンドカンナビノイド系を通じて気分、食欲、記憶、知覚、痛みを変化させる向精神物質の分類である。 これらは、身体の天然のカンナビス様シグナル物質が通常使用するCB1受容体に作用する。代表的な効果は、リラックス、時間感覚の変化、食欲の増加である。この名称は、研究者がこれらの化合物を最初に同定した Cannabis 植物に由来する。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "デリリアント（せん妄誘発薬）",
+      "body": "**デリリアント（せん妄誘発薬）**は、幻覚剤の下位分類であり、せん妄を生み出す。 せん妄とは、混乱状態、幻覚と現実の区別がつかないこと、その後の頻繁な健忘である。デリリアント（せん妄誘発薬）は、脳が記憶、注意、安定した現実認識のために必要とする神経伝達物質であるアセチルコリンを遮断する。サイケデリクスと解離性薬物は通常、使用者が非現実だと自覚できる幻覚を引き起こす。デリリアント（せん妄誘発薬）は逆に、使用者が現実と区別できない「真の」幻覚を生み出す。この違いにより、デリリアント（せん妄誘発薬）は三つの下位分類の中で最も方向感覚を失わせるものである。この名称はラテン語の delirare に由来し、「軌道から外れる」という意味である。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "抑制剤（「ダウナー」とも呼ばれる）は、中枢神経系を遅らせる向精神物質の分類である。 リラックス、鎮静、不安の軽減、眠気、抑制の低下を生み出す。ほとんどの抑制剤は、脳の主要な抑制系である「ブレーキ」システムであるGABAを強化する。強化されたGABA系は神経系全体の活動を減少させる。「抑制剤」という言葉は神経系活動の低下を意味し、悲しみを意味しない。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "解離性薬物",
+      "body": "解離性薬物は、幻覚剤の下位分類であり、身体、自己、周囲からの離脱感を生み出す。 研究者は、解離性薬物が主にNMDA受容体を遮断すると考えている。NMDA受容体はグルタミン酸系の一部である。この系は感覚情報と自己を一つのまとまった体験として結び付けている。この遮断が系を中断させ、切断感を生み出す。低用量では、効果は浮遊するような夢見ごごちの状態である。高用量では、効果は完全な体外離脱体験である。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "エンタクトゲン",
+      "body": "エンタクトゲン（エンパソゲンとも呼ばれる）は、感情の開放性、共感、温かさ、他者との親近感を生み出す向精神物質のクラスである。 エンタクトゲンは主にセロトニンの大量放出を引き起こし、一部のドーパミンとノルアドレナリンも伴う。この組み合わせにより、体験は軽度に多幸感的で社交的なものとなり、強い幻覚性は生じない。この名前はギリシャ語のen（「内側」）、ラテン語のtactus（「触れる」）、-gen（「生み出す」）に由来する。これらを合わせて「内側に触れる」を意味する。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "催眠鎮痛剤",
+      "body": "催眠鎮痛剤は、通常は鎮静、眠気、または睡眠を引き起こす向精神物質である。 この分類には、異なる機序を持つ複数の系統の抑制性薬物が含まれる。ベンゾジアゼピン類、バルビツール酸系薬物、アルコール、GABAアナログ、および電位依存性カルシウムチャネルに作用する一部の物質である。オピオイドには独自のカテゴリがある。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "幻覚剤は、知覚、気分、思考に強い変化をもたらす向精神薬の一分類である。 この体験はしばしば、正常な意識の強い版や弱い版ではなく、異なる意識状態のように感じられる。幻覚剤にはサイケデリクス、解離性薬物、デリリアント（せん妄誘発薬）という三つの下位分類がある。各下位分類はそれぞれ異なる脳のシステムに作用し、異なる種類の体験をもたらす。この名前は「心をさまよう」を意味するラテン語 hallucinari に由来する。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "向知性薬（スマートドラッグ）",
+      "body": "向知性薬（スマートドラッグ）（認知機能向上剤とも呼ばれる）は、記憶、集中、学習、意欲などの精神的能力を支える向精神物質の分類である。 通常、副作用は少ない。向知性薬は単一の機序を共有しない。異なる向知性薬は異なる方法で作用する。神経伝達物質のレベルを変えるもの、脳への血流を増やすもの、脳細胞を保護するものがある。そのため効果は小さく緩やかであり、明らかな高揚感は生み出さない。この用語は1972に由来し、ギリシャ語の noos（「心」）と tropein（「向きを変える」）に由来し、「心を向き改める」という意味である。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "オピオイド",
+      "body": "オピオイドは、痛みを緩和し、多幸感、リラックス、満足感を生み出す向精神物質のクラスである。 また鎮静を引き起こす。高用量では、オピオイドは呼吸を危険な程度まで遅らせる。オピオイドは、体内の天然の鎮痛化学物質であるエンドルフィンを模倣し、同じオピオイド受容体に作用する。この名前はケシの抽出物であるopiumと*-oid*（「似たもの」）に由来する。「オピエイト」という用語は天然のケシ由来物質のみを指すが、「オピオイド」はこれらの受容体に作用するあらゆる物質を含む。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "サイケデリクス",
+      "body": "サイケデリクス（セロトニン作動性幻覚剤とも呼ばれる）は、幻覚剤の下位分類であり、知覚、感情、思考を変化させる。 使用者は通常、その体験が薬物によるものであることを自覚している。研究者は、サイケデリクスが主に5-HT2Aと呼ばれるセロトニン受容体に作用し、脳に入ってくる情報の通常のフィルタリングを緩めると考えている。代表的な効果は、色の強まり、流れる幾何学的パターン、感情の深まり、洞察の感覚である。この用語は1956に由来する。ギリシャ語の psyche（「心」）と delos（「明らかにする」）に由来し、「心を顕現させる」という意味である。",
+      "tag": "物質インデックス"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "中枢神経刺激薬",
+      "body": "中枢神経刺激薬（「アッパー」とも呼ばれる）は、中枢神経系の働きを速める向精神物質のクラスである。 エネルギー、警戒心、覚醒の維持、集中力を高める。また、食欲と疲労を減らす。中枢神経刺激薬は主に、脳の意欲と警戒の化学物質であるドーパミンとノルアドレナリンのレベルを上げる。この上昇したレベルは、効果の後にクラッシュがしばしば続く理由でもある。この名前はラテン語のstimulareに由来し、「促す」を意味する。",
+      "tag": "物質インデックス"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "物質インデックス",
+      "body": "dose.wikiの266物質レコードを閲覧する。 関連するdose.wikiレコード、情報源、投与経路の文脈を調べる。"
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "解離性薬物の主観的効果",
+      "body": "解離性薬物の切断・感覚・認知・身体にわたる作用の厳選ガイド。"
+    }
+  },
+  "ko": {
+    "/about": {
+      "art": "about",
+      "title": "소개 dose.wiki",
+      "body": "정신활성 물질과 그 효과에 관한 개방형 백과사전"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "문서",
+      "body": "dose.wiki에서 발행된 9 효과 색인 문서를 탐색합니다."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "최근 변경 사항",
+      "body": "dose.wiki 문서에 대한 모든 사람의 편집 내역, 최신 항목부터."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "화학 분류 색인",
+      "body": "dose.wiki에서 구조 계보별로 정리된 화학 분류 트리를 탐색하세요."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "dose.wiki의 구축 방식",
+      "body": "dose.wiki 코드베이스에 대한 교육용 탐방: 아키텍처, 데이터 계층, 그리고 공개 사이트를 구동하는 시스템."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "인지",
+      "body": "인지 효과는 개인의 인지 요소를 직접 변화시키거나 새로운 내용을 도입하는 주관적 효과다.",
+      "tag": "주관적 효과 색인"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "추가 정보",
+      "body": "주관적 효과 색인(Subjective Effect Index)은 정신활성 물질의 영향 아래 나타날 수 있는 232 주관적 효과의 포괄적인 목록이다.",
+      "tag": "주관적 효과 색인"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "자료실",
+      "body": "색인을 뒷받침하는 장문 글: 효과의 강도를 등급화하는 척도, 경험을 처음부터 끝까지 안내하는 물질 가이드, 꿈과 명상에 관한 글들.",
+      "tag": "주관적 효과 색인"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "신체",
+      "body": "신체 효과는 개인의 신체 일부에 직접 작용하는 주관적 효과다.",
+      "tag": "주관적 효과 색인"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "감각",
+      "body": "감각 효과는 개인의 감각을 직접 변화시키는 주관적 효과다. 여기에는 시각, 청각, 촉각, 미각, 후각의 어떠한 조합도 포함될 수 있다.",
+      "tag": "주관적 효과 색인"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "주관적 효과 색인",
+      "body": "dose.wiki에서 232 주관적 효과 항목 둘러보기. 관련 dose.wiki 기록, 출처, 투여 경로 맥락을 탐색하십시오."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "정신약리학 연구를 위한 공개 백과사전 데이터베이스",
+      "labels": [
+        "물질",
+        "효과",
+        "보고",
+        "재현",
+        "소개"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "dose.wiki 물질 문서는 어떻게 만들어지는가",
+      "body": "dose.wiki 콘텐츠 파이프라인 상세 안내: 스크래핑, 인용구 추출, AI 합성, 인용, 인간 전문가 검토."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "라이선스 및 재사용",
+      "body": "dose.wiki 콘텐츠, 데이터셋, 분자 SVG 팩, 재현 미디어, 소스 코드, 트립 보고서, 상호작용 등급, 그리고 시약 검사 데이터의 재사용 조건."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "환각제의 인지 효과",
+      "body": "증폭, 억제, 새로운 상태, 심리적 상태, 초개인적 상태를 포함하여 환각제의 인지 효과에 대한 선별된 안내서."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "섬망제의 주관적 효과",
+      "body": "섬막제의 시각, 청각, 촉각, 다감각, 인지, 신체 및 불쾌한 효과에 대한 선별된 안내서."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "환각제의 기타 효과",
+      "body": "환각제의 청각적, 촉각적, 다감각적, 신체적, 불편한 효과에 대한 선별된 안내서."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "환각각성제의 시각 효과",
+      "body": "환각제의 시각 효과에 대한 선별된 안내서로, 시각적 증폭과 왜곡부터 기하학적 패턴과 환각 상태까지 다룬다."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "청각 재현",
+      "body": "주관적 효과의 오디오 재현으로, 제작한 아티스트에게 출처가 표기되며 Effect Index 아카이브에서 보존되었습니다."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "재현 소개",
+      "body": "재현이 무엇인지, 이 예술이 왜 여기에 호스팅되는지, 아티스트에게 출처가 어떻게 표기되는지."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "재현 튜토리얼",
+      "body": "특정 주관적 효과를 재현하기 위한 튜토리얼 및 자료로, Effect Index 아카이브에서 보존되었습니다."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "재현",
+      "body": "주관적 효과가 만들어내는 감각 경험의 이미지, 영상, 오디오 재현물이다."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "체험 보고",
+      "body": "274 보고 · 179개 물질 · 26명 작성자"
+    },
+    "/search": {
+      "art": "search",
+      "title": "dose.wiki 검색",
+      "body": "dose.wiki에서 물질, 효과, 보고서, 프로필을 검색합니다."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "항우울제",
+      "body": "**항우울제(Antidepressants)**는 우울증 및 관련 질환을 치료하는 정신활성 약물의 계열입니다. 대부분의 항우울제는 뇌에서 세로토닌이나 노르아드레날린의 재흡수를 늦추어, 시간이 지나도 더 많은 양이 활성 상태로 유지되게 합니다. 이러한 이유로 즉각적인 효과가 없으며 효과가 나타나기까지 수주가 걸립니다. 항우울제는 \"우유제(depressant)\" 약물의 반대가 아닙니다. 두 단어는 서로 다른 의미로 \"depress\"를 사용합니다: 하나는 기분 장애를, 다른 하나는 더 느려진 신경계를 가리킵니다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "항정신병제",
+      "body": "항정신병약물(신경이완제라고도 함)은 정신병을 관리하는 정신활성 약물의 한 부류이다. 정신병에는 환각, 망상, 사고 장애가 포함된다. 항정신병약물은 주로 도파민 수용체를 차단한다. 이 차단은 도파민 신호 전달을 감소시키며, 연구자들은 정신병 상태에서 이 신호가 과도하게 높아진다고 본다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "칸나비노이드",
+      "body": "칸나비노이드는 신체의 내인성 칸나비노이드 체계를 통해 기분, 식욕, 기억, 지각, 통증을 변화시키는 정신활성 물질의 한 부류이다. 이들은 신체의 자연적인 칸나비스 유사 신호 물질이 평소에 사용하는 CB1 수용체에 작용한다. 흔한 효과로는 이완, 변화된 시간감, 식욕 증가가 있다. 이 이름은 연구자들이 이 화합물을 처음 확인한 Cannabis 식물에서 유래했다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "섬망제",
+      "body": "섬망제는 섬망을 일으키는 환각제의 하위 분류이며, 섬망이란 혼란 상태, 환각과 현실을 구분하지 못하는 상태, 그리고 이후 잦은 기억상실을 말한다. 섬망제는 뇌가 기억, 주의, 안정된 현실 인식에 필요로 하는 신경전달물질인 아세틸콜린을 차단한다. 환각제와 해리제는 보통 사용자가 비현실적임을 알 수 있는 환각을 일으킨다. 섬망제는 대신 사용자가 현실과 구분할 수 없는 \"진짜\" 환각을 일으킨다. 이 차이 때문에 섬망제는 세 하위 분류 중 가장 지리멸렬한 것이 된다. 이 이름은 \"궤도를 벗어나다\"를 뜻하는 라틴어 delirare에서 유래했다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "억제제(\"다우너\"라고도 함)는 중추신경계를 느리게 하는 정신활성 물질의 한 부류이다. 이들은 이완, 진정, 불안 감소, 졸음, 억제력 저하를 일으킨다. 대부분의 억제제는 뇌의 주요 억제성, 즉 \"제동\" 체계인 GABA를 강화한다. 더 강해진 GABA 체계는 신경계 전반의 활동을 감소시킨다. \"억제제\"라는 단어는 신경계 활동의 저하를 의미하며, 슬픔을 의미하지 않는다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "해리",
+      "body": "해리제는 신체, 자아, 주변 환경으로부터의 분리감을 일으키는 환각제의 하위 분류이다. 연구자들은 해리제가 주로 글루타메이트계의 일부인 NMDA 수용체를 차단한다고 본다. 이 체계는 감각 정보와 자아를 하나의 통합된 경험으로 묶는다. 이 차단이 이 체계를 방해하여 단절감을 만들어낸다. 저용량에서는 그 효과가 몸이 둥둥 떠 있는 꿈 같은 상태이며, 고용량에서는 완전한 체외 경험이 된다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "엔탁토겐",
+      "body": "감유제(Entactogens)(공감제(empathogens)라고도 함)는 감정적 개방성, 공감, 온기, 타인과의 친밀감을 유발하는 정신활성 물질의 계열입니다. 감유제는 주로 세로토닌의 대량 방출을 일으키며, 일부 도파민과 노르아드레날린도 관여합니다. 이 조합은 경험을 강렬하게 환각적이기보다는 온건하게 행복하고 사회적으로 만듭니다. 이 이름은 그리스어 en(\"내부에\"), 라틴어 tactus(\"접촉\"), -gen(\"만들어내다\")에서 유래합니다. 이 요소들을 합치면 \"내면에 접촉하다\"를 의미합니다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "진정-수면제",
+      "body": "**진정-수면제(Sedative-hypnotics)**는 보통 진정, 졸음 또는 수면을 유발하는 정신활성 물질이다. 이 부류는 서로 다른 기전을 가진 여러 계열의 억제제 약물을 포괄한다: 벤조디아제핀, 바르비투레이트, 알코올, GABA 유사체, 전압의존성 칼슘 채널에 작용하는 일부 물질. 오피오이드는 별도의 범주를 가진다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "환각제는 지각, 기분, 사고에 강한 변화를 일으키는 정신활성 물질의 한 부류입니다. 이 경험은 흔히 정상적인 의식의 더 강하거나 약한 버전이 아니라, 전혀 다른 의식 상태처럼 느껴집니다. 환각제에는 세 가지 하위 부류가 있습니다: 환각지각제, 해리제, 섬망제. 각 하위 부류는 서로 다른 뇌 시스템에 작용하며 서로 다른 유형의 경험을 만들어냅니다. 이 이름은 \"정신 속을 방황하다\"를 뜻하는 라틴어 hallucinari에서 유래했습니다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "누트로픽",
+      "body": "누트로픽은 인지 강화제 또는 \"스마트 드러그\"라고도 하며, 기억력, 집중력, 학습, 동기 같은 정신 수행 능력을 지지하는 정신활성 물질의 한 부류이다. 부작용은 보통 적다. 누트로픽은 하나의 작용 기전을 공유하지 않는다. 서로 다른 누트로픽은 서로 다른 방식으로 작용한다. 어떤 것은 신경전달물질 수치를 변화시키고, 어떤 것은 뇌로 가는 혈류를 증가시키며, 어떤 것은 뇌 세포를 보호한다. 따라서 그 효과는 작고 점진적이며, 뚜렷한 고취감을 일으키지 않는다. 이 용어는 1972에서 비롯되었으며, 그리스어 noos(\"정신\")와 tropein(\"돌리다\")에서 유래하여 \"정신을 돌린다\"는 의미를 지닌다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "오피오이드",
+      "body": "**오피오이드(Opioids)**는 통증을 완화하고 행복감, 이완, 만족감을 유발하는 정신활성 물질의 한 부류다. 또한 진정 효과를 일으킨다. 고용량에서 오피오이드는 호흡을 위험한 수준까지 늦춘다. 오피오이드는 신체의 천연 진통 물질인 엔도르핀을 모방하여 동일한 오피오이드 수용체에 작용한다. 이 이름은 양귀비의 추출물인 opium과 \"~와 닮은\"을 뜻하는 -oid에서 유래했다. \"오피에이트(opiate)\"라는 용어는 천연 양귀비 유생체만을 가리키지만, \"오피오이드\"는 이 수용체에 작용하는 모든 물질을 포괄한다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "사이키델릭",
+      "body": "환각제(psychdelics)(세로토닌성 환각물질이라고도 함)는 지각, 감정, 사고를 변화시키는 환각제의 하위 분류이다. 사용자는 보통 약물이 그 경험을 일으킨다는 사실을 인지한 상태로 유지된다. 연구자들은 환각제가 5-HT2A라는 세로토닌 수용체에 주로 작용하여 뇌로 유입되는 정보에 대한 정상적인 여과를 느슨하게 만든다고 본다. 흔한 효과로는 색채의 강화, 흐르는 기하학적 패턴, 깊어진 감정, 통찰감이 있다. 이 용어는 1956에서 비롯되었으며, 그리스어 psyche(\"정신\")와 delos(\"드러내다\")에서 유래하여 \"정신의 발현\"을 의미한다.",
+      "tag": "물질 색인"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "각성제",
+      "body": "각성제(Stimulants)(\"upper\"라고도 함)는 중추신경계를 가속화하는 정신활성 물질의 계열입니다. 이들은 에너지, 각성, 수면 억제, 집중력을 증가시키고, 식욕과 피로를 감소시킵니다. 각성제는 주로 뇌의 추동력과 각성 화학물질인 도파민과 노르아드레날린의 수치를 높입니다. 이러한 상승된 수치는 효과 이후 충돌(crash)이 자주 뒤따르는 이유이기도 합니다. 이 이름은 \"몰아붙이다\"를 의미하는 라틴어 stimulare에서 유래합니다.",
+      "tag": "물질 색인"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "물질 색인",
+      "body": "dose.wiki에서 266 물질 기록을 둘러보십시오. 관련 dose.wiki 기록, 출처, 투여 경로 맥락을 탐색하십시오."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "해리제의 주관적 효과",
+      "body": "해리제의 분리적, 감각적, 인지적, 신체적 효과에 대한 선별된 안내서."
+    }
+  },
+  "nl": {
+    "/about": {
+      "art": "about",
+      "title": "Over dose.wiki",
+      "body": "Een open encyclopedie van psychoactieve stoffen en hun effecten"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Artikelen",
+      "body": "Blader door gepubliceerde Effectindex-artikelen van 9 in dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Recente wijzigingen",
+      "body": "Elke menselijke bewerking van een dose.wiki-artikel, nieuwste eerst."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Index van chemische klassen",
+      "body": "Blader door de chemische klasseboom, georganiseerd op structurele afstamming, op dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Hoe dose.wiki is gebouwd",
+      "body": "Een educatieve rondleiding door de dose.wiki-codebase: de architectuur, de datalaag en de systemen die de publieke site aandrijven."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Cognitief",
+      "body": "Cognitieve effecten zijn subjectieve effecten die direct een element van de cognitie van een persoon veranderen of er nieuwe inhoud aan toevoegen.",
+      "tag": "Index van subjectieve effecten"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Meer informatie",
+      "body": "De Subjectieve Effectenindex is een uitgebreide catalogus van 232 subjectieve effecten die kunnen optreden onder invloed van psychoactieve stoffen.",
+      "tag": "Index van subjectieve effecten"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Bibliotheek",
+      "body": "Het lange schriftelijke materiaal achter de index: de schalen die aangeven hoe intens deze effecten zijn, de stofgidsen die een ervaring van begin tot eind doorlopen, en de stukken over dromen en meditatie.",
+      "tag": "Index van subjectieve effecten"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Lichamelijk",
+      "body": "Lichamelijke effecten zijn subjectieve effecten die direct een deel van het lichaam van een persoon beïnvloeden.",
+      "tag": "Index van subjectieve effecten"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Zintuiglijk",
+      "body": "Sensorische effecten zijn subjectieve effecten die direct de zintuigen van een persoon veranderen. Deze kunnen elke combinatie van gezicht, gehoor, aanraking, smaak en reuk omvatten.",
+      "tag": "Index van subjectieve effecten"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Index van subjectieve effecten",
+      "body": "Bekijk 232-items over subjectieve effecten in dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Een open encyclopedische database voor de studie van psychofarmacologie",
+      "labels": [
+        "Stoffen",
+        "Effecten",
+        "Verslagen",
+        "Reproducties",
+        "Over"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Hoe dose.wiki-stofartikelen worden gemaakt",
+      "body": "Een gedetailleerde uiteenzetting van de dose.wiki-inhoudspijplijn: scraping, quote-extractie, AI-synthese, citaties en menselijke expertreview."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licenties en hergebruik",
+      "body": "Hergebruikvoorwaarden voor dose.wiki-content, dataset, molecule-SVG-pakket, replicatiemedia, broncode, tripverslagen, interactiebeoordelingen en reagenttestdata."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Cognitieve Effecten van Psychedelicum",
+      "body": "Een samengestelde gids voor de cognitieve effecten van psychedelicum, waaronder versterkingen, onderdrukkingen, novel, psychologische en transpersoonlijke toestanden."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Subjectieve effecten van delirante middelen",
+      "body": "Een samengestelde gids voor de visuele, auditieve, tactiele, multisensorische, cognitieve, lichamelijke en ongemakkelijke effecten van delirianten."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Overige Effecten van Psychedelicum",
+      "body": "Een samengestelde gids voor de auditieve, tactiele, multisensorische, lichamelijke en onaangename effecten van psychedelicum."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Visuele effecten van psychedelicum-middelen",
+      "body": "Een samengestelde gids voor de visuele effecten van psychedelicum, van visuele versterkingen en vervormingen tot geometrie en hallucinatoire toestanden."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Audio-replicaties",
+      "body": "Audionabootsingen van subjectieve effecten, met naamsvermelding van de artiesten die ze maakten en bewaard vanuit het Effect Index-archief."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "Over replications",
+      "body": "Wat replications zijn, waarom deze kunst hier wordt gehost en hoe artiesten worden vermeld."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Replication-tutorials",
+      "body": "Tutorials en bronnen voor het nabootsen van specifieke subjectieve effecten, bewaard vanuit het Effect Index-archief."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Reproducties",
+      "body": "Beeld-, video- en audiorecreaties van de zintuiglijke ervaringen die door subjectieve effecten worden geproduceerd."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Ervaringsverslagen",
+      "body": "274 verslagen · 179 stoffen · 26 auteurs"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Zoeken dose.wiki",
+      "body": "Zoek op dose.wiki naar stoffen, effecten, verslagen en profielen."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidepressivum",
+      "body": "Antidepressiva zijn een klasse van psychoactieve medicijnen die depressie en verwante aandoeningen behandelen. De meeste antidepressiva vertragen de heropname van serotonine of noradrenaline in de hersenen, waardoor er meer ervan gedurende langere tijd actief blijft. Daarom hebben ze geen onmiddellijk effect en doen ze weken over hun werking. Een antidepressivum is niet het tegenovergestelde van een \"depressivum\". De twee woorden gebruiken \"deprimeren\" in verschillende betekenissen: het ene verwijst naar de stemmin",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsychoticum",
+      "body": "Antipsychotica (ook bekend als neuroleptica) zijn een klasse psychoactieve medicijnen die psychose beheersen. Psychose omvat hallucinaties, wanen en desgeordend denken. Antipsychotica blokkeren vooral dopaminereceptoren. Deze blokkade vermindert de dopaminesignalering, die onderzoekers denken dat tijdens een psychotische toestand te hoog loopt.",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Cannabinoïde",
+      "body": "Cannabinoïden zijn een klasse psychoactieve stoffen die stemming, eetlust, geheugen, waarneming en pijn beïnvloeden via het endocannabinoïdsysteem van het lichaam. Ze werken op de CB1-receptoren die de natuurlijke, op cannabis gelijkende signaalstoffen van het lichaam normaal gesproken gebruiken. Veelvoorkomende effecten zijn ontspanning, een veranderd tijdsbesef en meer eetlust. De naam komt van de Cannabis-plant, waar onderzoekers deze verbindingen voor het eerst identificeerden.",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Delirans",
+      "body": "Delirantia zijn een subklasse van hallucinogenen die delirium veroorzaken: een toestand van verwarring, een onvermogen om hallucinaties van werkelijkheid te onderscheiden, en vaak amnesie achteraf. Delirantia blokkeren acetylcholine, een neurotransmitter die de hersenen nodig hebben voor geheugen, aandacht en een stabiel beeld van de echte wereld. Psychedelica en dissociatia veroorzaken meestal hallucinaties waarvan de gebruiker weet dat ze onwerkelijk zijn. Delirantia produceren in plaats daarvan \"echte\" hallucina",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depressantia (ook bekend als \"downers\") zijn een klasse psychoactieve stoffen die het centrale zenuwstelsel vertragen. Ze veroorzaken ontspanning, kalmte, minder angst, slaperigheid en remming van impulsen. De meeste depressantia versterken GABA, het belangrijkste remmende of \"rem\"-systeem van de hersenen. Een sterker GABA-systeem vermindert de activiteit in het hele zenuwstelsel. Het woord \"depressans\" betekent verlaagde zenuwstelselactiviteit. Het betekent niet verdriet.",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Dissociatief",
+      "body": "Dissociatia zijn een subklasse van hallucinogenen die een gevoel van loskoppeling van het lichaam, het zelf en de omgeving veroorzaken. Onderzoekers denken dat dissociatia vooral NMDA-receptoren blokkeren, die deel uitmaken van het glutamaatsysteem. Dit systeem verbindt sensorische informatie en het zelf tot één samenhangende ervaring. De blokkade onderbreekt dit systeem en creëert het gevoel van ontkoppeling. Bij lage doses is het effect een zweverige, droomachtige toestand. Bij hoge doses is het effect een volled",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entactogeen",
+      "body": "Entactogenen (ook bekend als empathogenen) zijn een klasse van psychoactieve substanties die emotionele openheid, empathie, warmte en nabijheid tot andere mensen teweegbrengen. Entactogenen veroorzaken vooral een grote afgifte van serotonine, met wat dopamine en noradrenaline. Deze mix maakt de ervaring mild euforisch en sociaal, niet sterk hallucinatorisch. De naam komt van het Griekse en (\"binnen\"), het Latijnse tactus (\"aanraking\") en -gen (\"vormend\"). Samen betekenen deze delen \"van binnenuit aanraken\".",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedativa-hypnotica",
+      "body": "Sedativa-hypnotica zijn psychoactieve stoffen die meestal sedatie, slaperigheid of slaap veroorzaken. Deze klasse omvat verschillende families van depressiva met verschillende werkingsmechanismen: benzodiazepines, barbituraten, alcohol, GABA-analogen en enkele stoffen die werken op voltage-gestuurde calciumkanalen. Opioden hebben hun eigen categorie.",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Hallucinogenen zijn een klasse van psychoactieve stoffen die sterke veranderingen in waarneming, stemming en gedachte veroorzaken. De ervaring voelt vaak als een andere bewustzijnstoestand, niet als een sterkere of zwakkere versie van normaal bewustzijn. Er zijn drie subklassen van hallucinogenen: psychedelicum, dissociatia en deliriantia. Elke subklasse werkt op een ander hersensysteem en veroorzaakt een ander type ervaring. De naam komt van het Latijnse hallucinari, wat \"rondzwerven in de geest\" betekent.",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootropicum",
+      "body": "Nootropica (ook bekend als cognitieve versterkers of \"smart drugs\") zijn een klasse psychoactieve stoffen die mentale prestaties ondersteunen, zoals geheugen, focus, leren en motivatie. Ze hebben meestal weinig bijwerkingen. Nootropica delen geen enkel werkingsmechanisme. Verschillende nootropica werken op verschillende manieren: sommige veranderen neurotransmitterniveaus, sommige verhogen de bloedtoevoer naar de hersenen, en sommige beschermen hersencellen. Hun effecten zijn daarom klein en geleidelijk, en ze vero",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioïde",
+      "body": "Opioden zijn een klasse van psychoactieve stoffen die pijn verlichten en euforie, ontspanning en tevredenheid veroorzaken. Ze veroorzaken ook sedatie. Bij hoge doses vertragen opioïden de ademhaling tot een gevaarlijke mate. Opioden imiteren endorfines, de natuurlijke pijnstillende stoffen van het lichaam, en werken op dezelfde opioïdreceptoren. De naam komt van opium, het extract van de papaver, en -oïd (\"gelijkend op\"). De term \"opiaat\" omvat alleen natuurlijke papaverderivaten, maar \"opioïde\" omvat elke stof die",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "psychedelicum",
+      "body": "Psychedelica (ook bekend als serotonerge hallucinogenen) zijn een subklasse van hallucinogenen die waarneming, emotie en denken veranderen. De gebruiker blijft zich meestal bewust dat een drug de ervaring veroorzaakt. Onderzoekers denken dat psychedelica vooral inwerken op een serotonine-receptor genaamd 5-HT2A, die de normale filtering van binnenkomende informatie in de hersenen losser maakt. Veelvoorkomende effecten zijn sterkere kleuren, stromende geometrische patronen, diepere emotie en een gevoel van inzicht. ",
+      "tag": "Stoffenindex"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Stimulans",
+      "body": "Stimulantia (ook bekend als \"pepers\") zijn een klasse van psychoactieve substanties die het centrale zenuwstelsel versnellen. Ze verhogen energie, alertheid, waakzaamheid en focus. Ze verminderen ook eetlust en vermoeidheid. Stimulantia verhogen vooral de niveaus van dopamine en noradrenaline, de drijfveer- en alertheidsstoffen van de hersenen. Deze verhoogde niveaus zijn ook de reden dat een crash vaak op de effecten volgt. De naam komt van het Latijnse stimulare, wat \"aansporen\" betekent.",
+      "tag": "Stoffenindex"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Stoffenindex",
+      "body": "Bekijk 266-stofrecords in dose.wiki. Verken gerelateerde dose.wiki-records, bronnen en toedieningscontext."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Subjectieve effecten van dissociatieve middelen",
+      "body": "Een samengestelde gids voor de ontkoppelende, sensorische, cognitieve en lichamelijke effecten van dissociatieve middelen."
+    }
+  },
+  "pl": {
+    "/about": {
+      "art": "about",
+      "title": "O projekcie dose.wiki",
+      "body": "Otwarta encyklopedia substancji psychoaktywnych i ich efektów"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Artykuły",
+      "body": "Przeglądaj opublikowane artykuły Effect Index 9 w dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Ostatnie zmiany",
+      "body": "Wszystkie edycje artykułu dose.wiki dokonane przez ludzi, od najnowszych."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Indeks klas chemicznych",
+      "body": "Przeglądaj drzewo klas chemicznych uporządkowane według rodowodu strukturalnego na dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Jak zbudowany jest dose.wiki",
+      "body": "Edukacyjna wycieczka po kodzie dose.wiki: architektura, warstwa danych i systemy napędzające stronę publiczną."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Poznawcze",
+      "body": "Efekty poznawcze to efekty subiektywne, które bezpośrednio zmieniają lub wprowadzają nową treść do elementu poznania człowieka.",
+      "tag": "Indeks efektów subiektywnych"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Więcej informacji",
+      "body": "Indeks efektów subiektywnych to wszechstronny katalog 232 efektów subiektywnych, które mogą wystąpić pod wpływem substancji psychoaktywnych.",
+      "tag": "Indeks efektów subiektywnych"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Biblioteka",
+      "body": "Długie teksty stojące za indeksem: skale oceniające intensywność tych efektów, przewodniki po substancjach prowadzące przez doświadczenie od początku do końca oraz teksty o śnieniu i medytacji.",
+      "tag": "Indeks efektów subiektywnych"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Fizyczne",
+      "body": "Efekty fizyczne to efekty subiektywne, które bezpośrednio wpływają na część fizycznego ciała człowieka.",
+      "tag": "Indeks efektów subiektywnych"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Sensoryczne",
+      "body": "Efekty sensoryczne to efekty subiektywne, które bezpośrednio zmieniają zmysły człowieka. Mogą obejmować dowolną kombinację wzroku, słuchu, dotyku, smaku i węchu.",
+      "tag": "Indeks efektów subiektywnych"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Indeks efektów subiektywnych",
+      "body": "Przeglądaj 232 opisy efektów subiektywnych w dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Otwarta encyklopedyczna baza danych do badania psychofarmakologii",
+      "labels": [
+        "Substancje",
+        "Efekty",
+        "Relacje",
+        "Odtworzenia",
+        "O projekcie"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Jak powstają artykuły o substancjach na dose.wiki",
+      "body": "Szczegółowy opis procesu tworzenia treści dose.wiki: scraping, ekstrakcja cytatów, synteza AI, cytowania i weryfikacja przez ekspertów."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licencjonowanie i ponowne użycie",
+      "body": "Warunki ponownego użycia treści dose.wiki: zbiór danych, pakiet SVG cząsteczek, media replikacji, kod źródłowy, relacje z doświadczeń, oceny interakcji i dane testów..."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Poznawcze efekty psychodelików",
+      "body": "Przemyślany przewodnik po poznawczych efektach psychodelików, obejmujący wyostrzenia, tłumienia oraz stany nowe, psychologiczne i transpersonalne."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Subiektywne efekty działania deliriantów",
+      "body": "Przemytany przewodnik po wizualnych, słuchowych, dotykowych, wielozmysłowych, poznawczych, fizycznych i nieprzyjemnych efektach deliriantów."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Pozostałe efekty psychodelików",
+      "body": "Przemyślany przewodnik po słuchowych, dotykowych, wielozmysłowych, fizycznych i nieprzyjemnych efektach psychodelików."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Efekty wizualne psychodelików",
+      "body": "Przewodnik po efektach wizualnych psychodelików – od wyostrzeń wizualnych i zniekształceń po geometrię i stany halucynacyjne."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Replikacje dźwiękowe",
+      "body": "Odtworzenia dźwiękowe efektów subiektywnych, z przypisanym autorstwem artystów, którzy je stworzyli, zachowane z archiwum Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "O replikacjach",
+      "body": "Czym są replikacje, dlaczego ta sztuka jest hostowana tutaj oraz jak przypisywane jest autorstwo artystów."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Poradniki replikacji",
+      "body": "Poradniki i materiały dotyczące replikowania konkretnych efektów subiektywnych, zachowane z archiwum Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Odtworzenia",
+      "body": "Odtworzenia obrazowe, wideo i dźwiękowe doświadczeń zmysłowych wywoływanych przez efekty subiektywne."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Relacje z doświadczeń",
+      "body": "274 relacji · 179 substancji · 26 autorów"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Szukaj w dose.wiki",
+      "body": "Szukaj w dose.wiki substancji, efektów, relacji i profili."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antydepresant",
+      "body": "Leki przeciwdepresyjne to klasa psychoaktywnych leków stosowanych w leczeniu depresji i stanów pokrewnych. Większość leków przeciwdepresyjnych spowalnia ponowne wchłanianie serotoniny lub noradrenaliny w mózgu, co sprawia, że przez dłuższy czas pozostają one aktywne. Z tego powodu nie działają natychmiast i zaczynają działać dopiero po tygodniach. Lek przeciwdepresyjny nie jest przeciwieństwem leku \"depresyjnego\" (tłumiącego). Oba słowa używają \"depresji\" w różnych znaczeniach: jedno odnosi się do zaburzenia nastro",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Neuroleptyk",
+      "body": "Leki przeciwpsychotyczne (znane również jako neuroleptyki) to klasa substancji psychoaktywnych stosowanych w leczeniu psychozy. Psychoza obejmuje omamy, urojenia i zaburzenia myślenia. Leki przeciwpsychotyczne blokują głównie receptory dopaminowe. Ten blok zmniejsza przekazywanie sygnału dopaminowego, które według badaczy przebiega zbyt intensywnie podczas stanu psychotycznego.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Kannabinoid",
+      "body": "Kannabinoidy to klasa substancji psychoaktywnych, które zmieniają nastrój, apetyt, pamięć, percepcję i odczuwanie bólu poprzez układ endokannabinoidowy organizmu. Działają na receptory CB1, których normalnie używają naturalne, podobne do kannabis cząstki sygnałowe organizmu. Do typowych efektów należą relaksacja, zmienione poczucie czasu i zwiększony apetyt. Nazwa pochodzi od rośliny Cannabis, w której badacze po raz pierwszy zidentyfikowali te związki.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "deliriant",
+      "body": "Delirianty to podklasa halucynogenów, które wywołują delirium: stan dezorientacji, niemożność odróżnienia halucynacji od rzeczywistości oraz częstą amnezję po ich ustąpieniu. Delirianty blokują acetylocholinę, neuroprzekaźnik, którego mózg potrzebuje do pamięci, uwagi i stabilnego obrazu świata rzeczywistego. Psychodeliki i dysocjanty zwykle wywołują halucynacje, o których użytkownik wie, że są nierealne. Delirianty natomiast wywołują „prawdziwe” halucynacje, których użytkownik nie potrafi odróżnić od rzeczywistośc",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depresanty (znane również jako \"downery\") to klasa substancji psychoaktywnych, które spowalniają ośrodkowy układ nerwowy. Powodują relaksację, spokój, mniejszy lęk, senność i obniżenie hamowania. Większość depresantów wzmacnia GABA, główny hamujący, czyli \"hamujący\" układ mózgu. Silniejszy układ GABA zmniejsza aktywność w całym układzie nerwowym. Słowo \"depresant\" oznacza obniżenie aktywności układu nerwowego. Nie oznacza smutku.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "dysocjant",
+      "body": "Dysocjanty to podgrupa halucynogenów, które wywołują poczucie oderwania od ciała, własnego „ja” i otoczenia. Badacze przypuszczają, że dysocjanty blokują przede wszystkim receptory NMDA, które są częścią układu glutaminianergicznego. Układ ten łączy informacje zmysłowe i poczucie własnego „ja” w jedno spójne doświadczenie. Blokada receptorów zakłóca działanie tego układu i wywołuje poczucie odłączenia. Przy małych dawkach pojawia się wrażenie unoszenia się jak we śnie. Przy dużych dawkach dochodzi do pełnego doświa",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entaktogen",
+      "body": "Entaktogeny (znane również jako empatogeny) to klasa substancji psychoaktywnych, które wywołują otwartość emocjonalną, empatię, ciepło i bliskość wobec innych ludzi. Entaktogeny powodują głównie duży wyrzut serotoniny, wraz z pewną ilością dopaminy i noradrenaliny. Ta mieszanka sprawia, że doświadczenie jest łagodnie euforyczne i Społeczne, a nie silnie halucynogenne. Nazwa pochodzi od greckiego en („wewnątrz”), łacińskiego tactus („dotyk”) oraz -gen („wytwarzać”). Razem te części oznaczają „dotykać wewnątrz”.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedatyki hipnotyczne",
+      "body": "Sedatywno-hipnotyczne to substancje psychoaktywne, które zwykle wywołują sedację, senność lub sen. Ta klasa obejmuje kilka rodzin leków depresyjnych o różnych mechanizmach: benzodiazepiny, barbiturany, alkohol, analogi GABA oraz niektóre substancje działające na napięciowo-zależne kanały wapniowe. Opioidy mają własną kategorię.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Halucynogeny to klasa substancji psychoaktywnych, które wywołują silne zmiany w percepcji, nastroju i myśleniu. Doświadczenie często przypomina inny stan świadomości, a nie silniejszą lub słabszą wersję normalnej świadomości. Istnieją trzy podklasy halucynogenów: psychodeliki, dysocjanty i delirianty. Każda podklasa działa na inny układ mózgu i wywołuje inny typ doświadczenia. Nazwa pochodzi od łacińskiego hallucinari, co oznacza „błądzić myślami”.",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootropik",
+      "body": "Nootropiki (znane również jako substancje poznawcze lub „leki na inteligencję”) to klasa substancji psychoaktywnych, które wspierają sprawność umysłową, taką jak pamięć, koncentracja, uczenie się i motywacja. Zwykle mają niewiele skutków ubocznych. Nootropiki nie mają wspólnego mechanizmu działania. Różne nootropiki działają na różne sposoby: niektóre zmieniają poziom neuroprzekaźników, niektóre zwiększają przepływ krwi do mózgu, a niektóre chronią komórki mózgowe. Ich działanie jest zatem niewielkie i stopniowe, n",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioid",
+      "body": "Opioidy to klasa substancji psychoaktywnych, które łagodzą ból i wywołują euforię, relaksację oraz zadowolenie. Powodują również sedację. W wysokich dawkach opioidy spowalniają oddech do niebezpiecznego stopnia. Opioidy naśladują endorfiny, naturalne chemiczne środki przeciwbólowe organizmu, i działają na te same receptory. Nazwa pochodzi od opium, wyciągu z maku, oraz -oid („podobny do”). Termin „opiat” obejmuje wyłącznie naturalne pochodne maku, natomiast „opioid” obejmuje każdą substancję działającą na te recept",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "psychodelik",
+      "body": "Psychodeliki (zwane też halucynogenami serotoninergicznymi) to podgrupa halucynogenów, które zmieniają postrzeganie, emocje i sposób myślenia. Osoba przyjmująca psychodelik zwykle zdaje sobie sprawę, że jej doznania wynikają z działania substancji. Badacze przypuszczają, że psychodeliki działają głównie na receptor serotoninowy 5-HT2A, przez co mózg w mniejszym stopniu filtruje docierające do niego informacje. Do częstych efektów należą intensywniejsze barwy, płynnie zmieniające się wzory geometryczne, głębsze emoc",
+      "tag": "Indeks substancji"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "stymulant",
+      "body": "Stymulanty (znane również jako „dopalacze pobudzające”) to klasa substancji psychoaktywnych, które przyspieszają działanie ośrodkowego układu nerwowego. Zwiększają energię, czujność, pobudkę i koncentrację. Zmniejszają także apetyt i zmęczenie. Stymulanty głównie podnoszą poziom dopaminy i noradrenaliny, neuroprzekaźników odpowiedzialnych za napęd i czujność mózgu. Podniesiony poziom tych substancji jest również przyczyną, dla której po ustąpieniu efektów często następuje załamanie. Nazwa pochodzi od łacińskiego st",
+      "tag": "Indeks substancji"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Indeks substancji",
+      "body": "Przeglądaj rekordy substancji 266 w dose.wiki. Przeglądaj powiązane rekordy, źródła i kontekst dróg podania dose.wiki."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Subiektywne efekty działania dysocjantów",
+      "body": "Przemyślany przewodnik po efektach odłączenia, zmysłowych, poznawczych i fizycznych dysocjantów."
+    }
+  },
+  "pt": {
+    "/about": {
+      "art": "about",
+      "title": "Sobre dose.wiki",
+      "body": "Uma enciclopédia aberta de substâncias psicoativas e dos seus efeitos"
+    },
+    "/articles": {
+      "art": "articles",
+      "title": "Artigos",
+      "body": "Navegue pelos artigos do Índice de Efeitos publicados sobre 9 em dose.wiki."
+    },
+    "/changes": {
+      "art": "changes",
+      "title": "Mudanças recentes",
+      "body": "Todas as edições humanas a um artigo do dose.wiki, da mais recente para a mais antiga."
+    },
+    "/chemical-classes": {
+      "art": "chemicalClasses",
+      "title": "Índice de classes químicas",
+      "body": "Navegue pela árvore de classes químicas organizada por linhagem estrutural no dose.wiki."
+    },
+    "/docs/code": {
+      "art": "code",
+      "title": "Como o dose.wiki é construído",
+      "body": "Um tour educativo pela base de código do dose.wiki: sua arquitetura, camada de dados e os sistemas que alimentam o site público."
+    },
+    "/effects/group/cognitive": {
+      "art": "effects-cognitive",
+      "title": "Cognitivos",
+      "body": "Os efeitos cognitivos são efeitos subjetivos que alteram diretamente ou introduzem novo conteúdo num elemento da cognição de uma pessoa.",
+      "tag": "Índice de efeitos subjetivos"
+    },
+    "/effects/group/info": {
+      "art": "effects-info",
+      "title": "Mais informações",
+      "body": "O Índice de Efeitos Subjetivos é um catálogo abrangente de 232 efeitos subjetivos que podem ocorrer sob a influência de substâncias psicoativas.",
+      "tag": "Índice de efeitos subjetivos"
+    },
+    "/effects/group/library": {
+      "art": "effects-library",
+      "title": "Biblioteca",
+      "body": "A escrita em formato longo por trás do índice: as escalas que graduam a intensidade destes efeitos, os guias de substâncias que percorrem uma experiência de ponta a ponta, e os textos sobre sonhos e meditação.",
+      "tag": "Índice de efeitos subjetivos"
+    },
+    "/effects/group/physical": {
+      "art": "effects-physical",
+      "title": "Físicos",
+      "body": "Os efeitos físicos são efeitos subjetivos que afetam diretamente parte do corpo físico de uma pessoa.",
+      "tag": "Índice de efeitos subjetivos"
+    },
+    "/effects/group/sensory": {
+      "art": "effects-sensory",
+      "title": "Sensoriais",
+      "body": "Os efeitos sensoriais são efeitos subjetivos que alteram diretamente os sentidos de uma pessoa. Podem incluir qualquer combinação de visão, audição, tato, paladar e olfato.",
+      "tag": "Índice de efeitos subjetivos"
+    },
+    "/effects": {
+      "art": "effects",
+      "title": "Índice de efeitos subjetivos",
+      "body": "Explore verbetes de efeitos subjetivos de 232 em dose.wiki."
+    },
+    "/": {
+      "art": "home",
+      "title": "dose.wiki",
+      "body": "Um banco de dados enciclopédico aberto para o estudo da psicofarmacologia",
+      "labels": [
+        "Substâncias",
+        "Efeitos",
+        "Relatos",
+        "Reproduções",
+        "Sobre"
+      ]
+    },
+    "/docs/how": {
+      "art": "how",
+      "title": "Como os artigos de substâncias do dose.wiki são feitos",
+      "body": "Um passo a passo detalhado do pipeline de conteúdo do dose.wiki: scraping, extração de citações, síntese por IA, citações e revisão por especialistas humanos."
+    },
+    "/docs/license": {
+      "art": "license",
+      "title": "Licenciamento e reutilização",
+      "body": "Termos de reutilização para o conteúdo do dose.wiki, conjunto de dados, pacote de SVGs de moléculas, mídia de replicações, código-fonte, relatos de experiência, classificações..."
+    },
+    "/psychoactive/psychedelic/cognitive": {
+      "art": "psychoactiveCognitive",
+      "title": "Efeitos Cognitivos dos Psicodélicos",
+      "body": "Um guia selecionado dos efeitos cognitivos dos psicodélicos, incluindo amplificações, atenuações, estados novos, psicológicos e transpessoais."
+    },
+    "/psychoactive/deliriant": {
+      "art": "psychoactiveDeliriant",
+      "title": "Efeitos subjetivos dos delirantes",
+      "body": "Um guia selecionado dos efeitos visuais, auditivos, táteis, multissensoriais, cognitivos, físicos e desconfortáveis dos delirantes."
+    },
+    "/psychoactive/psychedelic/miscellaneous": {
+      "art": "psychoactiveMisc",
+      "title": "Efeitos Diversos dos Psicodélicos",
+      "body": "Um guia selecionado dos efeitos auditivos, táteis, multissensoriais, físicos e desagradáveis dos psicodélicos."
+    },
+    "/psychoactive/psychedelic/visual": {
+      "art": "psychoactiveSummary",
+      "title": "Efeitos visuais dos psicodélicos",
+      "body": "Um guia selecionado dos efeitos visuais dos psicodélicos, desde amplificações e distorções visuais até geometria e estados alucinatórios."
+    },
+    "/replications/audio": {
+      "art": "replicationAudio",
+      "title": "Replicações Áudio",
+      "body": "Recriações em áudio de efeitos subjetivos, creditadas aos artistas que as criaram e preservadas do arquivo do Effect Index."
+    },
+    "/replications/more-info": {
+      "art": "replicationInfo",
+      "title": "Sobre replicações",
+      "body": "O que são replicações, por que essa arte é hospedada aqui e como os artistas são creditados."
+    },
+    "/replications/tutorials": {
+      "art": "replicationTutorials",
+      "title": "Tutoriais de replicação",
+      "body": "Tutoriais e recursos para replicar efeitos subjetivos específicos, preservados do arquivo do Effect Index."
+    },
+    "/replications": {
+      "art": "replications",
+      "title": "Reproduções",
+      "body": "Recriações em imagem, vídeo e áudio das experiências sensoriais produzidas pelos efeitos subjetivos."
+    },
+    "/reports": {
+      "art": "reports",
+      "title": "Relatos de Experiência",
+      "body": "274 relatos · 179 substâncias · 26 autores"
+    },
+    "/search": {
+      "art": "search",
+      "title": "Pesquisar dose.wiki",
+      "body": "Pesquisar em dose.wiki substâncias, efeitos, relatos e perfis."
+    },
+    "/substances/group/antidepressant": {
+      "art": "substances-antidepressant",
+      "title": "Antidepressivo",
+      "body": "Antidepressivos são uma classe de medicamentos psicoativos que tratam a depressão e condições relacionadas. A maioria dos antidepressivos retarda a reabsorção de serotonina ou noradrenalina no cérebro, o que mantém mais delas ativas ao longo do tempo. Por essa razão, não têm efeito imediato e levam semanas para funcionar. Um antidepressivo não é o oposto de uma droga \"depressiva\". As duas palavras usam \"deprimir\" em sentidos diferentes: uma se refere ao transtorno de humor, e a outra a um sistema nervoso mais lento",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/antipsychotic": {
+      "art": "substances-antipsychotic",
+      "title": "Antipsicótico",
+      "body": "Antipsicóticos (também conhecidos como neurolépticos) são uma classe de medicamentos psicoativos que controlam a psicose. A psicose inclui alucinações, delírios e pensamento desorganizado. Os antipsicóticos bloqueiam principalmente os receptores de dopamina. Esse bloqueio reduz a sinalização da dopamina, que os pesquisadores acreditam estar excessivamente alta durante um estado psicótico.",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/cannabinoid": {
+      "art": "substances-cannabinoid",
+      "title": "Canabinoide",
+      "body": "Canabinoides são uma classe de substâncias psicoativas que alteram o humor, o apetite, a memória, a percepção e a dor por meio do sistema endocanabinoide do corpo. Eles atuam nos receptores CB1, que os sinalizadores químicos naturais do corpo semelhantes ao cannabis normalmente utilizam. Efeitos comuns são relaxamento, uma alteração da percepção do tempo e aumento do apetite. O nome vem da planta Cannabis, na qual os pesquisadores identificaram esses compostos pela primeira vez.",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/deliriant": {
+      "art": "substances-deliriant",
+      "title": "Delirante",
+      "body": "Delirantes são uma subclasse de alucinógenos que produzem delirium: um estado de confusão, uma incapacidade de distinguir alucinações da realidade e amnésia frequente depois. Os delirantes bloqueiam a acetilcolina, um neurotransmissor de que o cérebro precisa para a memória, a atenção e uma visão estável do mundo real. Psicodélicos e dissociativos geralmente causam alucinações que o usuário sabe serem irreais. Os delirantes, em vez disso, produzem alucinações \"verdadeiras\", que o usuário não consegue distinguir da ",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/depressants": {
+      "art": "substances-depressants",
+      "title": "All depressants",
+      "body": "Depressores (também conhecidos como \"downers\") são uma classe de substâncias psicoativas que desaceleram o sistema nervoso central. Produzem relaxamento, calma, menos ansiedade, sonolência e menor inibição. A maioria dos depressores potencializa o GABA, o principal sistema inibitório ou de \"freio\" do cérebro. Um sistema GABA mais forte reduz a atividade em todo o sistema nervoso. A palavra \"depressor\" significa menor atividade do sistema nervoso. Não significa tristeza.",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/dissociative": {
+      "art": "substances-dissociative",
+      "title": "Dissociativo",
+      "body": "Dissociativos são uma subclasse de alucinógenos que produzem uma sensação de desligamento do corpo, do senso de si mesmo e do ambiente. Os pesquisadores acreditam que os dissociativos bloqueiam principalmente os receptores NMDA, que fazem parte do sistema glutamatérgico. Esse sistema integra as informações sensoriais e o eu em uma experiência coerente. O bloqueio interrompe esse sistema e cria a sensação de desconexão. Em doses baixas, o efeito é um estado flutuante, semelhante a um sonho. Em doses altas, o efeito ",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/entactogen": {
+      "art": "substances-entactogen",
+      "title": "Entactógeno",
+      "body": "Entactógenos (também conhecidos como empatógenos) são uma classe de substâncias psicoativas que produzem abertura emocional, empatia, calor humano e proximidade com outras pessoas. Os entactógenos causam principalmente uma grande liberação de serotonina, com alguma dopamina e noradrenalina. Essa mistura torna a experiência levemente eufórica e social, não fortemente alucinatória. O nome vem do grego en (\"dentro\"), do latim tactus (\"toque\") e de -gen (\"produzir\"). Juntas, essas partes significam \"tocar por dentro\".",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/gabaergic": {
+      "art": "substances-gabaergic",
+      "title": "Sedativo-hipnóticos",
+      "body": "Sedativo-hipnóticos são substâncias psicoativas que geralmente causam sedação, sonolência ou sono. Esta classe inclui várias famílias de depressores com mecanismos diferentes: benzodiazepinas, barbitúricos, álcool, análogos do GABA e algumas substâncias que atuam nos canais de cálcio controlados por voltagem. Os opioides têm a sua própria categoria.",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/hallucinogens": {
+      "art": "substances-hallucinogens",
+      "title": "All hallucinogens",
+      "body": "Alucinógenos são uma classe de substâncias psicoativas que produzem fortes alterações na percepção, no humor e no pensamento. A experiência frequentemente parece um estado diferente de consciência, não uma versão mais forte ou mais fraca da consciência normal. Existem três subclasses de alucinógenos: psicodélicos, dissociativos e delirantes. Cada subclassa atua em um sistema cerebral diferente e produz um tipo diferente de experiência. O nome vem do latim hallucinari, que significa \"vagar na mente\".",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/nootropic": {
+      "art": "substances-nootropic",
+      "title": "Nootrópico",
+      "body": "Nootrópicos (também conhecidos como aprimoradores cognitivos ou \"drogas da inteligência\") são uma classe de substâncias psicoativas que favorecem o desempenho mental, como memória, foco, aprendizado e motivação. Geralmente têm poucos efeitos colaterais. Os nootrópicos não compartilham um único mecanismo. Nootrópicos diferentes funcionam de maneiras diferentes: alguns alteram os níveis de neurotransmissores, alguns aumentam o fluxo sanguíneo para o cérebro e alguns protegem as células cerebrais. Seus efeitos, portan",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/opioid": {
+      "art": "substances-opioid",
+      "title": "Opioide",
+      "body": "Opioides são uma classe de substâncias psicoativas que aliviam a dor e produzem euforia, relaxamento e sensação de contentamento. Também causam sedação. Em doses altas, os opioides tornam a respiração perigosamente lenta. Os opioides imitam as endorfinas, os analgésicos naturais do corpo, e atuam nos mesmos receptores opioides. O nome vem de opium, o extrato da papoula, e de -oid (\"semelhante a\"). O termo \"opiate\" abrange apenas os derivados naturais da papoula, mas \"opioid\" abrange qualquer substância que atue nes",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/psychedelic": {
+      "art": "substances-psychedelic",
+      "title": "Psicodélico",
+      "body": "Psicodélicos (também conhecidos como alucinógenos serotoninérgicos) são uma subclasse de alucinógenos que alteram a percepção, a emoção e o pensamento. O usuário geralmente permanece ciente de que uma droga causa a experiência. Os pesquisadores acreditam que os psicodélicos atuam principalmente em um receptor de serotonina chamado 5-HT2A, o qual afrouxa a filtragem normal das informações que chegam ao cérebro. Efeitos comuns são cores mais intensas, padrões geométricos fluidos, emoção mais profunda e uma sensação d",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances/group/stimulant": {
+      "art": "substances-stimulant",
+      "title": "Estimulante",
+      "body": "Estimulantes (também conhecidos como \"uppers\") são uma classe de substâncias psicoativas que aceleram o sistema nervoso central. Eles aumentam a energia, o estado de alerta, a vigília e a concentração. Também reduzem o apetite e a fadiga. Os estimulantes elevam principalmente os níveis de dopamina e noradrenalina, os químicos de impulso e alerta do cérebro. Esses níveis elevados são também a razão pela qual uma queda frequentemente segue os efeitos. O nome vem do latim stimulare, que significa \"incitar\".",
+      "tag": "Índice de Substâncias"
+    },
+    "/substances": {
+      "art": "substances",
+      "title": "Índice de Substâncias",
+      "body": "Ver os registros de substâncias de 266 em dose.wiki."
+    },
+    "/psychoactive/dissociative": {
+      "art": "summarySingle",
+      "title": "Efeitos subjetivos dos dissociativos",
+      "body": "Um guia selecionado dos efeitos de desconexão, sensoriais, cognitivos e físicos dos dissociativos."
+    }
+  }
+}
