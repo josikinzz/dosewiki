@@ -68,7 +68,6 @@ function ExpandableNoteRow({
   notesEmptyLabel?: string;
 }) {
   const t = useT();
-  const locale = useUiLocale();
   const editing = useArticleEdit();
   const [expanded, setExpanded] = useState(false);
   const hasNotes = !!notes?.trim();
