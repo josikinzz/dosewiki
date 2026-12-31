@@ -391,7 +391,9 @@ function getReplicationViewerRewriteUrl(
   request: NextRequest,
   appPath: string,
 ): URL | null {
-  if (appPath !== "/replications" || request.headers.has("rsc")) {
+  // Keep query-dependent metadata off the cached artist page.
+  const artist = /^\/replications\/artist\/[^/]+$/.test(appPath);
+  if ((!artist && appPath !== "/replications") || request.headers.has("rsc")) {
     return null;
   }
 
@@ -403,6 +405,10 @@ function getReplicationViewerRewriteUrl(
 
   const mirrorHost = localeForHost(request.headers.get("host"));
   const targetUrl = request.nextUrl.clone();
+  if (artist) {
+    targetUrl.pathname = `${mirrorHost?.pathPrefix ?? ""}${appPath}/viewer/${viewerSlug}`;
+    return targetUrl;
+  }
   targetUrl.pathname = mirrorHost
     ? localizedReplicationViewerRoutePath(mirrorHost, viewerSlug)
     : `${REPLICATION_VIEWER_ROUTE_PREFIX}${viewerSlug}`;
@@ -609,7 +615,8 @@ export async function middleware(request: NextRequest) {
   if (
     (readerPath && (isEffectIndex() || !reader)) ||
     (!readerPath && !localeHost && prefixLocale) ||
-    routePath.startsWith(REPLICATION_VIEWER_ROUTE_PREFIX)
+    routePath.startsWith(REPLICATION_VIEWER_ROUTE_PREFIX) ||
+    /^\/replications\/artist\/[^/]+\/viewer\//.test(routePath)
   ) {
     return browserPolicy.secure(
       NextResponse.rewrite(new URL(FLAVOR_GATED_NOT_FOUND_PATH, request.url), {

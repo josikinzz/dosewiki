@@ -1,3 +1,4 @@
+import { getTripReportExcerpt } from "../../../src/types/tripReport";
 import { localizedSubstanceName } from "../../../src/i18n/substanceNames";
 import { substanceIconName, effectIconName } from "../../../src/utils/josieIcons";
 import {
@@ -232,7 +233,7 @@ export async function loadCard(
       if (!report) return null;
       return {
         title: report.title,
-        body: buildMetadataDescription(report.introduction ?? ""),
+        body: buildMetadataDescription(report.introduction?.trim() || getTripReportExcerpt(report)),
         art: "report",
         tag: tag(2),
       };

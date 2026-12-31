@@ -440,6 +440,37 @@ describe("public request headers and glossary locale routing", () => {
     );
   });
 
+  it.each([
+    ["dose.wiki", "", ""],
+    ["fa.dose.wiki", "", "/fa"],
+    ["ru.dose.wiki", "", "/ru"],
+    ["zh.dose.wiki", "", "/zh"],
+    ["dose.wiki", "/read/ar", "/read/ar"],
+  ])("isolates artist viewer metadata on %s%s", async (host, prefix, destination) => {
+    const { middleware } = await import("./middleware");
+    const artist = "/replications/artist/chelsea-morgan";
+    const slug = "after-images-chelsea-morgan";
+    const url = prefix + artist + "?viewer=" + slug;
+    const response = await middleware(makePublicRequest(url, { host }));
+    const rewrite = new URL(response.headers.get("x-middleware-rewrite")!);
+    expect(rewrite.pathname).toBe(destination + artist + "/viewer/" + slug);
+    expect(rewrite.searchParams.get("viewer")).toBe(slug);
+  });
+
+  it("preserves ordinary artist requests and keeps viewer routes internal", async () => {
+    const { middleware } = await import("./middleware");
+    const artist = "/replications/artist/chelsea-morgan";
+    for (const request of [
+      makePublicRequest(artist),
+      makePublicRequest(artist + "?viewer=bad/slug"),
+      makePublicRequest(artist + "?viewer=work", { rsc: "1" }),
+    ]) {
+      expect((await middleware(request)).headers.get("x-middleware-rewrite")).toBeNull();
+    }
+    const direct = await middleware(makePublicRequest(artist + "/viewer/work"));
+    expect(new URL(direct.headers.get("x-middleware-rewrite")!).pathname).toBe("/_flavor-gated/not-found");
+  });
+
   it("rewrites a non-mirror glossary locale to its static route", async () => {
     const { middleware } = await import("./middleware");
     const response = await middleware(makePublicRequest("/glossary?locale=de"));
