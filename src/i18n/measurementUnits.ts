@@ -68,11 +68,21 @@ const FA_TIME_UNITS: Readonly<Record<string, string>> = Object.freeze({
   yrs: "سال",
 });
 
+const DOSE_UNITS_BY_LOCALE: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  fa: FA_DOSE_UNITS,
+});
+
+const TIME_UNITS_BY_LOCALE: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  fa: FA_TIME_UNITS,
+});
+
 export function localizeDoseUnit(locale: string | null | undefined, unit: string): string {
-  if (locale !== "fa") return unit;
+  if (!locale) return unit;
+  const table = DOSE_UNITS_BY_LOCALE[locale];
+  if (!table) return unit;
   const trimmed = unit.trim();
   const normalized = trimmed.toLowerCase().replace(/\s+/g, "");
-  return FA_DOSE_UNITS[normalized] ?? unit;
+  return table[normalized] ?? unit;
 }
 
 export function formatMeasurementQuantity(
@@ -106,25 +116,34 @@ const PROSE_TIME_MEASUREMENT = new RegExp(
   "gi",
 );
 
-function replaceMeasurementsInSegment(segment: string): string {
+function replaceMeasurementsInSegment(
+  locale: string,
+  segment: string,
+): string {
+  const doseUnits = DOSE_UNITS_BY_LOCALE[locale];
+  const timeUnits = TIME_UNITS_BY_LOCALE[locale];
+  const rtl = isRtlLocale(locale);
+
   return segment
     .replace(
       PROSE_MEASUREMENT,
       (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
         const unit = unit1 ?? unit2 ?? "";
-        const localized = FA_DOSE_UNITS[unit.toLowerCase()];
-        if (!localized) return _match;
+        const localized = doseUnits?.[unit.toLowerCase()];
+        if (!localized && !rtl) return _match;
         const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
-        return `${LRI}${cleanQty}${PDI} ${localized}`;
+        const renderedUnit = localized ?? unit;
+        return rtl ? `${LRI}${cleanQty}${PDI} ${renderedUnit}` : `${cleanQty} ${renderedUnit}`;
       },
     )
     .replace(
       PROSE_TIME_MEASUREMENT,
       (_match, qty: string, unit: string) => {
-        const localized = FA_TIME_UNITS[unit.toLowerCase()];
-        if (!localized) return _match;
+        const localized = timeUnits?.[unit.toLowerCase()];
+        if (!localized && !rtl) return _match;
         const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
-        return `${LRI}${cleanQty}${PDI} ${localized}`;
+        const renderedUnit = localized ?? unit;
+        return rtl ? `${LRI}${cleanQty}${PDI} ${renderedUnit}` : `${cleanQty} ${renderedUnit}`;
       },
     );
 }
@@ -133,7 +152,9 @@ export function localizeMeasurementUnitsInProse(
   locale: string | null | undefined,
   text: string,
 ): string {
-  if (locale !== "fa" || !/\d/.test(text) || !/[a-zA-Zµμ]/.test(text)) {
+  if (!locale) return text;
+  const hasLocaleTable = Boolean(DOSE_UNITS_BY_LOCALE[locale] || TIME_UNITS_BY_LOCALE[locale]);
+  if ((!hasLocaleTable && !isRtlLocale(locale)) || !/\d/.test(text) || !/[a-zA-Zµμ]/.test(text)) {
     return text;
   }
 
@@ -142,13 +163,13 @@ export function localizeMeasurementUnitsInProse(
   for (const match of text.matchAll(PROTECTED_PROSE_SPAN)) {
     const start = match.index ?? 0;
     if (start > cursor) {
-      result += replaceMeasurementsInSegment(text.slice(cursor, start));
+      result += replaceMeasurementsInSegment(locale, text.slice(cursor, start));
     }
     result += match[0];
     cursor = start + match[0].length;
   }
   if (cursor < text.length) {
-    result += replaceMeasurementsInSegment(text.slice(cursor));
+    result += replaceMeasurementsInSegment(locale, text.slice(cursor));
   }
   return result;
 }

@@ -1934,3 +1934,41 @@ mirror follows the same path as the first. Write steps follow
    that matter for the language: Google Search Console and Bing Webmaster Tools
    for every language, plus Baidu Webmaster Tools for Chinese and Yandex
    Webmaster for Russian. Submit the mirror's `/sitemap.xml`.
+
+## Right-to-left (RTL) writing systems
+
+RTL support is shared across all RTL languages (`ar`, `fa`, `he`, `ur`, and any
+registry entry with `"direction": "rtl"` via `src/i18n/localeDirection.ts`).
+New RTL mirrors and `/read/<lang>` paths inherit these rules automatically:
+
+- **Direction and portaled overlays.** Mirror layouts and
+  `src/app/read/[language]/layout.tsx` set `dir={localeDirection(locale)}`.
+  Radix UI wrappers (`src/components/ui/{tabs,select,dropdown-menu,toggle-group,dialog,popover}.tsx`)
+  pass `dir` (and `lang` on portaled content) from `useUiLocale()`, so modals,
+  menus, and popovers stay RTL even when mounted into `document.body` on
+  `/read/<lang>` routes.
+- **Logical layout & mirrored decorative gradients.** Public components and
+  stylesheets use logical properties (`text-start`, `ps-*`, `pe-*`, `ms-*`,
+  `me-*`, `start-*`, `end-*`, `padding-inline-start`, `border-inline-start`).
+  Directional gradient overlays (`[data-dose-tier]` and `[data-plateau-tier]`
+  in `src/styles/utilities-theme.css`) mirror under `[dir="rtl"]` with
+  `transform: scaleX(-1)` so the solid edge stays behind the tier label.
+- **Always-LTR exceptions.** Code/JSON blocks (`[dir="rtl"] pre` and
+  `AboutArchivePreview`), range sliders (`AppearanceAxes`, `AppearancePanel`,
+  `AudioReplicationPlayer`, `ViewerTransport`), and retained Latin substance
+  names, chemical formulas, and chemistry identifiers stay explicitly
+  `dir="ltr"` (and `lang="en"` where Latin/Western digits are required).
+- **BiDi numeric isolation & localized units.** `src/i18n/measurementUnits.ts`
+  and `lib/translation/liveTranslation.ts` wrap numeric dosage, duration,
+  tolerance, and half-life ranges in Unicode LRI/PDI (`\u2066...\u2069`) for
+  every RTL locale, and localize unit words for locales registered in
+  `DOSE_UNITS_BY_LOCALE` / `TIME_UNITS_BY_LOCALE`.
+- **Fonts & digits.** Scope script-specific font rules to `[lang="<code>"]`
+  (never bare `:lang(...)`, which matches descendants and overrides utility
+  `.font-mono`), keep `[dir="rtl"] :is(pre, code, kbd, samp, .font-mono)` in
+  monospace, and keep `[dir="rtl"] [lang="en"]` on Inter so formulas and Latin
+  identifiers retain Western digits even when the script font maps ASCII digits
+  to localized numerals (such as `Vazirmatn-FD-NL`).
+- **Regression guardrails.** `src/i18n/rtlFoundations.test.ts` checks Radix
+  direction wiring, LTR sliders/JSON/code rules, `[dir="rtl"]` gradient
+  mirroring, mobile effect-chip flex rules, and RTL BiDi range isolation.

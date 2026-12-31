@@ -51,13 +51,14 @@ import { isPublishableReplication } from "../../src/types/replications";
 import { createTranslationRequestPool, type TranslationRequestPool } from "./requestPool";
 import { soloClaim, type TranslationWave } from "./translationWave";
 import { englishFallbackPointers, fallbackSources, noteEnglishFallback, type FallbackPointer } from "./englishFallback";
+import { isRtlLocale } from "../../src/i18n/localeDirection";
 import { localizeMeasurementUnitsInProse } from "../../src/i18n/measurementUnits";
 
 function localizeDisplayTranslations(
   localeCode: string,
   translations: Map<string, string>,
 ): Map<string, string> {
-  if (localeCode !== "fa") return translations;
+  if (!isRtlLocale(localeCode)) return translations;
   const localized = new Map<string, string>();
   for (const [key, value] of translations) {
     localized.set(key, localizeMeasurementUnitsInProse(localeCode, value));
@@ -79,7 +80,7 @@ function localizeArticleMeasurementFields<T>(
   localeCode: string,
   kind: TranslationRecordKind,
 ): T {
-  if (localeCode !== "fa" || kind !== "article" || !record || typeof record !== "object") {
+  if (!isRtlLocale(localeCode) || kind !== "article" || !record || typeof record !== "object") {
     return record;
   }
   const source = record as Record<string, unknown>;

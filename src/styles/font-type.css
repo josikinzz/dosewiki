@@ -120,7 +120,7 @@ html[data-reader-leading] li {
   );
 }
 
-:lang(fa) [lang="en"] {
+[dir="rtl"] [lang="en"] {
   --font-family-body:
     var(--font-body, Inter), Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
