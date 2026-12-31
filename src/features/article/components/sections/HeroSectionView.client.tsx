@@ -11,6 +11,7 @@ import {
 } from "@/data/builders/articleChemistryPresentation";
 import { useT, useUiLocale } from "@/i18n/client";
 import { localizedSubstanceName } from "@/i18n/substanceNames";
+import { isRtlLocale } from "@/i18n/localeDirection";
 import {
   getCategoryIcon,
   getChemicalClassIcon,
@@ -243,7 +244,7 @@ export const HeroSectionView = memo(function HeroSectionView({
             }
           >
             <EditableValue label="Title" path="title" value={title}>
-              {locale === "fa" && !showEnglishSubtitle ? (
+              {isRtlLocale(locale) && !showEnglishSubtitle ? (
                 <span lang="en" dir="ltr">{displayTitle}</span>
               ) : (
                 displayTitle

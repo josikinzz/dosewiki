@@ -236,7 +236,7 @@ export function CollapsibleStage({
               path={notePath}
               value={note}
             >
-              <p className="theme-text-secondary pb-3 pl-[2.625rem] pr-3 text-sm leading-relaxed">
+              <p className="theme-text-secondary pb-3 pe-3 ps-[2.625rem] text-sm leading-relaxed">
                 {note}
               </p>
             </MaybeEditable>
@@ -245,7 +245,7 @@ export function CollapsibleStage({
       )}
       {!hasNote && notePath ? (
         <EditableSlot
-          className="pb-3 pl-[2.625rem] pr-3"
+          className="pb-3 pe-3 ps-[2.625rem]"
           emptyLabel="Add a {{label}} note"
           label="{{label}} note"
           labelValues={{ label: stageLabel }}
@@ -290,7 +290,7 @@ function SubcategorySection({
   return (
     <div
       className={cn(
-        !isGeneral && "theme-effect-subcategory pl-5 pt-5 first:pt-0 sm:pl-6",
+        !isGeneral && "theme-effect-subcategory ps-5 pt-5 first:pt-0 sm:ps-6",
       )}
     >
       {!isGeneral && (

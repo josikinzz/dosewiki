@@ -41,6 +41,7 @@ import { icons } from "@/utils/iconNames";
 import { effectIconName } from "@/utils/josieIcons";
 import { getRequestLocale, t } from "@/i18n/server";
 import { localizedSubstanceName } from "@/i18n/substanceNames";
+import { isRtlLocale } from "@/i18n/localeDirection";
 
 interface CategoryPageProps {
   detail: CategoryDetail;
@@ -283,7 +284,7 @@ export function CategoryPage({
               {detail.groups.flatMap((group) => group.drugs).map((drug) => {
                 const locale = getRequestLocale();
                 const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
-                const retainedLatin = locale === "fa" && displayName === drug.name;
+                const retainedLatin = isRtlLocale(locale) && displayName === drug.name;
                 return (
                   <IndexCardListItem
                     key={drug.slug}

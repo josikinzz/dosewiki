@@ -101,12 +101,12 @@ html[data-reader-leading] li {
   letter-spacing: 0;
 }
 
-[lang="fa"] pre {
+[dir="rtl"] pre {
   direction: ltr;
   text-align: left;
 }
 
-[lang="fa"] :is(pre, code, kbd, samp, .font-mono) {
+[dir="rtl"] :is(pre, code, kbd, samp, .font-mono) {
   font-family: var(
     --font-mono,
     ui-monospace,
