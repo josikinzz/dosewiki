@@ -1,3 +1,5 @@
+import type { Nodes } from "mdast";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import { getTripReportExcerpt } from "../../../src/types/tripReport";
 import { localizedSubstanceName } from "../../../src/i18n/substanceNames";
 import { substanceIconName, effectIconName } from "../../../src/utils/josieIcons";
@@ -43,6 +45,16 @@ import readerPages from "./readerPages.json";
 import type { Card } from "./render";
 
 const pages: Record<string, Record<string, Card>> = readerPages;
+
+function markdownText(node: Nodes): string {
+  if (node.type === "break") return " ";
+  if (node.type === "image" || node.type === "imageReference") return node.alt ?? "";
+  if (node.type === "html") return "";
+  if ("value" in node) return node.value;
+  if (!("children" in node)) return "";
+  const block = ["root", "blockquote", "list", "listItem"].includes(node.type);
+  return node.children.map(markdownText).join(block ? " " : "");
+}
 
 export function effectExcerpt(
   record: {
@@ -123,12 +135,13 @@ export async function loadCard(
     const copy = await getCopyByKeys([key]);
     const description = copy.text(key) || definition.description;
     const translated = t(description);
+    const body = code !== "en" && translated === description
+      ? t(definition.description)
+      : translated;
     return {
       art: "icon1",
       title: t(definition.name),
-      body: code !== "en" && translated === description
-        ? t(definition.description)
-        : translated,
+      body: markdownText(fromMarkdown(body)),
       tag: tag(1),
       icon: effectIconName("category/" + child) ?? "lucide:eye",
     };

@@ -67,13 +67,35 @@ describe("localized social images", () => {
       for (const { slug, description } of EFFECT_CATEGORY_DEFINITIONS) {
         for (const locale of LOCALE_CODES) {
           const card = await loadCard(locale, ["effects", "category", slug]);
-          expect(card?.body).toBe(translateMessage(locale, description));
+          expect(card?.body?.replace(/\s+/g, " ")).toBe(
+            translateMessage(locale, description).replace(/\s+/g, " "),
+          );
           if (locale !== "en") expect(card?.body).not.toBe(description);
         }
       }
       const visual = await loadCard("ar", ["effects", "category", "visual-effects"]);
       expect(visual?.body).toMatch(/^[\p{Script=Arabic}]/u);
       expect(await loadCard("ar", ["effects", "category", "missing"])).toBeNull();
+    } finally {
+      copy.mockRestore();
+    }
+  });
+
+  it("renders edited category Markdown as plain text after choosing the translation", async () => {
+    const copy = vi.spyOn(copyBlocks, "getCopyByKeys").mockResolvedValue(
+      copyBlocks.createCopyResolver([{
+        key: "effects-category-visual-effects",
+        label: "Visual Effects description",
+        group: "Effect categories",
+        kind: "markdown",
+        body: "**Visual effects** alter [sight](/effects).\n\n*Example* &amp; detail.",
+      }]),
+    );
+    try {
+      const path = ["effects", "category", "visual-effects"];
+      expect((await loadCard("en", path))?.body).toBe("Visual effects alter sight. Example & detail.");
+      const definition = EFFECT_CATEGORY_DEFINITIONS.find(({ slug }) => slug === path[2])!;
+      expect((await loadCard("ar", path))?.body).toBe(translateMessage("ar", definition.description));
     } finally {
       copy.mockRestore();
     }
