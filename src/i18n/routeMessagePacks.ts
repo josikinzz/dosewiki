@@ -1,6 +1,7 @@
 export const CLIENT_MESSAGE_LOCALES = [
   "zh-Hans",
   "ru",
+  "fa",
   "ar",
   "cs",
   "de",

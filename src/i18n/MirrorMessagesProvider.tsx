@@ -7,6 +7,7 @@ import type { UiLocale } from "./messages";
 const providers = {
   "zh-Hans": dynamic<{ children: ReactNode }>(() => import("@/i18n/ChineseMessagesProvider")),
   "ru": dynamic<{ children: ReactNode }>(() => import("@/i18n/RussianMessagesProvider")),
+  "fa": dynamic<{ children: ReactNode }>(() => import("@/i18n/PersianMessagesProvider")),
   "ar": dynamic<{ children: ReactNode }>(() => import("@/i18n/ArabicMessagesProvider")),
   "cs": dynamic<{ children: ReactNode }>(() => import("@/i18n/CzechMessagesProvider")),
   "de": dynamic<{ children: ReactNode }>(() => import("@/i18n/GermanMessagesProvider")),

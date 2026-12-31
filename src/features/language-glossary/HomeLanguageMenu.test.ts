@@ -14,7 +14,8 @@ describe("orderHomeLanguages", () => {
     expect(ordered.map(homeLanguageEnglishLabel)).toEqual([null, "Chinese", "Czech", "Italian", "Vietnamese"]);
   });
 
-  it("links glossary-only languages without a mirror directly to their glossary page", () => {
-    expect(homeLanguageHref("fa")).toBe("https://dose.wiki/glossary?locale=fa");
+  it("links mirrors to their host and glossary-only languages directly to their glossary page", () => {
+    expect(homeLanguageHref("fa")).toBe("https://fa.dose.wiki/");
+    expect(homeLanguageHref("vi")).toBe("https://dose.wiki/glossary?locale=vi");
   });
 });
