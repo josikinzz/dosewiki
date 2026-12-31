@@ -5109,11 +5109,13 @@
       "source": "model"
     },
     "dissociative": {
-      "target": "گسست‌آور",
+      "target": "منفک‌کننده",
       "kind": "register",
       "status": "draft",
       "source": "model",
       "variants": [
+        "منفک کننده",
+        "گسست‌آور",
         "تجزیه‌کننده",
         "دیسوسیتیو"
       ]
