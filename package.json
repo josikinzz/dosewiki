@@ -135,6 +135,8 @@
     "replications:regenerate-thumbnails": "bun scripts/replications/regenerate-missing-thumbnails.mjs",
     "replications:generate-gif-motion": "bun scripts/replications/generate-gif-motion-renditions.mjs",
     "replications:prepare-image-renditions": "bun scripts/replications/prepare-r2-image-renditions.ts",
+    "replications:order:run": "bun scripts/replications/order-playlists-pipeline.mjs",
+    "replications:order:apply": "bun scripts/replications/apply-playlist-order.mjs",
     "data:sync-production": "bun scripts/data-ops/sync-data-to-production.mjs",
     "data:export": "bun scripts/data-ops/export-data-to-json.mjs",
     "postgres:local": "node scripts/postgres/local-db.mjs",
