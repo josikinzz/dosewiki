@@ -1,7 +1,37 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" with { type: "json" };
+import arSubstanceNames from "../../data/i18n/substance-names/ar.json" with { type: "json" };
+import csSubstanceNames from "../../data/i18n/substance-names/cs.json" with { type: "json" };
+import deSubstanceNames from "../../data/i18n/substance-names/de.json" with { type: "json" };
+import esSubstanceNames from "../../data/i18n/substance-names/es.json" with { type: "json" };
+import faSubstanceNames from "../../data/i18n/substance-names/fa.json" with { type: "json" };
+import frSubstanceNames from "../../data/i18n/substance-names/fr.json" with { type: "json" };
+import hiSubstanceNames from "../../data/i18n/substance-names/hi.json" with { type: "json" };
+import jaSubstanceNames from "../../data/i18n/substance-names/ja.json" with { type: "json" };
+import koSubstanceNames from "../../data/i18n/substance-names/ko.json" with { type: "json" };
+import nlSubstanceNames from "../../data/i18n/substance-names/nl.json" with { type: "json" };
+import plSubstanceNames from "../../data/i18n/substance-names/pl.json" with { type: "json" };
+import ptSubstanceNames from "../../data/i18n/substance-names/pt.json" with { type: "json" };
+import ruSubstanceNames from "../../data/i18n/substance-names/ru.json" with { type: "json" };
+import zhHansSubstanceNames from "../../data/i18n/substance-names/zh-Hans.json" with { type: "json" };
+
+const SUBSTANCE_NAME_TABLES = Object.freeze({
+  ar: arSubstanceNames,
+  cs: csSubstanceNames,
+  de: deSubstanceNames,
+  es: esSubstanceNames,
+  fa: faSubstanceNames,
+  fr: frSubstanceNames,
+  hi: hiSubstanceNames,
+  ja: jaSubstanceNames,
+  ko: koSubstanceNames,
+  nl: nlSubstanceNames,
+  pl: plSubstanceNames,
+  pt: ptSubstanceNames,
+  ru: ruSubstanceNames,
+  "zh-Hans": zhHansSubstanceNames,
+});
 
 import { STYLE_GUIDE_PROMPT_STRINGS, styleGuidePromptLines } from "./style-guide.mjs";
 import { acceptedRenderings, glossaryMatcher } from "./glossary-use.mjs";
@@ -301,9 +331,9 @@ const genreRules = {
 const nameTables = new Map();
 
 function reviewedNames(code, source) {
-  if (!Object.hasOwn(LOCALES, code)) return {};
+  if (!Object.hasOwn(SUBSTANCE_NAME_TABLES, code)) return {};
   if (!nameTables.has(code)) {
-    const names = JSON.parse(readFileSync(new URL(`../../data/i18n/substance-names/${code}.json`, import.meta.url), "utf8"));
+    const names = SUBSTANCE_NAME_TABLES[code];
     const terms = Object.fromEntries(Object.entries(names).flatMap(([slug, name]) => [[slug, name], [slug.replaceAll("-", " "), name]]));
     nameTables.set(code, terms);
   }
