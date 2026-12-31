@@ -82,7 +82,7 @@ export default async function DocsCodePage() {
   const tocItems = TOC_ITEMS.map(({ id, icon, copyKey }) => ({
     id,
     icon,
-    label: copy.text(copyKey),
+    label: t(copy.text(copyKey)),
   }));
   return (
     <main
@@ -100,20 +100,20 @@ export default async function DocsCodePage() {
 
         <header className="flex flex-col gap-4">
           <h1 className="theme-accent-heading font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            {copy.text("docs-code-header-title")}
+            {t(copy.text("docs-code-header-title"))}
           </h1>
           <p className="theme-text-muted max-w-[68ch] text-base">
-            {copy.text("docs-code-header-tagline")}
+            {t(copy.text("docs-code-header-tagline"))}
           </p>
           <p className="theme-text-secondary max-w-[68ch] text-[1.0625rem] leading-7">
-            <DocsInline>{copy.text("docs-code-header-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-header-intro"))}</DocsInline>
           </p>
         </header>
 
         <section id="s1" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>01</span>{" "}
-            {copy.text("docs-code-s1-heading")}
+            {t(copy.text("docs-code-s1-heading"))}
           </h2>
 
           <div role="presentation" className="theme-horizontal-divider mt-6" />
@@ -123,7 +123,7 @@ export default async function DocsCodePage() {
                 {overview.substanceCount.toLocaleString()}
               </dt>
               <dd className="theme-text-muted mt-1.5 text-sm leading-6">
-                {copy.text("docs-code-s1-stat-articles")}
+                {t(copy.text("docs-code-s1-stat-articles"))}
               </dd>
             </div>
             <div className="min-w-0">
@@ -131,7 +131,7 @@ export default async function DocsCodePage() {
                 {overview.effectCount.toLocaleString()}
               </dt>
               <dd className="theme-text-muted mt-1.5 text-sm leading-6">
-                {copy.text("docs-code-s1-stat-effects")}
+                {t(copy.text("docs-code-s1-stat-effects"))}
               </dd>
             </div>
             <div className="min-w-0">
@@ -139,14 +139,14 @@ export default async function DocsCodePage() {
                 {overview.reportCount.toLocaleString()}
               </dt>
               <dd className="theme-text-muted mt-1.5 text-sm leading-6">
-                {copy.text("docs-code-s1-stat-reports")}
+                {t(copy.text("docs-code-s1-stat-reports"))}
               </dd>
             </div>
             <div className="min-w-0">
               <dt className={`${STAT_NUMBER_CLASS} text-2xl`}>~1,400</dt>
               <dd className="theme-text-muted mt-1.5 text-sm leading-6">
                 <DocsInline>
-                  {copy.text("docs-code-s1-stat-src-files")}
+                  {t(copy.text("docs-code-s1-stat-src-files"))}
                 </DocsInline>
               </dd>
             </div>
@@ -154,7 +154,7 @@ export default async function DocsCodePage() {
               <dt className={`${STAT_NUMBER_CLASS} text-2xl`}>~700</dt>
               <dd className="theme-text-muted mt-1.5 text-sm leading-6">
                 <DocsInline>
-                  {copy.text("docs-code-s1-stat-scripts")}
+                  {t(copy.text("docs-code-s1-stat-scripts"))}
                 </DocsInline>
               </dd>
             </div>
@@ -162,18 +162,18 @@ export default async function DocsCodePage() {
           <div role="presentation" className="theme-horizontal-divider mt-6" />
 
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s1-body")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s1-body"))}</DocsInline>
           </p>
         </section>
 
         <section id="s2" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>02</span>{" "}
-            {copy.text("docs-code-s2-heading")}
+            {t(copy.text("docs-code-s2-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s2-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s2-intro"))}</DocsInline>
           </p>
 
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm">
@@ -182,35 +182,35 @@ export default async function DocsCodePage() {
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ background: DOMAIN_VAR.blue }}
               />{" "}
-              {copy.text("docs-code-s2-legend-public")}
+              {t(copy.text("docs-code-s2-legend-public"))}
             </div>
             <div className="theme-text-secondary flex items-center gap-2">
               <span
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ background: DOMAIN_VAR.gold }}
               />{" "}
-              {copy.text("docs-code-s2-legend-dev")}
+              {t(copy.text("docs-code-s2-legend-dev"))}
             </div>
             <div className="theme-text-secondary flex items-center gap-2">
               <span
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ background: DOMAIN_VAR.green }}
               />{" "}
-              {copy.text("docs-code-s2-legend-data")}
+              {t(copy.text("docs-code-s2-legend-data"))}
             </div>
             <div className="theme-text-secondary flex items-center gap-2">
               <span
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ background: DOMAIN_VAR.orange }}
               />{" "}
-              {copy.text("docs-code-s2-legend-scripts")}
+              {t(copy.text("docs-code-s2-legend-scripts"))}
             </div>
             <div className="theme-text-secondary flex items-center gap-2">
               <span
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ background: DOMAIN_VAR.plum }}
               />{" "}
-              {copy.text("docs-code-s2-legend-external")}
+              {t(copy.text("docs-code-s2-legend-external"))}
             </div>
           </div>
 
@@ -251,7 +251,7 @@ export default async function DocsCodePage() {
 
           <Alert variant="success" className="mt-5">
             <AlertDescription>
-              <DocsInline>{copy.text("docs-code-s2-callout")}</DocsInline>
+              <DocsInline>{t(copy.text("docs-code-s2-callout"))}</DocsInline>
             </AlertDescription>
           </Alert>
         </section>
@@ -259,7 +259,7 @@ export default async function DocsCodePage() {
         <section id="s3" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>03</span>{" "}
-            {copy.text("docs-code-s3-heading")}
+            {t(copy.text("docs-code-s3-heading"))}
           </h2>
 
           <ContentCard
@@ -271,17 +271,17 @@ export default async function DocsCodePage() {
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-framework-label")}
+                    {t(copy.text("docs-code-s3-framework-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-framework-title")}
+                    {t(copy.text("docs-code-s3-framework-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
                 <DocsInline>
-                  {copy.text("docs-code-s3-framework-body")}
+                  {t(copy.text("docs-code-s3-framework-body"))}
                 </DocsInline>
               </p>
             </DefinitionRow>
@@ -289,17 +289,17 @@ export default async function DocsCodePage() {
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-database-label")}
+                    {t(copy.text("docs-code-s3-database-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-database-title")}
+                    {t(copy.text("docs-code-s3-database-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
                 <DocsInline>
-                  {copy.text("docs-code-s3-database-body")}
+                  {t(copy.text("docs-code-s3-database-body"))}
                 </DocsInline>
               </p>
             </DefinitionRow>
@@ -307,49 +307,49 @@ export default async function DocsCodePage() {
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-auth-label")}
+                    {t(copy.text("docs-code-s3-auth-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-auth-title")}
+                    {t(copy.text("docs-code-s3-auth-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
-                <DocsInline>{copy.text("docs-code-s3-auth-body")}</DocsInline>
+                <DocsInline>{t(copy.text("docs-code-s3-auth-body"))}</DocsInline>
               </p>
             </DefinitionRow>
             <DefinitionRow
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-ai-label")}
+                    {t(copy.text("docs-code-s3-ai-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-ai-title")}
+                    {t(copy.text("docs-code-s3-ai-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
-                <DocsInline>{copy.text("docs-code-s3-ai-body")}</DocsInline>
+                <DocsInline>{t(copy.text("docs-code-s3-ai-body"))}</DocsInline>
               </p>
             </DefinitionRow>
             <DefinitionRow
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-styling-label")}
+                    {t(copy.text("docs-code-s3-styling-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-styling-title")}
+                    {t(copy.text("docs-code-s3-styling-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
                 <DocsInline>
-                  {copy.text("docs-code-s3-styling-body")}
+                  {t(copy.text("docs-code-s3-styling-body"))}
                 </DocsInline>
               </p>
             </DefinitionRow>
@@ -357,33 +357,33 @@ export default async function DocsCodePage() {
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-media-label")}
+                    {t(copy.text("docs-code-s3-media-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-media-title")}
+                    {t(copy.text("docs-code-s3-media-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
-                <DocsInline>{copy.text("docs-code-s3-media-body")}</DocsInline>
+                <DocsInline>{t(copy.text("docs-code-s3-media-body"))}</DocsInline>
               </p>
             </DefinitionRow>
             <DefinitionRow
               term={
                 <div>
                   <div className={CARD_LABEL_CLASS}>
-                    {copy.text("docs-code-s3-tooling-label")}
+                    {t(copy.text("docs-code-s3-tooling-label"))}
                   </div>
                   <div className={`${CARD_TITLE_CLASS} mb-0`}>
-                    {copy.text("docs-code-s3-tooling-title")}
+                    {t(copy.text("docs-code-s3-tooling-title"))}
                   </div>
                 </div>
               }
             >
               <p className={PROSE_CLASS}>
                 <DocsInline>
-                  {copy.text("docs-code-s3-tooling-body")}
+                  {t(copy.text("docs-code-s3-tooling-body"))}
                 </DocsInline>
               </p>
             </DefinitionRow>
@@ -393,11 +393,11 @@ export default async function DocsCodePage() {
         <section id="s4" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>04</span>{" "}
-            {copy.text("docs-code-s4-heading")}
+            {t(copy.text("docs-code-s4-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s4-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s4-intro"))}</DocsInline>
           </p>
 
           <pre className={`${PRE_CLASS} mt-5`}>
@@ -518,27 +518,27 @@ export default async function DocsCodePage() {
 
           <div role="presentation" className="theme-horizontal-divider mt-6" />
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s4-skills")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s4-skills"))}</DocsInline>
           </p>
         </section>
 
         <section id="s5" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>05</span>{" "}
-            {copy.text("docs-code-s5-heading")}
+            {t(copy.text("docs-code-s5-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s5-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s5-intro"))}</DocsInline>
           </p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <ContentCard variant="subtle" className={CONTENT_CARD_CLASS}>
               <div className={CARD_LABEL_CLASS}>
-                {copy.text("docs-code-s5-public-routes-label")}
+                {t(copy.text("docs-code-s5-public-routes-label"))}
               </div>
               <ul className={`${NODE_LIST_CLASS} list-disc pl-5`}>
-                {copy.items("docs-code-s5-public-routes").map((item, i) => (
+                {copy.items("docs-code-s5-public-routes").map((text) => t(text)).map((item, i) => (
                   <li key={i}>
                     <DocsInline>{item}</DocsInline>
                   </li>
@@ -547,10 +547,10 @@ export default async function DocsCodePage() {
             </ContentCard>
             <ContentCard variant="subtle" className={CONTENT_CARD_CLASS}>
               <div className={CARD_LABEL_CLASS}>
-                {copy.text("docs-code-s5-protected-routes-label")}
+                {t(copy.text("docs-code-s5-protected-routes-label"))}
               </div>
               <ul className={`${NODE_LIST_CLASS} list-disc pl-5`}>
-                {copy.items("docs-code-s5-protected-routes").map((item, i) => (
+                {copy.items("docs-code-s5-protected-routes").map((text) => t(text)).map((item, i) => (
                   <li key={i}>
                     <DocsInline>{item}</DocsInline>
                   </li>
@@ -559,7 +559,7 @@ export default async function DocsCodePage() {
             </ContentCard>
           </div>
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s5-flavor")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s5-flavor"))}</DocsInline>
           </p>
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -568,10 +568,10 @@ export default async function DocsCodePage() {
                 className={CARD_LABEL_CLASS}
                 style={{ color: DOMAIN_VAR.blue }}
               >
-                {copy.text("docs-code-s5-features-public-label")}
+                {t(copy.text("docs-code-s5-features-public-label"))}
               </div>
               <ul className={`${NODE_LIST_CLASS} list-disc pl-5`}>
-                {copy.items("docs-code-s5-features-public").map((item, i) => (
+                {copy.items("docs-code-s5-features-public").map((text) => t(text)).map((item, i) => (
                   <li key={i}>
                     <DocsInline>{item}</DocsInline>
                   </li>
@@ -583,10 +583,10 @@ export default async function DocsCodePage() {
                 className={CARD_LABEL_CLASS}
                 style={{ color: DOMAIN_VAR.gold }}
               >
-                {copy.text("docs-code-s5-features-dev-label")}
+                {t(copy.text("docs-code-s5-features-dev-label"))}
               </div>
               <ul className={`${NODE_LIST_CLASS} list-disc pl-5`}>
-                {copy.items("docs-code-s5-features-dev").map((item, i) => (
+                {copy.items("docs-code-s5-features-dev").map((text) => t(text)).map((item, i) => (
                   <li key={i}>
                     <DocsInline>{item}</DocsInline>
                   </li>
@@ -599,33 +599,33 @@ export default async function DocsCodePage() {
         <section id="s6" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>06</span>{" "}
-            {copy.text("docs-code-s6-heading")}
+            {t(copy.text("docs-code-s6-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s6-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s6-intro"))}</DocsInline>
           </p>
 
           <div className={`${TABLE_WRAP_CLASS} mt-5 border border-dose-border`}>
             <div className={TABLE_SCROLL_CLASS}>
               <table className="w-full table-fixed border-collapse text-start text-sm [overflow-wrap:anywhere] [&_tbody_tr:last-child]:border-b-0">
                 <caption className="sr-only">
-                  {copy.text("docs-code-s6-heading")}
+                  {t(copy.text("docs-code-s6-heading"))}
                 </caption>
                 <thead>
                   <tr className="border-b border-dose-border">
                     <th scope="col" className={`${TH_CLASS} w-[36%]`}>
-                      {copy.text("docs-code-s6-th-table")}
+                      {t(copy.text("docs-code-s6-th-table"))}
                     </th>
                     <th scope="col" className={TH_CLASS}>
-                      {copy.text("docs-code-s6-th-holds")}
+                      {t(copy.text("docs-code-s6-th-holds"))}
                     </th>
                   </tr>
                 </thead>
                 <tbody className="theme-text-secondary">
                   <tr className="border-b border-dose-border">
                     <th scope="rowgroup" colSpan={2} className={TH_CLASS}>
-                      {copy.text("docs-code-s6-group-content")}
+                      {t(copy.text("docs-code-s6-group-content"))}
                     </th>
                   </tr>
                   <tr className={TABLE_ROW_CLASS}>
@@ -634,7 +634,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-substance-index")}
+                        {t(copy.text("docs-code-s6-table-substance-index"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -644,7 +644,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-subjective-effects")}
+                        {t(copy.text("docs-code-s6-table-subjective-effects"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -655,7 +655,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-trip-reports")}
+                        {t(copy.text("docs-code-s6-table-trip-reports"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -666,7 +666,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-replications")}
+                        {t(copy.text("docs-code-s6-table-replications"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -676,7 +676,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-category-layout")}
+                        {t(copy.text("docs-code-s6-table-category-layout"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -686,7 +686,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-index-layouts")}
+                        {t(copy.text("docs-code-s6-table-index-layouts"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -696,7 +696,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-molecule-overrides")}
+                        {t(copy.text("docs-code-s6-table-molecule-overrides"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -706,7 +706,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-warning-banners")}
+                        {t(copy.text("docs-code-s6-table-warning-banners"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -716,7 +716,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-copy-blocks")}
+                        {t(copy.text("docs-code-s6-table-copy-blocks"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -726,7 +726,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-reagent-tests")}
+                        {t(copy.text("docs-code-s6-table-reagent-tests"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -736,7 +736,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-substance-galleries")}
+                        {t(copy.text("docs-code-s6-table-substance-galleries"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -746,7 +746,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-replication-playlists")}
+                        {t(copy.text("docs-code-s6-table-replication-playlists"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -754,7 +754,7 @@ export default async function DocsCodePage() {
                 <tbody className="theme-text-secondary">
                   <tr className="border-b border-dose-border">
                     <th scope="rowgroup" colSpan={2} className={TH_CLASS}>
-                      {copy.text("docs-code-s6-group-editorial")}
+                      {t(copy.text("docs-code-s6-group-editorial"))}
                     </th>
                   </tr>
                   <tr className={TABLE_ROW_CLASS}>
@@ -763,9 +763,9 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text(
+                        {t(copy.text(
                           "docs-code-s6-table-trip-report-submissions",
-                        )}
+                        ))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -775,7 +775,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-memberships")}
+                        {t(copy.text("docs-code-s6-table-memberships"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -785,7 +785,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-changelog")}
+                        {t(copy.text("docs-code-s6-table-changelog"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -795,7 +795,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-contributor-profiles")}
+                        {t(copy.text("docs-code-s6-table-contributor-profiles"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -805,7 +805,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-article-feedback")}
+                        {t(copy.text("docs-code-s6-table-article-feedback"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -815,7 +815,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-site-feedback")}
+                        {t(copy.text("docs-code-s6-table-site-feedback"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -825,7 +825,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-mailing-list")}
+                        {t(copy.text("docs-code-s6-table-mailing-list"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -835,9 +835,9 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text(
+                        {t(copy.text(
                           "docs-code-s6-table-molecule-class-templates",
-                        )}
+                        ))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -845,7 +845,7 @@ export default async function DocsCodePage() {
                 <tbody className="theme-text-secondary">
                   <tr className="border-b border-dose-border">
                     <th scope="rowgroup" colSpan={2} className={TH_CLASS}>
-                      {copy.text("docs-code-s6-group-workflow")}
+                      {t(copy.text("docs-code-s6-group-workflow"))}
                     </th>
                   </tr>
                   <tr className={TABLE_ROW_CLASS}>
@@ -854,7 +854,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-article-sources")}
+                        {t(copy.text("docs-code-s6-table-article-sources"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -864,7 +864,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-prompts-quotes")}
+                        {t(copy.text("docs-code-s6-table-prompts-quotes"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -874,7 +874,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-citation-evidence")}
+                        {t(copy.text("docs-code-s6-table-citation-evidence"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -884,7 +884,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-replication-provenance")}
+                        {t(copy.text("docs-code-s6-table-replication-provenance"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -894,7 +894,7 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text("docs-code-s6-table-effect-index-archive")}
+                        {t(copy.text("docs-code-s6-table-effect-index-archive"))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -904,9 +904,9 @@ export default async function DocsCodePage() {
                     </th>
                     <td className="p-3">
                       <DocsInline>
-                        {copy.text(
+                        {t(copy.text(
                           "docs-code-s6-table-generated-publication-operations",
-                        )}
+                        ))}
                       </DocsInline>
                     </td>
                   </tr>
@@ -919,7 +919,7 @@ export default async function DocsCodePage() {
         <section id="s7" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>07</span>{" "}
-            {copy.text("docs-code-s7-heading")}
+            {t(copy.text("docs-code-s7-heading"))}
           </h2>
 
           <div className="mt-6 space-y-6">
@@ -928,17 +928,17 @@ export default async function DocsCodePage() {
                 className="mb-2 text-lg font-semibold"
                 style={{ color: DOMAIN_VAR.blue }}
               >
-                {copy.text("docs-code-s7-read-label")}
+                {t(copy.text("docs-code-s7-read-label"))}
               </h3>
               <div className="space-y-2">
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-read-who")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-read-who"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-read-how")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-read-how"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-read-key")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-read-key"))}</DocsInline>
                 </p>
               </div>
             </div>
@@ -947,22 +947,22 @@ export default async function DocsCodePage() {
                 className="mb-2 text-lg font-semibold"
                 style={{ color: DOMAIN_VAR.blue }}
               >
-                {copy.text("docs-code-s7-submit-label")}
+                {t(copy.text("docs-code-s7-submit-label"))}
               </h3>
               <div className="space-y-2">
                 <p className={PROSE_CLASS}>
                   <DocsInline>
-                    {copy.text("docs-code-s7-submit-who")}
+                    {t(copy.text("docs-code-s7-submit-who"))}
                   </DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
                   <DocsInline>
-                    {copy.text("docs-code-s7-submit-how")}
+                    {t(copy.text("docs-code-s7-submit-how"))}
                   </DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
                   <DocsInline>
-                    {copy.text("docs-code-s7-submit-key")}
+                    {t(copy.text("docs-code-s7-submit-key"))}
                   </DocsInline>
                 </p>
               </div>
@@ -972,18 +972,18 @@ export default async function DocsCodePage() {
                 className="mb-2 text-lg font-semibold"
                 style={{ color: DOMAIN_VAR.gold }}
               >
-                {copy.text("docs-code-s7-write-label")}
+                {t(copy.text("docs-code-s7-write-label"))}
               </h3>
               <div className="space-y-2">
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-write-who")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-write-who"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-write-how")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-write-how"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
                   <DocsInline>
-                    {copy.text("docs-code-s7-write-generation")}
+                    {t(copy.text("docs-code-s7-write-generation"))}
                   </DocsInline>
                 </p>
               </div>
@@ -993,17 +993,17 @@ export default async function DocsCodePage() {
                 className="mb-2 text-lg font-semibold"
                 style={{ color: DOMAIN_VAR.plum }}
               >
-                {copy.text("docs-code-s7-data-label")}
+                {t(copy.text("docs-code-s7-data-label"))}
               </h3>
               <div className="space-y-2">
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-data-who")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-data-who"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-data-how")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-data-how"))}</DocsInline>
                 </p>
                 <p className={PROSE_CLASS}>
-                  <DocsInline>{copy.text("docs-code-s7-data-key")}</DocsInline>
+                  <DocsInline>{t(copy.text("docs-code-s7-data-key"))}</DocsInline>
                 </p>
               </div>
             </div>
@@ -1011,32 +1011,32 @@ export default async function DocsCodePage() {
 
           <div role="presentation" className="theme-horizontal-divider mt-6" />
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s7-licensing")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s7-licensing"))}</DocsInline>
           </p>
         </section>
 
         <section id="s8" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>08</span>{" "}
-            {copy.text("docs-code-s8-heading")}
+            {t(copy.text("docs-code-s8-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s8-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s8-intro"))}</DocsInline>
           </p>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s8-writes")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s8-writes"))}</DocsInline>
           </p>
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s8-write-records")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s8-write-records"))}</DocsInline>
           </p>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s8-families-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s8-families-intro"))}</DocsInline>
           </p>
           <ul className={`${LIST_CLASS} mt-3 list-disc pl-5`}>
-            {copy.items("docs-code-s8-families").map((item, i) => (
+            {copy.items("docs-code-s8-families").map((text) => t(text)).map((item, i) => (
               <li key={i}>
                 <DocsInline>{item}</DocsInline>
               </li>
@@ -1044,228 +1044,228 @@ export default async function DocsCodePage() {
           </ul>
           <p className={`${PROSE_CLASS} mt-4`}>
             <DocsInline>
-              {copy.text("docs-code-s8-command-registry")}
+              {t(copy.text("docs-code-s8-command-registry"))}
             </DocsInline>
           </p>
 
           <div role="presentation" className="theme-horizontal-divider mt-6" />
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s8-deferral")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s8-deferral"))}</DocsInline>
           </p>
         </section>
 
         <section id="s9" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>09</span>{" "}
-            {copy.text("docs-code-s9-heading")}
+            {t(copy.text("docs-code-s9-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s9-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s9-intro"))}</DocsInline>
           </p>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s9-intake")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s9-intake"))}</DocsInline>
           </p>
 
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s9-curation")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s9-curation"))}</DocsInline>
           </p>
 
           <div role="presentation" className="theme-horizontal-divider mt-6" />
           <p className={`${PROSE_CLASS} mt-6`}>
-            <DocsInline>{copy.text("docs-code-s9-rights")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s9-rights"))}</DocsInline>
           </p>
         </section>
 
         <section id="s10" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>10</span>{" "}
-            {copy.text("docs-code-s10-heading")}
+            {t(copy.text("docs-code-s10-heading"))}
           </h2>
 
           <h3 className="theme-accent-heading mt-5 text-lg font-semibold">
-            {copy.text("docs-code-s10-flow-a-heading")}
+            {t(copy.text("docs-code-s10-flow-a-heading"))}
           </h3>
           <p className={`${PROSE_CLASS} mt-3`}>
-            <DocsInline>{copy.text("docs-code-s10-flow-a-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s10-flow-a-intro"))}</DocsInline>
           </p>
           <ol
             className={`${LIST_CLASS} mt-4 max-w-[68ch] list-decimal space-y-3 pl-5`}
           >
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-a-step1-title")}
+                {t(copy.text("docs-code-s10-flow-a-step1-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-a-step1-body")}
+                  {t(copy.text("docs-code-s10-flow-a-step1-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-a-step2-title")}
+                {t(copy.text("docs-code-s10-flow-a-step2-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-a-step2-body")}
+                  {t(copy.text("docs-code-s10-flow-a-step2-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-a-step3-title")}
+                {t(copy.text("docs-code-s10-flow-a-step3-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-a-step3-body")}
+                  {t(copy.text("docs-code-s10-flow-a-step3-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-a-step4-title")}
+                {t(copy.text("docs-code-s10-flow-a-step4-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-a-step4-body")}
+                  {t(copy.text("docs-code-s10-flow-a-step4-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-a-step5-title")}
+                {t(copy.text("docs-code-s10-flow-a-step5-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-a-step5-body")}
-                </DocsInline>
-              </p>
-            </li>
-          </ol>
-
-          <h3 className="theme-accent-heading mt-7 text-lg font-semibold">
-            {copy.text("docs-code-s10-flow-b-heading")}
-          </h3>
-          <ol
-            className={`${LIST_CLASS} mt-4 max-w-[68ch] list-decimal space-y-3 pl-5`}
-          >
-            <li>
-              <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-b-step1-title")}
-              </h4>
-              <p>
-                <DocsInline>
-                  {copy.text("docs-code-s10-flow-b-step1-body")}
-                </DocsInline>
-              </p>
-            </li>
-            <li>
-              <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-b-step2-title")}
-              </h4>
-              <p>
-                <DocsInline>
-                  {copy.text("docs-code-s10-flow-b-step2-body")}
-                </DocsInline>
-              </p>
-            </li>
-            <li>
-              <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-b-step3-title")}
-              </h4>
-              <p>
-                <DocsInline>
-                  {copy.text("docs-code-s10-flow-b-step3-body")}
-                </DocsInline>
-              </p>
-            </li>
-            <li>
-              <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-b-step4-title")}
-              </h4>
-              <p>
-                <DocsInline>
-                  {copy.text("docs-code-s10-flow-b-step4-body")}
-                </DocsInline>
-              </p>
-            </li>
-            <li>
-              <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-b-step5-title")}
-              </h4>
-              <p>
-                <DocsInline>
-                  {copy.text("docs-code-s10-flow-b-step5-body")}
+                  {t(copy.text("docs-code-s10-flow-a-step5-body"))}
                 </DocsInline>
               </p>
             </li>
           </ol>
 
           <h3 className="theme-accent-heading mt-7 text-lg font-semibold">
-            {copy.text("docs-code-s10-flow-c-heading")}
+            {t(copy.text("docs-code-s10-flow-b-heading"))}
           </h3>
           <ol
             className={`${LIST_CLASS} mt-4 max-w-[68ch] list-decimal space-y-3 pl-5`}
           >
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step1-title")}
+                {t(copy.text("docs-code-s10-flow-b-step1-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step1-body")}
+                  {t(copy.text("docs-code-s10-flow-b-step1-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step2-title")}
+                {t(copy.text("docs-code-s10-flow-b-step2-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step2-body")}
+                  {t(copy.text("docs-code-s10-flow-b-step2-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step3-title")}
+                {t(copy.text("docs-code-s10-flow-b-step3-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step3-body")}
+                  {t(copy.text("docs-code-s10-flow-b-step3-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step4-title")}
+                {t(copy.text("docs-code-s10-flow-b-step4-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step4-body")}
+                  {t(copy.text("docs-code-s10-flow-b-step4-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step5-title")}
+                {t(copy.text("docs-code-s10-flow-b-step5-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step5-body")}
+                  {t(copy.text("docs-code-s10-flow-b-step5-body"))}
+                </DocsInline>
+              </p>
+            </li>
+          </ol>
+
+          <h3 className="theme-accent-heading mt-7 text-lg font-semibold">
+            {t(copy.text("docs-code-s10-flow-c-heading"))}
+          </h3>
+          <ol
+            className={`${LIST_CLASS} mt-4 max-w-[68ch] list-decimal space-y-3 pl-5`}
+          >
+            <li>
+              <h4 className="theme-accent-heading font-semibold">
+                {t(copy.text("docs-code-s10-flow-c-step1-title"))}
+              </h4>
+              <p>
+                <DocsInline>
+                  {t(copy.text("docs-code-s10-flow-c-step1-body"))}
                 </DocsInline>
               </p>
             </li>
             <li>
               <h4 className="theme-accent-heading font-semibold">
-                {copy.text("docs-code-s10-flow-c-step6-title")}
+                {t(copy.text("docs-code-s10-flow-c-step2-title"))}
               </h4>
               <p>
                 <DocsInline>
-                  {copy.text("docs-code-s10-flow-c-step6-body")}
+                  {t(copy.text("docs-code-s10-flow-c-step2-body"))}
+                </DocsInline>
+              </p>
+            </li>
+            <li>
+              <h4 className="theme-accent-heading font-semibold">
+                {t(copy.text("docs-code-s10-flow-c-step3-title"))}
+              </h4>
+              <p>
+                <DocsInline>
+                  {t(copy.text("docs-code-s10-flow-c-step3-body"))}
+                </DocsInline>
+              </p>
+            </li>
+            <li>
+              <h4 className="theme-accent-heading font-semibold">
+                {t(copy.text("docs-code-s10-flow-c-step4-title"))}
+              </h4>
+              <p>
+                <DocsInline>
+                  {t(copy.text("docs-code-s10-flow-c-step4-body"))}
+                </DocsInline>
+              </p>
+            </li>
+            <li>
+              <h4 className="theme-accent-heading font-semibold">
+                {t(copy.text("docs-code-s10-flow-c-step5-title"))}
+              </h4>
+              <p>
+                <DocsInline>
+                  {t(copy.text("docs-code-s10-flow-c-step5-body"))}
+                </DocsInline>
+              </p>
+            </li>
+            <li>
+              <h4 className="theme-accent-heading font-semibold">
+                {t(copy.text("docs-code-s10-flow-c-step6-title"))}
+              </h4>
+              <p>
+                <DocsInline>
+                  {t(copy.text("docs-code-s10-flow-c-step6-body"))}
                 </DocsInline>
               </p>
             </li>
@@ -1275,7 +1275,7 @@ export default async function DocsCodePage() {
         <section id="s11" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>11</span>{" "}
-            {copy.text("docs-code-s11-heading")}
+            {t(copy.text("docs-code-s11-heading"))}
           </h2>
 
           <ContentCard
@@ -1289,48 +1289,48 @@ export default async function DocsCodePage() {
                 semantic
                 termClassName={`${CARD_TITLE_CLASS} mb-0`}
                 bodyClassName={PROSE_CLASS}
-                term={copy.text("docs-code-s11-substance-article-term")}
+                term={t(copy.text("docs-code-s11-substance-article-term"))}
               >
                 <DocsInline>
-                  {copy.text("docs-code-s11-substance-article-body")}
+                  {t(copy.text("docs-code-s11-substance-article-body"))}
                 </DocsInline>
               </DefinitionRow>
               <DefinitionRow
                 semantic
                 termClassName={`${CARD_TITLE_CLASS} mb-0`}
                 bodyClassName={PROSE_CLASS}
-                term={copy.text("docs-code-s11-vcode-term")}
+                term={t(copy.text("docs-code-s11-vcode-term"))}
               >
-                <DocsInline>{copy.text("docs-code-s11-vcode-body")}</DocsInline>
+                <DocsInline>{t(copy.text("docs-code-s11-vcode-body"))}</DocsInline>
               </DefinitionRow>
               <DefinitionRow
                 semantic
                 termClassName={`${CARD_TITLE_CLASS} mb-0`}
                 bodyClassName={PROSE_CLASS}
-                term={copy.text("docs-code-s11-deployment-term")}
+                term={t(copy.text("docs-code-s11-deployment-term"))}
               >
                 <DocsInline>
-                  {copy.text("docs-code-s11-deployment-body")}
+                  {t(copy.text("docs-code-s11-deployment-body"))}
                 </DocsInline>
               </DefinitionRow>
               <DefinitionRow
                 semantic
                 termClassName={`${CARD_TITLE_CLASS} mb-0`}
                 bodyClassName={PROSE_CLASS}
-                term={copy.text("docs-code-s11-flavor-term")}
+                term={t(copy.text("docs-code-s11-flavor-term"))}
               >
                 <DocsInline>
-                  {copy.text("docs-code-s11-flavor-body")}
+                  {t(copy.text("docs-code-s11-flavor-body"))}
                 </DocsInline>
               </DefinitionRow>
               <DefinitionRow
                 semantic
                 termClassName={`${CARD_TITLE_CLASS} mb-0`}
                 bodyClassName={PROSE_CLASS}
-                term={copy.text("docs-code-s11-copy-block-term")}
+                term={t(copy.text("docs-code-s11-copy-block-term"))}
               >
                 <DocsInline>
-                  {copy.text("docs-code-s11-copy-block-body")}
+                  {t(copy.text("docs-code-s11-copy-block-body"))}
                 </DocsInline>
               </DefinitionRow>
             </DefinitionList>
@@ -1340,15 +1340,15 @@ export default async function DocsCodePage() {
         <section id="s12" className="scroll-mt-24">
           <h2 className={SECTION_HEADING_CLASS}>
             <span className={SECTION_NUM_CLASS}>12</span>{" "}
-            {copy.text("docs-code-s12-heading")}
+            {t(copy.text("docs-code-s12-heading"))}
           </h2>
 
           <p className={`${PROSE_CLASS} mt-4`}>
-            <DocsInline>{copy.text("docs-code-s12-intro")}</DocsInline>
+            <DocsInline>{t(copy.text("docs-code-s12-intro"))}</DocsInline>
           </p>
 
           <ol className={`${LIST_CLASS} mt-3 list-decimal pl-5`}>
-            {copy.items("docs-code-s12-reading-order").map((item, i) => (
+            {copy.items("docs-code-s12-reading-order").map((text) => t(text)).map((item, i) => (
               <li key={i}>
                 <DocsInline>{item}</DocsInline>
               </li>
@@ -1357,11 +1357,11 @@ export default async function DocsCodePage() {
 
           <DisclosureCard
             variant="subtle"
-            summary={copy.text("docs-code-s12-caveats-summary")}
+            summary={t(copy.text("docs-code-s12-caveats-summary"))}
             className="mt-5"
           >
             <p className={PROSE_CLASS}>
-              <DocsInline>{copy.text("docs-code-s12-caveats-body")}</DocsInline>
+              <DocsInline>{t(copy.text("docs-code-s12-caveats-body"))}</DocsInline>
             </p>
           </DisclosureCard>
         </section>
