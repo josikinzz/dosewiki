@@ -31,6 +31,10 @@
     "ru": {
       "core": 99000,
       "article": 43000
+    },
+    "fa": {
+      "core": 86500,
+      "article": 58000
     }
   },
   "replications": {
@@ -45,15 +49,19 @@
       "/[slug]": 515,
       "/zh/[slug]": 515,
       "/ru/[slug]": 515,
+      "/fa/[slug]": 515,
       "/effects/[effectSlug]": 205,
       "/zh/effects/[effectSlug]": 205,
       "/ru/effects/[effectSlug]": 205,
+      "/fa/effects/[effectSlug]": 205,
       "/chemical-classes/[classKey]": 67,
       "/zh/chemical-classes/[classKey]": 67,
       "/ru/chemical-classes/[classKey]": 67,
+      "/fa/chemical-classes/[classKey]": 67,
       "/reports/[slug]": 245,
       "/zh/reports/[slug]": 245,
-      "/ru/reports/[slug]": 245
+      "/ru/reports/[slug]": 245,
+      "/fa/reports/[slug]": 245
     }
   },
   "build": {

@@ -1,0 +1,41 @@
+import { buildPublicPageMetadata } from "@server/next/publicSite";
+import { loadArticlesIndexRoute } from "@server/next/routeLoaders.publications";
+import { ArticlesIndexPage } from "@/features/articles/pages/ArticlesIndexPage";
+import { getCopyByKeys, getCopyKeysByPrefix } from "@server/next/copyBlocks";
+import { resolveEmptyStateCopy } from "@server/next/emptyStateCopy";
+import { UiLocaleProvider } from "@/i18n/client"
+import { setRequestLocale } from "@/i18n/server";
+import { LIVE_LOCALES } from "@server/next/localeHostPolicy";
+
+export const revalidate = 21600;
+
+const LOCALE = LIVE_LOCALES["fa.dose.wiki"];
+const ARTICLE_EMPTY_COPY_KEYS = getCopyKeysByPrefix("empty-articles-");
+
+export async function generateMetadata() {
+  setRequestLocale(LOCALE.code);
+  const result = await loadArticlesIndexRoute(LOCALE);
+
+  return buildPublicPageMetadata({
+    ...result.metadata,
+    route: result.canonicalRoute,
+  });
+}
+
+export default async function LocalizedArticlesPage() {
+  setRequestLocale(LOCALE.code);
+  const result = await loadArticlesIndexRoute(LOCALE);
+  const emptyState = result.pageProps.emptyState
+    ? resolveEmptyStateCopy(await getCopyByKeys(ARTICLE_EMPTY_COPY_KEYS), "articles", result.pageProps.emptyState)
+    : undefined;
+  return (
+    <UiLocaleProvider locale={LOCALE.code}>
+      <div lang={LOCALE.htmlLang}>
+        <ArticlesIndexPage
+          {...result.pageProps}
+          emptyState={emptyState}
+        />
+      </div>
+    </UiLocaleProvider>
+  );
+}

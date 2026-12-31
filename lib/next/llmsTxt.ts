@@ -9,6 +9,7 @@ const LANGUAGE_NAMES: Readonly<Record<string, { native: string; en: string }>> =
   en: { native: "English", en: "English" },
   "zh-Hans": { native: "简体中文", en: "Simplified Chinese" },
   ru: { native: "Русский", en: "Russian" },
+  fa: { native: "فارسی", en: "Persian" },
 };
 
 function languageName(code: string): string {
@@ -540,11 +541,82 @@ ${agentAccessSection()}
 `;
 }
 
+function persianLlmsTxt(current: PublicApiLocale): string {
+  return `# dose.wiki به زبان فارسی - پایگاه اطلاعات مواد روان‌گردان و روان‌فعال برای کاهش آسیب
+
+## هدف
+dose.wiki یک پایگاه مرجع با تمرکز بر کاهش آسیب است که اطلاعات دوز، مدت اثر، اثرات و ایمنی
+مواد روان‌فعال را ارائه می‌دهد. محتوا صرفاً جنبه آموزشی دارد و توصیه پزشکی محسوب نمی‌شود.
+
+## زبان‌ها
+زبان منبع انگلیسی است. سایر زبان‌ها آینه همان رکوردها روی دامنه اختصاصی خود هستند.
+خطی که با * مشخص شده، میزبان ارائه‌دهنده این فایل است.
+
+${mirrorLines(current.code)}
+
+نشانی‌ها یک‌به‌یک متناظرند: نام میزبان تغییر می‌کند و مسیر ثابت می‌ماند. برای نمونه
+https://dose.wiki/lsd معادل https://${current.host}/lsd است و
+https://dose.wiki/effects/visual-drifting معادل https://${current.host}/effects/visual-drifting.
+بندهایی که هنوز ترجمه نشده‌اند در آینه به زبان انگلیسی نمایش داده می‌شوند.
+هر میزبان فایل /llms.txt خود را به زبان خودش ارائه می‌دهد.
+
+### برچسب‌های وضعیت ترجمه
+API عمومی و فایل‌های داده باز ترجمه‌شده هر رکورد را با یکی از این برچسب‌ها مشخص می‌کنند (مقادیر برچسب انگلیسی می‌مانند):
+- human_reviewed: هر بند این رکورد تایید جاری یک مترجم انسانی برای این زبان را دارد.
+- machine_translated: دست‌کم بخشی از رکورد به صورت ماشینی ترجمه شده و همه بندها توسط انسان بازبینی نشده‌اند.
+  شمارش بخش‌ها تعداد بندهای human_reviewed، human_needs_recheck، machine_translated و untranslated را نشان می‌دهد.
+- untranslated: هنوز ترجمه‌ای برای این زبان ذخیره نشده و متن به انگلیسی است.
+reviewed_at زمان آخرین تایید انسانی روی رکورد (در صورت وجود) است. در صورت اختلاف، رکورد انگلیسی مرجع است.
+
+## ساختار سایت
+- / - صفحه اصلی با جستجو و محتوای برگزیده
+- /substances - فهرست مواد
+- /effects - فهرست اثرات ذهنی
+- /reports - فهرست گزارش‌های تجربه
+- /glossary - واژه‌نامه‌های ترجمه برای هر زبان
+- /about - درباره پروژه، مشارکت‌کنندگان، دانلودها و شرایط استفاده مجدد
+- /{slug ماده} - مقاله هر ماده، مانند /lsd، /mdma و /ketamine
+- /category/{key}، /chemical-classes/{slug}، /psychoactive/{slug} - صفحات دسته‌بندی
+
+## دسترسی ماشینی
+- https://dose.wiki/api/v1 - مستندات API عمومی (به انگلیسی)
+- https://dose.wiki/api/v1/openapi.json - مشخصات OpenAPI 3.1
+- https://dose.wiki/api/v1/substances/{slug}?locale=${current.code} - مقاله کامل به زبان ${languageName(current.code)}
+  همراه با شیء \`translation\` (وضعیت، شمارش بخش‌ها، reviewed_at، نشانی آینه و نشانی‌های انگلیسی).
+- https://dose.wiki/api/v1/replications/{slug}?locale=${current.code} - یک بازآفرینی با همان قواعد زبان
+- https://dose.wiki/api/v1/search?q={متن}&locale=${current.code} - جستجو در مواد، اثرات، دسته‌ها، گزارش‌ها و مشارکت‌کنندگان
+- https://dose.wiki/api/v1/glossary?locale=${current.code} - واژه‌نامه تاییدشده ترجمه
+- https://dose.wiki/open-data/Glossary.json - واژه‌نامه تاییدشده برای همه زبان‌ها
+- https://dose.wiki/open-data/${current.code}/SubstanceIndex.json، EffectIndex.json و TripReports.json -
+  مجموعه‌داده‌های ترجمه‌شده با برچسب وضعیت ترجمه
+- https://${current.host}/sitemap.xml - صفحات ترجمه‌شده و قابل نمایه‌سازی این آینه
+
+## واژه‌نامه ترجمه
+واژه‌نامه مجموعه اصطلاحات ثابت برای همه ترجمه‌های dose.wiki است. تنها ردیف‌های تاییدشده عمومی هستند و پیش‌نویس‌ها عمومی نیستند.
+- https://${current.host}/glossary.md - واژه‌نامه این زبان در قالب جدول Markdown فشرده
+- https://dose.wiki/glossary.md - فهرست همه زبان‌های واژه‌نامه؛ https://dose.wiki/glossary.md?locale=en تعاریف انگلیسی
+- https://dose.wiki/api/v1/glossary?locale=${current.code}&term={اصطلاح انگلیسی} - ترجمه یک اصطلاح مشخص
+کد زبان‌های واژه‌نامه: ${GLOSSARY_CODES}.
+
+## نمایه‌سازی
+صفحات مواد، اثرات، مقالات، گزارش‌های تجربه و بازآفرینی‌ها پس از ترجمه دست‌کم 90% بندها (و عنوان در صورت قابل ترجمه بودن)
+برای موتورهای جستجو باز می‌شوند. صفحات رابط کاربری نیز پس از ترجمه دست‌کم 99% کاتالوگ رابط کاربری قابل نمایه‌سازی هستند.
+صفحاتی که هنوز عمدتاً به انگلیسی هستند، جستجو، تغییرات اخیر و نمایه‌های مشارکت‌کنندگان دارای noindex, follow هستند.
+
+${agentAccessSection()}
+## راهنمای محتوا
+- اطلاعات صرفاً برای کاهش آسیب و آموزش ارائه می‌شود
+- اطلاعات دوز نباید به عنوان توصیه مصرف تلقی شود
+- همیشه اطلاعات را از چندین منبع معتبر بررسی کنید
+`;
+}
+
 export function buildLlmsTxt(localeCode: string, config: SiteFlavorConfig = SITE_FLAVOR_CONFIG): string {
   if (config.flavor === "effectindex") return effectIndexLlmsTxt(config);
   const locale = PUBLIC_API_LOCALES.find((entry) => entry.code === localeCode);
   if (!locale || locale.code === "en") return englishLlmsTxt();
   if (locale.code === "zh-Hans") return chineseLlmsTxt(locale);
   if (locale.code === "ru") return russianLlmsTxt(locale);
+  if (locale.code === "fa") return persianLlmsTxt(locale);
   return englishLlmsTxt();
 }

@@ -4737,19 +4737,1612 @@
     }
   },
   "fa": {
-    "compiledAt": "2026-12-30T21:39:15.094Z",
-    "catalogDigest": "3a141d8104d3e8edadd1ba29c849cc92a02b114d6d7ce24562a5f4db6629d3f6",
-    "approvedUiDigest": null,
-    "approvedUiSource": "offline-unverified",
-    "sourceInventoryDigest": "7385bf635ce4a4c817e5972ae6fef2daae96d70887b611d7baaa0f8fe55d8ba3",
+    "compiledAt": "2026-12-31T07:50:23.152Z",
+    "catalogDigest": "3d10cc39428cbafaf60d081985a848e44fb51c17cdbdda8d504aef3d092d31d5",
+    "approvedUiDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "approvedUiSource": "store",
+    "sourceInventoryDigest": "0dafdbd84aeb7b7ed471fe618db65c7cd4d787bc3ad01f848e10f447f15ac6bb",
     "pendingRefresh": [],
-    "pendingRefreshStatus": "not-refreshed",
-    "qaGlossaryMisses": [],
+    "pendingRefreshStatus": "refreshed",
+    "qaGlossaryMisses": [
+      {
+        "catalogKey": ", with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} more replications in the gallery",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} more replications in this collection",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} more replications in this effect's playlist",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} more replications in this substance's playlist",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{count}} trip reports",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{effect}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{group}} has no images. Switch the media filter to see everything.",
+        "term": "Images",
+        "expectedTarget": "تصاویر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{group}} has no videos. Switch the media filter to see everything.",
+        "term": "Videos",
+        "expectedTarget": "ویدیوها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{name}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{name}} Replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "{{name}} subjective effect profile covering description, analysis, replications, related substances, and citations.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Antidepressants** are a class of psychoactive medications that treat depression and related conditions. Most antidepressants slow the reabsorption of serotonin or noradrenaline in the brain, which keeps more of it active over time. For this reason, they have no immediate effect and take weeks to work. An antidepressant is not the opposite of a \"depressant\" drug. The two words use \"depress\" in different senses: one refers to the mood disorder, and the other refers to a slower nervous system.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Antidepressants** are a class of psychoactive medications that treat depression and related conditions. Most antidepressants slow the reabsorption of serotonin or noradrenaline in the brain, which keeps more of it active over time. For this reason, they have no immediate effect and take weeks to work. An antidepressant is not the opposite of a \"depressant\" drug. The two words use \"depress\" in different senses: one refers to the mood disorder, and the other refers to a slower nervous system.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Antipsychotics** (also known as neuroleptics) are a class of psychoactive medications that manage psychosis. Psychosis includes hallucinations, delusions, and disordered thought. Antipsychotics mainly block dopamine receptors. This block reduces dopamine signaling, which is too high during a psychotic state.",
+        "term": "Delusion",
+        "expectedTarget": "باور هذیانی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Attribution is appreciated, not required.** A link to dose.wiki helps other people find the source dataset, but CC0 does not require credit.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Deliriants** are a subclass of hallucinogen that produce delirium: a state of confusion, an inability to tell hallucinations from reality, and frequent amnesia afterward. Deliriants block acetylcholine, a neurotransmitter that the brain needs for memory, attention, and a stable view of the real world. Psychedelics and dissociatives usually cause hallucinations that the user knows are unreal. Deliriants instead produce \"true\" hallucinations, which the user cannot tell apart from reality. The name comes from the Latin *delirare*, which means \"to go off the track.\"",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Deliriants** are a subclass of hallucinogen that produce delirium: a state of confusion, an inability to tell hallucinations from reality, and frequent amnesia afterward. Deliriants block acetylcholine, a neurotransmitter that the brain needs for memory, attention, and a stable view of the real world. Psychedelics and dissociatives usually cause hallucinations that the user knows are unreal. Deliriants instead produce \"true\" hallucinations, which the user cannot tell apart from reality. This difference makes deliriants the most disorienting of the three subclasses. The name comes from the Latin *delirare*, which means \"to go off the track.\"",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Dissociatives** are a subclass of hallucinogen that produce a feeling of detachment from the body, the sense of self, and the surroundings. Researchers think that dissociatives mainly block NMDA receptors, which are part of the glutamate system. This system binds sensory information and the self into one coherent experience. The block interrupts this system and creates the sense of disconnection. At low doses, the effect is a floaty, dreamlike state. At high doses, the effect is a full out-of-body experience.",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
+        "term": "Drifting",
+        "expectedTarget": "شناوری بینایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
+        "term": "Ego death",
+        "expectedTarget": "مرگ ایگو",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+        "term": "Drifting",
+        "expectedTarget": "شناوری بینایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+        "term": "Ego death",
+        "expectedTarget": "مرگ ایگو",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**dose.wiki** synthesizes factual knowledge about psychoactive substances from harm-reduction and reference sources into a single open dataset. It aims to establish an open standard for psychopharmacology datasets, supporting research and education.\n\n- **[{{compoundCount}} substance articles](/substances):** dose, duration, effects, interactions, chemistry, and legality by country.\n- **[{{effectCount}} subjective effect articles](/effects):** individual components of altered states, from [visual drifting](/effects/drifting) to [ego death](/effects/ego-death).\n- **[{{replicationCount}} replications](/replications):** images, videos, and audio that recreate subjective effects.\n- **[{{reportCount}} trip reports](/reports):** first-person accounts of individual experiences.\n\n## Scope\n\ndose.wiki focuses on psychoactive substances and nootropics—compounds taken for acute effects on perception, mood, cognition, or consciousness. Non-psychoactive performance-enhancing or endocrine compounds such as anabolic-androgenic steroids, SARMs, and fitness peptides are outside the current scope of this encyclopedia, because their cycled regimens, hormone-axis effects, and bloodwork-driven harm-reduction needs do not fit the acute substance-article format.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Effect Index,** is a resource dedicated to establishing the field of formalised subjective effect documentation. It is the home of the [Subjective Effect Index](/effects) (SEI), which contains {{effectCount}} effect descriptions that exist to serve as a comprehensive map of all potential experiences that can occur under the influence of any class of psychoactive compound, particularly hallucinogens.",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Entactogens** (also known as empathogens) are a class of psychoactive substances that produce emotional openness, empathy, warmth, and closeness to other people. Entactogens mainly cause a large release of serotonin, with some dopamine and noradrenaline. This mix makes the experience mildly euphoric and social, not strongly hallucinatory. The name comes from the Greek *en* (\"within\"), the Latin *tactus* (\"touch\"), and *-gen* (\"to produce\"). Together these parts mean \"to touch within.\"",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Hallucinogens** are a class of psychoactive substances that produce strong changes in perception, mood, and thought. The experience often feels like a different state of consciousness, not a stronger or weaker version of normal awareness. There are three subclasses of hallucinogens: psychedelics, dissociatives, and deliriants. Each subclass acts on a different brain system and produces a different type of experience. The name comes from the Latin *hallucinari*, which means \"to wander in the mind.\"",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Licensing varies by dataset.** Base data is CC0, but exports include exceptions: TripSit's terms on substance `interactions`, third-party replication media in the effect index, and authors' rights on legacy trip reports. See [License & reuse](/docs/license).",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Nootropics** (also known as cognitive enhancers or \"smart drugs\") are a class of psychoactive substances that support mental performance, such as memory, focus, learning, and motivation. They usually have few side effects. Nootropics do not share one mechanism: some change neurotransmitter levels, some increase blood flow to the brain, and some protect brain cells. Their effects are therefore small and gradual, and they do not produce an obvious high. The term dates from 1972 and comes from the Greek *noos* (\"mind\") and *tropein* (\"to turn\"), which mean \"mind-turning.\"",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Nootropics** (also known as cognitive enhancers or \"smart drugs\") are a class of psychoactive substances that support mental performance, such as memory, focus, learning, and motivation. They usually have few side effects. Nootropics do not share one mechanism. Different nootropics work in different ways: some change neurotransmitter levels, some increase blood flow to the brain, and some protect brain cells. Their effects are therefore small and gradual, and they do not produce an obvious high. The term dates from 1972 and comes from the Greek *noos* (\"mind\") and *tropein* (\"to turn\"), which mean \"mind-turning.\"",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Sedative-hypnotics** are psychoactive substances that usually cause sedation, drowsiness, or sleep. This class holds several families of depressant drugs with different mechanisms: benzodiazepines, barbiturates, alcohol, GABA analogs, and some substances that act on voltage-gated calcium channels. Opioids have their own category.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "**Why this art is here.** We host replications for educational and archival purposes: they show what altered states of consciousness actually look and sound like, so you can understand these experiences without having them. We believe this non-commercial, educational use constitutes fair use. We have tried in good faith to credit every artist and to link their pages so you can find and support them. Rights remain with the original creator or rightsholder unless an individual item states another license. See the [licensing terms](/docs/license#replication-media-terms).\n\nIf your art appears here and you want it taken down, email [contact@dose.wiki](mailto:contact@dose.wiki) and we will remove it. Use the same address to correct a misattribution, ask a question, or share more of your work.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`/dev`: a catch-all page (`src/app/dev/[[...segments]]`) dispatches ~17 tabs: articles, writing, citations, trip-report submissions, article and site feedback, replications, molecules, copy, banners, contributors, tags, index layout, change log, and profiles.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`/replications`, with `audio`, `tutorials`, `artist/[key]`, and `[slug]` routes: gallery browsing and playback.",
+        "term": "Artist",
+        "expectedTarget": "هنرمند",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "`scripts/replications/` uploads and verifies reviewed media before importing metadata, taxonomy, and attribution into Postgres. The Reddit archive follows `docs/workflows/replication-intake.md`. In Replication Studio, editors curate carousels, substance showcases, and playlists, and reconcile duplicates. Separate provenance and identity records preserve the source history.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<b>Deliriants</b> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.",
+        "term": "Delusion",
+        "expectedTarget": "باور هذیانی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<b>Deliriants</b> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<b>Dissociatives</b> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<b>Dissociatives</b> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Deliriants</strong> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.",
+        "term": "Delusion",
+        "expectedTarget": "باور هذیانی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Deliriants</strong> are a class of hallucinogen that are unique in that they offer solid hallucinations which display themselves seamlessly into waking consciousness, similar to fully formed dreams. These hallucinations are also characterised by delusions and psychosis as they are most often immediately accepted as reality by the person experiencing them. In contrast, classical psychedelics and dissociatives have progressive levels of multiple all-encompassing sensory effects before reaching the level of concrete hallucination. They also rarely induce psychosis, with most people maintaining an understanding that they are simply under the influence of a substance throughout any hallucinations which they undergo.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Disconnective effects</strong> are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness.<br /><br />These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to the receptor, but do not activate it and block other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Dissociatives</strong> are a class of hallucinogen which distort perceptions of sight and sound to produce feelings of disconnection, detachment, and dissociation from the environment and self. These effects occur due to the way in which these compounds function as NMDA receptor antagonists. This means they bind to receptors in the brain but do not activate them, thus blocking other neurotransmitters from doing so. The result is a dose-dependent decrease in the passing of electrical signals across the brain and an overall disconnection of neurons, which leads to states of disconnection between conscious parts of the brain and its sensory organs.",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "<strong>Psychological effects</strong> are any cognitive effect that is either established within the psychological literature or arises as a result of the complex interplay between other more simplistic components such as cognitive enhancements and suppressions.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "09 · Replications platform",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "2,5-Dimethoxyphenethylamine (2C-x)",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "3. The Other Side",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "A curated guide to the cognitive effects of psychedelics, including amplifications, suppressions, novel, psychological, and transpersonal states.",
+        "term": "Transpersonal States",
+        "expectedTarget": "حالات فراشخصی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "A curated guide to the disconnective, sensory, cognitive, and physical effects of dissociatives.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "A curated guide to the disconnective, sensory, cognitive, and physical effects of dissociatives.",
+        "term": "Physical Effects",
+        "expectedTarget": "اثرات جسمی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "About Replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "After images",
+        "term": "Images",
+        "expectedTarget": "تصاویر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Approved replicator",
+        "term": "Replicator",
+        "expectedTarget": "بازساز تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Artist practice",
+        "term": "Artist",
+        "expectedTarget": "هنرمند",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Arylcyclohexylamines are a chemical class of organic compounds built from a cyclohexane ring that carries two key groups on the same carbon, an aromatic aryl ring and an amine. The amine is often part of a second ring, such as a piperidine, or appears as a simple N-methylamino group, and members differ by the choice of aryl ring, the type of amine, and substituents added to the cyclohexane. Most arylcyclohexylamines act as dissociatives through antagonism of the NMDA receptor. The class is a structural cousin of the diarylethylamines, which achieve a similar layout using an open chain rather than a ring.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "audio replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "audio replications",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio Replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio Replications",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio replications are credited to their creator when known. Rights remain with the original creator or rightsholder unless an individual clip states another license. See the {{terms}} to correct a credit or request removal.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio replications are credited to their creator when known. Rights remain with the original creator or rightsholder unless an individual clip states another license. See the {{terms}} to correct a credit or request removal.",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio replications have not been published yet. Check back soon.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Audio replications have not been published yet. Check back soon.",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Authorised users sign in on the editor host. Membership roles are admin, editor, translator, contributor, and viewer; viewer has no editor access, and the other roles have distinct permissions. `src/middleware.ts` enforces the page and host gates.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Back to replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzeneacetamide (U-compounds)",
+        "term": "U-compound",
+        "expectedTarget": "ترکیب U",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Benzylamines are a chemical class of organic compounds derived from the core arylalkylamine structure, with a single carbon between the aromatic ring and the nitrogen. This makes them one carbon shorter than the phenethylamines. As a small umbrella family, they encompass the benzamide opioids, the benzylpiperazines, and, by one structural lineage, the arylcyclohexylamine dissociatives. Because of this breadth, members act across several psychoactive categories rather than sharing a single effect profile.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Beta-carbolines are a chemical class of organic compounds derived from the core tryptamine structure, formed by ring closure between the indole and the ethylamine chain to give a tricyclic system. Members carry various substituents on the resulting ring system. The harmala alkaloids among them act as reversible inhibitors of monoamine oxidase A, a role central to the pharmacology of ayahuasca, where they allow orally ingested tryptamines to remain active. The tricyclic indole-fused ring closure is the defining feature of the class.",
+        "term": "Harmala alkaloid",
+        "expectedTarget": "آلکالوئید هارمالا",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Bodily control enhancement",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Bodily pressures",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Browse {{reportCount}} trip reports in {{siteName}}.",
+        "term": "Trip Reports",
+        "expectedTarget": "گزارش‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Browse all replications ({{count}})",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Browse first-person {{siteName}} trip reports by substance, title, and author.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Browse image and video replications alongside the effects they recreate.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Browse subjective effect replications on {{siteName}}.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Cannabinoid (synthetic)",
+        "term": "Synthetic",
+        "expectedTarget": "صنعتی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Changes in felt bodily form",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Cognitive disconnection",
+        "term": "Disconnection",
+        "expectedTarget": "جدایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Cycloalkylamines are a chemical class of organic compounds derived from the core arylalkylamine structure, in which an amine is attached to a saturated carbon ring rather than a flat aromatic one. This saturated ring gives the family a different geometry from the aromatic amines. Its principal psychoactive branch is the arylcyclohexylamine dissociatives, which act as NMDA receptor antagonists. The saturated carbocyclic ring bearing an amine is the shared feature of the class.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Cyclopyrrolones are a chemical class of organic compounds derived from the core amine structure, built on a cyclopyrrolone core in which a pyrrolone ring is fused to an additional heterocycle. Members carry various substituents on this scaffold. They act as non-benzodiazepine positive modulators at the GABA-A receptor and belong to the group of hypnotics commonly called Z-drugs. The fused cyclopyrrolone core is the defining structural feature of the class.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Dedicated subjective-effect index.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Delirium and true hallucination; no intensity scale has been written yet",
+        "term": "Delirium",
+        "expectedTarget": "هذیان",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Depth perception distortions",
+        "term": "Distortions",
+        "expectedTarget": "تحریف‌ها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Diarylethylamines are a chemical class of organic compounds built on a two-carbon ethylamine chain that bears two aromatic aryl rings, one on each of the two carbons, in the 1,2-diarylethylamine arrangement. The amine is frequently incorporated into a ring such as piperidine or pyrrolidine, or left as a simple N-ethyl group, and ring substituents such as methoxy groups distinguish the members. Most diarylethylamines act as dissociatives through antagonism of the NMDA receptor. They are close structural cousins of the arylcyclohexylamines, achieving a similar aryl-plus-amine layout using an open two-aryl ethyl chain rather than a cyclohexane ring.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Disconnective effects",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Disconnective Effects",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Disconnective effects are any subjective effect which feels as if it detaches or disconnects one from the external environment, their senses, and their consciousness. These effects are typically associated with dissociative hallucinogens and likely occur due to the way in which these compounds function as NMDA receptor antagonists.",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Disconnective effects are defined as any subjective effect that feels as if it disconnects one from the external environment, their senses, and/or their consciousness.",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Dissociatives",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "dose.wiki is a **harm-reduction encyclopedia** of substances, subjective effects, and trip reports. Three systems share its PlanetScale Postgres database: a public website that displays content and accepts reader submissions, a protected `/dev` editor for writing, review, and citations, and command-line pipelines that scrape, generate, and migrate content.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Drug classes",
+        "term": "Drug class",
+        "expectedTarget": "رده ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Drug classes and reagents",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Drug classes and reagents",
+        "term": "Drug class",
+        "expectedTarget": "رده ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Drug guides",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Editors can publish reviewed trip reports through [Flow C](#s10). Feedback and mailing-list signups remain private.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effect Index serves as the platform for the [Subjective Effect Index (SEI)](/effects), a resource containing formalised documentation of the vast number of distinct subjective states that may occur under the influence of hallucinogens. We strive to comprehensively document and describe the wide variety of potential hallucinogenic experiences. The SEI is presented in an easily readable format that contains not only descriptions, but also image, video, and audio [replications](/replications) of these effects.\n\nWe believe that in pioneering formalised subjective effect documentation, we may demystify the psychedelic experience. This has the potential to allow hallucinogen usage to become more culturally acceptable, better understood, and create a platform on top of which these substances may be more easily studied.\n\nEffect Index was initially founded as a side project on 30 June, 2017 by [Josie Kins](/contributors/josie), the founder of [PsychonautWiki](https://psychonautwiki.org) and [DisregardEverythingISay](https://disregardeverythingisay.com/). It serves as a platform for content that has been in constant development for the previous six years on these sites. However, the aforementioned content is now hosted on its own dedicated platform with the hope of further spreading the documentation and creating a universal terminology set that gives people the vernacular to fully describe experiences that were previously considered ineffable.\n\nIf you find this project interesting, we encourage you to join our active communities within both our [subreddit](https://reddit.com/r/replications) and our [Discord](/discord).",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effect Index's indexing and written material is available for non-commercial reuse under [CC BY-NC-SA 4.0](/copyright-disclaimer), with attribution. Replications, multimedia and non-SEI artwork belong to their original creators; the copyright disclaimer covers commercial enquiries and how to request that artwork be removed or reattributed.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [contact@dose.wiki](mailto:contact@dose.wiki) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [contact@dose.wiki](mailto:contact@dose.wiki)",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "EffectIndex.com and its materials, including all indexing-related and written content, are available under the [Creative Commons Attribution-ShareAlike License](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use. Additional terms may apply; contact [effectindex@gmail.com](mailto:effectindex@gmail.com) for more information and commercial inquiries.\n\nAll replications, multimedia, and non-SEI artwork belong to their original creators and are protected by international copyright laws. Artwork used without the creator's permission is reproduced at diminished quality and assumed to constitute \"fair use\" for educational and non-profit purposes. If you would like your artwork removed or reattributed, please contact [effectindex@gmail.com](mailto:effectindex@gmail.com)",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effects are organised into categories based on the senses they affect and their behavior, with many broken down into leveling systems, subcomponents, and style variations. Image, video, and audio replications supplement text-based descriptions.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Effects are organised into categories based on the senses they affect and their behavior, with many broken down into leveling systems, subcomponents, and style variations. Image, video, and audio replications supplement text-based descriptions.",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Experiential replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Experiential replications",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "First-person accounts of substance experiences, consistently formatted and cross-referenced with the [Subjective Effect Index](/effects).",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "For 15+ years now, on a variety of platforms, the Subjective Effect Documentation community has created and hosted replications and psychedelic artwork for educational and archival purposes. Many of these are submitted directly by artists and replicators within our community, providing explicit permission to do so. However, a substantial portion are sourced by our staff and were uploaded by us, without explicit permission. The reason we do this is out of a genuine love of the medium of visionary/psychedelic art, and because of their immense utility as a phenomenological learning tool. We do our absolute best to credit every artist, linking to their own webpages, so you can find and support them directly. **Rights always remain with the original creator or rightsholder unless an individual item states otherwise**. \n\nWe believe this non-commercial and educational use constitutes fair use. However, if your art/replication appears here and you want it taken down, please do not hesitate to email [contact@dose.wiki](mailto:contact@dose.wiki) and we will be happy to remove it for you as soon as possible. Use the same address to correct a misattribution, help us credit unknown artists, ask a question, or share more of your work. \n\nFor more information about dose.wiki licenseing, see our <u>***[licensing terms doc](/docs/license#replication-media-terms)***</u>.\n\n",
+        "term": "Replicator",
+        "expectedTarget": "بازساز تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "For miscredited or disputed replication media, report-removal requests, trademark or name-use concerns, or any other rights question about material on dose.wiki, email [contact@dose.wiki](mailto:contact@dose.wiki). Include the article or item, and what you want changed.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "for more info.",
+        "term": "More Info",
+        "expectedTarget": "اطلاعات بیشتر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "GABA analogues",
+        "term": "GABA analogue",
+        "expectedTarget": "آنالوگ GABA",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Guides and resources for replicating specific subjective effects.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Hey everyone, [Josie Kins](https://josiekins.xyz) here.\n\nIt recently came to my attention that the biggest psychoactive substance encyclopedia in China is a translation of [PsychonautWiki](https://psychonautwiki.rip), a website I founded back in 2013. I'm not involved in [PsychonautWiki](https://psychonautwiki.rip) these days; it sort of slowly died after I left it in 2017.\n\nI think it's great that you translated it into Chinese. As a gift, I'd like to present the people of China and [FreeODwiki](https://freeodwiki.org/) with the dose.wiki dataset, fully translated into Simplified Chinese, for you to use. It's in JSON, which is easily machine-readable. I also took a look at your [GitHub repo](https://github.com/SalviaSWC/FreeODwiki) and took the liberty of converting it into a FreeODwiki Markdown-compatible format.\n\nIncluded are:\n\n- The entire substance index, which I believe is more comprehensive than [PsychonautWiki](https://psychonautwiki.rip)'s.\n- The entire subjective effect index, which is definitely more up to date than the one on [PsychonautWiki](https://psychonautwiki.rip), because I've continued to work on it.\n- SVG molecule packs.\n- Various articles I've written over the years on dreams, lucid dreaming, psychedelic effects, substance effects, lots of little things like that.\n\nI took all the prose from the website and put it into nice, easily downloadable packs for you.\n\nI think this will be great to supplement the material you already have. There's a lot more on [PsychonautWiki](https://psychonautwiki.rip) outside these narrow databases, like articles on neurotransmitters and mechanisms in the brain, chemistry articles, harm reduction articles, and we don't have equivalents to those on dose.wiki yet. But the substance articles that are there are just a lot more comprehensive and standardised than the ones on PsychonautWiki. I basically made a pipeline that takes all the actual information online about a psychoactive substance and synthesises it. Take 4-AcO-DMT: there are maybe ten articles about it across ten different major English-language substance encyclopedias, and the pipeline folds them into one. That's why there's more information per substance on dose.wiki, and why it's so much more standardised.\n\nThere's also more in there than PsychonautWiki ever had: reagent test information, subjective effect information, a broader array of substances, more detailed history and culture sections, TripSit interaction and combination data so it's easier to look up and avoid dangerous combinations, and legality sections that are way more comprehensive than anything on the old PsychonautWiki. This is a 0.9 beta, by the way, and there's a lot more coming.\n\nI've been thinking for a while about having translations on dose.wiki itself, but when it came down to it, I don't think it's very sensible for me to be managing web infrastructure for substance information for a nation and culture that, as a silly Westerner, is honestly quite mysterious to me. So I figured I'd fork the dataset in its current form and send it over.\n\nI used GLM 5.3 Flash to translate this, and it only cost about a dollar. If you'd rather have Traditional Chinese, just let me know. We have another 250 substance articles on the way, but we haven't done human review of those yet, so we're waiting; I definitely don't want to give you AI slop. I'll update this as they land.\n\nThat's the gist of it. Enjoy. I won't be offended if you don't use it, but I figured it might come in handy. Obviously I don't speak Chinese, but online translation is a thing. Feel free to hit me up on Twitter anytime if you have questions. Happy to work with you. :) <3",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Hey everyone, [Josie Kins](https://josiekins.xyz) here.\n\nIt recently came to my attention that the biggest psychoactive substance encyclopedia in China is a translation of [PsychonautWiki](https://psychonautwiki.rip), a website I founded back in 2013. I'm not involved in [PsychonautWiki](https://psychonautwiki.rip) these days; it sort of slowly died after I left it in 2017.\n\nI think it's great that you translated it into Chinese. As a gift, I'd like to present the people of China and [FreeODwiki](https://freeodwiki.org/) with the dose.wiki dataset, fully translated into Simplified Chinese, for you to use. It's in JSON, which is easily machine-readable. I also took a look at your [GitHub repo](https://github.com/SalviaSWC/FreeODwiki) and took the liberty of converting it into a FreeODwiki Markdown-compatible format.\n\nIncluded are:\n\n- The entire substance index, which I believe is more comprehensive than [PsychonautWiki](https://psychonautwiki.rip)'s.\n- The entire subjective effect index, which is definitely more up to date than the one on [PsychonautWiki](https://psychonautwiki.rip), because I've continued to work on it.\n- SVG molecule packs.\n- Various articles I've written over the years on dreams, lucid dreaming, psychedelic effects, substance effects, lots of little things like that.\n\nI took all the prose from the website and put it into nice, easily downloadable packs for you.\n\nI think this will be great to supplement the material you already have. There's a lot more on [PsychonautWiki](https://psychonautwiki.rip) outside these narrow databases, like articles on neurotransmitters and mechanisms in the brain, chemistry articles, harm reduction articles, and we don't have equivalents to those on dose.wiki yet. But the substance articles that are there are just a lot more comprehensive and standardised than the ones on PsychonautWiki. I basically made a pipeline that takes all the actual information online about a psychoactive substance and synthesises it. Take 4-AcO-DMT: there are maybe ten articles about it across ten different major English-language substance encyclopedias, and the pipeline folds them into one. That's why there's more information per substance on dose.wiki, and why it's so much more standardised.\n\nThere's also more in there than PsychonautWiki ever had: reagent test information, subjective effect information, a broader array of substances, more detailed history and culture sections, TripSit interaction and combination data so it's easier to look up and avoid dangerous combinations, and legality sections that are way more comprehensive than anything on the old PsychonautWiki. This is a 0.9 beta, by the way, and there's a lot more coming.\n\nI've been thinking for a while about having translations on dose.wiki itself, but when it came down to it, I don't think it's very sensible for me to be managing web infrastructure for substance information for a nation and culture that, as a silly Westerner, is honestly quite mysterious to me. So I figured I'd fork the dataset in its current form and send it over.\n\nI used GLM 5.3 Flash to translate this, and it only cost about a dollar. If you'd rather have Traditional Chinese, just let me know. We have another 250 substance articles on the way, but we haven't done human review of those yet, so we're waiting; I definitely don't want to give you AI slop. I'll update this as they land.\n\nThat's the gist of it. Enjoy. I won't be offended if you don't use it, but I figured it might come in handy. Obviously I don't speak Chinese, but online translation is a thing. Feel free to hit me up on Twitter anytime if you have questions. Happy to work with you. :) <3",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "High doses alone or ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can cause seizures, delirium, or death.",
+        "term": "Delirium",
+        "expectedTarget": "هذیان",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Ibogalogs are a chemical class of organic compounds derived from the core tryptamine structure, built on the hexahydroazepinoindole core that also underlies the iboga alkaloids. They are simplified analogues of ibogaine, retaining the indole-containing fused ring system while streamlining the larger natural scaffold. Members are studied for atypical psychedelic and potential anti-addictive properties, with a pharmacology distinct from the classical serotonergic hallucinogens. The hexahydroazepinoindole core is the defining structural feature of the class.",
+        "term": "Iboga alkaloid",
+        "expectedTarget": "آلکالوئید ایبوگا",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image {{effect}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image and video replications of subjective effects, credited to the artists who made them.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image and video replications of subjective effects, credited to the artists who made them.",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image replications sorted by artist",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image replications sorted by effect",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Image replications sorted by year",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Imidazopyridines are a chemical class of organic compounds derived from the core amine structure, consisting of a fused imidazole and pyridine ring system. Members differ by the substituents attached to this fused core. In psychoactive use the family provides a non-benzodiazepine hypnotic that acts as a positive modulator at the GABA-A receptor, belonging to the group of Z-drugs. The fused imidazole-pyridine ring system is the defining feature of the class.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Increased bodily temperature",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Indazolecarboxamide (synthetic cannabinoid)",
+        "term": "Synthetic",
+        "expectedTarget": "صنعتی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Indexing subjective effects, replications, and reports…",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "IV/IM",
+        "term": "IM",
+        "expectedTarget": "تزریق عضلانی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Legacy trip reports",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Legacy trip reports, where rights remain with the author.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Loading replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Mesembrine alkaloids are a chemical class of organic compounds defined by a cis-fused octahydroindole core carrying an aryl group at the ring-fusion carbon. Members differ in the substituents on that aryl ring, in the oxidation state of the six-membered ring, and in the group attached to the ring nitrogen. The family occurs in Sceletium tortuosum, where mesembrine and its relatives act chiefly as serotonin reuptake inhibitors with additional PDE4 inhibition. The 3a-aryl octahydroindole skeleton is the defining structural feature of the class.",
+        "term": "Mesembrine alkaloid",
+        "expectedTarget": "آلکالوئید مزمبرین",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Modify, translate, extract, remix, or combine it with other work.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Naphthoylindole (synthetic cannabinoid)",
+        "term": "Synthetic",
+        "expectedTarget": "صنعتی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No audio replications yet",
+        "term": "Audio Replications",
+        "expectedTarget": "بازسازی‌های صوتی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No audio replications yet",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No audio replications yet",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No images here",
+        "term": "Images",
+        "expectedTarget": "تصاویر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No replications yet",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No trip reports found",
+        "term": "Trip Reports",
+        "expectedTarget": "گزارش‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "No videos here",
+        "term": "Videos",
+        "expectedTarget": "ویدیوها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Noble gases are a chemical class of chemically inert monatomic elements that exist as single atoms rather than bonded molecules. Because they do not readily form chemical bonds, they have no substituents or scaffold to vary. Despite this inertness, one heavier member acts as an NMDA-antagonist anaesthetic at elevated partial pressures, producing dissociative and anaesthetic effects. Their monatomic, unreactive nature distinguishes them entirely from the organic families described elsewhere.",
+        "term": "Noble gas",
+        "expectedTarget": "گاز نجیب",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Non-metal nitrides are a chemical class of simple inorganic compounds composed of nitrogen combined with other non-metallic elements, rather than organic carbon-based scaffolds. Their structures are small molecules rather than elaborate ring systems. The family's psychoactive representative is a nitrogen-oxygen gas that acts as a dissociative anaesthetic, producing brief euphoria and analgesia when inhaled. Their simple inorganic composition sets them apart from the organic families described elsewhere.",
+        "term": "Inhaled",
+        "expectedTarget": "استنشاقی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Non-metal nitrides are a chemical class of simple inorganic compounds composed of nitrogen combined with other non-metallic elements, rather than organic carbon-based scaffolds. Their structures are small molecules rather than elaborate ring systems. The family's psychoactive representative is a nitrogen-oxygen gas that acts as a dissociative anaesthetic, producing brief euphoria and analgesia when inhaled. Their simple inorganic composition sets them apart from the organic families described elsewhere.",
+        "term": "Non-metal nitride",
+        "expectedTarget": "نیترید نافلزی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "None of the other categories suit the type of feedback? Feel free to write it here. For collaboration, legal or media inquiries, or takedown requests, please email contact@dose.wiki instead.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Open in {{name}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can also cause seizures or delirium; seek medical help.",
+        "term": "Delirium",
+        "expectedTarget": "هذیان",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Other dissociatives",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Other pages: `/interactions`, `/search`, `/about`, `/contributors`, `/articles`, `/blog`, `/mantras`, `/documentation-style-guide`.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Outside of these delirious external hallucinations, deliriant trips are primarily characterised by incredibly uncomfortable and often dangerous physical side effects alongside deep feelings of fear, anxiety, and confusion. It is because of this that deliriant substances hold no therapeutic or recreational potential and are instead merely curiosities that should not be experimented with by any but the most experienced of psychonauts.",
+        "term": "External hallucination",
+        "expectedTarget": "توهم بیرونی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "PCP-like dissociatives can cause mania, paranoia, or psychosis that outlasts the high. High doses, redosing, and sleep loss raise the risk.",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Perception of bodily heaviness",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Perception of bodily lightness",
+        "term": "Bodily",
+        "expectedTarget": "بدنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Phenidates are a chemical class of organic compounds built around a structure that joins a phenyl ring and a six-membered nitrogen-containing piperidine ring to a central carbon, which also carries an ester group, formally esters of phenyl(piperidin-2-yl)acetic acid. The prototype carries a methyl ester, while other members vary the ester group, the aromatic ring substituents, or the piperidine. Most phenidates act as stimulants through inhibition of dopamine and noradrenaline reuptake. The phenyl-piperidine-ester arrangement is the consistent structural signature of the class.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Physical disconnection",
+        "term": "Disconnection",
+        "expectedTarget": "جدایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Piperidines are a chemical class of organic compounds derived from the core amine structure, consisting of six-membered saturated rings containing one nitrogen atom. This ring is one of the most common heterocycles in pharmacology and appears across many drug families. Because the ring is so general, its members span several psychoactive categories, but its most consequential psychoactive branch is the anilidopiperidine opioids. The single-nitrogen saturated six-membered ring is the shared feature of the class.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Psychological effects are any cognitive effect that is either established within the psychological literature or arises as a result of the complex interplay between other more simplistic components such as cognitive enhancements and suppressions.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Pyrazolopyrimidines are a chemical class of organic compounds derived from the core amine structure, consisting of a fused pyrazole and pyrimidine ring system. Members differ by the substituents attached to this fused core. In psychoactive use the family provides a non-benzodiazepine hypnotic that acts as a positive modulator at the GABA-A receptor, belonging to the group of Z-drugs. The fused pyrazole-pyrimidine ring system is the defining feature of the class.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Pyridine alkaloids are a chemical class of plant-derived organic compounds built from a pyridine ring joined to a saturated nitrogen-containing ring, most often a pyrrolidine bonded at the pyridine 3-position. Members differ in the size of that saturated ring and in the group carried by its nitrogen, a methyl group in nicotine and hydrogen in nornicotine. The family acts as agonists at nicotinic acetylcholine receptors, producing the stimulant and strongly reinforcing effects associated with tobacco. A pyridine ring linked to a saturated azacycle is the defining structural feature of the class.",
+        "term": "Pyridine alkaloid",
+        "expectedTarget": "آلکالوئید پیریدینی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "r/replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "r/replications",
+        "term": "Replications",
+        "expectedTarget": "بازسازی‌های تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.",
+        "term": "Media",
+        "expectedTarget": "رسانه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replicates",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replication media is credited to its creator; rights remain with the rightsholder. See the {{terms}} to correct a credit or request removal.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replications accompany the effect descriptions as visual and auditory examples. They give readers another way to understand experiences that can be difficult to describe in words. Creator credits and source links, where known, let readers find the work in its original context.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replications are artist-made videos, images, and audio recreations of subjective effects. **Postgres stores metadata; Cloudflare R2 stores files** under content-addressed keys derived from their contents. `server/lib/replicationUrls.ts` constructs public URLs using `REPLICATION_MEDIA_BASE_URL`, required in every deployment.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replications by {{artist}}",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replications gallery",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replications sections",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Replicators",
+        "term": "Replicator",
+        "expectedTarget": "بازساز تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Respiratory depression",
+        "term": "Depression",
+        "expectedTarget": "افسردگی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Reuse terms for dose.wiki content, dataset, molecule SVG pack, replication media, source code, trip reports, interaction ratings, and reagent-test data.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Scalines are a chemical class of organic compounds derived from the core phenethylamine structure, carrying methoxy groups at the 3- and 5-positions with a variable substituent at the 4-position. They are the mescaline analogues and are positional isomers of the 2C-x family, which instead places the methoxy groups at the 2- and 5-positions. Most scalines are serotonergic psychedelics. The 3,5-dimethoxy substitution pattern with an unbranched two-carbon chain is the defining feature of the class.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Search replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Search replications (/)",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Show {{count}} more citations",
+        "term": "Citations",
+        "expectedTarget": "ارجاعات",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Show only the first {{count}} citations",
+        "term": "Citations",
+        "expectedTarget": "ارجاعات",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Showing {{visible}} of {{total}} artists",
+        "term": "Artists",
+        "expectedTarget": "هنرمندان",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "So, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "So, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Subjective Effect Index",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Subjective Effects Index",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Subjective Effects of Dissociatives",
+        "term": "dissociative",
+        "expectedTarget": "منفک‌کننده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substance replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substituted amphetamines are a chemical class of organic compounds derived from the core phenethylamine structure. Amphetamines carry an additional methyl group on the alpha carbon, the sidechain carbon adjacent to the amine, giving the alpha-methylphenethylamine backbone that defines the family. Individual members vary by substituents on the benzene ring, on the amine nitrogen, and by that alpha-methyl branch, which distinguishes them from the unbranched phenethylamines. Most amphetamines behave as stimulants, though ring substitution can also produce entactogens and psychedelics.",
+        "term": "Substituted amphetamine",
+        "expectedTarget": "آمفتامین استخلاف‌شده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substituted cathinones are a chemical class of organic compounds derived from the core amphetamine structure. Cathinones are the beta-keto analogues of amphetamines, sharing the alpha-methylphenethylamine backbone but adding a ketone group at the beta carbon of the sidechain, the carbon adjacent to the benzene ring. Aside from this beta-keto group, members differ in the same ways amphetamines do, through ring substituents and groups on the amine nitrogen. Most cathinones behave as stimulants or entactogens, and the beta-keto group is what relates each one to its corresponding amphetamine.",
+        "term": "Substituted cathinone",
+        "expectedTarget": "کاتینون استخلاف‌شده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substituted phenethylamines are a chemical class of organic compounds derived from the core phenethylamine structure. Phenethylamines are derived from a phenyl ring that is joined to an amino group via a two-carbon ethyl sidechain. Members of the class are produced by adding substituents to the aromatic ring, to the sidechain carbons, or to the amine nitrogen. Most substituted phenethylamines are psychoactive substances which behave across a wide range of categories, including stimulants, hallucinogens and entactogens. Many endogenous compounds, including catecholamines such as dopamine and noradrenaline, are phenethylamines.",
+        "term": "Substituted phenethylamine",
+        "expectedTarget": "فنتیل‌آمین استخلاف‌شده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Substituted piperazines are a chemical class of organic compounds defined by the piperazine ring, a six-membered ring containing two nitrogen atoms positioned opposite each other in the 1,4 arrangement. Psychoactive members carry substituents on one or both nitrogens, broadly splitting into benzylpiperazines, which attach a benzyl group, and phenylpiperazines, which attach a phenyl ring directly, often with halogen or trifluoromethyl groups. Members act across several categories, with some behaving as stimulants and others as more serotonergic agents. The shared two-nitrogen ring with an attached aromatic group is the structural hallmark of the class.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The **Subjective Effect Index** is a comprehensive catalogue of {{effectCount}} subjective effects that may occur under the influence of psychoactive substances.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The 2C-x compounds are a chemical class of organic compounds derived from the core phenethylamine structure. They are defined by two methoxy groups on the benzene ring at the 2- and 5-positions, with a variable substituent at the 4-position that gives each member its name (the \"x\"). The \"2C\" label refers to the two-carbon chain between the ring and the amino group, which is left unbranched, unlike the amphetamines, which add a methyl branch. Most 2C-x compounds are serotonergic psychedelics, and the corresponding alpha-methyl versions form the related DOx amphetamine series.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The 3C-x compounds are a chemical class of organic compounds derived from the core amphetamine and scaline structures. They are the alpha-methylated homologues of the scalines, bearing the 3,5-dimethoxy substitution pattern on the benzene ring with a variable 4-position substituent. Most 3C-x compounds are serotonergic psychedelics that tend to be more potent and longer-acting than their scaline counterparts. They relate to the scalines exactly as the DOx series relates to the 2C-x series.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The combination ratings shown on dose.wiki come from [TripSit's drug-combination guidance](https://wiki.tripsit.me/wiki/Drug_combinations). dose.wiki does not place that data under CC0. Reuse must follow TripSit's terms: non-commercial use, attribution, a link back to TripSit or [combo.tripsit.me](https://combo.tripsit.me), and a note that the information is only a quick reference. Commercial use needs TripSit permission.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The community where replications are shared, critiqued and requested.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The disconnective effects that define the class, from holes to voids",
+        "term": "Disconnective",
+        "expectedTarget": "قطع ارتباط",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The downloadable datasets are not uniformly CC0: `SubstanceIndex.json` carries the TripSit `interactions` field, and `EffectIndex.json` carries the replication media it references, the `audio_replications` entries plus the `gallery_order` and `social_media_image` image references, credited to their creators. If you scrape full pages instead, also check your capture for reagent data, replication media, and legacy reports. None of those inherit CC0 terms.",
+        "term": "References",
+        "expectedTarget": "مراجع",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The DOx compounds are a chemical class of organic compounds derived from the core amphetamine and 2C-x structures, carrying the 2,5-dimethoxy substitution pattern on the benzene ring with a variable 4-position substituent. They are the alpha-methylated homologues of the 2C-x series, with the added methyl branch on the sidechain distinguishing them from those unbranched phenethylamines. Most DOx compounds are potent, long-acting serotonergic psychedelics acting at the 5-HT2A receptor. The alpha-methyl group is what separates them from the corresponding 2C compounds.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "Subjective Effect Index",
+        "expectedTarget": "نمایه اثرات ذهنی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The house style the Subjective Effect Index is written in: how subjective effects are described, how levels of intensity are introduced, and which words are preferred.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The interaction ratings on our substance pages come from TripSit's drug combination chart, which we import exactly as TripSit publishes it. TripSit also runs live harm reduction chat and its own substance factsheets.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The official Effect Index community is hosted on Discord and may be joined [here.]({{discordInvite}})\n\nThis a semi-private community and is not primarily for general conversation; instead, it aims to be a place of discussion and co-operation for progressing the field of formalised subjective effect documentation. For this reason, we tend to only invite people who genuinely want to contribute to the project. This can include anyone from proofreaders, trip reporters, web developers, programmers, replicators, artists, and more.\n\nIf you have an interest in contributing to and taking part in our community's various projects, please contact us within the public waiting room channel and tell us why you are interested in this project. Thanks!",
+        "term": "Replicator",
+        "expectedTarget": "بازساز تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The remaining effect categories are summarized below. Open any effect for its full article, replications, and analysis.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The replications media platform",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The submitter dedicates the report to the public domain before the form sends it. A CC0 dedication cannot be revoked after a report is public. dose.wiki honors good-faith requests to correct attribution, to update identifying details, or to remove a report from dose.wiki. dose.wiki cannot retract copies that other sites already made.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The visual, cognitive, and transpersonal effects the class shares",
+        "term": "Transpersonal Effects",
+        "expectedTarget": "حالات فراشخصی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "The x-NBOMe compounds are a chemical class of organic compounds derived from the core 2C-x phenethylamine structure. They are 2C-x phenethylamines in which a benzyl group bearing a methoxy substituent, an N-2-methoxybenzyl group, has been attached to the amine nitrogen, hence the name NBOMe. The core keeps the 2,5-dimethoxy benzene ring and 4-position substituent of the parent 2C compound, with the added N-benzyl arm being the distinguishing structural change. This N-benzyl addition dramatically increases affinity at the serotonin 5-HT2A receptor, making the class potent and long-acting psychedelics.",
+        "term": "2C-X",
+        "expectedTarget": "2C-X",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "These combinations are considered extremely harmful and should always be avoided. Reactions to these drugs taken in combination are highly unpredictable and have a potential to cause death.",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "These descriptions are not specific to any particular substance but are applicable to the effects which commonly occur in various forms under the influence of almost any dissociative compound. This includes, but is not limited to, both classical and research chemical dissociatives, such as:",
+        "term": "Dissociatives",
+        "expectedTarget": "گسست‌آورها",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective cognitive effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective cognitive effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the deliriant experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the deliriant experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the dissociative experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the dissociative experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective miscellaneous effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective miscellaneous effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphor, analogy, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective visual effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective visual effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This article breaks down the subjective visual effects of the psychedelic experience into simple and easy to understand descriptions with accompanying image replications. This is done without resorting to metaphors, analogies, or personal trip reports.",
+        "term": "Visual Effects",
+        "expectedTarget": "اثرات بینایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "This page serves as a dedicated index for information and resources on replicating specific subjective effects.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "To reach dose.wiki with questions, legal, media, takedown requests, collaboration, or any other needs, please use the form or write to {{email}}.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Transpersonal effects are defined as any subjective effect that feels as if it alters a person's cognition in a manner that relates to their place in the universe, the inner workings of reality or consciousness, and/or the context of their existence. The highest manifestations of these effects fall under what are commonly known as \"peak\", \"transcendent\" or \"transformative\" experiences.\n\nThese effects are typically associated with high dose psychedelic or dissociative experiences. They can occur regardless of the person's spiritual or religious beliefs and often have a distinct and lasting impact on the user's perspective of the world around them. During the experience of a substance-induced transpersonal state, the information conveyed is often felt to be a real and objective truth. However, the person will often come to disagree with these supposed \"epiphanies\" once the effects of the substance have worn off.\n\nIt should be noted that these mind-states are the least reproducible of all effects within the Subjective Effect Index. Simply taking more of a given substance does not necessarily increase the chances of having these states occur. Instead, they seem to rely more on contextual factors, such as the person's set and setting.\n\nThis page lists the various transpersonal effects that can occur under the influence of certain psychoactive compounds.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "trip reports",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip reports",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip Reports",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip reports (~165 stored) linked to substances and doses. `tripReportSubstances` indexes report/substance-name pairs so article pages can find related reports without scanning the table.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip reports are contributor-authored personal accounts. dose.wiki publishes legacy reports with permission, but they are not part of the covered material. Link to them freely. If the report's license marker permits it, or if the author agrees, you can republish or commercially use a report.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip reports submitted through the current report form.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Trip reports, article feedback, site feedback, and mailing-list signups require no sign-in.",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Verified replicator",
+        "term": "Replicator",
+        "expectedTarget": "بازساز تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Video {{effect}} replications",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Video replications sorted by artist",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Video replications sorted by effect",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Video replications sorted by year",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Visual disconnection",
+        "term": "Disconnection",
+        "expectedTarget": "جدایی",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "What replications are, why this art is hosted here, and how artists are credited.",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Where no such section exists, dose.wiki synthesizes one from source material gathered across the internet, the same way it writes the other article sections. Those runs exclude every project Josie Kins was involved in, Disregard Everything I Say, PsychonautWiki, and Effect Index, to avoid a conflict of interest. Synthesized sections are dose.wiki's own authorship and fall under the covered material. dose.wiki intends to replace these sections entirely with Mindstate Design Labs data.",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Where the Subjective Effect Index began.",
+        "term": "Effect Index",
+        "expectedTarget": "Effect Index",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
+        "term": "Other",
+        "expectedTarget": "سایر",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
+        "term": "Replication",
+        "expectedTarget": "بازسازی تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Writing by dose.wiki editors, data schemas, and data normalization efforts are licensed [CC0](/docs/license): they are in the public domain. You are free to use and improve CC0 content without permission or attribution. Our code is [MIT licensed](/docs/license).\n\nThird-party content such as quoted text, [reagent test data](https://protestkit.eu), [TripSit interaction data](https://wiki.tripsit.me/wiki/Drug_combinations), legacy trip reports, or replications may be subject to other terms. Datasets downloaded from dose.wiki are not necessarily licensed CC0.\n\nYou can use our datasets on effects, substances, and/or trip reports in your own datasets, harm reduction efforts, or to build your own encyclopedia as described [here](/docs/license).",
+        "term": "trip report",
+        "expectedTarget": "گزارش تجربه",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "You may not discuss any drug sources. Not even in DMs.",
+        "term": "Sources",
+        "expectedTarget": "منابع",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Z-drug (nonbenzodiazepine hypnotic)",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      },
+      {
+        "catalogKey": "Z-drugs",
+        "term": "Drug",
+        "expectedTarget": "ماده",
+        "humanApproved": false
+      }
+    ],
     "exactLabels": {
       "languageGlossary.suggest.better": {
         "source": "Suggest a better translation",
         "target": "پیشنهاد ترجمه بهتر",
         "targetDigest": "998913b91a3efacb15e3c4982280e60548e0c96c50cfea99132ca5840d69052f"
+      },
+      "appearance.light": {
+        "source": "Light",
+        "target": "روشن",
+        "targetDigest": "be9fd3bd1ba1eb3f91d06194fb15c7827437b84acdddf506846d8e02eda73954"
+      },
+      "appearance.dark": {
+        "source": "Dark",
+        "target": "تیره",
+        "targetDigest": "fa2d83ed581bd13f6f72724a7a00852fd80795a62cdae009f83aa20e0c35c550"
+      },
+      "gallery.replications": {
+        "source": "Replications",
+        "target": "بازسازی‌های تجربه",
+        "targetDigest": "599dae1bcc343f511039d8fa3d0c6bafa15f649895726672185c5f49c9c58a26"
+      },
+      "gallery.replication": {
+        "source": "Replication",
+        "target": "بازسازی تجربه",
+        "targetDigest": "9366f9c10b602b780428d6b97dfeb65989bd766c28478b305e6f22c60852a48e"
+      },
+      "article.machineTranslationNotice": {
+        "source": "This page was machine translated, and the [English original]({{englishUrl}}) is authoritative. Paragraphs not yet translated remain in English.",
+        "target": "این صفحه به صورت ماشینی ترجمه شده است؛ [نسخه اصلی انگلیسی]({{englishUrl}}) مرجع اصلی است. بندهایی که هنوز ترجمه نشده‌اند به انگلیسی نمایش داده می‌شوند.",
+        "targetDigest": "59d5975098745ba6bfcee889826e27728ed229719e22ce478039a116497d672a"
+      },
+      "article.humanReviewedNotice": {
+        "source": "Reviewed by a person · {{date}} · [English original]({{englishUrl}})",
+        "target": "بازبینی‌شده توسط انسان · {{date}} · [نسخه اصلی انگلیسی]({{englishUrl}})",
+        "targetDigest": "cd85b8d422b027e0e8344d9c4f3cd591c85f2723d57bb7c323fe21849b5dea95"
+      },
+      "article.paragraphsReviewed": {
+        "source": "{{reviewed}} of {{total}} paragraphs reviewed by a person.",
+        "target": "بندهای بازبینی‌شده توسط انسان: {{reviewed}} از {{total}}.",
+        "targetDigest": "3451ee75c2f2bafe2a619122629dc621c6bc503cc813ccb6b8f3bfc347d2f10d"
+      },
+      "article.reviewedBy": {
+        "source": "Reviewers: {{names}}",
+        "target": "بازبینی‌کنندگان: {{names}}",
+        "targetDigest": "85141cd77d8e7f24aa406acf29846804c7addafaecd38ac585134758a2730b8e"
+      },
+      "article.translatorNote.label": {
+        "source": "Translator's note",
+        "target": "یادداشت مترجم",
+        "targetDigest": "802a5595d6ab1b03f0110d70117d7bcf405da7084942b5f309b00f567f7e1a25"
+      },
+      "article.translatorNote.disclaimer": {
+        "source": "Added by a translator for readers of this language. It is not in the English original.",
+        "target": "توسط مترجم برای خوانندگان فارسی‌زبان افزوده شده است و در نسخه اصلی انگلیسی وجود ندارد.",
+        "targetDigest": "cdd7e3c2d2c0eb260b0b10cecdf5301973ee85f42422bac958d6e45f88bd0ed5"
       },
       "languageGlossary.status.filter": {
         "source": "Status",
@@ -4790,6 +6383,21 @@
         "source": "Source",
         "target": "منبع",
         "targetDigest": "8a52f7bc3f5c5823cbded9577c85ed9f18752d0f2fe43380b95c70736ed22f14"
+      },
+      "tripReport.approximateDate": {
+        "source": "around {{date}}",
+        "target": "حدود {{date}}",
+        "targetDigest": "916d580af097c49bc4e4039dc506af5476d4c0f63d3b9b28150aa70402f2b1c4"
+      },
+      "substance.alcohol": {
+        "source": "Alcohol",
+        "target": "الکل",
+        "targetDigest": "95d77673f3e412f4a0877f2cbd43d32e637804b7ca207341804e4e892021201e"
+      },
+      "translationCredits.community": {
+        "source": "Proofreading and review",
+        "target": "ویرایش و بازبینی",
+        "targetDigest": "f504d27674e27bd75906e67ae6e32d3b58bdd59ce3d4ecc423c2ff95ab73125f"
       },
       "translationCredits.title": {
         "source": "Translation contributors",

@@ -2,7 +2,7 @@ import registry from "@content/i18n/localeRegistry.json";
 
 export type LocaleCode = keyof typeof registry;
 export type TranslationLocaleCode = Exclude<LocaleCode, "en">;
-export type PublicLocaleCode = Extract<TranslationLocaleCode, "zh-Hans" | "ru">;
+export type PublicLocaleCode = Extract<TranslationLocaleCode, "zh-Hans" | "ru" | "fa">;
 export type LocaleDirection = "ltr" | "rtl";
 export type LocaleCoveragePolicy = Readonly<{
   script: "latin" | "simplified-han" | "cyrillic" | "arabic" | "japanese" | "hangul" | "devanagari";

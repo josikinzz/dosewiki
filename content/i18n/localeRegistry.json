@@ -39,6 +39,16 @@
     "direction": "ltr",
     "coveragePolicy": { "script": "cyrillic", "numerals": "arabic" }
   },
+  "fa": {
+    "code": "fa",
+    "publicHost": "fa.dose.wiki",
+    "pathPrefix": "/fa",
+    "htmlLanguage": "fa",
+    "formattingLocale": "fa-IR",
+    "catalogIdentity": "fa",
+    "direction": "rtl",
+    "coveragePolicy": { "script": "arabic", "numerals": "arabic" }
+  },
   "ar": {
     "code": "ar",
     "publicHost": null,

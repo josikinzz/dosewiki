@@ -17,7 +17,7 @@ export const PUBLIC_MIRROR_UNREVALIDATED_REVALIDATE_SECONDS = 21_600;
 
 export const PUBLIC_GLOSSARY_REVALIDATE_SECONDS = 60;
 
-const MIRROR_PREFIXES = ["zh", "ru"] as const;
+const MIRROR_PREFIXES = ["zh", "ru", "fa"] as const;
 const MIRROR_ON_DEMAND_ROUTES = new Set(["[slug]", "substances"]);
 
 // `route` is the directory of a page or layout relative to src/app, e.g.

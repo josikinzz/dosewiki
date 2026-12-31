@@ -39,6 +39,17 @@ const ROUTE_PACK_PROVIDERS: Readonly<Record<ClientMessageLocale, Readonly<Record
     docs: dynamic(() => import("./packs/ru.docs.generated.json").then((pack) => packProvider(pack.default))),
     site: dynamic(() => import("./packs/ru.site.generated.json").then((pack) => packProvider(pack.default))),
   },
+  fa: {
+    home: dynamic(() => import("./packs/fa.home.generated.json").then((pack) => packProvider(pack.default))),
+    article: dynamic(() => import("./packs/fa.article.generated.json").then((pack) => packProvider(pack.default))),
+    effects: dynamic(() => import("./packs/fa.effects.generated.json").then((pack) => packProvider(pack.default))),
+    indexes: dynamic(() => import("./packs/fa.indexes.generated.json").then((pack) => packProvider(pack.default))),
+    replications: dynamic(() => import("./packs/fa.replications.generated.json").then((pack) => packProvider(pack.default))),
+    reports: dynamic(() => import("./packs/fa.reports.generated.json").then((pack) => packProvider(pack.default))),
+    glossary: dynamic(() => import("./packs/fa.glossary.generated.json").then((pack) => packProvider(pack.default))),
+    docs: dynamic(() => import("./packs/fa.docs.generated.json").then((pack) => packProvider(pack.default))),
+    site: dynamic(() => import("./packs/fa.site.generated.json").then((pack) => packProvider(pack.default))),
+  },
   ar: {
     home: dynamic(() => import("./packs/ar.home.generated.json").then((pack) => packProvider(pack.default))),
     article: dynamic(() => import("./packs/ar.article.generated.json").then((pack) => packProvider(pack.default))),
