@@ -210,3 +210,14 @@ test("full-width punctuation examples apply only to CJK retries", () => {
     assert.equal(retryNoteFor(["REPEATED_PUNCTUATION"], { locale }).includes("，，"), ["zh-Hans", "ja", "ko"].includes(locale));
   }
 });
+
+test("locales.mjs bundles reviewed substance names statically for serverless workers", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { LOCALES, buildBatchPrompt } = await import("./locales.mjs");
+  const source = readFileSync(new URL("./locales.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /node:fs/, "locales.mjs must not read substance-name JSON via fs at runtime");
+  for (const locale of Object.values(LOCALES)) {
+    const prompt = buildBatchPrompt(locale, [{ id: "s0", source: "Psilocin and alcohol effects.", originalSource: "Psilocin and alcohol effects." }]);
+    assert.match(prompt, /Reviewed substance names/, `missing reviewed substance names in ${locale.code} prompt`);
+  }
+});
