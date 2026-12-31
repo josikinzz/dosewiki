@@ -6,11 +6,11 @@ import {
 } from "@/app/replications/artist/[key]/_components/ReplicationArtistRoute";
 import { readerParams, type ReaderProps } from "../../../reader";
 
-type LocalizedArtistPageProps = ReaderProps<{ key: string }>;
+type LocalizedArtistPageProps = ReaderProps<{ key: string }> & { searchParams?: Promise<{ viewer?: string }> };
 
-export async function generateMetadata({ params }: LocalizedArtistPageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: LocalizedArtistPageProps): Promise<Metadata> {
   const { key, locale } = await readerParams(params);
-  return getReplicationArtistMetadata(key, locale);
+  return getReplicationArtistMetadata(key, locale, (await searchParams)?.viewer);
 }
 
 export default async function LocalizedReplicationArtistPage({ params }: LocalizedArtistPageProps) {

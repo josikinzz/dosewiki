@@ -6,8 +6,9 @@ type MetadataInput = {
   description: string;
   pathname: string;
   noIndex?: boolean;
+  socialPath?: string;
 };
 
-export function buildPageMetadata({ title, description, pathname, noIndex = false }: MetadataInput): Metadata {
-  return buildPublicPageMetadata({ title, description, pathname, noIndex });
+export function buildPageMetadata({ title, description, pathname, socialPath, noIndex = false }: MetadataInput): Metadata {
+  return buildPublicPageMetadata({ title, description, pathname, socialPath, noIndex });
 }

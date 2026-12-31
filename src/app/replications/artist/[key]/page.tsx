@@ -15,14 +15,15 @@ export async function generateStaticParams() {
 
 type ArtistFocusPageProps = {
   params: Promise<{ key: string }>;
+  searchParams?: Promise<{ viewer?: string }>;
 };
 
 export async function generateMetadata({
-  params,
+  params, searchParams,
 }: ArtistFocusPageProps): Promise<Metadata> {
   await renderEditorOnRequest();
   const { key } = await params;
-  return getReplicationArtistMetadata(key);
+  return getReplicationArtistMetadata(key, null, (await searchParams)?.viewer);
 }
 
 export default async function ReplicationArtistPage({

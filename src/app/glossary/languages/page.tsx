@@ -1,9 +1,14 @@
+import { buildPublicPageMetadata } from "@server/next/publicSite";
 import { readPublicLanguageDirectory } from "@server/translation/publicGlossary";
 import { PublicContentShell } from "@/components/layout/PublicPagePrimitives";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { glossaryHref } from "@/features/language-glossary/glossaryRoutes";
 export const revalidate = 60;
-export const metadata = { title: "Language glossaries" };
+export const metadata = buildPublicPageMetadata({
+  title: "Language glossaries",
+  description: "Explore vocabulary and help reviewers improve translations.",
+  pathname: "/glossary/languages",
+});
 export default async function Page() {
   const languages = await readPublicLanguageDirectory();
   return (

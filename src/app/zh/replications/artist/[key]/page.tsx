@@ -20,13 +20,14 @@ const LOCALE = LIVE_LOCALES["zh.dose.wiki"];
 
 type LocalizedArtistPageProps = {
   params: Promise<{ key: string }>;
+  searchParams?: Promise<{ viewer?: string }>;
 };
 
-export async function generateMetadata({ params }: LocalizedArtistPageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: LocalizedArtistPageProps): Promise<Metadata> {
   await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
   const { key } = await params;
-  return getReplicationArtistMetadata(key, LOCALE);
+  return getReplicationArtistMetadata(key, LOCALE, (await searchParams)?.viewer);
 }
 
 export default async function LocalizedReplicationArtistPage({ params }: LocalizedArtistPageProps) {

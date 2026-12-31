@@ -18,6 +18,7 @@ export function getSearchIndexMetadata(query: string, { mirror = false }: { mirr
         })
       : t("Search {{siteName}} for substances, effects, reports, and profiles.", { siteName }),
     pathname: "/search",
+    socialPath: query ? "/search?q=" + encodeURIComponent(query) : undefined,
     noIndex: !mirror,
   });
 }

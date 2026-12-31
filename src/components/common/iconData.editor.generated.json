@@ -1383,5 +1383,10 @@
   "josie:site-volume-off": "Volume off",
   "josie:site-waveform": "Waveform",
   "josie:site-zap": "Zap",
-  "josie:warning-message": "Warning"
+  "josie:warning-message": "Warning",
+  "josie:dose-target-5-ht7a": "5HT7a",
+  "josie:dose-target-h3": "H3",
+  "josie:dose-target-ca-channel": "Ca2+",
+  "josie:dose-target-mao-a": "MAOA",
+  "josie:dose-target-mao-b": "MAOB"
 }

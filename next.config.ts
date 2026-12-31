@@ -113,6 +113,7 @@ const nextConfig: NextConfig = {
   distDir: buildDirectory,
   productionBrowserSourceMaps: false,
   outputFileTracingIncludes: {
+    "/api/social/**": ["./lib/og/atlas/art/*.webp", "./lib/og/atlas/fonts/*.ttf", "./lib/og/atlas/fonts.conf", "./public/fonts/Blinker-*.ttf", "./public/icons/josie.*.svg"],
     "/api/cron/translation-refresh": ["./scripts/translation/**/*.json"],
   },
   // The build-only corpus snapshot must never ship inside a function bundle.

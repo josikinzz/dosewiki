@@ -165,6 +165,7 @@ export async function ArtistAdditionalContributions({
 export async function getReplicationArtistMetadata(
   key: string,
   locale: LiveLocale | null = null,
+  viewer?: string,
 ): Promise<Metadata> {
   const { focus, contributorDirectory } = await loadArtistFocus(key, locale);
 
@@ -183,6 +184,9 @@ export async function getReplicationArtistMetadata(
       ? t("Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.", { name: focus.label, count: focus.group.count })
       : t("Image and video recreations of subjective effects whose creator is unknown, awaiting attribution."),
     route: { family: "replicationArtist", params: { key: focus.key } },
+    socialPath: typeof viewer === "string" && /^[a-z0-9][a-z0-9_-]*$/.test(viewer)
+      ? getPublicRoutePath({ family: "replicationArtist", params: { key: focus.key } }) + "?viewer=" + viewer
+      : undefined,
     socialImage: profileKey
       ? entitySocialCardImage(
           "contributors",
