@@ -163,10 +163,10 @@ function LethalCard({
                 <caption className="sr-only">{t("LD50 Data")}</caption>
                 <thead>
                   <tr className="theme-ld50-table-head text-xs uppercase tracking-wider theme-text-muted">
-                    <th scope="col" className="px-2 py-2 sm:px-4 text-left font-medium">
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-start font-medium">
                       {t("Species")}
                     </th>
-                    <th scope="col" className="px-2 py-2 sm:px-4 text-left font-medium">
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-start font-medium">
                       {t("Route")}
                     </th>
                     <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">

@@ -226,7 +226,7 @@ export function SubstanceFilterControl({
                 onClick={() => commit(option.name)}
                 onMouseEnter={() => setActiveIndex(index)}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-160 motion-reduce:transition-none",
+                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm transition-colors duration-160 motion-reduce:transition-none",
                   index === highlighted ? "bg-dose-surface-muted" : undefined,
                   option.name === active ? "text-dose-accent-strong font-semibold" : "theme-text-secondary",
                 )}

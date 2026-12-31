@@ -210,7 +210,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
             .
           </p>
         ) : (
-          <>
+          <div dir="ltr">
             <div className="group/audio-scrubber relative flex h-5 items-center [@media(pointer:coarse)]:min-h-11">
               <input
                 type="range"
@@ -254,7 +254,7 @@ export function AudioReplicationPlayer({ src, label, className }: AudioReplicati
               <span>{formatPlaybackTime(currentTime)}</span>
               <span>{formatPlaybackTime(duration)}</span>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

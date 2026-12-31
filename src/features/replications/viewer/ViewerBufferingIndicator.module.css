@@ -80,7 +80,7 @@
   display: inline-block;
 
   width: 1.4em;
-  text-align: left;
+  text-align: start;
 }
 
 .dot:nth-child(n + 2) {

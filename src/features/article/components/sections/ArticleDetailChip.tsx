@@ -119,7 +119,7 @@ export function ArticleDetailChip({
       <div
         id={panelId}
         hidden={!expanded}
-        className="theme-article-detail-panel theme-reveal-enter min-w-0 text-left font-normal"
+        className="theme-article-detail-panel theme-reveal-enter min-w-0 text-start font-normal"
       >
         {(expanded || keepMounted) && children}
       </div>

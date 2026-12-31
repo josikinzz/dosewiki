@@ -26,7 +26,7 @@ interface SEIIntroSectionProps {
 }
 
 const introColumnClass =
-  "mx-auto mt-6 mb-10 flex max-w-[70ch] flex-col px-4 text-left sm:mt-7";
+  "mx-auto mt-6 mb-10 flex max-w-[70ch] flex-col px-4 text-start sm:mt-7";
 const introParagraphClass =
   "theme-text-secondary text-pretty text-[0.96875rem] leading-[1.62] sm:text-base sm:leading-[1.66]";
 

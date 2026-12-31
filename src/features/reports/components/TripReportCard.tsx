@@ -120,7 +120,7 @@ export const TripReportCard = memo(function TripReportCard({
 export const COMPACT_TRIP_REPORT_CARD_CLASS = cn(
   surfaceVariants({ variant: "subtle", padding: "xs", radius: "lg" }),
   interactiveSurfaceVariants({ variant: "quiet" }),
-  "group flex w-full items-center gap-3 text-left",
+  "group flex w-full items-center gap-3 text-start",
 );
 
 function getTripReportCardClassName(
@@ -135,14 +135,14 @@ function getTripReportCardClassName(
     return cn(
       surfaceVariants({ variant: "subtle", padding: "md", radius: "lg" }),
       interactiveSurfaceVariants({ variant: "public" }),
-      "group relative flex w-full flex-col gap-3 text-left sm:flex-row sm:items-start sm:gap-4",
+      "group relative flex w-full flex-col gap-3 text-start sm:flex-row sm:items-start sm:gap-4",
     );
   }
 
   return cn(
     surfaceVariants({ variant: "public", padding: "md", radius: "xl" }),
     interactiveSurfaceVariants({ variant: "public" }),
-    "group relative flex w-full flex-col gap-4 text-left sm:flex-row sm:items-start sm:gap-5",
+    "group relative flex w-full flex-col gap-4 text-start sm:flex-row sm:items-start sm:gap-5",
   );
 }
 

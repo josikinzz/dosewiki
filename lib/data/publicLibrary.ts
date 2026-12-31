@@ -34,6 +34,7 @@ import {
   type IndexLayoutType,
 } from "./publicData";
 import { stripCitationTokens } from "../../src/lib/citations/citationTokens";
+import { localizedSubstanceName } from "../../src/i18n/substanceNames";
 import { readPublicGlossaryDataForLocale } from "../translation/publicGlossaryData";
 import { getLocalizedLeaves } from "../translation/localizedRecords";
 import { approvedTitles } from "../translation/approvedTitles";
@@ -377,17 +378,24 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
     }),
     locale,
   );
-  const localizedEntries: LocalizedSearchEntry[] = entries.map((entry) => ({
+  const localizedEntries: LocalizedSearchEntry[] = entries.map((entry) => {
+    const substanceLabel = entry.type === "substance"
+      ? localizedSubstanceName(locale, entry.slug, entry.label)
+      : entry.label;
+    return {
     id: entry.id,
     label: entry.type === "substance"
-      ? entry.label
+      ? substanceLabel
       : (approvedLabel(entry) ?? localizedLeaves.get(entry.label) ?? entry.label),
     aliases: [
       ...(entry.type === "substance"
-        ? [entry.label, ...(entry.aliases ?? [])].flatMap((name) => {
-          const translated = localizedLeaves.get(name);
-          return translated && translated !== name ? [translated] : [];
-        })
+        ? [
+          ...(substanceLabel !== entry.label ? [entry.label] : []),
+          ...[entry.label, ...(entry.aliases ?? [])].flatMap((name) => {
+            const translated = localizedLeaves.get(name);
+            return translated && translated !== name ? [translated] : [];
+          }),
+        ]
         : (entry.aliases ?? []).map((alias) => localizedLeaves.get(alias) ?? alias)),
       ...glossaryAliases([entry.label, ...(entry.aliases ?? [])]),
     ],
@@ -407,7 +415,8 @@ async function buildPublicLocalizedSearchIndex(canonicalIndex: SearchIndex, loca
       : entry.description
         ? (localizedLeaves.get(entry.description) ?? entry.description)
         : undefined,
-  }));
+    };
+  });
 
   return localizeSearchIndex(canonicalIndex, locale, localizedEntries);
 }

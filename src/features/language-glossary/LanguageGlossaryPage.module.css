@@ -13,7 +13,7 @@
 }
 
 .list dt > :is(button, span) {
-  @apply -mx-2 flex w-[calc(100%+1rem)] flex-col items-start gap-0.5 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-dose-surface-muted/60;
+  @apply -mx-2 flex w-[calc(100%+1rem)] flex-col items-start gap-0.5 rounded-control px-2 py-1.5 text-start transition-colors hover:bg-dose-surface-muted/60;
 }
 
 .list :is(dt > button, dd > button):focus-visible {

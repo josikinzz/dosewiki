@@ -143,7 +143,7 @@ function DownloadPill({
         <Icon icon={icon} size={18} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
         <span
           data-download-row-text
-          className="flex min-w-0 flex-1 flex-col items-start gap-x-3 gap-y-0.5 text-left min-[28rem]:flex-row min-[28rem]:flex-wrap min-[28rem]:items-baseline min-[28rem]:justify-between"
+          className="flex min-w-0 flex-1 flex-col items-start gap-x-3 gap-y-0.5 text-start min-[28rem]:flex-row min-[28rem]:flex-wrap min-[28rem]:items-baseline min-[28rem]:justify-between"
         >
           <span className="max-w-full break-all text-sm font-semibold leading-5">{filename}</span>
           {measuredStats ? (

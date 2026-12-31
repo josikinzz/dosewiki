@@ -586,6 +586,7 @@ export function ViewerTransport({
         >
           {showSeek ? (
             <div
+              dir="ltr"
               data-viewer-seek-row
               className="flex h-11 min-w-0 items-center gap-2 px-1 sm:gap-3"
             >
@@ -750,6 +751,7 @@ export function ViewerTransport({
                       </label>
                       <input
                         id={`replication-volume-${replication.slug}`}
+                        dir="ltr"
                         type="range"
                         min={0}
                         max={1}

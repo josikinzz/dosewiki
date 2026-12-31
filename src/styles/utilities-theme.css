@@ -364,6 +364,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
   align-items: center;
   height: 1.125rem;
   flex: 1;
+  direction: ltr;
 }
 
 .theme-chroma-track::before {
@@ -837,7 +838,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 
   .theme-home-search-input {
     min-height: 3.625rem;
-    padding-left: 1.45rem;
+    padding-inline-start: 1.45rem;
     font-size: 1rem;
   }
 
@@ -886,7 +887,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 
   .theme-home-shell[data-search-mode="true"] .theme-home-search-input {
     min-height: 3rem;
-    padding-left: 1.25rem;
+    padding-inline-start: 1.25rem;
     font-size: 1rem;
   }
 
@@ -1301,7 +1302,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 
 .theme-searching-dots {
   display: inline-flex;
-  margin-left: 0.15em;
+  margin-inline-start: 0.15em;
   vertical-align: baseline;
 }
 

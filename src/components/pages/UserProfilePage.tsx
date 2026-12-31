@@ -135,7 +135,7 @@ export function UserProfilePage({
               tone="accent"
               icon="lucide:archive"
               data-testid="archival-notice"
-              className="max-w-full flex-wrap justify-center gap-x-1.5 rounded-2xl px-4 py-2 text-left"
+              className="max-w-full flex-wrap justify-center gap-x-1.5 rounded-2xl px-4 py-2 text-start"
             >
               <span className="text-[0.8125rem] font-semibold normal-case tracking-normal">
                 {t("Archival profile")}

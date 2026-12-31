@@ -31,7 +31,7 @@ export function CitationListItem({
   const chipClassName = cn(
     "min-w-0 max-w-full gap-2 pe-2.5",
     number == null && !faviconSrc ? "ps-2.5" : "ps-1.5",
-    truncateLabel ? "whitespace-nowrap" : "items-start whitespace-normal text-left leading-relaxed",
+    truncateLabel ? "whitespace-nowrap" : "items-start whitespace-normal text-start leading-relaxed",
   );
   const content = (
     <>

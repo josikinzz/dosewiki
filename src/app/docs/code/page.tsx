@@ -608,7 +608,7 @@ export default async function DocsCodePage() {
 
           <div className={`${TABLE_WRAP_CLASS} mt-5 border border-dose-border`}>
             <div className={TABLE_SCROLL_CLASS}>
-              <table className="w-full table-fixed border-collapse text-left text-sm [overflow-wrap:anywhere] [&_tbody_tr:last-child]:border-b-0">
+              <table className="w-full table-fixed border-collapse text-start text-sm [overflow-wrap:anywhere] [&_tbody_tr:last-child]:border-b-0">
                 <caption className="sr-only">
                   {copy.text("docs-code-s6-heading")}
                 </caption>

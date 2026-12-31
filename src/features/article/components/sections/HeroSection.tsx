@@ -3,12 +3,14 @@ import { buildArticleChemistryPresentation } from "@/data/builders/articleChemis
 import type { ArticleChemistryPresentation } from "@/data/builders/articleChemistryPresentation";
 import type { SubstanceArticle } from "@/schema";
 import type { MoleculeAsset } from "@/types/content";
+import { slugify } from "@/utils/slug";
 import { ArticleStubBanner } from "./ArticleGapNotice";
 import { HeroSectionView } from "./HeroSectionView.client";
 import { HeroSummaryContent } from "./HeroSummaryContent";
 
 interface HeroSectionProps {
   article: SubstanceArticle;
+  slug?: string;
   chemistryPresentation?: ArticleChemistryPresentation;
   moleculeAsset?: MoleculeAsset;
   moleculeAssets?: MoleculeAsset[];
@@ -25,6 +27,7 @@ interface HeroSectionProps {
 
 export const HeroSection = memo(function HeroSection({
   article,
+  slug,
   chemistryPresentation: providedChemistryPresentation,
   moleculeAsset,
   moleculeAssets,
@@ -43,6 +46,7 @@ export const HeroSection = memo(function HeroSection({
   return (
     <HeroSectionView
       dosageSection={dosageSection}
+      slug={slug ?? slugify(article.title)}
       title={article.title}
       identification={article.identification}
       classification={article.classification}

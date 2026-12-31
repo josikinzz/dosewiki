@@ -39,7 +39,8 @@ import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
 import { icons } from "@/utils/iconNames";
 import { effectIconName } from "@/utils/josieIcons";
-import { t } from "@/i18n/server";
+import { getRequestLocale, t } from "@/i18n/server";
+import { localizedSubstanceName } from "@/i18n/substanceNames";
 
 interface CategoryPageProps {
   detail: CategoryDetail;
@@ -279,13 +280,20 @@ export function CategoryPage({
             count={detail.total}
           >
             <IndexCardList>
-              {detail.groups.flatMap((group) => group.drugs).map((drug) => (
-                <IndexCardListItem
-                  key={drug.slug}
-                  label={drug.name}
-                  href={`${drugHrefPrefix ?? "/"}${drug.slug}`}
-                />
-              ))}
+              {detail.groups.flatMap((group) => group.drugs).map((drug) => {
+                const locale = getRequestLocale();
+                const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
+                const retainedLatin = locale === "fa" && displayName === drug.name;
+                return (
+                  <IndexCardListItem
+                    key={drug.slug}
+                    label={displayName}
+                    labelLang={retainedLatin ? "en" : undefined}
+                    labelDir={retainedLatin ? "ltr" : undefined}
+                    href={`${drugHrefPrefix ?? "/"}${drug.slug}`}
+                  />
+                );
+              })}
             </IndexCardList>
           </IndexCard>
           <SmartLink
@@ -353,7 +361,7 @@ export function CategoryPage({
           ) : null
         }
         maxWidthClass={hasTableOfContents ? "max-w-4xl" : "max-w-6xl"}
-        contentClassName={hasTableOfContents ? "gap-10 text-left" : "gap-6 text-left sm:gap-8"}
+        contentClassName={hasTableOfContents ? "gap-10 text-start" : "gap-6 text-start sm:gap-8"}
         className={hasTableOfContents ? "theme-toc-strip-scope" : undefined}
       >
         {hasTableOfContents && <PublicTocStrip items={tocItems} />}

@@ -1,5 +1,6 @@
 import { msg } from "../../src/i18n/messages";
-import { t } from "../../src/i18n/requestLocale";
+import { getRequestLocale, t } from "../../src/i18n/requestLocale";
+import { localizedSubstanceName } from "../../src/i18n/substanceNames";
 import "server-only";
 
 import { Suspense, type ReactNode } from "react";
@@ -73,11 +74,12 @@ export function buildSubstanceMetadataDescription(
 }
 
 export function buildSubstanceMetadataTitle(substance: PublicSubstanceRecord): string {
-  return (
+  const base =
     substance.identification?.common_name?.trim() ||
     substance.title.trim() ||
-    msg("Substance")
-  );
+    msg("Substance");
+  const localized = localizedSubstanceName(getRequestLocale(), substance.slug, base);
+  return localized !== base ? `${localized} (${base})` : base;
 }
 
 export function buildEffectMetadataDescription(

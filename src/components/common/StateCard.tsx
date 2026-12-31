@@ -50,7 +50,7 @@ export function StateCard({
       className={cn(
         "flex flex-col",
         compact ? "gap-3 py-6" : "gap-4 py-10",
-        centered ? "items-center text-center" : "items-start text-left",
+        centered ? "items-center text-center" : "items-start text-start",
         className,
       )}
       data-tone={tone}

@@ -38,7 +38,7 @@ const ReplicationTaxonomyFiltersPanel = dynamic(loadPanel, { ssr: false });
 
 const ACTIVE_CHIP_ITEM_CLASS = "theme-feedback-enter min-w-0 max-w-full";
 const ACTIVE_CHIP_CLASS =
-  "h-auto min-h-8 max-w-full min-w-0 justify-between gap-1.5 whitespace-normal px-3 py-1 text-left text-xs [@media(pointer:coarse)]:min-h-11";
+  "h-auto min-h-8 max-w-full min-w-0 justify-between gap-1.5 whitespace-normal px-3 py-1 text-start text-xs [@media(pointer:coarse)]:min-h-11";
 const ACTIVE_CHIP_LABEL_CLASS = "min-w-0 break-words [overflow-wrap:anywhere]";
 
 function mediaValueLabel(type: GalleryTypeFilter): string {

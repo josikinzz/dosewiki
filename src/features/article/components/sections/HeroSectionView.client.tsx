@@ -9,7 +9,8 @@ import {
   MOLECULE_ALT_FALLBACK_MESSAGE,
   MOLECULE_ALT_MESSAGE,
 } from "@/data/builders/articleChemistryPresentation";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { localizedSubstanceName } from "@/i18n/substanceNames";
 import {
   getCategoryIcon,
   getChemicalClassIcon,
@@ -61,7 +62,9 @@ function StructureCaption({
           {formula && (
             <span className="theme-text-primary text-sm font-medium">
               <span className="sr-only">{t(formula.label)} </span>
-              {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
+              <span lang="en" dir="ltr">
+                {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
+              </span>
             </span>
           )}
           {weight && (
@@ -78,7 +81,7 @@ function StructureCaption({
           {details.map((item) => (
             <div key={item.key}>
               <dt className="theme-fact-label">{t(item.label)}</dt>
-              <dd dir="auto" className="theme-text-secondary">
+              <dd lang="en" dir="ltr" className="theme-text-secondary">
                 {field?.("identification." + item.key, item.value) ?? (item.format === "code" ? <code>{item.value}</code> : item.value)}
               </dd>
             </div>
@@ -113,6 +116,7 @@ function getChemicalClassChips(labels: readonly string[]) {
 }
 
 export interface HeroSectionViewProps {
+  slug?: string;
   title: SubstanceArticle["title"];
   identification: SubstanceArticle["identification"];
   classification: SubstanceArticle["classification"];
@@ -134,6 +138,7 @@ export interface HeroSectionViewProps {
   showPreviewBadge?: boolean;
 }
 export const HeroSectionView = memo(function HeroSectionView({
+  slug,
   title,
   identification,
   classification,
@@ -152,9 +157,12 @@ export const HeroSectionView = memo(function HeroSectionView({
   showPreviewBadge = true,
 }: HeroSectionViewProps) {
   const t = useT();
+  const locale = useUiLocale();
   const infobox = useArticleInfobox();
   const editing = useArticleEdit();
   const field = useEditSlots()?.field;
+  const displayTitle = editing || field ? title : localizedSubstanceName(locale, slug, title);
+  const showEnglishSubtitle = Boolean(title.trim()) && displayTitle !== title;
   const moleculeAlt = chemistryPresentation.molecule.hasLookupTitle
     ? t(MOLECULE_ALT_MESSAGE, {
         title: chemistryPresentation.molecule.lookupTitle,
@@ -169,7 +177,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   const resolvedMoleculeAsset = moleculeAsset ?? moleculeAssets?.[0];
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moleculeUrl = resolvedMoleculeAsset?.url ?? null;
-  const titleFitPx = useHeroTitleFit({ titleRef, title, infobox });
+  const titleFitPx = useHeroTitleFit({ titleRef, title: displayTitle, infobox });
 
   const hasTitle = title.trim().length > 0;
   const hasIdentification =
@@ -222,21 +230,36 @@ export const HeroSectionView = memo(function HeroSectionView({
         </div>
       )}
       {hasTitle ? (
-        <h1
-          ref={titleRef}
-          data-hero-title
-          aria-label={field ? title : undefined}
-          data-unbroken-title={/^\p{L}+$/u.test(title) || undefined}
-          data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
-          className="type-page-title theme-accent-heading"
-          style={
-            titleFitPx === null ? undefined : { fontSize: `${titleFitPx}px` }
-          }
-        >
-          <EditableValue label="Title" path="title" value={title}>
-            {title}
-          </EditableValue>
-        </h1>
+        <>
+          <h1
+            ref={titleRef}
+            data-hero-title
+            aria-label={field ? title : undefined}
+            data-unbroken-title={/^\p{L}+$/u.test(displayTitle) || undefined}
+            data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
+            className="type-page-title theme-accent-heading"
+            style={
+              titleFitPx === null ? undefined : { fontSize: `${titleFitPx}px` }
+            }
+          >
+            <EditableValue label="Title" path="title" value={title}>
+              {locale === "fa" && !showEnglishSubtitle ? (
+                <span lang="en" dir="ltr">{displayTitle}</span>
+              ) : (
+                displayTitle
+              )}
+            </EditableValue>
+          </h1>
+          {showEnglishSubtitle && (
+            <p
+              lang="en"
+              dir="ltr"
+              className="theme-text-muted mt-1 w-fit text-base font-medium tracking-normal sm:text-lg"
+            >
+              {title}
+            </p>
+          )}
+        </>
       ) : (
         <EditableSlot
           emptyLabel="Add a title"
