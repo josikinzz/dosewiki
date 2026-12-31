@@ -63,7 +63,7 @@ export function kindInContext(kind: string, contexts: ReadonlySet<string>): bool
 
 export function buildBatchPrompt(
   locale: TranslationLocale,
-  units: readonly { id: string; source: string; contextClass: string; markup?: boolean; contextKind?: PromptContextKind; context?: string; page?: { kind: PromptContextKind; title: string; section?: string } }[],
+  units: readonly { id: string; source: string; contextClass: string; markup?: boolean; contextKind?: PromptContextKind; context?: string; page?: { kind: PromptContextKind; title: string; section?: string; metadata?: Record<string, string> } }[],
   options?: {
     retryNote?: string;
     glossary?: Readonly<Record<string, string>>;

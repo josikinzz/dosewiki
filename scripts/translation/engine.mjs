@@ -1,6 +1,6 @@
 import { callOpenRouterChat } from "../lib/openrouter-sdk.mjs";
 import { buildBatchPrompt } from "./locales.mjs";
-import { markupTokens } from "./markup.mjs";
+import { markupTokens, validateMarkupStructure } from "./markup.mjs";
 import { validateSegment, isBlocking, parseModelJson, DEFECT_CODES } from "./validate.mjs";
 import { inflectsRenderings } from "./glossary-use.mjs";
 import { absorbStrayUnits, precedingLatinWord, protectableDates, renderDate, repairDates } from "./dates.mjs";
@@ -59,7 +59,7 @@ function restoreDates(text, byLabel, locale) {
   return out + rest;
 }
 
-export function protectModelTokens(source, { locale = null } = {}) {
+export function protectModelTokens(source, { markup = false, locale = null } = {}) {
   const replacements = [];
   const dates = [];
   const nextLabel = () => alphabeticIndex(replacements.length + dates.length).toUpperCase();
@@ -72,10 +72,12 @@ export function protectModelTokens(source, { locale = null } = {}) {
   let protectedSource = source
     .replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g, protect)
     .replace(/\[cite:[^\]]+\]|\[citation-needed\]/g, protect)
-    .replace(/(?<=\])\([^\s)]+(?:\s+"[^"]*")?\)/g, protect);
+    .replace(/(?<=\])\((?=[^)\s]*[/:#.])[^)\s]+(?:\s+"[^"]*")?\)/g, protect);
 
-  for (const token of [...new Set(markupTokens(protectedSource))].sort((a, b) => b.length - a.length)) {
-    protectedSource = protectedSource.replaceAll(token, () => protect(token));
+  if (markup === true) {
+    for (const token of new Set(markupTokens(protectedSource, { exact: true }))) {
+      protectedSource = protectedSource.replaceAll(token, () => protect(token));
+    }
   }
 
   let dated = "";
@@ -88,7 +90,10 @@ export function protectModelTokens(source, { locale = null } = {}) {
   }
   protectedSource = dated + protectedSource.slice(at);
 
-  protectedSource = protectedSource.replace(/[０-９\d]+(?:[.,][０-９\d]+)*/g, protect);
+  protectedSource = protectedSource
+    .replace(/\bT[+~-]?\d+:\d{2}(?::\d{2})?\b/g, protect)
+    .replace(/\b(\d+(?:st|nd|rd|th)|(?:18|19|20)\d0s)\b|\b(?:\d+[A-Za-z]|[A-Za-z]+\d|\d+-[A-Z])[A-Za-z\d]*(?:-[A-Z\d][A-Za-z\d]*)*\b|[０-９\d]+(?:[.,][０-９\d]+)*/g,
+      (value, ordinalOrDecade) => ordinalOrDecade ?? protect(value));
 
   const byLabel = new Map(dates.map((entry) => [entry.label, entry]));
   return {
@@ -162,6 +167,20 @@ export function planBatches(units, batchChars = DEFAULT_BATCH_CHARS) {
   const open = new Map();
 
   for (const unit of units) {
+    if (unit.page?.kind === "report" || unit.page?.kind === "library") {
+      const current = open.get("document");
+      if (current && (current.slug !== unit.page.slug || current.title !== unit.page.title ||
+          current.kind !== unit.page.kind || current.contextClass !== unit.contextClass ||
+          current.chars + unit.source.length > batchChars || current.units.length >= 40)) {
+        batches.push(current.units);
+        open.delete("document");
+      }
+      const batch = open.get("document") ?? { ...unit.page, contextClass: unit.contextClass, units: [], chars: 0 };
+      batch.units.push(unit);
+      batch.chars += unit.source.length;
+      open.set("document", batch);
+      continue;
+    }
     if (unit.source.length >= batchChars) {
       batches.push([unit]);
       continue;
@@ -219,7 +238,7 @@ export async function sendBatch({ locale, model, apiKey, userMessage, temperatur
 
 export async function translateBatch({ units, locale, glossary, glosses, kinds, uses = {}, styleGuide = null, model, apiKey, retryNote, temperature, signal }) {
   const idByHash = new Map(units.map((unit, index) => [unit.hash, `s${index}`]));
-  const protections = new Map(units.map((unit) => [unit.hash, protectModelTokens(unit.source, { locale })]));
+  const protections = new Map(units.map((unit) => [unit.hash, protectModelTokens(unit.source, { locale, markup: unit.markup })]));
   const payloadUnits = units.map((unit) => ({
     ...unit,
     originalSource: unit.source,
@@ -252,7 +271,7 @@ export async function translateBatch({ units, locale, glossary, glosses, kinds, 
   };
 }
 
-export function retryNoteFor(defects, { alternatives = false, inflects = false } = {}) {
+export function retryNoteFor(defects, { alternatives = false, inflects = false, locale } = {}) {
   const notes = [];
   if (defects.includes(DEFECT_CODES.NUMBER_MISMATCH)) {
     notes.push("a number, dose, or unit changed; copy every digit and unit exactly");
@@ -287,7 +306,9 @@ export function retryNoteFor(defects, { alternatives = false, inflects = false }
     }
   }
   if (defects.includes(DEFECT_CODES.REPEATED_PUNCTUATION)) {
-    notes.push("a punctuation mark was doubled (such as ，，); write each full-width mark once");
+    notes.push(["zh-Hans", "ja", "ko"].includes(locale?.code ?? locale)
+      ? "a punctuation mark was doubled (such as ，，); write each full-width mark once"
+      : "a punctuation mark was doubled; write each mark once");
   }
   if (defects.includes(DEFECT_CODES.PLACEHOLDER_LOSS)) {
     notes.push("a {{token}} was dropped or altered; copy every token exactly, braces included");
@@ -334,9 +355,14 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     onUsage?.(answer.usage, attempt);
     return answer.results;
   };
-  const evaluate = (unit, target, parseCode) => typeof target === "string"
-    ? validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup })
-    : { defects: [parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
+  const evaluate = (unit, target, parseCode) => {
+    if (typeof target !== "string") return { defects: [parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
+    const result = validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup });
+    if (unit.markup && !result.defects.includes(DEFECT_CODES.MARKUP_LOSS) && !validateMarkupStructure(unit.source, target)) {
+      result.defects.push(DEFECT_CODES.MARKUP_LOSS);
+    }
+    return result;
+  };
   const verdictOf = (unit, target, evaluation, attempts) => ({
     unit,
     target: typeof target === "string" ? target : "",
@@ -345,6 +371,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
     attempts,
   });
   const noteOptions = {
+    locale,
     alternatives: Object.values(uses ?? {}).some((use) => (use?.variants ?? []).length > 0),
     inflects: inflectsRenderings(locale?.code),
   };

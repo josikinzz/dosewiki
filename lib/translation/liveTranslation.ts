@@ -380,7 +380,7 @@ export function translationContextFromRows(
     uses,
     styleGuide,
     promptVersion: promptVersionFor(locale, glossary, glosses, styleGuide, uses),
-    stamper: createSegmentStamper({ locale, model: TRANSLATION_MODEL, glossary, kinds, uses, glosses }),
+    stamper: createSegmentStamper({ locale, model: TRANSLATION_MODEL, styleGuideRevision: styleGuide?.revision, glossary, kinds, uses, glosses }),
   };
 }
 
@@ -411,8 +411,30 @@ export function recordTitle(record: object, kind: TranslationRecordKind): string
   return typeof value === "string" ? value : "";
 }
 
-export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecordKind, page?: { title: string }): WorkUnit[] {
-  const pageOf = page ? () => ({ kind, title: page.title }) : undefined;
+function recordPage(record: Record<string, unknown>, kind: TranslationRecordKind) {
+  const title = recordTitle(record, kind);
+  const metadata: Record<string, string> = {};
+  if (kind === "report") {
+    const subject = record.subject as { gender?: unknown } | undefined;
+    const gender = subject?.gender ?? record.gender;
+    if (typeof gender === "string" && gender) metadata.gender = gender;
+  }
+  if (kind === "replication") {
+    for (const key of ["artist", "effect_slug", "viewing_mode"]) {
+      const value = record[key];
+      if (typeof value === "string" && value) metadata[key] = value;
+    }
+    const substances = record.substances ?? record.title_drugs;
+    if (Array.isArray(substances)) {
+      const names = substances.map((item) => typeof item === "string" ? item : item?.name ?? item?.slug).filter(Boolean);
+      if (names.length) metadata.substances = names.join(", ");
+    } else if (typeof substances === "string") metadata.substances = substances;
+  }
+  return Object.keys(metadata).length ? { title, metadata } : { title };
+}
+
+export function workUnitsOf(segments: readonly Segment[], kind: TranslationRecordKind, page?: { title: string; metadata?: Record<string, string> }): WorkUnit[] {
+  const pageOf = page ? () => ({ kind, ...page }) : undefined;
   return buildWorkUnits(segments, { pageOf }).map((unit) => ({ ...unit, contextKind: kind }));
 }
 
@@ -781,7 +803,7 @@ export async function refreshRecordTranslations(
   signal?.throwIfAborted();
   const localeCode = context.locale.code;
   const segments = segmentsOf(record, kind);
-  const units = workUnitsOf(segments, kind, { title: recordTitle(record, kind) });
+  const units = workUnitsOf(segments, kind, recordPage(record, kind));
   await replaceRecordSegments(translationJobSlug(kind, record.slug), units.map((unit) => unit.hash), options.linkFence);
   const human = await recordHumanCoverage(localeCode, kind, record.slug, segments);
   const machineUnits = units.filter((unit) => !human.covered.has(unit.hash));

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import translationLocaleNames from "../../src/i18n/translationLocaleNames.json" with { type: "json" };
@@ -11,7 +12,7 @@ export function glossaryPath(code) {
 
 const SHARED_RULES = `## Rules
 1. NUMBERS, UNITS, DOSAGES: never alter, convert, round, reorder, or omit. "20-30 mg" stays "20-30 mg". Unit symbols stay in Latin script: mg stays mg, ug stays ug, ml stays ml. Do not spell a unit out in the target language.
-2. PROPER NOUNS: substance names (2C-B, LSD, ibogaine), receptor names (5-HT2A), organisation names, statutes, and brand names stay in Latin script.
+2. NAMES: Keep chemical codes, receptors and abbreviations (2C-B, LSD, MDMA, 5-HT2A, CYP3A4), organisation names, statutes and brands in Latin script. For common and generic substance names, follow the locale's reviewed name list consistently throughout the article.
 3. FIDELITY: translate exactly what is written. Do not add safety advice, disclaimers, hedges, or any sentence absent from the source. Do not soften or remove a warning. If the source is uncertain ("possibly", "some users report"), the translation stays equally uncertain.
 4. REGISTER: neutral, factual, encyclopedic. Plain and direct, like Wikipedia. Not marketing, not forum slang, not translated-from-English stiffness.
 5. LENGTH: no padding and no summarising. Omit nothing and add nothing.
@@ -198,7 +199,7 @@ export function kindInContext(kind, contexts) {
   if (contexts.has("any")) return true;
   if (kind === "replication") return contexts.has("replication");
   if (kind === "frequency" || kind === "route" || kind === "section-heading" || kind.startsWith("enum:")) {
-    return contexts.has("article") || contexts.has("effect");
+    return contexts.has("article") || contexts.has("effect") || contexts.has("library");
   }
   return true;
 }
@@ -268,7 +269,8 @@ function pageContextLines(units, say) {
   for (const unit of units) {
     if (!unit.page) continue;
     const kind = say.pageKind(unit.page.kind);
-    const title = quotePageContext(unit.page.title);
+    const metadata = Object.entries(unit.page.metadata ?? {}).map(([key, value]) => `${key}=${quotePageContext(value)}`);
+    const title = [quotePageContext(unit.page.title), ...metadata].filter(Boolean).join(", ");
     const pageKey = JSON.stringify([kind, title]);
     const page = pages.get(pageKey) ?? { kind, title, sections: new Map() };
     pages.set(pageKey, page);
@@ -287,6 +289,26 @@ function pageContextLines(units, say) {
       ...[...sections].map(([section, ids]) => say.pageSectionLine(section, ids)),
     ];
   });
+}
+
+const genreRules = {
+  report: 'Trip reports override Rule 4. Preserve the natural first-person diary voice, emotion and strength of slang or profanity. An omitted subject means "I" ("Take a shower." describes what I do, never a command). Respect narrator gender when supplied. Never use (a) or /a forms. Keep one dialect and politeness level throughout each report.',
+  replication: "Replication titles override Rule 4. Keep the casual community or artwork title voice. Preserve @handles, u/ and r/ names, artist names and software names such as DeepDream, After Effects and Blender. Translate [SEIZURE WARNING] and [WARNING: FLASHING LIGHTS] clearly. Use artist, effect_slug, substances and viewing_mode for disambiguation only. Never echo metadata. In psychedelic contexts acid means LSD, tab means blotter, mics means µg, CEV and OEV mean closed-eye and open-eye visuals respectively.",
+  effect: "Use clinical phenomenology for effects. Keep perceived or appears framing and distinguish an alteration from a disorder. Inflect linked phrases inside [int-link]...[/int-link]. Keep Level N explicit.",
+  library: "For library articles use one consistent noun per scale (Level, Stage, Plateau). Keep frequency tiers strictly monotonic and non-overlapping. Distinguish Onset, Come up, Peak, Offset and After effects. Avoid drug-consumption vocabulary for non-drug topics such as dreams, lucid-dreaming and meditation.",
+};
+
+const nameTables = new Map();
+
+function reviewedNames(code, source) {
+  if (!Object.hasOwn(LOCALES, code)) return {};
+  if (!nameTables.has(code)) {
+    const names = JSON.parse(readFileSync(new URL(`../../data/i18n/substance-names/${code}.json`, import.meta.url), "utf8"));
+    const terms = Object.fromEntries(Object.entries(names).flatMap(([slug, name]) => [[slug, name], [slug.replaceAll("-", " "), name]]));
+    nameTables.set(code, terms);
+  }
+  const terms = nameTables.get(code);
+  return Object.fromEntries(glossaryMatcher(terms)(source).map((term) => [term, terms[term]]));
 }
 
 export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glosses = {}, kinds = {}, uses = {}, styleGuide = null } = {}) {
@@ -313,6 +335,13 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
     lines.push("", say.pageContextHeading, ...pageLines);
   }
 
+  for (const kind of new Set(units.map((unit) => unit.page?.kind))) {
+    if (genreRules[kind]) lines.push("", genreRules[kind]);
+  }
+  const sourceText = units.map((unit) => unit.originalSource ?? unit.source).join("\n");
+  const names = reviewedNames(locale.code, sourceText);
+  if (Object.keys(names).length) lines.push("", "Reviewed substance names for matching prose, inflected as needed:", JSON.stringify(names));
+
   if (safety) {
     lines.push("", say.safetyNote);
   }
@@ -333,7 +362,7 @@ export function buildBatchPrompt(locale, units, { retryNote, glossary = {}, glos
     lines.push("", say.dateTokenNote);
   }
 
-  lines.push(...styleGuidePromptLines(locale, styleGuide, units.map((unit) => unit.originalSource ?? unit.source).join("\n"), say));
+  lines.push(...styleGuidePromptLines(locale, styleGuide, sourceText, say));
 
   const termsIn = glossaryMatcher(glossary, uses, kinds);
   const perUnit = units

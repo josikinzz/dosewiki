@@ -92,7 +92,11 @@ export function extractSegments(dataset, corpusInput = CORPORA.substances) {
   for (const item of items) {
     const id = String(item[itemKey]);
 
-    for (const group of Object.keys(item).sort()) {
+    const order = corpus.id === "reports"
+      ? ["title", "subject", "substances", "introduction", "onset", "peak", "offset", "conclusion"]
+      : corpus.id === "articles" ? ["title", "description", "body_raw"] : [];
+    const rank = (key) => order.includes(key) ? order.indexOf(key) : order.length;
+    for (const group of Object.keys(item).sort().sort((a, b) => rank(a) - rank(b))) {
       if (corpus.excludedGroupSet.has(group) || corpus.excludedKeySet.has(group) || (corpus.includedGroupSet && !corpus.includedGroupSet.has(group))) {
         excludedWords[group] = (excludedWords[group] ?? 0) + countJsonWords(item[group]);
         continue;
@@ -189,13 +193,13 @@ export function sectionLabel(group) {
 function pageOccurrence(pageOf, segment) {
   const page = pageOf(segment);
   if (!page) return null;
-  return { kind: page.kind, title: page.title, section: sectionLabel(segment.group) };
+  return { ...page, slug: segment.slug, section: sectionLabel(segment.group) };
 }
 
 function mergePage(current, next) {
-  if (!current || !next || current.kind !== next.kind || current.title !== next.title) return null;
+  if (!current || !next || current.kind !== next.kind || current.title !== next.title || current.slug !== next.slug) return null;
   if (current.section === next.section) return current;
-  return { kind: current.kind, title: current.title };
+  return { ...current, section: undefined };
 }
 
 export function buildWorkUnits(segments, { pageOf } = {}) {
@@ -232,6 +236,7 @@ export function buildWorkUnits(segments, { pageOf } = {}) {
       if (!unit.page) delete unit.page;
     }
   }
+  if (units.some((unit) => unit.page?.kind === "report" || unit.page?.kind === "library")) return units;
   return units.sort((a, b) => b.words - a.words || a.hash.localeCompare(b.hash));
 }
 

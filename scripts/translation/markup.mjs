@@ -194,8 +194,38 @@ export function stripMarkup(text) {
   return text.replace(MARKUP_TOKEN, " ");
 }
 
-const MARKUP_TOKEN = /\[\/?[a-z][\w-]*[^\]]*\]/gi;
+const tagNames = [...new Set([...VCODE_TAG_NAMES, ...VOID_TAGS])].join("|");
+const MARKUP_TOKEN = new RegExp(String.raw`\[(?:cite:[^\]]+|citation-needed|(\/?)(${tagNames})(?:\s+[^\]]*)?\/?)\]`, "gi");
 
-export function markupTokens(text) {
-  return (text.match(MARKUP_TOKEN) ?? []).map((token) => token.replace(/\s+/g, " ")).sort();
+export function markupTokens(text, { exact = false } = {}) {
+  const tokens = text.match(MARKUP_TOKEN) ?? [];
+  return exact ? tokens : tokens.map((token) => token.replace(/\s+/g, " ")).sort();
+}
+
+function linkContents(text) {
+  const stack = [];
+  const links = new Map();
+  for (const match of text.matchAll(MARKUP_TOKEN)) {
+    const [token, closing, rawName] = match;
+    const name = rawName?.toLowerCase();
+    if (!name || VOID_TAGS.has(name) || token.endsWith("/]")) continue;
+    if (!closing) {
+      stack.push({ name, token, start: match.index + token.length });
+      continue;
+    }
+    const opening = stack.pop();
+    if (opening?.name !== name) return null;
+    if (name !== "int-link" && name !== "ext-link") continue;
+    const key = opening.token.replace(/\s+/g, " ");
+    const contents = stripMarkup(text.slice(opening.start, match.index));
+    if (/[^\p{P}\s]/u.test(contents)) links.set(key, (links.get(key) ?? 0) + 1);
+  }
+  return stack.length ? null : links;
+}
+
+export function validateMarkupStructure(source, target) {
+  const expected = linkContents(source);
+  const actual = linkContents(target);
+  if (!expected || !actual) return false;
+  return [...expected].every(([key, count]) => (actual.get(key) ?? 0) >= count);
 }
