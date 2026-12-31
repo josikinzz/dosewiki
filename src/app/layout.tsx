@@ -21,7 +21,16 @@ import {
 import { CoreIconSprite } from "@/components/common/CoreIconSprite";
 import { DocumentRuntime } from "./_components/DocumentRuntime";
 import { LocaleHtml } from "./_components/LocaleHtml";
-import { bodyFont, bodyItalicFont, dyslexicFont, persianFont, proFont, siteFont } from "./fonts";
+import {
+  arabicFont,
+  bodyFont,
+  bodyItalicFont,
+  devanagariFont,
+  dyslexicFont,
+  persianFont,
+  proFont,
+  siteFont,
+} from "./fonts";
 import "@site-styles";
 import themeLabBootstrap from "@/features/theme-lab/themeLabBootstrap.generated.json";
 
@@ -46,6 +55,8 @@ const rootFontClassName = [
   proFont.variable,
   dyslexicFont?.variable,
   persianFont?.variable,
+  arabicFont?.variable,
+  devanagariFont?.variable,
 ]
   .filter(Boolean)
   .join(" ");
