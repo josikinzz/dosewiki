@@ -1,4 +1,4 @@
-import { MATCH_CASE_MODES, mentionsTerm, termFinder } from "./term-match.mjs";
+import { MATCH_CASE_MODES, mentionsTerm, proseOf, termFinder, termIsExactCase } from "./term-match.mjs";
 
 const fold = (text) => String(text ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -55,15 +55,48 @@ function russianRendering(rendering, foldCase) {
   return pattern;
 }
 
-const INFLECTED_RENDERINGS = Object.freeze({ ru: russianRendering });
+function declined(base, endings) {
+  return (rendering, foldCase) => {
+    const body = rendering.split(/\s+/).map((word) => {
+      if (!/^\p{Script=Latin}+$/u.test(word) || termIsExactCase(word)) return escapeRegExp(word);
+      const stem = word.replace(base, "");
+      if (stem.length < 3) return escapeRegExp(word);
+      return escapeRegExp(stem) + "(?:" + endings + ")" + (stem === word ? "?" : "");
+    }).join("\\s+");
+    return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, foldCase ? "iu" : "u");
+  };
+}
+
+function arabicRendering(rendering) {
+  const body = rendering.split(/\s+/).map((word) => {
+    if (!/^\p{Script=Arabic}+$/u.test(word)) return escapeRegExp(word);
+    return "(?:[وف]?(?:[بكل]?ال|لل|[بكل]?))" + word.replace(/^ال/, "");
+  }).join("\\s+");
+  return new RegExp(`(?<!\\p{L})${body}(?!\\p{L})`, "u");
+}
+
+const INFLECTED_RENDERINGS = Object.freeze({
+  ru: russianRendering,
+  ar: arabicRendering,
+  cs: declined(/(?:ení|ání|ý|á|é|a|e|í|y|o)$/iu, "ení|ání|ením|áním|eních|áních|ého|ému|ými|ých|ým|ém|ou|ami|ách|ům|em|ů|a|e|ě|i|í|o|u|y|ý|á|é"),
+  pl: declined(/(?:ie|ia|a|y|i|e|o)$/iu, "iego|ego|emu|ymi|imi|ych|ich|ami|ach|ów|om|em|ie|ia|iu|iem|iów|ii|ią|ię|ym|im|ej|a|ą|ę|e|i|o|u|y"),
+  de: declined(/e$/iu, "e|en|em|er|es|s|n"),
+  es: declined(/[ao]$/iu, "a|o|as|os|es|s"),
+  fr: declined(/e$/iu, "e|es|s|x"),
+  pt: declined(/[ao]$/iu, "a|o|as|os|es|s"),
+  nl: declined(/e$/iu, "e|en|s"),
+});
 
 export function inflectsRenderings(locale) {
   return Object.hasOwn(INFLECTED_RENDERINGS, locale ?? "");
 }
 
-export function carriesRendering(text, target, use, { foldCase = false, locale = null } = {}) {
+export function carriesRendering(text, target, use, { foldCase = !termIsExactCase(target ?? "", use?.matchCase), locale = null } = {}) {
   const renderings = acceptedRenderings(target, use);
   if (renderings.length === 0) return true;
+  if (inflectsRenderings(locale) && locale !== "ru") {
+    return renderings.some((rendering) => INFLECTED_RENDERINGS[locale](rendering, foldCase).test(text));
+  }
   const folded = foldCase ? text.toLowerCase() : null;
   if (renderings.some((rendering) => text.includes(rendering) || (folded !== null && folded.includes(rendering.toLowerCase())))) return true;
   if (!inflectsRenderings(locale)) return false;
@@ -81,7 +114,7 @@ export function matchCaseOf(value) {
 }
 
 export function termApplies(source, term, use, kind) {
-  return use?.labelOnly ? isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase, kind });
+  return use?.labelOnly ? proseOf(source) === source && isExactTerm(source, term) : mentionsTerm(source, term, { matchCase: use?.matchCase, kind });
 }
 
 const NO_USES = Object.freeze({});

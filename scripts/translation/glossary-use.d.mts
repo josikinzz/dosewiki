@@ -9,7 +9,7 @@ export function acceptedRenderings(target: string | null | undefined, use?: Pick
 export function carriesRendering(
   text: string,
   target: string | null | undefined,
-  use?: Pick<GlossaryUse, "variants"> | null,
+  use?: Pick<GlossaryUse, "variants" | "matchCase"> | null,
   options?: { foldCase?: boolean; locale?: string | null },
 ): boolean;
 

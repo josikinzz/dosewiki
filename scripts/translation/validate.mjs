@@ -2,11 +2,13 @@ import traditionalCharset from "./traditional-charset.json" with { type: "json" 
 
 import { isLatinName } from "./locales.mjs";
 import { carriesRendering, glossaryMatcher } from "./glossary-use.mjs";
-import { termFinder } from "./term-match.mjs";
+import { SOCIAL_TOKEN, termFinder, termIsExactCase } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
 import { checkDates, dateDefectCount, sourceDates } from "./dates.mjs";
 
 export const DEFECT_CODES = Object.freeze({
+  TOKEN_CORRUPTION: "TOKEN_CORRUPTION",
+  CLINICAL_MISMATCH: "CLINICAL_MISMATCH",
   EMPTY_OUTPUT: "EMPTY_OUTPUT",
   UNPARSABLE_OUTPUT: "UNPARSABLE_OUTPUT",
   NUMBER_MISMATCH: "NUMBER_MISMATCH",
@@ -63,7 +65,7 @@ function stripNonMeasurementDigits(text) {
 const SCALE_WORDS = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
 
 function normalizeDigits(text) {
-  return stripNonMeasurementDigits(text).replace(/[\uff10-\uff19]/g, (digit) =>
+  return stripNonMeasurementDigits(text.replace(/^([ \t]*)-(?=\d)/gm, "$1 ")).replace(/[\uff10-\uff19]/g, (digit) =>
     String.fromCharCode(digit.charCodeAt(0) - 0xfee0),
   );
 }
@@ -128,7 +130,31 @@ export function chineseNumeralForms(value) {
   return [ones === 0 ? head : `${head}${CHINESE_DIGITS[ones]}`];
 }
 
+const FRACTIONS = [
+  ["3/4", "0.75", /three[ -]quarters?|три четверти|trois quarts|ثلاثة أرباع|四分之三|四分の三|사분의 삼|तीन चौथाई|dreiviertel|tres cuartos|trzy czwarte|tři čtvrtiny|três quartos|driekwart|سه چهارم/giu],
+  ["1/4", "0.25", /(?<!\p{L})(?:quarter|четверть|quart|ربع|एक चौथाई|Viertel|cuarto|czwarta|čtvrt(?:ina)?|quarto|kwart|یک چهارم)(?!\p{L})|四分之一|四分の一|사분의 일/giu],
+  ["1/2", "0.5", /(?<!\p{L})(?:half|половина|demi|نصف|आधा|Hälfte|halb|mitad|połowa|polovina|metade|نیم)(?!\p{L})|二分之一|一半|半分|반/giu],
+  ["1/3", null, /(?<!\p{L})(?:third|треть|tiers|ثلث|एक तिहाई|Drittel|tercio|trzecia|třetina|terço|derde|یک سوم)(?!\p{L})|三分之一|三分の一|삼분의 일/giu],
+];
+
 export function compareNumbers(source, target) {
+  for (const [fraction, decimal, words] of FRACTIONS) {
+    if (!source.includes(fraction)) continue;
+    const pattern = new RegExp(`(?<![\\d/])${fraction}(?![\\d/])`, "g");
+    let remaining = (source.match(pattern) ?? []).length;
+    if (!remaining) continue;
+    if (decimal) {
+      source = source.replace(pattern, decimal);
+      const equivalent = new RegExp(`(?<![\\d/])(?:${fraction}|${decimal.replace(".", "[.,]")})(?![\\d/])`, "g");
+      target = target.replace(equivalent, () => {
+        remaining -= 1;
+        return decimal;
+      });
+    } else {
+      remaining -= (target.match(pattern) ?? []).length;
+    }
+    target = target.replace(words, (word) => remaining-- > 0 ? ` ${decimal ?? fraction} ` : word);
+  }
   const sourceTokens = extractNumberTokens(source);
   const targetCounts = new Map();
   for (const value of extractNumbers(target)) {
@@ -289,6 +315,7 @@ function keptFinder(glossary, uses, latinNames) {
 
 export function findLeftoverLatin({ source, target, glossary = {}, glossaryUses = NO_USES, latinNames = [], markup = false }) {
   let text = target
+    .replace(QUOTED_TITLE, " ")
     .replace(CITE_MARKER, " ")
     .replace(PLACEHOLDER, " ")
     .replace(/\]\([^)]*\)/g, "] ")
@@ -296,8 +323,8 @@ export function findLeftoverLatin({ source, target, glossary = {}, glossaryUses 
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ")
     .replace(/`[^`]*`/g, " ")
     .replace(/<\/?[A-Za-z][^>]*>/g, " ")
-    .replace(/[\w.*[\]-]*\/[\w.*[\]/-]*/g, " ")
-    .replace(/（[^（）]*）|\([^()]*\)/g, " ");
+    .replace(SOCIAL_TOKEN, " ")
+    .replace(/[\w.*[\]-]*\/[\w.*[\]/-]*/g, " ");
   if (markup) text = stripMarkup(text);
 
   const keptIn = keptFinder(glossary, glossaryUses, latinNames);
@@ -353,7 +380,7 @@ export function proseWords(text) {
     }
     return false;
   };
-  return lower.filter((word, index) => !isName[index] && PROSE_WORD.test(word) && !UNIT_SYMBOLS.has(word) &&
+  return lower.filter((word, index) => (!isName[index] || (index === 0 && /^[A-Z][a-z]+$/.test(tokens[index]) && !neighbourIsName(index, 1) && !CITATION_CONTEXT.test(text))) && PROSE_WORD.test(word) && !UNIT_SYMBOLS.has(word) &&
     !(NAME_CONNECTORS.has(word) && neighbourIsName(index, -1) && neighbourIsName(index, 1)));
 }
 
@@ -364,7 +391,7 @@ const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Convent
 const SCHEDULED_IN_PLACE = /^\s*(?:Class|Schedule|List|Category|Annex|Group)\s+(?:[IVX]{1,4}|[A-Z]|\d{1,2})(?:\s+\p{Lu}\p{Ll}+){0,3}\s+(?:in|under|throughout)\s+(?:the\s+)?\p{Lu}/u;
 
 export function hasTranslatableProse(text) {
-  if (!looksTranslatable(text)) return false;
+  if (!looksTranslatable(text)) return proseWords(text).length >= UNTRANSLATED_MIN_PROSE_WORDS;
   const plain = withoutCopiedSyntax(text);
   if (proseWords(text).length > 0 || LEADING_PREDICATE.test(plain) || SHORT_FUNCTION_WORD.test(plain) || SCHEDULED_IN_PLACE.test(plain)) return true;
   if (CITATION_CONTEXT.test(text)) return false;
@@ -411,7 +438,7 @@ function orthographyError(target, code) {
 export function looksUntranslated(source, target, locale) {
   if (!hasTranslatableProse(source)) return false;
   const letters = SCRIPT_LETTERS[REQUIRED_SCRIPTS[locale.code] ?? locale.script ?? "Latn"];
-  const carriesProse = source.length > 40 && carriedProseShare(source, target) > 0.9;
+  const carriesProse = withoutCopiedSyntax(source).trim().length > 40 && carriedProseShare(source, target) > 0.9;
   if (letters) return !addsScriptLetters(source, target, letters) || (carriesProse && carriesEnglishSyntax(source, target));
   if (sameText(source, target)) return true;
   return carriesProse;
@@ -534,6 +561,24 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.exactTranslation = { expected: exactTarget, actual: trimmed };
   }
 
+  const plainSource = withoutCopiedSyntax(source).replace(/\s+/g, " ");
+  const plainTarget = withoutCopiedSyntax(trimmed);
+  const leak = scriptLeak(plainSource, plainTarget, locale.code);
+  if (leak || trimmed.includes("\u00ad")) {
+    defects.push(DEFECT_CODES.SCRIPT_LEAK);
+    details.scriptLeak = leak ?? "soft hyphen";
+  }
+  const corruption = tokenCorruption(plainSource, plainTarget, locale.code);
+  if (corruption) {
+    defects.push(DEFECT_CODES.TOKEN_CORRUPTION);
+    details.tokenCorruption = corruption;
+  }
+  const clinical = clinicalMismatch(plainSource.replace(SOCIAL_TOKEN, " "), plainTarget.replace(SOCIAL_TOKEN, " "), locale.code);
+  if (clinical) {
+    defects.push(DEFECT_CODES.CLINICAL_MISMATCH);
+    details.clinicalMismatch = clinical;
+  }
+
   const numbers = compareNumbers(source, trimmed);
   if (numbers.dropped.length > 0) {
     defects.push(DEFECT_CODES.NUMBER_MISMATCH);
@@ -566,7 +611,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
   if (markup) {
     const sourceMarkup = markupTokens(source);
     const targetMarkup = markupTokens(trimmed);
-    if (sourceMarkup.join("|") !== targetMarkup.join("|")) {
+    if (sourceMarkup.join("|") !== targetMarkup.join("|") || !validNesting(source, trimmed)) {
       defects.push(DEFECT_CODES.MARKUP_LOSS);
       details.markup = { source: sourceMarkup, target: targetMarkup };
     }
@@ -604,14 +649,16 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
 
   if (locale.scriptGate === "simplified") {
     const leak = findTraditionalCharacter(trimmed, source);
-    if (leak) {
+    if (leak && !details.scriptLeak) {
       defects.push(DEFECT_CODES.SCRIPT_LEAK);
       details.scriptLeak = leak;
     }
     if (translatable && !hasChinese(trimmed)) {
       defects.push(DEFECT_CODES.UNTRANSLATED);
     }
-    const leftover = hasChinese(trimmed) ? findLeftoverLatin({ source, target: trimmed, glossary, glossaryUses, latinNames, markup }) : [];
+  }
+  if ((locale.scriptGate === "simplified" && hasChinese(trimmed)) || ["ru", "ar", "fa", "hi", "ja", "ko"].includes(locale.code)) {
+    const leftover = findLeftoverLatin({ source, target: trimmed, glossary, glossaryUses, latinNames, markup });
     if (leftover.length > 0) {
       defects.push(DEFECT_CODES.LEFTOVER_LATIN);
       details.leftoverLatin = leftover;
@@ -636,7 +683,7 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
   }
 
   const glossaryMisses = glossaryMatcher(glossary, glossaryUses, glossaryKinds)(source)
-    .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term], { locale: locale.code }));
+    .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term], { locale: locale.code, foldCase: !termIsExactCase(term, glossaryUses[term]?.matchCase) }));
   if (glossaryMisses.length > 0) {
     defects.push(DEFECT_CODES.GLOSSARY_MISS);
     details.glossaryMisses = glossaryMisses;
@@ -647,6 +694,8 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
 
 export const BLOCKING_DEFECTS = Object.freeze([
   DEFECT_CODES.EXACT_TRANSLATION_MISMATCH,
+  DEFECT_CODES.TOKEN_CORRUPTION,
+  DEFECT_CODES.CLINICAL_MISMATCH,
   DEFECT_CODES.EMPTY_OUTPUT,
   DEFECT_CODES.UNPARSABLE_OUTPUT,
   DEFECT_CODES.NUMBER_MISMATCH,
@@ -686,4 +735,99 @@ export function parseModelJson(raw) {
   } catch {
     return { ok: false, code: DEFECT_CODES.UNPARSABLE_OUTPUT, value: null };
   }
+}
+
+const MARKUP_LABEL_TAG = /\[\/?[a-z][^\]]*\]/gi;
+
+function populatedLinks(text) {
+  const stack = [];
+  const links = [];
+  for (const match of text.matchAll(/\[(\/?)(b|i|sup|int-link|ext-link)(?:\s[^\]]*)?\]/gi)) {
+    const [tag, close, name] = match;
+    if (!close) {
+      stack.push({ tag, name, start: match.index + tag.length });
+      continue;
+    }
+    const open = stack.pop();
+    if (open?.name !== name) return null;
+    if (name.endsWith("-link") && /[\p{L}\p{N}]/u.test(text.slice(open.start, match.index).replace(MARKUP_LABEL_TAG, ""))) {
+      links.push(open.tag);
+    }
+  }
+  return stack.length ? null : links;
+}
+
+function validNesting(source, target) {
+  const links = populatedLinks(target);
+  if (!links) return false;
+  for (const tag of populatedLinks(source) ?? []) {
+    const index = links.indexOf(tag);
+    if (index < 0) return false;
+    links.splice(index, 1);
+  }
+  return true;
+}
+
+function scriptLeak(source, target, code) {
+  for (const char of target) {
+    if ((code !== "ru" && /\p{Script=Cyrillic}/u.test(char)) ||
+        (!["zh-Hans", "ja", "ko"].includes(code) && /\p{Script=Han}/u.test(char))) {
+      if (!source.includes(char)) return char;
+    }
+  }
+  for (const [word] of target.replace(CHEMICAL, " ").matchAll(/[\p{L}\p{M}]+/gu)) {
+    if (!/[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(word)) continue;
+    if (/[a-z]|(?<![A-Z])[A-Z](?![A-Z])/.test(word) && !source.includes(word)) return word;
+  }
+  return null;
+}
+
+const QUOTED_TITLE = /"[^"\n]+"|“[^”\n]+”|«[^»\n]+»|「[^」\n]+」|‘[^’\n]+’|'[^'\n]+'/gu;
+const CHEMICAL = /\b(?:1c?P-LSD|4-AcO-DMT|5-MeO-DMT|25I-NBOMe|5-HT2A|2C-B|LSD|DMT|DXM|DPH|MDMA|MXE|PCP|HPPD)\b/g;
+const LOCAL_CODES = {
+  LSD: /ЛСД|إل إس دي|ال اس دی|एलएसडी|엘에스디/,
+  DMT: /ДМТ|डीएमटी/,
+  DXM: /ДХМ|ДКСМ/,
+  DPH: /ДФГ|ДПХ/,
+  MDMA: /МДМА|एमडीएमए/,
+  MXE: /МХЕ/,
+  PCP: /ПСП|РСР/,
+  HPPD: /ХППД/,
+};
+
+function tokenCorruption(source, target, code) {
+  const handles = (value) => (value.match(SOCIAL_TOKEN) ?? []).sort().join(" ");
+  if (handles(source) !== handles(target)) return "social identifier";
+  if (code !== "en") {
+    const suffix = target.replace(QUOTED_TITLE, " ").match(/\b(?:(?:18|19|20)\d0[sn]|\d+(?:st|nd|rd|th))\b/i);
+    if (suffix) return suffix[0];
+  }
+  const codes = target.match(CHEMICAL) ?? [];
+  const typo = target.match(/\b(?:LDS|DMI|DWT|11cP|HPPT)\b/);
+  if (typo && source.match(CHEMICAL) && !source.includes(typo[0])) return typo[0];
+  let localized = target;
+  for (const token of source.match(CHEMICAL) ?? []) {
+    const index = codes.indexOf(token);
+    if (index >= 0) codes.splice(index, 1);
+    else if (LOCAL_CODES[token]?.test(localized)) localized = localized.replace(LOCAL_CODES[token], " ");
+    else return token;
+  }
+  return null;
+}
+
+const MOOD_WORDS = {
+  de: /depressiv/i, nl: /depressi(?:ev|v)/i, cs: /depresivn/i, pl: /depresyjn/i,
+  es: /\bdepresivos\b/i, fa: /افسردگی/, ar: /اكتئاب/, ja: /抑うつ/, hi: /अवसादहारी/,
+};
+
+function clinicalMismatch(source, target, code) {
+  const mood = source.replace(/\b(?:CNS|central nervous system|respiratory)\s+depression\b/gi, "");
+  if ((source !== mood || /\bdepressants?\b/i.test(source)) && !/\b(?:depression|antidepressants?)\b/i.test(mood) && MOOD_WORDS[code]?.test(target)) return "depressant";
+  if (/\bre-?dos(?:e[ds]?|ing)\b/i.test(source) && !/\boverdos/i.test(source) &&
+      /передозиров|Überdosier|sobredos|surdose|اوردوز|جرعة\s+زائدة|过量|과다\s*복용|過量摂取/iu.test(target)) return "redose";
+  if (/\bpsilocin\b/i.test(source) && !/\bpsilocybin\b/i.test(source) &&
+      /psilocybin|シロシビン|サイロシビン|裸盖菇素|赛洛西宾|پسیلوسایبین|سیلوسایبین/i.test(target)) return "psilocin";
+  if (/\banterograde\b/i.test(source) && !/\bretrograde\b/i.test(source) &&
+      /wsteczn|r[ée]tr[oó]grad|ретроград/iu.test(target)) return "anterograde";
+  return null;
 }

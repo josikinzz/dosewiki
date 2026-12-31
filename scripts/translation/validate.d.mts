@@ -32,3 +32,5 @@ export function findLeftoverLatin(input: {
   markup?: boolean;
 }): string[];
 export function parseModelJson(raw: unknown): { ok: boolean; code: string | null; value: Record<string, unknown> | null };
+export function proseWords(text: string): string[];
+export function looksUntranslated(source: string, target: string, locale: TranslationLocale): boolean;

@@ -4,7 +4,8 @@ import test from "node:test";
 import { repairDates } from "./dates.mjs";
 import { retryNoteFor } from "./engine.mjs";
 import { buildBatchPrompt, resolveLocale } from "./locales.mjs";
-import { carriesRendering } from "./glossary-use.mjs";
+import { termMatcher, findTerm } from "./term-match.mjs";
+import { carriesRendering, glossaryMatcher } from "./glossary-use.mjs";
 import {
   DEFECT_CODES,
   compareHtmlMarkup,
@@ -396,4 +397,84 @@ test("translated prose requires the locale script while identifiers may stay Lat
     assert.equal(missing("These are common effects.", text), false, code);
     assert.equal(missing("LSD", "LSD"), false, code);
   }
+});
+
+test("VCode nesting and visible link labels survive translation", () => {
+  const tag = '[int-link to="/effects/decreased-libido"]';
+  const source = `[b]${tag}Decreased libido[/int-link][/b]`;
+  const check = (target) => validateSegment({ source, target, locale: resolveLocale("es"), markup: true }).defects;
+  for (const target of [`[b][/int-link]texto${tag}[/b]`, `[b]${tag}texto[/b][/int-link]`, `[b]${tag} .,;[/int-link][/b]`]) {
+    assert.ok(check(target).includes("MARKUP_LOSS"));
+  }
+  assert.deepEqual(check(`[b]${tag}Libido disminuida[/int-link][/b]`), []);
+  assert.ok(check(source).includes("UNTRANSLATED"));
+});
+
+test("foreign script and split words block while receptor and drug affixes survive", () => {
+  for (const [code, target] of [["de", "schön中"], ["ja", "例я"], ["hi", "लargely"], ["ar", "استpite"], ["fa", "مفedron"], ["ru", "дерeализация"], ["ko", "해arm"], ["nl", "ver\u00adkeerd"]]) {
+    assert.ok(defectsFor("example", target, resolveLocale(code)).includes("SCRIPT_LEAK"), target);
+  }
+  for (const [code, target] of [["ko", "GABA성 MDMA는 5-HT2A는"], ["ar", "وLSD"], ["de", "5-HT2A-Rezeptor"], ["fr", "GABAergiques"], ["ru", "ГАМКергические"], ["es", "中 я"]]) {
+    assert.ok(!defectsFor("中 я", target, resolveLocale(code)).includes("SCRIPT_LEAK"), target);
+  }
+});
+
+test("social identifiers and substance codes retain their identity", () => {
+  for (const [source, target] of [["r/replications", "r/再现作品"], ["u/test-1", "u/test"], ["@a.b", "@a"], ["LSD", "LDS"], ["DMT", "DMI"], ["DXM", "DWT"], ["1cP-LSD", "11cP-LSD"], ["HPPD", "HPPT"]]) {
+    assert.ok(defectsFor(source, target).includes("TOKEN_CORRUPTION"), target);
+  }
+  assert.ok(!ruDefects("LSD", "ЛСД").includes("TOKEN_CORRUPTION"));
+  assert.ok(isBlocking(["TOKEN_CORRUPTION"]));
+});
+
+test("clinical false friends depend on source meaning", () => {
+  for (const [code, source, target, exception] of [
+    ["de", "CNS depression", "depressive", "depression"],
+    ["ar", "respiratory depression", "اكتئاب", "antidepressant"],
+    ["cs", "depressants", "depresivní", "depression"],
+    ["ru", "redosing", "передозировка", "overdose"],
+    ["ja", "psilocin", "シロシビン", "psilocybin"],
+    ["pl", "anterograde", "wsteczna", "retrograde"],
+  ]) {
+    const locale = resolveLocale(code);
+    assert.ok(defectsFor(source, target, locale).includes("CLINICAL_MISMATCH"), target);
+    assert.ok(!defectsFor(source + " and " + exception, target, locale).includes("CLINICAL_MISMATCH"));
+  }
+  assert.ok(isBlocking(["CLINICAL_MISMATCH"]));
+});
+
+test("spoken fractions retain dosage values and bullet hyphens are neutral", () => {
+  for (const [source, target] of [["1/4", "четверть"], ["1/4", "四分之一"], ["1/2", "半分"], ["3/4", "0.75"], ["1/3", "third"], ["-10 mL\n-200 mg", "10 mL\n200 mg"]]) {
+    const { dropped, added } = compareNumbers(source, target);
+    assert.deepEqual([dropped, added], [[], []]);
+  }
+  assert.ok(compareNumbers("1/4 g", "0.5 g").dropped.length);
+});
+
+test("Latin prose and ordinal leaks exclude citations, names and titles", () => {
+  for (const code of ["ar", "fa", "hi", "ja", "ko", "ru", "zh-Hans"]) {
+    const locale = resolveLocale(code);
+    assert.ok(defectsFor("example", "例 particular unlikely aspiration potency smoked exciting sedation", locale).includes("LEFTOVER_LATIN"));
+    const source = 'Hofmann LSD [cite:smoked] https://example.org/1990s “21st Century”';
+    const { defects } = validateSegment({ source, target: source, locale });
+    assert.ok(!defects.includes("LEFTOVER_LATIN") && !defects.includes("TOKEN_CORRUPTION"));
+    assert.ok(defectsFor("year", "1990s 21st", locale).includes("TOKEN_CORRUPTION"));
+  }
+});
+
+test("glossary ignores identifiers and preserves visible offsets", () => {
+  const find = glossaryMatcher({ replication: "再现作品" });
+  const hidden = "r/replications u/replication @replication https://example.org/replication [cite:replication]";
+  assert.deepEqual(find(hidden), []);
+  assert.equal(termMatcher("replication").test(hidden), false);
+  assert.deepEqual(find(hidden + " replication"), ["replication"]);
+  assert.equal(findTerm(hidden + " replication", "replication").index, hidden.length + 1);
+});
+
+test("localized glossary forms respect case, endings and Arabic proclitics", () => {
+  for (const [locale, target, text] of [["cs", "dávka", "dávkou"], ["pl", "dawka", "dawkami"], ["de", "starke", "Starken"], ["ar", "الجرعة", "وللجرعة"], ["es", "activo", "Activas"], ["fr", "active", "Actives"], ["pt", "ativo", "Ativas"], ["nl", "sterk", "Sterke"]]) {
+    assert.ok(carriesRendering(text, target, undefined, { locale }), text);
+  }
+  assert.equal(carriesRendering("inactiva", "activo", undefined, { locale: "es" }), false);
+  assert.equal(carriesRendering("lsd", "LSD", { matchCase: "exact" }, { locale: "de" }), false);
 });
