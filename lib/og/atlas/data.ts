@@ -1,3 +1,5 @@
+import type { Nodes } from "mdast";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import { getTripReportExcerpt } from "../../../src/types/tripReport";
 import { localizedSubstanceName } from "../../../src/i18n/substanceNames";
 import { substanceIconName, effectIconName } from "../../../src/utils/josieIcons";
@@ -20,11 +22,12 @@ import { loadContributorIdentityRoute } from "../../next/routeLoaders.contributo
 import { loadReplicationRoute } from "../../next/routeLoaders.replications";
 import {
   loadCategoryMetadataRoute,
-  loadEffectCategoryRoute,
   loadMechanismRoute,
   loadMechanismQualifierRoute,
 } from "../../next/routeLoaders.taxonomy";
 import { loadChemicalClassDetailRoute } from "../../next/routeLoaders.chemicalClasses";
+import { getEffectCategoryDefinition } from "../../../src/data/effectCategoryDefinitions";
+import { effectCategoryCopyKey } from "../../next/effectCategoryCopy";
 import { getCategoryDefinitions } from "../../next/categoryDefinitions";
 import { getCopyByKeys } from "../../next/copyBlocks";
 import { getGalleryBrowseIndex } from "../../next/galleryBrowseIndex";
@@ -42,6 +45,16 @@ import readerPages from "./readerPages.json";
 import type { Card } from "./render";
 
 const pages: Record<string, Record<string, Card>> = readerPages;
+
+function markdownText(node: Nodes): string {
+  if (node.type === "break") return " ";
+  if (node.type === "image" || node.type === "imageReference") return node.alt ?? "";
+  if (node.type === "html") return "";
+  if ("value" in node) return node.value;
+  if (!("children" in node)) return "";
+  const block = ["root", "blockquote", "list", "listItem"].includes(node.type);
+  return node.children.map(markdownText).join(block ? " " : "");
+}
 
 export function effectExcerpt(
   record: {
@@ -116,12 +129,19 @@ export async function loadCard(
     };
   }
   if (parts.length === 3 && family === "effects" && slug === "category") {
-    const result = await loadEffectCategoryRoute(child, locale);
-    if (result.kind !== "ok") return null;
+    const definition = getEffectCategoryDefinition(child);
+    if (!definition) return null;
+    const key = effectCategoryCopyKey(child);
+    const copy = await getCopyByKeys([key]);
+    const description = copy.text(key) || definition.description;
+    const translated = t(description);
+    const body = code !== "en" && translated === description
+      ? t(definition.description)
+      : translated;
     return {
       art: "icon1",
-      title: t(result.metadata.title),
-      body: t(result.metadata.description),
+      title: t(definition.name),
+      body: markdownText(fromMarkdown(body)),
       tag: tag(1),
       icon: effectIconName("category/" + child) ?? "lucide:eye",
     };
