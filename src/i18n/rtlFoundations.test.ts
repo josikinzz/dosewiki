@@ -57,6 +57,9 @@ describe("foundational RTL guardrails", () => {
     expect(fontCss).toContain('[dir="rtl"] pre');
     expect(fontCss).toContain('[dir="rtl"] :is(pre, code, kbd, samp, .font-mono)');
     expect(fontCss).toContain('[dir="rtl"] [lang="en"]');
+    expect(fontCss.indexOf('[dir="rtl"] [lang="en"]')).toBeLessThan(
+      fontCss.indexOf('[dir="rtl"] :is(pre, code, kbd, samp, .font-mono)'),
+    );
 
     const utilitiesCss = read("src/styles/utilities-theme.css");
     expect(utilitiesCss).toContain('[dir="rtl"] .theme-dose-tier-row [data-dose-tier]');
