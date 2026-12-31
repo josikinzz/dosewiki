@@ -85,6 +85,7 @@ const NON_PROSE_URL = /\b(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)\S+/g;
 const NON_PROSE_DOI = /\b10\.\d{4,}\/\S+/g;
 const NON_PROSE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const NON_PROSE_CODE = /`[^`\s]+`/g;
+export const SOCIAL_TOKEN = /(?<![\w@])(?:r\/\w+|u\/[\w-]+|@[\w.-]*[\w-])/g;
 const NON_PROSE_PATH = /(?<![\w./])\/(?:[\w.~-]+\/)*[\w.~-]+\/?/g;
 const MAYBE_NON_PROSE = /[[{<`@/]|www\./;
 const blank = (match) => " ".repeat(match.length);
@@ -102,6 +103,7 @@ export function proseOf(text) {
   if (current.includes("10.") && current.includes("/")) current = current.replace(NON_PROSE_DOI, blank);
   if (current.includes("@")) current = current.replace(NON_PROSE_EMAIL, blank);
   if (current.includes("`")) current = current.replace(NON_PROSE_CODE, blank);
+  if (current.includes("/") || current.includes("@")) current = current.replace(SOCIAL_TOKEN, blank);
   if (current.includes("/")) current = current.replace(NON_PROSE_PATH, blank);
   return current;
 }
@@ -131,8 +133,14 @@ function compiled(term, exact, parsedTokens = null) {
   return entry;
 }
 
+class ProseRegExp extends RegExp {
+  exec(text) {
+    return super.exec(proseOf(text));
+  }
+}
+
 export function termMatcher(term, options = {}) {
-  return compiled(term, termIsExactCase(term, options.matchCase)).test;
+  return new ProseRegExp(compiled(term, termIsExactCase(term, options.matchCase)).test);
 }
 
 const REAGENT_AFTER = /^(?:['’]s)?[\s-]+(?:reagents?|tests?|test\s+kits?|kits?|solutions?)\b/i;
@@ -435,7 +443,7 @@ export function termFinder(items, termOf = (item) => item, optionsOf = () => NO_
       multiBuf.push(entry);
     }
 
-    if (hasLabels) {
+    if (hasLabels && prose === text) {
       const labelHits = byLabel.get(fold(text));
       if (labelHits) {
         for (let i = 0; i < labelHits.length; i += 1) {

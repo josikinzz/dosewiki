@@ -25,3 +25,4 @@ export function termFragments(term: string): string[];
 
 export function termFinder(terms: readonly string[]): (text: string) => string[];
 export function termFinder<T>(items: readonly T[], termOf: (item: T) => string, optionsOf?: (item: T) => TermMatchOptions | undefined): (text: string) => T[];
+export const SOCIAL_TOKEN: RegExp;
