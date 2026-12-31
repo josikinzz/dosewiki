@@ -82,7 +82,7 @@ function PlateauTiersTable({
             >
               <div
                 className={cn(
-                  "theme-plateau-tier-row relative flex items-center justify-between overflow-hidden px-3 py-1.5 text-sm",
+                  "theme-plateau-tier-row relative flex items-center justify-between gap-3 overflow-hidden px-3 py-1.5 text-sm",
                   !isExpanded && "rounded-lg",
                   !isExpanded &&
                     isSigma &&
@@ -93,8 +93,8 @@ function PlateauTiersTable({
                   aria-hidden="true"
                   data-plateau-tier={key}
                   className={cn(
-                    "pointer-events-none absolute bottom-0 left-0 top-0",
-                    !isExpanded && "rounded-l-lg",
+                    "pointer-events-none absolute bottom-0 start-0 top-0",
+                    !isExpanded && "rounded-s-lg",
                   )}
                 />
                 <span

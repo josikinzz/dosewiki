@@ -225,21 +225,23 @@ export function JsonSyntaxHighlight({
   }, [json]);
 
   return (
-    <div className="theme-json-preview-text font-mono text-xs leading-relaxed">
-      {highlightedLines.map((line, idx) => (
-        <div
-          key={idx}
-          className="grid grid-cols-[2.5rem_1fr] items-start gap-3"
-        >
-          <span className="theme-json-preview-line-number select-none pr-2 text-right tabular-nums">
-            {idx + 1}
-          </span>
-          <span
-            className="min-w-0 whitespace-pre-wrap break-words"
-            dangerouslySetInnerHTML={{ __html: line.length ? line : "&nbsp;" }}
-          />
-        </div>
-      ))}
+    <div className="theme-json-preview-text text-xs leading-relaxed">
+      <div dir="ltr" lang="en" className="font-mono text-left">
+        {highlightedLines.map((line, idx) => (
+          <div
+            key={idx}
+            className="grid grid-cols-[2.5rem_1fr] items-start gap-3"
+          >
+            <span className="theme-json-preview-line-number select-none pr-2 text-right tabular-nums">
+              {idx + 1}
+            </span>
+            <span
+              className="min-w-0 whitespace-pre-wrap break-words"
+              dangerouslySetInnerHTML={{ __html: line.length ? line : "&nbsp;" }}
+            />
+          </div>
+        ))}
+      </div>
       {truncated ? (
         <div className="theme-json-preview-truncation mt-4 rounded-xl border px-4 py-3 font-sans text-xs font-medium">
           {truncatedNote}
@@ -390,9 +392,15 @@ export function AboutArchivePreview({
         <div className="theme-about-json-preview-header flex flex-col gap-2 border-b px-4 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 text-xs leading-4">
-              <span className="theme-text-primary font-semibold" data-preview-record-name>
-                {recordName ?? t("Sample record")}
-              </span>
+              {recordName ? (
+                <span lang="en" dir="ltr" className="theme-text-primary inline-block font-semibold" data-preview-record-name>
+                  {recordName}
+                </span>
+              ) : (
+                <span className="theme-text-primary font-semibold" data-preview-record-name>
+                  {t("Sample record")}
+                </span>
+              )}
               <span className="theme-json-preview-muted font-medium">
                 {" · "}
                 {t("Sample record · refreshed nightly from the live database")}

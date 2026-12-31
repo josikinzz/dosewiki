@@ -204,7 +204,7 @@ export function DoseTiersTable({
                 data-dose-tier={key}
                 className="pointer-events-none absolute bottom-0 start-0 top-0 rounded-s-lg"
               />
-              <div className="relative flex items-center justify-between">
+              <div className="relative flex items-center justify-between gap-3">
                 <span role="rowheader" className="theme-text-secondary font-medium">
                   {t(label)}
                 </span>{" "}
@@ -318,7 +318,7 @@ export function DurationPanelView({
               key={key}
               role="row"
               data-stage={key}
-              className="theme-duration-stage-row flex items-center justify-between rounded-lg px-3 py-1.5 text-sm"
+              className="theme-duration-stage-row flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm"
             >
               <span role="rowheader" className="theme-text-secondary font-medium">
                 {t(label)}

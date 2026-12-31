@@ -41,6 +41,33 @@ const FA_DOSE_UNITS: Readonly<Record<string, string>> = Object.freeze({
   puffs: "پک",
 });
 
+const FA_TIME_UNITS: Readonly<Record<string, string>> = Object.freeze({
+  second: "ثانیه",
+  seconds: "ثانیه",
+  sec: "ثانیه",
+  secs: "ثانیه",
+  minute: "دقیقه",
+  minutes: "دقیقه",
+  min: "دقیقه",
+  mins: "دقیقه",
+  hour: "ساعت",
+  hours: "ساعت",
+  hr: "ساعت",
+  hrs: "ساعت",
+  day: "روز",
+  days: "روز",
+  week: "هفته",
+  weeks: "هفته",
+  wk: "هفته",
+  wks: "هفته",
+  month: "ماه",
+  months: "ماه",
+  year: "سال",
+  years: "سال",
+  yr: "سال",
+  yrs: "سال",
+});
+
 export function localizeDoseUnit(locale: string | null | undefined, unit: string): string {
   if (locale !== "fa") return unit;
   const trimmed = unit.trim();
@@ -74,17 +101,32 @@ const PROSE_MEASUREMENT = new RegExp(
   "g",
 );
 
+const PROSE_TIME_MEASUREMENT = new RegExp(
+  `(?<![A-Za-z0-9_/.,-])((?:~|≈|≤|≥|<|>)?${GROUPED_OR_PLAIN_NUMBER}(?:\\s*[-–—~]\\s*${GROUPED_OR_PLAIN_NUMBER})?\\+?)\\s+(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|wks?|months?|years?|yrs?)(?![A-Za-z0-9_/])`,
+  "gi",
+);
+
 function replaceMeasurementsInSegment(segment: string): string {
-  return segment.replace(
-    PROSE_MEASUREMENT,
-    (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
-      const unit = unit1 ?? unit2 ?? "";
-      const localized = FA_DOSE_UNITS[unit.toLowerCase()];
-      if (!localized) return _match;
-      const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
-      return `${LRI}${cleanQty}${PDI} ${localized}`;
-    },
-  );
+  return segment
+    .replace(
+      PROSE_MEASUREMENT,
+      (_match, qty: string, _sp1: string | undefined, unit1: string | undefined, _sp2: string | undefined, unit2: string | undefined) => {
+        const unit = unit1 ?? unit2 ?? "";
+        const localized = FA_DOSE_UNITS[unit.toLowerCase()];
+        if (!localized) return _match;
+        const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
+        return `${LRI}${cleanQty}${PDI} ${localized}`;
+      },
+    )
+    .replace(
+      PROSE_TIME_MEASUREMENT,
+      (_match, qty: string, unit: string) => {
+        const localized = FA_TIME_UNITS[unit.toLowerCase()];
+        if (!localized) return _match;
+        const cleanQty = qty.replace(/\s*([-–—~])\s*/g, "$1");
+        return `${LRI}${cleanQty}${PDI} ${localized}`;
+      },
+    );
 }
 
 export function localizeMeasurementUnitsInProse(

@@ -39,6 +39,13 @@ describe("measurementUnits", () => {
     expect(
       localizeMeasurementUnitsInProse("fa", "مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg` و ``50 mg``."),
     ).toBe("مرتبط با 2C-B و 5-HT2A و [لینک](/substances/10mg) و `50 mg` و ``50 mg``.");
+    expect(localizeMeasurementUnitsInProse("fa", "3-7 days")).toBe("\u20663-7\u2069 روز");
+    expect(localizeMeasurementUnitsInProse("fa", "1-2 weeks")).toBe("\u20661-2\u2069 هفته");
+    expect(localizeMeasurementUnitsInProse("fa", "3-30 hours [cite:1]")).toBe("\u20663-30\u2069 ساعت [cite:1]");
+    expect(localizeMeasurementUnitsInProse("fa", "1–2 minutes و 2-3 months و 1 year")).toBe(
+      "\u20661–2\u2069 دقیقه و \u20662-3\u2069 ماه و \u20661\u2069 سال",
+    );
     expect(localizeMeasurementUnitsInProse("en", "100 mg")).toBe("100 mg");
+    expect(localizeMeasurementUnitsInProse("en", "3-7 days")).toBe("3-7 days");
   });
 });

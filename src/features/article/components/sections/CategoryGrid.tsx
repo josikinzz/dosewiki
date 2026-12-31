@@ -9,6 +9,7 @@ import IndexCategory from "@/features/dev/tools/index-layout/IndexCategory.edito
 import IndexItem from "@/features/dev/tools/index-layout/IndexItem.editor";
 import { useT, useUiLocale } from "@/i18n/client";
 import { localizedSubstanceName } from "@/i18n/substanceNames";
+import { isRtlLocale } from "@/i18n/localeDirection";
 import { MIN_COLLAPSIBLE_ITEMS } from "@/components/common/indexCardRules";
 import { classSectionHref } from "@/data/config/categoryLinks";
 import { balanceSubstanceColumns, reservedCardHeight } from "./substanceGridLayout";
@@ -122,7 +123,7 @@ const CategoryGroupCard = memo(function CategoryGroupCard({
           <IndexCardList>
             {section.drugs.map((drug) => {
               const displayName = localizedSubstanceName(locale, drug.slug, drug.name);
-              const retainedLatin = locale === "fa" && displayName === drug.name;
+              const retainedLatin = isRtlLocale(locale) && displayName === drug.name;
               return (
                 <IndexCardListItem
                   key={drug.slug}
