@@ -398,7 +398,7 @@ export default async function DocsHowPage() {
   );
   const toc = TOC.map((entry) => ({
     ...entry,
-    label: copy.text(`docs-how-toc-${entry.id}`),
+    label: t(copy.text(`docs-how-toc-${entry.id}`)),
   }));
   return (
     <main id="main-content" tabIndex={-1} className="theme-page-shell min-h-screen focus:outline-none">
@@ -412,7 +412,7 @@ export default async function DocsHowPage() {
 
         <header className="flex flex-col gap-4">
           <h1 className="type-doc-title theme-accent-heading">
-            {copy.text("docs-how-title")}
+            {t(copy.text("docs-how-title"))}
           </h1>
           <p className="theme-text-secondary text-[1.0625rem] leading-7">
             Substance articles begin as pipeline drafts compiled from ten selected
