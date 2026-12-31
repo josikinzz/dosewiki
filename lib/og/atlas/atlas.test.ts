@@ -1,9 +1,12 @@
 import "./fontConfig";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { readFileSync } from "node:fs";
 import { LOCALE_CODES } from "../../../src/i18n/localeRegistry.mjs";
 import manifest from "../../../src/data/atlasSocialCardManifest.generated.json";
+import { translateMessage } from "../../../src/i18n/serverMessages";
+import { EFFECT_CATEGORY_DEFINITIONS } from "../../../src/data/effectCategoryDefinitions";
+import * as copyBlocks from "../../next/copyBlocks";
 import { atlasImage } from "./image";
 import { renderCard } from "./render";
 import { effectExcerpt, loadCard } from "./data";
@@ -56,6 +59,26 @@ describe("localized social images", () => {
     );
     expect(atlasImage("xx", "/", "")).toBeUndefined();
   });
+  it("uses published effect category definitions in every edition without a page locale", async () => {
+    const copy = vi.spyOn(copyBlocks, "getCopyByKeys").mockResolvedValue(
+      copyBlocks.createCopyResolver([]),
+    );
+    try {
+      for (const { slug, description } of EFFECT_CATEGORY_DEFINITIONS) {
+        for (const locale of LOCALE_CODES) {
+          const card = await loadCard(locale, ["effects", "category", slug]);
+          expect(card?.body).toBe(translateMessage(locale, description));
+          if (locale !== "en") expect(card?.body).not.toBe(description);
+        }
+      }
+      const visual = await loadCard("ar", ["effects", "category", "visual-effects"]);
+      expect(visual?.body).toMatch(/^[\p{Script=Arabic}]/u);
+      expect(await loadCard("ar", ["effects", "category", "missing"])).toBeNull();
+    } finally {
+      copy.mockRestore();
+    }
+  });
+
   it("prefers the short definition and otherwise extracts one sentence", () => {
     expect(
       effectExcerpt({ summary: "Short.", description_raw: "Other." }, "en"),

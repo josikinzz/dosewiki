@@ -20,11 +20,12 @@ import { loadContributorIdentityRoute } from "../../next/routeLoaders.contributo
 import { loadReplicationRoute } from "../../next/routeLoaders.replications";
 import {
   loadCategoryMetadataRoute,
-  loadEffectCategoryRoute,
   loadMechanismRoute,
   loadMechanismQualifierRoute,
 } from "../../next/routeLoaders.taxonomy";
 import { loadChemicalClassDetailRoute } from "../../next/routeLoaders.chemicalClasses";
+import { getEffectCategoryDefinition } from "../../../src/data/effectCategoryDefinitions";
+import { effectCategoryCopyKey } from "../../next/effectCategoryCopy";
 import { getCategoryDefinitions } from "../../next/categoryDefinitions";
 import { getCopyByKeys } from "../../next/copyBlocks";
 import { getGalleryBrowseIndex } from "../../next/galleryBrowseIndex";
@@ -116,12 +117,18 @@ export async function loadCard(
     };
   }
   if (parts.length === 3 && family === "effects" && slug === "category") {
-    const result = await loadEffectCategoryRoute(child, locale);
-    if (result.kind !== "ok") return null;
+    const definition = getEffectCategoryDefinition(child);
+    if (!definition) return null;
+    const key = effectCategoryCopyKey(child);
+    const copy = await getCopyByKeys([key]);
+    const description = copy.text(key) || definition.description;
+    const translated = t(description);
     return {
       art: "icon1",
-      title: t(result.metadata.title),
-      body: t(result.metadata.description),
+      title: t(definition.name),
+      body: code !== "en" && translated === description
+        ? t(definition.description)
+        : translated,
       tag: tag(1),
       icon: effectIconName("category/" + child) ?? "lucide:eye",
     };
