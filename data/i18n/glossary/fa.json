@@ -645,12 +645,11 @@
       ]
     },
     "Back pain": {
-      "target": "درد پشت",
+      "target": "کمردرد",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
       "variants": [
-        "کمردرد",
         "پشت‌درد"
       ]
     },
@@ -894,7 +893,7 @@
       ]
     },
     "Buccal": {
-      "target": "گونه‌ای",
+      "target": "جذب از راه مخاط گونه",
       "kind": "route",
       "status": "draft",
       "source": "model",
@@ -1208,7 +1207,7 @@
       "source": "model"
     },
     "Controlled precursor": {
-      "target": "پیش‌ساز تحت کنترل",
+      "target": "پیش‌ساز تحت کنترل قانونی",
       "kind": "enum:legal-status",
       "status": "draft",
       "source": "model"
@@ -1334,7 +1333,7 @@
       "source": "model"
     },
     "Delirium": {
-      "target": "دلیریوم",
+      "target": "هذیان",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
@@ -1344,13 +1343,10 @@
       "usage_note": "در روان‌پزشکی فارسی برای پرهیز از خلط با Delusion («هذیان»)، از «دلیریوم» برای اختلال حاد هوشیاری و آگاهی استفاده می‌شود."
     },
     "Delusion": {
-      "target": "هذیان",
+      "target": "باور هذیانی",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
-      "variants": [
-        "باور هذیانی"
-      ],
       "usage_note": "در روان‌پزشکی فارسی «هذیان» به باور نادرست و راسخ (Delusion) اشاره دارد و نباید با «دلیریوم» (Delirium) یا «توهم» (Hallucination) اشتباه گرفته شود."
     },
     "Depersonalization": {
@@ -1510,7 +1506,7 @@
       "source": "model"
     },
     "Disconnection": {
-      "target": "قطع ارتباط",
+      "target": "جدایی",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -1527,7 +1523,7 @@
       "usage_note": "«قطع ارتباط» برای اثرات گسست از حس‌ها، بدن یا خود به کار می‌رود و نباید با دسته دارویی «منفک‌کننده» (صورت پذیرفته‌شده دیگر: «گسست‌آور») (dissociative) خلط شود."
     },
     "Disconnective Effects": {
-      "target": "اثرات قطع ارتباط",
+      "target": "اثرات گسست‌زا",
       "kind": "effect-category",
       "status": "draft",
       "source": "model",
@@ -1550,7 +1546,7 @@
       "source": "model"
     },
     "Dissociation": {
-      "target": "گسست",
+      "target": "منفک‌شدگی",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -1939,12 +1935,11 @@
       "source": "model"
     },
     "Frame rate suppression": {
-      "target": "سرکوب نرخ فریم",
+      "target": "کاهش نرخ فریم بینایی",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
       "variants": [
-        "کاهش نرخ فریم بینایی",
         "دید مقطع"
       ]
     },
@@ -2192,27 +2187,21 @@
       "source": "model"
     },
     "IM": {
-      "target": "IM",
+      "target": "تزریق عضلانی",
       "kind": "route",
       "status": "draft",
       "source": "model",
-      "variants": [
-        "تزریق عضلانی"
-      ],
       "usage_note": "مخفف بالینی استاندارد برای تزریق عضلانی (Intramuscular) در متون پزشکی و داروسازی ایران."
     },
     "IV": {
-      "target": "IV",
+      "target": "تزریق وریدی",
       "kind": "route",
       "status": "draft",
       "source": "model",
-      "variants": [
-        "تزریق وریدی"
-      ],
       "usage_note": "مخفف بالینی استاندارد برای تزریق وریدی (Intravenous) در متون پزشکی و داروسازی ایران."
     },
     "IV/IM": {
-      "target": "IV/IM",
+      "target": "تزریق وریدی یا عضلانی",
       "kind": "route",
       "status": "draft",
       "source": "model"
@@ -3130,7 +3119,7 @@
       ]
     },
     "Not scheduled": {
-      "target": "خارج از فهرست کنترل‌شده",
+      "target": "خارج از فهرست مواد کنترل‌شده",
       "kind": "enum:legal-status",
       "status": "draft",
       "source": "model",
@@ -3690,7 +3679,7 @@
       "source": "model"
     },
     "Plateau": {
-      "target": "فلات",
+      "target": "پایداری اثر",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -3875,7 +3864,7 @@
       ]
     },
     "References": {
-      "target": "منابع",
+      "target": "مراجع",
       "kind": "section-heading",
       "status": "draft",
       "source": "model"
@@ -3958,22 +3947,20 @@
       "source": "model"
     },
     "Respiratory depression": {
-      "target": "تضعیف تنفسی",
+      "target": "سرکوب تنفسی",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
       "variants": [
-        "سرکوب تنفسی",
         "دپرسیون تنفسی"
       ]
     },
     "Restless legs": {
-      "target": "پاهای بی‌قرار",
+      "target": "بی‌قراری پاها",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
       "variants": [
-        "بی‌قراری پاها",
         "سندرم پای بی‌قرار"
       ]
     },
@@ -4029,7 +4016,7 @@
       "source": "model"
     },
     "Scenarios and plots": {
-      "target": "سناریوها و پیرنگ‌ها",
+      "target": "روایت‌ها و ماجراها",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
@@ -4127,7 +4114,7 @@
       "source": "model"
     },
     "Shadow people": {
-      "target": "آدم‌سایه‌ها",
+      "target": "افراد سایه‌ای",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
@@ -4204,7 +4191,7 @@
       "label_only": true
     },
     "Sources": {
-      "target": "مآخذ",
+      "target": "منابع",
       "kind": "section-heading",
       "status": "draft",
       "source": "model",
@@ -4419,7 +4406,7 @@
       ]
     },
     "Synthetic": {
-      "target": "سنتتیک",
+      "target": "صنعتی",
       "kind": "index-name",
       "status": "draft",
       "source": "model",
@@ -4597,7 +4584,7 @@
       ]
     },
     "Thought loops": {
-      "target": "حلقه‌های فکری",
+      "target": "چرخه‌های فکری",
       "kind": "effect-name",
       "status": "draft",
       "source": "model",
@@ -4615,13 +4602,10 @@
       ]
     },
     "Threshold": {
-      "target": "آستانه",
+      "target": "دوز آستانه",
       "kind": "enum:dose-tier",
       "status": "draft",
       "source": "model",
-      "variants": [
-        "دوز آستانه"
-      ],
       "label_only": true
     },
     "Time distortion": {
@@ -5076,13 +5060,13 @@
       "source": "model"
     },
     "Z-drugs": {
-      "target": "داروهای Z",
+      "target": "داروهای گروه Z",
       "kind": "index-name",
       "status": "draft",
       "source": "model"
     },
     "come-up": {
-      "target": "بالا آمدن اثر",
+      "target": "شدت گرفتن اثر",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -5093,7 +5077,7 @@
       "usage_note": "مرحله افزایش تدریجی اثرات پس از مصرف و پیش از رسیدن به اوج؛ در جدول مدت‌زمان (Come Up) به‌صورت «اوج‌گیری اثر» می‌آید."
     },
     "comedown": {
-      "target": "فروکش اثر",
+      "target": "فروکش کردن اثر",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -5137,7 +5121,7 @@
       "source": "model"
     },
     "empathogenic": {
-      "target": "همدلی‌زا",
+      "target": "عاطفه‌گشا",
       "kind": "register",
       "status": "draft",
       "source": "model",
@@ -5147,7 +5131,7 @@
       "usage_note": "صفتی برای اثرات گشودگی عاطفی و همدلی مشابه MDMA؛ در این سایت یکسان با «entactogenic» (شکل ترجیحی) ترجمه می‌شود."
     },
     "entactogenic": {
-      "target": "همدلی‌زا",
+      "target": "عاطفه‌گشا",
       "kind": "register",
       "status": "draft",
       "source": "model",
