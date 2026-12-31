@@ -62,7 +62,9 @@ function StructureCaption({
           {formula && (
             <span className="theme-text-primary text-sm font-medium">
               <span className="sr-only">{t(formula.label)} </span>
-              {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
+              <span lang="en" dir="ltr">
+                {field?.("identification.molecular_formula", renderFormula(formula.value)) ?? renderFormula(formula.value)}
+              </span>
             </span>
           )}
           {weight && (
@@ -79,7 +81,7 @@ function StructureCaption({
           {details.map((item) => (
             <div key={item.key}>
               <dt className="theme-fact-label">{t(item.label)}</dt>
-              <dd dir="auto" className="theme-text-secondary">
+              <dd lang="en" dir="ltr" className="theme-text-secondary">
                 {field?.("identification." + item.key, item.value) ?? (item.format === "code" ? <code>{item.value}</code> : item.value)}
               </dd>
             </div>

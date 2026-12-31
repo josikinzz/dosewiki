@@ -95,8 +95,23 @@ export const persianFont = localFont({
   adjustFontFallback: false,
   src: [
     {
-      path: "../../../public/fonts/vazirmatn/vazirmatn-variable-normal-arabic.woff2",
-      weight: "100 900",
+      path: "../../../public/fonts/vazirmatn/Vazirmatn-FD-NL-Regular.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../../public/fonts/vazirmatn/Vazirmatn-FD-NL-Medium.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../../public/fonts/vazirmatn/Vazirmatn-FD-NL-SemiBold.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "../../../public/fonts/vazirmatn/Vazirmatn-FD-NL-Bold.woff2",
+      weight: "700",
       style: "normal",
     },
   ],
