@@ -10,6 +10,7 @@ export const DEFECT_CODES = Object.freeze({
   EMPTY_OUTPUT: "EMPTY_OUTPUT",
   UNPARSABLE_OUTPUT: "UNPARSABLE_OUTPUT",
   NUMBER_MISMATCH: "NUMBER_MISMATCH",
+  ORTHOGRAPHY: "ORTHOGRAPHY",
   SCRIPT_LEAK: "SCRIPT_LEAK",
   UNTRANSLATED: "UNTRANSLATED",
   LENGTH_BAND: "LENGTH_BAND",
@@ -398,9 +399,18 @@ function sameText(source, target) {
   return fold(source) === fold(target);
 }
 
+const REQUIRED_SCRIPTS = { hi: "Deva", ru: "Cyrl", ko: "Kore", ja: "Jpan" };
+const PERSIAN_ERRORS = /[يك]|پسیلوسین|پسیلوسایبین|پسیلوسیبین|پسودوافدرین|(?<!\p{L})مضعّ?ف(?!\p{L})|مهلّه|دستگاه\s+عصبی\s+مرکزی\s+دستگاه\s+عصبی\s+مرکزی/u;
+
+function orthographyError(target, code) {
+  if (code !== "ar" && code !== "fa") return null;
+  const prose = withoutCopiedSyntax(target).replace(/«[^»]*»|“[^”]*”|"[^"]*"|‘[^’]*’|'[^']*'/gu, "");
+  return prose.match(code === "fa" ? PERSIAN_ERRORS : /[پچژگیک]/u)?.[0];
+}
+
 export function looksUntranslated(source, target, locale) {
   if (!hasTranslatableProse(source)) return false;
-  const letters = SCRIPT_LETTERS[locale.script ?? "Latn"];
+  const letters = SCRIPT_LETTERS[REQUIRED_SCRIPTS[locale.code] ?? locale.script ?? "Latn"];
   const carriesProse = source.length > 40 && carriedProseShare(source, target) > 0.9;
   if (letters) return !addsScriptLetters(source, target, letters) || (carriesProse && carriesEnglishSyntax(source, target));
   if (sameText(source, target)) return true;
@@ -550,6 +560,12 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
 
   const translatable = looksTranslatable(source);
 
+  const error = orthographyError(trimmed, locale.code);
+  if (error) {
+    defects.push(DEFECT_CODES.ORTHOGRAPHY);
+    details.orthography = error;
+  }
+
   if (locale.scriptGate === "simplified") {
     const leak = findTraditionalCharacter(trimmed, source);
     if (leak) {
@@ -601,6 +617,7 @@ export const BLOCKING_DEFECTS = Object.freeze([
   DEFECT_CODES.NUMBER_ADDED,
   DEFECT_CODES.NUMBER_ORDER,
   DEFECT_CODES.DATE_MISMATCH,
+  DEFECT_CODES.ORTHOGRAPHY,
   DEFECT_CODES.SCRIPT_LEAK,
   DEFECT_CODES.UNTRANSLATED,
   DEFECT_CODES.CITATION_LOSS,

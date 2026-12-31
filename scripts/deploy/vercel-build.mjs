@@ -26,12 +26,16 @@ export function corpusSnapshotPlan(env = process.env) {
 }
 
 function run(command, args, { env = process.env } = {}) {
+  const phase = args.join(" ");
+  const started = performance.now();
+  console.log(`[vercel-build] Starting ${phase}`);
   const result = spawnSync(command, args, {
     cwd: REPO_ROOT,
     env,
     stdio: "inherit",
     shell: false,
   });
+  console.log(`[vercel-build] ${phase} ended after ${seconds(performance.now() - started)}s (status ${result.status ?? result.signal ?? "unknown"}).`);
   if (result.error) {
     console.error(`Failed to run ${command}: ${result.error.message}`);
     return 1;
@@ -161,11 +165,34 @@ function captureCorpusSnapshot() {
   }
   console.log("[vercel-build] Capturing the public corpus in one read-only snapshot...");
   const startedAt = performance.now();
-  const status = run(
-    "bun",
-    ["--preload", "./scripts/postgres/preload-server-only.ts", CORPUS_SNAPSHOT_SCRIPT, "--out", CORPUS_SNAPSHOT_PATH],
-    { env: { ...process.env, DATA_WRITES_FROZEN: "1" } },
-  );
+  const timeout = Number(process.env.PUBLIC_SNAPSHOT_TIMEOUT_MS ?? 180_000);
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 2_147_483_647) {
+    throw new Error("PUBLIC_SNAPSHOT_TIMEOUT_MS must be a positive integer up to 2147483647");
+  }
+  let status = 1;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    console.log(`[vercel-build] Snapshot attempt ${attempt}/2 (timeout ${timeout}ms).`);
+    const start = performance.now();
+    const result = spawnSync("bun", [
+      "--preload", "./scripts/postgres/preload-server-only.ts", CORPUS_SNAPSHOT_SCRIPT, "--out", CORPUS_SNAPSHOT_PATH,
+    ], {
+      cwd: REPO_ROOT,
+      env: { ...process.env, DATA_WRITES_FROZEN: "1" },
+      stdio: "inherit",
+      timeout,
+      killSignal: "SIGKILL",
+    });
+    const elapsed = seconds(performance.now() - start);
+    if (result.error?.code === "ETIMEDOUT") {
+      status = 124;
+      console.error(`[vercel-build] Snapshot timed out after ${elapsed}s. ${attempt === 1 ? "Retrying once." : "Retries exhausted."}`);
+      continue;
+    }
+    status = result.status ?? 1;
+    console.log(`[vercel-build] Snapshot attempt ended after ${elapsed}s (status ${status}).`);
+    if (result.error) console.error(result.error.message);
+    break;
+  }
   let bytes = null;
   try {
     bytes = statSync(CORPUS_SNAPSHOT_PATH).size;
