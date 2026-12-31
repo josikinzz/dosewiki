@@ -1,6 +1,9 @@
 import { memo, type ReactNode } from "react";
 import { msg } from "@/i18n/messages";
-import { stripCitationTokens } from "@/lib/citations/citationTokens";
+import {
+  parseCitationMarkers,
+  stripCitationTokens,
+} from "@/lib/citations/citationTokens";
 import type {
   CountryLegality,
   SubstanceArticle,
@@ -374,7 +377,7 @@ function Row({
         resolved.canonical ? (
           resolved.label
         ) : info.status ? (
-          info.status.includes("[cite:") ? (
+          parseCitationMarkers(info.status).length > 0 ? (
             <CitedText text={info.status} article={article} />
           ) : (
             info.status.trim()
