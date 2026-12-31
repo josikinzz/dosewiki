@@ -1852,6 +1852,49 @@ English, keeps the previous text and is reported. The rules are in the
   they are stored; for other errors the finding returns marked "Retranslation
   did not fix this".
 
+## New Locale & Mirror Launch Checklist
+
+Use [Adding a language](#adding-a-language) for registration, routing and domain
+setup. Run these checks on the mirror and on the public reader path before
+launch. Record the locale, revision, reviewer and remaining defects.
+
+- [ ] **Font.** Register script coverage in `src/app/_fonts/dosewiki.ts` and
+  scope it by language in `src/styles/font-type.css`. Set `letter-spacing: 0`
+  for connected scripts. Inspect bold headings, joined letters and fallback glyphs.
+- [ ] **RTL and BiDi.** Check `dir` and `lang` on the page and portaled overlays,
+  mirrored dosage gradients, isolated number ranges and LTR sliders, code
+  blocks and chemical identifiers. Repeat on a narrow screen.
+- [ ] **Names.** Review `data/i18n/substance-names/<locale>.json`, register it
+  in `src/i18n/substanceNames.ts` and compare generic names and retained codes
+  across titles, links and body text.
+- [ ] **Units.** Register time and dose forms in `src/i18n/measurementUnits.ts`.
+  Check decimals, ranges, micrograms, compound units and singular/plural forms.
+- [ ] **UI.** Require 100% catalog coverage. Use `bun run i18n:refresh-catalogs`
+  where available. This checkout has no such alias. Follow the interface catalog
+  procedure below with `bun run translate:ui`, regenerate client packs and run
+  `bun run translate:ui:coverage`. Verify `approvedUiSource: "store"` in
+  `src/i18n/catalogPublication.json` and inspect pending refreshes.
+- [ ] **Documentation.** Open `/docs/code`, `/docs/license` and `/docs/how`.
+  Check titles, body copy, links, navigation and intentional English code samples.
+- [ ] **Human review.** Verify the approved Postgres glossary and the
+  `translationReviewEntries` row with scope `style-guide`. Keep style rules
+  there. Editing `systemPrompt` in `scripts/translation/locales.mjs` changes
+  `segmentStampBase()` hashes and invalidates otherwise current translations.
+- [ ] **Native audit and remediation.** Build the [Native Reviewer Kit](../workflows/locale-audit-skill-template/README.md).
+  Prioritize warnings, dosage and interactions. For guarded `sweep-segments`
+  remediation, review a locale-scoped dry run and protect human-approved text.
+  This checkout lacks that command. Use reviewed workbench corrections and
+  scoped retries below. Recheck affected pages against English.
+- [ ] **Rejections.** Triage the locale's `"translationRejections"` by defect
+  and attempts. Correct the cause, retry affected segments and verify the
+  backlog clears through successful validation. Never discard unresolved rows.
+- [ ] **Publication.** After remediation and before deploying `dosewiki-public`,
+  review `bun run translate:publication-index -- --locale=<locale> --dry-run`.
+  Follow [data credentials](data-credentials.md) for every production write.
+  Only with human approval run `bun run translate:publication-index -- --locale=<locale> --write`
+  with the explicit target, reviewed plan digest, deployment, actor, recovery
+  path and required confirmations. Verify the localized index reads successfully.
+
 ## Adding a language
 
 Work through these in order. Each step names where it is checked, so a second

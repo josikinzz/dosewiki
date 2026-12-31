@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use impersonal Polish. Prefer może wystąpić for possible events.",
+    "Preserve ł and ę, inflect generic names (działanie kofeiny) and use „…” for quotations.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: kofeina). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as substancja hamująca czynność ośrodkowego układu nerwowego. Expand CNS as ośrodkowy układ nerwowy (OUN) on first mention. Avoid mood terminology.",
+    "Use przedawkowanie for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use dysocjant. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up faza narastania działania for rising intensity and After Effects efekty utrzymujące się po ustąpieniu głównego działania for lingering effects. Keep both separate from the peak.",
+    "Use tolerancja for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use zespół odstawienny for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "pl-class",
+      "source": "Depressant",
+      "before": "lek przeciwdepresyjny",
+      "after": "substancja hamująca czynność ośrodkowego układu nerwowego",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "pl-rise",
+      "source": "Come Up",
+      "before": "szczyt działania",
+      "after": "faza narastania działania",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "pl-residual",
+      "source": "After Effects",
+      "before": "objawy odstawienne",
+      "after": "efekty utrzymujące się po ustąpieniu głównego działania",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "pl-tolerance",
+      "source": "Tolerance",
+      "before": "uzależnienie",
+      "after": "tolerancja",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373950
+    },
+    {
+      "id": "pl-risk",
+      "source": "Overdose is possible.",
+      "before": "Dochodzi do przedawkowania.",
+      "after": "Może dojść do przedawkowania.",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373950
+    }
+  ]
+}
