@@ -1,6 +1,9 @@
 import { memo, type ReactNode } from "react";
 import { msg } from "@/i18n/messages";
-import { stripCitationTokens } from "@/lib/citations/citationTokens";
+import {
+  parseCitationMarkers,
+  stripCitationTokens,
+} from "@/lib/citations/citationTokens";
 import type {
   CountryLegality,
   SubstanceArticle,
@@ -117,6 +120,18 @@ const GROUPS: { tone: LegalityTone; label: string; title?: string }[] = [
     title: msg("Not scheduled does not imply legal to possess or supply"),
   },
 ];
+
+// Common non-canonical legality status labels translated in LegalityRowView
+// when a row carries a plain status string without inline citations.
+const LEGACY_STATUS_LABELS = [
+  msg("Prohibited"),
+  msg("Banned"),
+  msg("Controlled"),
+  msg("Controlled substance"),
+  msg("Prescription medication"),
+  msg("Over the counter"),
+] as const;
+void LEGACY_STATUS_LABELS;
 
 export function orderCountryLegalityEntries(
   entries: [string, CountryLegality][],
@@ -326,7 +341,7 @@ function Row({
       ) : null}
       {cities.length ? (
         <div
-          className="mt-3 space-y-1 border-l border-dose-border pl-2"
+          className="mt-3 space-y-1 border-s border-dose-border ps-2"
           data-testid="legality-city-list"
         >
           {cities.map(([city, cityInfo]) => (
@@ -362,7 +377,11 @@ function Row({
         resolved.canonical ? (
           resolved.label
         ) : info.status ? (
-          <CitedText text={info.status} article={article} />
+          parseCitationMarkers(info.status).length > 0 ? (
+            <CitedText text={info.status} article={article} />
+          ) : (
+            info.status.trim()
+          )
         ) : undefined
       }
       hasDetails={Boolean(
