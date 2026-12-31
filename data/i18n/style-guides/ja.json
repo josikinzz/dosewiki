@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use plain encyclopedic である style. Keep 可能性がある for a possibility.",
+    "Use modern Japanese forms such as 薬 and katakana for loanwords. Use 、 and 。 outside codes.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: カフェイン). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as 中枢神経抑制薬. Expand CNS as 中枢神経系 on first mention. Avoid mood terminology.",
+    "Use 過量摂取 for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use 解離性薬物. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up 効果が強まる段階 for rising intensity and After Effects 残存効果 for lingering effects. Keep both separate from the peak.",
+    "Use 耐性 for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use 離脱 for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "ja-class",
+      "source": "Depressant",
+      "before": "抗うつ薬",
+      "after": "中枢神経抑制薬",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ja-rise",
+      "source": "Come Up",
+      "before": "効果のピーク",
+      "after": "効果が強まる段階",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ja-residual",
+      "source": "After Effects",
+      "before": "離脱症状",
+      "after": "残存効果",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ja-tolerance",
+      "source": "Tolerance",
+      "before": "依存症",
+      "after": "耐性",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "ja-risk",
+      "source": "Overdose is possible.",
+      "before": "過量摂取が起こる。",
+      "after": "過量摂取が起こる可能性がある。",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373949
+    }
+  ]
+}

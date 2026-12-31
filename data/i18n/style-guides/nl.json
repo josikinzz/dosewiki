@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use neutral Netherlands Dutch without je or u. Express possibility with kan.",
+    "Join compounds such as ontwenningsverschijnselen. Use a hyphen in GABA-receptor and a colon before a list.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: cafeïne). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as middel dat het centrale zenuwstelsel dempt. Expand CNS as centraal zenuwstelsel (CZS) on first mention. Avoid mood terminology.",
+    "Use overdosering for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use dissociatief middel. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up fase waarin de effecten toenemen for rising intensity and After Effects na-effecten for lingering effects. Keep both separate from the peak.",
+    "Use tolerantie for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use ontwenning for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "nl-class",
+      "source": "Depressant",
+      "before": "antidepressivum",
+      "after": "middel dat het centrale zenuwstelsel dempt",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "nl-rise",
+      "source": "Come Up",
+      "before": "piekeffect",
+      "after": "fase waarin de effecten toenemen",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "nl-residual",
+      "source": "After Effects",
+      "before": "ontwenningsverschijnselen",
+      "after": "na-effecten",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "nl-tolerance",
+      "source": "Tolerance",
+      "before": "verslaving",
+      "after": "tolerantie",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "nl-risk",
+      "source": "Overdose is possible.",
+      "before": "Er treedt een overdosering op.",
+      "after": "Een overdosering kan optreden.",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373949
+    }
+  ]
+}

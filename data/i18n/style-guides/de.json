@@ -1,0 +1,57 @@
+{
+  "rules": [
+    "Use factual German without direct address. Keep kann for possibility.",
+    "Capitalize nouns, join compounds such as Entzugssymptome and use „…“ for quotations.",
+    "Keep source digits, decimal marks, ranges and Latin units intact (0.5 mg, 2-4 h). Never convert µg to mg or translate symbols inside tables.",
+    "Preserve 2C-B, LSD and 5-HT2A exactly. For generic names use the reviewed name table where available (candidate for caffeine: Koffein). Flag conflicts with Latin-only instructions for review.",
+    "Render Depressant as zentral dämpfende Substanz. Expand CNS as Zentralnervensystem (ZNS) on first mention. Avoid mood terminology.",
+    "Use Überdosierung for Overdose. Do not imply intent or a fatal outcome.",
+    "For the drug class Dissociative use Dissoziativum. Distinguish the substance from the experience of dissociation.",
+    "Label Come Up Anflutungsphase for rising intensity and After Effects Nachwirkungen for lingering effects. Keep both separate from the peak.",
+    "Use Toleranz for Tolerance to repeated exposure. Never infer addiction from tolerance alone.",
+    "Use Entzug for clinical Withdrawal. Distinguish symptoms after dose reduction from simply stopping use.",
+    "Keep first-person observations in reports. In headings use the approved glossary label for that exact category."
+  ],
+  "examples": [
+    {
+      "id": "de-class",
+      "source": "Depressant",
+      "before": "Antidepressivum",
+      "after": "zentral dämpfende Substanz",
+      "why": "An antidepressant treats depression. The source describes suppression of CNS activity.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "de-rise",
+      "source": "Come Up",
+      "before": "Wirkungsgipfel",
+      "after": "Anflutungsphase",
+      "why": "Intensity is still rising. The peak is a separate stage.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "de-residual",
+      "source": "After Effects",
+      "before": "Entzugssymptome",
+      "after": "Nachwirkungen",
+      "why": "Residual effects do not establish withdrawal.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "de-tolerance",
+      "source": "Tolerance",
+      "before": "Sucht",
+      "after": "Toleranz",
+      "why": "A reduced response is distinct from dependence or addiction.",
+      "addedAt": 1798750373949
+    },
+    {
+      "id": "de-risk",
+      "source": "Overdose is possible.",
+      "before": "Es kommt zu einer Überdosierung.",
+      "after": "Eine Überdosierung ist möglich.",
+      "why": "Restore the possibility expressed by the source.",
+      "addedAt": 1798750373949
+    }
+  ]
+}
