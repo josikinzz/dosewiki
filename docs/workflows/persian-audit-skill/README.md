@@ -36,9 +36,11 @@ By default, the skill stays **report-only in chat** and outputs:
 Run manually when network access is available:
 
 ```bash
-curl -sSL "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
-curl -sSL "https://dose.wiki/glossary.md?locale=fa"
+curl -sS --fail-with-body -L "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
+curl -sS --fail-with-body -L "https://dose.wiki/glossary.md?locale=fa"
 ```
+
+If `curl` fails (e.g. HTTP 503), report the error before falling back to the bundled snapshot.
 
 ## Key Upstream `dosewiki` Issues Discovered (`2026-12-31`)
 

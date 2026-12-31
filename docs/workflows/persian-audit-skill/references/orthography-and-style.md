@@ -58,7 +58,7 @@ Replace Arabic adverbial tanwin (`ً`) with natural Persian equivalents in prose
 | `تدریجاً` | `به‌تدریج` |
 | `اولاً` / `ثانیاً` | `نخست` / `دوم` |
 | `اخیراً` | `به‌تازگی`، `در سال‌های اخیر` |
-| `لزوماً` | `الزامی نیست که`، `به‌طور حتم` |
+| `لزوماً` | `به‌طور حتم`، `به ناچار` *(positive polarity — in negated clauses like `لزوماً … نیست`, keep the negation: `به‌طور حتم … نیست` or `الزامی نیست که …`)* |
 | `ضرورتاً` | `به ناچار`، `به‌طور الزامی` |
 | `اساساً` | `در اساس`، `به‌طور پایه` |
 | `اصلاً` | `به‌هیچ‌وجه` (negated)، `از اساس` |
@@ -85,6 +85,9 @@ Match `dose.wiki`'s `content/i18n/localeRegistry.json` (`"numerals": "arabic"`),
 - Never alter, round, convert, drop, or reorder numeric values or dose ranges.
 
 ### 3.2 Units: Prose vs Tables / Dosage Boxes
+
+> **Pipeline alignment note:** `scripts/translation/locales.mjs` (`SHARED_RULES` rule 1) asks locales to keep unit symbols in Latin script, while the Persian (`fa`) policy intentionally **spells out units in running prose** and keeps Latin symbols only in tables/dosage boxes. Override rule 1 for `fa` inside `LOCALES.fa.systemPrompt` in `scripts/translation/locales.mjs` so both workflows match.
+
 - **In running prose:** **Spell out units in Persian** consistently:
   - `mg` → `میلی‌گرم`
   - `ug` / `µg` / `mcg` → `میکروگرم`
@@ -109,6 +112,7 @@ Match `dose.wiki`'s `content/i18n/localeRegistry.json` (`"numerals": "arabic"`),
   - Inline tags: `[b]...[/b]`, `[int-link to="..."]...[/int-link]`, `[ref to="3" /]` (never translate attribute values inside quotes!)
   - Placeholders: `{{token}}`, `{{DWPROTECT...}}`, `{{DWDATE...}}`
   - URLs, SMILES, InChIKey, CAS numbers, IUPAC names
+- Do **not** treat rendered `.md` output (`[1]`, `[citation needed]`) as paste-ready article source; fetch raw `[cite:id]` / `[citation-needed]` tokens from `/api/v1/` (see `SKILL.md` Step 1) or mark the rewrite **not ready to paste**.
 - Fix **only surrounding spacing/punctuation** when broken (e.g. `است.نیازمند ارجاع این دارو` → `است. [نیازمند ارجاع] این دارو`).
 - Do **not** remove duplicate `[citation-needed][citation-needed]` markers if they appear in the English source, and do **not** silently rewrite broken URLs like `https://fa.dose.wiki/effectsmuscle-relaxation` — preserve verbatim and report them in **Section 4**.
 - Keep line breaks and Markdown structure (headings, bullet lists, tables) faithful to the source.

@@ -6,10 +6,10 @@ Each example demonstrates the exact **4-part output format** required by [SKILL.
 
 ## Example 1 — Substance Summary (`alprazolam`)
 
-**Input (`fa.dose.wiki/alprazolam` Summary, compared with `dose.wiki/alprazolam.md`):**
-> آلپرازولام یک داروی کاهنده با اثر سریع از رده تریازولوبنزودیازپین‌ها است.[citation needed][citation needed] این دارو توسط جکسون هستر جونیور در شرکت آپ‌جان توسعه یافت، در 1971 به ثبت رسید و در 1981 برای استفاده پزشکی در ایالات متحده تأیید شد. این دارو به‌طور گسترده برای مدیریت اضطراب و اختلالات وحشت‌زدگی تجویز می‌شود[1] و یکی از رایج‌ترین داروهای تجویزی در ایالات متحده باقی مانده است. مصرف منظم یا بیش از حد می‌تواند به وابستگی جسمی و اعتیاد بینجامد.[2]
+**Input (editable tokens from `https://dose.wiki/api/v1/substances/alprazolam?locale=fa`, compared with English `dose.wiki/api/v1/substances/alprazolam`):**
+> آلپرازولام یک داروی کاهنده با اثر سریع از رده تریازولوبنزودیازپین‌ها است.[citation-needed][citation-needed] این دارو توسط جکسون هستر جونیور در شرکت آپ‌جان توسعه یافت، در 1971 به ثبت رسید و در 1981 برای استفاده پزشکی در ایالات متحده تأیید شد. این دارو به‌طور گسترده برای مدیریت اضطراب و اختلالات وحشت‌زدگی تجویز می‌شود[cite:statpearls-alprazolam] و یکی از رایج‌ترین داروهای تجویزی در ایالات متحده باقی مانده است. مصرف منظم یا بیش از حد می‌تواند به وابستگی جسمی و اعتیاد بینجامد.[cite:dailymed-xanax-388e249d]
 
-*(Note: if pasted from the rendered webpage instead of Markdown, `است.نیازمند ارجاع این دارو` also shows glued punctuation — fix spacing to `است. [نیازمند ارجاع] این دارو`.)*
+*(Note: if pasted from the rendered webpage instead of `/api/v1/`, `است.نیازمند ارجاع این دارو` and `[1]` appear instead — mark the rewrite **not ready to paste** until original `[cite:id]` / `[citation-needed]` tokens are restored.)*
 
 ### 1. Findings Table
 
@@ -19,11 +19,11 @@ Each example demonstrates the exact **4-part output format** required by [SKILL.
 | Style | `برای استفاده پزشکی در ایالات متحده تأیید شد` | `برای کاربرد پزشکی در ایالات متحده تأیید شد` | *"for medical use"* → *"for medical application/use"* (slightly smoother Iranian Persian; original is also valid). | `orthography-and-style.md` | Mechanical |
 | Style | `است.نیازمند ارجاع این دارو` *(web-copied version)* | `است. [نیازمند ارجاع] این دارو` | Fixes glued spacing around *"citation needed"* without altering the marker. | `orthography-and-style.md` | Mechanical |
 
-### 2. Rewritten Persian Text
+### 2. Rewritten Persian Text *(Ready to paste — original `/api/v1/` tokens preserved)*
 
-آلپرازولام یک داروی تضعیف‌کننده دستگاه عصبی مرکزی با اثر سریع از رده تریازولوبنزودیازپین‌ها است.[citation needed][citation needed] این دارو توسط جکسون هستر جونیور در شرکت آپ‌جان توسعه یافت، در 1971 به ثبت رسید و در 1981 برای کاربرد پزشکی در ایالات متحده تأیید شد. این دارو به‌طور گسترده برای مدیریت اضطراب و اختلالات وحشت‌زدگی تجویز می‌شود[1] و یکی از رایج‌ترین داروهای تجویزی در ایالات متحده باقی مانده است. مصرف منظم یا بیش از حد می‌تواند به وابستگی جسمی و اعتیاد بینجامد.[2]
+آلپرازولام یک داروی تضعیف‌کننده دستگاه عصبی مرکزی با اثر سریع از رده تریازولوبنزودیازپین‌ها است.[citation-needed][citation-needed] این دارو توسط جکسون هستر جونیور در شرکت آپ‌جان توسعه یافت، در 1971 به ثبت رسید و در 1981 برای کاربرد پزشکی در ایالات متحده تأیید شد. این دارو به‌طور گسترده برای مدیریت اضطراب و اختلالات وحشت‌زدگی تجویز می‌شود[cite:statpearls-alprazolam] و یکی از رایج‌ترین داروهای تجویزی در ایالات متحده باقی مانده است. مصرف منظم یا بیش از حد می‌تواند به وابستگی جسمی و اعتیاد بینجامد.[cite:dailymed-xanax-388e249d]
 
-*(Note: `1971`, `1981`, `[1]`, `[2]`, and `[citation needed][citation needed]` stay verbatim in Western numerals; `تأیید` keeps hamza; `تریازولوبنزودیازپین‌ها`, `آپ‌جان`, `به‌طور`, `وحشت‌زدگی`, `می‌شود`, `رایج‌ترین`, `می‌تواند` keep ZWNJ; `وابستگی جسمی` and `اعتیاد` stay distinct.)*
+*(Note: `1971`, `1981`, `[cite:statpearls-alprazolam]`, `[cite:dailymed-xanax-388e249d]`, and `[citation-needed][citation-needed]` stay verbatim; `تأیید` keeps hamza; `تریازولوبنزودیازپین‌ها`, `آپ‌جان`, `به‌طور`, `وحشت‌زدگی`, `می‌شود`, `رایج‌ترین`, `می‌تواند` keep ZWNJ; `وابستگی جسمی` and `اعتیاد` stay distinct.)*
 
 **Back-translation check (EN):** *"Alprazolam is a fast-acting central nervous system depressant drug from the triazolobenzodiazepine class. Developed by Jackson Hester Jr. at the Upjohn Company, it was patented in 1971 and approved for medical use in the United States in 1981. It is widely prescribed for managing anxiety and panic disorders[1] and remains one of the most common prescription medications in the United States. Regular or excessive use can lead to physical dependence and addiction.[2]"* — matches the English source; no warning or hedge altered.
 
@@ -65,7 +65,7 @@ Each example demonstrates the exact **4-part output format** required by [SKILL.
 | Orthography | `است—پسیلوسیبین` | `است — سیلوسایبین` | Adds spaces around em-dash (Persian convention, not English glued dash). | `orthography-and-style.md` | Mechanical |
 | Style | `مسئول اثرات توهم‌زا است` | `عامل اثرات توهم‌زا است` | Literal calque *"is responsible for hallucinogenic effects"* → *"is the agent/cause of hallucinogenic effects"* (natural Persian, avoids double `است`). | `orthography-and-style.md` | Confirm w/ `fa` reviewer |
 
-### 2. Rewritten Persian Text
+### 2. Rewritten Persian Text *(Display-only — NOT ready to paste; sourced from rendered `.md`, restore original `[cite:id]` and `[citation-needed]` tokens from `/api/v1/substances/psilocin` first)*
 
 سیلوسین یک روان‌گردان تریپتامینی طبیعی است که در حدود 190 گونه قارچ در تمام قاره‌ها یافت می‌شود.[citation needed][citation needed] هرچند نام سیلوسایبین بیشتر شنیده می‌شود، از نظر داروشناسی سیلوسین ماده فعال و عامل اثرات توهم‌زا است — سیلوسایبین به‌عنوان پیش‌داروی آن عمل می‌کند و در کبد به سیلوسین تبدیل می‌شود.[citation needed]
 

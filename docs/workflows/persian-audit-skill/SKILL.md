@@ -39,11 +39,17 @@ Accept **any** of these inputs:
 
 - If network access is available, fetch the live glossary to ensure the snapshot is not stale:
   ```bash
-  curl -sSL "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
+  curl -sS --fail-with-body -L "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
   ```
-  (Check `meta.total` and `meta.next_offset`; fetch subsequent pages with `&offset=<next_offset>` if needed. You can also read `https://dose.wiki/glossary.md?locale=fa`.)
-- If given a `dose.wiki` slug or URL (or a recognizable page snippet with network access), fetch the matching **English** page (`https://dose.wiki/<slug>.md`) and **Persian** page (`https://fa.dose.wiki/<slug>.md`) to verify fidelity, warnings, citations, and exact glossary matches.
-- If offline or Persian-only with no matching English source, audit strictly against the bundled reference snapshots and Persian rules, and state in **Section 4** that English alignment could not be verified.
+  (Use `--fail-with-body` so HTTP 4xx/5xx responses fail loudly instead of returning an error page with exit 0. If the request fails, **report the HTTP status/error in Section 4** before falling back to the bundled snapshot. Check `meta.total` and `meta.next_offset`; fetch subsequent pages with `&offset=<next_offset>` if needed. Human-readable mirror: `https://dose.wiki/glossary.md?locale=fa`.)
+- If given a `dose.wiki` slug or URL (or a recognizable page snippet with network access), **prefer the JSON API** because it preserves raw editable tokens (`[cite:id]` and `[citation-needed]`):
+  - Substances: `https://dose.wiki/api/v1/substances/<slug>` and `?locale=fa`
+  - Effects: `https://dose.wiki/api/v1/effects/<slug>` and `?locale=fa`
+  - Library articles: `https://dose.wiki/api/v1/articles/<slug>` and `?locale=fa`
+  - Replications: `https://dose.wiki/api/v1/replications/<slug>` and `?locale=fa`
+  - Trip reports: `https://dose.wiki/api/v1/reports/<slug>` and `?locale=fa`
+  Fetch with `curl -sS --fail-with-body -L`; if a read fails, report the error in **Section 4**. Do **not** treat rendered `.md` endpoints (`https://fa.dose.wiki/<slug>.md`) as paste-ready source: `lib/agent-markdown/renderers.ts` converts `[cite:id]` to `[1]` and `[citation-needed]` to `[citation needed]`, which the article parser does not recognize.
+- If offline or given only rendered Markdown/web-copied text with no editable source tokens, audit strictly against the bundled reference snapshots and mark the rewrite **NOT ready to paste until an editor restores original `[cite:id]` / `[citation-needed]` tokens**. State this clearly in **Section 2** and **Section 4**.
 
 ### Step 2 — Identify Content Type
 
@@ -66,7 +72,7 @@ Check every sentence for:
 ### Step 4 — Preserve Non-Prose Syntax Verbatim
 
 - Keep every `[cite:...]`, `[citation-needed]`, `[ref to="..." /]`, `[b]...[/b]`, `[int-link to="..."]...[/int-link]`, Markdown link destination `](https://...)`, `{{token}}`, `{{DWPROTECT...}}`, and `{{DWDATE...}}` **verbatim**.
-- For web-copied `نیازمند ارجاع` or `[1](url)`, keep them intact and fix only broken spacing (e.g. `است.نیازمند ارجاع این دارو` → `است. [نیازمند ارجاع] این دارو`).
+- For web-copied `نیازمند ارجاع` or rendered `[1]` / `[citation needed]` (from `.md` or browser copy), keep them intact only for reference, fix broken spacing (e.g. `است.نیازمند ارجاع این دارو` → `است. [نیازمند ارجاع] این دارو`), and explicitly mark the rewrite **not ready to paste** until original `[cite:id]` / `[citation-needed]` tokens are restored from `/api/v1/` or the workbench.
 - Do **not** silently repair broken upstream URLs (e.g. `effectsmuscle-relaxation`) or duplicate `[citation-needed][citation-needed]` markers from the English source — preserve them and report them in **Section 4**.
 
 ### Step 5 — Emit the 4-Part Output (English-Led for Non-Persian Maintainers)
@@ -74,7 +80,7 @@ Check every sentence for:
 Always respond using these exact four sections (in order), keeping all commentary in **plain English**:
 
 1. **Findings table** — columns: `Severity` (`Critical` / `Terminology` / `Orthography` / `Style`) | `Original (FA)` | `Replacement (FA)` | `English meaning / what changed` | `Rule / Source` | `Action` (`Mechanical` / `Confirm w/ fa reviewer` / `Upstream bug`). Order by severity (`Critical` first). Give literal English back-translations for any meaning-affecting change (`Original means X → Replacement means Y`) so a non-Persian reader can verify the fix without guessing. Summarize repeated occurrences (e.g. `پسیلوسین` 63×) with representative spans.
-2. **Rewritten Persian text** — complete, clean, ready-to-paste Persian text preserving original paragraph/line structure, Markdown headings, tables, numbers (`0-9`), and verbatim markers/URLs. Immediately below it, add a 1–2 line **Back-translation check (EN)** only when a full sentence was substantially rephrased for fluency or meaning — confirming no warning, hedge, or fact changed.
+2. **Rewritten Persian text** — complete, clean Persian text preserving original paragraph/line structure, Markdown headings, tables, numbers (`0-9`), and verbatim markers/URLs. Label it **Ready to paste** only when the input carried editable source tokens (`[cite:id]`, `[citation-needed]`, e.g. from `/api/v1/` or `/dev/glossary`); otherwise label it **Display-only — NOT ready to paste (restore original `[cite:id]` / `[citation-needed]` tokens first)**. Immediately below it, add a 1–2 line **Back-translation check (EN)** only when a full sentence was substantially rephrased for fluency or meaning — confirming no warning, hedge, or fact changed.
 3. **Glossary & style proposals** — clearly separated from applied fixes, written in English with the Persian candidate beside it: missing terms to add in `/dev/glossary`, stiff approved terms or approved tanwin entries (e.g. `Near universal` → `نزدیک به همگانی`, lit. *"close to universal"*) worth revisiting, or internal glossary clashes noticed on this page. Note that live glossary and style-guide edits in `dose.wiki` live in Postgres (`/dev/glossary`), not in Git. Write *"None."* if empty.
 4. **Unresolved uncertainties / EN-alignment checks** — anything you could not verify (missing English source, ambiguous chemical term, upstream duplicate `[citation-needed]`, broken upstream URL, conflicting dosage references, or uncertain transliteration of an unlisted compound). Clearly flag items that **require a native Persian speaker** before publication. Write *"None."* if empty.
 

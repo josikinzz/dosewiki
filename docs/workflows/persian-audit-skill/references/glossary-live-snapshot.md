@@ -21,11 +21,11 @@
 When network access is available, fetch the latest approved glossary before auditing:
 
 ```bash
-curl -sSL "https://dose.wiki/glossary.md?locale=fa"
-curl -sSL "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
+curl -sS --fail-with-body -L "https://dose.wiki/glossary.md?locale=fa"
+curl -sS --fail-with-body -L "https://dose.wiki/api/v1/glossary?locale=fa&limit=1000"
 ```
 
-Check `meta.total` and `meta.next_offset`; if `next_offset` is not `null`, fetch subsequent pages with `&offset=<next_offset>`.
+If `curl` exits non-zero (for example HTTP 503), surface the failure and status/body in Section 4 before falling back to this snapshot. Check `meta.total` and `meta.next_offset`; if `next_offset` is not `null`, fetch subsequent pages with `&offset=<next_offset>`.
 
 ## Terms
 
