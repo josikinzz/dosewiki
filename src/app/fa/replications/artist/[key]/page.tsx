@@ -19,15 +19,14 @@ export function generateStaticParams() {
 const LOCALE = LIVE_LOCALES["fa.dose.wiki"];
 
 type LocalizedArtistPageProps = {
-  params: Promise<{ key: string }>;
-  searchParams?: Promise<{ viewer?: string }>;
+  params: Promise<{ key: string; viewer?: string }>;
 };
 
-export async function generateMetadata({ params, searchParams }: LocalizedArtistPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: LocalizedArtistPageProps): Promise<Metadata> {
   await renderEditorOnRequest();
   setRequestLocale(LOCALE.code);
-  const { key } = await params;
-  return getReplicationArtistMetadata(key, LOCALE, (await searchParams)?.viewer);
+  const { key, viewer } = await params;
+  return getReplicationArtistMetadata(key, LOCALE, viewer);
 }
 
 export default async function LocalizedReplicationArtistPage({ params }: LocalizedArtistPageProps) {

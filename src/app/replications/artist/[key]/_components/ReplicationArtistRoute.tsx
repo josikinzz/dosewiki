@@ -184,7 +184,7 @@ export async function getReplicationArtistMetadata(
       ? t("Replication works by {{name}} ({{count}}): image and video recreations of subjective effects.", { name: focus.label, count: focus.group.count })
       : t("Image and video recreations of subjective effects whose creator is unknown, awaiting attribution."),
     route: { family: "replicationArtist", params: { key: focus.key } },
-    socialPath: typeof viewer === "string" && /^[a-z0-9][a-z0-9_-]*$/.test(viewer)
+    socialPath: viewer && focus.group.items.some((item) => item.slug === viewer)
       ? getPublicRoutePath({ family: "replicationArtist", params: { key: focus.key } }) + "?viewer=" + viewer
       : undefined,
     socialImage: profileKey
