@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { markupTokens, validateMarkupStructure } from "./markup.mjs";
 import { checkDates } from "./dates.mjs";
-import { protectModelTokens } from "./engine.mjs";
+import { protectModelTokens, retryNoteFor } from "./engine.mjs";
 import { compareNumbers, validateSegment } from "./validate.mjs";
 
 test("model protection restores numbers, citations, links, placeholders, and inline tags", () => {
   const source = "Article 84 keeps 25I-NBOMe at 2.5 mg [cite:law-2026-84] with [b]care[/b], [guide](https://example.test/v2), and {{count_2}}.";
-  const protectedValue = protectModelTokens(source);
+  const protectedValue = protectModelTokens(source, { markup: true });
 
   assert.doesNotMatch(protectedValue.source, /\d/);
   assert.doesNotMatch(protectedValue.source, /\[cite:/);
@@ -166,4 +167,46 @@ test("with two or more dates, each must appear exactly once", () => {
   assert.equal(dateBlocked(source, restoreWith(source, ZH, ([listed, removed]) => `于{{${listed}}}列入，于{{${removed}}}移除。`), ZH), false);
   assert.equal(dateBlocked(source, restoreWith(source, RU, ([listed]) => `Внесён {{${listed}}} и исключён {{${listed}}}.`), RU), true);
   assert.equal(dateBlocked(source, restoreWith(source, RU, ([listed, removed]) => `Внесён {{${listed}}} и исключён {{${removed}}}.`), RU), false);
+});
+
+test("warnings, Markdown anchors and frequency labels remain translatable", () => {
+  const prose = "[NOTE: overdose] [SEIZURE WARNING] [fourth plateau]";
+  assert.deepEqual(markupTokens(prose), []);
+  assert.equal(protectModelTokens(prose + " [b]").source, prose + " [b]");
+  const source = prose + '(/guide) [sup](common)[/sup] [int-link  to="/x"]text[/int-link]';
+  const masked = protectModelTokens(source, { markup: true });
+  assert.ok(masked.source.startsWith(prose));
+  assert.ok(masked.source.includes("(common)"));
+  assert.doesNotMatch(masked.source, /guide|sup|int-link/);
+  assert.equal(masked.restore(masked.source), source);
+});
+
+test("identifiers and timestamps stay whole while ordinals and decades remain readable", () => {
+  for (const source of "2C-B 2CB 5-HT2A 4-AcO-DMT 1P-LSD 25I-NBOMe 1080p 2D 3D 4K v8 T+0:30 T0:00 T-1:00 T~7:00".split(" ")) {
+    const masked = protectModelTokens(source);
+    assert.equal(masked.source, "{{DWPROTECTA}}");
+    assert.equal(masked.restore(masked.source), source);
+  }
+  const prose = "1st 2nd 3rd 4th 20th 1960s 1990s 2010s";
+  assert.equal(protectModelTokens(prose).source, prose);
+});
+
+test("markup requires nested tags and visible link labels", () => {
+  for (const name of ["b", "i", "int-link", "ext-link"]) {
+    const source = `[${name}]text[/${name}]`;
+    assert.equal(validateMarkupStructure(source, `[/${name}]text[${name}]`), false);
+    if (name.endsWith("link")) {
+      for (const label of ["", "  ", "[b]。![/b]"]) {
+        assert.equal(validateMarkupStructure(source, source.replace("text", label)), false);
+      }
+      assert.equal(validateMarkupStructure(source, source.replace("text", "[b]文字[/b]")), true);
+    }
+  }
+  assert.equal(validateMarkupStructure("[b][i]one[/i][/b]", "[b][i]uno[/b][/i]"), false);
+});
+
+test("full-width punctuation examples apply only to CJK retries", () => {
+  for (const locale of ["zh-Hans", "ja", "ko", "ru", "fa", "ar", "es"]) {
+    assert.equal(retryNoteFor(["REPEATED_PUNCTUATION"], { locale }).includes("，，"), ["zh-Hans", "ja", "ko"].includes(locale));
+  }
 });

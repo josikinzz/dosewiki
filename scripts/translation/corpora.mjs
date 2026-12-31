@@ -53,6 +53,8 @@ export const SUBSTANCE_CONDITIONAL_KEYS = Object.freeze({ status: "canonicalStat
 
 export const SUBSTANCE_SAFETY_GROUPS = Object.freeze([
   "dosage",
+  "tolerance",
+  "pharmacology",
   "duration",
   "interactions",
   "harm_potential",
@@ -211,6 +213,7 @@ const REPORT_CORPUS = {
     "pdf_url",
     "trip_date",
     "age",
+    "gender",
     "height",
     "weight",
     "name",

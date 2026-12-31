@@ -54,11 +54,11 @@ export function glossaryRowPrompt(
 }
 
 export function glossaryRowDigest(row: GlossaryRowPrompt): string {
-  return digest(JSON.stringify(["glossary-row-1", row.term, row.target, row.kind, [...row.variants], row.labelOnly, row.note, row.gloss]));
+  return digest(JSON.stringify(["glossary-row-1", row.term, row.target, row.kind, [...row.variants], row.labelOnly, row.matchCase, row.note, row.gloss]));
 }
 
-export function segmentStampBase(locale: Pick<TranslationLocale, "code" | "systemPrompt">, model: string): string {
-  return digest(JSON.stringify([SEGMENT_STAMP_REVISION, model, locale.code, locale.systemPrompt]));
+export function segmentStampBase(locale: Pick<TranslationLocale, "code" | "systemPrompt">, model: string, styleGuideRevision = ""): string {
+  return digest(JSON.stringify([SEGMENT_STAMP_REVISION, model, locale.code, locale.systemPrompt, styleGuideRevision]));
 }
 
 export function segmentVersionOf(base: string, terms: SegmentGlossaryTerms): string {
@@ -69,13 +69,14 @@ export function segmentVersionOf(base: string, terms: SegmentGlossaryTerms): str
 export function createSegmentStamper(input: {
   locale: Pick<TranslationLocale, "code" | "systemPrompt">;
   model: string;
+  styleGuideRevision?: string;
   glossary: Readonly<Record<string, string>>;
   kinds: Readonly<Record<string, string>>;
   uses: GlossaryUses;
   glosses: Readonly<Record<string, string>>;
 }): SegmentStamper {
   const { glossary, kinds, uses, glosses } = input;
-  const base = segmentStampBase(input.locale, input.model);
+  const base = segmentStampBase(input.locale, input.model, input.styleGuideRevision);
   const digests: Record<string, string> = {};
   for (const [term, target] of Object.entries(glossary)) {
     digests[term] = glossaryRowDigest(glossaryRowPrompt(term, target, kinds[term] ?? "", uses[term], glosses[term]));

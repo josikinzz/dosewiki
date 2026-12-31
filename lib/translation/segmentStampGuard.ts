@@ -10,7 +10,7 @@ import type { ReviewEntry } from "./reviewTypes";
 import { localesWithUnstampedSegments, unstampedCurrentSegmentsExist, type SegmentQueryable } from "./segmentStore";
 import { STYLE_GUIDE_SOURCE_ID } from "./styleGuideTypes";
 
-type ApprovedRow = { term: string; target: string; kind: string; status: string; variants: unknown; usage_note: string | null; reference: string | null; label_only: boolean | null };
+type ApprovedRow = { term: string; target: string; kind: string; status: string; variants: unknown; usage_note: string | null; reference: string | null; label_only: boolean | null; match_case: string | null };
 
 const clientQueryable = (): SegmentQueryable => ({
   query: async (sql, params) => ({ rows: await getPostgresClient().sql<Record<string, unknown>>(sql, params ?? []) }),
@@ -18,7 +18,7 @@ const clientQueryable = (): SegmentQueryable => ({
 
 export async function languageVersionWithin(executor: SegmentQueryable, locale: string): Promise<string> {
   const rows = (await executor.query(
-    'SELECT "term", "target", "kind", "status", "variants", "usage_note", "reference", "label_only" FROM "translationGlossary" WHERE "locale" = $1 AND "status" = \'approved\'',
+    'SELECT "term", "target", "kind", "status", "variants", "usage_note", "reference", "label_only", "match_case" FROM "translationGlossary" WHERE "locale" = $1 AND "status" = \'approved\'',
     [locale],
   )).rows as ApprovedRow[];
   const glossRows = (await executor.query('SELECT "term", "gloss" FROM "translationGlossaryTerms"')).rows as Array<{ term: string; gloss: string }>;
