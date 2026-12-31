@@ -1,8 +1,6 @@
 import { JournalLogMenu } from "../../journal/JournalLogMenu.client";
 import { memo, type ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
-import { localizeMeasurementUnitsInProse } from "@/i18n/measurementUnits";
-import { getRequestLocale } from "@/i18n/server";
 import { projectDosageDurationRoutes } from "@/schema/substance/dosageDurationProjection";
 import { CitedText, CitationMarker } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
@@ -146,7 +144,7 @@ export const DosageDurationSection = memo(function DosageDurationSection({
               }
               halfLifeContent={
                 <CitedText
-                  text={localizeMeasurementUnitsInProse(getRequestLocale(), durationRoute.half_life ?? "")}
+                  text={durationRoute.half_life ?? ""}
                   article={article}
                 />
               }

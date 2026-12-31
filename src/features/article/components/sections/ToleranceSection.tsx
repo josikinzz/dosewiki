@@ -2,8 +2,6 @@ import { memo } from "react";
 import type { IconName } from "@/components/common/Icon";
 import type { SubstanceArticle } from "@/schema";
 import { msg } from "@/i18n/messages";
-import { localizeMeasurementUnitsInProse } from "@/i18n/measurementUnits";
-import { getRequestLocale } from "@/i18n/server";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
 import { ArticleText, CitedText } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
@@ -36,12 +34,10 @@ export const ToleranceSection = memo(function ToleranceSection({
   article,
   disclaimer = TOLERANCE_SECTION_DISCLAIMER_FALLBACK,
 }: ToleranceSectionProps) {
-  const locale = getRequestLocale();
   const tolerance = article.tolerance;
   const cards = TOLERANCE_ITEMS.flatMap(({ key, label, icon }) => {
     const value = tolerance?.[key as keyof typeof tolerance];
     if (typeof value !== "string" || value.trim().length === 0) return [];
-    const displayValue = localizeMeasurementUnitsInProse(locale, value);
     return [
       {
         key,
@@ -54,7 +50,7 @@ export const ToleranceSection = memo(function ToleranceSection({
             path={`tolerance.${key}`}
             value={value}
           >
-            <ArticleText article={article} as="div" text={displayValue} />
+            <ArticleText article={article} as="div" text={value} />
           </EditableValue>
         ),
       },

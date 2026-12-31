@@ -65,6 +65,71 @@ function localizeDisplayTranslations(
   return localized;
 }
 
+function localizeOptionalField(localeCode: string, value: unknown): unknown {
+  return typeof value === "string" && value.length > 0
+    ? localizeMeasurementUnitsInProse(localeCode, value)
+    : value;
+}
+
+// Short numeric-with-unit strings (such as "3-7 days", "1-2 weeks", and
+// half-life ranges) are skipped by segment extraction, so localize their
+// display units directly on assembled Persian substance records.
+function localizeArticleMeasurementFields<T>(
+  record: T,
+  localeCode: string,
+  kind: TranslationRecordKind,
+): T {
+  if (localeCode !== "fa" || kind !== "article" || !record || typeof record !== "object") {
+    return record;
+  }
+  const source = record as Record<string, unknown>;
+  let next: Record<string, unknown> | null = null;
+
+  const tolerance = source.tolerance;
+  if (tolerance && typeof tolerance === "object") {
+    const tol = tolerance as Record<string, unknown>;
+    const full = localizeOptionalField(localeCode, tol.full_tolerance);
+    const half = localizeOptionalField(localeCode, tol.half_tolerance);
+    const baseline = localizeOptionalField(localeCode, tol.baseline_tolerance);
+    if (full !== tol.full_tolerance || half !== tol.half_tolerance || baseline !== tol.baseline_tolerance) {
+      next ??= { ...source };
+      next.tolerance = { ...tol, full_tolerance: full, half_tolerance: half, baseline_tolerance: baseline };
+    }
+  }
+
+  const pharmacology = source.pharmacology;
+  if (pharmacology && typeof pharmacology === "object") {
+    const pharm = pharmacology as Record<string, unknown>;
+    const halfLife = localizeOptionalField(localeCode, pharm.half_life);
+    if (halfLife !== pharm.half_life) {
+      next ??= { ...source };
+      next.pharmacology = { ...pharm, half_life: halfLife };
+    }
+  }
+
+  const duration = source.duration;
+  if (duration && typeof duration === "object") {
+    const dur = duration as Record<string, unknown>;
+    if (Array.isArray(dur.routes)) {
+      let routesChanged = false;
+      const routes = dur.routes.map((route) => {
+        if (!route || typeof route !== "object") return route;
+        const r = route as Record<string, unknown>;
+        const halfLife = localizeOptionalField(localeCode, r.half_life);
+        if (halfLife === r.half_life) return route;
+        routesChanged = true;
+        return { ...r, half_life: halfLife };
+      });
+      if (routesChanged) {
+        next ??= { ...source };
+        next.duration = { ...dur, routes };
+      }
+    }
+  }
+
+  return (next ?? record) as T;
+}
+
 export { createTranslationWave, type TranslationWave } from "./translationWave";
 
 export type TranslationRecordKind = "article" | "effect" | "report" | "library" | "replication" | "profile";
@@ -415,7 +480,7 @@ async function localizeRecordUncached<T extends { slug: string }>(
   const review = pageReviewState(reviewed.decisions, reviewed.approvedAt, segments.map((segment) => translations.has(segment.hash)));
   const reviewers = isFullyReviewed(review) ? await pageReviewerNames(localeCode, reviewed.approvedIds, credits ?? undefined) : [];
   return {
-    record: assembled.dataset.items[0],
+    record: localizeArticleMeasurementFields(assembled.dataset.items[0], localeCode, kind),
     applied: assembled.applied,
     missing: assembled.missing,
     fallback: englishFallbackPointers(assembled.fallback),
@@ -469,7 +534,9 @@ async function localizeRecordsUncached<T extends { slug: string }>(
     },
   );
   return {
-    records: assembled.dataset.items as T[],
+    records: (assembled.dataset.items as T[]).map((item) =>
+      localizeArticleMeasurementFields(item, localeCode, kind),
+    ),
     applied: assembled.applied,
     missing: assembled.missing,
     reviews: reviewsBySlug(segments, reviewed.decisions, reviewed.approvedAt, translations),
