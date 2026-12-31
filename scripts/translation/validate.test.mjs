@@ -42,6 +42,56 @@ test("a number the source does not have blocks the translation", () => {
   assert.ok(defectsFor("2-Benzylpiperidine is a stimulant.", "2-苄基哌啶是一种兴奋剂，剂量为 3 mg。").includes(DEFECT_CODES.NUMBER_ADDED));
 });
 
+test("statutory Roman numerals allow one matching digit per reference", () => {
+  for (const label of ["Schedule", "Annexe", "Annex", "Class", "Part", "Article", "Section", "Table", "List", "Category", "Group"]) {
+    assert.ok(!ruDefects(`${label} I`, "Раздел 1").includes(DEFECT_CODES.NUMBER_ADDED), label);
+  }
+  assert.deepEqual(ruDefects("Annexe III and Annexe IV", "Приложение 3 и приложение 4"), []);
+  assert.deepEqual(defectsFor("Schedule II and Schedule V", "附表2和附表5"), []);
+  assert.ok(ruDefects("I agree.", "Я согласен 1.").includes(DEFECT_CODES.NUMBER_ADDED));
+});
+
+test("English cardinals and ordinals can be rendered as digits", () => {
+  assert.deepEqual(defectsFor("Third Schedule", "جدول 3", resolveLocale("fa")), []);
+  for (const words of [
+    "one two three four five six seven eight nine ten eleven twelve",
+    "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth",
+  ]) {
+    assert.ok(!defectsFor(words, "编号 1 2 3 4 5 6 7 8 9 10 11 12").includes(DEFECT_CODES.NUMBER_ADDED));
+  }
+});
+
+test("Japanese legal citations preserve positional digits and unit-based numerals", () => {
+  const source = "第二条第十五項、平成十九年厚生労働省令第十四号、第一条第百八十二号";
+  const target = "Статья 2, пункт 15, приказ Министерства здравоохранения № 14 за 19 год Хэйсэй, статья 1, № 182";
+  assert.ok(!ruDefects(source, target).includes(DEFECT_CODES.NUMBER_ADDED));
+  assert.ok(!defectsFor("二〇二四年、一万二千零三号", "2024年，第12003号").includes(DEFECT_CODES.NUMBER_ADDED));
+});
+
+test("chemical locants survive comma localization and splitting", () => {
+  for (const locants of ["1,4", "2,5", "3,4,5", "1,2,4", "2,2,3,3"]) {
+    for (const separator of [",", "،"]) {
+      const result = compareNumbers(`${locants}-benzodiazepines`, `${locants.replaceAll(",", separator)}-بنزودیازپین‌ها`);
+      assert.deepEqual(result.dropped, []);
+      assert.deepEqual(result.added, []);
+    }
+  }
+  assert.ok(!defectsFor("1,4-benzodiazepines", "1、4-苯二氮䓬类").includes(DEFECT_CODES.NUMBER_ADDED));
+});
+
+test("source numeral allowances do not cover extra or changed quantities", () => {
+  for (const [source, target] of [
+    ["Schedule I", "Приложение 1, 50 мг"],
+    ["Third Schedule", "Приложение 3, 100"],
+    ["第二条", "Статья 2, 2 мг"],
+    ["1,4-benzodiazepines", "1,4-бензодиазепины, 50 мг"],
+    ["One dose", "1 доза по 1 мг"],
+  ]) assert.ok(ruDefects(source, target).includes(DEFECT_CODES.NUMBER_ADDED), target);
+  const defects = ruDefects("Schedule II, 20 mg", "Приложение 2, 200 мг");
+  assert.ok(defects.includes(DEFECT_CODES.NUMBER_MISMATCH));
+  assert.ok(defects.includes(DEFECT_CODES.NUMBER_ADDED));
+});
+
 test("swapped doses with the same unit block the translation", () => {
   for (const [source, target] of [
     ["Light doses are 5 mg, strong doses are 15 mg.", "轻剂量为 15 mg，强剂量为 5 mg。"],

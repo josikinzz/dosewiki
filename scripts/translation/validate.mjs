@@ -48,7 +48,7 @@ export function linkTargets(text) {
 const UNIT_SUFFIX =
   /(\d)\s*-?\s*(fold|mg|µg|ug|mcg|ng|kg|g|ml|l|mol|nm|um|%|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?|months?|years?)\b/gi;
 
-const LOCANT_SET = /\d+(?:,\d+)+\s*-/g;
+const LOCANT_SET = /\d+(?:[,،]\d+)+\s*-(?=\p{L})/gu;
 
 function stripNonMeasurementDigits(text) {
   return text
@@ -465,6 +465,37 @@ function hiddenSourceDigits(source) {
   return hidden;
 }
 
+const LEGAL_NUMERAL = /\b(?:schedule|annexe?|class|part|article|section|table|list|category|group)\s+(III|II|IV|I|V)\b/gi;
+const ROMAN_VALUES = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
+const ENGLISH_NUMBERS = new Map(
+  [
+    "one first", "two second", "three third", "four fourth", "five fifth", "six sixth",
+    "seven seventh", "eight eighth", "nine ninth", "ten tenth", "eleven eleventh", "twelve twelfth",
+  ].flatMap((pair, index) => pair.split(" ").map((word) => [word, index + 1])),
+);
+
+const CJK_UNITS = { 十: 10, 百: 100, 千: 1000, 万: 10000 };
+
+function cjkNumber(run) {
+  let total = 0;
+  let section = 0;
+  let digits = "";
+  for (const character of run) {
+    const unit = CJK_UNITS[character];
+    if (!unit) {
+      digits += character === "〇" ? "0" : CHINESE_DIGITS.indexOf(character);
+    } else if (unit === 10000) {
+      total += (section + Number(digits) || 1) * unit;
+      section = 0;
+      digits = "";
+    } else {
+      section += Number(digits || 1) * unit;
+      digits = "";
+    }
+  }
+  return total + section + Number(digits);
+}
+
 function unexplainedAdditions(source, added) {
   if (added.length === 0) return added;
   const remaining = [...added];
@@ -476,6 +507,11 @@ function unexplainedAdditions(source, added) {
     const parts = new Set(options.flatMap((date) => [date.y, date.m, date.d].filter((part) => part !== undefined).map(String)));
     for (const part of parts) excuse(part);
   }
+  for (const match of source.matchAll(LEGAL_NUMERAL)) excuse(String(ROMAN_VALUES[match[1].toUpperCase()]));
+  for (const word of source.toLowerCase().match(/\b[a-z]+\b/g) ?? []) {
+    if (ENGLISH_NUMBERS.has(word)) excuse(String(ENGLISH_NUMBERS.get(word)));
+  }
+  for (const run of source.match(/[〇零一二三四五六七八九十百千万]+/gu) ?? []) excuse(String(cjkNumber(run)));
   for (const run of hiddenSourceDigits(source)) excuse(run.replace(/^0+(?=\d)/, ""));
   return remaining;
 }
