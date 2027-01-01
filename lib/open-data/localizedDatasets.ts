@@ -2,7 +2,8 @@ import "server-only";
 
 import { localizeRecords, type TranslationRecordKind } from "../translation/liveTranslation";
 import { readPublicGlossaryData } from "../translation/publicGlossaryData";
-import { PUBLIC_API_LOCALES, projectPublicApiTranslation, type PublicApiLocale } from "../public-api/locales";
+import { LOCALE_REGISTRY, TRANSLATION_LOCALE_CODES } from "../../src/i18n/localeRegistry.mjs";
+import { projectPublicApiTranslation, type PublicApiLocale } from "../public-api/locales";
 import { pageReviewState } from "../translation/pageReview";
 import {
   OPEN_DATA_DATASETS,
@@ -24,9 +25,10 @@ const PAGE_PATH: Readonly<Record<OpenDataDatasetName, (slug: string) => string>>
   TripReports: (slug) => `/reports/${slug}`,
 };
 
-export const OPEN_DATA_TRANSLATED_LOCALES: readonly PublicApiLocale[] = PUBLIC_API_LOCALES.filter(
-  (locale) => locale.code !== "en",
-);
+export const OPEN_DATA_TRANSLATED_LOCALES: readonly PublicApiLocale[] = TRANSLATION_LOCALE_CODES.map((code) => {
+  const { publicHost, pathPrefix } = LOCALE_REGISTRY[code];
+  return { code, host: publicHost ?? "dose.wiki", pathPrefix: publicHost ? "" : pathPrefix };
+});
 
 export function isOpenDataDatasetName(value: string): value is OpenDataDatasetName {
   return Object.prototype.hasOwnProperty.call(OPEN_DATA_DATASETS, value);

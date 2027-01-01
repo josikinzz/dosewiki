@@ -5,13 +5,16 @@ import { AboutArchivePreview, previewRecordName } from "./AboutArchivePreview";
 
 const format = (text: string, values?: Record<string, unknown>) =>
   text.replace(/{{\s*(\w+)\s*}}/g, (_, key: string) => String(values?.[key] ?? ""));
-vi.mock("@/i18n/client", () => ({ useT: () => format }));
+const ui = vi.hoisted(() => ({ locale: "en" }));
+vi.mock("@/i18n/client", () => ({ useT: () => format, useUiLocale: () => ui.locale }));
 vi.mock("./MoleculeImage", () => ({ MoleculeImage: () => null }));
 
 const complete = { json: JSON.stringify({ id: "caffeine", title: "Caffeine" }, null, 2), truncated: false };
 const excerpt = { json: '{\n  "id": "1cp-al-lad",\n  "title": "1cP-AL-LAD",\n  "dosage": {', truncated: true };
 
 afterEach(() => {
+  ui.locale = "en";
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -61,4 +64,57 @@ describe("About archive preview", () => {
     expect(previewRecordName(excerpt.json)).toBe("1cP-AL-LAD");
     expect(previewRecordName('{\n  "id": "lsd",\n  "dosage": {')).toBe("lsd");
   });
+});
+
+const downloads = { substances: true, effects: true, reports: true, glossary: true, molecules: true } as const;
+const datasets = ["SubstanceIndex", "EffectIndex", "TripReports"];
+
+it.each(["en", "zh-Hans", "hi"])("defaults archive downloads to %s", (locale) => {
+  ui.locale = locale;
+  render(<AboutArchivePreview previewSnapshots={[complete]} downloads={downloads} />);
+  for (const name of datasets) {
+    expect(screen.getByText(`${name}${locale === "en" ? "" : "." + locale}.json`)).toBeVisible();
+  }
+  expect(screen.getByRole("combobox").querySelector(":scope > div.flex > span.truncate")).toBeTruthy();
+});
+
+it("switches translated downloads and clears measurements and failures", async () => {
+  ui.locale = "zh-Hans";
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  const request = vi.fn().mockImplementation(async () => new Response("{}", {
+    headers: { "X-Open-Data-Bytes": "2", "X-Open-Data-Count": "42", "X-Open-Data-Revision": "a".repeat(64) },
+  }));
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = () => "blob:example";
+    static revokeObjectURL = vi.fn();
+  });
+  const files: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    files.push(this.download);
+  });
+  render(<AboutArchivePreview previewSnapshots={[complete]} downloads={downloads} />);
+  const download = (filename: string) => screen.getByRole("button", { name: "Download " + filename });
+  const first = download("SubstanceIndex.zh-Hans.json");
+  fireEvent.click(first);
+  expect(first).toHaveAttribute("aria-busy", "true");
+  expect(first.querySelector(".animate-spin")).toBeTruthy();
+  await screen.findByText("42 entries");
+  expect(request).toHaveBeenCalledWith("/open-data/zh-Hans/SubstanceIndex.json");
+  request.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(download("EffectIndex.zh-Hans.json"));
+  await screen.findByText("Download failed. Please try again.");
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name: /हिन्दी/ }));
+  expect(screen.queryByText("42 entries")).toBeNull();
+  expect(screen.queryByText("Download failed. Please try again.")).toBeNull();
+  for (const name of datasets) {
+    fireEvent.click(download(name + ".hi.json"));
+    expect(request).toHaveBeenCalledWith("/open-data/hi/" + name + ".json");
+  }
+  fireEvent.click(download("Glossary.json"));
+  fireEvent.click(download("dosewiki-molecules.zip"));
+  expect(request).toHaveBeenCalledWith("/open-data/Glossary.json");
+  expect(request).toHaveBeenCalledWith("/dosewiki-molecules.zip");
+  await waitFor(() => expect(files).toEqual(["SubstanceIndex.zh-Hans.json", ...datasets.map((name) => name + ".hi.json"), "Glossary.json", "dosewiki-molecules.zip"]));
 });

@@ -258,7 +258,7 @@ A glossary language with no approved rows yet returns an empty list; any other u
 
 ### Translated open data
 
-`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Like the English files, each one is regenerated once a day by a scheduled request and served from cache in between.
+`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for any of `zh-Hans`, `hi`, `es`, `ar`, `fr`, `pt`, `ru`, `fa`, `de`, `ja`, `ko`, `pl`, `nl`, and `cs`. Items have the same shape as the English file plus the `translation` object above. The translated page URL uses the mirror host or the corresponding `/read/{locale}` path. Translated GET requests build on demand. The server attempts to retain compressed chunks in the runtime cache for 24 hours. A cold or incomplete cache can require a fresh database read. The response also requests one day of shared caching and one day of stale-while-revalidate. Large downloads can exceed CDN limits. HEAD checks the translated filename without building the archive and omits count, size and revision. On GET, `X-Open-Data-Bytes` measures the decoded JSON.
 
 ## Pagination
 
