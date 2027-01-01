@@ -286,7 +286,15 @@ export function retryNoteFor(defects, { alternatives = false, inflects = false, 
     notes.push("the translation introduced a number that is not in the source; do not add any digits, list numbers, dates, doses, or units");
   }
   if (defects.includes(DEFECT_CODES.SCRIPT_LEAK)) {
-    notes.push("a Traditional character appeared; emit Simplified characters only");
+    notes.push((locale?.code ?? locale) === "zh-Hans"
+      ? "a Traditional character appeared; emit Simplified characters only"
+      : "characters from another script or a broken mixed-script word appeared; use only the target script and keep Latin proper nouns and chemical codes intact");
+  }
+  if (defects.includes(DEFECT_CODES.TOKEN_CORRUPTION)) {
+    notes.push("a chemical code, social handle, ordinal, or decade was altered; copy chemical identifiers and handles verbatim");
+  }
+  if (defects.includes(DEFECT_CODES.CLINICAL_MISMATCH)) {
+    notes.push("a clinical term was mistranslated (such as depressant as depressive, redose as overdose, psilocin as psilocybin, or anterograde as retrograde); preserve the exact pharmacological meaning");
   }
   if (defects.includes(DEFECT_CODES.CITATION_LOSS)) {
     notes.push("a [cite:...] marker was dropped or altered; reproduce every marker verbatim");
@@ -357,7 +365,7 @@ export async function translateBatchWithRetries({ units, locale, glossary, gloss
   };
   const evaluate = (unit, target, parseCode) => {
     if (typeof target !== "string") return { defects: [parseCode ?? DEFECT_CODES.EMPTY_OUTPUT], details: {} };
-    const result = validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, markup: unit.markup });
+    const result = validateSegment({ source: unit.source, target, locale, glossary, glossaryUses: uses, glossaryKinds: kinds, contextKind: unit.contextKind, markup: unit.markup });
     if (unit.markup && !result.defects.includes(DEFECT_CODES.MARKUP_LOSS) && !validateMarkupStructure(unit.source, target)) {
       result.defects.push(DEFECT_CODES.MARKUP_LOSS);
     }

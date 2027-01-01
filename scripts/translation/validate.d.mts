@@ -15,6 +15,7 @@ export function validateSegment(input: {
   glossary?: Readonly<Record<string, string>>;
   glossaryUses?: GlossaryUses;
   glossaryKinds?: Readonly<Record<string, string>>;
+  contextKind?: string;
   markup?: boolean;
   html?: boolean;
   exactTarget?: string;

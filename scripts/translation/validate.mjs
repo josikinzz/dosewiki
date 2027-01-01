@@ -1,6 +1,6 @@
 import traditionalCharset from "./traditional-charset.json" with { type: "json" };
 
-import { isLatinName } from "./locales.mjs";
+import { isLatinName, kindInContext } from "./locales.mjs";
 import { carriesRendering, glossaryMatcher } from "./glossary-use.mjs";
 import { SOCIAL_TOKEN, termFinder, termIsExactCase } from "./term-match.mjs";
 import { markupTokens, stripMarkup } from "./markup.mjs";
@@ -543,7 +543,7 @@ function unexplainedAdditions(source, added) {
   return remaining;
 }
 
-export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, markup = false, html = false, exactTarget, latinNames = [] }) {
+export function validateSegment({ source, target, locale, glossary = {}, glossaryUses = NO_USES, glossaryKinds, contextKind, markup = false, html = false, exactTarget, latinNames = [] }) {
   const defects = [];
   const details = {};
 
@@ -682,7 +682,9 @@ export function validateSegment({ source, target, locale, glossary = {}, glossar
     details.lengthRatio = Number(ratio.toFixed(3));
   }
 
+  const contexts = contextKind ? new Set([contextKind]) : null;
   const glossaryMisses = glossaryMatcher(glossary, glossaryUses, glossaryKinds)(source)
+    .filter((term) => !contexts || !glossaryKinds || kindInContext(glossaryKinds[term] ?? "", contexts))
     .filter((term) => !carriesRendering(trimmed, glossary[term], glossaryUses[term], { locale: locale.code, foldCase: !termIsExactCase(term, glossaryUses[term]?.matchCase) }));
   if (glossaryMisses.length > 0) {
     defects.push(DEFECT_CODES.GLOSSARY_MISS);
@@ -775,8 +777,13 @@ function scriptLeak(source, target, code) {
       if (!source.includes(char)) return char;
     }
   }
+  const lowerSource = source.toLowerCase();
   for (const [word] of target.replace(CHEMICAL, " ").matchAll(/[\p{L}\p{M}]+/gu)) {
     if (!/[\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(word)) continue;
+    if (code === "ko") {
+      const particle = /^([A-Za-z]+)([\p{Script=Hangul}]+)$/u.exec(word);
+      if (particle && lowerSource.includes(particle[1].toLowerCase())) continue;
+    }
     if (/[a-z]|(?<![A-Z])[A-Z](?![A-Z])/.test(word) && !source.includes(word)) return word;
   }
   return null;
