@@ -611,3 +611,107 @@ test("review hardening: CJK attached units, swapped localized doses, compound nu
     validateSegment({ source: "Products such as Darvon and Darvocet were withdrawn.", target: "تم سحب منتجات مثل Darvon وdarv من السوق.", locale: ar }).defects.includes(DEFECT_CODES.SCRIPT_LEAK),
   );
 });
+
+test("year compounds, Czech multipliers, chemical locants, and currency prefixes preserve numeric parity", () => {
+  const nl = resolveLocale("nl");
+  const cs = resolveLocale("cs");
+  const de = resolveLocale("de");
+  const zh = resolveLocale("zh-Hans");
+  const ko = resolveLocale("ko");
+  const ru = resolveLocale("ru");
+
+  assert.deepEqual(
+    validateSegment({ source: "Controlled under the 1971 Convention and the 2026 Decree.", target: "Gecontroleerd onder het 1971-Verdrag en het 2026-besluit.", locale: nl }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Possessing 100 times that amount is a felony, and 25 times is an offence.", target: "Držení 100násobku tohoto množství je zločin a 25krát je přestupek.", locale: cs }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Metabolized at the 4 position as the 3,4,5 isomer.", target: "Wird an der 4-Position als das 3,4,5-Isomer metabolisiert.", locale: de }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Similar to mephedrone, developed in the 1970s.", target: "与4-甲基甲卡西酮相似，开发于20世纪70年代。", locale: zh }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Carries a K2,000 fine up to K12,000 and is not in Tables I and II.", target: "2,000키나에서 최대 12,000키나의 벌금이 부과되며 표 1 및 표 2에 포함되지 않는다.", locale: ko }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Any substituted dihydro-1,4- or 1,5-benzodiazepine in an 8,000-patient study.", target: "Любой замещённый дигидро-1,4- или 1,5-бензодиазепин в исследовании на 8 000 пациентов.".replace("8 000", "8\u00a0000"), locale: ru }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "A dose of 50 mg is standard.", target: "标准剂量为50毫克，另加20毫克。", locale: zh }).defects.includes(DEFECT_CODES.NUMBER_ADDED),
+  );
+});
+
+test("CJK standalone months, per-unit counters, and accented/Greek affixes avoid false positives", () => {
+  const ja = resolveLocale("ja");
+  const ko = resolveLocale("ko");
+  const ar = resolveLocale("ar");
+  assert.deepEqual(
+    validateSegment({ source: "On a rainy November day, take up to 25 mg per dose.", target: "雨の11月の日に、1回あたり最大25mgを服用する。", locale: ja }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Inhibition at 10 µM and 1 μM under SÚKL and Arrêté.", target: "SÚKL의 규정과 Arrêté의 지침에 따라 10 μM에서 및 1 µM의 억제가 관찰된다.", locale: ko }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Its Guaraní name and CaMKIIα pathway.", target: "اسمه بـGuaraní ومسار وCaMKIIα.", locale: ar }).defects,
+    [],
+  );
+});
+
+test("bracketed social handles, verbatim court ordinals, foreign statutes, and compound clinical terms", () => {
+  const ko = resolveLocale("ko");
+  const de = resolveLocale("de");
+  const es = resolveLocale("es");
+  const fr = resolveLocale("fr");
+  const pl = resolveLocale("pl");
+  const zh = resolveLocale("zh-Hans");
+
+  assert.deepEqual(
+    validateSegment({ source: "This skull is breathing [pic by u/ValueOk4054]", target: "이 두개골이 숨을 쉬고 있다 [u/ValueOk4054의 사진]", locale: ko }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Prosecuted in United States v. McKinney (8th Cir. 1996).", target: "Strafverfolgt in United States v. McKinney (8th Cir. 1996).", locale: de }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "A first-person trip report.", target: "Ein 1st-Person-Bericht.", locale: de }).defects.includes(DEFECT_CODES.TOKEN_CORRUPTION),
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Anhang V.1; psilocin-/psilotin-/psilocybinhältige Pilze under § 27 SMG", target: "Anhang V.1; psilocin-/psilotin-/psilocybinhältige Pilze gemäß § 27 SMG", locale: de }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "I did not feel an anti depressant effect.", target: "Ich spürte keine antidepressive Wirkung.", locale: de }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Repeated redosing was described as excessive.", target: "重复补服被描述为过量。", locale: zh }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "W.S. 35-7-1014(e)(iii); W.S. 35-7-1018(c)(xiv) [cite:wyoleg]", target: "W.S. 35-7-1014(e)(iii); W.S. 35-7-1018(c)(xiv) [cite:wyoleg]", locale: es }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "SRS Listado de sustancias 2026 (Acuerdo SI.2026.03.20-01); Ley Reguladora de las Actividades Relativas a las Drogas (D.L. 153/2003)", target: "SRS Listado de sustancias 2026 (Acuerdo SI.2026.03.20-01); Ley Reguladora de las Actividades Relativas a las Drogas (D.L. 153/2003)", locale: es }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "RGD du 6 février 1997 relatif aux substances des tableaux III et IV, art. 1-3, annexe Partie B", target: "RGD du 6 février 1997 relatif aux substances des tableaux III et IV, art. 1-3, annexe Partie B", locale: fr }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Rozporządzenie Ministra Zdrowia z 17 sierpnia 2018 r. (wykaz substancji kontrolowanych)", target: "Rozporządzenie Ministra Zdrowia z 17 sierpnia 2018 r. (wykaz substancji kontrolowanych)", locale: pl }).defects,
+    [],
+  );
+});
