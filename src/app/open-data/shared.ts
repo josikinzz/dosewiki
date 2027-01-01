@@ -1,6 +1,7 @@
+import type { CompressedDocument } from "@server/open-data/compressedDocument";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import { createGzip, gzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { NextResponse } from "next/server";
 import {
   buildOpenDataDocument,
@@ -26,20 +27,31 @@ export function openDataDocumentResponse(
   return new NextResponse(body, { headers: documentHeaders(name, count, json, gzip) });
 }
 
-export function streamOpenDataDocumentResponse(name: string, { count, json }: { count: number; json: string }) {
-  const gzip = Readable.from([json]).pipe(createGzip());
-  return new NextResponse(Readable.toWeb(gzip) as ReadableStream<Uint8Array>, {
-    headers: documentHeaders(name, count, json, true),
+export function streamOpenDataDocumentResponse(name: string, document: CompressedDocument) {
+  const body = Readable.from(document.parts);
+  return new NextResponse(Readable.toWeb(body) as ReadableStream<Uint8Array>, {
+    headers: {
+      ...downloadHeaders(name, true),
+      "X-Open-Data-Count": String(document.count),
+      "X-Open-Data-Bytes": String(document.bytes),
+      "X-Open-Data-Revision": document.revision,
+    },
   });
 }
 
-function documentHeaders(name: string, count: number, json: string, gzip: boolean) {
+export function downloadHeaders(name: string, gzip: boolean) {
   return {
     "Content-Type": "application/json; charset=utf-8",
     ...(gzip ? { "Content-Encoding": "gzip" } : {}),
     Vary: "Accept-Encoding",
     "Content-Disposition": `attachment; filename="${name}.json"`,
     "Cache-Control": OPEN_DATA_CACHE_CONTROL,
+  };
+}
+
+function documentHeaders(name: string, count: number, json: string, gzip: boolean) {
+  return {
+    ...downloadHeaders(name, gzip),
     "X-Open-Data-Count": String(count),
     "X-Open-Data-Bytes": String(Buffer.byteLength(json)),
     "X-Open-Data-Revision": createHash("sha256").update(json).digest("hex"),
@@ -48,9 +60,6 @@ function documentHeaders(name: string, count: number, json: string, gzip: boolea
 
 export const OPEN_DATA_UNCOMPRESSED_PREFIX = "/open-data/uncompressed";
 
-// Serves a client that does not accept gzip. The cached gzip document is read
-// back through the CDN (fetch decodes it) and streamed as plain JSON, so no
-// dataset is rebuilt and no database read happens on this path.
 export async function uncompressedOpenDataResponse(request: Request, segments: readonly string[]): Promise<Response> {
   const notFound = () =>
     NextResponse.json({ error: "Not found" }, { status: 404, headers: { "X-Robots-Tag": "noindex" } });
@@ -58,8 +67,8 @@ export async function uncompressedOpenDataResponse(request: Request, segments: r
     return notFound();
   }
   const source = new URL(`/open-data/${segments.join("/")}`, request.url);
-  const upstream = await fetch(source, { headers: { "Accept-Encoding": "gzip" }, cache: "no-store" });
-  if (!upstream.ok || !upstream.body) {
+  const upstream = await fetch(source, { method: request.method, headers: { "Accept-Encoding": "gzip" }, cache: "no-store" });
+  if (!upstream.ok || (!upstream.body && request.method !== "HEAD")) {
     return upstream.status === 404
       ? notFound()
       : NextResponse.json({ error: "Open data is temporarily unavailable." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -73,5 +82,6 @@ export async function uncompressedOpenDataResponse(request: Request, segments: r
     const value = upstream.headers.get(name);
     if (value) headers.set(name, value);
   }
+  if (request.method === "HEAD") headers.set("Cache-Control", "no-store");
   return new Response(upstream.body, { status: 200, headers });
 }

@@ -4,13 +4,14 @@ import {
   buildLocalizedOpenDataDocument,
   isOpenDataDatasetName,
 } from "@server/open-data/localizedDatasets";
-import { streamOpenDataDocumentResponse } from "../../shared";
+import { compressedDocument } from "@server/open-data/compressedDocument";
+import { downloadHeaders, streamOpenDataDocumentResponse } from "../../shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ locale: string; dataset: string }> },
 ) {
   const { locale: localeCode, dataset } = await params;
@@ -19,5 +20,12 @@ export async function GET(
   if (!locale || !isOpenDataDatasetName(name)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  return streamOpenDataDocumentResponse(`${name}.${locale.code}`, await buildLocalizedOpenDataDocument(name, locale));
+  const filename = `${name}.${locale.code}`;
+  if (request.method === "HEAD") {
+    return new NextResponse(null, { headers: { ...downloadHeaders(filename, true), "Cache-Control": "no-store" } });
+  }
+  const document = await compressedDocument(filename, () => buildLocalizedOpenDataDocument(name, locale));
+  return streamOpenDataDocumentResponse(filename, document);
 }
+
+export const HEAD = GET;

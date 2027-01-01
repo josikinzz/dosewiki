@@ -158,7 +158,12 @@ function DownloadPill({
             </span>
           ) : null}
         </span>
-        <Icon icon="charm:download" size={14} className="theme-text-faint shrink-0" aria-hidden="true" />
+        <Icon
+          icon={downloading ? icons.loader2 : "charm:download"}
+          size={14}
+          className={downloading ? "theme-accent-emphasis shrink-0 animate-spin motion-reduce:animate-none" : "theme-text-faint shrink-0"}
+          aria-hidden="true"
+        />
       </Button>
       {failed ? <p role="status" className="theme-text-secondary mt-1 text-sm">{t("Download failed. Please try again.")}</p> : null}
     </div>
@@ -358,10 +363,10 @@ export function AboutArchivePreview({
           {downloads.substances || downloads.effects || downloads.reports ? (
             <Select value={selectedLocale} onValueChange={setChoice}>
               <SelectTrigger aria-label={languageLabels[uiLocale]}>
-                <span className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <Icon icon="lucide:languages" size={18} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
-                  <SelectValue />
-                </span>
+                  <span className="min-w-0 truncate"><SelectValue /></span>
+                </div>
               </SelectTrigger>
               <SelectContent>
                 {languages.map((language) => {

@@ -52,13 +52,18 @@ export async function readTranslations(locale: string, hashes: readonly string[]
   if (snapshot) return snapshot.lookupTranslations(locale, hashes);
   const translations = new Map<string, string>();
   const batchSize = 4096;
-  for (let start = 0; start < hashes.length; start += batchSize) {
-    const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
-      'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
-      [locale, hashes.slice(start, start + batchSize)],
-    );
-    for (const row of rows) translations.set(row.hash, row.target);
-  }
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(4, Math.ceil(hashes.length / batchSize)) }, async () => {
+    while (cursor < hashes.length) {
+      const start = cursor;
+      cursor += batchSize;
+      const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
+        'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+        [locale, hashes.slice(start, start + batchSize)],
+      );
+      for (const row of rows) translations.set(row.hash, row.target);
+    }
+  }));
   return translations;
 }
 
