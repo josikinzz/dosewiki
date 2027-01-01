@@ -93,6 +93,12 @@ const EXACT: Record<string, LegalityTone> = {
   Unscheduled: "gray",
   "Not scheduled": "gray",
 };
+// What each group heading already says, so its rows need not repeat it.
+const PLAIN_STATUSES: Partial<Record<LegalityTone, CanonicalLegalStatus>> = {
+  red: "prohibited",
+  blue: "prescription_only",
+  gray: "unscheduled",
+};
 const PATTERNS: [RegExp, LegalityTone][] = [
   [/\billegal\b|\bprohibited\b|\bbanned\b|\bforbidden\b/i, "red"],
   [/\bclass\s*a\b/i, "red"],
@@ -142,6 +148,12 @@ export function orderCountryLegalityEntries(
       : right === "United States"
         ? 1
         : left.localeCompare(right),
+  );
+}
+
+function byName<T>(entries: Record<string, T> | null | undefined) {
+  return Object.entries(entries ?? {}).sort(([left], [right]) =>
+    left.localeCompare(right),
   );
 }
 
@@ -284,6 +296,7 @@ function Row({
   anchorId?: string;
 }) {
   const resolved = badge(info);
+  const isGrouped = variant === "country";
   const note = info.notes || "";
   const renderText =
     info.citationNeeded && note ? `${note} [citation-needed]` : note;
@@ -292,7 +305,7 @@ function Row({
     : undefined;
   const cityBase = pathParts && variant === "state" ? pathParts : undefined;
   const cities =
-    "cities" in info && info.cities ? Object.entries(info.cities) : [];
+    "cities" in info ? byName(info.cities) : [];
   const details = (
     <>
       {resolved.canonical && resolved.law ? (
@@ -316,7 +329,6 @@ function Row({
               as="div"
               text={renderText}
               article={article}
-              tone="muted"
               className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
             />
           </EditableValue>
@@ -325,7 +337,6 @@ function Row({
             as="div"
             text={renderText}
             article={article}
-            tone="muted"
             className="mt-1 min-w-0 whitespace-pre-line wrap-anywhere"
           />
         )
@@ -372,10 +383,23 @@ function Row({
       flagSrc={flagSrc}
       cityState={variant === "city" ? pathParts?.[2] : undefined}
       statusTone={resolved.tone}
+      statusRepeatsGroup={
+        isGrouped &&
+        (resolved.canonical
+          ? PLAIN_STATUSES[resolved.tone] === resolved.canonical
+          : GROUPS.some(
+              ({ tone, label }) =>
+                tone === resolved.tone && label === resolved.label,
+            ))
+      }
       statusTitle={resolved.canonical ? undefined : resolved.label}
       statusLabel={
         resolved.canonical ? (
-          resolved.label
+          isGrouped && resolved.canonical === "analog_covered" ? (
+            msg("Analogue or blanket ban")
+          ) : (
+            resolved.label
+          )
         ) : info.status ? (
           parseCitationMarkers(info.status).length > 0 ? (
             <CitedText text={info.status} article={article} />
@@ -409,7 +433,7 @@ function States({
   return (
     <div className="mt-4 pt-4">
       <div className="theme-horizontal-divider mb-3" />
-      <div className="mb-3 type-chip-label font-mono theme-text-muted">
+      <div className="mb-3 type-chip-label theme-text-muted">
         {msg("By state")}
       </div>
       {note ? (
@@ -468,7 +492,7 @@ export const LegalitySection = memo(function LegalitySection({
   const countries = orderCountryLegalityEntries(
     Object.entries(legality.countries),
   );
-  const states = Object.entries(legality.usStates ?? {});
+  const states = byName(legality.usStates);
   if (!legality.international.length && !countries.length && !states.length)
     return <ArticleGapNotice article={article} section="legality" />;
   const international = legality.international.length ? (

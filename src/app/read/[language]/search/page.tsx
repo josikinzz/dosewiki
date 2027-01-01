@@ -24,7 +24,7 @@ export default async function LocalizedSearchPage({ params, searchParams }: Loca
   const initialResults = query ? await getPublicSearchSuggestions(query, 60, locale.code) : [];
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <LiveSearchResultsPage initialQuery={query} initialResults={initialResults} />
     </Suspense>
   );

@@ -16,7 +16,7 @@ import { publicHref } from "@/utils/publicHref";
 import { HomePanel } from "./HomePanel";
 import type { HomeFeaturedReplication } from "./homeModel";
 
-const STAGE_BACKGROUND = "bg-[color:var(--ei-chrome-dark,#2e2e2e)]";
+const STAGE_BACKGROUND = "bg-black";
 const ON_DARK_FOCUS_RING =
   "focus-visible:outline focus-visible:outline-1 focus-visible:outline-[color:var(--ei-on-dark,#f2f2f0)]";
 

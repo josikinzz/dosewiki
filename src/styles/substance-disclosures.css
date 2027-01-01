@@ -47,12 +47,12 @@
   align-items: center;
   gap: 0.375rem;
   min-height: 1.5rem;
-  padding-inline: 0.5rem;
+  padding-inline: 0.625rem;
   color: var(--theme-text-primary);
   text-align: start;
 }
-.theme-article-split-chip > a {
-  justify-self: start;
+.theme-article-split-chip > a { justify-self: start; }
+:is(.theme-article-split-chip > a, a.theme-article-detail-chip) {
   text-decoration: underline 1px color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 0.18em;
 }

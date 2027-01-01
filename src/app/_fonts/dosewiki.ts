@@ -144,3 +144,25 @@ export const devanagariFont = localFont({
     },
   ],
 });
+
+// Blinker and Titillium Web have no Cyrillic, so Russian reads in Inter.
+// Only html[lang="ru"] names this family; no other page downloads it.
+export const cyrillicFont = localFont({
+  variable: "--font-cyrillic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
+  src: [
+    {
+      path: "../../../public/fonts/inter/inter-variable-normal-cyrillic.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+    {
+      path: "../../../public/fonts/inter/inter-variable-italic-cyrillic.woff2",
+      weight: "100 900",
+      style: "italic",
+    },
+  ],
+});

@@ -25,8 +25,7 @@ const PRESENTATION: Record<
     borderClass: string;
     bgClass: string;
     iconClass: string;
-    priority: string;
-    badgeClass: string;
+    priority?: string;
     definition: string;
   }
 > = {
@@ -36,7 +35,6 @@ const PRESENTATION: Record<
     bgClass: "",
     iconClass: "text-[color:var(--theme-semantic-danger-badge-text)]",
     priority: msg("Highest risk"),
-    badgeClass: "theme-interaction-severity-badge-danger",
     definition: msg(
       "These combinations are considered extremely harmful and should always be avoided. Reactions to these drugs taken in combination are highly unpredictable and have a potential to cause death.",
     ),
@@ -46,10 +44,8 @@ const PRESENTATION: Record<
     borderClass: "theme-interaction-unsafe",
     bgClass: "",
     iconClass: "text-[color:var(--theme-semantic-unsafe-badge-text)]",
-    priority: msg("Avoid"),
-    badgeClass: "theme-interaction-severity-badge-unsafe",
     definition: msg(
-      "There is considerable risk of physical harm when taking these combinations, they should be avoided where possible.",
+      "These combinations carry a considerable risk of physical harm. Avoid them where possible.",
     ),
   },
   caution: {
@@ -57,8 +53,6 @@ const PRESENTATION: Record<
     borderClass: "theme-interaction-caution",
     bgClass: "",
     iconClass: "text-[color:var(--theme-semantic-caution-badge-text)]",
-    priority: msg("Use caution"),
-    badgeClass: "theme-interaction-severity-badge-caution",
     definition: msg(
       "These combinations are not usually physically harmful, but may produce undesirable effects, such as physical discomfort or overstimulation. Extreme use may cause physical health issues. Synergistic effects may be unpredictable. Care should be taken when choosing to use this combination.",
     ),

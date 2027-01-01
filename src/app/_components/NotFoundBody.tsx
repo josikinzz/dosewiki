@@ -3,7 +3,10 @@
 import { SmartLink } from "@/components/common/SmartLink";
 
 import { Button } from "@/components/ui/button";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import { useT } from "@/i18n/client";
+
+const SECOND_LINK_CLASS = `${TOUCH_HALO_Y} theme-text-muted rounded-chip py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring`;
 
 export function NotFoundBody({
   substancesHref,
@@ -26,7 +29,7 @@ export function NotFoundBody({
 
   return (
     <div className="relative">
-      <p className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.24em]">
+      <p className="type-meta-label theme-text-faint">
         404
       </p>
 
@@ -45,7 +48,7 @@ export function NotFoundBody({
         <div className="flex items-center gap-x-3 text-sm">
           <SmartLink
             href={effectsHref}
-            className="theme-text-muted rounded-chip py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
+            className={SECOND_LINK_CLASS}
           >
             {t(effectsLabel)}
           </SmartLink>
@@ -54,7 +57,7 @@ export function NotFoundBody({
           </span>
           <SmartLink
             href={reportsHref}
-            className="theme-text-muted rounded-chip py-1 underline-offset-4 transition-colors hover:text-dose-text hover:underline theme-focus-ring"
+            className={SECOND_LINK_CLASS}
           >
             {t(reportsLabel)}
           </SmartLink>

@@ -180,18 +180,20 @@ export const PublicTocStrip = memo(function PublicTocStrip({
                           : "theme-text-secondary",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "theme-article-toc-item-icon flex h-4 w-4 shrink-0 items-center justify-center transition-colors motion-reduce:transition-none",
-                        isAccent
-                          ? "theme-accent-emphasis"
-                          : isWarning
-                            ? undefined
-                            : "theme-text-faint",
-                      )}
-                    >
-                      <Icon icon={item.icon} size={16} />
-                    </span>
+                    {item.icon ? (
+                      <span
+                        className={cn(
+                          "theme-article-toc-item-icon flex h-4 w-4 shrink-0 items-center justify-center transition-colors motion-reduce:transition-none",
+                          isAccent
+                            ? "theme-accent-emphasis"
+                            : isWarning
+                              ? undefined
+                              : "theme-text-faint",
+                        )}
+                      >
+                        <Icon icon={item.icon} size={16} />
+                      </span>
+                    ) : null}
                     {item.label}
                   </a>
                 </li>

@@ -36,7 +36,7 @@ export function SiteVersionBadge({
     return (
       <span
         aria-hidden="true"
-        className="theme-accent-heading hidden items-center font-display text-[9px] font-semibold uppercase leading-none tracking-[var(--type-tracking-label)] xl:inline-flex"
+        className="theme-accent-heading hidden items-center font-display text-2xs font-semibold leading-none tracking-wide xl:inline-flex"
       >
         {badge.version} {t(badge.label)}
       </span>
@@ -45,7 +45,7 @@ export function SiteVersionBadge({
 
   return (
     <span
-      className="theme-accent-heading type-meta-label inline-flex items-center font-display"
+      className="theme-accent-heading inline-flex items-center font-display text-sm font-semibold leading-tight tracking-wide"
     >
       <span className="sr-only">{accessibleName}</span>
       <span aria-hidden="true">

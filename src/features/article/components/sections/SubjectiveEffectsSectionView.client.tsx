@@ -55,7 +55,7 @@ const effectFamilyHeadingClassName =
   "text-lg font-bold leading-7 tracking-tight sm:text-xl sm:leading-8";
 const effectFamilyIconClassName = "scale-110";
 const subjectiveEffectsStubText = msg(
-  "This subjective effect section is a stub! Meaning it is very brief and potentially incomplete.",
+  "This section is brief and may be incomplete.",
 );
 
 const PHYSICAL_NOTE_PATH_BASE = ["subjective_effects", "physical"] as const;

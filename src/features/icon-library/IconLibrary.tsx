@@ -12,7 +12,7 @@ import { iconFamilyOf, type IconDrawing, type IconFamilyId, type IconLibraryData
 import { zipTextFiles } from "./iconZip";
 
 const FAMILIES: readonly { id: IconFamilyId; label: string; detail: string }[] = [
-  { id: "dose", label: "Dose.wiki", detail: "Substances, classes, targets, routes and page sections" },
+  { id: "dose", label: "dose.wiki", detail: "Substances, classes, targets, routes and page sections" },
   { id: "site", label: "Interface", detail: "Buttons, menus and status marks" },
 ];
 async function fetchText(url: string): Promise<string> {
@@ -248,7 +248,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
                 onClick={() => setFamily(group.id)}
               >
                 {group.label}
-                <span className="tabular-nums opacity-70">{group.drawings.length}</span>
+                <span className="tabular-nums opacity-70">{group.drawings.length.toLocaleString("en")}</span>
               </Button>
             ))}
           </div>
@@ -260,9 +260,9 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
         </aside>
         <div className={cn("flex min-w-0 flex-1 flex-col gap-7", selected && "max-lg:pb-[60dvh]")}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <DownloadButton label={`Download all ${drawings.length} as .zip`} run={() => downloadAll(data)} />
+            <DownloadButton label={`Download all ${drawings.length.toLocaleString("en")} as .zip`} run={() => downloadAll(data)} />
             <span role="status" className="theme-text-muted text-sm tabular-nums">
-              {count === drawings.length ? `${count} icons` : `${count} of ${drawings.length} icons`}
+              {count === drawings.length ? null : `${count.toLocaleString("en")} of ${drawings.length.toLocaleString("en")} icons`}
             </span>
           </div>
           {shown.length === 0 ? (
@@ -275,8 +275,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
             <section key={group.id} aria-labelledby={`icons-${group.id}`} className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <h2 id={`icons-${group.id}`} className="text-base font-semibold">{group.label}</h2>
-                <span className="theme-text-muted text-xs tabular-nums">{group.drawings.length}</span>
-                <span className="theme-text-muted text-xs">{group.detail}</span>
+                                <span className="theme-text-muted text-xs">{group.detail}</span>
               </div>
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5">
                 {group.drawings.map((drawing) => (

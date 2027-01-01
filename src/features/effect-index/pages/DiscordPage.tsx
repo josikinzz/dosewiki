@@ -12,16 +12,16 @@ import { EFFECT_INDEX_DISCORD_INVITE_URL } from "@server/next/effectIndexLegacyR
 
 const INTRO_MARKDOWN = `The official Effect Index community is hosted on Discord and may be joined [here.](${EFFECT_INDEX_DISCORD_INVITE_URL})
 
-This a semi-private community and is not primarily for general conversation; instead, it aims to be a place of discussion and co-operation for progressing the field of formalised subjective effect documentation. For this reason, we tend to only invite people who genuinely want to contribute to the project. This can include anyone from proofreaders, trip reporters, web developers, programmers, replicators, artists, and more.
+This is a semi-private community and is not primarily for general conversation; instead, it aims to be a place of discussion and co-operation for progressing the field of formalised subjective effect documentation. For this reason, we tend to only invite people who genuinely want to contribute to the project. This can include anyone from proofreaders, trip reporters, web developers, programmers, replicators, artists, and more.
 
 If you have an interest in contributing to and taking part in our community's various projects, please contact us within the public waiting room channel and tell us why you are interested in this project. Thanks!`;
 
 const RULES = [
-  "You must be at least 18+ years old.",
+  "You must be at least 18 years old.",
   "Please be polite and reasonable.",
   "You may not discuss any drug sources. Not even in DMs.",
   "Keep specific topics within their relevant channels.",
-  "This community is inclusive and does not accept any kind of racism, homophobia, sexism, transphobia, ableism, general hatefulness, etc, etc.",
+  "This community is inclusive and does not accept any kind of racism, homophobia, sexism, transphobia, ableism, or other hatefulness.",
   "This community is relatively Safe For Work (SFW), please do not post overtly sexual or edgy content. This includes hornyposting and excessive shitposting.",
 ];
 

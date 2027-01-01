@@ -3,7 +3,7 @@ import type { IconName } from "@/components/common/Icon";
 import type { SubstanceArticle } from "@/schema";
 import { msg } from "@/i18n/messages";
 import { EditableSlot, EditableValue, buildFieldPath } from "../../editing";
-import { ArticleText, CitedText } from "../CitedText";
+import { ArticleText, CitedText, CitedValue } from "../CitedText";
 import { ArticleGapNotice } from "./ArticleGapNotice";
 import { TOLERANCE_SECTION_DISCLAIMER_FALLBACK } from "./articleDisclaimerCopy";
 import { ToleranceSectionView } from "./ToleranceSectionView.client";
@@ -50,7 +50,9 @@ export const ToleranceSection = memo(function ToleranceSection({
             path={`tolerance.${key}`}
             value={value}
           >
-            <ArticleText article={article} as="div" text={value} />
+            <ArticleText as="div">
+              <CitedValue text={value} article={article} />
+            </ArticleText>
           </EditableValue>
         ),
       },

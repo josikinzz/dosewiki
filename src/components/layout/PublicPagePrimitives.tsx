@@ -96,7 +96,7 @@ export function PublicSectionHeading({
         <div className="relative min-w-0">
           <Heading
             className={cn(
-              "theme-accent-heading type-section-title relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2",
+              "theme-accent-heading type-section-title relative flex min-w-0 items-center gap-4",
               titleClassName,
             )}
           >
@@ -254,16 +254,16 @@ export function ContributorCard({
         size="sm"
       />
       <div className="min-w-0 flex-1">
-        <p className="theme-text-primary truncate text-base font-semibold transition">
+        <p className="theme-text-primary truncate pe-3 text-base font-semibold transition">
           {contributor.displayName}
         </p>
-        <p className="theme-accent-heading type-meta-label mt-0.5 truncate transition">
+        <p className="theme-accent-heading mt-0.5 line-clamp-2 text-xs font-medium leading-snug transition">
           {subtitle}
         </p>
       </div>
       <Icon
         icon="lucide:arrow-right"
-        className="theme-text-faint h-5 w-5 -translate-x-1 opacity-0 transition-[opacity,translate,color] duration-base ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+        className="theme-text-faint absolute end-3 top-3 h-4 w-4 -translate-x-1 opacity-0 transition-[opacity,translate,color] duration-base ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
       />
     </SmartLink>
   );

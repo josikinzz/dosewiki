@@ -10,17 +10,11 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import { audioWaveformBars } from "@/features/replications/audioWaveform";
 import type { PublicGalleryReplicationPreview } from "@/types/replications";
+import { formatClipLength } from "@/features/replications/workFacts";
 import { getCreatorByline } from "../components/replicationCredit";
 import { useMotionAllowed } from "./inViewPlayback";
 import { workDateMs } from "./galleryOrdering";
 import { decodeWorkTitle } from "./workTitle";
-
-function formatMediaDuration(seconds: number | undefined): string | null {
-  if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0)
-    return null;
-  const total = Math.round(seconds);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
 
 function formatWorkYear(
   row: Pick<PublicGalleryReplicationPreview, "date_info">,
@@ -136,7 +130,7 @@ export function GalleryMediaTile({
   }, [thumbnailUrl]);
 
   const durationLabel =
-    isVideo || isAudio ? formatMediaDuration(replication.duration) : null;
+    isVideo || isAudio ? formatClipLength(replication.duration) : null;
   const workYear = formatWorkYear(replication);
   const mediumLabel = isVideo
     ? t("Video")
@@ -278,7 +272,7 @@ export function GalleryMediaTile({
         >
           <span
             aria-hidden
-            className="theme-text-secondary line-clamp-2 block break-words text-sm font-medium md:line-clamp-1"
+            className="theme-text-secondary line-clamp-2 break-words text-sm font-medium"
           >
             {title}
           </span>

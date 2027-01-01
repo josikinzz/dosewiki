@@ -244,13 +244,15 @@ html[data-visual-style="pro"][data-theme="dark"] {
 
   --theme-report-substance-text: var(--ei-accent-strong);
   --theme-report-metadata-text: var(--ei-ink-3);
+  --theme-report-phase-onset-text: var(--ei-accent-strong);
   --theme-report-phase-peak-text: var(--ei-accent-strong);
-  --theme-report-phase-offset-text: var(--ei-ink-2);
+  --theme-report-phase-offset-text: var(--ei-accent-strong);
   --theme-report-phase-peak-bg: var(--ei-surface-sunk);
   --theme-report-phase-offset-bg: var(--ei-surface-sunk);
   --theme-report-phase-onset-bg: var(--ei-surface-sunk);
   --theme-report-phase-peak-border: var(--ei-border);
   --theme-report-phase-offset-border: var(--ei-border);
+  --theme-report-phase-onset-dot: var(--ei-ink-3);
   --theme-report-phase-peak-dot: var(--ei-accent);
   --theme-report-phase-offset-dot: var(--ei-ink-3);
 
@@ -774,6 +776,7 @@ html[data-visual-style="pro"] .theme-appearance-popover {
 
   --theme-surface-muted: var(--ei-chrome-sunk) !important;
   --theme-toggle-pill-bg: var(--ei-chrome-sunk) !important;
+  --theme-toggle-pill-box-shadow: 0 0 0 1px var(--ei-chrome-border) !important;
 }
 
 html[data-visual-style="pro"] .theme-appearance-popover .theme-toggle-pill:focus-visible {
@@ -889,7 +892,7 @@ html[data-visual-style="pro"] h1.theme-accent-heading {
   letter-spacing: -0.005em;
 }
 
-html[data-visual-style="pro"] h2.text-\[var\(--theme-section-heading\)\] {
+html[data-visual-style="pro"] .type-section-title {
   font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -897,9 +900,9 @@ html[data-visual-style="pro"] h2.text-\[var\(--theme-section-heading\)\] {
   text-transform: none;
 }
 
-html[data-visual-style="pro"] h2.text-\[var\(--theme-section-heading\)\] svg {
-  height: 1.2rem;
-  width: 1.2rem;
+html[data-visual-style="pro"] .type-section-title > svg {
+  height: 1.5rem;
+  width: 1.5rem;
 }
 
 html[data-visual-style="pro"] .theme-article-subsection-heading {

@@ -27,7 +27,7 @@ const REPLICATIONS_INFO_COPY_KEYS = [
 const introMarkdownComponents = {
   ...publicMarkdownComponents,
   p: ({ node: _node, ...props }: { node?: unknown }) => (
-    <p className="theme-text-secondary max-w-3xl text-base" {...props} />
+    <p className="theme-text-secondary max-w-3xl text-base leading-7" {...props} />
   ),
 };
 

@@ -68,18 +68,15 @@ export function EffectCitationsSection({
       icon: "lucide:link",
       title: t(internalRelatedLinks.title),
       content: (
-        <ul className="flex list-none flex-wrap gap-x-1.5 gap-y-1 p-0 text-sm">
-          {relatedLinks.map((item, index) => (
-            <li key={item.url} className="inline">
+        <ul className="flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-sm">
+          {relatedLinks.map((item) => (
+            <li key={item.url}>
               <a
                 href={item.url}
                 className="text-dose-accent hover:text-dose-accent-strong transition-colors"
               >
                 {item.label}
               </a>
-              {index < relatedLinks.length - 1 && (
-                <span className="text-dose-text-ghost ml-1.5">&middot;</span>
-              )}
             </li>
           ))}
         </ul>

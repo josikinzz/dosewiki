@@ -145,7 +145,7 @@ export function PublicSkeletonSurface({
 }
 
 export interface StatusHeaderProps {
-  badge: string;
+  badge?: string;
   badgeVariant?: BadgeProps["variant"];
   description: ReactNode;
   statusIcon?: IconName;
@@ -163,9 +163,11 @@ export function StatusHeader({
 }: StatusHeaderProps) {
   return (
     <div className="space-y-4">
-      <Badge variant={badgeVariant} className="w-fit">
-        {badge}
-      </Badge>
+      {badge ? (
+        <Badge variant={badgeVariant} className="w-fit">
+          {badge}
+        </Badge>
+      ) : null}
 
       <div className="space-y-4">
         {statusIcon ? (

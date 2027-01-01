@@ -19,8 +19,8 @@ import { articleSectionAdornmentClassName } from "./articleSectionLayout";
 type ArticleSectionSpacing = "article" | "effect" | "none";
 
 const articleSectionSpacingClasses = {
-  article: "theme-article-flow scroll-mt-20 theme-offscreen-defer",
-  effect: "space-y-6 pt-6 scroll-mt-24 theme-offscreen-defer",
+  article: "theme-article-flow scroll-mt-24 theme-offscreen-defer",
+  effect: "space-y-6 pt-6 scroll-mt-18 theme-offscreen-defer",
   none: "",
 } satisfies Record<ArticleSectionSpacing, string>;
 

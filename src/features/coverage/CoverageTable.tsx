@@ -11,8 +11,7 @@ import { cn } from "@/lib/utils";
 import { COVERAGE_GLYPHS, GLYPH_SIZE } from "./coverageGlyphs";
 import {
   buildCoverageTotals,
-  buildReviewCountdown,
-  REVIEW_DEADLINE,
+  countReviewed,
   roaHollowCount,
   type CoverageColumn,
   type CoverageRoaCounts,
@@ -33,7 +32,7 @@ import {
 export type CoverageMode = "content" | "citations";
 
 const TABLE_WRAP_CLASS =
-  "relative overflow-hidden rounded-card border border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent";
+  "relative overflow-hidden rounded-card border border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent lg:after:hidden";
 const TABLE_SCROLL_CLASS = "max-h-[75vh] overflow-auto";
 const TABLE_CLASS = "w-full border-collapse text-left text-sm";
 const HEAD_ROW_CLASS = "border-b border-dose-divider bg-dose-surface-muted";
@@ -85,13 +84,13 @@ function StatusMark({ display }: { display: CoverageStatusDisplay }) {
 const ARTICLE_COLUMNS = [
   {
     id: "roa",
-    label: "Routes with an empty table, over routes carried",
-    shortLabel: "ROA",
+    label: "Routes with an empty dose or duration table",
+    shortLabel: "Routes",
     icon: "ph:table",
   },
   {
     id: "stub",
-    label: "Stub verdict",
+    label: "Stub article",
     shortLabel: "Stub",
     icon: "ph:file-dashed",
   },
@@ -133,12 +132,12 @@ function roaCellLabel(roa: CoverageRoaCounts): string {
   if (roa.total === 0) return "No routes";
   const plural = roa.total === 1 ? "" : "s";
   if (roaHollowCount(roa) === 0) {
-    return `${roa.total} route${plural}, every table populated`;
+    return `${roa.total} route${plural}, every table filled in`;
   }
   const parts: string[] = [];
-  if (roa.blank > 0) parts.push(`${roa.blank} rendering nothing at all`);
-  if (roa.partial > 0) parts.push(`${roa.partial} empty on one side`);
-  return `${roaHollowCount(roa)} of ${roa.total} routes carry an empty table: ${parts.join(", ")}`;
+  if (roa.blank > 0) parts.push(`${roa.blank} with no data`);
+  if (roa.partial > 0) parts.push(`${roa.partial} missing dose or duration`);
+  return `${roaHollowCount(roa)} of ${roa.total} routes have an empty table: ${parts.join(", ")}`;
 }
 
 function stubCellLabel(row: CoverageRow): string {
@@ -170,56 +169,29 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   );
 }
 
-function ReviewDeadlineBanner({ rows }: { rows: CoverageRow[] }) {
-  const [now] = useState(() => new Date());
-  const countdown = useMemo(() => buildReviewCountdown(rows, now), [rows, now]);
-  const percentDone =
-    countdown.total === 0
-      ? 0
-      : Math.round((countdown.reviewed / countdown.total) * 100);
+function ReviewProgress({ rows }: { rows: CoverageRow[] }) {
+  const { total, reviewed } = useMemo(() => countReviewed(rows), [rows]);
+  const percentDone = total === 0 ? 0 : Math.round((reviewed / total) * 100);
 
   return (
     <Surface variant="public" padding="lg" radius="xl">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]">
-          Launch review · deadline {REVIEW_DEADLINE.label}
-        </h2>
-        <span className="theme-text-faint text-xs tabular-nums">
-          {countdown.reviewed.toLocaleString()} of{" "}
-          {countdown.total.toLocaleString()} public articles reviewed (
-          {percentDone}%)
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-        <Stat
-          value={countdown.remaining.toLocaleString()}
-          label="articles left to review"
-        />
-        <Stat
-          value={<span suppressHydrationWarning>{countdown.daysLeft}</span>}
-          label={`days until ${REVIEW_DEADLINE.label}`}
-        />
-        <Stat
-          value={
-            <span suppressHydrationWarning>
-              {countdown.perDay === null
-                ? "–"
-                : `${Math.ceil(countdown.perDay)}/day`}
-            </span>
-          }
-          label={
-            countdown.perDay === null
-              ? "deadline has passed"
-              : "review pace needed to finish in time"
-          }
-        />
+      <h2 className="theme-text-faint type-meta-label mb-4">Editorial review</h2>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <p className="theme-text-secondary text-sm tabular-nums">
+          {reviewed.toLocaleString()} of {total.toLocaleString()} articles reviewed ({percentDone}%)
+        </p>
+        {total > reviewed ? (
+          <p className="theme-text-faint text-sm tabular-nums">
+            {(total - reviewed).toLocaleString()} left to review
+          </p>
+        ) : null}
       </div>
       <div
-        className="mt-5 h-1.5 overflow-hidden rounded-full bg-dose-surface-muted"
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-dose-surface-muted"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={countdown.total}
-        aria-valuenow={countdown.reviewed}
+        aria-valuemax={total}
+        aria-valuenow={reviewed}
         aria-label="Articles reviewed"
       >
         <div
@@ -246,8 +218,8 @@ function CoverageSummary({
     <Surface variant="public" padding="lg" radius="xl">
       <p className="theme-text-faint mb-4 text-xs">
         {scope
-          ? "Every substance article, including those kept off the public index."
-          : "Substance articles listed on the public index."}{" "}
+          ? "Every substance article, including those not listed in the Substance Index."
+          : "Substance articles listed in the Substance Index."}{" "}
         {totals.articles.toLocaleString()} articles.
       </p>
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
@@ -257,7 +229,7 @@ function CoverageSummary({
         />
         <Stat
           value={percent(totals.articlesWithPass, totals.articles)}
-          label={`articles with a citation pass (${totals.articlesWithPass.toLocaleString()})`}
+          label={`articles with a reference list (${totals.articlesWithPass.toLocaleString()})`}
         />
         <Stat
           value={percent(totals.cited, totals.filled)}
@@ -265,7 +237,7 @@ function CoverageSummary({
         />
         <Stat
           value={totals.bare.toLocaleString()}
-          label="written sections a pass reached but left uncited"
+          label="written sections without citations"
         />
         <Stat
           value={roaHollowCount(totals.roa).toLocaleString()}
@@ -273,7 +245,7 @@ function CoverageSummary({
         />
         <Stat
           value={totals.stubs.toLocaleString()}
-          label="articles the stub banner covers"
+          label="stub articles"
         />
       </div>
     </Surface>
@@ -370,11 +342,11 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
   );
 
   const modeLabel = mode === "content" ? "content" : "citation";
-  const gapLabel = mode === "content" ? "empty" : "uncited after a pass";
+  const gapLabel = mode === "content" ? "empty" : "uncited";
 
   return (
     <div className="space-y-5">
-      <ReviewDeadlineBanner rows={rows} />
+      <ReviewProgress rows={rows} />
 
       <CoverageSummary totals={totals} scope={includeUnlisted} />
 
@@ -403,7 +375,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Filter by name or slug"
+          placeholder="Filter by name"
           aria-label="Filter substances"
           className="w-full sm:w-64"
         />

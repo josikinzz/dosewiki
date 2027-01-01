@@ -54,6 +54,8 @@ export type ChangeDescription = Pick<
 const SECTION_HEADING = /^# (.+)$/;
 const INLINE_EDIT_MESSAGE = /^Inline edit \u2014 ([\w.[\]]+)$/;
 const SOURCE_MESSAGE = /^(Added|Removed) a source \u2014 (.+)$/;
+// Written by scripts/citations/repair-references.mjs, followed by a list of reference ids.
+const REFERENCE_REPAIR_MESSAGE = /^Reference repair \(/;
 const BULK_MESSAGE = /^Dev editor update - (.+)$/;
 
 export const DIFF_TOKEN = /\[[^\]]*\]|\s+|[^\s[]+|\[/g;
@@ -195,6 +197,16 @@ export function describeChange(
       detail: null,
       section: words.section,
       field: words.field,
+    };
+  }
+
+  if (REFERENCE_REPAIR_MESSAGE.test(trimmed)) {
+    return {
+      kind: "bulk",
+      message: msg("Repaired references"),
+      detail: null,
+      section: null,
+      field: null,
     };
   }
 

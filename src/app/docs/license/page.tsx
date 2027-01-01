@@ -12,6 +12,7 @@ import { DocsInline } from "../_components/DocsProse";
 import subjectiveEffectsProvenance from "@data/effects/subjectiveEffectsProvenance.json";
 
 import { msg, t } from "@/i18n/server";
+import { DOC_SECTION_HEADING_CLASS, DOC_SECTION_NUM_CLASS } from "@/components/common/docProseStyles";
 
 const DOCS_LICENSE_COPY_KEYS = [
   "seo-docs-license-description",
@@ -39,12 +40,8 @@ const TOC_ITEMS = [
   { id: "s8", labelKey: "docs-license-toc-full-terms", icon: "lucide:book-open" },
 ] as const;
 
-const SECTION_NUM_CLASS =
-  "theme-text-faint mr-3 text-sm font-semibold tabular-nums";
 const SECTION_CLASS = "scroll-mt-24";
-const MAJOR_SECTION_CLASS = "scroll-mt-24 pt-5";
-const SECTION_HEADING_CLASS =
-  "theme-accent-heading font-display text-2xl font-semibold tracking-tight";
+const MAJOR_SECTION_CLASS = "scroll-mt-19 pt-5";
 const PROSE_CLASS = "theme-text-secondary max-w-[68ch] leading-7";
 const CARD_LABEL_CLASS =
   "theme-text-faint mb-2 text-2xs font-semibold uppercase tracking-[0.16em]";
@@ -53,10 +50,10 @@ const LIST_CLASS =
   "theme-text-secondary space-y-2 leading-7 marker:text-dose-accent-muted";
 const PANEL_PROSE_CLASS = "theme-text-secondary leading-7";
 const TABLE_WRAP_CLASS =
-  "relative overflow-hidden border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent";
+  "relative overflow-hidden border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent lg:after:hidden";
 const TABLE_SCROLL_CLASS = "overflow-x-auto";
 const TABLE_CLASS =
-  "w-full border-collapse text-start text-sm [&_tbody_td:first-child]:font-medium [&_tbody_td:first-child]:text-dose-text [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3.5";
+  "w-full border-collapse text-start text-sm [&_tbody_td:first-child]:font-medium [&_tbody_td:first-child]:text-dose-text [&_td]:px-4 [&_td]:py-4 [&_th]:px-4 [&_th]:py-3.5 [&_th]:text-start";
 const TABLE_HEAD_ROW_CLASS =
   "border-b border-dose-divider bg-dose-surface-muted/55";
 const TABLE_BODY_CLASS =
@@ -141,8 +138,8 @@ export default async function DocsLicensePage() {
         </header>
 
         <section id="s1" className={SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>1.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>01</span>{" "}
             {t(copy.text("docs-license-s1-heading"))}
           </h2>
 
@@ -187,8 +184,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s2" className={MAJOR_SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>2.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>02</span>{" "}
             {t(copy.text("docs-license-s2-heading"))}
           </h2>
 
@@ -203,7 +200,7 @@ export default async function DocsLicensePage() {
             className={`${TABLE_WRAP_CLASS} mt-5`}
           >
             <div className={TABLE_SCROLL_CLASS}>
-              <table className={`${TABLE_CLASS} min-w-[60rem]`}>
+              <table className={`${TABLE_CLASS} min-w-[54rem]`}>
                 <thead>
                   <tr className={TABLE_HEAD_ROW_CLASS}>
                     <th
@@ -416,7 +413,7 @@ export default async function DocsLicensePage() {
                     </td>
                     <td className="p-3">
                       <StatusBadge tone="gray" className={MATRIX_BADGE_CLASS}>
-                        ProtestKit terms
+                        PRO Test Kit terms
                       </StatusBadge>
                     </td>
                     <td className="p-3">
@@ -532,8 +529,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s3" className={SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>3.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>03</span>{" "}
             {t(copy.text("docs-license-s3-heading"))}
           </h2>
 
@@ -586,8 +583,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s4" className={MAJOR_SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>4.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>04</span>{" "}
             {t(copy.text("docs-license-s4-heading"))}
           </h2>
 
@@ -666,8 +663,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s5" className={SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>5.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>05</span>{" "}
             {t(copy.text("docs-license-s5-heading"))}
           </h2>
 
@@ -836,8 +833,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s6" className={SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>6.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>06</span>{" "}
             {t(copy.text("docs-license-s6-heading"))}
           </h2>
 
@@ -867,8 +864,8 @@ export default async function DocsLicensePage() {
         </section>
 
         <section id="s7" className={SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>7.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>07</span>{" "}
             {t(copy.text("docs-license-s7-heading"))}
           </h2>
 
@@ -910,8 +907,8 @@ Rights remain with the creator or rightsholder unless the item states another li
         </section>
 
         <section id="s8" className={MAJOR_SECTION_CLASS}>
-          <h2 className={SECTION_HEADING_CLASS}>
-            <span className={SECTION_NUM_CLASS}>8.</span>{" "}
+          <h2 className={DOC_SECTION_HEADING_CLASS}>
+            <span className={DOC_SECTION_NUM_CLASS}>08</span>{" "}
             {t(copy.text("docs-license-s8-heading"))}
           </h2>
 

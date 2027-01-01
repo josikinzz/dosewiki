@@ -9,10 +9,12 @@
   font-size: min(var(--type-size-title), calc(2.6rem * var(--dw-reader-text-scale, 1)));
   line-height: 1.1;
   white-space: normal;
-  /* The global reduced-motion rule gives every property a brief transition.
-     The title fitter needs both font-size reads to settle synchronously. */
-  transition-property: none;
 }
+/* The global reduced-motion rule gives every property a brief transition.
+   The title fitter needs both font-size reads to settle synchronously. */
+#introduction [data-hero-title],
+#introduction [data-hero-title] * { transition-property: none; }
+#introduction [data-title-locant] { white-space: nowrap; }
 #introduction [data-unbroken-title] {
   word-break: break-all;
   text-wrap: balance;
@@ -117,7 +119,6 @@
 .theme-article-facts .theme-name-chip {
   white-space: normal;
   text-align: start;
-  padding-inline: 0.5rem;
 }
 #hero-alternative-names { min-width: 0; }
 #hero-alternative-names button {

@@ -35,7 +35,7 @@ export function AddictionSubsection({
           path={path}
           value={item.description}
         >
-          <ArticleText text={item.description} article={article} tone="muted" />
+          <ArticleText text={item.description} article={article} />
         </EditableHarmText>
       ),
     };

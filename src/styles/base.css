@@ -225,6 +225,13 @@ textarea,
   box-shadow: inset 0 0 6px var(--theme-ring-soft);
 }
 
+/* Touch controls are 44px, so the gallery's control bar is taller there. */
+@media (pointer: coarse) {
+  :root {
+    --replications-control-bar-height: 3.5rem;
+  }
+}
+
 @media (hover: hover) {
   *::-webkit-scrollbar-thumb:hover {
     background: var(--theme-scroll-thumb-hover-bg);

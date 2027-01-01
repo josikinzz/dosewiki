@@ -15,8 +15,11 @@ import { getEffectShowcaseWorks } from "@server/replications/showcaseCollections
 
 export async function EffectReplicationsSection({
   effectSlug,
+  showAudio = true,
 }: {
   effectSlug: string;
+  /** Off when the article lists its own clips, with descriptions, in a later section. */
+  showAudio?: boolean;
 }) {
   const locale = getRequestLocale();
   const [collection, replications] = await Promise.all([
@@ -25,7 +28,7 @@ export async function EffectReplicationsSection({
   ]);
   const works = collection?.works ?? [];
   const effectName = collection?.effectName;
-  const audio = replications.filter((row) => row.type === "audio");
+  const audio = showAudio ? replications.filter((row) => row.type === "audio") : [];
 
   return (
     <ArticleSection
@@ -44,6 +47,7 @@ export async function EffectReplicationsSection({
               collectionLabel={t("{{name}} replications", {
                 name: effectName ?? effectSlug.replace(/-/g, " "),
               })}
+              showHeading={false}
               collectionSource={{ kind: "effect", slug: effectSlug }}
             />
             <p className="mt-4 text-sm">
@@ -55,7 +59,7 @@ export async function EffectReplicationsSection({
                 className={proseLinkClassName}
               >
                 {t("Browse all replications ({{count}})", {
-                  count: works.length,
+                  count: works.length.toLocaleString("en-US"),
                 })}
               </SmartLink>
             </p>

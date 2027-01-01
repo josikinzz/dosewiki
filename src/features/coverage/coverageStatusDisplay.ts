@@ -25,13 +25,13 @@ export const COVERAGE_CONTENT_DISPLAY: Record<
 > = {
   filled: {
     label: "Written",
-    description: "The section has publishable content.",
+    description: "The section has published text or data.",
     tone: "quiet",
     mark: "•",
   },
   empty: {
     label: "Empty",
-    description: "The section has no content and renders a gap notice.",
+    description: "The section has no published text.",
     tone: "warning",
     glyph: "emptySlot",
   },
@@ -43,21 +43,21 @@ export const COVERAGE_CITATION_DISPLAY: Record<
 > = {
   cited: {
     label: "Cited",
-    description: "The section carries citation markers.",
+    description: "The section has at least one citation.",
     tone: "success",
     glyph: "quotes",
   },
   bare: {
     label: "No citations",
     description:
-      "A citation pass has run over this article and this section still came away with none.",
+      "The article has a reference list, but this section cites nothing.",
     tone: "warning",
     glyph: "warningCircle",
   },
   unattempted: {
-    label: "No pass yet",
+    label: "Not cited yet",
     description:
-      "The article has no structured bibliography, so no citation pass has reached this section.",
+      "The article has no reference list yet.",
     tone: "quiet",
     mark: "–",
   },
@@ -74,13 +74,13 @@ export const COVERAGE_STUB_DISPLAY: Record<
 > = {
   stub: {
     label: "Stub",
-    description: `The article page banners this as a stub: ${STUB_THRESHOLD} or more editorial sections are empty, or it publishes no dosage or duration data.`,
+    description: `${STUB_THRESHOLD} or more sections are empty, or there is no dosage or duration data.`,
     tone: "warning",
     glyph: "warningCircle",
   },
   complete: {
     label: "Not a stub",
-    description: "The article clears the stub threshold.",
+    description: "Enough sections are written.",
     tone: "blank",
   },
 };
@@ -92,20 +92,20 @@ export const COVERAGE_REVIEW_DISPLAY: Record<
   reviewed: {
     label: "Reviewed",
     description:
-      "An editor has completed the manual review of this article (marked in the dev editor).",
+      "An editor has finished a manual review.",
     tone: "success",
     glyph: "sealCheck",
   },
   unreviewed: {
     label: "Not reviewed",
-    description: "Manual editorial review has not been completed yet.",
+    description: "No finished review yet.",
     tone: "quiet",
     mark: "–",
   },
 };
 
 export const COVERAGE_STUB_REASON_LABEL: Record<ArticleStubReason, string> = {
-  "missing-sections": `${STUB_THRESHOLD} or more editorial sections empty`,
+  "missing-sections": `${STUB_THRESHOLD} or more sections empty`,
   "no-dosage": "no dosage or duration data",
 };
 
@@ -114,17 +114,17 @@ export const COVERAGE_BIBLIOGRAPHY_DISPLAY: Record<
   { label: string; description: string }
 > = {
   structured: {
-    label: "Pass run",
-    description: "The article carries a structured bibliography.",
+    label: "References",
+    description: "The article has a reference list.",
   },
   legacy: {
-    label: "Legacy only",
+    label: "Older list",
     description:
-      "The article still has pre-pipeline citation lists, which is not a citation pass.",
+      "The article has an older source list that is not linked to its text.",
   },
   none: {
     label: "No sources",
-    description: "The article has no bibliography of any kind.",
+    description: "The article lists no sources.",
   },
 };
 

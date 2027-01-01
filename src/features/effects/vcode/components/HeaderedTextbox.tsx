@@ -15,6 +15,32 @@ interface HeaderedTextboxProps {
   headingLevel?: 2 | 3;
 }
 
+const NEUTRAL_LABEL = { text: "theme-accent-emphasis", dot: "bg-[var(--theme-accent-strong)]" };
+const LEVEL_LABELS = [
+  NEUTRAL_LABEL,
+  { text: "text-[color:var(--theme-semantic-success-badge-text)]", dot: "bg-[color:var(--theme-semantic-success-badge-text)]" },
+  { text: "text-[color:var(--theme-semantic-info-badge-text)]", dot: "bg-[color:var(--theme-semantic-info-badge-text)]" },
+  { text: "text-[color:var(--theme-semantic-caution-badge-text)]", dot: "bg-[color:var(--theme-semantic-caution-badge-text)]" },
+  { text: "text-[color:var(--theme-semantic-unsafe-badge-text)]", dot: "bg-[color:var(--theme-semantic-unsafe-badge-text)]" },
+  { text: "text-[color:var(--theme-semantic-danger-badge-text)]", dot: "bg-[color:var(--theme-semantic-danger-badge-text)]" },
+];
+
+/** Only a real "Level N" carries severity. Techniques, stages and categories are just numbered. */
+function labelColors(label: string) {
+  const level = /^\s*level\s*(\d+)/i.exec(label)?.[1];
+  return level ? LEVEL_LABELS[Math.min(Number(level), LEVEL_LABELS.length - 1)] : NEUTRAL_LABEL;
+}
+
+function BoxLabel({ label }: { label: string }) {
+  const colors = labelColors(label);
+  return (
+    <span className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${colors.dot}`} />
+      <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${colors.text}`}>{label}</span>
+    </span>
+  );
+}
+
 export function HeaderedTextbox({
   id,
   label,
@@ -23,50 +49,15 @@ export function HeaderedTextbox({
   headingLevel = 3,
   children,
 }: PropsWithChildren<HeaderedTextboxProps>) {
-  const getIntensityClasses = (level?: string): { text: string; dot: string } => {
-    const normalized = level?.toLowerCase() || "";
-
-    if (normalized.includes("1") || normalized.includes("mild") || normalized.includes("threshold")) {
-      return { text: "text-[color:var(--theme-semantic-success-badge-text)]", dot: "bg-[color:var(--theme-semantic-success-badge-text)]" };
-    }
-
-    if (normalized.includes("2") || normalized.includes("distinct") || normalized.includes("light")) {
-      return { text: "text-[color:var(--theme-semantic-info-badge-text)]", dot: "bg-[color:var(--theme-semantic-info-badge-text)]" };
-    }
-
-    if (normalized.includes("3") || normalized.includes("strong") || normalized.includes("moderate")) {
-      return { text: "text-[color:var(--theme-semantic-caution-badge-text)]", dot: "bg-[color:var(--theme-semantic-caution-badge-text)]" };
-    }
-
-    if (normalized.includes("4") || normalized.includes("heavy") || normalized.includes("intense")) {
-      return { text: "text-[color:var(--theme-semantic-unsafe-badge-text)]", dot: "bg-[color:var(--theme-semantic-unsafe-badge-text)]" };
-    }
-
-    if (normalized.includes("5") || normalized.includes("overwhelming")) {
-      return { text: "text-[color:var(--theme-semantic-danger-badge-text)]", dot: "bg-[color:var(--theme-semantic-danger-badge-text)]" };
-    }
-
-    return { text: "theme-accent-emphasis", dot: "bg-[var(--theme-accent-strong)]" };
-  };
-
-  const intensity = getIntensityClasses(label);
-
   if (presentation === "section") {
     const Heading = headingLevel === 2 ? "h2" : "h3";
     return (
       <section id={id} className={cn("my-8", id && "scroll-mt-24")}>
         {(label || header) && (
           <Heading className="not-prose mb-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            {label && (
-              <span className="inline-flex items-center gap-2.5">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${intensity.dot}`} />
-                <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${intensity.text}`}>
-                  {label}
-                </span>
-              </span>
-            )}
+            {label && <BoxLabel label={label} />}
             {header && (
-              <span className="theme-text-primary text-xl font-semibold">{header}</span>
+              <span className="vcode-box-title theme-text-primary text-xl">{header}</span>
             )}
           </Heading>
         )}
@@ -84,22 +75,11 @@ export function HeaderedTextbox({
       className={cn("my-5 sm:p-6", id ? "scroll-mt-24" : undefined)}
     >
       {(label || header) && (
-        <div className="mb-3">
-          <div className="flex items-baseline gap-2.5">
-            {label && (
-              <>
-                <span className={`inline-block h-2 w-2 shrink-0 self-center rounded-full ${intensity.dot}`} />
-                <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${intensity.text}`}>
-                  {label}
-                </span>
-              </>
-            )}
-            {header && (
-              <span className="theme-text-primary text-base font-semibold">
-                {header}
-              </span>
-            )}
-          </div>
+        <div className="mb-3 flex items-baseline gap-2.5">
+          {label && <BoxLabel label={label} />}
+          {header && (
+            <span className="theme-text-primary text-base font-semibold">{header}</span>
+          )}
         </div>
       )}
       <div className="effect-vcode-card-body type-supporting-copy theme-text-secondary">

@@ -44,7 +44,7 @@ export function WritingBlogIndexPage({ posts, emptyState }: WritingBlogIndexPage
           }
         />
       ) : (
-        <div className="mt-2 grid gap-5 sm:grid-cols-2">
+        <div className={posts.length > 1 ? "mt-2 grid gap-5 sm:grid-cols-2" : "mt-2"}>
           {posts.map((post) => (
             <WritingBlogCard key={post.slug} post={post} />
           ))}

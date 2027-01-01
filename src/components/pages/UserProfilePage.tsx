@@ -1,9 +1,8 @@
 import { PROFILE_SECTION_ANCHOR_CLASS, PROFILE_SECTION_IDS } from "./profileSections";
 import { type ReactNode } from "react";
-import { t } from "@/i18n/server";
+import { msg, t } from "@/i18n/server";
 import {
   ContributorAvatar,
-  IconPillLink,
   PublicContentShell,
   PublicSectionHeading,
 } from "@/components/layout/PublicPagePrimitives";
@@ -11,6 +10,10 @@ import { PublicAttributionSection } from "@/components/layout/PublicContentPrimi
 import { PublicPill } from "@/components/common/PublicTokens";
 import { StateCard } from "@/components/common/StateCard";
 import { ContributorWorksCarousel } from "@/features/effects/gallery/ContributorWorksCarousel";
+import { ArtistLinkPill } from "@/features/replications/artist/ArtistIdentityHeader";
+import { proseLinkClassName } from "@/components/common/ProseLink";
+import { SmartLink } from "@/components/common/SmartLink";
+import { publicHref } from "@/utils/publicHref";
 import { icons } from "@/utils/iconNames";
 import type { NormalizedUserProfile } from "@/data/userProfiles";
 import type { PublicProfileHistoryEntry } from "@server/data/publicData.changelog";
@@ -39,6 +42,8 @@ interface UserProfilePageProps {
   history: PublicProfileHistoryEntry[];
   tripReports?: ReportCardModel[];
   replications?: readonly GalleryReplication[];
+  /** Works by this person that profiles do not show. */
+  withheldReplications?: number;
   effectArticles?: readonly ContributorEffectCredit[];
   reviewedArticles?: readonly ContributorReviewedArticle[];
   reportHrefPrefix?: string;
@@ -58,6 +63,7 @@ export function UserProfilePage({
   history,
   tripReports = [],
   replications = [],
+  withheldReplications = 0,
   effectArticles = [],
   reviewedArticles = [],
   reportHrefPrefix,
@@ -79,6 +85,7 @@ export function UserProfilePage({
   const hasHistory = history.length > 0;
   const hasPublishedWork =
     hasReplications ||
+    withheldReplications > 0 ||
     hasEffectArticles ||
     hasReviewedArticles ||
     hasTripReports ||
@@ -158,17 +165,10 @@ export function UserProfilePage({
           {hasLinks && (
             <nav
               aria-label={`${profile.displayName} profile links`}
-              className="flex flex-wrap justify-center gap-3"
+              className="flex flex-wrap justify-center gap-2"
             >
               {profile.links.map((link) => (
-                <IconPillLink
-                  key={link.url}
-                  href={link.url}
-                  label={link.label}
-                  icon="lucide:link-2"
-                  external
-                  className="min-h-11 px-4"
-                />
+                <ArtistLinkPill key={link.url} label={link.label} url={link.url} />
               ))}
             </nav>
           )}
@@ -186,7 +186,7 @@ export function UserProfilePage({
                 <section className="space-y-5" data-testid="editor-note">
                   <PublicSectionHeading icon="lucide:message-circle" title={t("Editor's note")} />
 
-                  <div className="max-w-[72ch] px-1 sm:px-4">
+                  <div className="max-w-[72ch]">
                     <div className="theme-profile-markdown-quote relative rounded-card px-5 py-4 italic sm:px-6">
                       {editorNote.content}
                       <span
@@ -216,6 +216,10 @@ export function UserProfilePage({
                     contributorName={profile.displayName}
                   />
                 </div>
+              ) : null}
+
+              {withheldReplications > 0 ? (
+                <WithheldReplicationsNote count={withheldReplications} />
               ) : null}
 
               {hasEffectArticles ? (
@@ -272,11 +276,29 @@ export function UserProfilePage({
   );
 }
 
+function WithheldReplicationsNote({ count }: { count: number }) {
+  const [before, after] = t(
+    count === 1
+      ? msg("{{count}} replication is not shown here because of disturbing content. It is on the {{link}} page.")
+      : msg("{{count}} replications are not shown here because of disturbing content. They are on the {{link}} page."),
+    { count },
+  ).split("{{link}}");
+  return (
+    <p className="theme-text-secondary text-base leading-7" data-testid="withheld-replications">
+      {before}
+      <SmartLink href={publicHref.effect("unspeakable-horrors")} className={proseLinkClassName}>
+        {t("Unspeakable horrors")}
+      </SmartLink>
+      {after}
+    </p>
+  );
+}
+
 export function UserProfileBio({ children }: { children: ReactNode }) {
   return (
     <section className="space-y-5">
       <PublicSectionHeading icon="lucide:user" title={t("About")} />
-      <div className="relative max-w-[72ch] px-1 sm:px-4 sm:py-1">{children}</div>
+      <div className="relative max-w-[72ch]">{children}</div>
     </section>
   );
 }

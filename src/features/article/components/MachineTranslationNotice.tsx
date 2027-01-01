@@ -9,6 +9,10 @@ const REVIEWED_ID = "article.humanReviewedNotice";
 const COUNT_ID = "article.paragraphsReviewed";
 const REVIEWERS_ID = "article.reviewedBy";
 
+// Inline, so the icon stays beside the first word when the notice wraps.
+const NOTICE_CLASS = "theme-text-secondary mx-auto w-fit text-center text-sm text-balance";
+const NOTICE_ICON_CLASS = "me-1.5 inline-block align-[-0.15em]";
+
 type LinkedCopy = { before: string; linkLabel: string; after: string };
 
 function parseLinkedCopy(template: string): LinkedCopy | null {
@@ -50,22 +54,22 @@ export function MachineTranslationNotice({ locale, englishUrl, review }: Machine
   if (reviewedAt !== null) {
     const copy = linkedCopy(locale, REVIEWED_ID, { date: formatReviewDate(locale, reviewedAt) });
     return (
-      <p className="theme-text-secondary mx-auto flex w-fit items-center gap-2 text-center text-sm text-balance">
-        <Icon icon="lucide:user-check" size="1rem" aria-hidden="true" className="shrink-0" />
+      <p className={NOTICE_CLASS}>
+        <Icon icon="lucide:user-check" size="1rem" className={NOTICE_ICON_CLASS} />
         <LinkedLine copy={copy} englishUrl={englishUrl} />
         {review?.reviewers?.length ? (
-          <span>{translateMessage(locale, REVIEWERS_ID, { names: review.reviewers.join(/^(zh|ja)/.test(locale) ? "、" : ", ") })}</span>
+          <span>{" "}{translateMessage(locale, REVIEWERS_ID, { names: review.reviewers.join(/^(zh|ja)/.test(locale) ? "、" : ", ") })}</span>
         ) : null}
       </p>
     );
   }
 
   return (
-    <p className="theme-text-secondary mx-auto flex w-fit items-center gap-2 text-center text-sm text-balance">
-      <Icon icon="lucide:languages" size="1rem" aria-hidden="true" className="shrink-0" />
+    <p className={NOTICE_CLASS}>
+      <Icon icon="lucide:languages" size="1rem" className={NOTICE_ICON_CLASS} />
       <LinkedLine copy={linkedCopy(locale, NOTICE_ID)} englishUrl={englishUrl} />
       {partlyReviewed && (
-        <span>{translateMessage(locale, COUNT_ID, { reviewed: review.reviewed, total: review.total })}</span>
+        <span>{" "}{translateMessage(locale, COUNT_ID, { reviewed: review.reviewed, total: review.total })}</span>
       )}
     </p>
   );
@@ -73,7 +77,7 @@ export function MachineTranslationNotice({ locale, englishUrl, review }: Machine
 
 export function PageTranslationNotice(props: MachineTranslationNoticeProps) {
   return (
-    <div className="px-4 pt-6 sm:px-6">
+    <div className="px-4 pt-6 pb-4 sm:px-6">
       <MachineTranslationNotice {...props} />
     </div>
   );

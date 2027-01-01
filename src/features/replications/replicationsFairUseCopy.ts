@@ -6,7 +6,7 @@ export const REPLICATIONS_FAIR_USE_NOTICE_FALLBACK =
   "understand these experiences without having them. We believe this non-commercial, " +
   "educational use constitutes fair use. We have tried in good faith to credit every " +
   "artist and to link their pages so you can find and support them. Rights remain with the " +
-  "original creator or rightsholder unless an individual item states another license. See " +
+  "creator or rightsholder unless an item states another licence. See " +
   "the [licensing terms](/docs/license#replication-media-terms).\n\n" +
   "If your art appears here and you want it taken down, email " +
   "[contact@dose.wiki](mailto:contact@dose.wiki) and we will remove it. Use the same address " +

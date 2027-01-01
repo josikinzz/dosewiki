@@ -2,7 +2,7 @@
 
 import { SmartLink } from "@/components/common/SmartLink";
 import { useChromePathname } from "@/utils/chromePathname";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/common/Icon";
 import { msg, useT } from "@/i18n/client";
@@ -32,6 +32,17 @@ export function ReplicationsTabNav({
 }) {
   const pathname = useChromePathname();
   const t = useT();
+  const navRef = useRef<HTMLElement>(null);
+
+  // On a phone the row scrolls; keep the current tab whole without moving the page.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    const row = nav.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    nav.scrollLeft += tab.left + tab.width / 2 - (row.left + row.width / 2);
+  }, [pathname]);
 
   return (
     <div
@@ -41,6 +52,7 @@ export function ReplicationsTabNav({
       )}
     >
       <nav
+        ref={navRef}
         aria-label={t("Replications sections")}
         className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:thin] md:mx-0 md:px-0"
       >

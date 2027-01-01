@@ -7,14 +7,11 @@ import { Glob } from "bun";
 
 import { DRUG_CLASS_CONTENT } from "../../src/data/drugClassContent";
 import { PSYCHOACTIVE_SUMMARY_DEFINITIONS } from "../../src/features/psychoactive-summaries/summaryDefinitions";
+import { conditionalKeys, unescapeLiteral } from "./ui-conditional-keys";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const CALL = /\b(?:t|msg)\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\$]|\\.)*)`)/g;
-
-function unescape(literal: string): string {
-  return literal.replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch));
-}
 
 export async function collectKeys(): Promise<Map<string, Set<string>>> {
   const keys = new Map<string, Set<string>>();
@@ -22,8 +19,8 @@ export async function collectKeys(): Promise<Map<string, Set<string>>> {
   for await (const relative of glob.scan({ cwd: repoRoot })) {
     if (relative.startsWith("src/i18n/") || /\.(test|spec)\.tsx?$/.test(relative)) continue;
     const text = await readFile(path.join(repoRoot, relative), "utf8");
-    for (const match of text.matchAll(CALL)) {
-      const key = unescape(match[1] ?? match[2] ?? match[3] ?? "");
+    const literals = [...text.matchAll(CALL)].map((match) => unescapeLiteral(match[1] ?? match[2] ?? match[3] ?? ""));
+    for (const key of [...literals, ...conditionalKeys(text)]) {
       if (!key.trim()) continue;
       let files = keys.get(key);
       if (!files) keys.set(key, (files = new Set()));

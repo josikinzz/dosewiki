@@ -74,7 +74,18 @@
         "Replication": "بازسازی تجربه"
       }
     },
+    "{{count}} replication is not shown here because of disturbing content. It is on the {{link}} page.": {
+      "terms": {
+        "Replication": "بازسازی تجربه"
+      }
+    },
     "{{count}} replications": {
+      "terms": {
+        "Replication": "بازسازی تجربه",
+        "Replications": "بازسازی‌های تجربه"
+      }
+    },
+    "{{count}} replications are not shown here because of disturbing content. They are on the {{link}} page.": {
       "terms": {
         "Replication": "بازسازی تجربه",
         "Replications": "بازسازی‌های تجربه"
@@ -112,6 +123,11 @@
       "terms": {
         "Media": "رسانه",
         "Videos": "ویدیوها"
+      }
+    },
+    "{{name}} doesn't have a bio or published work on the wiki yet. Check back once they've added a profile or contributed an article or trip report.": {
+      "terms": {
+        "trip report": "گزارش تجربه"
       }
     },
     "{{name}} dosage, duration, effects, interactions, and safety information": {
@@ -258,6 +274,7 @@
     "**Antidepressants** are a class of psychoactive medications that treat depression and related conditions. Most antidepressants slow the reabsorption of serotonin or noradrenaline in the brain, which keeps more of it active over time. For this reason, they have no immediate effect and take weeks to work. An antidepressant is not the opposite of a \"depressant\" drug. The two words use \"depress\" in different senses: one refers to the mood disorder, and the other refers to a slower nervous system.": {
       "terms": {
         "Antidepressant": "ضدافسردگی",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Depression": "افسردگی",
         "Drug": "ماده",
         "Other": "سایر"
@@ -329,12 +346,16 @@
     },
     "**Depressants** (also known as \"downers\") are a class of psychoactive substances that slow the central nervous system. They produce relaxation, calm, less anxiety, drowsiness, and lower inhibition. Most depressants strengthen GABA, the main inhibitory or \"braking\" system of the brain. A stronger GABA system reduces activity across the nervous system. The word \"depressant\" means lower nervous-system activity. It does not mean sadness.": {
       "terms": {
-        "Anxiety": "اضطراب"
+        "Anxiety": "اضطراب",
+        "Central nervous system": "دستگاه عصبی مرکزی",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
       }
     },
     "**Depressants** (also known as \"downers\") are a class of psychoactive substances that slow the central nervous system. They produce relaxation, calm, less anxiety, drowsiness, and lower inhibition. Most depressants strengthen GABA, the main inhibitory or \"braking\" system of the brain. The word \"depressant\" means lower nervous-system activity. It does not mean sadness.": {
       "terms": {
-        "Anxiety": "اضطراب"
+        "Anxiety": "اضطراب",
+        "Central nervous system": "دستگاه عصبی مرکزی",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
       }
     },
     "**Dissociatives** are a subclass of hallucinogen that produce a feeling of detachment from the body, the sense of self, and the surroundings. Dissociatives mainly block NMDA receptors, which are part of the glutamate system. This system binds sensory information and the sense of self into one coherent experience. The block interrupts this system and creates the sense of disconnection. At low doses, the effect is a floaty, dreamlike state. At high doses, the effect is a full out-of-body experience.": {
@@ -404,7 +425,10 @@
     },
     "**Entactogens** (also known as empathogens) are a class of psychoactive substances that produce emotional openness, empathy, warmth, and closeness to other people. Entactogens mainly cause a large release of serotonin, with some dopamine and noradrenaline. This mix makes the experience mildly euphoric and social, not strongly hallucinatory. The name comes from the Greek *en* (\"within\"), the Latin *tactus* (\"touch\"), and *-gen* (\"to produce\"). Together these parts mean \"to touch within.\"": {
       "terms": {
+        "Empathogen": "همدلی‌زا",
+        "Empathogens": "همدلی‌زاها",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "Other": "سایر"
       }
     },
@@ -480,6 +504,7 @@
         "Barbiturates": "باربیتورات‌ها",
         "Benzodiazepine": "بنزودیازپین",
         "Benzodiazepines": "بنزودیازپین‌ها",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Drug": "ماده",
         "Opioid": "اپیوئید",
         "Sedation": "آرام‌بخشی",
@@ -488,6 +513,7 @@
     },
     "**Stimulants** (also known as \"uppers\") are a class of psychoactive substances that speed up the central nervous system. They increase energy, alertness, wakefulness, and focus. They also reduce appetite and fatigue. Stimulants mainly raise the levels of dopamine and noradrenaline, the drive and alertness chemicals of the brain. These raised levels are also the reason that a crash often follows the effects. The name comes from the Latin *stimulare*, which means \"to goad on.\"": {
       "terms": {
+        "Central nervous system": "دستگاه عصبی مرکزی",
         "stimulant": "محرک",
         "Wakefulness": "بیداری"
       }
@@ -1038,6 +1064,12 @@
         "Replications": "بازسازی‌های تجربه"
       }
     },
+    "About the Subjective Effect Index": {
+      "terms": {
+        "Effect Index": "Effect Index",
+        "Subjective Effect Index": "نمایه اثرات ذهنی"
+      }
+    },
     "Adamantane": {
       "terms": {
         "Adamantane": "آدامانتان"
@@ -1104,6 +1136,12 @@
         "Alcohol": "الکل"
       }
     },
+    "Alcohols are a chemical class of organic compounds bearing a hydroxyl group on a saturated carbon. Members differ by the size and branching of the carbon skeleton carrying that hydroxyl. Several act as central nervous system depressants, with the simplest and most widely consumed being the archetype of the class, alongside less common branched relatives. The hydroxyl group on a saturated carbon is the defining structural feature of the class.": {
+      "terms": {
+        "Central nervous system": "دستگاه عصبی مرکزی",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
+      }
+    },
     "Alkaloid (indole)": {
       "terms": {
         "Indole": "ایندول"
@@ -1129,6 +1167,11 @@
       "terms": {
         "Artist": "هنرمند",
         "Artists": "هنرمندان"
+      }
+    },
+    "All depressants": {
+      "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
       }
     },
     "All effects": {
@@ -1165,6 +1208,7 @@
     "Amines are a chemical class of organic compounds built around a basic nitrogen atom bonded to alkyl or aryl groups. The amine is the broadest structural family in psychopharmacology, from which nearly every classical stimulant, psychedelic, opioid, and depressant scaffold on this site descends. Because the class is so general, its members span every psychoactive category rather than sharing a single effect profile. Most of the more specific structural families described here can be traced back to this simple nitrogen-centered arrangement.": {
       "terms": {
         "Amine": "آمین",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Opioid": "اپیوئید",
         "psychedelic": "روان‌گردان",
         "stimulant": "محرک"
@@ -1180,6 +1224,7 @@
         "Aminoindane": "آمینوایندان",
         "Amphetamine": "آمفتامین",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "stimulant": "محرک"
       }
     },
@@ -1300,6 +1345,7 @@
       "terms": {
         "Anilidopiperidine": "آنیلیدوپیپریدین",
         "Opioid": "اپیوئید",
+        "Overdose": "اوردوز",
         "Piperidine": "پیپریدین",
         "Synthetic": "صنعتی"
       }
@@ -1330,9 +1376,19 @@
         "Antidepressant": "ضدافسردگی"
       }
     },
+    "Antidepressants": {
+      "terms": {
+        "Antidepressant": "ضدافسردگی"
+      }
+    },
     "Antihistamines": {
       "terms": {
         "Antihistamines": "آنتی‌هیستامین‌ها"
+      }
+    },
+    "Antimalarial (with CNS effects)": {
+      "terms": {
+        "CNS": "دستگاه عصبی مرکزی"
       }
     },
     "Antipsychotic": {
@@ -1341,6 +1397,11 @@
       }
     },
     "Antipsychotic (atypical)": {
+      "terms": {
+        "Antipsychotic": "ضدروان‌پریشی"
+      }
+    },
+    "Antipsychotics": {
       "terms": {
         "Antipsychotic": "ضدروان‌پریشی"
       }
@@ -1354,6 +1415,11 @@
       "terms": {
         "Anxiety": "اضطراب",
         "Anxiety suppression": "سرکوب اضطراب"
+      }
+    },
+    "Anything else. For collaboration, legal or media questions, or takedown requests, email contact@dose.wiki instead.": {
+      "terms": {
+        "Media": "رسانه"
       }
     },
     "appearance.dark": {
@@ -1438,6 +1504,7 @@
         "Amine": "آمین",
         "Arylalkylamine": "آریل‌آلکیل‌آمین",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "hallucinogen": "توهم‌زا",
         "Phenethylamine": "فنتیل‌آمین",
         "stimulant": "محرک",
@@ -1454,6 +1521,11 @@
         "Arylcyclohexylamine": "آریل‌سیکلوهگزیل‌آمین"
       }
     },
+    "Arylcyclohexylamines": {
+      "terms": {
+        "Arylcyclohexylamine": "آریل‌سیکلوهگزیل‌آمین"
+      }
+    },
     "Arylcyclohexylamines are a chemical class of organic compounds built from a cyclohexane ring that carries two key groups on the same carbon, an aromatic aryl ring and an amine. The amine is often part of a second ring, such as a piperidine, or appears as a simple N-methylamino group, and members differ by the choice of aryl ring, the type of amine, and substituents added to the cyclohexane. Most arylcyclohexylamines act as dissociatives through antagonism of the NMDA receptor. The class is a structural cousin of the diarylethylamines, which achieve a similar layout using an open chain rather than a ring.": {
       "terms": {
         "Amine": "آمین",
@@ -1465,6 +1537,11 @@
       }
     },
     "Atypical Hallucinogen": {
+      "terms": {
+        "hallucinogen": "توهم‌زا"
+      }
+    },
+    "Atypical hallucinogens": {
       "terms": {
         "hallucinogen": "توهم‌زا"
       }
@@ -1635,6 +1712,7 @@
         "Benzamide": "بنزامید",
         "Opioid": "اپیوئید",
         "Other": "سایر",
+        "Overdose": "اوردوز",
         "Synthetic": "صنعتی"
       }
     },
@@ -1655,6 +1733,7 @@
         "Benzeneacetamide": "بنزن‌استامید",
         "Opioid": "اپیوئید",
         "Other": "سایر",
+        "Overdose": "اوردوز",
         "Phenethylamine": "فنتیل‌آمین",
         "Synthetic": "صنعتی"
       }
@@ -1777,6 +1856,11 @@
       }
     },
     "Benzofuranethylamine (benzofurans)": {
+      "terms": {
+        "Benzofuran": "بنزوفوران"
+      }
+    },
+    "Benzofurans": {
       "terms": {
         "Benzofuran": "بنزوفوران"
       }
@@ -1970,6 +2054,11 @@
         "Synthetic": "صنعتی"
       }
     },
+    "Cannabinoids": {
+      "terms": {
+        "Cannabinoid": "کانابینوئید"
+      }
+    },
     "Cannabinoids are a structurally diverse chemical class whose members are united by activity at the cannabinoid receptors rather than by a single common skeleton. The classical phytocannabinoid members share a dibenzopyran-type framework in which an aromatic ring bearing a hydroxyl and a long alkyl chain is fused to an oxygen-containing pyran ring and a carbocyclic terpene-derived ring. Synthetic cannabinoids often abandon this scaffold entirely, linking core groups such as indole or indazole rings through amide or ester linkers to assorted tail and head groups. Members act predominantly as cannabinoid receptor agonists, producing effects that range from mild relaxation to intense intoxication, and the class spans several distinct structural families.": {
       "terms": {
         "Cannabinoid": "کانابینوئید",
@@ -2003,6 +2092,7 @@
     "Carbamates are a chemical class of organic compounds that are esters of carbamic acid, bearing a nitrogen atom linked to a carbonyl and an oxygen. Members differ by the groups attached to the nitrogen and the ester oxygen. Historically the family was important as sedative-hypnotics and muscle relaxants acting on the central nervous system. The carbamic acid ester linkage is the defining feature of the class.": {
       "terms": {
         "Carbamate": "کاربامات",
+        "Central nervous system": "دستگاه عصبی مرکزی",
         "Sedative-hypnotics": "آرام‌بخش‌ها و خواب‌آورها"
       }
     },
@@ -2039,6 +2129,11 @@
         "Cathinone": "کاتینون"
       }
     },
+    "Cathinones": {
+      "terms": {
+        "Cathinone": "کاتینون"
+      }
+    },
     "Caution": {
       "terms": {
         "Caution": "احتیاط"
@@ -2061,6 +2156,16 @@
         "dose.wiki": "dose.wiki",
         "Sources": "منابع",
         "TripSit": "TripSit"
+      }
+    },
+    "Central nervous system": {
+      "terms": {
+        "Central nervous system": "دستگاه عصبی مرکزی"
+      }
+    },
+    "Central Nervous System": {
+      "terms": {
+        "Central nervous system": "دستگاه عصبی مرکزی"
       }
     },
     "Changes in felt bodily form": {
@@ -2109,6 +2214,11 @@
     "Closed-eye": {
       "terms": {
         "Closed-eye": "با چشمان بسته"
+      }
+    },
+    "CNS": {
+      "terms": {
+        "CNS": "دستگاه عصبی مرکزی"
       }
     },
     "Code and stored-record counts are approximate inventory snapshots; check the current tree and database. This overview simplifies rate limits and host routing. Consult `AGENTS.md`, `docs/glossary.md`, and `docs/architecture/` before operational changes.": {
@@ -2226,6 +2336,12 @@
         "Cognitive": "شناختی",
         "Cognitive Suppressions": "سرکوب‌های شناختی",
         "Suppressions": "سرکوب‌ها"
+      }
+    },
+    "Collapse trip reports": {
+      "terms": {
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
       }
     },
     "Colour enhancement": {
@@ -2497,6 +2613,11 @@
         "Delirium": "هذیان"
       }
     },
+    "Delirium and true hallucinations": {
+      "terms": {
+        "Delirium": "هذیان"
+      }
+    },
     "Delusion": {
       "terms": {
         "Delusion": "باور هذیانی"
@@ -2515,6 +2636,26 @@
     "Depicted effect": {
       "terms": {
         "Depicted effect": "اثر بازنمایی‌شده"
+      }
+    },
+    "Depressant": {
+      "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
+      }
+    },
+    "Depressant (high doses)": {
+      "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
+      }
+    },
+    "Depressant (mild)": {
+      "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
+      }
+    },
+    "Depressants": {
+      "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی"
       }
     },
     "Depression": {
@@ -2966,6 +3107,11 @@
         "Trip Reports": "گزارش‌های تجربه"
       }
     },
+    "Edits to dose.wiki articles, newest first.": {
+      "terms": {
+        "dose.wiki": "dose.wiki"
+      }
+    },
     "Effect articles such as geometry and euphoria, with VCode bodies, galleries, and audio replications (~230 stored).": {
       "terms": {
         "Audio": "صوتی",
@@ -3033,6 +3179,11 @@
         "Style Variations": "تنوع سبک‌های هنری"
       }
     },
+    "Effects Library": {
+      "terms": {
+        "Library": "کتابخانه"
+      }
+    },
     "Ego death": {
       "terms": {
         "Ego death": "مرگ ایگو"
@@ -3068,9 +3219,20 @@
         "Emotional": "هیجانی"
       }
     },
+    "Empathogen": {
+      "terms": {
+        "Empathogen": "همدلی‌زا"
+      }
+    },
     "empathogenic": {
       "terms": {
         "empathogenic": "عاطفه‌گشا"
+      }
+    },
+    "Empathogens": {
+      "terms": {
+        "Empathogen": "همدلی‌زا",
+        "Empathogens": "همدلی‌زاها"
       }
     },
     "Empathy, affection, and sociability enhancement": {
@@ -3103,6 +3265,12 @@
         "entactogenic": "عاطفه‌گشا"
       }
     },
+    "Entactogens": {
+      "terms": {
+        "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها"
+      }
+    },
     "Environmental cubism": {
       "terms": {
         "Environmental cubism": "کوبیسم محیطی"
@@ -3130,6 +3298,8 @@
     },
     "Ethers are a chemical class of organic compounds in which an oxygen atom bridges two carbon-bearing groups. Members differ by the identity of the two groups flanking that oxygen. Several volatile ethers act as central nervous system depressants and anaesthetics, and one was among the first anaesthetics and recreational depressants ever used. The oxygen bridge between two carbon groups is the defining structural feature of the class.": {
       "terms": {
+        "Central nervous system": "دستگاه عصبی مرکزی",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Ether": "اتر"
       }
     },
@@ -3156,6 +3326,12 @@
     "Existential self-realization": {
       "terms": {
         "Existential self-realization": "خودآگاهی وجودی"
+      }
+    },
+    "Expand trip reports": {
+      "terms": {
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
       }
     },
     "Experiential replications": {
@@ -3213,6 +3389,13 @@
     "Final artist": {
       "terms": {
         "Artist": "هنرمند"
+      }
+    },
+    "Find substances, effects, trip reports and contributors.": {
+      "terms": {
+        "Contributors": "مشارکت‌کنندگان",
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
       }
     },
     "First artist": {
@@ -3520,6 +3703,11 @@
         "hallucinogen": "توهم‌زا"
       }
     },
+    "Hallucinogens": {
+      "terms": {
+        "hallucinogen": "توهم‌زا"
+      }
+    },
     "Hand-curated classification trees (psychoactive / chemical / mechanism) and about-page configuration.": {
       "terms": {
         "Classification": "رده‌بندی"
@@ -3600,12 +3788,14 @@
     },
     "High doses alone or ordinary doses in combination with other depressants can fatally stop breathing.": {
       "terms": {
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Other": "سایر"
       }
     },
     "High doses alone or ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can cause seizures, delirium, or death.": {
       "terms": {
         "Delirium": "هذیان",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Other": "سایر",
         "Seizure": "تشنج"
       }
@@ -3628,6 +3818,11 @@
     "How dose.wiki substance articles are made": {
       "terms": {
         "dose.wiki": "dose.wiki"
+      }
+    },
+    "How intensity, frequency, and duration are graded.": {
+      "terms": {
+        "Duration": "مدت‌زمان اثر"
       }
     },
     "How to reach the Effect Index staff by email, and the site founder's own Discord, Reddit and email contact details.": {
@@ -4160,6 +4355,11 @@
         "Lysergamide": "لیزرگامید"
       }
     },
+    "Lysergamides": {
+      "terms": {
+        "Lysergamide": "لیزرگامید"
+      }
+    },
     "Lysergamides are a chemical class of organic compounds that are amides of lysergic acid, a complex four-ring fused ergoline structure containing an indole system embedded within additional rings, giving the molecule a rigid, locked geometry. The defining feature of the class is a carboxamide group at the ergoline 8-position, with individual members varying the amine groups on that amide. Most lysergamides are potent serotonergic psychedelics. Because the ergoline scaffold rigidly holds a tryptamine-like unit in place, lysergamides can be viewed as conformationally constrained relatives of the tryptamines.": {
       "terms": {
         "Amine": "آمین",
@@ -4337,6 +4537,11 @@
       }
     },
     "Morphinan (substituted)": {
+      "terms": {
+        "Morphinan": "مورفینان"
+      }
+    },
+    "Morphinans": {
       "terms": {
         "Morphinan": "مورفینان"
       }
@@ -4529,6 +4734,12 @@
         "Natural": "طبیعی"
       }
     },
+    "Natural cannabinoids": {
+      "terms": {
+        "Cannabinoid": "کانابینوئید",
+        "Natural": "طبیعی"
+      }
+    },
     "Nausea": {
       "terms": {
         "Nausea": "تهوع"
@@ -4634,6 +4845,7 @@
         "Benzimidazole": "بنزیمیدازول",
         "Nitazene": "نیتازن",
         "Opioid": "اپیوئید",
+        "Overdose": "اوردوز",
         "Synthetic": "صنعتی"
       }
     },
@@ -4647,6 +4859,7 @@
         "Nitazene": "نیتازن",
         "Nitazepipne": "نیتازپیپن",
         "Opioid": "اپیوئید",
+        "Overdose": "اوردوز",
         "Piperidine": "پیپریدین"
       }
     },
@@ -4661,6 +4874,7 @@
         "Nitazene": "نیتازن",
         "Nitazepyne": "نیتازپین",
         "Opioid": "اپیوئید",
+        "Overdose": "اوردوز",
         "Pyrrolidine": "پیرولیدین"
       }
     },
@@ -4780,6 +4994,11 @@
         "Nootropic": "نوتروپیک"
       }
     },
+    "Nootropics": {
+      "terms": {
+        "Nootropic": "نوتروپیک"
+      }
+    },
     "Not scheduled": {
       "terms": {
         "Not scheduled": "خارج از فهرست مواد کنترل‌شده"
@@ -4895,6 +5114,11 @@
         "Subjective Effects": "اثرات ذهنی"
       }
     },
+    "Open replication page": {
+      "terms": {
+        "Replication": "بازسازی تجربه"
+      }
+    },
     "Open the viewer to load the original media.": {
       "terms": {
         "Media": "رسانه"
@@ -4906,6 +5130,11 @@
       }
     },
     "Opioid": {
+      "terms": {
+        "Opioid": "اپیوئید"
+      }
+    },
+    "Opioids": {
       "terms": {
         "Opioid": "اپیوئید"
       }
@@ -4933,6 +5162,7 @@
     "Ordinary doses in combination with other depressants can fatally stop breathing. After prolonged dependency, stopping suddenly can also cause seizures or delirium; seek medical help.": {
       "terms": {
         "Delirium": "هذیان",
+        "Depressant": "تضعیف‌کننده دستگاه عصبی مرکزی",
         "Other": "سایر",
         "Seizure": "تشنج"
       }
@@ -4975,9 +5205,15 @@
         "Other": "سایر"
       }
     },
+    "Other Effects": {
+      "terms": {
+        "Other": "سایر"
+      }
+    },
     "Other entactogens": {
       "terms": {
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "Other": "سایر",
         "Other entactogens": "سایر انتاکتوژن‌ها"
       }
@@ -5005,6 +5241,12 @@
         "Other": "سایر"
       }
     },
+    "Other sedative-hypnotics": {
+      "terms": {
+        "Other": "سایر",
+        "Sedative-hypnotics": "آرام‌بخش‌ها و خواب‌آورها"
+      }
+    },
     "Other stimulants": {
       "terms": {
         "Other": "سایر",
@@ -5026,8 +5268,14 @@
         "Physical": "جسمی"
       }
     },
+    "Overdose": {
+      "terms": {
+        "Overdose": "اوردوز"
+      }
+    },
     "OVERDOSE, COMBINATIONS, & WITHDRAWAL CAN BE FATAL": {
       "terms": {
+        "Overdose": "اوردوز",
         "withdrawal": "علائم ترک"
       }
     },
@@ -5450,6 +5698,11 @@
         "Plateau": "پایداری اثر"
       }
     },
+    "Plateaus, dosing tiers, and effects": {
+      "terms": {
+        "Plateau": "پایداری اثر"
+      }
+    },
     "Plateaus, dosing tiers, and the dissociative experience end to end": {
       "terms": {
         "dissociative": "منفک‌کننده",
@@ -5659,12 +5912,6 @@
         "Sedative-hypnotics": "آرام‌بخش‌ها و خواب‌آورها"
       }
     },
-    "r/replications": {
-      "terms": {
-        "Replication": "بازسازی تجربه",
-        "Replications": "بازسازی‌های تجربه"
-      }
-    },
     "R2 stores replication files. Turnstile adds a CAPTCHA to site feedback; [other intake controls](#s7) and [media handling](#s9) are described below.": {
       "terms": {
         "Media": "رسانه",
@@ -5681,6 +5928,11 @@
       "terms": {
         "Racetam": "راستام",
         "Racetam and peptide-like": "راستام‌ها و ترکیبات شبه‌پپتیدی"
+      }
+    },
+    "Racetams and related peptides": {
+      "terms": {
+        "Racetam": "راستام"
       }
     },
     "Racetams are a chemical class of organic compounds that share a five-membered 2-pyrrolidinone ring, a pyrrolidine ring carrying a single carbonyl group, which is the structure their \"-racetam\" suffix refers to. Members differ by the groups attached to that ring, most often an acetamide on the ring nitrogen, plus further additions that give the various relatives. Racetams are generally marketed as nootropics, with proposed effects on cognition and memory, though their mechanisms are not fully established. The 2-pyrrolidinone nucleus is the consistent backbone uniting the family.": {
@@ -5758,6 +6010,11 @@
     "Relaxation": {
       "terms": {
         "Relaxation": "آرامش"
+      }
+    },
+    "Repaired references": {
+      "terms": {
+        "References": "مراجع"
       }
     },
     "Replicates": {
@@ -5848,6 +6105,12 @@
         "Replications": "بازسازی‌های تجربه",
         "Subjective Effects": "اثرات ذهنی",
         "Videos": "ویدیوها"
+      }
+    },
+    "Replications are credited to their creator when known. Rights remain with the creator or rightsholder unless an item states another licence. See the {{terms}} to correct a credit or request removal.": {
+      "terms": {
+        "Replication": "بازسازی تجربه",
+        "Replications": "بازسازی‌های تجربه"
       }
     },
     "Replications by {{artist}}": {
@@ -6009,6 +6272,11 @@
         "Library": "کتابخانه"
       }
     },
+    "Search the library…": {
+      "terms": {
+        "Library": "کتابخانه"
+      }
+    },
     "Sedation": {
       "terms": {
         "Sedation": "آرام‌بخشی"
@@ -6056,6 +6324,11 @@
       }
     },
     "Sensory": {
+      "terms": {
+        "Sensory": "حسی"
+      }
+    },
+    "Sensory Effects": {
       "terms": {
         "Sensory": "حسی"
       }
@@ -6182,6 +6455,12 @@
         "PsychonautWiki": "PsychonautWiki"
       }
     },
+    "So, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, who co-founded dose.wiki and founded PsychonautWiki and numerous similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long-term process. For example, the first draft of PsychonautWiki took an entire community of people from 2011 to 2016, with incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn’t need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine-readable dataset, for anybody to download. Months of human review followed before we felt comfortable publishing it, and in total the process took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.": {
+      "terms": {
+        "dose.wiki": "dose.wiki",
+        "PsychonautWiki": "PsychonautWiki"
+      }
+    },
     "Social": {
       "terms": {
         "Social": "اجتماعی"
@@ -6269,6 +6548,11 @@
       }
     },
     "Stimulant (mild)": {
+      "terms": {
+        "stimulant": "محرک"
+      }
+    },
+    "Stimulants": {
       "terms": {
         "stimulant": "محرک"
       }
@@ -6427,6 +6711,11 @@
         "trip report": "گزارش تجربه"
       }
     },
+    "Substance entries are still in beta. They may contain inaccuracies and/or lack citations. See": {
+      "terms": {
+        "Citations": "ارجاعات"
+      }
+    },
     "Substance replications": {
       "terms": {
         "Replication": "بازسازی تجربه",
@@ -6460,6 +6749,7 @@
         "Amphetamine": "آمفتامین",
         "Amphetamines": "آمفتامین‌ها",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "Phenethylamine": "فنتیل‌آمین",
         "psychedelic": "روان‌گردان",
         "Psychedelics": "روان‌گردان‌ها",
@@ -6473,6 +6763,7 @@
         "Amphetamines": "آمفتامین‌ها",
         "Benzofuran": "بنزوفوران",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "Phenethylamine": "فنتیل‌آمین",
         "stimulant": "محرک"
       }
@@ -6490,8 +6781,14 @@
         "Amphetamines": "آمفتامین‌ها",
         "Cathinone": "کاتینون",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "stimulant": "محرک",
         "Substituted cathinone": "کاتینون استخلاف‌شده"
+      }
+    },
+    "Substituted diarylethylamines": {
+      "terms": {
+        "Diarylethylamine": "دی‌آریل‌اتیل‌آمین"
       }
     },
     "Substituted phenethylamine": {
@@ -6504,6 +6801,7 @@
       "terms": {
         "Amine": "آمین",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "hallucinogen": "توهم‌زا",
         "Phenethylamine": "فنتیل‌آمین",
         "stimulant": "محرک",
@@ -6588,6 +6886,12 @@
     },
     "Synthetic": {
       "terms": {
+        "Synthetic": "صنعتی"
+      }
+    },
+    "Synthetic cannabinoids": {
+      "terms": {
+        "Cannabinoid": "کانابینوئید",
         "Synthetic": "صنعتی"
       }
     },
@@ -6794,7 +7098,57 @@
         "Trip Reports": "گزارش‌های تجربه"
       }
     },
+    "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth.\n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday.\n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "دوز مصرفی",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "تداخل‌ها",
+        "Other": "سایر",
+        "Pharmacology": "فارماکولوژی",
+        "PsychonautWiki": "PsychonautWiki",
+        "References": "مراجع",
+        "Replication": "بازسازی تجربه",
+        "Replications": "بازسازی‌های تجربه",
+        "Subjective Effect Index": "نمایه اثرات ذهنی",
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
+      }
+    },
     "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "دوز مصرفی",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "تداخل‌ها",
+        "Other": "سایر",
+        "Pharmacology": "فارماکولوژی",
+        "References": "مراجع",
+        "Replication": "بازسازی تجربه",
+        "Replications": "بازسازی‌های تجربه",
+        "Subjective Effect Index": "نمایه اثرات ذهنی",
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
+      }
+    },
+    "The factual knowledge within substance articles draw on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Real life human beings then reviewed and carefully edited each output over the course of months. The [how articles are made](/docs/how) explains the process in depth. \n\nSo, why did we use LLMs as part of this process? This was done for several reasons, but primarily speed, practicality, and reproducibility. Josie Kins, a co-founder of this project, the founder of PsychonautWiki, and numerous other similar projects, has real-world experience hand-crafting substance encyclopedias with teams of human beings. We know what it takes. It is an incredibly arduous and long term process. For example, the first draft of psychonautwiki took an entire community of people from 2011-2016. With incredibly few people reliably sticking around, and their workflows always leaving with them. Our community doesn't need a modern and open platform in 5 years from now. We need one yesterday. \n\nThis is why factual knowledge from across the internet was carefully scraped from online resources, assembled into either mechanistic parsers or an LLM synthesis pipeline, and aggregated into a single beautifully machine readable dataset, for anybody to download. A process that was followed by months of human review before we felt comfortable publishing it, and in total took about a year to complete. We deeply care about what we are doing here, and are now building as humans on top of this new open standard.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
+      "terms": {
+        "dosage": "دوز مصرفی",
+        "dose.wiki": "dose.wiki",
+        "Effect Index": "Effect Index",
+        "Interactions": "تداخل‌ها",
+        "Other": "سایر",
+        "Pharmacology": "فارماکولوژی",
+        "PsychonautWiki": "PsychonautWiki",
+        "References": "مراجع",
+        "Replication": "بازسازی تجربه",
+        "Replications": "بازسازی‌های تجربه",
+        "Subjective Effect Index": "نمایه اثرات ذهنی",
+        "trip report": "گزارش تجربه",
+        "Trip Reports": "گزارش‌های تجربه"
+      }
+    },
+    "The factual knowledge within substance articles draws on decades of documentation by scientists, psychonauts, and the harm-reduction community, gathered from [ten harm-reduction and reference resources](/docs/how#sources). Each article links to the source pages that informed it.\n\nSubstance articles were drafted by LLMs, with dosage information transcribed by software from online tables. Editors then review and edit each article by hand, and the [Coverage page](/about/coverage) counts how many are done. [How articles are made](/docs/how) explains the process in depth.\n\n**dose.wiki is in beta.** Each article’s **Article Status** section tracks its progress and identifies whether it has been human-reviewed. Review is essential to trustworthiness: reviewers verify pharmacology, check dosage and interactions for potentially harmful errors, and add corrections, references, and their own explanations. Errors can have serious real-world consequences, so we welcome anyone able to submit feedback via the forms at the bottom of each substance article!\n\nThe other collections are entirely human-created:\n\n- **Effect articles** form the [Subjective Effect Index](/effects), written over more than a decade across several websites.\n- **Replications** depict the subjective appearance of experiences through artwork, mostly by members of Reddit’s [r/replications](https://reddit.com/r/replications) community.\n- **Trip reports** are written by their authors and reviewed by an editor before publication.\n\nThe site and dataset continue to evolve toward 1.0. Check back for updates, or [send questions, comments, and corrections](#contact).": {
       "terms": {
         "dosage": "دوز مصرفی",
         "dose.wiki": "dose.wiki",
@@ -6850,6 +7204,7 @@
         "Amphetamine": "آمفتامین",
         "Amphetamines": "آمفتامین‌ها",
         "Entactogen": "انتاکتوژن",
+        "Entactogens": "انتاکتوژن‌ها",
         "MDxx": "MDxx",
         "Phenethylamine": "فنتیل‌آمین"
       }
@@ -7017,6 +7372,11 @@
       }
     },
     "These combinations are not usually physically harmful, but may produce undesirable effects, such as physical discomfort or overstimulation. Extreme use may cause physical health issues. Synergistic effects may be unpredictable. Care should be taken when choosing to use this combination.": {
+      "terms": {
+        "Physical": "جسمی"
+      }
+    },
+    "These combinations carry a considerable risk of physical harm. Avoid them where possible.": {
       "terms": {
         "Physical": "جسمی"
       }
@@ -7426,6 +7786,11 @@
         "Tropane": "تروپان"
       }
     },
+    "Tropane alkaloids": {
+      "terms": {
+        "Tropane": "تروپان"
+      }
+    },
     "Tropane alkaloids are a chemical class of organic compounds defined by the tropane ring system, a bicyclic structure in which a nitrogen-containing bridge spans a seven-membered carbon ring, formally a fused pyrrolidine and piperidine sharing two carbons with an N-methyl bridge. Members carry various groups esterified or attached to this bicyclic core, and the choice of these groups determines the pharmacology. The class spans dopaminergic stimulants as well as anticholinergic deliriants that block the muscarinic acetylcholine receptors. The rigid bridged tropane skeleton is the common structural feature uniting the class.": {
       "terms": {
         "deliriant": "هذیان‌آور",
@@ -7452,6 +7817,11 @@
         "Tryptamine": "تریپتامین"
       }
     },
+    "Tryptamines": {
+      "terms": {
+        "Tryptamine": "تریپتامین"
+      }
+    },
     "Tutorials and resources for replicating specific subjective effects, preserved from the Effect Index archive.": {
       "terms": {
         "Effect Index": "Effect Index",
@@ -7463,6 +7833,11 @@
       "terms": {
         "Media": "رسانه",
         "Replication": "بازسازی تجربه"
+      }
+    },
+    "Tutorials for recreating specific subjective effects.": {
+      "terms": {
+        "Subjective Effects": "اثرات ذهنی"
       }
     },
     "U-compound": {
@@ -7818,6 +8193,11 @@
       "terms": {
         "Effect Index": "Effect Index",
         "Subjective Effect Index": "نمایه اثرات ذهنی"
+      }
+    },
+    "Which article would you like? A name, CAS number or links to sources all help.": {
+      "terms": {
+        "Sources": "منابع"
       }
     },
     "Whole-article saves use `save-orchestrator/` and `/api/save-article`; other tools use `/api/dev/*`. Routes enforce session roles and named rate limits. The browser never holds an admin key.": {

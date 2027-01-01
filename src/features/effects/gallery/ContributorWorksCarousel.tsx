@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/common/Icon";
 import { PublicPill } from "@/components/common/PublicTokens";
 import { PublicSectionHeading } from "@/components/layout/PublicPagePrimitives";
@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import type { GalleryReplication } from "@/types/replications";
 import { GalleryMediaTile } from "./GalleryMediaTile";
-import { artistUrlKey, isWithheldFromArtistViews } from "./galleryArtistIdentity";
+import { rememberViewerOpener } from "@/features/replications/viewerReturn";
+import { artistUrlKey } from "./galleryArtistIdentity";
 import {
   buildGalleryFocusUrl,
   buildReplicationViewerUrl,
@@ -28,11 +29,7 @@ export function ContributorWorksCarousel({
   const [index, setIndex] = useState(0);
   const trackRef = useRef<HTMLUListElement | null>(null);
 
-  const shown = useMemo(
-    () => works.filter((work) => !isWithheldFromArtistViews(work)),
-    [works],
-  );
-  const count = shown.length;
+  const count = works.length;
 
   const step = (delta: number) => {
     const next = Math.min(Math.max(index + delta, 0), count - 1);
@@ -109,10 +106,11 @@ export function ContributorWorksCarousel({
         aria-label={t("Replications by {{artist}}", { artist: contributorName })}
         className="flex snap-x snap-mandatory list-none gap-3 overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]"
       >
-        {shown.map((work) => (
+        {works.map((work) => (
           <li key={work._id} className="shrink-0 snap-start">
             <GalleryMediaTile
               replication={work}
+              onOpen={(event) => rememberViewerOpener(event, work.slug)}
               frameClassName="h-44 sm:h-52"
               viewerHref={buildReplicationViewerUrl(
                 buildGalleryFocusUrl({

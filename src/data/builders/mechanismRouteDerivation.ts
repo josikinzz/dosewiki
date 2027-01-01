@@ -2,10 +2,12 @@ import {
   isDirectUrlOnlySubstance,
   isHiddenSubstance,
   UNQUALIFIED_MECHANISM_QUALIFIER_KEY,
-  normalizeMechanisms,
   type NormalizedMechanism,
   type SubstancePriority,
 } from "../../schema";
+import { stripCitationTokens } from "../../lib/citations/citationTokens";
+import { parseQualifiedMechanismLabel } from "../../schema/substance/mechanismNormalization";
+import { publishedMechanism } from "../config/publishedMechanisms";
 import type { MechanismSummary } from "./library";
 import { normalizeTaxonomyKey } from "./taxonomy";
 
@@ -66,20 +68,20 @@ export function deriveMechanismRouteData<TRecord>(
     }
 
     for (const mechanism of source.mechanisms) {
-      const [normalizedMechanism] = normalizeMechanisms([
-        mechanism.label || mechanism.base,
-      ]);
-      if (!normalizedMechanism) {
+      const { base, qualifier: writtenQualifier } = parseQualifiedMechanismLabel(
+        stripCitationTokens(mechanism.label || mechanism.base),
+      );
+      const published = publishedMechanism(base, writtenQualifier);
+      if (!published) {
         continue;
       }
 
-      const normalizedBase = normalizedMechanism.base;
-      const slug = normalizedMechanism.slug;
+      const { name, slug } = published;
 
       let accumulator = mechanismMap.get(slug);
       if (!accumulator) {
         accumulator = {
-          name: normalizedBase,
+          name,
           records: new Set(),
           qualifierMap: new Map(),
           qualifiers: [],
@@ -91,14 +93,14 @@ export function deriveMechanismRouteData<TRecord>(
       accumulator.records.add(source.record);
 
       const qualifierKey =
-        normalizedMechanism.qualifierSlug ??
+        published.qualifier?.slug ??
         UNQUALIFIED_MECHANISM_QUALIFIER_KEY;
       let qualifier = accumulator.qualifierMap.get(qualifierKey);
       if (!qualifier) {
         qualifier = {
           key: qualifierKey,
-          label: normalizedMechanism.qualifier ?? "General (no qualifier)",
-          qualifier: normalizedMechanism.qualifier,
+          label: published.qualifier?.label ?? "General",
+          qualifier: published.qualifier?.label,
           records: new Set(),
         };
         accumulator.qualifierMap.set(qualifierKey, qualifier);

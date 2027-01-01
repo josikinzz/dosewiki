@@ -10,7 +10,6 @@ import {
 import { PublicTocStrip } from "@/components/common/PublicTocStrip";
 import { StateCard } from "@/components/common/StateCard";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
-import { Button } from "@/components/ui/button";
 import { getEffectCategoryDefinition } from "@/data/effectCategoryDefinitions";
 import { GuideLinkLine } from "@/features/articles/components/GuideLinkLine";
 import { ARTICLE_GUIDES_BY_CLASS } from "@/features/articles/domain/articleGuides";
@@ -110,22 +109,24 @@ export function EffectCategoryPage({
         {tocItems.length > 0 ? <PublicTocStrip items={tocItems} /> : null}
 
         <div>
-          <Button variant="secondary" shape="pill" size="pill" asChild>
-            <SmartLink href={backHref ?? publicHref.effects()}>
-              <Icon icon="lucide:arrow-left" size={16} />
-              {t("Back to Effects Index")}
-            </SmartLink>
-          </Button>
+          <SmartLink
+            href={backHref ?? publicHref.effects()}
+            className="theme-back-link theme-focus-ring group inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium transition-colors motion-reduce:transition-none"
+          >
+            <Icon
+              icon="lucide:arrow-left"
+              className="h-4 w-4 transition group-hover:-translate-x-0.5 motion-reduce:transition-none"
+            />
+            {t("Subjective Effect Index")}
+          </SmartLink>
         </div>
 
         <header className="flex flex-col gap-4 border-b border-dose-divider pb-8">
           <p className="type-kicker theme-text-faint">{t("Effect category")}</p>
-          <h1 className="type-page-title theme-accent-heading flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Icon
-              icon={icon}
-              size="1.05em"
-              className="theme-accent-heading shrink-0"
-            />
+          <h1 className="type-page-title theme-accent-heading flex items-start gap-x-3 sm:gap-x-4">
+            <span className="flex h-lh shrink-0 items-center">
+              <Icon icon={icon} size="0.92em" />
+            </span>
             <span className="min-w-0">{title}</span>
           </h1>
           <div className={`${PROSE_CLASS} flex flex-col gap-4`}>
@@ -159,7 +160,7 @@ export function EffectCategoryPage({
             compact
           />
         ) : groups.length > 0 ? (
-          <IndexPanelMasonry padded={false}>
+          <IndexPanelMasonry padded={false} align="start">
             {groups.map((group) => (
               <div
                 key={group.id}

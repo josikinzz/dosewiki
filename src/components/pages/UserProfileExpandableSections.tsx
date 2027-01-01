@@ -17,7 +17,8 @@ import type { ReportCardModel } from "@/types/tripReport";
 import { icons } from "@/utils/iconNames";
 import { publicHref } from "@/utils/publicHref";
 import { useT, useUiLocale } from "@/i18n/client";
-import { formattingLocale } from "@/i18n/messages";
+import type { UiLocale } from "@/i18n/messages";
+import { formatChangeDay, formatChangeTime } from "@/components/changelog/changeDates";
 import { cn } from "@/lib/utils";
 
 interface UserTripReportsSectionProps {
@@ -65,7 +66,7 @@ export function UserTripReportsSection({
     <section className="space-y-5">
       <PublicSectionHeading
         icon={icons.fileSignature}
-        title={t("Trip Reports")}
+        title={t("Trip reports")}
         titleElement="h2"
         actions={
           <PublicPill tone="neutral" size="sm">
@@ -87,6 +88,7 @@ export function UserTripReportsSection({
               <div key={report.slug} className={startIndex > 0 ? "theme-reveal-enter" : undefined}>
                 <ReportCard
                   report={report}
+                  showAuthor={false}
                   href={
                     reportHrefPrefix
                       ? `${reportHrefPrefix}${report.slug}`
@@ -145,11 +147,7 @@ function ContributionRow({
   const [hasOpenedDiff, setHasOpenedDiff] = useState(false);
   const t = useT();
   const locale = useUiLocale();
-  const time = new Intl.DateTimeFormat(formattingLocale(locale), {
-    hour: "numeric",
-    minute: "2-digit",
-    ...(showSeconds ? { second: "2-digit" } : {}),
-  }).format(new Date(entry.createdAt));
+  const time = formatChangeTime(entry.createdAt, locale, showSeconds);
   const detailsId = `contribution-details-${entry.id}`;
   const diffId = `contribution-diff-${entry.id}`;
   const articles = entry.articles.slice(0, CONTRIBUTION_ARTICLE_LINK_CAP);
@@ -280,11 +278,11 @@ type ContributionDayGroup = {
 
 function groupContributionsByDay(
   entries: readonly PublicProfileHistoryEntry[],
-  dayFormat: Intl.DateTimeFormat,
+  locale: UiLocale,
 ): ContributionDayGroup[] {
   const groups: ContributionDayGroup[] = [];
   for (const entry of entries) {
-    const label = dayFormat.format(new Date(entry.createdAt));
+    const label = formatChangeDay(entry.createdAt, locale);
     const current = groups[groups.length - 1];
     if (current && current.label === label) {
       current.entries.push(entry);
@@ -301,11 +299,6 @@ export function UserContributionsSection({
 }: UserContributionsSectionProps) {
   const t = useT();
   const locale = useUiLocale();
-  const dayFormat = new Intl.DateTimeFormat(formattingLocale(locale), {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 
   if (history.length === 0) {
     return null;
@@ -330,6 +323,8 @@ export function UserContributionsSection({
         }
       />
 
+      <p className="theme-text-faint text-xs">{t("Times are UTC")}</p>
+
       <ExpandableList
         id={`${profileKey}-contributions`}
         ariaLabelBase={t("contributions")}
@@ -339,9 +334,9 @@ export function UserContributionsSection({
       >
         {({ items, startIndex }) => (
           <div className={cn("space-y-4", startIndex > 0 && "theme-reveal-enter")}>
-            {groupContributionsByDay(items, dayFormat).map((group) => (
+            {groupContributionsByDay(items, locale).map((group) => (
               <div key={group.label} className="space-y-2">
-                <div className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.12em]">
+                <div className="theme-text-faint type-meta-label">
                   {group.label}
                 </div>
                 <NestedContentCard radius="xl" padding="none" className="overflow-hidden">

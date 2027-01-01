@@ -62,7 +62,7 @@ export function ArticlesIndexPage({
               heading={t(group.label)}
               icon={group.icon}
             >
-              <p className="theme-text-muted mt-1 text-xs leading-5">{t(group.blurb)}</p>
+              <p className="theme-text-muted mt-1 px-3 text-xs leading-5">{t(group.blurb)}</p>
               <ul className="mt-3">
                 {group.articles.map((article) => (
                   <ArticleIndexRowItem key={article.slug} article={article} />
@@ -100,7 +100,7 @@ function ArticleIndexRowItem({ article }: { article: ArticleIndexRow }) {
         </span>
         {article.description ? (
           <span className="theme-text-muted min-w-0 basis-full text-xs leading-5 sm:flex-1 sm:truncate">
-            {article.description}
+            {t(article.description)}
           </span>
         ) : null}
         {meta ? (

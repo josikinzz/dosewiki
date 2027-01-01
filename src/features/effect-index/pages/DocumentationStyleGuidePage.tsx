@@ -29,26 +29,24 @@ interface StyleGuideSection {
 const SECTIONS: readonly StyleGuideSection[] = [
   {
     id: "rules-of-thumb",
-    title: "Rules of Thumb",
+    title: "Rules of thumb",
     icon: icons.lightbulb,
     body: {
       kind: "list",
       items: [
         "Use simplistic and easily understandable language over complex and obscure language wherever possible. This is to ensure that the SEI is as accessible to the general public as possible.",
-        'Do not make absolute or black/white assertions. For example "XYZ can creating the feeling that" over "XYZ will create the feeling that"',
-        "Do not talk about the conclusions reached during these states as if they are inherently true, instead make it clear that you are simply describing the experience of them.",
       ],
     },
   },
   {
     id: "facts-and-speculation",
-    title: "Write about facts, note speculation:",
+    title: "Write about facts, note speculation",
     icon: icons.scale,
     body: {
       kind: "list",
       items: [
         "Find a balance between (a) acknowledging when content is subjective or speculative, and (b) using a direct and confident writing style.",
-        'Do not make absolute or black/white assertions. For example "XYZ can creating the feeling that" over "XYZ will create the feeling that"',
+        "Do not make absolute or black/white assertions. For example “XYZ can create the feeling that” over “XYZ will create the feeling that”",
         "Do not talk about the conclusions reached during these states as if they are inherently true, instead make it clear that you are simply describing the experience of them.",
       ],
     },
@@ -84,16 +82,18 @@ const SECTIONS: readonly StyleGuideSection[] = [
       items: [
         {
           text: "“A person” is preferred",
-          children: ['"At this level a person experiences morphing"'],
+          children: ["“At this level a person experiences morphing”"],
         },
-        "“One’s” is secondary and provides variety",
-        "“At this level one’s vision is completely encompassed by geometry”",
+        {
+          text: "“One’s” is secondary and provides variety",
+          children: ["“At this level one’s vision is completely encompassed by geometry”"],
+        },
       ],
     },
   },
   {
     id: "outro-paragraph",
-    title: "Outro paragraph sentence:",
+    title: "Outro paragraph sentence",
     icon: icons.fileText,
     body: {
       kind: "template",
@@ -102,7 +102,7 @@ const SECTIONS: readonly StyleGuideSection[] = [
   },
   {
     id: "word-preferences",
-    title: "Word preferences:",
+    title: "Word preferences",
     icon: icons.bookOpen,
     body: {
       kind: "preferences",
@@ -153,14 +153,14 @@ const SECTIONS: readonly StyleGuideSection[] = [
   },
   {
     id: "grammar-preferences",
-    title: "Grammatical/syntax preferences:",
+    title: "Grammatical/syntax preferences",
     icon: icons.pencil,
     body: {
       kind: "list",
       items: [
-        'To refer to all possible trips: use "a trip" or "a [substance] trip" is preferred when referring to a trip. This makes the language general and inclusive, so it is clear that a specific trip or kind of trip is not being denoted. Example: "The first stage of a DMT trip is the onset"',
-        'To refer to specific trips: use "the trip": use "the trip" or "the [substance] trip" when referring to a specific trip in narrative, or when a kind of experience given specific parameters is being discussed. Example: "After describing the LSD trip Hofmann had experienced, the lecture hall giggled."',
-        'Use of and/or: Do not use "and/or", it can always be replaced with more specific language that is more readable.',
+        "To refer to all possible trips: use “a trip” or “a [substance] trip” is preferred when referring to a trip. This makes the language general and inclusive, so it is clear that a specific trip or kind of trip is not being denoted. Example: “The first stage of a DMT trip is the onset”",
+        "To refer to specific trips: use “the trip”: use “the trip” or “the [substance] trip” when referring to a specific trip in narrative, or when a kind of experience given specific parameters is being discussed. Example: “After describing the LSD trip Hofmann had experienced, the lecture hall giggled.”",
+        "Use of and/or: Do not use “and/or”, it can always be replaced with more specific language that is more readable.",
       ],
     },
   },
@@ -215,7 +215,7 @@ export function DocumentationStyleGuidePage() {
   return (
     <PublicContentShell width="standard" focusTarget>
       <PageHeader
-        title="Documentation Style Guide"
+        title="Documentation style guide"
         icon={icons.bookOpen}
         description="The house style the Subjective Effect Index is written in: how effects are described, how intensity is levelled, and which words are preferred."
       />

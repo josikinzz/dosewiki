@@ -125,7 +125,7 @@ export const ExpandButton = forwardRef<HTMLButtonElement, ExpandButtonProps>(fun
           ) : label ? (
             <span className="min-w-0">{label}</span>
           ) : null}
-          <span className="shrink-0 font-semibold tabular-nums">
+          <span dir="ltr" className="shrink-0 font-semibold tabular-nums">
             {isExpanded ? "−" : "+"}
             {count ?? 0}
           </span>

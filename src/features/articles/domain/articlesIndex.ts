@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/common/Icon";
 import { icons } from "@/utils/iconNames";
 import { msg } from "@/i18n/messages";
+import { articleSummary } from "@/features/effects/pages/libraryConfig";
 import { ARTICLE_GUIDES_BY_CLASS, GUIDE_CLASSES } from "./articleGuides";
 
 export interface ArticleIndexEntry {
@@ -46,7 +47,7 @@ const GROUP_DEFINITIONS: readonly ArticleGroupDefinition[] = [
     id: "drug-guides",
     label: msg("Drug guides"),
     icon: icons.substanceIndex,
-    blurb: msg("Single-substance guides that walk the experience end to end."),
+    blurb: msg("Detailed guides to single substances, with dosing tiers and intensity levels."),
     tags: [],
     slugs: GUIDE_CLASSES.flatMap((guideClass) =>
       ARTICLE_GUIDES_BY_CLASS[guideClass].guides.map((guide) => guide.slug),
@@ -156,9 +157,7 @@ function toIndexRow(entry: ArticleIndexEntry): ArticleIndexRow {
     slug: entry.slug,
     title: entry.title,
     description:
-      description && description.length > 0
-        ? description
-        : entry.indexDescription ?? deriveDescription(entry.body_raw),
+      articleSummary(entry.slug) ?? (description || entry.indexDescription || deriveDescription(entry.body_raw)),
     publishedMonth: publishedMonthOf(entry.publicationDate),
     readMinutes: entry.readMinutes ?? readMinutesOf(bodyProse(entry.body_raw)),
   };

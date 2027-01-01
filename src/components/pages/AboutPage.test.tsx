@@ -53,7 +53,7 @@ describe("About page", () => {
     const summary = data.querySelector("[data-about-reuse-summary]")!;
     const firstDownload = within(data).getByRole("button", { name: /SubstanceIndex\.json/ });
     const detail = within(data).getByText("Detailed CC0 and MIT terms");
-    expect(within(summary as HTMLElement).getByRole("link", { name: "License & reuse" })).toHaveAttribute("href", "/docs/license");
+    expect(within(summary as HTMLElement).getByRole("link", { name: "License and reuse" })).toHaveAttribute("href", "/docs/license");
     expect(summary.compareDocumentPosition(firstDownload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(firstDownload.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

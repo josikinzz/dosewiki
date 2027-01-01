@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PrePaintRouteStateCover } from "@/components/common/PrePaintRouteStateCover";
 import { CategoryIntro } from "@/components/pages/CategoryIntro";
 import { DosagesPage } from "@/components/pages/DosagesPage";
-import { SUBSTANCE_INDEX_SUPER_TABS } from "@/components/pages/substanceIndexTabs";
+import { SUBSTANCE_INDEX_SUPER_TABS, substanceIndexTitle } from "@/components/pages/substanceIndexTabs";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { applyPlaceholders } from "@/data/content/about";
 import { hasCategoryTabContent, type CategoryTabContent } from "@/data/categoryTabContent";
@@ -14,10 +14,15 @@ import {
   SUBSTANCE_INDEX_DEFAULT_VIEW,
   SUBSTANCE_INDEX_LEGACY_COVER_ID,
   SUBSTANCE_INDEX_VIEW_PARAMS,
+  substanceIndexViewPath,
   type SubstanceIndexView,
 } from "@/utils/indexViewRoutes";
+import { slugify } from "@/utils/slug";
 import { buildItemListSchema, serializeJsonLd } from "@/utils/seo/structuredData";
 import { isDirectUrlOnlySubstance } from "@/schema/substance/substanceVisibilityPolicy";
+import { buildSubstanceClassDetail } from "@/data/builders/substanceIndexSections";
+import { substanceGroupName } from "@/data/config/substanceGroups";
+import { substanceGroupDescription } from "@server/next/routeLoaders.taxonomy";
 import { getCategoryDefinitions } from "@server/next/categoryDefinitions";
 import { getCopyByKeys, getCopyKeysByPrefix } from "@server/next/copyBlocks";
 import { getSubstancesLayoutRouteOutcome } from "@server/next/publicRouteOutcomes";
@@ -72,6 +77,26 @@ function indexedSubstances<T extends { priority: string | null }>(substances: T[
   return substances.filter((substance) => !isDirectUrlOnlySubstance(substance.priority));
 }
 
+type SubstancesLayout = Extract<Awaited<ReturnType<typeof getSubstancesLayoutRouteOutcome>>, { state: "found" }>;
+
+/** The name and size of one tab, or null for the full index. */
+function describeView(pathname: string, { layout, substances }: SubstancesLayout) {
+  const view = SUBSTANCE_INDEX_VIEW_PARAMS.find((item) => substanceIndexViewPath(item.view) === pathname)?.view;
+  if (!view) return null;
+  const superTab = SUBSTANCE_INDEX_SUPER_TABS.find(({ id }) => id === view);
+  const keys = superTab?.memberKeys ?? [view];
+  const categories = layout.categories.filter(({ key }) => keys.includes(key));
+  if (categories.length === 0) return null;
+  const listed = new Map(indexedSubstances(substances).map(({ name, slug }) => [slug, { name, slug }]));
+  const slugs = categories.flatMap((category) =>
+    buildSubstanceClassDetail(category, (slug) => listed.get(slugify(slug)) ?? null)
+      .groups.flatMap(({ drugs }) => drugs.map(({ slug }) => slug)));
+  return {
+    label: t(superTab?.label ?? substanceGroupName(categories[0].label)),
+    count: new Set(slugs).size,
+  };
+}
+
 export async function getSubstancesIndexMetadata(
   pathname: string,
   options: { canonicalPathname?: string } = {},
@@ -81,14 +106,15 @@ export async function getSubstancesIndexMetadata(
     getCopyByKeys(SUBSTANCE_INDEX_COPY_KEYS),
   ]);
   if (outcome.state === "unavailable") throw new Error("Public category layout is unavailable.");
+  const view = describeView(pathname, outcome);
   const substanceCount = outcome.substances.length;
   const template =
     copy.text("seo-substances-index-description") ||
     msg(`Browse {{substanceCount}} substance records in {{siteName}}.`);
 
   return buildPublicPageMetadata({
-    title: t(msg("Substance Index")),
-    description: applyPlaceholders(t(template, { substanceCount, siteName: SITE_FLAVOR_CONFIG.name }), {
+    title: substanceIndexTitle(t(msg("Substance Index")), view?.label),
+    description: view ? substanceGroupDescription(view.count, view.label) : applyPlaceholders(t(template, { substanceCount, siteName: SITE_FLAVOR_CONFIG.name }), {
       substanceCount,
       siteName: SITE_FLAVOR_CONFIG.name,
     }),

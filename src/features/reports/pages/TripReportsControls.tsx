@@ -46,7 +46,7 @@ export function ReportLetterJump({
   const t = useT();
   return (
     <nav aria-label={t("Jump to a title letter")} className="mx-auto mb-5 w-full max-w-4xl px-1">
-      <ul className="flex flex-wrap gap-1">
+      <ul className="flex flex-wrap">
         {groups.map((group) => (
           <li key={group.anchor}>
             <button
@@ -93,7 +93,7 @@ export function SortMenu({
           title={t("Sort order, {{order}}", { order: orderLabel })}
         >
           <Icon icon="lucide:arrow-up-down" className="h-4 w-4 shrink-0" aria-hidden />
-          <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate")}>{orderLabel}</span>
+          <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate text-start")}>{orderLabel}</span>
           <Icon icon="lucide:chevron-down" className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-fast group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")} aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -101,7 +101,7 @@ export function SortMenu({
         <DropdownMenuLabel>{t("Sort groups by")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={activeId} onValueChange={onChange}>
           {SORT_OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.id} value={option.id} className={cn(CONTROL_MENU_ITEM_CLASS, "transition-colors duration-fast data-[state=checked]:bg-dose-surface-muted data-[state=checked]:text-dose-accent-strong motion-reduce:transition-none")}>
+            <DropdownMenuRadioItem key={option.id} value={option.id} className={cn(CONTROL_MENU_ITEM_CLASS, "data-[state=checked]:text-dose-accent-strong")}>
               {t(option.label)}
             </DropdownMenuRadioItem>
           ))}
@@ -154,7 +154,7 @@ export function SubstanceFilterControl({
   };
 
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-1">
+    <div className="relative min-w-0 shrink-0">
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Button
@@ -165,7 +165,7 @@ export function SubstanceFilterControl({
             className={cn(
               CONTROL_TRIGGER_CLASS,
               "group/report-control transition-colors duration-fast data-[state=open]:[background:var(--theme-surface-muted)] motion-reduce:transition-none md:w-[10.5rem] md:[@media(pointer:coarse)]:w-[10.5rem]",
-              active !== null && "@max-[34rem]:w-auto @max-[34rem]:max-w-[min(14rem,60cqw)] @max-[34rem]:px-3",
+              active !== null && "w-auto max-w-[min(14rem,60cqw)] ps-3 pe-10 [@media(pointer:coarse)]:w-auto [@media(pointer:coarse)]:pe-11 md:ps-3 md:pe-9 lg:pe-9 md:[@media(pointer:coarse)]:pe-11",
             )}
             aria-label={active !== null ? t("Substance filter, {{substance}} active", { substance: active }) : t("Filter by substance")}
             title={active !== null ? t("Substance filter, {{substance}} active", { substance: active }) : t("Filter by substance")}
@@ -175,10 +175,12 @@ export function SubstanceFilterControl({
             ) : (
               <Icon icon="lucide:list-filter" className="h-4 w-4 shrink-0" aria-hidden />
             )}
-            <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate", active !== null && "@max-[34rem]:inline")}>
+            <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate text-start", active !== null && "inline")}>
               {active ?? t("Filter")}
             </span>
-            <Icon icon="lucide:chevron-down" className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-fast group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")} aria-hidden />
+            {active === null ? (
+              <Icon icon="lucide:chevron-down" className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-fast group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")} aria-hidden />
+            ) : null}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="center" collisionPadding={8} className="w-[calc(100vw-1rem)] p-3 sm:w-72">
@@ -227,7 +229,7 @@ export function SubstanceFilterControl({
                 onMouseEnter={() => setActiveIndex(index)}
                 className={cn(
                   "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-control px-2.5 py-2 text-start text-sm transition-colors duration-fast motion-reduce:transition-none",
-                  index === highlighted ? "bg-dose-surface-muted" : undefined,
+                  index === highlighted ? "[background:var(--theme-menu-item-highlight-bg)]" : undefined,
                   option.name === active ? "text-dose-accent-strong font-semibold" : "theme-text-secondary",
                 )}
               >
@@ -254,13 +256,12 @@ export function SubstanceFilterControl({
           </p>
         </PopoverContent>
       </Popover>
-      <div className={cn("h-10 w-10 shrink-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 md:block md:h-9 md:w-9 @max-[34rem]:size-11", active === null && "hidden")}>
       {active !== null ? (
         <Button
           type="button"
-          variant="secondary" shape="pill"
+          variant="ghost" shape="pill"
           size="auto"
-          className="theme-feedback-enter h-full w-full justify-center p-0"
+          className="theme-feedback-enter absolute end-0 top-1/2 h-10 w-10 -translate-y-1/2 justify-center p-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 md:h-9 md:w-9"
           aria-label={t("Clear substance filter, {{substance}}", { substance: active })}
           title={t("Clear substance filter, {{substance}}", { substance: active })}
           onClick={() => {
@@ -271,7 +272,6 @@ export function SubstanceFilterControl({
           <Icon icon="lucide:x" className="h-4 w-4" aria-hidden />
         </Button>
       ) : null}
-      </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import type { TripReport } from "@/types/tripReport";
 import { ReportBackLink, ReportFooterActions } from "../components/ReportBackLink";
 import { type SubstanceLookupRecord } from "../domain/tripReportIndex";
 
-const SECTION_SCROLL_CLASS = "scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)]";
+const SECTION_SCROLL_CLASS = "scroll-mt-[calc(var(--theme-header-height,4.25rem)+1.75rem)]";
 
 const INTRODUCTION_SECTION = {
   title: "Introduction",
@@ -23,7 +23,7 @@ const INTRODUCTION_SECTION = {
 } satisfies { title: string; icon: IconName };
 
 const CONCLUSION_SECTION = {
-  title: msg("Conclusion / Aftermath"),
+  title: msg("Aftermath"),
   icon: "lucide:moon" as const,
 } satisfies { title: string; icon: IconName };
 
@@ -100,7 +100,7 @@ export const TripReportDetailPresentation = memo(function TripReportDetailPresen
           />
         </div>
 
-        <article data-report-body className="flex max-w-[32em] flex-col gap-10 pt-2 text-[length:var(--type-size-body)]">
+        <article data-report-body className="flex max-w-[32em] flex-col gap-10 pt-2 text-[length:var(--type-size-lead)]">
           {report.introduction ? (
             <div id={preview ? undefined : "report-introduction"} className={SECTION_SCROLL_CLASS}>
               <TextSection

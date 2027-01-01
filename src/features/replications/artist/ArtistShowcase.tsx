@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SmartLink } from "@/components/common/SmartLink";
-import { proseLinkClassName } from "@/components/common/ProseLink";
-import { useT, useUiLocale } from "@/i18n/client";
+import { useUiLocale } from "@/i18n/client";
 import {
   buildReplicationViewerUrl,
   closeReplicationViewerUrl,
@@ -14,6 +12,7 @@ import {
   ViewerDeepLinkCover,
 } from "../ViewerDeepLinkCover";
 import { ReplicationShowcase } from "../components/ReplicationShowcase";
+import { ReplicationRightsNote } from "../components/ReplicationRightsNote";
 import type { ShowcaseWork } from "../components/showcaseWork";
 import { LazyReplicationViewerOverlay } from "../components/LazyReplicationViewerOverlay";
 import type { ReplicationViewerCollection } from "../viewer/viewerModel";
@@ -35,7 +34,6 @@ export function ArtistShowcase({
   sourcePath,
   artistKey,
 }: ArtistShowcaseProps) {
-  const t = useT();
   const locale = useUiLocale();
   const resolveCollection = useCallback(async () => {
     const params = new URLSearchParams({ artist: artistKey, locale });
@@ -87,10 +85,6 @@ export function ArtistShowcase({
     () => ({ sourcePath, onOpenWork: launchViewer }),
     [sourcePath, launchViewer],
   );
-  const [rightsBefore, rightsAfter] = t(
-    "Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the {{terms}} to correct a credit or request removal.",
-  ).split("{{terms}}");
-
   return (
     <>
       <ViewerDeepLinkCover />
@@ -104,16 +98,7 @@ export function ArtistShowcase({
         controller={controller}
       />
 
-      <p className="theme-text-muted mx-auto mt-10 max-w-3xl px-1 text-center text-xs leading-5">
-        {rightsBefore}
-        <SmartLink
-          href="/docs/license#replication-media-terms"
-          className={proseLinkClassName}
-        >
-          {t("licensing terms")}
-        </SmartLink>
-        {rightsAfter}
-      </p>
+      <ReplicationRightsNote className="mx-auto mt-10 max-w-3xl text-center" />
 
       {viewerSlug ? (
         <LazyReplicationViewerOverlay

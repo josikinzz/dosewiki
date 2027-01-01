@@ -66,7 +66,8 @@ async function main(): Promise<void> {
   if (!expected || expected !== deploymentName) {
     throw new Error(`Public route availability requires --expected-deployment=${deploymentName} for the selected Postgres source.`);
   }
-  const [substances, replications] = await Promise.all([
+  // Gallery pages hold images and videos only; audio works have pages too.
+  const [substances, galleryReplications, audioReplications] = await Promise.all([
     drainPages((cursor) =>
       client.query(api.substanceIndex.getPublicLookupPage, {
         ...(cursor ? { cursor } : {}),
@@ -79,7 +80,9 @@ async function main(): Promise<void> {
         limit: PAGE_LIMIT,
       }),
     ),
+    client.query(api.replications.getPublicAudio, {}),
   ]);
+  const replications = [...galleryReplications, ...audioReplications];
 
   const manifest = {
     version: 1,

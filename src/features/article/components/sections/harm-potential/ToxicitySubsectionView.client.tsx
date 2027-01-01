@@ -143,8 +143,8 @@ function LethalCard({
       className="break-inside-avoid"
       contentClassName="space-y-3"
     >
-      {model.hasNotes && <p>{slots.lethalNotes}</p>}
-      {model.hasLegacy && <p>{slots.legacyLd50}</p>}
+      {model.hasNotes && <p className="theme-text-secondary">{slots.lethalNotes}</p>}
+      {model.hasLegacy && <p className="theme-text-secondary">{slots.legacyLd50}</p>}
       {model.ld50.length > 0 && (
         <div className="flex flex-col gap-2">
           {model.hasNotes && (
@@ -388,7 +388,7 @@ export function ToxicitySubsectionView({
                 padding="sm"
                 variant="nested"
               >
-                <p>{slots.legacyOrgan}</p>
+                <p className="theme-text-secondary">{slots.legacyOrgan}</p>
               </ArticleSection.InfoCard>
             )}
             {hasCarcinogenicity && (
@@ -405,7 +405,7 @@ export function ToxicitySubsectionView({
                 contentClassName="space-y-3"
               >
                 {model.carcinogenicity.hasDescription && (
-                  <p>{slots.carcinogenicity}</p>
+                  <p className="theme-text-secondary">{slots.carcinogenicity}</p>
                 )}
                 {model.carcinogenicity.evidence && (
                   <EvidencePanel evidence={model.carcinogenicity.evidence} />
@@ -438,7 +438,7 @@ export function ToxicitySubsectionView({
                 padding="sm"
                 variant="nested"
               >
-                {model.antibiotic.hasDescription && <p>{slots.antibiotic}</p>}
+                {model.antibiotic.hasDescription && <p className="theme-text-secondary">{slots.antibiotic}</p>}
               </ArticleSection.InfoCard>
             )}
           </SafetyMasonry>

@@ -116,12 +116,12 @@ export function EffectIndexArticlePage({
   const content = (
       <>
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <Icon icon={icons.bookOpenText} size={32} className="theme-accent-heading shrink-0" />
-            <h1 className="type-item-title theme-accent-heading">
-              {article.title}
-            </h1>
-          </div>
+          <h1 className="type-item-title theme-accent-heading flex items-start gap-3">
+            <span className="flex h-lh shrink-0 items-center">
+              <Icon icon={icons.bookOpenText} size={32} />
+            </span>
+            <span className="min-w-0">{article.title}</span>
+          </h1>
 
           {article.shortDescription ? (
             <p className="theme-text-secondary type-reading-measure text-lead leading-7">
@@ -216,7 +216,7 @@ export function EffectIndexArticlePage({
                     <CommentaryBubble>
                       <div
                         className={cn(
-                          "effect-vcode-card-body prose prose-fuchsia max-w-none",
+                          "effect-vcode-card-body article-narrative-body prose prose-fuchsia max-w-none",
                           "theme-text-secondary text-base leading-[1.75]",
                         )}
                       >
@@ -275,7 +275,6 @@ export function EffectIndexArticlePage({
     <main id="main-content" tabIndex={-1} className="theme-page-shell min-h-screen focus:outline-none">
       <StickyTocLayout
         toc={tocNode}
-        maxWidthClass="max-w-6xl"
         contentClassName="min-w-0 gap-10"
         className="theme-toc-strip-scope"
       >

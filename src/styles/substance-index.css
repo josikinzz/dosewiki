@@ -123,12 +123,14 @@
 
 .substance-intro {
   text-align: center;
+  text-wrap: balance;
   margin-block-end: clamp(1.25rem, 2vw, 2rem);
 }
 
 .substance-intro[data-expanded="true"],
 .substance-intro:has([data-expanded="true"]) {
   text-align: start;
+  text-wrap: pretty;
 }
 
 @media (max-width: 639px) {

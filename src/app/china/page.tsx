@@ -1,3 +1,4 @@
+import { SmartLink } from "@/components/common/SmartLink";
 import { notFound } from "next/navigation";
 
 import { buildPublicPageMetadata } from "@server/next/publicSite";
@@ -76,7 +77,27 @@ export default async function DownloadsPage() {
       </p>
 
       <ConsoleGreeting />
-      {translations && <DownloadsCatalogue translations={translations} samples={samples?.samples ?? {}} />}
+      {translations ? (
+        <DownloadsCatalogue translations={translations} samples={samples?.samples ?? {}} />
+      ) : (
+        <section aria-label="Datasets" className="space-y-5">
+          <div className="space-y-3">
+            <Bilingual as="h2" zh="数据集" en="Datasets" className="theme-accent-heading font-display text-2xl font-semibold leading-tight" />
+            <Bilingual
+              as="p"
+              zh="简体中文与英文的 JSON 数据可在“关于”页面下载。"
+              en="The JSON datasets, in Simplified Chinese and English, are on the About page."
+              className="theme-text-secondary max-w-[68ch] text-sm leading-6"
+            />
+          </div>
+          <Button asChild variant="default" size="lg" className="justify-start self-start">
+            <SmartLink href="/about#data">
+              <Icon icon="charm:download" size={20} aria-hidden="true" />
+              JSON
+            </SmartLink>
+          </Button>
+        </section>
+      )}
 
       <section aria-label="Molecule drawings" className="space-y-2">
         <MoleculeCarousel slugs={carousel} />

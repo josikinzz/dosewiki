@@ -38,9 +38,9 @@ function TreeLink({
       <SmartLink
         href={`/chemical-classes/${node.key}`}
         className={cn(
-          "theme-focus-ring inline-flex min-w-0 items-start gap-2 rounded-chip leading-6 transition-colors hover:opacity-85",
+          "theme-focus-ring inline-flex min-w-0 items-start gap-2 rounded-chip leading-6 transition-colors underline-offset-4 hover:underline",
           isRoot ? "text-base font-semibold sm:text-lg" : "text-sm sm:text-base",
-          crossReference ? "theme-text-faint" : "theme-accent-heading",
+          crossReference ? "theme-class-tree-reference theme-text-faint" : "theme-accent-heading",
         )}
       >
         <Icon
@@ -132,7 +132,7 @@ export function ChemicalClassTreePage({ payload }: ChemicalClassTreePageProps) {
             className="group inline-flex items-center gap-2 py-1 transition-colors"
           >
             <span className="theme-text-faint text-xs transition group-hover:text-dose-text-secondary">
-              {t("class taxonomy adapted from")}{" "}
+              {t("Class taxonomy adapted from")}{" "}
               <span className="theme-text-secondary font-semibold underline decoration-dose-divider decoration-1 underline-offset-[3px] transition group-hover:text-dose-accent group-hover:decoration-dose-accent">
                 0xea / AnodyneWiki
               </span>
@@ -154,7 +154,7 @@ export function ChemicalClassTreePage({ payload }: ChemicalClassTreePageProps) {
         <nav aria-label={t("Chemical class tree")} className="mx-auto mt-8 max-w-2xl sm:mt-10">
           <p className="theme-text-secondary mb-8 text-sm leading-6 sm:mb-10">
             {t(
-              "Every class organized by structural lineage, from broad scaffolds down to specific families. A dimmed entry with an arrow belongs to more than one branch, and its full subtree lives under its primary parent.",
+              "Classes are arranged by structure, from broad scaffolds to specific families. A dimmed entry with an arrow appears in more than one branch; follow it to see its subclasses.",
             )}
           </p>
 

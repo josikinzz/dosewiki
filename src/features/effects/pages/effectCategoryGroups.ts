@@ -106,7 +106,7 @@ export function buildEffectCategoryGroups({
       return {
         id: subcategory.anchor ?? `group-${subcategory.key}`,
         title: subcategory.title,
-        icon: resolveEffectCategoryIcon(subcategorySlug ?? "") ?? definition?.icon ?? parent.icon,
+        icon: resolveEffectCategoryIcon(subcategorySlug ?? subcategory.title) ?? definition?.icon ?? parent.icon,
         categorySlug: subcategorySlug,
         description: (subcategorySlug && descriptions?.[subcategorySlug]) || definition?.description,
         effects: matched,

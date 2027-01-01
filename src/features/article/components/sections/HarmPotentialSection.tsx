@@ -50,7 +50,6 @@ export const HarmPotentialSection = memo(function HarmPotentialSection({
           <ArticleText
             text={summary}
             article={article}
-            tone="muted"
             className="flow-root wrap-anywhere"
           />
         ) : undefined

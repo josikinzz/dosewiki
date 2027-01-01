@@ -66,7 +66,7 @@ describe("UserProfilePage", () => {
     render(
       <UserProfilePage profile={profile()} history={[]} tripReports={reports} sectionsOnly hideBio showEmptyState={false} />,
     );
-    expect(screen.getByRole("heading", { name: "Trip Reports" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Trip reports" })).toBeVisible();
     expect(screen.getByText("One")).toBeVisible();
   });
 });

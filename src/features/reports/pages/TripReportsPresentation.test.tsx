@@ -51,7 +51,7 @@ it("links an author heading only when every report belongs to that profile", () 
   const { rerender } = render(<ReportShelf {...props} group={group} />);
   const heading = () => within(screen.getByRole("heading", { name: "Reader" }));
   expect(heading().getByRole("link")).toHaveAttribute("href", "/contributors/reader");
-  expect(screen.getByRole("listitem")).toHaveTextContent("DCK 10 mg · 2020");
+  expect(screen.getByRole("listitem")).toHaveTextContent("DCK · 10 mg · 2020");
   const other = { ...report, slug: "another-story", subject: { name: "Reader" } };
   rerender(<ReportShelf {...props} group={{ ...group, reports: [report, other] }} />);
   expect(heading().queryByRole("link")).toBeNull();

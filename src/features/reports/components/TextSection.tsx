@@ -2,6 +2,8 @@ import { memo } from "react";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { ReportProse } from "./ReportProse";
 
+export const REPORT_HEADING_CLASS = "theme-accent-heading flex items-center gap-2.5 text-xl font-bold tracking-tight";
+
 interface TextSectionProps {
   title: string;
   content: string;
@@ -21,7 +23,7 @@ export const TextSection = memo(function TextSection({
 
   return (
     <section>
-      <h2 className="theme-accent-heading flex items-center gap-2.5 text-xl font-bold tracking-tight">
+      <h2 className={REPORT_HEADING_CLASS}>
         <Icon icon={resolvedIcon} size={24} />
         {title}
       </h2>

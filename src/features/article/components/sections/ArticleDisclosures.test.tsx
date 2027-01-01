@@ -22,7 +22,6 @@ const group: InteractionGroup = {
   bgClass: "",
   iconClass: "",
   priority: "Highest risk",
-  badgeClass: "",
   definition: "Definition",
   rows: [
     {

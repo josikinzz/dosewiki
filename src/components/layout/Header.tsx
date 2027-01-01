@@ -583,7 +583,7 @@ export function Header({
               className="safari-svg-gpu h-10 w-10"
               draggable={false}
             />
-            <SiteVersionBadge variant="logoOverlay" />
+            {model.currentView.type === "home" ? null : <SiteVersionBadge variant="logoOverlay" />}
           </span>
           <span className="hidden flex-col items-start justify-center gap-0.5 xl:flex">
             <span dir="ltr" className={`theme-text-primary inline-flex items-center text-2xl font-display font-bold leading-none tracking-tight ${BRAND_LIFT_CLASS}`}>
@@ -644,11 +644,11 @@ export function Header({
 
           <div className="theme-divider mx-2 h-6 w-px" />
 
-          <AppearanceControls iconSize={CHROME_ICON_SIZE} />
+          <AppearanceControls iconSize={CHROME_ICON_SIZE} sideOffset={12} />
         </div>
 
         <div className={forceMobileNav ? "ms-auto flex flex-shrink-0 items-center gap-2" : "ms-auto flex flex-shrink-0 items-center gap-2 lg:hidden"}>
-          <AppearanceControls iconSize={CHROME_ICON_SIZE} alignOffset={-52} sideOffset={20} />
+          <AppearanceControls iconSize={CHROME_ICON_SIZE} alignOffset={-52} sideOffset={15} />
           <div className="relative">
             <Button
               ref={menuButtonRef}

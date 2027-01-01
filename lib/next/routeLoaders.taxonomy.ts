@@ -19,8 +19,11 @@ import {
   getEffectCategoryRouteAlias,
   getEffectCategoryRouteAliasParams,
 } from "./publicRouteAliases";
+import { movedMechanism, qualifiedMechanismName } from "../../src/data/config/publishedMechanisms";
+import { substanceGroupName } from "../../src/data/config/substanceGroups";
 import type { LiveLocale } from "./localeHostPolicy";
 import { msg } from "../../src/i18n/messages";
+import { nameCollator } from "./nameCollator";
 import { t } from "../../src/i18n/requestLocale";
 import { getPublicRoutePath, type PublicRouteIdentity } from "./publicSite";
 import {
@@ -117,6 +120,12 @@ export async function loadTaxonomyStaticParams<TFamily extends TaxonomyRouteFami
   return descriptor.getStaticParams ? await descriptor.getStaticParams() : [];
 }
 
+export function substanceGroupDescription(count: number, name: string): string {
+  return count === 1
+    ? t(msg("Browse the one substance grouped under {{name}}."), { name })
+    : t(msg("Browse {{count}} substances grouped under {{name}}."), { count, name });
+}
+
 type CategoryDetailData = Awaited<ReturnType<typeof getPublicCategoryDetail>>;
 
 const categoryRouteDescriptor: TaxonomyRouteDescriptor<"category", CategoryDetailData> = {
@@ -127,9 +136,9 @@ const categoryRouteDescriptor: TaxonomyRouteDescriptor<"category", CategoryDetai
   },
   getDetail: ({ categoryKey }) => getPublicCategoryDetail(categoryKey),
   getMetadata: ({ detail }) => ({
-    title: detail ? detail.definition.name : msg("Category"),
+    title: detail ? substanceGroupName(detail.definition.name) : msg("Category"),
     description: detail
-      ? t(msg("Browse {{count}} substances grouped under {{name}}."), { count: detail.total, name: t(detail.definition.name) })
+      ? substanceGroupDescription(detail.total, t(substanceGroupName(detail.definition.name)))
       : t(msg("Browse substances by category.")),
   }),
 };
@@ -204,7 +213,8 @@ async function getEffectCategoryDetail(
     ? (await localizeRecords(canonicalEffects, locale.code, "effect")).records
     : canonicalEffects;
 
-  return effects.sort((a, b) => a.name.localeCompare(b.name));
+  const byName = nameCollator(locale?.code ?? "en");
+  return [...effects].sort((a, b) => byName.compare(a.name, b.name));
 }
 
 export const effectCategoryRouteDescriptor: TaxonomyRouteDescriptor<
@@ -246,14 +256,17 @@ export const loadEffectCategoryRoute = cache((
 
 type MechanismDetailData = Awaited<ReturnType<typeof getPublicMechanismDetail>>;
 
+const countSubstances = (count: number) => `${count} substance${count === 1 ? "" : "s"}`;
+
 const mechanismRouteDescriptor: TaxonomyRouteDescriptor<"mechanism", MechanismDetailData> = {
   routeFamily: "mechanism",
+  getAlias: ({ mechanismSlug }) => movedMechanism(mechanismSlug),
   getDetail: ({ mechanismSlug }) => getPublicMechanismDetail(mechanismSlug),
   getMetadata: ({ detail }) => ({
     title: detail?.definition.name ?? "Mechanism",
     description: detail
-      ? `Browse ${detail.definition.total} substances grouped under ${detail.definition.name}.`
-      : "Browse mechanism routes.",
+      ? `${countSubstances(detail.definition.total)} with this mechanism of action: ${detail.definition.name}.`
+      : "Substances by mechanism of action.",
   }),
 };
 
@@ -285,14 +298,18 @@ const mechanismQualifierRouteDescriptor: TaxonomyRouteDescriptor<
   MechanismQualifierDetailData
 > = {
   routeFamily: "mechanismQualifier",
+  getAlias: ({ mechanismSlug, qualifierSlug }) => {
+    const moved = movedMechanism(mechanismSlug, qualifierSlug);
+    return moved && { mechanismSlug: moved.mechanismSlug, qualifierSlug: moved.qualifierSlug ?? qualifierSlug };
+  },
   getDetail: getMechanismQualifierDetail,
   getMetadata: ({ detail }) => ({
     title: detail
-      ? `${detail.mechanism.definition.name} ${detail.qualifier.label}`
-      : "Mechanism qualifier",
+      ? qualifiedMechanismName(detail.mechanism.definition.name, detail.qualifier.key)
+      : "Mechanism",
     description: detail
-      ? `Browse ${detail.qualifier.total} substances in the ${detail.qualifier.label} qualifier.`
-      : "Browse mechanism qualifier routes.",
+      ? `${countSubstances(detail.qualifier.total)} with this mechanism of action: ${qualifiedMechanismName(detail.mechanism.definition.name, detail.qualifier.key)}.`
+      : "Substances by mechanism of action.",
   }),
 };
 

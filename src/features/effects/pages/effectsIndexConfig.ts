@@ -70,7 +70,7 @@ export const TABS: TabConfig[] = [
     label: msg("Library"),
     icon: "lucide:book-open-text",
     filterTags: [],
-    blob: "The long-form writing behind the index: the scales that grade how intense these effects are, the substance guides that walk an experience end to end, and the pieces on dreaming and meditation.",
+    blob: "Intensity scales, substance guides, and articles on dreaming and meditation.",
   },
   { id: "info", label: msg("More Info"), icon: "lucide:info", filterTags: [] },
 ];
@@ -181,14 +181,14 @@ export const FLAT_CATEGORIES: FlatCategoryConfig[] = [
   { key: "gustatory", routeSlug: "smell-and-taste-effects", anchor: "taste", title: msg("Taste (Gustatory Effects)"), icon: "lucide:cookie", tags: ["gustatory"], tab: "sensory" },
   { key: "olfactory", routeSlug: "smell-and-taste-effects", anchor: "smell", title: msg("Smell (Olfactory Effects)"), icon: "lucide:flower-2", tags: ["olfactory"], tab: "sensory" },
   { key: "multisensory", routeSlug: "multisensory-effects", title: msg("Multisensory Effects"), icon: "lucide:cog", tags: ["multisensory"], tab: "sensory" },
-  { key: "cognitive-amplifications", routeSlug: "cognitive-amplifications", title: msg("Amplifications"), icon: "lucide:arrow-up", tags: ["cognitive", "amplification"], tab: "cognitive" },
-  { key: "cognitive-suppressions", routeSlug: "cognitive-suppressions", title: msg("Suppressions"), icon: "lucide:arrow-down", tags: ["cognitive", "suppression"], tab: "cognitive" },
-  { key: "novel-states", routeSlug: "novel-cognitive-states", title: msg("Novel States"), icon: "lucide:lightbulb", tags: ["cognitive", "novel"], tab: "cognitive" },
+  { key: "cognitive-amplifications", routeSlug: "cognitive-amplifications", title: msg("Cognitive Amplifications"), icon: "lucide:arrow-up", tags: ["cognitive", "amplification"], tab: "cognitive" },
+  { key: "cognitive-suppressions", routeSlug: "cognitive-suppressions", title: msg("Cognitive Suppressions"), icon: "lucide:arrow-down", tags: ["cognitive", "suppression"], tab: "cognitive" },
+  { key: "novel-states", routeSlug: "novel-cognitive-states", title: msg("Novel Cognitive States"), icon: "lucide:lightbulb", tags: ["cognitive", "novel"], tab: "cognitive" },
   { key: "psychological-states", routeSlug: "psychological-states", title: msg("Psychological States"), icon: "lucide:heart", tags: ["cognitive", "psychological state"], tab: "cognitive" },
   { key: "transpersonal-states", routeSlug: "transpersonal-states", title: msg("Transpersonal States"), icon: "lucide:infinity", tags: ["cognitive", "transpersonal state"], tab: "cognitive" },
-  { key: "physical-amplifications", routeSlug: "physical-amplifications", title: msg("Amplifications"), icon: "lucide:arrow-up", tags: ["physical", "amplification"], tab: "physical" },
-  { key: "physical-suppressions", routeSlug: "physical-suppressions", title: msg("Suppressions"), icon: "lucide:arrow-down", tags: ["physical", "suppression"], tab: "physical" },
-  { key: "physical-alterations", routeSlug: "physical-alterations", title: msg("Alterations"), icon: "lucide:refresh-cw", tags: ["physical", "alteration"], tab: "physical" },
+  { key: "physical-amplifications", routeSlug: "physical-amplifications", title: msg("Physical Amplifications"), icon: "lucide:arrow-up", tags: ["physical", "amplification"], tab: "physical" },
+  { key: "physical-suppressions", routeSlug: "physical-suppressions", title: msg("Physical Suppressions"), icon: "lucide:arrow-down", tags: ["physical", "suppression"], tab: "physical" },
+  { key: "physical-alterations", routeSlug: "physical-alterations", title: msg("Physical Alterations"), icon: "lucide:refresh-cw", tags: ["physical", "alteration"], tab: "physical" },
   { key: "uncomfortable-bodily", routeSlug: "uncomfortable-bodily-effects", title: msg("Uncomfortable Bodily Effects"), icon: "lucide:frown", tags: ["uncomfortable", "bodily"], tab: "physical" },
   { key: "cardiovascular", routeSlug: "cardiovascular-effects", title: msg("Cardiovascular Effects"), icon: "lucide:heart-pulse", tags: ["uncomfortable", "cardiovascular"], tab: "physical" },
   { key: "neurological", routeSlug: "neurological-effects", title: msg("Neurological Effects"), icon: "fluent:thinking-24-regular", tags: ["uncomfortable", "neurological"], tab: "physical" },
@@ -196,7 +196,7 @@ export const FLAT_CATEGORIES: FlatCategoryConfig[] = [
 
 export const UNCATEGORIZED_CATEGORY = {
   key: "uncategorized",
-  title: msg("Other effects"),
+  title: msg("Other Effects"),
   icon: "lucide:shapes",
 } as const satisfies { key: string; title: string; icon: IconName };
 

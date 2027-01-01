@@ -128,6 +128,73 @@ html[data-reader-leading] li {
   letter-spacing: 0;
 }
 
+/* Theme sheets set their stacks on <html>, where they outrank the rules above, so
+   the header and menus lost their script's face in Clinical and Wiki. A reader who
+   picks the serif or system font keeps it; no other offered font has these letters. */
+html[lang="fa"] {
+  --script-font: var(--font-persian, "Vazirmatn FD NL", Vazirmatn);
+}
+
+html:is([lang="ar"], [lang="ur"]) {
+  --script-font: var(--font-arabic, "Noto Sans Arabic");
+}
+
+html[lang="hi"] {
+  --script-font: var(--font-devanagari, "Noto Sans Devanagari");
+}
+
+html:is([lang="fa"], [lang="ar"], [lang="ur"], [lang="hi"])[lang][lang]:not([data-font="serif"], [data-font="system"]) {
+  --font-family-body: var(--script-font), var(--font-body, Inter), Inter, system-ui, sans-serif;
+  --font-family-display: var(--font-family-body);
+  --font-family-standard-body: var(--font-family-body);
+  --w-standard-font: var(--font-family-body);
+  --w-body-font: var(--font-family-body);
+  --w-ui-font: var(--font-family-body);
+  --w-sub-font: var(--font-family-body);
+  --w-num-font: var(--font-family-body);
+  --w-head-font: var(--font-family-display);
+}
+
+/* Spacing and slanting pull joined letters apart, whichever utility asks for them. */
+:is([lang="fa"], [lang="ar"], [lang="ur"]),
+:is([lang="fa"], [lang="ar"], [lang="ur"]) :not([lang="en"], [lang="en"] *) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+
+[dir="rtl"] {
+  --reading-direction: to left;
+}
+
+/* Arrows in links and buttons point along the line of reading. */
+[dir="rtl"] svg:has(> use:is([href$="arrow-left"], [href$="arrow-right"])) {
+  scale: -1 1;
+}
+
+/* Blinker and Titillium Web have no Cyrillic. Inter sets the whole line, so names
+   and digits match the words around them. Wiki's own stacks already cover it. */
+html[lang="ru"][lang][lang]:not([data-visual-style="wiki"], [data-font="serif"], [data-font="system"]),
+html[lang="ru"][data-visual-style="wiki"][data-font][data-font]:not([data-font="serif"], [data-font="system"]) {
+  --font-family-body:
+    var(--font-cyrillic, Inter), var(--font-body, Inter), Inter, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-display: var(--font-family-body);
+  --font-family-standard-body: var(--font-family-body);
+}
+
+html[lang="ru"][lang][lang],
+html[dir="rtl"][lang][lang] {
+  --type-tracking-display: 0;
+  --type-tracking-heading: 0;
+  --type-tracking-body: 0;
+  --tracking-tight: 0;
+  --tracking-tighter: 0;
+}
+
+html[lang="ru"][lang][lang] :is(h1, h2, h3, h4):not(.type-meta-label, .type-kicker, .type-chip-label) {
+  letter-spacing: 0;
+}
+
 [lang="hi"] [lang="en"],
 [dir="rtl"] [lang="en"] {
   --font-family-body:
@@ -158,4 +225,9 @@ html[data-reader-leading] li {
     "Courier New",
     monospace
   );
+}
+
+/* Monospace system fonts stretch Persian letters, so counts and labels use the text face. */
+[lang="fa"] .font-mono:not([lang="en"], [lang="en"] *) {
+  font-family: var(--font-family-body);
 }

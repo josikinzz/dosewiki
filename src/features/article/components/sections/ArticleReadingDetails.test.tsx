@@ -71,8 +71,8 @@ describe("article reading order", () => {
       />,
     );
     const [first, second] = screen.getAllByRole("link");
-    expect(first).toHaveAccessibleName(/Report 0.*Featured report.*by Alba/);
-    expect(second).toHaveAccessibleName("Report 1 by Brook");
+    expect(first).toHaveAccessibleName(/Report 0.*Featured report.*Alba/);
+    expect(second).toHaveAccessibleName("Report 1 Brook");
     expect(screen.queryByRole("img")).toBeNull();
   });
 });

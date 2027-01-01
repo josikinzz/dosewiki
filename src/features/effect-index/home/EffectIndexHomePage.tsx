@@ -25,6 +25,10 @@ import type { EffectIndexHomeData } from "./homeModel";
 import { t } from "@/i18n/server";
 
 const SPONSOR_NAME = "Emergence Benefactors";
+const SPONSOR_LOGOS = [
+  { src: "/effectindex/ebenefactors.png", className: "[html:not([data-theme=light])_&]:hidden" },
+  { src: "/effectindex/ebenefactors-dark.png", className: "[html[data-theme=light]_&]:hidden" },
+] as const;
 const SPONSOR_URL = "https://ebenefactors.org/";
 
 const SUMMARY_PATHS = Object.fromEntries(
@@ -40,8 +44,8 @@ const SUMMARY_ROWS: readonly {
     id: "psychedelics",
     prefix: "Psychedelics:",
     links: [
-      { label: "Visual,", key: "psychedelic-visual" },
-      { label: "Cognitive,", key: "psychedelic-cognitive" },
+      { label: "Visual", key: "psychedelic-visual" },
+      { label: "Cognitive", key: "psychedelic-cognitive" },
       { label: "Miscellaneous", key: "psychedelic-miscellaneous" },
     ],
   },
@@ -54,8 +58,9 @@ function ArticlesSectionStub() {
     <>
       For more, see the{" "}
       <SmartLink href="/articles" className={homePanelLinkClassName}>
-        articles section.
+        articles section
       </SmartLink>
+      .
     </>
   );
 }
@@ -106,14 +111,17 @@ export function EffectIndexHomePage({
             }
           >
             <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer">
-              <AppImage
-                src="/effectindex/ebenefactors.png"
-                alt={`${SPONSOR_NAME} logo`}
-                width={300}
-                height={284}
-                sizes="(max-width: 800px) 18rem, 20rem"
-                className="h-auto w-full max-w-[18rem]"
-              />
+              {SPONSOR_LOGOS.map((logo) => (
+                <AppImage
+                  key={logo.src}
+                  src={logo.src}
+                  alt={`${SPONSOR_NAME} logo`}
+                  width={300}
+                  height={284}
+                  sizes="(max-width: 800px) 18rem, 20rem"
+                  className={`h-auto w-full max-w-[18rem] ${logo.className}`}
+                />
+              ))}
             </a>
           </HomePanel>
 
@@ -135,6 +143,7 @@ export function EffectIndexHomePage({
                       <SmartLink href={SUMMARY_PATHS[link.key]} className={homePanelLinkClassName}>
                         {link.label}
                       </SmartLink>
+                      {position < row.links.length - 1 ? "," : null}
                     </span>
                   ))}
                 </li>
@@ -152,8 +161,9 @@ export function EffectIndexHomePage({
                 <>
                   For more, see the{" "}
                   <SmartLink href="/effects" className={homePanelLinkClassName}>
-                    Subjective Effect Index.
+                    Subjective Effect Index
                   </SmartLink>
+                  .
                 </>
               }
             >
@@ -166,11 +176,6 @@ export function EffectIndexHomePage({
                   <p className="mt-2 text-lead leading-7">
                     {group.effects.map((effect, position) => (
                       <span key={effect.slug}>
-                        {position > 0 ? (
-                          <span className="text-dose-text-ghost" aria-hidden="true">
-                            {" · "}
-                          </span>
-                        ) : null}
                         <SmartLink
                           href={getPublicRoutePath({
                             family: "effect",
@@ -180,6 +185,13 @@ export function EffectIndexHomePage({
                         >
                           {effect.name}
                         </SmartLink>
+                        {position < group.effects.length - 1 ? (
+                          <>
+                            <span className="text-dose-text-ghost" aria-hidden="true">
+                              {"\u00a0·"}
+                            </span>{" "}
+                          </>
+                        ) : null}
                       </span>
                     ))}
                   </p>
@@ -214,7 +226,7 @@ export function EffectIndexHomePage({
                   </p>
                 ) : null}
                 {featuredArticle.dateLabel || featuredArticle.readTimeLabel ? (
-                  <p className="text-dose-text-ghost mt-1 text-base">
+                  <p className="theme-text-muted mt-1 text-base">
                     {[featuredArticle.dateLabel, featuredArticle.readTimeLabel]
                       .filter(Boolean)
                       .join(" · ")}
@@ -238,8 +250,9 @@ export function EffectIndexHomePage({
               <>
                 For more, see the{" "}
                 <SmartLink href="/replications" className={homePanelLinkClassName}>
-                  replications gallery.
+                  replications gallery
                 </SmartLink>
+                .
               </>
             }
           />
@@ -254,8 +267,9 @@ export function EffectIndexHomePage({
                 <>
                   For more, see the{" "}
                   <SmartLink href="/reports" className={homePanelLinkClassName}>
-                    reports section.
+                    reports section
                   </SmartLink>
+                  .
                 </>
               }
             >

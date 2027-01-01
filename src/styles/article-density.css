@@ -97,6 +97,11 @@ html[data-visual-style="pro"] .theme-article-density h2.type-section-title {
   line-height: 1.25;
 }
 
+.theme-article-density .type-section-title > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .theme-article-density .theme-article-subsection-heading {
   font-size: var(--text-base);
   line-height: 1.4;

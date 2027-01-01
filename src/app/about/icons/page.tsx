@@ -19,7 +19,7 @@ export default function IconLibraryPage() {
       <PageHeader
         title="Icon library"
         icon="lucide:shapes"
-        description={`The ${data.drawings.length} icons drawn for dose.wiki, from Josie Icons ${data.version}. Free to use under the MIT license.`}
+        description={`The ${data.drawings.length.toLocaleString("en")} icons drawn for dose.wiki, from Josie Icons ${data.version}. Free to use under the MIT license.`}
       />
       <IconLibrary data={data} />
     </PublicContentShell>

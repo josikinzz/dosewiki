@@ -6,8 +6,11 @@ import { HighlightedText } from "@/components/common/HighlightedText";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { SearchingIndicator } from "@/components/common/SearchingIndicator";
+import { proseLinkClassName } from "@/components/common/ProseLink";
+import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import type { SearchEntryType, SearchSuggestion } from "@/data/builders/search";
+import { nameMatches } from "@/data/builders/searchMatching";
 import { useT } from "@/i18n/client";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { publicHref } from "@/utils/publicHref";
@@ -18,6 +21,12 @@ interface FocusedSearchResultsPageProps {
   query: string;
   results: SearchSuggestion[];
   isLoading?: boolean;
+  /** The server read failed, so a short or empty list is not the whole answer. */
+  hasFailed?: boolean;
+  onRetry?: () => void;
+  /** The most results a search returns. */
+  limit: number;
+  spelling?: string;
 }
 
 const getMatchHref = (match: SearchSuggestion) => {
@@ -54,25 +63,26 @@ const getSuggestionIcon = (match: SearchSuggestion): IconName => {
   }
 };
 
-const getAliasPreview = (match: SearchSuggestion) =>
+const SYSTEMATIC_NAME = /[[\]{}]|\(\d|\d,\d|\b[A-Z],[A-Z]\b|-\(|\)-/;
+
+/** Names that match the search, then everyday names; systematic names only when nothing else exists. */
+const pickAliases = (aliases: readonly string[], query: string): string[] => {
+  const matching = query ? aliases.filter((alias) => nameMatches(alias, query)) : [];
+  const others = aliases.filter((alias) => !matching.includes(alias));
+  const everyday = others.filter((alias) => alias.length <= 32 && !SYSTEMATIC_NAME.test(alias));
+  const picked = [...matching, ...everyday];
+  return (picked.length > 0 ? picked : others).slice(0, 4);
+};
+
+const getAliasPreview = (match: SearchSuggestion, query: string) =>
   match.type === "report"
     ? match.secondary ?? ""
-    : match.type === "substance" && match.aliases && match.aliases.length > 0
-      ? match.aliases.slice(0, 4).join(" · ")
+    : match.type === "substance" && match.aliases
+      ? pickAliases(match.aliases, query).join(" · ")
       : "";
 
 const getDescriptionText = (match: SearchSuggestion) =>
   match.type === "report" ? match.description : match.description ?? match.secondary;
-
-const SEARCH_RESULT_GROUPS: Array<{
-  type: SearchEntryType;
-}> = [
-  { type: "substance" },
-  { type: "report" },
-  { type: "effect" },
-  { type: "profile" },
-  { type: "category" },
-];
 
 const groupHeading = (type: SearchEntryType, t: ReturnType<typeof useT>) => {
   switch (type) {
@@ -89,23 +99,25 @@ const groupHeading = (type: SearchEntryType, t: ReturnType<typeof useT>) => {
   }
 };
 
+/** Results arrive ranked, so the group holding the best match comes first. */
 const groupSearchResults = (results: SearchSuggestion[]) => {
-  const resultsByType = new Map<SearchEntryType, SearchSuggestion[]>(
-    SEARCH_RESULT_GROUPS.map(({ type }) => [type, []]),
-  );
+  const groups = new Map<SearchEntryType, SearchSuggestion[]>();
   for (const result of results) {
-    resultsByType.get(result.type)?.push(result);
+    groups.set(result.type, [...(groups.get(result.type) ?? []), result]);
   }
-  return SEARCH_RESULT_GROUPS.flatMap((group) => {
-    const groupedResults = resultsByType.get(group.type) ?? [];
-    return groupedResults.length > 0 ? [{ ...group, results: groupedResults }] : [];
-  });
+  return Array.from(groups, ([type, groupResults]) => ({ type, results: groupResults }));
 };
+
+const RESULT_CARD_CLASS = "p-2 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl";
 
 export function FocusedSearchResultsPage({
   query,
   results,
   isLoading = false,
+  hasFailed = false,
+  onRetry,
+  limit,
+  spelling,
 }: FocusedSearchResultsPageProps) {
   const t = useT();
   const headingIdPrefix = useId();
@@ -121,11 +133,30 @@ export function FocusedSearchResultsPage({
   const displayedResults = isLoading && results.length === 0 ? visibleResults : results;
   const resultGroups = groupSearchResults(displayedResults);
   const highlightQuery = isLoading ? "" : trimmed;
-  const bestMatchId = isLoading ? null : displayedResults[0]?.id ?? null;
-  const showsEmptyState = !isLoading && displayedResults.length === 0;
+  const topResult = isLoading ? undefined : displayedResults[0];
+  const bestMatchId =
+    topResult && [topResult.label, ...(topResult.aliases ?? [])].some((name) => nameMatches(name, trimmed))
+      ? topResult.id
+      : null;
+  const showsMessage = displayedResults.length === 0;
+  const count = displayedResults.length;
+  const status = isLoading
+    ? `${t("Searching for “{{query}}”", { query: trimmed })}…`
+    : showsMessage
+      ? hasFailed
+        ? t("Search isn’t working right now")
+        : t("No matches for “{{query}}”", { query: trimmed })
+      : count >= limit
+        ? t("Top {{count}} results for “{{query}}”", { count, query: trimmed })
+        : t(count === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”", { count, query: trimmed });
+  const settledOnArrival = useRef(!isLoading);
 
   useEffect(() => {
     const region = resultRegionRef.current;
+    if (settledOnArrival.current) {
+      settledOnArrival.current = false;
+      return;
+    }
     if (
       isLoading ||
       prefersReducedMotion ||
@@ -149,47 +180,60 @@ export function FocusedSearchResultsPage({
       className="theme-page-shell theme-search-page-shell min-h-screen px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
     >
       <section className="mx-auto flex w-full max-w-[62rem] flex-col gap-4">
-        {showsEmptyState ? null : (
+        {showsMessage && !isLoading ? null : (
           <h1 className="sr-only">{t("Results for “{{query}}”", { query: trimmed })}</h1>
         )}
-        <div role="status" aria-live="polite" aria-atomic="true" className="theme-search-suggestion-secondary min-h-10 text-sm leading-5">
-          {isLoading
-            ? displayedResults.length > 0
-              ? t("Updating results for “{{query}}”. Previous or partial matches remain visible.", { query: trimmed })
-              : t("Searching for “{{query}}”", { query: trimmed })
-            : displayedResults.length === 0
-              ? t("No matches for “{{query}}”", { query: trimmed })
-              : t(
-                  displayedResults.length === 1 ? "{{count}} result for “{{query}}”" : "{{count}} results for “{{query}}”",
-                  { count: displayedResults.length, query: trimmed },
-                )}
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className={showsMessage ? "sr-only" : "theme-search-suggestion-secondary min-h-5 text-sm leading-5 [overflow-wrap:anywhere]"}
+        >
+          {status}
         </div>
+        {hasFailed && !showsMessage ? (
+          <p className="theme-search-suggestion-secondary flex flex-wrap items-center gap-x-3 gap-y-2 text-sm leading-5">
+            {t("Some results didn’t load.")}
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t("Try again")}</Button>
+          </p>
+        ) : null}
         <div ref={resultRegionRef} aria-busy={isLoading} className="flex flex-col gap-4">
-        {isLoading && displayedResults.length === 0 ? (
-          <Surface
-            variant="public"
-            padding="none"
-            radius="xl"
-            className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
-          >
+        {isLoading && showsMessage ? (
+          <Surface variant="public" padding="none" radius="xl" className={RESULT_CARD_CLASS}>
             <SearchingIndicator className="theme-feedback-enter px-6 py-10" />
           </Surface>
-        ) : displayedResults.length === 0 ? (
-          <Surface
-            variant="public"
-            padding="none"
-            radius="xl"
-            className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
-          >
-            <SearchEmptyState
-              icon="lucide:search-x"
-              title={t("No matches found")}
-              description={t(
-                "Try another spelling, search for a broader class, or jump into the public indexes instead.",
-              )}
-              headingLevel="h1"
-              className="px-6 py-10"
-            />
+        ) : showsMessage ? (
+          <Surface variant="public" padding="none" radius="xl" className={RESULT_CARD_CLASS}>
+            {hasFailed ? (
+              <SearchEmptyState
+                icon="lucide:triangle-alert"
+                title={t("Search isn’t working right now")}
+                description={t("Check your connection and try again.")}
+                action={<Button type="button" variant="accent" onClick={onRetry}>{t("Try again")}</Button>}
+                className="px-6 py-10"
+              />
+            ) : (
+              <SearchEmptyState
+                icon="lucide:search-x"
+                title={t("No matches for “{{query}}”", { query: trimmed })}
+                description={
+                  <>
+                    {spelling ? (
+                      <SmartLink href={publicHref.search(spelling)} className={`${proseLinkClassName} mb-2 block text-base`}>
+                        {t("Did you mean {{name}}?", { name: spelling })}
+                      </SmartLink>
+                    ) : null}
+                    {t("Check the spelling, or browse:")}{" "}
+                    <SmartLink href={publicHref.substances()} className={proseLinkClassName}>{t("Substances")}</SmartLink>
+                    {" · "}
+                    <SmartLink href={publicHref.effects()} className={proseLinkClassName}>{t("Effects")}</SmartLink>
+                    {" · "}
+                    <SmartLink href={publicHref.reports()} className={proseLinkClassName}>{t("Trip reports")}</SmartLink>
+                  </>
+                }
+                className="px-6 py-10"
+              />
+            )}
           </Surface>
         ) : (
           resultGroups.map((group) => (
@@ -198,14 +242,14 @@ export function FocusedSearchResultsPage({
               variant="public"
               padding="none"
               radius="xl"
-              className="p-2 pe-3 shadow-[var(--theme-elevation-xl)] ring-1 backdrop-blur-xl"
+              className={RESULT_CARD_CLASS}
             >
-              <h2 id={`${headingIdPrefix}-${group.type}`} className="sr-only">
+              <h2 id={`${headingIdPrefix}-${group.type}`} className="type-meta-label theme-text-muted px-4 pb-1 pt-3 sm:px-5">
                 {groupHeading(group.type, t)}
               </h2>
               <ul aria-labelledby={`${headingIdPrefix}-${group.type}`}>
                 {group.results.map((match, index) => {
-                  const aliasPreview = getAliasPreview(match);
+                  const aliasPreview = getAliasPreview(match, highlightQuery);
                   const descriptionText = getDescriptionText(match);
                   const isBestMatch = match.id === bestMatchId && Boolean(trimmed);
                   return (
@@ -215,49 +259,45 @@ export function FocusedSearchResultsPage({
                       ) : null}
                       <SmartLink
                         href={getMatchHref(match)}
-                        className="theme-search-suggestion flex h-auto w-full flex-col items-stretch justify-start gap-2.5 whitespace-normal rounded-card border border-transparent bg-transparent px-4 py-4 text-start text-sm transition-[background-color,border-color,box-shadow,color] duration-fast theme-focus-ring sm:px-5"
+                        className="theme-search-suggestion flex h-auto w-full items-start gap-2.5 whitespace-normal rounded-card border border-transparent bg-transparent px-4 py-4 text-start text-sm transition-[background-color,border-color,box-shadow,color] duration-fast theme-focus-ring sm:px-5"
                         data-highlighted={isBestMatch}
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="theme-search-suggestion-icon inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control">
-                            <Icon icon={getSuggestionIcon(match)} size={16} />
-                          </span>
-                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="theme-search-suggestion-icon -my-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control">
+                          <Icon icon={getSuggestionIcon(match)} size={16} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <HighlightedText
+                            text={match.label}
+                            query={highlightQuery}
+                            className="theme-search-suggestion-title block text-base font-semibold leading-6 [overflow-wrap:anywhere]"
+                            markClassName="theme-search-highlight-mark"
+                          />
+                          {aliasPreview ? (
                             <HighlightedText
-                              text={match.label}
+                              text={aliasPreview}
                               query={highlightQuery}
-                              className="theme-search-suggestion-title min-w-0 max-w-full break-words text-base font-semibold leading-6 [overflow-wrap:anywhere]"
+                              className="theme-search-suggestion-aliases block truncate text-xs font-medium leading-5"
                               markClassName="theme-search-highlight-mark"
                             />
-                            {aliasPreview ? (
-                              <HighlightedText
-                                text={aliasPreview}
-                                query={highlightQuery}
-                                className="theme-search-suggestion-aliases min-w-0 truncate text-2xs font-medium leading-4"
-                                markClassName="theme-search-highlight-mark"
-                              />
-                            ) : null}
-                          </div>
-                          {isBestMatch ? (
-                            <span
-                              className="theme-search-best-match theme-control-pill hidden h-7 w-7 shrink-0 items-center justify-center rounded-full sm:inline-flex"
-                              aria-label={t("Best match")}
-                              title={t("Best match")}
-                            >
-                              <Icon icon="lucide:star" size={14} />
-                            </span>
                           ) : null}
-                        </div>
-                        <div className="flex min-w-0 flex-col gap-0.5 ps-9">
                           {descriptionText ? (
                             <HighlightedText
                               text={descriptionText}
                               query={highlightQuery}
-                              className="theme-search-suggestion-secondary line-clamp-2 text-sm leading-5"
+                              className="theme-search-suggestion-secondary mt-1 line-clamp-2 text-sm leading-6"
                               markClassName="theme-search-highlight-mark"
                             />
                           ) : null}
                         </div>
+                        {isBestMatch ? (
+                          <span
+                            className="theme-search-best-match theme-control-pill -my-0.5 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full sm:inline-flex"
+                            aria-label={t("Best match")}
+                            title={t("Best match")}
+                          >
+                            <Icon icon="lucide:star" size={14} />
+                          </span>
+                        ) : null}
                       </SmartLink>
                     </li>
                   );

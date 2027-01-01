@@ -13,6 +13,7 @@ export function LogoTile({ logo, size = "sm" }: { logo: CommunityLogo; size?: "s
   const pixels = size === "lg" ? 44 : 36;
   return (
     <span
+      data-fit={logo.fit}
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden",
         size === "lg" ? "h-11 w-11 rounded-card" : "h-9 w-9 rounded-card",

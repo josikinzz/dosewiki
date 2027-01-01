@@ -25,16 +25,16 @@
   "i18n": {
     "$comment": "Raw bytes of the client message packs each mirror ships.",
     "zh-Hans": {
-      "core": 62500,
-      "article": 28500
+      "core": 63500,
+      "article": 45000
     },
     "ru": {
-      "core": 99000,
-      "article": 43000
+      "core": 101500,
+      "article": 66500
     },
     "fa": {
       "core": 86500,
-      "article": 58000
+      "article": 59500
     }
   },
   "replications": {

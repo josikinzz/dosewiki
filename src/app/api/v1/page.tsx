@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { SmartLink } from "@/components/common/SmartLink";
 
 import { buildPageMetadata } from "@server/next/metadata";
@@ -39,7 +40,7 @@ const endpoints = [
   {
     method: "GET",
     path: "/api/v1/substances/{slug}/reagent-tests",
-    description: "Normalized authored or point-in-time ProtestKit reagent results with provenance.",
+    description: "Normalized authored or point-in-time PRO Test Kit reagent results with provenance.",
   },
   {
     method: "GET",
@@ -127,10 +128,20 @@ const fetchExample = `const response = await fetch(
   "https://dose.wiki/api/v1/substances/mdma"
 );
 
-if (!response.ok) throw new Error(\`DoseWiki API: \${response.status}\`);
+if (!response.ok) throw new Error(\`dose.wiki API: \${response.status}\`);
 
 const { data, meta } = await response.json();
 console.log(data.title, data.slug, meta.api_version);`;
+
+// Long paths break after a separator, never inside a word.
+function breakablePath(path: string) {
+  return path.split(/(?<=[/?&])/).map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      <wbr />
+    </Fragment>
+  ));
+}
 
 export default function PublicApiPage() {
   return (
@@ -140,12 +151,10 @@ export default function PublicApiPage() {
           Read-only public interface · v1 beta
         </p>
         <h1 className="type-doc-title theme-accent-heading">
-          DoseWiki Public API
+          dose.wiki public API
         </h1>
         <p className="theme-text-secondary max-w-[68ch] text-lead leading-7">
-          Use the live DoseWiki substance database in websites, research tools,
-          and harm-reduction resources. The API returns stable, public-safe JSON
-          projections and never exposes editor-only metadata.
+          Free, read-only JSON for every public article. No key needed.
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <Button asChild variant="default">
@@ -166,7 +175,7 @@ export default function PublicApiPage() {
       <section aria-labelledby="quick-start" className="space-y-4">
         <h2
           id="quick-start"
-          className="theme-accent-heading font-display text-2xl font-semibold"
+          className="type-doc-section-title theme-accent-heading"
         >
           Quick start
         </h2>
@@ -185,19 +194,19 @@ export default function PublicApiPage() {
       <section aria-labelledby="endpoints" className="space-y-4">
         <h2
           id="endpoints"
-          className="theme-accent-heading font-display text-2xl font-semibold"
+          className="type-doc-section-title theme-accent-heading"
         >
           Endpoints
         </h2>
         <div className="space-y-3">
           {endpoints.map((endpoint) => (
-            <NestedContentCard key={endpoint.path} className="sm:grid sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-6">
+            <NestedContentCard key={endpoint.path} className="sm:grid sm:grid-cols-[minmax(0,22rem)_1fr] sm:gap-6">
               <div className="flex min-w-0 items-start gap-3">
                 <span className="theme-badge-surface shrink-0 rounded-full px-2.5 py-1 text-2xs font-bold tracking-[0.14em] text-dose-accent-strong">
                   {endpoint.method}
                 </span>
-                <code className="theme-text-primary min-w-0 break-all font-mono text-sm font-semibold leading-6">
-                  {endpoint.path}
+                <code className="theme-text-primary min-w-0 wrap-anywhere font-mono text-sm font-semibold leading-6">
+                  {breakablePath(endpoint.path)}
                 </code>
               </div>
               <p className="theme-text-muted mt-3 text-sm leading-6 sm:mt-0">
@@ -209,7 +218,7 @@ export default function PublicApiPage() {
       </section>
 
       <section aria-labelledby="data-model" className="space-y-4">
-        <h2 id="data-model" className="theme-accent-heading font-display text-2xl font-semibold">
+        <h2 id="data-model" className="type-doc-section-title theme-accent-heading">
           Data model and provenance
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -225,9 +234,9 @@ export default function PublicApiPage() {
           <ContentCard>
             <h3 className="theme-accent-heading font-display text-xl font-semibold">Reagent results</h3>
             <p className="theme-text-secondary mt-4 text-sm leading-6">
-              Authored article results take precedence. Otherwise the API returns the imported ProtestKit
+              Authored article results take precedence. Otherwise the API returns the imported PRO Test Kit
               snapshot and labels its source. A source of <code>none</code> is an explicit no-result state,
-              not permission to query ProtestKit live.
+              not permission to query PRO Test Kit live.
             </p>
           </ContentCard>
           <ContentCard>
@@ -280,20 +289,18 @@ export default function PublicApiPage() {
             Reuse and safety
           </h2>
           <p className="theme-text-secondary mt-4 text-sm leading-6">
-            DoseWiki content is provided for harm-reduction education and is not
+            dose.wiki content is provided for harm-reduction education and is not
             medical advice. Check the licensing page before republishing content
             or media outside the core article dataset.
           </p>
           <Button asChild variant="link" className="mt-3 px-0">
-            <SmartLink href="/docs/license">Read licensing and reuse terms</SmartLink>
+            <SmartLink href="/docs/license">License and reuse</SmartLink>
           </Button>
         </ContentCard>
       </section>
 
       <p className="theme-text-faint border-t border-dose-divider pt-6 text-sm leading-6">
-        This unlisted page is intentionally absent from site navigation. The API is beta:
-        versioned v1 response fields remain stable, additive fields may appear, and write operations
-        are not exposed.
+        The API is in beta. Fields in v1 responses stay stable, and new ones may be added.
       </p>
     </PublicContentShell>
   );

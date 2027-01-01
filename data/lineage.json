@@ -1049,6 +1049,7 @@
       "inputs": [
         "Postgres substance public lookup pages",
         "Postgres replication public gallery pages",
+        "Postgres public audio replications",
         "src/types/replications.ts"
       ],
       "freshnessRule": "Refresh only after explicit source-read approval with a matching --expected-deployment fingerprint. Ordinary builds consume the committed manifest without a database refresh; review the complete route denominator before release.",

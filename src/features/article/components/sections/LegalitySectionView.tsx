@@ -198,10 +198,10 @@ export function ToneGroupHeadingMarkup({
       className="mb-1 flex items-center gap-2"
       title={title ? t(title) : undefined}
     >
-      <span className="type-chip-label font-mono theme-text-muted">
+      <span className="type-chip-label theme-text-muted">
         {t(label)}
       </span>
-      <span className="font-mono text-xs tabular-nums theme-text-secondary">
+      <span className="text-xs tabular-nums theme-text-secondary">
         {count}
       </span>
       <div aria-hidden className="theme-horizontal-divider flex-1" />

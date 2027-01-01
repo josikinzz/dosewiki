@@ -208,7 +208,7 @@ export function formatTripDateLabel(
     return /\d/.test(trimmed) ? trimmed : null;
   }
 
-  const precise = locale === "en" ? englishTripDateLabel(parts, precision) : localizedTripDateLabel(parts, locale);
+  const precise = locale === "en" ? englishTripDateLabel(parts, precision) : localizedTripDateLabel(precision === "day" ? parts : { ...parts, day: undefined }, locale);
 
   if (!parts.approximate) {
     return precise;

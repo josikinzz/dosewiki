@@ -12,6 +12,8 @@ import { ExpandIndicator } from "@/components/common/ExpandButton";
 import { Icon } from "@/components/common/Icon";
 import { StateCard } from "@/components/common/StateCard";
 import { SmartLink } from "@/components/common/SmartLink";
+import { proseLinkClassName } from "@/components/common/ProseLink";
+import { isEffectIndex } from "@/config/siteFlavor";
 import { GlossaryUsageToggle } from "@/components/glossary/GlossaryUsageDisclosure";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TranslationCredits } from "./TranslationCredits";
@@ -160,44 +162,24 @@ export function LanguageGlossaryPage({
         description={
           reference
             ? t(
-                "The fixed vocabulary of this site: what each term means here and, on a translated mirror, how it is rendered.",
+                "What the terms on this site mean.",
               )
             : t(
                 "Help translate dose.wiki. Click any term to suggest a translation. A person reviews every suggestion before anything changes.",
               )
         }
       />
-      <p className="theme-text-secondary mb-6">
-        {!reference ? (
-          <>
-            <bdi lang={language.code} dir={language.direction}>
-              {language.nativeName}
-            </bdi>
-            {" · "}
-          </>
-        ) : null}
-        <SmartLink className="underline" href="/glossary/languages">
-          {t("All glossaries")}
-        </SmartLink>
-      </p>
-      <p data-glossary-machine-access className="theme-text-muted mb-6 text-sm">
-        {t("Machine-readable copy for AI agents and scripts:")}{" "}
-        <a
-          className="underline"
-          type="text/markdown"
-          href={glossaryMarkdownHref(language.code)}
-        >
-          Markdown
-        </a>
-        {" · "}
-        <a
-          className="underline"
-          type="application/json"
-          href={glossaryJsonHref(language.code)}
-        >
-          JSON
-        </a>
-      </p>
+      {!reference ? (
+        <p className="theme-text-secondary mb-6">
+          <bdi lang={language.code} dir={language.direction}>
+            {language.nativeName}
+          </bdi>
+          {" · "}
+          <SmartLink className={proseLinkClassName} href="/glossary/languages">
+            {t("All glossaries")}
+          </SmartLink>
+        </p>
+      ) : null}
       <ContributeCallout reference={reference} />
       <TranslationCredits
         className="mb-8"
@@ -239,6 +221,7 @@ export function LanguageGlossaryPage({
             id="glossary-search"
             type="search"
             value={search}
+            placeholder={t("Search {{count}} terms", { count: total })}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
@@ -289,11 +272,31 @@ export function LanguageGlossaryPage({
           </div>
         ) : null}
       </div>
-      <p role="status" className="theme-text-muted mb-6 text-sm">
-        {visible.length
-          ? t("{{count}} terms", { count: visible.length })
-          : t("No terms match your search.")}
-      </p>
+      <div className="theme-text-muted mb-6 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm">
+        <p role="status">
+          {visible.length
+            ? t("{{count}} terms", { count: visible.length })
+            : t("No terms match your search.")}
+        </p>
+        <p data-glossary-machine-access>
+          {t("Download:")}{" "}
+          <a
+            className={proseLinkClassName}
+            type="text/markdown"
+            href={glossaryMarkdownHref(language.code)}
+          >
+            Markdown
+          </a>
+          {" · "}
+          <a
+            className={proseLinkClassName}
+            type="application/json"
+            href={glossaryJsonHref(language.code)}
+          >
+            JSON
+          </a>
+        </p>
+      </div>
       {load === "error" ? (
         <div role="alert" className="mb-6 space-y-2 text-sm">
           <p className="theme-text-primary">
@@ -363,7 +366,7 @@ function ContributeCallout({ reference }: { reference: boolean }) {
       <div className="space-y-1">
         <p className="theme-text-primary font-semibold">
           {reference
-            ? t("Help translate dose.wiki")
+            ? t(isEffectIndex() ? "Help translate these terms" : "Help translate dose.wiki")
             : t("Help improve these translations")}
         </p>
         <p className="theme-text-secondary text-sm leading-6">
@@ -372,7 +375,7 @@ function ContributeCallout({ reference }: { reference: boolean }) {
               {t(
                 "This page is the English reference. Open a language glossary and tap the suggest button on any term to propose a translation. A person reviews every suggestion before anything changes.",
               )}{" "}
-              <SmartLink className="underline" href="/glossary/languages">
+              <SmartLink className={proseLinkClassName} href="/glossary/languages">
                 {t("All glossaries")}
               </SmartLink>
             </>
@@ -475,14 +478,14 @@ const TermRow = memo(function TermRow({
             </figcaption>
           </figure>
         ) : null}
-        <div>
-          {!reference ? (
+        {!reference ? (
+          <div>
             <span data-tone={BADGE_TONE[entry.provenance]}>
               {t(STATUS_MESSAGE[entry.provenance])}
             </span>
-          ) : null}
-          <span>{t(categoryForKind(entry.kind).label)}</span>
-        </div>
+            <span>{t(categoryForKind(entry.kind).label)}</span>
+          </div>
+        ) : null}
         <GlossaryUsageToggle
           term={entry.term}
           kind={entry.kind}

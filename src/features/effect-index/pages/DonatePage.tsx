@@ -7,14 +7,28 @@ import {
 } from "@/components/layout/PublicPagePrimitives";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
 import { ContentCard, InteractiveSurface } from "@/components/ui/surface";
+import { Icon } from "@/components/common/Icon";
+import { proseLinkClassName } from "@/components/common/ProseLink";
+import { CopyValueButton } from "./CopyValueButton.client";
 import { icons } from "@/utils/iconNames";
 
 const ETHEREUM_ADDRESS = "0xaaAcEF54d563CE7d3Cff5bE5cBeEcAbAf5816f78";
 const ETHEREUM_EXPLORER_URL = `https://etherscan.io/address/${ETHEREUM_ADDRESS}`;
 
+const PAYPAL_ADDRESS = "contact@dose.wiki";
+
 const INTRO_MARKDOWN = `If you would be interested in contributing to the Effect Index project we have a number of donation options available. The funds will be used for hosting costs and enable us to devote more of our time to Subjective Effect Documentation.
 
 Any contribution is greatly appreciated!`;
+
+function OutLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={proseLinkClassName}>
+      {children}
+      <Icon icon={icons.externalLink} size={14} className="ms-1 inline-block align-[-0.1em] opacity-60" />
+    </a>
+  );
+}
 
 export function DonatePage({ intro }: { intro?: string } = {}) {
   return (
@@ -28,7 +42,7 @@ export function DonatePage({ intro }: { intro?: string } = {}) {
           width={784}
           height={1073}
           sizes="(max-width: 640px) 11rem, 14rem"
-          className="mx-auto h-auto w-44 shrink-0 sm:mx-0 sm:w-56"
+          className="mx-auto h-auto w-44 shrink-0 sm:mx-0 sm:w-56 [html:not([data-theme=light])_&]:drop-shadow-[0_0_5px_rgb(255_255_255/0.75)]"
         />
 
         <div className="min-w-0 flex-1">
@@ -45,21 +59,24 @@ export function DonatePage({ intro }: { intro?: string } = {}) {
               key: "patreon",
               icon: icons.star,
               label: "Patreon",
-              value: "Effect Index Patreon",
-              href: "https://www.patreon.com/JosieKins",
+              value: <OutLink href="https://www.patreon.com/JosieKins">Effect Index Patreon</OutLink>,
             },
             {
               key: "teespring",
               icon: icons.shapes,
-              label: "TeeSpring",
-              value: "Merchandise Store",
-              href: "https://teespring.com/stores/effectindex",
+              label: "Teespring",
+              value: <OutLink href="https://teespring.com/stores/effectindex">Merchandise store</OutLink>,
             },
             {
               key: "paypal",
               icon: icons.mail,
-              label: "Paypal",
-              value: "contact@dose.wiki",
+              label: "PayPal",
+              value: (
+                <span className="inline-flex items-center gap-1">
+                  {PAYPAL_ADDRESS}
+                  <CopyValueButton value={PAYPAL_ADDRESS} label="Copy PayPal address" />
+                </span>
+              ),
             },
           ]}
         />
@@ -87,7 +104,7 @@ export function DonatePage({ intro }: { intro?: string } = {}) {
                   alt={`QR code for the Effect Index Ethereum address ${ETHEREUM_ADDRESS}`}
                   width={132}
                   height={132}
-                  className="h-[132px] w-[132px]"
+                  className="h-[164px] w-[164px] bg-white p-4"
                 />
               </a>
             </InteractiveSurface>
@@ -96,10 +113,11 @@ export function DonatePage({ intro }: { intro?: string } = {}) {
               href={ETHEREUM_EXPLORER_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="theme-link-muted min-w-0 break-all text-center font-mono text-sm transition hover:underline hover:underline-offset-2 sm:text-left sm:text-base"
+              className={`${proseLinkClassName} min-w-0 break-all text-center font-mono text-sm sm:text-left sm:text-base`}
             >
               {ETHEREUM_ADDRESS}
             </a>
+            <CopyValueButton value={ETHEREUM_ADDRESS} label="Copy Ethereum address" />
           </div>
         </ContentCard>
       </section>

@@ -11,7 +11,6 @@ import { ReaderLink as Link } from "@/components/common/SmartLink";
 import { AppImage } from "@/components/common/AppImage";
 import { isManagedResponsiveImage } from "@server/next/r2ImagePolicy";
 import { Icon } from "@/components/common/Icon";
-import { proseLinkClassName } from "@/components/common/ProseLink";
 import { MediaPlaceholder } from "@/components/layout/PublicFeedbackPrimitives";
 import { PublicNameChip } from "@/components/common/PublicTokens";
 import { focusRingClassName } from "@/components/ui/surface";
@@ -36,6 +35,7 @@ import {
   dismissViewerDeepLinkCover,
   ViewerDeepLinkCover,
 } from "@/features/replications/ViewerDeepLinkCover";
+import { ReplicationRightsNote } from "./ReplicationRightsNote";
 import type { ShowcaseWork } from "./showcaseWork";
 import {
   useShowcaseViewerController,
@@ -375,16 +375,12 @@ export function ReplicationShowcase({
       </div>
     ) : null;
 
-  const [rightsBefore, rightsAfter] = t(
-    "Replication media is credited to its creator; rights remain with the rightsholder. See the {{terms}} to correct a credit or request removal.",
-  ).split("{{terms}}");
-
   return (
     <>
       {controller ? null : <ViewerDeepLinkCover />}
       <section
         aria-labelledby={showHeading ? collectionHeadingId : undefined}
-        aria-label={showHeading ? undefined : `${viewerCollection.label} · ${total}`}
+        aria-label={showHeading ? undefined : total > 1 ? `${viewerCollection.label} · ${total.toLocaleString("en-US")}` : viewerCollection.label}
         className={showHeading ? "space-y-2" : "flex flex-col gap-2"}
       >
         {showHeading ? (
@@ -401,8 +397,12 @@ export function ReplicationShowcase({
               aria-hidden
             />
             {viewerCollection.label}
-            <span aria-hidden>·</span>
-            <span>{total}</span>
+            {total > 1 ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>{total.toLocaleString("en-US")}</span>
+              </>
+            ) : null}
           </CollectionHeading>
         ) : null}
         {!controller && unavailableViewerSlug ? (
@@ -413,7 +413,7 @@ export function ReplicationShowcase({
           </Alert>
         ) : null}
 
-        <div className="border-dose-border relative overflow-hidden rounded-card border bg-[oklch(0.14_0.024_318)]">
+        <div className="border-dose-border relative overflow-hidden rounded-card border bg-black">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-2.5 py-1.5 sm:gap-y-1 sm:px-3 sm:pb-7 sm:pt-2 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0 sm:z-10 sm:bg-gradient-to-b sm:from-black/75 sm:via-black/35 sm:to-transparent">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <Link
@@ -471,19 +471,21 @@ export function ReplicationShowcase({
                 </span>
               )}
             </div>
-            <div className="flex flex-none items-center gap-2">
-              <PublicNameChip
-                as={Link}
-                href={publicHref.effect(active.effectSlug)}
-                prefetch={false}
-                interactive
-                icon={effectIconName(active.effectSlug) ?? icons.subjectiveEffectIndex}
-                aria-label={t("Demonstrates: {{effect}}", { effect: active.effectName })}
-                className="pointer-events-auto max-sm:px-2 max-sm:py-0.5 max-sm:text-2xs sm:px-2.5 sm:py-1"
-              >
-                {active.effectName}
-              </PublicNameChip>
-            </div>
+            {active.effectSlug === effectSlug ? null : (
+              <div className="flex flex-none items-center gap-2">
+                <PublicNameChip
+                  as={Link}
+                  href={publicHref.effect(active.effectSlug)}
+                  prefetch={false}
+                  interactive
+                  icon={effectIconName(active.effectSlug) ?? icons.subjectiveEffectIndex}
+                  aria-label={t("Demonstrates: {{effect}}", { effect: active.effectName })}
+                  className="pointer-events-auto max-sm:px-2 max-sm:py-0.5 max-sm:text-2xs sm:px-2.5 sm:py-1"
+                >
+                  {active.effectName}
+                </PublicNameChip>
+              </div>
+            )}
           </div>
           <div
             ref={stageRef}
@@ -711,7 +713,7 @@ export function ReplicationShowcase({
                       focusRingClassName,
                     )}
                   >
-                    +{total - count}
+                    +{(total - count).toLocaleString("en-US")}
                   </Link>
                 ) : null}
               </div>
@@ -719,17 +721,7 @@ export function ReplicationShowcase({
           ) : null}
         </div>
         {controller ? null : (
-          <p className="theme-text-muted px-1 text-xs leading-5">
-            {rightsBefore}
-            <Link
-              href="/docs/license#replication-media-terms"
-              prefetch={false}
-              className={proseLinkClassName}
-            >
-              {t("licensing terms")}
-            </Link>
-            {rightsAfter}
-          </p>
+          <ReplicationRightsNote />
         )}
 
         <div aria-live="polite" role="status" className="sr-only">

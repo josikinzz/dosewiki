@@ -77,9 +77,13 @@ export function parseReagentResultColors(description: string): string[] {
   return colors.length > 0 ? colors : [REAGENT_RESULT_FALLBACK_COLOR];
 }
 
+// font-type.css points this left on right-to-left pages, so the first colour
+// always starts where reading starts.
+const READING_DIRECTION = "var(--reading-direction, to right)";
+
 export function buildReagentResultGradient(colors: string[]): string {
   if (colors.length === 1) return colors[0];
-  return `linear-gradient(to right, ${colors.join(", ")})`;
+  return `linear-gradient(${READING_DIRECTION}, ${colors.join(", ")})`;
 }
 
 export function buildReagentResultLabelGradient(colors: string[]): string {
@@ -105,5 +109,5 @@ export function buildReagentResultLabelGradient(colors: string[]): string {
   });
 
   if (mutedColors.length === 1) return mutedColors[0];
-  return `linear-gradient(to right, ${mutedColors.join(", ")})`;
+  return `linear-gradient(${READING_DIRECTION}, ${mutedColors.join(", ")})`;
 }

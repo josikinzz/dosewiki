@@ -13,7 +13,7 @@ export const EFFECT_INDEX_HOME_INTRO_COPY_KEYS = {
 export const EFFECT_INDEX_HOME_PANEL_BLURBS_KEY = "effect-index-home-panel-blurbs";
 
 export const EFFECT_INDEX_HOME_INTRO_FALLBACK: EffectIndexHomeIntroCopy = {
-  lead: "**Effect Index,** is a resource dedicated to establishing the field of formalised subjective effect documentation. It is the home of the [Subjective Effect Index](/effects) (SEI), which contains {{effectCount}} effect descriptions that exist to serve as a comprehensive map of all potential experiences that can occur under the influence of any class of psychoactive compound, particularly hallucinogens.",
+  lead: "**Effect Index** is a resource dedicated to establishing the field of formalised subjective effect documentation. It is the home of the [Subjective Effect Index](/effects) (SEI), which contains {{effectCount}} effect descriptions that exist to serve as a comprehensive map of all potential experiences that can occur under the influence of any class of psychoactive compound, particularly hallucinogens.",
   method:
     "The effects identified here are accompanied by detailed descriptions of how it feels to experience them. These are written in an objective and [consistent writing style](/documentation-style-guide) based upon phenomenological observation and avoids the use of metaphor or analogy. The descriptions also strive to use language that is as simple and understandable as possible. This has been done with the hope that they will serve as a universal terminology that allows people to describe and discuss that which was previously considered ineffable.",
   organisation:

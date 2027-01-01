@@ -25,7 +25,7 @@ export function formatDuration(
   const { min, max, unit } = normalizeDurationStageForDisplay(t, stage);
   if (min !== null && max !== null) {
     if (min === max) return `${min} ${unit}`;
-    return `${min}-${max} ${unit}`;
+    return `${min}–${max} ${unit}`;
   }
   if (min !== null) return `${min}+ ${unit}`;
   return `${max} ${unit}`;

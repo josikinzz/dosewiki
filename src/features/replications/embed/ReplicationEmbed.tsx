@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { SmartLink } from "@/components/common/SmartLink";
 import { useTheme } from "@/context/ThemeContext";
 import { isAllowedReplicationEmbedParent } from "@server/next/replicationEmbedPolicy";
 import { ReplicationShowcase } from "../components/ReplicationShowcase";
 import { SHOWCASE_WORK_CAP } from "../components/showcaseWork";
+import { ReplicationRightsNote } from "../components/ReplicationRightsNote";
 import { LazyReplicationViewerOverlay } from "../components/LazyReplicationViewerOverlay";
 import type { ViewerHistoryAdapter } from "../viewer/viewerSession";
 import { parseReplicationViewerSlug } from "../galleryUrlState";
@@ -19,12 +19,14 @@ type ChildMessage =
   | { type: "viewer"; slug: string | null }
   | { type: "error"; message: string };
 
-export function ReplicationEmbed({ collection, parentOrigin, initialSlug = null, theme, error }: {
+export function ReplicationEmbed({ collection, parentOrigin, initialSlug = null, theme, error, retryable = true }: {
   collection?: EmbedOpeningCollection;
   parentOrigin: string | null;
   initialSlug?: string | null;
   theme?: "light" | "dark";
   error?: string;
+  /** False when loading again cannot help, such as an address we don't support. */
+  retryable?: boolean;
 }) {
   const router = useRouter();
   const { setColorScheme } = useTheme();
@@ -202,18 +204,14 @@ export function ReplicationEmbed({ collection, parentOrigin, initialSlug = null,
       {unavailable ? (
         <div role="alert" className="space-y-3 p-4">
           <p className="theme-text-muted">{unavailable}</p>
-          {usable ? <Button variant="outline" onClick={() => router.refresh()}>Try again</Button> : null}
+          {usable && retryable ? <Button variant="outline" onClick={() => router.refresh()}>Try again</Button> : null}
         </div>
       ) : connection !== "blocked" && collection ? (
         collection.works.length > 0 ? (
           <>
             <ReplicationShowcase works={works} totalCount={collection.totalCount}
               collectionLabel={collection.label} controller={controller} showHeading={chrome} priority />
-            {chrome ? (
-              <p className="theme-text-muted px-1 text-xs leading-5">
-                Replication media is credited to its creator; rights remain with the rightsholder. <SmartLink className="underline underline-offset-2" href="/docs/license#replication-media-terms">Media terms</SmartLink>
-              </p>
-            ) : null}
+            {chrome ? <ReplicationRightsNote /> : null}
           </>
         ) : <div className="space-y-3 p-4"><p role="status" className="theme-text-muted">No public replications are available in this collection.</p><Button variant="outline" onClick={() => router.refresh()}>Check again</Button></div>
       ) : null}

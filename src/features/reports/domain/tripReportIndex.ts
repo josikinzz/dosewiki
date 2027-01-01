@@ -321,6 +321,11 @@ export function getReportBackTarget({
     : { href: publicHref.reports(), label: translate(msg("Back to Reports")) };
 }
 
+/** True when naming the substance beside the title would only repeat it. */
+export function isReportTitle(title: string, substanceName: string): boolean {
+  return normalizeName(title) === normalizeName(substanceName);
+}
+
 export function splitReportParagraphs(content: string): string[] {
   return content
     .replace(/\r\n?/g, "\n")

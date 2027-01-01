@@ -32,8 +32,8 @@ export function SearchingIndicator({
         className,
       )}
     >
-      <span className="theme-search-suggestion-icon theme-searching-icon relative inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-panel">
-        <Icon icon="lucide:search" size={40} className="motion-safe:animate-pulse" />
+      <span className="theme-search-suggestion-icon theme-searching-icon relative inline-flex h-10 w-10 items-center justify-center rounded-card">
+        <Icon icon="lucide:search" size={20} className="motion-safe:animate-pulse" />
       </span>
       <div className="space-y-1">
         <h1 className="theme-search-suggestion-title font-display text-lg font-semibold tracking-tight">

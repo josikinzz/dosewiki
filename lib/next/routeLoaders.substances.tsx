@@ -74,6 +74,7 @@ import {
 } from "./routeLoaderResults";
 
 import { slugify } from "../../src/utils/slug";
+import { nameCollator } from "./nameCollator";
 
 const ARTICLE_COPY_KEYS = [
   DOSAGE_PANEL_DISCLAIMER_KEY,
@@ -396,9 +397,10 @@ export const loadEffectsIndexRoute = cache(async (locale: LiveLocale | null = nu
   const effects = locale && canonicalEffects.length > 0
     ? (await localizeRecords(canonicalEffects, locale.code, "effect")).records
     : canonicalEffects;
+  const byName = nameCollator(locale?.code ?? "en");
   const viewModel = buildEffectsIndexViewModel({
     effectCount: effects.length,
-    effects,
+    effects: [...effects].sort((a, b) => byName.compare(a.name, b.name)),
   });
 
   return {

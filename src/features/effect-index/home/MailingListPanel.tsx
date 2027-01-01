@@ -44,7 +44,7 @@ export function MailingListPanel() {
               autoComplete="email"
               placeholder="you@example.com"
               onChange={(event) => setEmail(event.target.value)}
-              className="theme-text-primary min-w-0 flex-1 rounded-control border border-dose-border bg-transparent px-3 py-2 text-base placeholder:text-dose-text-ghost theme-field-focus"
+              className="theme-text-primary min-w-0 flex-1 rounded-control border border-dose-border bg-transparent h-10 px-3 text-base placeholder:text-dose-text-ghost theme-field-focus"
             />
             <Button
               type="submit"

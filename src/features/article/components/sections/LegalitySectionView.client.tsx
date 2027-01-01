@@ -72,6 +72,7 @@ export function LegalityRowView({
   statusTitle,
   cityState,
   statusTone,
+  statusRepeatsGroup = false,
   details,
   hasDetails = true,
 }: {
@@ -83,6 +84,8 @@ export function LegalityRowView({
   statusTitle?: string;
   cityState?: string;
   statusTone: LegalityTone;
+  /** Leaves the status to the group heading, except for screen readers. */
+  statusRepeatsGroup?: boolean;
   details: ReactNode;
   hasDetails?: boolean;
 }) {
@@ -119,10 +122,14 @@ export function LegalityRowView({
         ) : null}
         <div className="legality-row-text">
           <span className="legality-row-name theme-text-primary">{label}</span>
-          {statusLabel ? (
+          {statusLabel && statusRepeatsGroup && !editStatus ? (
+            <span id={statusId} className="sr-only">
+              {status}
+            </span>
+          ) : statusLabel ? (
             <span
               id={statusId}
-              className="legality-row-status theme-status-text type-chip-label"
+              className="legality-row-status theme-status-text text-xs font-medium"
               data-badge-tone={statusTone}
               title={statusTitle ? t(statusTitle) : typeof status === "string" ? status : undefined}
             >

@@ -66,14 +66,14 @@ export function HomePanel({
 
 export function HomePanelGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-sm font-normal uppercase leading-none tracking-[0.16em] text-dose-accent">
+    <h3 className="text-sm font-normal uppercase leading-none tracking-[0.16em] text-dose-accent [html[data-theme=light]_&]:text-dose-accent-strong">
       {children}
     </h3>
   );
 }
 
 export const homePanelLinkClassName =
-  "text-dose-accent transition-colors hover:text-dose-accent-strong hover:underline hover:decoration-1 hover:underline-offset-2 theme-focus-ring";
+  "text-dose-accent [html[data-theme=light]_&]:text-dose-accent-strong transition-colors hover:text-dose-accent-strong hover:underline hover:decoration-1 hover:underline-offset-2 theme-focus-ring";
 
 export const homePanelRowClassName =
   "border-b border-dose-border px-3 py-3 last:border-b-0 transition-colors hover:bg-dose-surface-muted";

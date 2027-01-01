@@ -190,15 +190,15 @@ const SECTION_PROMPTS = [
 
 
 const PIPELINE_DIAGRAM = `graph TD
-  SITES["Source pages: 10 sites<br/>(internal working copies;<br/>full list in section 01)"]:::ext
+  SITES["Source pages: 10 sites<br/>(internal working copies;<br/>listed under The sources)"]:::ext
   PARSE["Deterministic parsers<br/>dosage, duration, interactions,<br/>chemistry, legal tables"]:::auto
-  EXTRACT["Verbatim excerpt extraction<br/>8 topics; an LLM selects source blocks,<br/>a script copies them out unchanged"]:::auto
+  EXTRACT["Verbatim excerpt extraction<br/>8 topics; an LLM picks the passages,<br/>which are kept word for word"]:::auto
   QUOTES[("Excerpt documents<br/>one per AI-written section")]:::data
   SYNTH["Section synthesis<br/>an LLM + one prompt<br/>per section, excerpts only"]:::auto
   REVIEW["Editorial review<br/>status: needed, in progress,<br/>or completed"]:::human
   DB[("Article database<br/>(drafts)")]:::data
   CITE["Citation pass<br/>markers proposed for<br/>the six citable sections"]:::auto
-  PK["ProtestKit API<br/>live reagent test results"]:::ext
+  PK["PRO Test Kit API<br/>live reagent test results"]:::ext
   WHOLE["Imported whole, not processed<br/>TripSit combination JSON, Subjective Effect Index,<br/>trip reports, replications"]:::ext
   PAGE["Published article"]:::pub
   JSON["SubstanceIndex.json<br/>downloadable snapshot<br/>of the whole dataset"]:::pub
@@ -356,33 +356,23 @@ function Method({ tone, children }: { tone?: StageTone; children: ReactNode }) {
 }
 
 const SECTION_TITLES = {
-  made: { num: "00", title: "What is in an article" },
-  sources: { num: "01", title: "The ten source sites" },
-  pipeline: { num: "02", title: "The pipeline" },
-  parsing: { num: "03", title: "Scraping & parsing" },
-  excerpts: { num: "04", title: "Verbatim excerpts" },
-  synthesis: { num: "05", title: "AI synthesis & the prompts" },
-  citations: { num: "06", title: "Citations & legality" },
-  review: { num: "07", title: "Human review" },
-  limits: { num: "08", title: "What can still go wrong" },
-  status: { num: "09", title: "Status & roadmap" },
-  dataset: { num: "10", title: "The open dataset" },
+  made: "What is in an article",
+  sources: "The ten source sites",
+  pipeline: "The pipeline",
+  parsing: "Scraping & parsing",
+  excerpts: "Verbatim excerpts",
+  synthesis: "AI synthesis & the prompts",
+  citations: "Citations & legality",
+  review: "Human review",
+  limits: "What can still go wrong",
+  status: "Status & roadmap",
+  dataset: "The open dataset",
 } as const;
 
-function SectionRef({
-  s,
-  comma,
-  cap,
-}: {
-  s: keyof typeof SECTION_TITLES;
-  comma?: boolean;
-  cap?: boolean;
-}) {
-  const { num, title } = SECTION_TITLES[s];
+function SectionRef({ s }: { s: keyof typeof SECTION_TITLES }) {
   return (
     <a href={`#${s}`} className={proseLinkClassName}>
-      {cap ? "Section" : "section"} {num}
-      {comma ? `, ${title}` : ` (${title})`}
+      {SECTION_TITLES[s]}
     </a>
   );
 }
@@ -425,11 +415,12 @@ export default async function DocsHowPage() {
             We spent about a year building the pipeline, then months reviewing its
             output before publication. Every citation on the site was fetched and tested
             against the sentence it supports, and the markers that failed were removed,
-            so those sentences now read <em>citation needed</em>. The human passes are
-            further behind, in that some articles have had a full editorial read and no
-            article has yet had a person re-check its citations claim by claim. Each article
-            carries an Article Status panel recording which of those passes it has
-            received, and the{" "}
+            so those sentences now read <em>citation needed</em>. Editors then review each
+            article in full, and the{" "}
+            <SmartLink href="/about/coverage" className={proseLinkClassName}>Coverage page</SmartLink>{" "}
+            counts how many are done. No article has yet had a person re-check its
+            citations claim by claim. Each article carries an Article Status panel
+            recording which of those passes it has received, and the{" "}
             <SmartLink href="/about" className={proseLinkClassName}>About page</SmartLink>{" "}
             describes the project&apos;s history.
           </p>
@@ -452,7 +443,7 @@ export default async function DocsHowPage() {
         </header>
 
         <section id="made" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>00</span>{" "}What is in an article, and who makes it
+          <span className={DOC_SECTION_NUM_CLASS}>01</span>{" "}What is in an article, and who makes it
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -479,7 +470,7 @@ export default async function DocsHowPage() {
             TripSit factsheet and wiki pages that the pipeline below archives and parses.
           </li>
           <li>
-            Reagent colors come from the ProtestKit API at the moment you open the
+            Reagent colors come from the PRO Test Kit API at the moment you open the
             page.
           </li>
         </ul>
@@ -581,7 +572,7 @@ export default async function DocsHowPage() {
                 </td>
                 <td className="p-3">
                   Dose ranges per route parsed directly from TripSit, PsychonautWiki, and
-                  Erowid tables, under the lowest-upper-bound rule (<SectionRef s="parsing" />).
+                  Erowid tables, under the lowest-upper-bound rule (see <SectionRef s="parsing" />).
                 </td>
               </tr>
               <tr className={DOC_TR_CLASS}>
@@ -603,7 +594,7 @@ export default async function DocsHowPage() {
                   list is restored as she wrote it. Otherwise the list is built from her
                   effect taxonomy and the subjective-effects excerpts, with her own projects
                   excluded as sources. Excerpts only fill documented gaps and never overwrite
-                  an existing list (<SectionRef s="synthesis" />). Every effect links into
+                  an existing list (see <SectionRef s="synthesis" />). Every effect links into
                   the Subjective Effect Index, and an asterisk on an effect marks text she
                   wrote herself.
                 </td>
@@ -655,7 +646,7 @@ export default async function DocsHowPage() {
                 <td className="p-3">
                   Country-by-country legal status, now rebuilt entry by entry against
                   primary legal sources by the deep-research workflow
-                  (<SectionRef s="citations" />). The first draft came from the legality
+                  (see <SectionRef s="citations" />). The first draft came from the legality
                   excerpts like the other AI-written sections. Code also prepopulates the
                   structured legal fields where sources state them plainly.
                 </td>
@@ -676,7 +667,7 @@ export default async function DocsHowPage() {
                   <Method tone="published">live API</Method>
                 </td>
                 <td className="p-3">
-                  Color reactions fetched live from the ProtestKit API at page view, with
+                  Color reactions fetched live from the PRO Test Kit API at page view, with
                   stored static results as fallback.
                 </td>
               </tr>
@@ -690,7 +681,7 @@ export default async function DocsHowPage() {
                   References and markers proposed by LLM research agents for the six citable
                   sections, then checked against the cited sources to determine whether
                   each source supports its associated claim
-                  (<SectionRef s="citations" />).
+                  (see <SectionRef s="citations" />).
                 </td>
               </tr>
               <tr className={DOC_TR_CLASS}>
@@ -734,7 +725,7 @@ export default async function DocsHowPage() {
         </ContentCard></section>
 
         <section id="sources" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>01</span>{" "}The ten source sites
+          <span className={DOC_SECTION_NUM_CLASS}>02</span>{" "}The ten source sites
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -745,9 +736,9 @@ export default async function DocsHowPage() {
         </p>
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
           The working copies were captured in December 2025, and the pipeline reads the
-          copy. A source site can change after our capture, so this list is a dated
+          copies. A source site can change after our capture, so this list is a dated
           snapshot. Improvement after that date comes from editors, the citation
-          workflows, and reader feedback (<SectionRef s="status" />).
+          workflows, and reader feedback (see <SectionRef s="status" />).
         </p>
 
         <ContentCard padding="none" className={`${DOC_TABLE_WRAP_CLASS} mt-6`}>
@@ -809,7 +800,7 @@ export default async function DocsHowPage() {
                 <td className="p-3">
                   General overviews, history, chemistry identifiers. Also used to discover
                   citable references, but never cited as a reference itself
-                  (<SectionRef s="citations" />).
+                  (see <SectionRef s="citations" />).
                 </td>
                 <td className="space-y-1 p-3">
                   <Method>Extracted by code</Method>
@@ -870,7 +861,7 @@ export default async function DocsHowPage() {
               </tr>
               <tr className={DOC_TR_CLASS}>
                 <td className="p-3">
-                  ProtestKit <small className="theme-text-faint block">live API</small>
+                  PRO Test Kit <small className="theme-text-faint block">live API</small>
                 </td>
                 <td className="p-3">
                   Reagent test color reactions (Marquis, Mecke, Mandelin, Simon&apos;s,
@@ -903,7 +894,7 @@ export default async function DocsHowPage() {
         </ContentCard></section>
 
         <section id="pipeline" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>02</span>{" "}The pipeline
+          <span className={DOC_SECTION_NUM_CLASS}>03</span>{" "}The pipeline
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -947,7 +938,7 @@ export default async function DocsHowPage() {
         </div></section>
 
         <section id="parsing" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>03</span>{" "}Scraping &amp; parsing
+          <span className={DOC_SECTION_NUM_CLASS}>04</span>{" "}Scraping &amp; parsing
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1040,14 +1031,14 @@ export default async function DocsHowPage() {
               Erowid, Isomer Design, SaferParty, The Drug Classroom, Disregard Everything I
               Say, and the Drug Users Bible contribute mostly narrative text. Their parsers
               preserve labeled sections in each collected-source working copy. The extraction
-              stage (<SectionRef s="excerpts" />) reads those documents and decides which
+              stage (see <SectionRef s="excerpts" />) reads those documents and decides which
               passages matter.
             </p>
           </DisclosureCard>
         </div></section>
 
         <section id="excerpts" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>04</span>{" "}Verbatim excerpt extraction
+          <span className={DOC_SECTION_NUM_CLASS}>05</span>{" "}Verbatim excerpt extraction
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1080,18 +1071,20 @@ export default async function DocsHowPage() {
               from &quot;this source was skipped&quot;.
             </p>
             <p className={`${DOC_PROSE_CLASS} mt-3`}>
-              Because the model emits the excerpt text, its output is not trusted on
-              instruction alone. The prompt requires character-for-character copying, and
-              the completed file is rejected if a passage cannot be found under the same
-              source heading in the working copy.
+              The copying has been done in two ways. In most runs the model writes the
+              passages out itself, under a prompt that requires character-for-character
+              copying. A model can still change a word as it copies, so a July 2026 run that
+              filled gaps used it only to choose which blocks of the source to keep. A script
+              then copied those blocks out unchanged.
             </p>
           </div>
           <div>
-            <h3 className={DOC_SUBHEAD_CLASS}>Audited after extraction</h3>
+            <h3 className={DOC_SUBHEAD_CLASS}>Checked after extraction</h3>
             <p className={DOC_PROSE_CLASS}>
-              A script then audits every finished excerpt document. It requires that each passage appears in
-              the working copy, under the same source heading, as an exact substring,
-              and rejects a file that drifts.
+              A script checked the files from the July 2026 run. Each passage had to appear in
+              the working copy, under the same source heading, as an exact match. Earlier
+              files predate that check, so a reviewer should still compare a doubtful
+              passage with the source page.
             </p>
           </div>
           <div>
@@ -1167,7 +1160,7 @@ export default async function DocsHowPage() {
         ))}</section>
 
         <section id="synthesis" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>05</span>{" "}AI synthesis &amp; the prompts
+          <span className={DOC_SECTION_NUM_CLASS}>06</span>{" "}AI synthesis &amp; the prompts
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1266,7 +1259,7 @@ export default async function DocsHowPage() {
         </p></section>
 
         <section id="citations" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>06</span>{" "}Citations &amp; legality deep research
+          <span className={DOC_SECTION_NUM_CLASS}>07</span>{" "}Citations &amp; legality deep research
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1352,7 +1345,7 @@ export default async function DocsHowPage() {
           human can inspect exactly what the marker was based on.{" "}
           Whatever a citation&apos;s review state, every source link stays followable, so
           readers can always see where the information comes from.{" "}
-          <SectionRef s="limits" cap /> states what a marker does and does not
+          <SectionRef s="limits" /> states what a marker does and does not
           establish.
         </p>
 
@@ -1445,11 +1438,11 @@ export default async function DocsHowPage() {
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
           The middle two steps come next: find sources for the claims that lost their
           markers, and change or remove any claim that no source supports.{" "}
-          <SectionRef s="status" cap /> tracks that work.
+          <SectionRef s="status" /> tracks that work.
         </p></section>
 
         <section id="review" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>07</span>{" "}Human review
+          <span className={DOC_SECTION_NUM_CLASS}>08</span>{" "}Human review
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1529,15 +1522,15 @@ export default async function DocsHowPage() {
         </p>
         <p className={`${DOC_PROSE_CLASS} mt-5`}>
           The editorial reviewer reads and corrects the article text. The citation
-          workflows (<SectionRef s="citations" />) attach and audit citation markers
+          workflows (see <SectionRef s="citations" />) attach and audit citation markers
           under their own recorded states, separate from editorial review.{" "}
-          <SectionRef s="limits" cap /> states what a completed status does and does
+          <SectionRef s="limits" /> states what a completed status does and does
           not establish.
         </p>
         <p className={`${DOC_PROSE_CLASS} mt-5`}>
           Structure drawings are the one pipeline output a person makes by hand. The
           molecule editor is a separate tool from the text editor
-          (<SectionRef s="parsing" comma />, under Chemistry identifiers). An editor
+          (<SectionRef s="parsing" />, under Chemistry identifiers). An editor
           redraws the molecule by hand, or draws one template for a chemical class and
           applies it to every member. Hand-drawn molecules are never overwritten by a
           template. Saving a drawing does not change the article text or its review
@@ -1545,7 +1538,7 @@ export default async function DocsHowPage() {
         </p></section>
 
         <section id="limits" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>08</span>{" "}What can still go wrong
+          <span className={DOC_SECTION_NUM_CLASS}>09</span>{" "}What can still go wrong
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1592,15 +1585,16 @@ export default async function DocsHowPage() {
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
           <strong>LLMs make mistakes.</strong> The verbatim-excerpt rule exists because
           an LLM that re-types source text can hallucinate: a changed digit or an invented
-          phrase can slip in unnoticed (<SectionRef s="excerpts" />). So LLMs never
-          transcribe, and drafts are held to their excerpt documents. Synthesis can still
+          phrase can slip in unnoticed (see <SectionRef s="excerpts" />). So code, never an
+          LLM, transcribes the dose tables, and drafts are held to their excerpt
+          documents. Synthesis can still
           misweigh or omit evidence. Drafts stay revisable because they return
           through the citation and review workflows.
         </p>
         </section>
 
         <section id="status" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>09</span>{" "}Status &amp; roadmap
+          <span className={DOC_SECTION_NUM_CLASS}>10</span>{" "}Status &amp; roadmap
         </h2>
 
         <p className={PULL_CLASS}>
@@ -1624,10 +1618,9 @@ export default async function DocsHowPage() {
             </div>
             <p className={DOC_PROSE_CLASS}>
               The baseline is complete for every article: verbatim excerpt extraction, AI
-              synthesis, and claim-level citations across the working copies. Sections{" "}
-              <a href="#pipeline" className={proseLinkClassName}>02</a> through{" "}
-              <a href="#citations" className={proseLinkClassName}>06</a> describe this
-              pipeline. This page publishes all eight extraction prompts and committed
+              synthesis, and claim-level citations across the working copies. The sections
+              from <SectionRef s="pipeline" /> to <SectionRef s="citations" /> describe
+              it. This page publishes all eight extraction prompts and committed
               copies of the six section prompts; live section prompts can differ.
             </p>
           </div>
@@ -1655,7 +1648,7 @@ export default async function DocsHowPage() {
             </div>
             <p className={DOC_PROSE_CLASS}>
               The legality process, generalized to the other citable sections
-              (<SectionRef s="citations" />): the audit re-examined every claim&ndash;citation pair
+              (see <SectionRef s="citations" />): the audit re-examined every claim&ndash;citation pair
               against a fresh fetch of its source. Markers the source did not explicitly
               support were removed, and those sentences now show <em>citation needed</em>.
             </p>
@@ -1675,7 +1668,7 @@ export default async function DocsHowPage() {
               source search. If a source is
               found, the marker is restored. If none is found, or the source disagrees, the
               claim is changed or removed. A recorded human pass then reviews the results.
-              The site tracks this separately from editorial review (<SectionRef s="review" />), so each carries
+              The site tracks this separately from editorial review (see <SectionRef s="review" />), so each carries
               its own status and scope. Done when every flagged entry carries a recorded
               disposition.
             </p>
@@ -1722,7 +1715,7 @@ export default async function DocsHowPage() {
         </ContentCard></section>
 
         <section id="dataset" className={DOC_SECTION_CLASS}><h2 className={DOC_SECTION_HEADING_CLASS}>
-          <span className={DOC_SECTION_NUM_CLASS}>10</span>{" "}The open dataset
+          <span className={DOC_SECTION_NUM_CLASS}>11</span>{" "}The open dataset
         </h2>
 
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1735,8 +1728,9 @@ export default async function DocsHowPage() {
           It also produces the molecule pack: one SVG drawing per substance, plus
           generic skeletons for chemical classes, plus a manifest that lists each
           drawing with its SMILES string and whether it was drawn by hand, aligned to a
-          template, or left as an automatic layout. Each drawing is distributed in two
-          color sets, the dose.wiki brand colors and the standard textbook colors. The pack
+          template, or left as an automatic layout. The drawings come in three
+          color sets: dose.wiki colors for light pages, the same for dark pages, and the
+          standard textbook colors. The pack
           is rebuilt every night from the live depiction database.
         </p>
         <p className={`${DOC_PROSE_CLASS} mt-4`}>
@@ -1782,7 +1776,7 @@ export default async function DocsHowPage() {
               feedback-form submissions whose contributors accept CC0 terms. Anyone can
               share, adapt, or build on them, commercially or not, with no attribution
               required. Legacy trip
-              reports, TripSit data, ProtestKit data, and media with separate rights
+              reports, TripSit data, PRO Test Kit data, and media with separate rights
               keep their own terms. The{" "}
               <SmartLink href="/docs/license" className={proseLinkClassName}>license page</SmartLink>{" "}
               lists those boundaries.

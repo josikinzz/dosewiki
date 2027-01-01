@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { SmartLink } from "@/components/common/SmartLink";
 import { MantraOrbitField } from "./MantraGlyphs";
 import { MANTRA_ENTRIES, MANTRA_VISUAL_STRANDS, SOURCE_LEDGER } from "./mantraData";
 
@@ -111,7 +112,7 @@ export function MantraVisionApp() {
 
       <section className="mantra-source-band" aria-label="Sources and respectful use">
         <p>
-          The app uses self-authored schematic SVGs and Tibetan-script renderings from source-attributed mantra forms; official lineage artwork remains linked at the source.
+          Drawings by dose.wiki. Each mantra links to its source.
         </p>
         <div className="mantra-explanation-list">
           {MANTRA_VISUAL_STRANDS.map((entry) => (
@@ -127,6 +128,9 @@ export function MantraVisionApp() {
               {source.mantraTitle}: {source.organization}
             </a>
           ))}
+        </div>
+        <div className="mantra-source-links">
+          <SmartLink href="/">Back to dose.wiki</SmartLink>
         </div>
       </section>
     </main>

@@ -7,6 +7,7 @@ import {
 } from "@/components/common/IndexCard";
 import { resolveEffectNameAlias } from "@/data/effectNameAliases";
 import { cn } from "@/lib/utils";
+import { formatNumericRanges } from "@/utils/factFormat";
 import { resolveEffectCategoryHref } from "../../pages/effectCategoryLinks";
 import { resolveEffectCategoryIcon } from "../../pages/effectsIndexConfig";
 import type { VCodePanelSection } from "../panelModel";
@@ -104,7 +105,7 @@ export function EffectListPanel({
                   key={`${row.href}-${row.label}`}
                   label={row.label}
                   href={panelHref(row.href, title)}
-                  meta={row.meta}
+                  meta={row.meta && formatNumericRanges(row.meta.replace(/^\((.*)\)$/, "$1"))}
                   depth={row.depth}
                 />
               ))}

@@ -29,7 +29,7 @@ export function HeroSummaryContent({
   return (
     <EditableValue as="div" label="Summary" path="summary" value={summary}>
       <p
-        className={`theme-article-hero-summary theme-text-primary mt-8 pt-6 text-sm leading-relaxed whitespace-pre-wrap break-words${
+        className={`theme-article-hero-summary theme-text-secondary mt-8 pt-6 text-sm leading-relaxed whitespace-pre-wrap break-words${
           hasMolecule ? " theme-article-hero-summary--has-molecule" : ""
         }`}
       >

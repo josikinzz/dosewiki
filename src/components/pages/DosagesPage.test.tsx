@@ -43,22 +43,22 @@ describe("Substance Index", () => {
     const all = screen.getByRole("tab", { name: "All" });
     expect(all).toHaveAttribute("title", "5 substances");
     expect(screen.queryByRole("link", { name: "private" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Psychedelic" })).toHaveAttribute("href", "/category/psychedelic");
-    expect(screen.getByRole("link", { name: "Psychedelic — Common" })).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
-    expect(screen.getByRole("link", { name: "Psychedelic — Tryptamine" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
-    await user.click(screen.getByRole("button", { name: /Collapse Psychedelic/ }));
-    await user.click(screen.getByRole("tab", { name: "Psychedelic" }));
+    expect(screen.getByRole("link", { name: "Psychedelics" })).toHaveAttribute("href", "/category/psychedelic");
+    expect(screen.getByRole("link", { name: "Psychedelics — Common" })).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
+    expect(screen.getByRole("link", { name: "Psychedelics — Tryptamines" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
+    await user.click(screen.getByRole("button", { name: /Collapse Psychedelics/ }));
+    await user.click(screen.getByRole("tab", { name: "Psychedelics" }));
     expect(location.pathname).toBe("/substances/group/psychedelic");
-    const panel = screen.getByRole("tabpanel", { name: "Psychedelic" });
+    const panel = screen.getByRole("tabpanel", { name: "Psychedelics" });
     expect(within(panel).getAllByRole("heading").slice(1).map((node) => node.querySelector("[id$=-title]")?.textContent))
-      .toEqual(["Common", "Tryptamine", "Lysergamide", "Other psychedelics"]);
-    expect(within(panel).getByRole("link", { name: "Tryptamine" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
+      .toEqual(["Common", "Tryptamines", "Lysergamides", "Other psychedelics"]);
+    expect(within(panel).getByRole("link", { name: "Tryptamines" })).toHaveAttribute("href", "/chemical-classes/tryptamine");
     expect(within(panel).getByRole("link", { name: "Common" })).toHaveAttribute("href", "/category/psychedelic#common-list-heading");
     expect(within(panel).getAllByRole("link", { name: "three" })).toHaveLength(2);
     expect(within(panel).getByRole("link", { name: "five" })).toBeVisible();
     history.back();
     await waitFor(() => expect(all).toHaveAttribute("aria-selected", "true"));
-    expect(screen.getByRole("button", { name: /Expand Psychedelic/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Expand Psychedelics/ })).toBeVisible();
   });
 
   it("keeps the class tabs visible without collapsing on mobile or direct class routes", async () => {
@@ -75,19 +75,19 @@ describe("Substance Index", () => {
     expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
     expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
 
-    await user.click(screen.getByRole("tab", { name: "Opioid" }));
+    await user.click(screen.getByRole("tab", { name: "Opioids" }));
     expect(location.pathname).toBe("/substances/group/opioid");
-    expect(screen.getByRole("tab", { name: "Opioid" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Opioids" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
 
     history.back();
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Psychedelic" })).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Psychedelics" })).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("tablist", { name: "Filter substances by class" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Change class/ })).toBeNull();
   });
 
-  it("renders chemical class icons on single-class panels and omits icons on Common and catch-all panels", async () => {
+  it("renders chemical class icons on single-class panels and the class icon on the rest", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     history.replaceState(null, "", "/substances/group/psychedelic");
@@ -95,7 +95,7 @@ describe("Substance Index", () => {
       <DosagesPage layout={{ version: 1, categories: groups }} substances={substances} initialView="psychedelic" />,
     );
 
-    const panel = screen.getByRole("tabpanel", { name: "Psychedelic" });
+    const panel = screen.getByRole("tabpanel", { name: "Psychedelics" });
     const cardIcons = new Map(
       Array.from(panel.querySelectorAll("section.index-card")).map((card) => [
         card.querySelector("[id$=-title]")?.textContent ?? "",
@@ -103,15 +103,15 @@ describe("Substance Index", () => {
       ]),
     );
 
-    expect(cardIcons.get("Common")).toBeNull();
-    expect(cardIcons.get("Tryptamine")).toBe(iconHref("chemical-class:tryptamine"));
-    expect(cardIcons.get("Lysergamide")).toBe(iconHref("chemical-class:lysergamide"));
-    expect(cardIcons.get("Other psychedelics")).toBeNull();
+    expect(cardIcons.get("Common")).toBe(iconHref("class:psychedelic"));
+    expect(cardIcons.get("Tryptamines")).toBe(iconHref("chemical-class:tryptamine"));
+    expect(cardIcons.get("Lysergamides")).toBe(iconHref("chemical-class:lysergamide"));
+    expect(cardIcons.get("Other psychedelics")).toBe(iconHref("class:psychedelic"));
 
-    await user.click(screen.getByRole("tab", { name: "Opioid" }));
-    const opioidPanel = screen.getByRole("tabpanel", { name: "Opioid" });
+    await user.click(screen.getByRole("tab", { name: "Opioids" }));
+    const opioidPanel = screen.getByRole("tabpanel", { name: "Opioids" });
     const opioidIcon = opioidPanel.querySelector("section.index-card header svg.theme-index-card-icon-glyph use");
-    expect(opioidIcon).toBeNull();
+    expect(opioidIcon).toHaveAttribute("href", iconHref("class:opioid"));
   });
 
   it("keeps warnings outside collapsed explanations, including warning-only introductions", async () => {

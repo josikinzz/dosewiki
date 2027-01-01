@@ -75,3 +75,8 @@ export function noteEnglishFallback(locale: string, sources: Iterable<string>): 
 export function englishFallbackAttributes(text: string | null | undefined): EnglishFallbackAttributes | null {
   return englishFallbackAttributesIn(requestStore(), text);
 }
+
+/** The locale this request's records were localized to. Null on English pages and in client bundles. */
+export function localizedProseLocale(): string | null {
+  return requestStore().locale;
+}

@@ -60,7 +60,7 @@ function PlateauTiersTable({
             ? plateau.max !== null
               ? formatMeasurementQuantity(
                   locale,
-                  plateau.min === plateau.max ? `${plateau.min}` : `${plateau.min}-${plateau.max}`,
+                  plateau.min === plateau.max ? `${plateau.min}` : `${plateau.min}–${plateau.max}`,
                   plateau.unit,
                 )
               : formatMeasurementQuantity(locale, `${plateau.min}+`, plateau.unit)

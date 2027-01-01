@@ -1,3 +1,4 @@
+import { MECHANISM_ACTIONS, publishedMechanism } from "@/data/config/publishedMechanisms";
 import { iconSlug } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { slugify } from "@/utils/slug";
@@ -20,29 +21,10 @@ export function parseMechanismEntry(entry: string): {
   return { base: entry.trim() };
 }
 
-const MECHANISM_ACTIVITY_PHRASES = [
-  "positive allosteric modulator",
-  "negative allosteric modulator",
-  "allosteric modulator",
-  "reuptake inhibitor",
-  "uptake inhibitor",
-  "releasing agent",
-  "partial agonist",
-  "inverse agonist",
-  "co-agonist",
-  "antagonist",
-  "modulator",
-  "inhibitor",
-  "agonist",
-  "blocker",
-  "ligand",
-  "agent",
-];
-
 export function mechanismActivityIcon(base: string, qualifier?: string | null): string | undefined {
   const text = base.trim().toLowerCase();
   if (text.includes(" and ")) return undefined;
-  const phrase = MECHANISM_ACTIVITY_PHRASES.includes(text) ? text : splitMechanismActivity(text).activity;
+  const phrase = MECHANISM_ACTIONS.includes(text) ? text : splitMechanismActivity(text).activity;
   if (!phrase) return undefined;
   const modifier = qualifier?.trim().toLowerCase();
   const action = phrase === "agonist" && (modifier === "partial" || modifier === "inverse")
@@ -57,7 +39,7 @@ export function splitMechanismActivity(base: string): {
   activity?: string;
 } {
   const lower = base.toLowerCase();
-  for (const phrase of MECHANISM_ACTIVITY_PHRASES) {
+  for (const phrase of MECHANISM_ACTIONS) {
     if (!lower.endsWith(` ${phrase}`)) continue;
     const site = base.slice(0, base.length - phrase.length - 1).trimEnd();
     if (site.length > 0) {
@@ -67,13 +49,14 @@ export function splitMechanismActivity(base: string): {
   return { site: base };
 }
 
+/** Undefined when the label is an assay note with no mechanism page. */
 export function getMechanismPath(base: string, qualifier?: string) {
-  const baseSlug = slugify(base);
-  const qualifierSlug = qualifier ? slugify(qualifier) : undefined;
+  const published = publishedMechanism(base, qualifier);
+  if (!published) return undefined;
 
   return {
-    baseSlug,
-    qualifierSlug,
-    href: publicHref.mechanism(baseSlug, qualifierSlug),
+    baseSlug: published.slug,
+    qualifierSlug: published.qualifier?.slug,
+    href: publicHref.mechanism(published.slug, published.qualifier?.slug),
   };
 }

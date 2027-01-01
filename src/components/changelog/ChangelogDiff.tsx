@@ -8,8 +8,18 @@ interface ChangelogDiffProps {
 }
 
 export function ChangelogDiff({ markdown, id, keyPrefix, className }: ChangelogDiffProps) {
+  const text = markdown.trim();
+  // Older entries hold a sentence about the edit instead of the lines it changed.
+  if (!/^(?:[+-]|@@)/m.test(text)) {
+    return (
+      <p id={id} className={cn("theme-text-secondary whitespace-pre-line text-sm leading-relaxed", className)}>
+        {text}
+      </p>
+    );
+  }
+
   return (
-    <div id={id} className={cn("theme-code-surface overflow-x-auto border-t border-dose-border p-4", className)}>
+    <div id={id} className={cn("overflow-x-auto", className)}>
       <pre className="font-mono text-xs leading-relaxed" aria-label="Diff of changed lines">
         <code>
           {markdown.split("\n").map((line, index) => {
@@ -27,7 +37,7 @@ export function ChangelogDiff({ markdown, id, keyPrefix, className }: ChangelogD
             return (
               <div
                 key={`${keyPrefix}-line-${index}`}
-                className={`${lineClass} ${isAdded || isRemoved ? "-mx-2 rounded px-2" : ""}`}
+                className={`${lineClass} ${isAdded || isRemoved ? "rounded-chip px-2" : ""}`}
               >
                 {isAdded ? <span className="sr-only">Added: </span> : null}
                 {isRemoved ? <span className="sr-only">Removed: </span> : null}

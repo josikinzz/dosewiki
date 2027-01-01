@@ -4,6 +4,6 @@ import type { IconName } from "./Icon";
 export interface PublicTableOfContentsItem {
   id: string;
   label: string;
-  icon: IconName;
+  icon?: IconName;
   tone?: "default" | "accent" | "warning";
 }

@@ -16,9 +16,13 @@ Obtained on the Titillium workflow (`../titillium-web/README.md`): the files are
 with a woff2-capable User-Agent. Google serves Inter 4 as two VARIABLE fonts, one upright
 and one italic, each carrying `wght` 100 to 900 and `opsz` 14 to 32, so two files cover
 every weight and both styles the sheets ask for under `base.css`'s `font-synthesis: none`.
-Only the `latin` split is committed, on Lexend's reasoning: `next/font` has no per-source
-`unicode-range`, and codepoints outside latin fall back to the metric-matched fallback it
-derives.
+The `latin` split serves every page; codepoints outside it fall back to the metric-matched
+fallback `next/font` derives.
+
+The `cyrillic` split (same request, upright and italic) is registered as `cyrillicFont`
+(`--font-cyrillic`) with Google's `unicode-range` and no preload. Only
+`html[lang="ru"]` names it (`src/styles/font-type.css`), so other readers download none of
+it. Blinker and Titillium Web have no Cyrillic, so Russian uses Inter in Vivid and Clinical.
 
 Weights: variable 100 to 900, normal and italic. Version 4.001. Licence: SIL Open Font
 License 1.1, the full text in `OFL.txt` beside these files

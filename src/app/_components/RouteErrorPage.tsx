@@ -3,7 +3,6 @@
 import { SmartLink } from "@/components/common/SmartLink";
 import { useEffect } from "react";
 import { getStatusRecoveryLink } from "@server/next/statusRecoveryLinks";
-import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
 import { Button } from "@/components/ui/button";
 import { msg, useT } from "@/i18n/client";
 import { reportClientError } from "@/lib/reportClientError";
@@ -42,19 +41,14 @@ export function RouteErrorPage({ error, reset, boundary, recovery }: RouteErrorP
 
   return (
     <StatusPageShell
-      badge={t("Unexpected error")}
-      badgeVariant="destructive"
       statusIcon="lucide:triangle-alert"
       statusTone="danger"
       title={t("Something went wrong")}
-      description={t(
-        "{{siteName}} hit an unexpected issue while loading this page. Retry once, or head back to the public library if the problem persists.",
-        { siteName: SITE_FLAVOR_CONFIG.name },
-      )}
+      description={t("This page didn’t load. Try again, or go back to a page that works.")}
       actions={
         <>
-          <Button type="button" onClick={reset} variant="destructive">
-            {t("Retry")}
+          <Button type="button" onClick={reset} variant="accent">
+            {t("Try again")}
           </Button>
           <Button asChild variant="outline">
             <SmartLink href={target.href}>{t(target.label)}</SmartLink>

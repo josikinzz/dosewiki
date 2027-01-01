@@ -52,7 +52,7 @@ it("browses every counted effect, remembers closed cards per view and labels the
   expect(screen.getByRole("link", { name: "Visual — Amplifications" })).toHaveAttribute(
     "href", "/effects/category/visual-amplifications",
   );
-  expect(screen.queryByRole("link", { name: "Other effects" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Other Effects" })).toBeNull();
   expect(screen.getByRole("link", { name: /Smell & Taste — Taste \(Gustatory Effects\)/ })).toHaveAttribute(
     "href",
     expect.stringMatching(/smell-and-taste-effects#taste$/),

@@ -59,7 +59,7 @@ export function EffectsIndexPage({
               height={22}
               className="h-[22px] w-[22px] rounded-full object-cover opacity-90 transition group-hover:opacity-100"
             />
-            <span className="theme-text-faint text-xs transition group-hover:text-dose-text-secondary">
+            <span className="theme-text-faint text-xs first-letter:uppercase transition group-hover:text-dose-text-secondary">
               {t("created by")}{" "}
               <span className="theme-text-secondary font-semibold underline decoration-dose-divider decoration-1 underline-offset-[3px] transition group-hover:text-dose-accent group-hover:decoration-dose-accent">
                 Josie Kins

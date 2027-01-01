@@ -1,10 +1,12 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { SubstanceArticle } from "@/schema";
+import { isolateLatinNames } from "@/components/i18n/bidi";
 import { msg } from "@/i18n/messages";
 import { CITATION_MARKER_PATTERN } from "@/lib/citations/citationTokens";
 import { getArticleCitationModel } from "@/lib/citations/referenceModel";
 import { cn } from "@/lib/utils";
-import { englishFallbackAttributes } from "@server/translation/englishFallback";
+import { formatNumericRanges } from "@/utils/factFormat";
+import { englishFallbackAttributes, localizedProseLocale } from "@server/translation/englishFallback";
 import { CitationNeededMarker, CitationSup, type CitationLink } from "./CitationMarks";
 
 export { CitationNeededMarker, CitationSup } from "./CitationMarks";
@@ -119,12 +121,22 @@ export function renderCitedText(text: string, article: SubstanceArticle): ReactN
   pending += text.slice(cursor);
   flushAdjacent();
   if (pending !== "") nodes.push(pending);
-  return nodes;
+  const locale = localizedProseLocale();
+  return nodes.map((node) => (typeof node === "string" ? isolateLatinNames(locale, node) : node));
 }
 
 export function CitedText({ text, article }: { text: string; article: SubstanceArticle }) {
   const fallback = englishFallbackAttributes(text);
   const nodes = renderCitedText(text, article);
+  return fallback ? <span {...fallback}>{nodes}</span> : <>{nodes}</>;
+}
+
+/** A dose, duration or tolerance value. Its plain number ranges get an en dash; citation ids do not. */
+export function CitedValue({ text, article }: { text: string; article: SubstanceArticle }) {
+  const fallback = englishFallbackAttributes(text);
+  const nodes = renderCitedText(text, article).map((node) =>
+    typeof node === "string" ? formatNumericRanges(node) : node,
+  );
   return fallback ? <span {...fallback}>{nodes}</span> : <>{nodes}</>;
 }
 
@@ -137,12 +149,11 @@ export type ArticleTextProps = Omit<
   children?: ReactNode;
   cited?: boolean;
   text?: string | null;
-  tone?: "body" | "muted" | "faint";
+  tone?: "body" | "faint";
 };
 
 const articleTextToneClasses = {
-  body: "theme-text-primary",
-  muted: "theme-text-secondary",
+  body: "theme-text-secondary",
   faint: "theme-text-faint",
 } satisfies Record<NonNullable<ArticleTextProps["tone"]>, string>;
 

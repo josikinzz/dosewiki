@@ -5,6 +5,7 @@ import { DoseWikiLogo } from "../common/DoseWikiLogo";
 import { SITE_FLAVOR_CONFIG, isEffectIndex } from "@/config/siteFlavor";
 import { Icon } from "../common/Icon";
 import { SiteLicenceNotice } from "../common/SiteLicenceNotice";
+import { proseLinkClassName } from "../common/ProseLink";
 import { SiteSupporter } from "../common/SiteSupporter";
 import { SiteVersionBadge } from "../common/SiteVersionBadge";
 import { SiteWordmark } from "../common/SiteWordmark";
@@ -17,7 +18,6 @@ import { PublicTocStrip } from "@/components/common/PublicTocStrip";
 import { StickyTocLayout } from "@/components/common/StickyTocLayout";
 import {
   ContributorCard,
-  IconPillLink,
   PublicSectionHeading,
 } from "@/components/layout/PublicPagePrimitives";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,9 @@ const FOUNDERS_ONLY_SECTION_TITLE = msg("Founders");
 // Leaves the strip-aware offset in utilities-theme.css in charge below 1200px.
 const SECTION_SCROLL_CLASS = "scroll-mt-[calc(var(--theme-header-height,4.25rem)_+_1.5rem)]";
 
+// Copy blocks here read at the same size as the sections around them.
+const SHORT_PROSE_CLASS = "max-w-[65ch] [&_p]:text-base [&_p]:leading-7";
+
 export function resolveAboutPeopleTitle({
   contributorsSectionTitle,
   founderCount,
@@ -79,6 +82,26 @@ export function resolveAboutPeopleTitle({
 
 function rosterCardHref(entry: ContributorRosterEntry): string {
   return publicHref.contributor(entry.profile.key);
+}
+
+const CONTRIBUTORS_SHOWN = 60;
+
+function ContributorGrid({ entries }: { entries: readonly ContributorRosterEntry[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {entries.map((entry) => (
+        <li key={entry.profile.key} className="min-w-0">
+          <ContributorCard
+            contributor={{
+              ...entry.profile,
+              subtitle: formatContributorRosterSubtitle(entry),
+            }}
+            href={rosterCardHref(entry)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function ContributorRosterPanel({ roster }: { roster: ContributorRoster }) {
@@ -107,19 +130,7 @@ function ContributorRosterPanel({ roster }: { roster: ContributorRoster }) {
       {staff.length > 0 ? (
         <div className="space-y-3">
           <p className={GROUP_LABEL_CLASSNAME}>{t(STAFF_GROUP_LABEL)}</p>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {staff.map((entry) => (
-              <li key={entry.profile.key}>
-                <ContributorCard
-                  contributor={{
-                    ...entry.profile,
-                    subtitle: formatContributorRosterSubtitle(entry),
-                  }}
-                  href={rosterCardHref(entry)}
-                />
-              </li>
-            ))}
-          </ul>
+          <ContributorGrid entries={staff} />
         </div>
       ) : null}
 
@@ -128,19 +139,15 @@ function ContributorRosterPanel({ roster }: { roster: ContributorRoster }) {
           <p className={GROUP_LABEL_CLASSNAME}>
             {t(CONTRIBUTORS_GROUP_LABEL)} · {contributors.length}
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {contributors.map((entry) => (
-              <li key={entry.profile.key}>
-                <ContributorCard
-                  contributor={{
-                    ...entry.profile,
-                    subtitle: formatContributorRosterSubtitle(entry),
-                  }}
-                  href={rosterCardHref(entry)}
-                />
-              </li>
-            ))}
-          </ul>
+          <ContributorGrid entries={contributors.slice(0, CONTRIBUTORS_SHOWN)} />
+          {contributors.length > CONTRIBUTORS_SHOWN ? (
+            <details className="group open:pt-1">
+              <summary className="theme-accent-heading theme-focus-ring mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center rounded-control px-3 text-sm font-medium hover:underline hover:underline-offset-2 group-open:hidden [&::-webkit-details-marker]:hidden">
+                {t("Show all {{count}}", { count: contributors.length })}
+              </summary>
+              <ContributorGrid entries={contributors.slice(CONTRIBUTORS_SHOWN)} />
+            </details>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -187,7 +194,7 @@ export const AboutPage = memo(function AboutPage({
   const founders = founderProfiles;
   const effectIndex = isEffectIndex();
   const introductionTitle = effectIndex ? t("Mission") : t("Introduction");
-  const downloadsTitle = effectIndex ? t("Downloads") : t("Downloads & reuse");
+  const downloadsTitle = effectIndex ? t("Downloads") : t("Downloads and reuse");
   const showSources = !effectIndex && Boolean(sourcesContent);
   const showCollaborations = ABOUT_CONFIG.showCollaborations && Boolean(collaborationsContent);
   const hasRosterEntries =
@@ -276,7 +283,7 @@ export const AboutPage = memo(function AboutPage({
       ? [
           {
             id: "community",
-            label: t("Partners & Community"),
+            label: t("Partners and community"),
             icon: "lucide:handshake",
           } satisfies PublicTableOfContentsItem,
         ]
@@ -285,7 +292,7 @@ export const AboutPage = memo(function AboutPage({
       ? [
           {
             id: "contact",
-            label: t("Contact & Feedback"),
+            label: t("Contact and feedback"),
             icon: "lucide:mail",
           } satisfies PublicTableOfContentsItem,
         ]
@@ -385,10 +392,10 @@ export const AboutPage = memo(function AboutPage({
           <section id="data" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
             <PublicSectionHeading icon="lucide:download" title={downloadsTitle} />
 
-            <p data-about-reuse-summary className="theme-text-secondary max-w-[65ch] text-sm leading-6">
+            <p data-about-reuse-summary className="theme-text-secondary type-supporting-copy max-w-[65ch]">
               {t("Downloads include third-party material with separate terms.")}{" "}
-              <SmartLink href={ABOUT_CONFIG.reuseNotice.linkHref} className="theme-accent-heading font-semibold underline underline-offset-2">
-                {t("License & reuse")}
+              <SmartLink href={ABOUT_CONFIG.reuseNotice.linkHref} className={proseLinkClassName}>
+                {t("License and reuse")}
               </SmartLink>
             </p>
 
@@ -397,7 +404,7 @@ export const AboutPage = memo(function AboutPage({
               downloads={downloads}
             />
 
-            <div className="max-w-[65ch]">
+            <div className={SHORT_PROSE_CLASS}>
               {reuseContent ?? <SiteLicenceNotice className="theme-text-faint text-sm leading-6" notice={ABOUT_CONFIG.reuseNotice} />}
             </div>
           </section>
@@ -414,23 +421,23 @@ export const AboutPage = memo(function AboutPage({
 
         {ABOUT_CONFIG.showCommunity ? (
           <section id="community" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
-            <PublicSectionHeading icon="lucide:handshake" title={t("Partners & Community")} />
-            {communityIntro}
+            <PublicSectionHeading icon="lucide:handshake" title={t("Partners and community")} />
+            <div className={SHORT_PROSE_CLASS}>{communityIntro}</div>
             <AboutCommunitySection />
           </section>
         ) : null}
 
         {ABOUT_CONFIG.contact ? (
           <section id="contact" className={`${SECTION_SCROLL_CLASS} space-y-6`}>
-            <PublicSectionHeading icon="lucide:mail" title={t("Contact & Feedback")} />
+            <PublicSectionHeading icon="lucide:mail" title={t("Contact and feedback")} />
 
-            <p className="theme-text-secondary max-w-[65ch] text-sm leading-6">
+            <p className="theme-text-secondary type-supporting-copy max-w-[65ch]">
               {t(
                 "Found an issue with one of our articles? You can suggest changes using the box on any article, or with our feedback form. We review these regularly, and will incorporate suggestions into articles and future dataset releases.",
               )}
             </p>
 
-            <p className="theme-text-secondary max-w-[65ch] text-sm leading-6">
+            <p className="theme-text-secondary type-supporting-copy max-w-[65ch]">
               {t(
                 "To reach dose.wiki with questions, legal, media, takedown requests, collaboration, or any other needs, please use the form or write to {{email}}.",
                 { email: "contact@dose.wiki" },
@@ -438,11 +445,12 @@ export const AboutPage = memo(function AboutPage({
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <IconPillLink
-                icon="lucide:mail"
-                label={ABOUT_CONFIG.contact.email}
-                href={`mailto:${ABOUT_CONFIG.contact.email}`}
-              />
+              <Button asChild variant="secondary" shape="pill" size="pill">
+                <a href={`mailto:${ABOUT_CONFIG.contact.email}`}>
+                  <Icon icon="lucide:mail" size={16} />
+                  {ABOUT_CONFIG.contact.email}
+                </a>
+              </Button>
               <Button asChild variant="secondary" shape="pill" size="pill">
                 <SmartLink href={ABOUT_CONFIG.contact.feedbackHref}>
                   <Icon icon="lucide:message-circle" size={16} />

@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SearchSuggestion } from "@/data/builders/search";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { FocusedSearchResultsPage } from "@/components/pages/FocusedSearchResultsPage";
 import { useGlobalSearchSuggestions } from "@/components/common/useGlobalSearchSuggestions";
 import { Surface } from "@/components/ui/surface";
 import { SITE_FLAVOR_CONFIG } from "@/config/siteFlavor";
-import { useT } from "@/i18n/client";
+import { useT, useUiLocale } from "@/i18n/client";
+import { useSearchManifestIndex } from "@/hooks/useSearchManifest";
 import { useLiveSearchQuery } from "@/components/common/LiveSearchQuery";
+
+const RESULT_LIMIT = 60;
 
 interface LiveSearchResultsPageProps {
   initialQuery: string;
@@ -36,14 +39,25 @@ export function LiveSearchResultsPage({ initialQuery, initialResults = [] }: Liv
   const t = useT();
   const query = useTypedSearchQuery(initialQuery);
   const trimmed = query.trim();
-  const { suggestions, isUpdatingSuggestions } = useGlobalSearchSuggestions({
+  const { suggestions, isUpdatingSuggestions, hasFailed, retry } = useGlobalSearchSuggestions({
     isActiveSearch: trimmed.length > 0,
     query: trimmed,
-    limit: 60,
+    limit: RESULT_LIMIT,
     initialQuery,
     initialResults,
     loadManifestOnActivate: false,
   });
+
+  const foundNothing = trimmed.length > 0 && !isUpdatingSuggestions && !hasFailed && suggestions.length === 0;
+  const names = useSearchManifestIndex(foundNothing, useUiLocale());
+  const spelling = foundNothing ? names?.suggestSpelling(trimmed) : undefined;
+
+  // Arriving with nothing to search for: put the cursor where the page points.
+  useEffect(() => {
+    if (!trimmed && window.matchMedia("(pointer: fine)").matches) {
+      document.querySelector<HTMLInputElement>('header input[type="search"]')?.focus({ preventScroll: true });
+    }
+  }, [trimmed]);
 
   if (!trimmed) {
     return (
@@ -63,7 +77,7 @@ export function LiveSearchResultsPage({ initialQuery, initialResults = [] }: Liv
               icon="lucide:search"
               title={t("Search {{siteName}}", { siteName: SITE_FLAVOR_CONFIG.name })}
               description={t(
-                "Start typing in the header to find substances, effects, reports, and profiles.",
+                "Find substances, effects, trip reports and contributors.",
               )}
             />
           </Surface>
@@ -77,6 +91,10 @@ export function LiveSearchResultsPage({ initialQuery, initialResults = [] }: Liv
       query={trimmed}
       results={suggestions}
       isLoading={isUpdatingSuggestions}
+      hasFailed={hasFailed}
+      onRetry={retry}
+      limit={RESULT_LIMIT}
+      spelling={spelling}
     />
   );
 }

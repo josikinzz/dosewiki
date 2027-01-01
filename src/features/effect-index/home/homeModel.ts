@@ -1,3 +1,4 @@
+import { formatDoseText, formatRouteText } from "@/utils/factFormat";
 import {
   isVisualReplication,
   type GalleryReplication,
@@ -69,16 +70,6 @@ export interface HomeFeaturedArticle {
   description?: string;
 }
 
-const WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
 const MONTH_NAMES = [
   "January",
   "February",
@@ -105,10 +96,7 @@ function formatFeaturedArticleDate(publicationDate: string | undefined): string 
     return undefined;
   }
 
-  const weekday = WEEKDAY_NAMES[parsed.getUTCDay()];
-  const month = MONTH_NAMES[parsed.getUTCMonth()];
-
-  return `${weekday}, ${month} ${parsed.getUTCDate()} ${parsed.getUTCFullYear()}`;
+  return `${parsed.getUTCDate()} ${MONTH_NAMES[parsed.getUTCMonth()]} ${parsed.getUTCFullYear()}`;
 }
 
 function isDisplayableAuthorName(name: string): boolean {
@@ -195,10 +183,9 @@ export function summarizeReportSubstances(
 
   return {
     substanceName: substance.name,
-    doseLine: [substance.dose, substance.roa]
-      .map((value) => value?.trim())
+    doseLine: [formatDoseText(substance.dose), formatRouteText(substance.roa)]
       .filter(Boolean)
-      .join(" "),
+      .join(" · "),
   };
 }
 

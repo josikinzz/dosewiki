@@ -24,10 +24,12 @@ function LineageRow({
   item,
   depth,
   tone,
+  followsSibling = false,
 }: {
   item: ChemicalClassTreeSummary;
   depth: number;
   tone: "ancestor" | "current" | "child" | "bioisostere";
+  followsSibling?: boolean;
 }) {
   const content = <ChemicalClassLabel label={t(item.label)} count={item.rolledTotal} />;
 
@@ -39,7 +41,11 @@ function LineageRow({
       {depth > 0 ? (
         <span
           aria-hidden
-          className="border-dose-divider me-2 mt-1 h-4 w-3 shrink-0 self-start rounded-es-chip border-b border-s"
+          className={cn(
+            "border-dose-divider me-2 w-3 shrink-0 self-start rounded-es-chip border-b border-s",
+            // Reaches back up to the previous sibling, so the branch is one line.
+            followsSibling ? "-mt-4 h-9" : "mt-1 h-4",
+          )}
         />
       ) : null}
       {tone === "current" ? (
@@ -50,7 +56,7 @@ function LineageRow({
         <SmartLink
           href={`/chemical-classes/${item.key}`}
           className={cn(
-            "theme-focus-ring min-w-0 rounded-chip text-sm leading-6 transition-colors hover:opacity-85 sm:text-base",
+            "theme-focus-ring min-w-0 rounded-chip text-sm leading-6 transition-colors underline-offset-4 hover:underline sm:text-base",
             tone === "bioisostere" ? "theme-text-faint" : "theme-text-secondary",
           )}
         >
@@ -79,28 +85,32 @@ function LineageStack({ detail }: { detail: ChemicalClassDetail }) {
         <LineageRow key={item.key} item={item} depth={index} tone="ancestor" />
       ))}
 
-      {detail.bioisosteres.map((item) => (
-        <LineageRow key={item.key} item={item} depth={currentDepth} tone="bioisostere" />
+      {detail.bioisosteres.map((item, index) => (
+        <LineageRow key={item.key} item={item} depth={currentDepth} tone="bioisostere" followsSibling={index > 0} />
       ))}
 
-      <LineageRow item={current} depth={currentDepth} tone="current" />
+      <LineageRow item={current} depth={currentDepth} tone="current" followsSibling={detail.bioisosteres.length > 0} />
 
-      {detail.children.map((child) => (
-        <LineageRow key={child.key} item={child} depth={currentDepth + 1} tone="child" />
+      {detail.children.map((child, index) => (
+        <LineageRow key={child.key} item={child} depth={currentDepth + 1} tone="child" followsSibling={index > 0} />
       ))}
     </nav>
   );
 }
 
 function LineageBlock({ detail }: { detail: ChemicalClassDetail }) {
+  const relatedCount = detail.lineage.length - 1 + detail.children.length + detail.bioisosteres.length;
+  const hasLineage = relatedCount > 0 || detail.otherParents.length > 0;
+  if (!hasLineage && !detail.structureUrl) return null;
+
   return (
     <section
       aria-label={t("{{className}} classification", { className: t(detail.label) })}
       className="mx-auto mt-8 max-w-4xl sm:mt-10"
     >
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between sm:gap-10">
-        <div className="min-w-0 flex-1">
-          <LineageStack detail={detail} />
+      <div className={cn("flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10", hasLineage ? "sm:justify-between" : "sm:justify-center")}>
+        <div className={hasLineage ? "min-w-0 flex-1" : "hidden"}>
+          {relatedCount > 0 ? <LineageStack detail={detail} /> : null}
 
           {detail.otherParents.length > 0 ? (
             <p className="theme-text-faint mt-4 text-sm leading-6 wrap-anywhere">
@@ -133,7 +143,7 @@ function LineageBlock({ detail }: { detail: ChemicalClassDetail }) {
               className="theme-molecule-image mx-auto h-32 w-auto max-w-[15rem] object-contain sm:h-36"
             />
             <figcaption className="theme-text-faint mt-2 text-center text-xs">
-              {t("Generic structure")}
+              {detail.key === "noble-gas" ? t("Xenon") : t("Generic structure")}
             </figcaption>
           </figure>
         ) : null}
@@ -152,7 +162,7 @@ export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps
         <Button variant="secondary" shape="pill" size="pill" asChild className="mb-6">
           <SmartLink href="/chemical-classes">
             <Icon icon={icons.arrowLeft} size={16} />
-            {t("Back to Class Tree")}
+            {t("All chemical classes")}
           </SmartLink>
         </Button>
 
@@ -179,14 +189,8 @@ export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps
         {detail.total === 0 ? (
           <StateCard
             className="mx-auto w-full max-w-xl"
-            badge={t("No substances")}
-            badgeVariant="secondary"
-            title={t("No published substances in this class yet")}
-            description={
-              detail.children.length > 0
-                ? t("Explore its subclasses above.")
-                : t("Check back as article coverage grows.")
-            }
+            title={t("No substances in this class yet.")}
+            description={detail.children.length > 0 ? t("Explore its subclasses above.") : undefined}
             icon="lucide:hexagon"
             tone="neutral"
           />

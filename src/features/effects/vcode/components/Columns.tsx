@@ -8,7 +8,7 @@ import {
 export function Columns({ children }: PropsWithChildren) {
   return (
     <div className="mt-7 mb-2">
-      <IndexPanelMasonry padded={false}>{children}</IndexPanelMasonry>
+      <IndexPanelMasonry padded={false} align="start">{children}</IndexPanelMasonry>
     </div>
   );
 }

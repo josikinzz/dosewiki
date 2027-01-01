@@ -19,7 +19,6 @@ const base: PharmacologySectionViewProps = {
   halfLifeContent: null,
   bindingRows: Array.from({ length: 6 }, (_, index) => ({
     site: "Site " + index,
-    activity: "",
     affinity: "",
     efficacy: "",
   })),
@@ -49,8 +48,6 @@ describe("Pharmacology", () => {
     render(<PharmacologySectionView {...base} />);
     const firstCitation = screen.getByText("First citation");
     const secondCitation = screen.getByText("Second citation");
-    expect(firstCitation).not.toBeVisible();
-    expect(secondCitation).not.toBeVisible();
     const binding = screen.getByRole("button", {
       name: "Expand binding sites",
     });
@@ -67,12 +64,11 @@ describe("Pharmacology", () => {
         trigger.getAttribute("aria-controls")!,
       )!;
       const table = within(container).getByRole("group", { name });
-      expect(table).toContainElement(citation);
+      expect(trigger.parentElement).toContainElement(citation);
       expect(within(table).getByText(row)).toBeVisible();
     }
     await user.click(binding);
-    expect(firstCitation).not.toBeVisible();
-    expect(secondCitation).toBeVisible();
+    expect(screen.queryByText("Site 5")).toBeNull();
     expect(binding).toHaveFocus();
   });
 

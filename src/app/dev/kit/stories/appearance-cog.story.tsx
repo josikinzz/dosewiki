@@ -115,7 +115,7 @@ export const appearanceCogStory: StoryDef = {
     "Mount AppearanceControls, not AppearanceCog: the row props are publication policy, not a caller decision.",
     "The panel uses the sticky header's dark chrome palette in both page schemes and a drop shadow, never a modal backdrop.",
     "Two tabs, colour first: the style picker, Dark/System/Light mode selector, and colour rails, then the font tab with the face picker and reading-type sliders. One bare icon swaps between them (paintbrush on the font tab, type glyph on the colour tab) with no card of its own.",
-    "Each colour axis is a labelled (hue, saturation) pair over the authored palette, always open inside its tab. Reset to defaults is the font tab's permanent fixture; Reset colors appears only while a colour axis carries a saved coordinate. Each restores only its own tab's axes.",
+    "Each colour axis is a labelled (hue, saturation) pair over the authored palette, always open inside its tab. Reset to defaults is the font tab's permanent fixture; Reset colours appears only while a colour axis carries a saved coordinate. Each restores only its own tab's axes.",
     "Escape closes the panel and is stopped inside it, so it cannot also reach a page-level Escape handler above the portal. Closing returns focus to the cog.",
   ],
 };

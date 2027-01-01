@@ -6,6 +6,7 @@ import {
   PublicSectionHeading,
 } from "@/components/layout/PublicPagePrimitives";
 import { PublicMarkdownBody } from "@/components/pages/PublicMarkdownBody";
+import { proseLinkClassName } from "@/components/common/ProseLink";
 import { icons } from "@/utils/iconNames";
 
 const PROJECT_EMAIL = "contact@dose.wiki";
@@ -17,7 +18,7 @@ function MailtoValue({ address }: { address: string }): ReactNode {
   return (
     <a
       href={`mailto:${address}`}
-      className="theme-link-muted break-all font-medium transition hover:underline hover:underline-offset-2"
+      className={`${proseLinkClassName} break-all`}
     >
       {address}
     </a>
@@ -27,7 +28,7 @@ function MailtoValue({ address }: { address: string }): ReactNode {
 export function ContactPage({ intro }: { intro?: string } = {}) {
   return (
     <PublicContentShell width="standard" focusTarget>
-      <PageHeader title="Contact Us" icon={icons.mail} />
+      <PageHeader title="Contact us" icon={icons.mail} />
 
       <PublicMarkdownBody content={intro || INTRO_MARKDOWN} />
 
@@ -46,7 +47,11 @@ export function ContactPage({ intro }: { intro?: string } = {}) {
               key: "reddit",
               icon: icons.globe,
               label: "Reddit",
-              value: "/u/josikins",
+              value: (
+                <a href="https://www.reddit.com/user/josikins" target="_blank" rel="noopener noreferrer" className={proseLinkClassName}>
+                  /u/josikins
+                </a>
+              ),
             },
             {
               key: "email",

@@ -19,6 +19,10 @@ describe("groupAdjacentReferences", () => {
     expect(groupAdjacentReferences(["a", ref("1"), " ", "b"])).toEqual(["a", ref("1"), " ", "b"]);
   });
 
+  it("drops the space before a marker", () => {
+    expect(groupAdjacentReferences(["a fact ", ref("1"), " next"])).toEqual(["a fact", ref("1"), " next"]);
+  });
+
   it("keeps separate runs apart", () => {
     const grouped = groupAdjacentReferences([ref("1"), ref("2"), "text", ref("3")]);
     expect(grouped.map((node) => (typeof node === "string" ? node : node.name))).toEqual([

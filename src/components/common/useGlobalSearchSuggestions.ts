@@ -62,11 +62,14 @@ export function useGlobalSearchSuggestions({
     key: string;
     results: SearchSuggestion[];
   } | null>(null);
-  const [requestState, setRequestState] = useState<{ key: string; pending: boolean } | null>(null);
+  const [requestState, setRequestState] = useState<{ key: string; status: "pending" | "done" | "failed" } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [isCleared, setIsCleared] = useState(false);
   const initialCacheKey = buildCacheKey(initialQuery.trim(), resolvedLimit, locale);
+  // The server already searched for this query, so its answer needs no refresh.
   const seededResults =
-    initialResults.length > 0 && cacheKey === initialCacheKey ? initialResults : undefined;
+    initialQuery.trim() && cacheKey === initialCacheKey ? initialResults : undefined;
+  const isSeeded = seededResults !== undefined;
 
   const localResults = useMemo(() => {
     if (!manifestIndex || !isSearching) {
@@ -87,8 +90,8 @@ export function useGlobalSearchSuggestions({
       setRequestState(null);
       return;
     }
-    if (localSatisfies) {
-      setRequestState({ key: cacheKey, pending: false });
+    if (localSatisfies || isSeeded) {
+      setRequestState({ key: cacheKey, status: "done" });
       return;
     }
 
@@ -96,13 +99,13 @@ export function useGlobalSearchSuggestions({
     if (cached) {
       setServerResults({ key: cacheKey, results: cached.results });
       if (cached.expiresAt > Date.now()) {
-        setRequestState({ key: cacheKey, pending: false });
+        setRequestState({ key: cacheKey, status: "done" });
         return;
       }
     }
 
     let disposed = false;
-    setRequestState({ key: cacheKey, pending: true });
+    setRequestState({ key: cacheKey, status: "pending" });
 
     const runRequest = async () => {
       try {
@@ -140,14 +143,12 @@ export function useGlobalSearchSuggestions({
 
         if (!disposed) {
           setServerResults({ key: cacheKey, results: nextResults });
+          setRequestState({ key: cacheKey, status: "done" });
         }
       } catch {
         if (!disposed) {
           setServerResults(null);
-        }
-      } finally {
-        if (!disposed) {
-          setRequestState({ key: cacheKey, pending: false });
+          setRequestState({ key: cacheKey, status: "failed" });
         }
       }
     };
@@ -160,11 +161,17 @@ export function useGlobalSearchSuggestions({
       disposed = true;
       clearTimeout(timer);
     };
-  }, [cacheKey, isSearching, locale, localSatisfies, resolvedLimit, trimmed]);
+  }, [attempt, cacheKey, isSearching, isSeeded, locale, localSatisfies, resolvedLimit, trimmed]);
 
   const clearSuggestions = useCallback(() => {
     setIsCleared(true);
   }, []);
+
+  const retry = useCallback(() => {
+    setAttempt((count) => count + 1);
+  }, []);
+
+  const hasFailed = isSearching && !isCleared && requestState?.key === cacheKey && requestState.status === "failed";
 
   const suggestions = useMemo(() => {
     if (!isSearching || isCleared) {
@@ -173,9 +180,11 @@ export function useGlobalSearchSuggestions({
     if (serverResults?.key === cacheKey) {
       return serverResults.results;
     }
-    return searchSuggestionsCache.get(cacheKey)?.results ?? localResults ?? seededResults ?? findPrefixSuggestions(trimmed, resolvedLimit, locale) ?? [];
+    const known = searchSuggestionsCache.get(cacheKey)?.results ?? seededResults ?? localResults;
+    return known ?? (hasFailed ? undefined : findPrefixSuggestions(trimmed, resolvedLimit, locale)) ?? [];
   }, [
     cacheKey,
+    hasFailed,
     isCleared,
     isSearching,
     localResults,
@@ -190,13 +199,15 @@ export function useGlobalSearchSuggestions({
     isSearching &&
     !isCleared &&
     !localSatisfies &&
+    !isSeeded &&
     (searchSuggestionsCache.get(cacheKey)?.expiresAt ?? 0) <= Date.now() &&
-    (requestState?.key !== cacheKey || requestState.pending);
+    (requestState?.key !== cacheKey || requestState.status === "pending");
 
   return {
     suggestions,
     isUpdatingSuggestions,
-    isFetchingSuggestions: isUpdatingSuggestions && suggestions.length === 0,
+    hasFailed,
+    retry,
     clearSuggestions,
   };
 }

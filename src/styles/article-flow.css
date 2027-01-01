@@ -3,6 +3,9 @@
 .theme-article-dose-slot { display: contents; }
 /* The title fitter measures the available column, even with a pencil beside it. */
 [data-hero-row] > [data-hero-title] { flex: 1; }
+/* A name too long to share the row takes all of it. The pencil drops below. */
+[data-hero-row]:has(> [data-hero-title-row]) { flex-wrap: wrap; }
+[data-hero-row] > [data-hero-title-row] { flex-basis: 100%; }
 
 /* In the wide flow, a new chart or group below the sheet can fill the page
    even if the heading above it still shares space with the sheet. */

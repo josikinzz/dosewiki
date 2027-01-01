@@ -22,6 +22,10 @@
 .index-row-dot {
   @apply size-1.5 rounded-full;
 }
+/* The Vivid and Clinical faces sit lower in their line than Wiki's. */
+html:not([data-visual-style="wiki"]) .index-row-dot {
+  translate: 0 1px;
+}
 .index-row-dot[data-depth="1"] {
   @apply border border-current opacity-60;
 }
@@ -553,8 +557,9 @@ a[data-nav-pending="true"] {
   color: var(--theme-text-faint);
 }
 
+/* The word joiner keeps the marker on the line of the word it follows. */
 .theme-citation-needed-marker::before {
-  content: "[";
+  content: "\2060[";
 }
 
 .theme-citation-needed-marker::after {
@@ -622,7 +627,6 @@ a[data-nav-pending="true"] {
   .theme-home-shell .theme-home-nav-icon {
     width: 10svh;
     height: 10svh;
-    border-radius: 0.875rem;
   }
 
   .theme-home-shell .theme-home-nav-label {
@@ -631,6 +635,29 @@ a[data-nav-pending="true"] {
 
   .theme-home-shell .theme-home-nav {
     margin-top: 0.875rem;
+  }
+}
+
+/* Short laptop and landscape windows keep the tiles and their labels in view. */
+@media (min-width: 640px) and (max-height: 720px) {
+  .theme-home-shell {
+    padding-top: 1.5rem;
+  }
+
+  .theme-home-shell .theme-home-logo-main {
+    width: 7rem;
+    height: 7rem;
+  }
+
+  .theme-home-shell .theme-home-nav {
+    margin-top: 1.5rem;
+  }
+}
+
+/* Landscape phones scroll this page, so the corners stay at its foot. */
+@media (max-height: 480px) {
+  .theme-home-shell .theme-home-corner-widget {
+    position: absolute;
   }
 }
 
@@ -849,7 +876,6 @@ a[data-nav-pending="true"] {
   .theme-home-nav-icon {
     width: min(clamp(4.5rem, 16svh, 5.5rem), 25vw);
     height: min(clamp(4.5rem, 16svh, 5.5rem), 25vw);
-    border-radius: 1.25rem;
   }
 
   .theme-home-nav-svg {
@@ -1015,6 +1041,16 @@ a[data-nav-pending="true"] {
 
 .theme-home-nav-link:focus-visible {
   color: var(--theme-text-primary);
+}
+
+/* The ring follows the tile, not the taller box around tile and label. */
+.theme-home-nav-link.theme-focus-ring:focus-visible {
+  outline: none;
+}
+
+.theme-home-nav-link:focus-visible .theme-home-nav-icon {
+  outline: 2px solid var(--theme-text-secondary);
+  outline-offset: var(--theme-focus-offset);
 }
 @media (hover: hover) {
   .theme-home-nav-link:hover {
@@ -4076,6 +4112,11 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 
 .theme-community-tile {
   background: rgb(var(--c-black));
+}
+
+/* A logo that fills its tile lets no backing show at the corners. */
+.theme-community-tile[data-fit="cover"] {
+  background: transparent;
 }
 
 .theme-community-node[href="https://nervewing.blogspot.com"] .theme-community-tile {

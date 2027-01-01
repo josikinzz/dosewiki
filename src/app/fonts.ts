@@ -2,6 +2,7 @@ export {
   arabicFont,
   bodyFont,
   bodyItalicFont,
+  cyrillicFont,
   devanagariFont,
   dyslexicFont,
   persianFont,

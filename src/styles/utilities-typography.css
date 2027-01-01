@@ -134,6 +134,15 @@
     outline-offset: var(--theme-focus-offset);
   }
 
+  /* One title for "Level N" and "X vs Y" sections, whichever heading level or
+     style they sit in. */
+  .vcode-box-title {
+    font-family: var(--w-sub-font, var(--font-family-body));
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-transform: none;
+  }
+
   .effect-vcode-card-body > :where(h1, h2, h3, h4, p, ul, ol, blockquote, pre, figure) {
     margin: 0;
   }

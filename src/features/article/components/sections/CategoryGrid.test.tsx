@@ -44,8 +44,8 @@ describe("substance category grid", () => {
     const groups = [group("Psychedelic", 5), group("Deliriant", 4)];
     const grid = (view: string) => <CategoryGrid substanceView={view} groups={groups} drugHrefPrefix="/" />;
     const { rerender, unmount } = render(grid("all"));
-    await user.click(screen.getByRole("button", { name: "Collapse Psychedelic category" }));
-    await user.click(screen.getByRole("button", { name: "Collapse Deliriant category" }));
+    await user.click(screen.getByRole("button", { name: "Collapse Psychedelics category" }));
+    await user.click(screen.getByRole("button", { name: "Collapse Deliriants category" }));
     expect(screen.queryByRole("link", { name: "Psychedelic 0" })).toBeNull();
     rerender(grid("super:hallucinogens"));
     expect(screen.getByRole("link", { name: "Psychedelic 0" })).toBeVisible();
@@ -70,8 +70,8 @@ describe("substance category grid", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("Unavailable"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Unavailable"); });
     render(<CategoryGrid substanceView="all" groups={[group("Stimulant", 4)]} />);
-    await user.click(screen.getByRole("button", { name: "Collapse Stimulant category" }));
-    expect(screen.getByRole("button", { name: "Expand Stimulant category" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Collapse Stimulants category" }));
+    expect(screen.getByRole("button", { name: "Expand Stimulants category" })).toHaveFocus();
   });
 
   it("marks class guide and class list destinations independently of the fold action", async () => {
@@ -89,7 +89,7 @@ describe("substance category grid", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: /Deliriant.*Class list/ }));
     expect(screen.getByRole("link", { name: /Class list.*Deliriant/ })).toHaveAttribute("href", "/category/deliriant");
-    expect(screen.queryByRole("button", { name: /Collapse Deliriant/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Collapse Deliriants/ })).toBeNull();
   });
 
   it("reports both successful and rejected clipboard writes while retaining focus", async () => {
@@ -109,10 +109,10 @@ describe("substance category grid", () => {
   it("returns to the correct heading after a long list and skips short lists", async () => {
     const user = userEvent.setup();
     render(<CategoryGrid substanceView="all" groups={[group("Opioid", 23), group("Deliriant", 6)]} />);
-    const heading = screen.getByRole("heading", { name: "Opioid" });
+    const heading = screen.getByRole("heading", { name: "Opioids" });
     heading.scrollIntoView = vi.fn();
-    expect(screen.queryByRole("button", { name: "Back to Deliriant" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Back to Opioid" }));
+    expect(screen.queryByRole("button", { name: "Back to Deliriants" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Back to Opioids" }));
     expect(heading).toHaveFocus();
     expect(heading.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: "start" }));
   });

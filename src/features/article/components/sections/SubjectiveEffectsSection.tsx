@@ -165,7 +165,7 @@ export const SubjectiveEffectsSection = memo(function SubjectiveEffectsSection({
       path="subjective_effects.notes.overview"
       value={overviewNote}
     >
-      <ArticleText cited={false} tone="muted">
+      <ArticleText cited={false}>
         {overviewNote.trim() || <SubjectiveEffectsOverviewFallback />}
       </ArticleText>
     </EditableValue>

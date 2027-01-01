@@ -69,7 +69,7 @@ export const ReportFooterActions = withReportOrigin(function FooterActions({ tar
             : t('Share your own experience, or keep reading from the collection.')}
         </p>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:shrink-0">
         {target.substanceSlug ? (
           <>
             <Button variant="accent" size="pill" asChild className={`w-fit rounded-full ${WRAPPING_PILL_CLASS}`}>

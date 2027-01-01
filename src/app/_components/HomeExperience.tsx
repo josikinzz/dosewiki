@@ -53,7 +53,7 @@ export function HomeExperience({
             </span>
             <h1 className="theme-home-wordmark theme-text-primary relative font-display text-[clamp(3.15rem,7vw,5.75rem)] font-semibold leading-none tracking-normal transition-[opacity,transform] duration-fast">
               <SiteWordmark />
-              <span aria-hidden="true" className="absolute left-full top-[0.06em] ml-[0.14em] inline-flex whitespace-nowrap">
+              <span aria-hidden="true" className="absolute left-full top-[0.1em] ml-[0.14em] inline-flex whitespace-nowrap">
                 <SiteVersionBadge variant="hero" />
               </span>
             </h1>

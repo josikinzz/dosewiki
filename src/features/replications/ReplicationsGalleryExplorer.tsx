@@ -21,7 +21,6 @@ import {
 } from "@/components/common/PrePaintRouteStateCover";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { proseLinkClassName } from "@/components/common/ProseLink";
 import { SearchEmptyState } from "@/components/common/SearchEmptyState";
 import { Input } from "@/components/ui/input";
 import {
@@ -96,6 +95,7 @@ import {
   ReplicationActiveFilterChips,
   ReplicationTaxonomyFilters,
 } from "./components/ReplicationTaxonomyFilters";
+import { ReplicationRightsNote } from "./components/ReplicationRightsNote";
 import { IncrementalMasonry } from "./components/IncrementalMasonry";
 import {
   CONTROL_MENU_ITEM_CLASS,
@@ -140,6 +140,12 @@ const MODE_LABEL: Record<GalleryMode, string> = {
 };
 
 const MODES: ReadonlyArray<GalleryMode> = ["artist", "effect", "year"];
+
+const SHOW_MORE_LABEL: Record<GalleryMode, string> = {
+  artist: msg("Show more artists"),
+  effect: msg("Show more effects"),
+  year: msg("Show more years"),
+};
 
 const ORDER_ICON: Record<GalleryOrder, IconName> = {
   alphabetical: "lucide:arrow-down-a-z",
@@ -642,14 +648,6 @@ function GalleryExplorer({
         : splitRailsAndPool(groups),
     [mode, groups],
   );
-  const pooledItems = useMemo(() => {
-    const seen = new Set<string>();
-    return pool.flatMap((group) =>
-      group.items.filter((item) =>
-        seen.has(item.slug) ? false : (seen.add(item.slug), true),
-      ),
-    );
-  }, [pool]);
   const activeGroupSummaries = groupSummaries;
   const activeGroupCount = summaryGroupTotal ?? activeGroupSummaries.length;
   const digestActive = activeGroupSummaries.length > 0;
@@ -674,6 +672,26 @@ function GalleryExplorer({
       }] : [];
     });
   }, [activeGroupSummaries, digestActive, filtered, rails]);
+
+  // Effects too small for a row share one at the end, once every row is in.
+  const { pooledItems, pooledEffectCount } = useMemo(() => {
+    const items: PublicGalleryReplicationPreview[] = [];
+    let effectCount = 0;
+    if (hasMore && displayRails.length > 0) return { pooledItems: items, pooledEffectCount: effectCount };
+    const seen = new Set(
+      displayRails.flatMap((group) => group.items.slice(0, RAIL_PREVIEW_LIMIT).map((item) => item.slug)),
+    );
+    const arrived = new Set(activeGroupSummaries.map((group) => group.key));
+    for (const group of pool) {
+      if (digestActive && !arrived.has(group.key)) continue;
+      const fresh = group.items.filter((item) => !seen.has(item.slug));
+      if (fresh.length === 0) continue;
+      effectCount += 1;
+      for (const item of fresh) seen.add(item.slug);
+      items.push(...fresh);
+    }
+    return { pooledItems: items, pooledEffectCount: effectCount };
+  }, [activeGroupSummaries, digestActive, displayRails, hasMore, pool]);
 
   const corpusTotal = pagedTotal ?? archiveTotal;
 
@@ -994,7 +1012,7 @@ function GalleryExplorer({
               shown: shown.length.toLocaleString("en-US"),
               total: corpusTotal.toLocaleString("en-US"),
             });
-  const summaryActive = narrowing || corpusLoading;
+  const summaryActive = narrowing;
   const settledSummaryRef = useRef(resultSummary);
   useLayoutEffect(() => {
     if (!resultsPending) settledSummaryRef.current = resultSummary;
@@ -1297,7 +1315,6 @@ function GalleryExplorer({
               <div
                 data-testid="gallery-result-summary"
                 className={cn(
-                  "px-1",
                   summaryActive
                     ? "mt-3 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
                     : "sr-only",
@@ -1377,7 +1394,7 @@ function GalleryExplorer({
             >
             {hideIncompleteResults ? null : focus && focusedGroup ? (
               <div className="mt-4 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-3 px-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <div className="min-w-0">
                     <SmartLink
                       href={browseAllUrl}
@@ -1514,7 +1531,7 @@ function GalleryExplorer({
                 </Button>
               </div>
             ) : (
-              <div className="mt-2 space-y-5">
+              <div className="mt-2 space-y-5 md:mt-5">
                 {visibleRails.map((group, railIndex) => (
                   <MediaRail
                     key={group.key}
@@ -1549,7 +1566,7 @@ function GalleryExplorer({
                       onClick={showMoreRails}
                       className="min-h-11 gap-1.5"
                     >
-                      {corpusLoading ? t("Loading…") : mode === "artist" ? t("Show more artists") : t("Load more works")}
+                      {corpusLoading ? t("Loading…") : t(SHOW_MORE_LABEL[mode])}
                       {corpusLoading ? (
                         <Icon icon="lucide:loader-circle" className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
                       ) : (
@@ -1559,8 +1576,8 @@ function GalleryExplorer({
                     {mode === "artist" ? (
                       <span className="theme-text-faint text-xs tabular-nums">
                         {t("Showing {{visible}} of {{total}} artists", {
-                          visible: visibleRails.length,
-                          total: activeGroupCount || displayRails.length,
+                          visible: visibleRails.length.toLocaleString("en-US"),
+                          total: (activeGroupCount || displayRails.length).toLocaleString("en-US"),
                         })}
                       </span>
                     ) : null}
@@ -1569,18 +1586,18 @@ function GalleryExplorer({
                 {pooledItems.length > 0 ? (
                   <section aria-label={t("More effects")} className="space-y-3">
                     {displayRails.length > 0 ? (
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <h2 className="theme-text-primary font-display text-lg font-semibold tracking-tight">
                           {t("More effects")}
                         </h2>
                         <span className="theme-text-faint text-xs tabular-nums">
                           {pooledItems.length === 1
                             ? t("{{effects}} effects · {{works}} work", {
-                                effects: pool.length,
+                                effects: pooledEffectCount,
                                 works: pooledItems.length,
                               })
                             : t("{{effects}} effects · {{works}} works", {
-                                effects: pool.length,
+                                effects: pooledEffectCount,
                                 works: pooledItems.length,
                               })}
                         </span>
@@ -1617,16 +1634,7 @@ function GalleryExplorer({
             </SettledGalleryResults>
 
             {rightsFootnote ? (
-              <p className="theme-text-muted mx-auto mt-10 max-w-3xl px-1 text-center text-xs leading-5">
-                {t("Replication media is credited to its creator when known. Rights remain with the original creator or rightsholder unless an individual item states another license. See the")}{" "}
-                <SmartLink
-                  href="/docs/license#replication-media-terms"
-                  className={proseLinkClassName}
-                >
-                  {t("licensing terms")}
-                </SmartLink>{" "}
-                {t("to correct a credit or request removal.")}
-              </p>
+              <ReplicationRightsNote className="mx-auto mt-10 max-w-3xl text-center" />
             ) : null}
           </>
         )}

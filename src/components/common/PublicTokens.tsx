@@ -30,8 +30,8 @@ const badgeToneAttrs: Record<PublicTone, string | undefined> = {
 };
 
 const sizeClasses: Record<PublicSize, string> = {
-  sm: "h-5 gap-1 px-2",
-  md: "h-6 gap-1.5 px-2.5",
+  sm: "min-h-5 gap-1 px-2",
+  md: "min-h-6 gap-1.5 px-2.5",
 };
 
 export type PublicOverlineProps<TElement extends ElementType = "span"> =
@@ -109,7 +109,7 @@ export function PublicNameChip<TElement extends ElementType = "span">({
   return (
     <Component
       className={cn(
-        "theme-name-chip inline-flex min-h-7 items-center gap-1.5 rounded-chip px-3.5 py-1 text-xs font-medium ring-1 ring-transparent transition",
+        "theme-name-chip inline-flex min-h-7 items-center gap-1.5 rounded-chip px-2.5 py-1 text-xs font-medium ring-1 ring-transparent transition",
         "theme-focus-ring",
         hasElementHitTarget ? TOUCH_HALO : undefined,
         interactive ? "theme-name-chip-interactive" : undefined,

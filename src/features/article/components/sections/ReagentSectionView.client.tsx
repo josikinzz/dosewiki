@@ -100,7 +100,7 @@ export const ReagentSectionView = memo(function ReagentSectionView({
     >
       {intro ?? (
         <p className="theme-text-muted text-sm leading-relaxed">
-          {t("Expected colorimetric results for common reagent tests. Colors show reaction change over 1–2 minutes.")}
+          {t("Expected colorimetric results for common reagent tests. Colours show the reaction change over 1–2 minutes.")}
         </p>
       )}
       <div className="flow-root">
@@ -125,7 +125,7 @@ export const ReagentSectionView = memo(function ReagentSectionView({
         <ArticleSection.SourceFooter
           source={{
             href: "https://protestkit.eu",
-            prefix: t("Powered by"),
+            prefix: t("Data from"),
             label: "PROtestkit.eu",
             faviconSrc: "/favicons/protestkit.png",
           }}

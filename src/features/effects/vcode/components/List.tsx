@@ -6,12 +6,9 @@ interface ListProps {
 
 export function List({ ordered = false, children }: PropsWithChildren<ListProps>) {
   const Component = ordered ? "ol" : "ul";
-  const listClass = ordered
-    ? "list-decimal list-inside space-y-2 marker:text-[var(--theme-accent-strong)]"
-    : "list-disc list-inside space-y-2 marker:text-[var(--theme-accent-strong)]";
 
   return (
-    <Component className={`${listClass} type-supporting-copy theme-text-secondary my-4 pl-2`}>
+    <Component className={`${ordered ? "list-decimal" : "list-disc"} type-supporting-copy theme-text-secondary my-4 list-outside space-y-2 ps-6 marker:text-[var(--theme-accent-strong)]`}>
       {children}
     </Component>
   );

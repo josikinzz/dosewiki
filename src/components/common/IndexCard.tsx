@@ -4,7 +4,8 @@ import { memo, useCallback, useEffect, useId, useRef, useState, type ReactNode }
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Surface } from "@/components/ui/surface";
 import { TOUCH_PILL } from "@/components/ui/touchTargets";
-import { useT } from "@/i18n/client";
+import { isolateLatinNames } from "@/components/i18n/bidi";
+import { useT, useUiLocale } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { scrollIntoViewRespectingMotion } from "@/utils/navigation";
 import { ExpandIndicator } from "./ExpandButton";
@@ -21,6 +22,9 @@ interface HeadingLinkProps {
   titleHref?: string;
   openTitleInNewTab?: boolean;
 }
+
+// Trimmed to the capitals, like the count beside it, so the two share a centre line.
+const TITLE_TEXT = "block min-w-0 text-pretty [text-box:trim-both_cap_alphabetic]";
 
 const NEW_TAB = { target: "_blank", rel: "noreferrer" } as const;
 
@@ -149,6 +153,7 @@ export const IndexCard = memo(function IndexCard({
   actions,
 }: IndexCardProps) {
   const t = useT();
+  const shownTitle = isolateLatinNames(useUiLocale(), title);
   const generatedId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
@@ -211,12 +216,12 @@ export const IndexCard = memo(function IndexCard({
             >
               {titleHref ? (
                 <SmartLink id={titleId} href={titleHref} className={titleAction} {...(openTitleInNewTab && NEW_TAB)}>
-                  {title}{openTitleInNewTab && <>{" "}<NewTabHint /></>}
+                  <span className={TITLE_TEXT}>{shownTitle}{openTitleInNewTab && <>{" "}<NewTabHint /></>}</span>
                 </SmartLink>
               ) : onTitleClick ? (
-                <button id={titleId} type="button" onClick={onTitleClick} className={titleAction}>{title}</button>
+                <button id={titleId} type="button" onClick={onTitleClick} className={titleAction}><span className={TITLE_TEXT}>{shownTitle}</span></button>
               ) : (
-                <span id={titleId} className="min-w-0 text-pretty">{title}</span>
+                <span id={titleId} className={TITLE_TEXT}>{shownTitle}</span>
               )}
               {collapsible ? (
                 <button
@@ -256,7 +261,7 @@ export const IndexCard = memo(function IndexCard({
               {visibleRowCount >= SHOW_RETURN_AFTER_ROWS && (
                 <button
                   type="button"
-                  className={cn("theme-focus-ring theme-text-muted mt-2 inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control px-2 text-start text-xs underline-offset-4 hover:underline", TOUCH_PILL)}
+                  className={cn("theme-focus-ring theme-text-muted mt-2 inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-control px-1 text-start text-xs underline-offset-4 hover:underline", TOUCH_PILL)}
                   onClick={() => {
                     if (!heading.current) return;
                     heading.current.focus({ preventScroll: true });
@@ -371,6 +376,7 @@ export const IndexCardListItem = memo(function IndexCardListItem({
   actions,
   depth = 0,
 }: IndexCardListItemProps) {
+  const locale = useUiLocale();
   const handleClick = useCallback(() => {
     if (onClick) {
       onClick();
@@ -400,7 +406,7 @@ export const IndexCardListItem = memo(function IndexCardListItem({
           />
         )}
       </span>
-      <span lang={labelLang} dir={labelDir} className="theme-index-card-label min-w-0 text-pretty">{label}{labelSuffix}</span>
+      <span lang={labelLang} dir={labelDir} className="theme-index-card-label min-w-0 text-pretty">{labelLang ? label : isolateLatinNames(locale, label)}{labelSuffix}</span>
       {meta ? <span className="index-row-meta theme-text-muted">{meta}</span> : null}
     </>
   );

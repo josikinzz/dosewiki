@@ -467,7 +467,7 @@ export function GlobalSearch({
   const inputClassName = isHomeVariant
     ? "theme-home-search-input min-h-16 min-w-0 w-full rounded-full ps-8 pe-32 text-base transition-[border-color,background-color,box-shadow,transform] duration-base md:min-h-[4.5rem] md:ps-10 md:text-xl"
     : isCompactHeaderVariant
-      ? "theme-global-search-input min-w-0 w-full rounded-full py-2 ps-4 pe-24 transition-[border-color,background-color,box-shadow,transform] duration-base placeholder:opacity-60"
+      ? `theme-global-search-input min-w-0 w-full rounded-full py-2 ps-4 max-[22.5rem]:ps-3 ${hasQuery ? "pe-24" : "pe-12"} transition-[border-color,background-color,box-shadow,transform] duration-base`
       : "theme-global-search-input min-w-0 w-full rounded-card ps-10 pe-16 transition-[border-color,background-color,box-shadow,transform] duration-base py-3";
 
   return (
@@ -488,7 +488,7 @@ export function GlobalSearch({
           name="q"
           ref={inputRef}
           type="search"
-          placeholder={placeholder ?? (compact ? t("Search...") : t("Search the library..."))}
+          placeholder={placeholder ?? (compact ? t("Search…") : t("Search the library…"))}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="none"

@@ -163,9 +163,11 @@ export function EffectArticlePage({
         {!embedded && tocNode ? (tocStrip ?? <PublicTocStrip items={tocItems} />) : null}
 
         <div className="flex items-center gap-3">
-          <Icon icon={article.hero.icon} size={32} className="theme-accent-heading shrink-0" />
-          <h1 className="type-item-title theme-accent-heading">
-            {article.hero.name}
+          <h1 className="type-item-title theme-accent-heading flex min-w-0 items-start gap-3">
+            <span className="flex h-lh shrink-0 items-center">
+              <Icon icon={article.hero.icon} size={32} />
+            </span>
+            <span className="min-w-0">{article.hero.name}</span>
           </h1>
           {headingActions}
         </div>
@@ -257,7 +259,7 @@ export function EffectArticlePage({
                     <CommentaryBubble>
                       <div
                         className={cn(
-                          "effect-vcode-card-body prose prose-fuchsia max-w-none",
+                          "effect-vcode-card-body article-narrative-body prose prose-fuchsia max-w-none",
                           "theme-text-secondary text-base leading-[1.75]",
                         )}
                       >

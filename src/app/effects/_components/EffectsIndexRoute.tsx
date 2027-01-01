@@ -16,6 +16,7 @@ import {
   EFFECT_INDEX_DEFAULT_VIEW,
   EFFECT_INDEX_LEGACY_COVER_ID,
   EFFECT_INDEX_VIEW_PARAMS,
+  effectIndexViewPath,
   type EffectIndexView,
 } from "@/utils/indexViewRoutes";
 import { buildItemListSchema, serializeJsonLd, subjectiveEffectIndexName } from "@/utils/seo/structuredData";
@@ -40,6 +41,14 @@ const LEGACY_HASHES = [
   "gallery",
 ];
 
+const GROUP_TITLES: Partial<Record<string, string>> = {
+  [effectIndexViewPath("sensory")]: msg("Sensory Effects"),
+  [effectIndexViewPath("cognitive")]: msg("Cognitive Effects"),
+  [effectIndexViewPath("physical")]: msg("Physical Effects"),
+  [effectIndexViewPath("library")]: msg("Effects Library"),
+  [effectIndexViewPath("info")]: msg("About the Subjective Effect Index"),
+};
+
 function tabBlob(copy: CopyResolver, tabId: TabId): string | undefined {
   const text = copy.text(`effects-index-tab-${tabId}`) || TABS.find((tab) => tab.id === tabId)?.blob;
   return text ? t(text) : undefined;
@@ -57,6 +66,7 @@ export async function getEffectsIndexMetadata(
 
   return buildPublicPageMetadata({
     ...result.metadata,
+    title: GROUP_TITLES[pathname] ?? result.metadata.title,
     description: applyPlaceholders(t(template, { effectCount: eligibleEffects.length, siteName: SITE_FLAVOR_CONFIG.name }), {
       effectCount: eligibleEffects.length,
       siteName: SITE_FLAVOR_CONFIG.name,

@@ -89,7 +89,7 @@ export function ArticleOpening({
         {slots ? (
           <div data-hero-row className="flex items-start justify-between gap-2">
             {heading}
-            <div className="ms-auto shrink-0 md:hidden">{slots.action}</div>
+            <div data-hero-action className="ms-auto shrink-0 md:hidden">{slots.action}</div>
           </div>
         ) : heading}
         {reading?.inlineWarnings}

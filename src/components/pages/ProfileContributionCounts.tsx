@@ -40,13 +40,13 @@ export function ProfileContributionCounts({
     const count = totals[key] ?? 0;
     if (count <= 0) return [];
     const label = COUNT_LABELS[key];
-    return [{ key, href: `#${PROFILE_SECTION_IDS[key]}`, text: t(count === 1 ? label.one : label.many, { count }) }];
+    return [{ key, href: `#${PROFILE_SECTION_IDS[key]}`, text: t(count === 1 ? label.one : label.many, { count: count.toLocaleString("en-US") }) }];
   });
   if (items.length === 0) return null;
 
   return (
     <nav aria-label={t("{{name}} contributions", { name })} className={className}>
-      <ul className={cn("flex list-none flex-wrap gap-x-1 gap-y-1", align === "center" && "justify-center")}>
+      <ul className={cn("flex list-none flex-wrap gap-x-1 gap-y-1", align === "center" ? "justify-center" : "-ml-0.5")}>
         {items.map((item, index) => (
           <li key={item.key} className="theme-text-muted inline-flex items-center text-sm">
             {index > 0 ? <span aria-hidden="true" className="me-1 opacity-60">·</span> : null}

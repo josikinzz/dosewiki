@@ -52,7 +52,7 @@ export function formatDose(
 ): string {
   if (!range || (range.min === null && range.max === null)) return "N/A";
   if (range.min !== null && range.max !== null) {
-    const qty = range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`;
+    const qty = range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`;
     return formatMeasurementQuantity(locale, qty, range.unit);
   }
   if (range.min !== null) {

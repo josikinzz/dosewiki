@@ -1,7 +1,10 @@
 import type { IconName } from "@/components/common/Icon";
+import { formatDoseText, formatRouteText, statedValue } from "@/utils/factFormat";
 import { icons } from "@/utils/iconNames";
+import { trimAtWord } from "@/utils/trimAtWord";
 import type { LibraryData } from "../SubstanceIndexProvider";
 import type { SubstanceRecord } from "./contentBuilder";
+import { substanceGroupName } from "../config/substanceGroups";
 import { normalizeCasNumber } from "./casSearch";
 import {
   buildCompactMatchFields,
@@ -200,26 +203,25 @@ const joinWithSeparator = (values: string[]): string =>
     .filter((value) => value.length > 0)
     .join(" · ");
 
-const trimSearchExcerpt = (value: string | null | undefined, maxLength = 170): string => {
-  const normalized = (value ?? "").replace(/\s+/g, " ").trim();
+const EXCERPT_LENGTH = 170;
+const PUBLICATION_NOTE = /^\((?=[^)]*\b(?:erowid|published|posted)\b)[^)]*\)\s*/i;
+const FORM_FIELD_LINE = /^(?:(?:age|height|weight)\s*-|(?:age|sex|gender|height|(?:body ?)?weight|dos(?:e|age)|substances?|drugs?|set|setting|location|date|time|medications?|roa|route)\s*:)/i;
+const FORM_LINES = 12;
 
-  if (normalized.length <= maxLength) {
-    return normalized;
-  }
-
-  return `${normalized.slice(0, maxLength).trimEnd()}…`;
+/** The opening of the story, without the form answers some authors pasted above it. */
+const reportExcerpt = (introduction: string | undefined): string => {
+  const lines = (introduction ?? "").trim().replace(PUBLICATION_NOTE, "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const story = lines
+    .filter((line, index) => index >= FORM_LINES || !FORM_FIELD_LINE.test(line))
+    .join(" ")
+    .replace(/\bAge\s*[:-]\s*\d+\s*|\bWeight\s*[:-]\s*\d+\s*(?:lbs?|kg)?\s*/g, "")
+    .replace(/^preface\s*:\s*/i, "");
+  return trimAtWord(story.replace(/(\d)\s?ug\b/g, "$1 µg"), EXCERPT_LENGTH);
 };
 
 const formatReportSubstance = (substance: NonNullable<SearchIndexReportInput["substances"]>[number]) => {
-  const doseParts = [substance.dose, substance.roa].filter(
-    (value): value is string => typeof value === "string" && value.trim().length > 0,
-  );
-
-  if (doseParts.length === 0) {
-    return substance.name;
-  }
-
-  return `${substance.name} (${doseParts.join(", ")})`;
+  const details = [formatDoseText(substance.dose), formatRouteText(substance.roa)].filter(Boolean);
+  return details.length > 0 ? `${substance.name} (${details.join(", ")})` : substance.name;
 };
 
 const normalizeComparableText = (value: string | undefined): string =>
@@ -256,17 +258,13 @@ const buildReportMetadataPreview = (report: SearchIndexReportInput): string => {
     report.substances && report.substances.length > 0
       ? report.substances.map(formatReportSubstance)
       : report.substanceNames;
-  const demographicParts = [
-    formatReportAge(report.age),
-    report.weight ? report.weight : "",
-    report.height ? report.height : "",
-    report.gender ? report.gender : "",
-    report.setting ? report.setting : "",
-    report.medications ? `meds: ${report.medications}` : "",
-    report.tripDate ? report.tripDate : "",
-  ];
+  const setting = statedValue(report.setting);
 
-  return joinWithSeparator(uniqueDisplayParts([...substanceParts, ...demographicParts]));
+  return joinWithSeparator(uniqueDisplayParts([
+    ...substanceParts,
+    formatReportAge(report.age),
+    setting ? trimAtWord(setting, 60) : "",
+  ]));
 };
 
 const collectEffectRelatedSubstanceKeywords = (
@@ -472,10 +470,10 @@ export function createSearchIndexInput(
 
       return {
         key: group.key,
-        name: definition?.name ?? group.name,
+        name: substanceGroupName(definition?.name ?? group.name),
         total: group.total,
         icon: definition?.icon,
-        aliases: definition?.aliases ? [...definition.aliases] : [],
+        aliases: [definition?.name ?? group.name, ...(definition?.aliases ?? [])],
       };
     }),
     effects: library.effectSummaries.map((effect) => ({
@@ -596,6 +594,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchIndex {
       slug: category.key,
       icon: category.icon,
       count: category.total,
+      aliases: category.aliases,
       keywords: mergeKeywords(...keywordSources),
     };
   });
@@ -626,7 +625,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchIndex {
       substanceLabel ? `with ${substanceLabel}` : "",
     ].filter(Boolean);
     const secondary = metadataPreview || secondaryParts.join(" · ");
-    const narrativeDescription = report.introduction ? trimSearchExcerpt(report.introduction) : undefined;
+    const narrativeDescription = reportExcerpt(report.introduction) || undefined;
     const description =
       normalizeComparableText(narrativeDescription) !== normalizeComparableText(secondary)
         ? narrativeDescription

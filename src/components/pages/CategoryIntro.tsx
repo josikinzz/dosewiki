@@ -11,10 +11,11 @@ import {
   type SubstanceIntroExtraBlock,
 } from "./SubstanceIntroDetails";
 import { getRequestLocale, t } from "@/i18n/server";
+import { curlyQuotes } from "@/utils/proseTypography";
 import { CategoryIntroFrame } from "./CategoryIntroFrame";
 
 const INTRO_PARAGRAPH_CLASS =
-  "theme-text-secondary text-pretty text-base leading-[1.62] sm:text-base sm:leading-[1.66] first:mt-0";
+  "theme-text-secondary text-base leading-[1.62] sm:text-base sm:leading-[1.66] first:mt-0";
 
 const introComponents = {
   p: ({ node: _node, ...props }: { node?: unknown }) => (
@@ -142,10 +143,12 @@ function splitDefinition(text: string) {
   };
 }
 
+const proofread = (text: string) => (getRequestLocale() === "en" ? curlyQuotes(text) : text);
+
 export function CategoryIntro({ content, activeTab, showDivider = true, compact }: CategoryIntroProps) {
   if (!hasCategoryTabContent(content)) return null;
   if (compact) {
-    const definition = content.definition?.trim() ?? "";
+    const definition = proofread(content.definition?.trim() ?? "");
     const { lead, continuation, extraParagraphs, isBlockLead } = splitDefinition(definition);
     const extraBlocks: SubstanceIntroExtraBlock[] = [
       ...extraParagraphs.map((paragraph) => {
@@ -164,7 +167,7 @@ export function CategoryIntro({ content, activeTab, showDivider = true, compact 
     const hasDetails = Boolean(lead && (continuation || extraBlocks.length > 0));
 
     return (
-      <div className="substance-intro mx-auto max-w-[72ch] text-pretty">
+      <div className="substance-intro mx-auto max-w-[72ch]">
         {isBlockLead ? (
           <>
             {introductionMarkdown(definition)}
@@ -187,7 +190,7 @@ export function CategoryIntro({ content, activeTab, showDivider = true, compact 
         ) : null}
         {content.warning?.trim() && (
           <div role="note" className="theme-interaction-caution mt-2 rounded-card px-4 py-3 text-start">
-            {introductionMarkdown(content.warning)}
+            {introductionMarkdown(proofread(content.warning))}
           </div>
         )}
       </div>
@@ -197,7 +200,7 @@ export function CategoryIntro({ content, activeTab, showDivider = true, compact 
   if (!content.definition) return null;
   return (
     <CategoryIntroFrame activeTab={activeTab} showDivider={showDivider}>
-      {introductionMarkdown(content.definition)}
+      {introductionMarkdown(proofread(content.definition))}
     </CategoryIntroFrame>
   );
 }

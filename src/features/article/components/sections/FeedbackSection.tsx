@@ -48,8 +48,8 @@ export function FeedbackSection({
     "Spotted a mistake, an outdated claim, or something missing from the {{substance}} article? Send the editors a private note. Raw submissions stay private; short anonymized summaries of resolved issues may appear in our public feedback log.",
   ).split("{{substance}}");
   const [generalBefore, generalAfter] = t(
-    "Wish to give generalised feedback? You can do so {{here}}.",
-  ).split("{{here}}");
+    "For feedback about the whole site, use the {{link}}.",
+  ).split("{{link}}");
 
   return (
     <ArticleSection
@@ -107,9 +107,9 @@ export function FeedbackSection({
               ? publicHref.feedback(substanceSlug)
               : publicHref.feedback()
           }
-          className="theme-button-boxed theme-focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border-subtle)] [background:var(--theme-frosted-control-bg)] px-3 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-accent-strong)] hover:text-[var(--theme-accent-strong)]"
+          className="theme-button-boxed theme-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--theme-border-subtle)] [background:var(--theme-frosted-control-bg)] px-3 py-1.5 text-sm font-medium text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-accent-strong)] hover:text-[var(--theme-accent-strong)]"
         >
-          <Icon icon="lucide:message-square-text" size={14} />
+          <Icon icon="lucide:message-square-text" size={16} />
           {loggedFeedbackCount > 0
             ? loggedFeedbackCount === 1
               ? t("1 resolved feedback note for {{substance}}", {
@@ -127,7 +127,7 @@ export function FeedbackSection({
       <p className="theme-text-faint text-sm">
         {generalBefore}
         <SmartLink href="/about/feedback" className={proseLinkClassName}>
-          {t("here")}
+          {t("feedback form")}
         </SmartLink>
         {generalAfter}
         {loggedFeedbackCount > 0 && (

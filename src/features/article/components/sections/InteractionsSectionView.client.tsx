@@ -28,8 +28,7 @@ export interface InteractionGroup {
   borderClass: string;
   bgClass: string;
   iconClass: string;
-  priority: string;
-  badgeClass: string;
+  priority?: string;
   definition: string;
   rows: InteractionRow[];
 }
@@ -84,7 +83,7 @@ export function InteractionsSourceFooter({
     <ArticleSection.SourceFooter
       source={{
         ...SOURCE,
-        prefix: t(elsewhere ? msg("Check") : msg("Powered by")),
+        prefix: t(elsewhere ? msg("Check") : msg("Data from")),
       }}
     />
   );
@@ -114,12 +113,12 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
                 <Icon icon={group.icon} size={20} className={`shrink-0 ${group.iconClass}`} />
                 {t(group.label)}
               </h3>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[length:var(--type-size-chip-label)] font-semibold ${group.badgeClass}`}
-              >
-                <Icon icon="lucide:shield-alert" size={14} className="shrink-0" />
-                {t(group.priority)}
-              </span>
+              {group.priority ? (
+                <span className="theme-interaction-severity-badge-danger inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[length:var(--type-size-chip-label)] font-semibold">
+                  <Icon icon="lucide:shield-alert" size={14} className="shrink-0" />
+                  {t(group.priority)}
+                </span>
+              ) : null}
             </div>
             <p className="theme-text-secondary text-sm leading-relaxed">
               {t(group.definition)}

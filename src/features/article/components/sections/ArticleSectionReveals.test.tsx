@@ -22,7 +22,6 @@ describe("Article section reveals", () => {
         bindingRows={[
           {
             site: "Example site",
-            activity: "",
             affinity: "",
             efficacy: "",
             mechanismLink: { href: "/mechanism/example", baseSlug: "example" },
@@ -35,7 +34,7 @@ describe("Article section reveals", () => {
       />,
     );
     const citation = screen.getByText("Citation");
-    expect(citation).not.toBeVisible();
+    expect(citation).toBeVisible();
     for (const [title, row] of [
       ["Binding Sites", "Example site"],
       ["Metabolites", "Example metabolite"],
@@ -59,9 +58,11 @@ describe("Article section reveals", () => {
       expect(panel).toBeVisible();
       expect(panel).toHaveTextContent(row);
       if (title === "Binding Sites") {
-        expect(citation).toBeVisible();
+        await user.tab();
+        expect(citation).toHaveFocus();
         await user.tab();
         expect(screen.getByRole("link", { name: row })).toHaveFocus();
+        await user.tab({ shift: true });
         await user.tab({ shift: true });
       }
       await user.keyboard(" ");

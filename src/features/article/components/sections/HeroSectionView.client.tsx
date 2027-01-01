@@ -59,7 +59,7 @@ function StructureCaption({
   return (
     <div className="theme-structure-caption">
       <div className="theme-structure-summary">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 empty:hidden">
           {formula && (
             <span className="theme-text-primary text-sm font-medium">
               <span className="sr-only">{t(formula.label)} </span>
@@ -71,7 +71,7 @@ function StructureCaption({
           {weight && (
             <span className="theme-text-muted text-xs tabular-nums">
               <span className="sr-only">{t(weight.label)} </span>
-              {field?.("identification.molecular_weight", weight.value) ?? weight.value}
+              <span lang="en" dir="ltr">{field?.("identification.molecular_weight", weight.value) ?? weight.value}</span>
             </span>
           )}
         </div>
@@ -90,6 +90,18 @@ function StructureCaption({
         </dl>
       )}
     </div>
+  );
+}
+
+// "2-" alone on a line reads as a fragment, so it wraps with its word.
+function keepLocant(name: string) {
+  const match = /^[\d,]+-\p{L}/u.exec(name);
+  if (!match) return name;
+  return (
+    <>
+      <span data-title-locant="">{match[0]}</span>
+      {name.slice(match[0].length)}
+    </>
   );
 }
 
@@ -178,7 +190,7 @@ export const HeroSectionView = memo(function HeroSectionView({
   const resolvedMoleculeAsset = moleculeAsset ?? moleculeAssets?.[0];
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moleculeUrl = resolvedMoleculeAsset?.url ?? null;
-  const titleFitPx = useHeroTitleFit({ titleRef, title: displayTitle, infobox });
+  const { titleFitPx, titleOwnRow } = useHeroTitleFit({ titleRef, title: displayTitle, infobox });
 
   const hasTitle = title.trim().length > 0;
   const hasIdentification =
@@ -236,6 +248,7 @@ export const HeroSectionView = memo(function HeroSectionView({
             ref={titleRef}
             data-hero-title
             aria-label={field ? title : undefined}
+            data-hero-title-row={titleOwnRow || undefined}
             data-unbroken-title={/^\p{L}+$/u.test(displayTitle) || undefined}
             data-hero-title-scale={titleFitPx === null ? "normal" : "fitted"}
             className="type-page-title theme-accent-heading"
@@ -247,7 +260,7 @@ export const HeroSectionView = memo(function HeroSectionView({
               {isRtlLocale(locale) && !showEnglishSubtitle ? (
                 <span lang="en" dir="ltr">{displayTitle}</span>
               ) : (
-                displayTitle
+                keepLocant(displayTitle)
               )}
             </EditableValue>
           </h1>

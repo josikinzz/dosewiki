@@ -1,9 +1,13 @@
 import { memo, type ReactNode } from "react";
 import { msg, type Translate } from "@/i18n/messages";
 import { SmartLink } from "@/components/common/SmartLink";
-import { Icon, type IconName } from "@/components/common/Icon";
+import { Icon } from "@/components/common/Icon";
+import { isolateFact } from "@/components/i18n/bidi";
 import type { TripReportSubject, TripReportSubstance } from "@/types/tripReport";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
+import { formatDoseText, formatRouteText, statedValue } from "@/utils/factFormat";
 import { substanceIconName } from "@/utils/josieIcons";
+import { localizedProseLocale } from "@server/translation/englishFallback";
 import { reportSubstanceHref } from "../domain/tripReportIndex";
 
 interface ReportDossierProps {
@@ -16,17 +20,24 @@ interface ReportDossierProps {
 interface FieldConfig {
   key: keyof TripReportSubject;
   label: string;
-  icon: IconName;
 }
 
 const FIELD_CONFIG: FieldConfig[] = [
-  { key: "age", label: msg("Age"), icon: "lucide:user-circle" },
-  { key: "gender", label: msg("Gender"), icon: "lucide:user" },
-  { key: "height", label: msg("Height"), icon: "lucide:ruler" },
-  { key: "weight", label: msg("Weight"), icon: "lucide:scale" },
-  { key: "medications", label: msg("Medications"), icon: "lucide:pill" },
-  { key: "setting", label: msg("Setting"), icon: "lucide:map-pin" },
+  { key: "age", label: msg("Age") },
+  { key: "gender", label: msg("Gender") },
+  { key: "height", label: msg("Height") },
+  { key: "weight", label: msg("Weight") },
+  { key: "medications", label: msg("Medications") },
+  { key: "setting", label: msg("Setting") },
 ];
+
+/** "150lbs" and "182cm" read "150 lbs" and "182 cm", like the doses beside them. */
+function formatSubjectValue(key: keyof TripReportSubject, raw: string | undefined): string | null {
+  const value = statedValue(raw);
+  if (!value) return null;
+  if (key === "medications") return formatDoseText(value);
+  return key === "height" || key === "weight" ? value.replace(/(\d)\s*(lbs?|kg|cm)\b/gi, "$1\u00a0$2") : value;
+}
 
 export const ReportDossier = memo(function ReportDossier({
   subject,
@@ -34,9 +45,10 @@ export const ReportDossier = memo(function ReportDossier({
   substanceLinks,
   t,
 }: ReportDossierProps) {
-  const visibleFields = FIELD_CONFIG.filter(({ key }) => {
-    const value = subject[key];
-    return value && value.toString().trim().length > 0;
+  const locale = localizedProseLocale();
+  const visibleFields = FIELD_CONFIG.flatMap(({ key, label }) => {
+    const value = formatSubjectValue(key, subject[key]?.toString());
+    return value ? [{ key, label, value }] : [];
   });
 
   const hasSubstances = substances.length > 0;
@@ -49,21 +61,23 @@ export const ReportDossier = memo(function ReportDossier({
     <section className="theme-report-dossier rounded-card px-4 py-3.5 sm:px-5">
       <div className="flex flex-col gap-3">
         {hasSubstances ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-y-4">
             {substances.map((substance, index) => {
               const href = reportSubstanceHref(substanceLinks, substance.name);
               const substanceIcon =
                 (href ? substanceIconName(href) : undefined) ?? substanceIconName(substance.name) ?? "lucide:beaker";
+              const dose = formatDoseText(substance.dose);
+              const route = formatRouteText(substance.roa);
               const inner: ReactNode = (
                 <>
                   <Icon icon={substanceIcon} size={16} className="theme-icon-accent mt-[0.15em] shrink-0" aria-hidden />
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <span className="theme-text-primary min-w-0 font-semibold [overflow-wrap:anywhere]">{substance.name}</span>
-                    {substance.dose ? (
-                      <span className="theme-text-secondary font-mono text-xs">{substance.dose}</span>
+                    {dose ? (
+                      <span className="theme-text-secondary text-xs tabular-nums">{isolateFact(locale, dose)}</span>
                     ) : null}
-                    {substance.roa ? (
-                      <span className="theme-text-muted text-xs">{substance.roa}</span>
+                    {route ? (
+                      <span className="theme-text-muted text-xs">{route}</span>
                     ) : null}
                   </span>
                 </>
@@ -77,7 +91,7 @@ export const ReportDossier = memo(function ReportDossier({
                   key={`${substance.name}-${index}`}
                   href={href}
                   title={t("Read the {{substance}} article", { substance: substance.name })}
-                  className={`${baseClass} transition-shadow theme-focus-ring [@media(hover:hover)]:hover:shadow-[var(--theme-elevation-accent-ring)]`}
+                  className={`${baseClass} ${TOUCH_HALO_Y} transition-shadow theme-focus-ring [@media(hover:hover)]:hover:shadow-[var(--theme-elevation-accent-ring)]`}
                 >
                   {inner}
                   <Icon
@@ -97,13 +111,10 @@ export const ReportDossier = memo(function ReportDossier({
 
         {visibleFields.length > 0 ? (
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
-            {visibleFields.map(({ key, label, icon }) => (
+            {visibleFields.map(({ key, label, value }) => (
               <div key={key} className="flex min-w-0 items-baseline gap-1.5">
-                <dt className="theme-text-muted flex items-center gap-1 text-2xs font-semibold uppercase tracking-wider">
-                  <Icon icon={icon} size={14} className="shrink-0 self-center" />
-                  {t(label)}
-                </dt>
-                <dd className="theme-text-secondary min-w-0 break-words">{subject[key]}</dd>
+                <dt className="theme-text-muted shrink-0 text-2xs font-semibold uppercase tracking-wider">{t(label)}</dt>
+                <dd className="theme-text-secondary min-w-0 break-words">{isolateFact(locale, value)}</dd>
               </div>
             ))}
           </dl>
@@ -114,7 +125,7 @@ export const ReportDossier = memo(function ReportDossier({
             href={subject.pdf_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="theme-link-muted inline-flex w-fit items-center gap-2 text-sm font-medium theme-focus-ring"
+            className={`theme-link-muted inline-flex w-fit items-center gap-2 text-sm font-medium theme-focus-ring ${TOUCH_HALO_Y}`}
           >
             <Icon icon="lucide:external-link" className="h-4 w-4" />
             {t("Subjective Effect Tracker PDF")}

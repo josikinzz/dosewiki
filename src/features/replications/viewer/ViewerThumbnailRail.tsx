@@ -128,19 +128,22 @@ export function ViewerThumbnailRail({
     setFocusedIndex(null);
   }, []);
 
+  const hasCentred = useRef(false);
   useEffect(() => {
     const selected = listRef.current?.querySelector<HTMLElement>(
       '[aria-current="true"]',
     );
     selected?.scrollIntoView?.({
       block: "nearest",
-      inline: "nearest",
+      inline: "center",
       behavior:
+        !hasCentred.current ||
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "auto"
           : "smooth",
     });
+    hasCentred.current = true;
   }, [selectedIndex]);
 
   const firstVisible = Math.max(0, Math.floor(metrics.scrollLeft / slotWidth));
