@@ -38,8 +38,8 @@ function TreeLink({
       <SmartLink
         href={`/chemical-classes/${node.key}`}
         className={cn(
-          "theme-focus-ring inline-flex min-w-0 items-start gap-2 rounded-sm leading-6 transition-colors hover:opacity-85",
-          isRoot ? "text-base font-semibold sm:text-lg" : "text-sm sm:text-[0.9375rem]",
+          "theme-focus-ring inline-flex min-w-0 items-start gap-2 rounded-chip leading-6 transition-colors hover:opacity-85",
+          isRoot ? "text-base font-semibold sm:text-lg" : "text-sm sm:text-base",
           crossReference ? "theme-text-faint" : "theme-accent-heading",
         )}
       >

@@ -90,7 +90,7 @@ export function EffectReplicationsSectionFallback() {
       aria-busy="true"
       aria-live="polite"
     >
-      <div className="mt-6 aspect-video max-h-[380px] overflow-hidden rounded-xl" aria-label={t("Loading replications")}>
+      <div className="mt-6 aspect-video max-h-[380px] overflow-hidden rounded-card" aria-label={t("Loading replications")}>
         <SkeletonPulse height="h-full" className="rounded-none" />
       </div>
     </ArticleSection>

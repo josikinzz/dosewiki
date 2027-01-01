@@ -249,7 +249,7 @@ function CitationRejectForm({
       ) : null}
       <EditorActionGroup label="Reject confirmation actions">
         <Button
-          variant="destructivePill"
+          variant="destructive" shape="pill"
           size="sm"
           className="rounded-control"
           disabled={Boolean(detailError) || disabled || (changed && !reviewed)}
@@ -395,7 +395,7 @@ function CitationEvidenceRow({
                 {draft && !expanded ? <EditorStatusPill inline tone="caution">Rejection draft</EditorStatusPill> : null}
                 {opened && !expanded && !draft ? (
                   <span className="theme-text-faint inline-flex items-center gap-1 text-xs" title="You opened this row">
-                    <Icon icon="lucide:eye" size={12} />
+                    <Icon icon="lucide:eye" size={14} />
                     Opened
                   </span>
                 ) : null}
@@ -441,7 +441,7 @@ function CitationEvidenceRow({
                       <>
                         <CitationSupportQuote>{support.supportingQuote}</CitationSupportQuote>
                         <p className="theme-text-muted flex items-center gap-1.5 pl-3.5 text-xs">
-                          <Icon icon="lucide:search-check" size={12} className="theme-success-text-strong shrink-0" />
+                          <Icon icon="lucide:search-check" size={14} className="theme-success-text-strong shrink-0" />
                           {MATCH_WORDS[support.verifiedQuote?.matchType ?? ""] ?? "Checked against the source"}
                         </p>
                       </>
@@ -471,7 +471,7 @@ function CitationEvidenceRow({
                     <li key={`${row.claimKey}-diagnostic-${index}`} className="flex gap-2 text-sm">
                       <Icon
                         icon={diagnostic.severity === "error" ? "lucide:triangle-alert" : "lucide:badge-alert"}
-                        size={15}
+                        size={16}
                         className={cn("mt-0.5 shrink-0", diagnostic.severity === "error" ? "theme-danger-text-strong" : "theme-warning-text-strong")}
                       />
                       <span className="min-w-0">

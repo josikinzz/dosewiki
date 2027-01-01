@@ -273,7 +273,7 @@ function OrganCard({
 function EvidencePanel({ evidence }: { evidence: Evidence }) {
   const t = useT();
   return (
-    <div className="rounded-lg bg-[color:color-mix(in_srgb,var(--theme-surface-strong)_42%,var(--theme-panel-base))] p-3 text-sm">
+    <div className="rounded-control bg-[color:color-mix(in_srgb,var(--theme-surface-strong)_42%,var(--theme-panel-base))] p-3 text-sm">
       <div className="mb-2 text-xs font-bold uppercase tracking-wider theme-text-muted">
         {t("Evidence Basis")}
       </div>

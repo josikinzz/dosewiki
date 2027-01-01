@@ -353,7 +353,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 
 .theme-control-pill:focus-visible,
 .theme-control-pill-quiet:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -419,7 +419,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-chroma-slider:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -498,7 +498,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-control-pill-faint:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -554,7 +554,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 
 .theme-citation-marker:focus-visible {
   border-radius: var(--radius-chip);
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -1379,7 +1379,7 @@ html[data-nav-pending="true"] .theme-beta-disclaimer-shell {
 }
 
 .theme-reference-link:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -1854,7 +1854,7 @@ html[data-theme="dark"][data-visual-style="fun"] .theme-cta-accent {
 
 .theme-cta-accent:disabled,
 .theme-cta-accent[aria-disabled="true"] {
-  color: var(--theme-text-secondary) !important;
+  color: var(--theme-disabled-text, var(--theme-text-secondary)) !important;
   background: transparent !important;
   border-color: var(--theme-border-subtle) !important;
   box-shadow: none !important;
@@ -1897,7 +1897,7 @@ html[data-theme="dark"][data-visual-style="fun"] .theme-cta-accent {
 .theme-report-index-link:focus-visible {
   background: var(--theme-frosted-control-hover-bg);
   box-shadow: var(--theme-frosted-control-hover-shadow);
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 @media (hover: hover) {
@@ -2158,7 +2158,7 @@ html[data-theme="dark"][data-visual-style="fun"] .theme-cta-accent {
 }
 
 .theme-media-tile:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -2348,7 +2348,7 @@ html[data-theme="dark"][data-visual-style="fun"] .theme-cta-accent {
 }
 
 .theme-link-muted:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
   border-radius: 9999px;
 }
@@ -2463,13 +2463,13 @@ details[open] > summary .disclosure-glyph:not([data-state]) {
 }
 
 .theme-report-author-link:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
   border-radius: 9999px;
 }
 
 .theme-icon-button:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -2479,7 +2479,7 @@ details[open] > summary .disclosure-glyph:not([data-state]) {
 }
 
 .theme-toggle-pill:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -3207,7 +3207,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 
 .theme-selected-control:focus-visible {
   color: var(--theme-text-primary);
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 @media (hover: hover) {
@@ -3229,6 +3229,12 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
   --tw-ring-color: var(--theme-selected-control-border);
 }
 
+.theme-button[data-selected="true"] {
+  border-width: 1px;
+}
+
+.theme-button[data-selected="true"],
+.theme-button[data-selected="true"]:hover,
 .theme-toggle-control[data-state="on"],
 .theme-toggle-control[data-state="on"]:hover {
   border-color: var(--theme-selected-control-border);
@@ -3314,7 +3320,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 }
 
 .theme-index-mobile-tab {
-  color: color-mix(in srgb, var(--theme-text-muted) 82%, var(--theme-body-bg));
+  color: var(--theme-text-muted);
 }
 
 .theme-index-mobile-tab:focus-visible,
@@ -3323,7 +3329,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 }
 
 .theme-index-mobile-tab:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
@@ -3499,7 +3505,7 @@ html:not([data-theme="light"]) [data-molecule-colorway="pro-light"] {
 }
 
 .theme-article-toc-item:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: -2px;
 }
 
@@ -3925,17 +3931,17 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 .theme-focus-ring:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
 }
 
 .peer:focus-visible ~ .theme-peer-focus-ring {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: 4px;
 }
 
 .theme-focus-ring-inset:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: -2px;
 }
 
@@ -4168,7 +4174,7 @@ html[data-theme="light"]:not([data-visual-style="pro"]):where(:not([data-visual-
 }
 
 .theme-beta-disclaimer:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: var(--theme-focus-offset);
   border-radius: var(--radius-control);
 }

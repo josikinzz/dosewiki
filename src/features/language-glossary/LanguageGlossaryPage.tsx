@@ -442,7 +442,7 @@ const TermRow = memo(function TermRow({
             ) : null}
             <ExpandIndicator isExpanded={open} className="absolute end-2 top-2.5" />
             <span>
-              <Icon icon="lucide:message-square-plus" size={12} className="shrink-0" />
+              <Icon icon="lucide:message-square-plus" size={14} className="shrink-0" />
               {entry.target
                 ? t("languageGlossary.suggest.better")
                 : t("Suggest a translation")}

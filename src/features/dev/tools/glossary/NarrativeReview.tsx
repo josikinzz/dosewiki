@@ -697,7 +697,7 @@ export function NarrativeReview({
                 </details>
                 <a href={packet.kind === "article" ? `/substances/${packet.slug}` : coveragePagePath(packet.kind, packet.slug)} target="_blank" rel="noopener noreferrer" className="text-dose-accent-strong theme-accent-underline inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline">
                   Open the English page
-                  <Icon icon="lucide:arrow-up-right" size={13} />
+                  <Icon icon="lucide:arrow-up-right" size={14} />
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </div>
@@ -805,7 +805,7 @@ export function NarrativeReview({
                             {liveText(item)}
                           </span>
                           <span aria-hidden className="theme-text-faint ml-1 inline-flex translate-y-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                            <Icon icon="lucide:pencil" size={12} />
+                            <Icon icon="lucide:pencil" size={14} />
                           </span>
                         </button>
                       </div>

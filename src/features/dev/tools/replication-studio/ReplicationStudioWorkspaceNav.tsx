@@ -63,12 +63,12 @@ export function ReplicationStudioWorkspaceNav({
               key={workspace.label}
               type="button"
               size="sm"
-              variant={active ? "pillActive" : "quiet"}
+              variant="ghost" shape="pill" selected={active}
               aria-current={active ? "page" : undefined}
               className={cn("shrink-0 rounded-full max-sm:flex-1 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-h-0", TOUCH_HALO_Y, !active && "theme-text-muted")}
               onClick={() => onRequestWorkspace(workspace.value)}
             >
-              <Icon icon={workspace.icon} size={15} className="max-sm:hidden" />
+              <Icon icon={workspace.icon} size={16} className="max-sm:hidden" />
               <span>{workspace.label}</span>
             </Button>
           );
@@ -96,11 +96,11 @@ export function ReplicationStudioWorkspaceNav({
             aria-label="Refresh the corpus"
             title="Refresh the corpus"
           >
-            <Icon icon="lucide:refresh-cw" size={15} />
+            <Icon icon="lucide:refresh-cw" size={16} />
             <span className="max-lg:sr-only">Refresh</span>
           </Button>
           <Button type="button" variant="accent" size="sm" onClick={onUpload}>
-            <Icon icon="lucide:upload" size={15} />
+            <Icon icon="lucide:upload" size={16} />
             Upload
           </Button>
         </div>

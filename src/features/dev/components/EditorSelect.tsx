@@ -55,7 +55,7 @@ export const EditorSelect = forwardRef<HTMLSelectElement, EditorSelectProps>(
           ref={ref}
           aria-invalid={ariaInvalid}
           className={cn(
-            "flex w-full appearance-none rounded-xl border bg-[var(--theme-field-surface)] text-[var(--theme-text-primary)] shadow-[var(--theme-elevation-field-inset)] transition",
+            "flex w-full appearance-none rounded-card border bg-[var(--theme-field-surface)] text-[var(--theme-text-primary)] shadow-[var(--theme-elevation-field-inset)] transition",
             "focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
             "[&>option]:bg-[var(--theme-menu-surface)] [&>option]:text-[var(--theme-text-primary)]",
             selectSizeClasses[selectSize],

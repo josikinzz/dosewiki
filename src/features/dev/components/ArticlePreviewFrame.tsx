@@ -412,7 +412,7 @@ export function ArticlePreviewFrame({
 
       <div
         ref={viewportRef}
-        className="overflow-hidden rounded-xl border border-dose-border"
+        className="overflow-hidden rounded-card border border-dose-border"
         style={{ height: frameHeight * scale }}
       >
         <iframe

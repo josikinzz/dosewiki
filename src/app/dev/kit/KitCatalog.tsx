@@ -79,7 +79,7 @@ export function KitCatalog() {
               {query ? (
                 <Button
                   type="button"
-                  variant="iconClose"
+                  variant="ghost"
                   size="icon"
                   aria-label="Clear filter"
                   className="absolute top-0 right-0"

@@ -491,7 +491,7 @@ export const AboutEditorTab = memo(function AboutEditorTab({
         <AboutDockNotice notice={submitted && controller.notice?.tone === "success" ? null : controller.notice} failure={controller.saveFailure} frozen={frozen} onDismiss={controller.dismissNotice} onLoadLatest={askLoadLatest} />
         {publicationUncertain ? (
           <p role="alert" className="theme-warning-text flex items-start gap-2 text-xs">
-            <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+            <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
             <span>
               <strong className="font-semibold">Publication unconfirmed.</strong> The site did not confirm your last publication. Press {primaryLabel} again to retry the same one before you leave; newer edits to the text are kept, and the other parts hold still until it answers.
             </span>
@@ -506,7 +506,7 @@ export const AboutEditorTab = memo(function AboutEditorTab({
             aria-busy={saving || undefined}
             onClick={askSave}
           >
-            <Icon icon={canApprove ? "lucide:upload" : "lucide:send"} size={15} />
+            <Icon icon={canApprove ? "lucide:upload" : "lucide:send"} size={16} />
             {primaryLabel}
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={!isDirty || saving || publicationUncertain} onClick={askDiscard}>

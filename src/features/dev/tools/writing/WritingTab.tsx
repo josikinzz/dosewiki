@@ -305,14 +305,14 @@ export function WritingTab({
                     ]}
                   />
                   <Button type="button" variant="outline" size="sm" onClick={() => open(startNew)} disabled={controller.uncertain || controller.saveState === "saving"}>
-                    <Icon icon="lucide:plus" size={15} />
+                    <Icon icon="lucide:plus" size={16} />
                     {`New ${noun === "article" ? "article" : "post"}`}
                   </Button>
                 </div>
 
                 {showFilter ? (
                   <div className="relative">
-                    <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
                     <Input
                       ref={searchRef}
                       type="search"

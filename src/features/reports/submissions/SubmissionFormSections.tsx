@@ -111,7 +111,7 @@ export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
       action={
         <Button
           type="button"
-          variant="ghostPill"
+          variant="secondary" shape="pill"
           size="pill"
           className={touchTargetClassName}
           onClick={onAdd}
@@ -163,14 +163,14 @@ export const SubstanceDetailsSection = memo(function SubstanceDetailsSection({
             <div className="flex items-end justify-end">
               <Button
                 type="button"
-                variant="iconGhost"
-                size="auto"
+                variant="ghost"
+                size="iconInline"
                 className="h-11 w-11"
                 aria-label={`Remove substance ${index + 1}`}
                 disabled={substances.length === 1}
                 onClick={() => onRemove(substance.id)}
               >
-                <Icon icon="lucide:trash-2" size={18} />
+                <Icon icon="lucide:trash-2" size={20} />
               </Button>
             </div>
           </div>
@@ -523,7 +523,7 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
         </div>
         <Button
           type="button"
-          variant="ghostPill"
+          variant="secondary" shape="pill"
           size="pill"
           className={touchTargetClassName}
           onClick={onAdd}
@@ -568,14 +568,14 @@ const TimelinePhaseEditor = memo(function TimelinePhaseEditor({
               <div className="flex items-end justify-end">
                 <Button
                   type="button"
-                  variant="iconGhost"
-                  size="auto"
+                  variant="ghost"
+                  size="iconInline"
                   className="h-11 w-11"
                   aria-label={`Remove ${entryName.toLowerCase()}`}
                   disabled={entries.length === 1}
                   onClick={() => onRemove(entry.id)}
                 >
-                  <Icon icon="lucide:trash-2" size={18} />
+                  <Icon icon="lucide:trash-2" size={20} />
                 </Button>
               </div>
             </div>
@@ -614,7 +614,7 @@ function ConsentCheckbox({
       />
       <span
         aria-hidden="true"
-        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border border-[var(--theme-border-strong)] bg-[var(--theme-field-surface)] text-[var(--theme-surface-deep)] transition peer-checked:border-[var(--theme-accent-strong)] peer-checked:bg-[var(--theme-accent-strong)] theme-peer-focus-ring"
+        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-control border border-[var(--theme-border-strong)] bg-[var(--theme-field-surface)] text-[var(--theme-surface-deep)] transition peer-checked:border-[var(--theme-accent-strong)] peer-checked:bg-[var(--theme-accent-strong)] theme-peer-focus-ring"
       >
         {checked ? <Icon icon="lucide:check" size={14} /> : null}
       </span>

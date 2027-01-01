@@ -39,18 +39,18 @@ function LineageRow({
       {depth > 0 ? (
         <span
           aria-hidden
-          className="border-dose-divider me-2 mt-1 h-4 w-3 shrink-0 self-start rounded-es-sm border-b border-s"
+          className="border-dose-divider me-2 mt-1 h-4 w-3 shrink-0 self-start rounded-es-chip border-b border-s"
         />
       ) : null}
       {tone === "current" ? (
-        <span className="theme-accent-heading min-w-0 text-sm font-semibold leading-6 sm:text-[0.9375rem]">
+        <span className="theme-accent-heading min-w-0 text-sm font-semibold leading-6 sm:text-base">
           {content}
         </span>
       ) : (
         <SmartLink
           href={`/chemical-classes/${item.key}`}
           className={cn(
-            "theme-focus-ring min-w-0 rounded-sm text-sm leading-6 transition-colors hover:opacity-85 sm:text-[0.9375rem]",
+            "theme-focus-ring min-w-0 rounded-chip text-sm leading-6 transition-colors hover:opacity-85 sm:text-base",
             tone === "bioisostere" ? "theme-text-faint" : "theme-text-secondary",
           )}
         >
@@ -110,7 +110,7 @@ function LineageBlock({ detail }: { detail: ChemicalClassDetail }) {
                   {index > 0 ? ", " : null}
                   <SmartLink
                     href={`/chemical-classes/${parent.key}`}
-                    className="theme-focus-ring rounded-sm underline-offset-4 transition-colors hover:opacity-85 hover:underline"
+                    className="theme-focus-ring rounded-chip underline-offset-4 transition-colors hover:opacity-85 hover:underline"
                   >
                     {t(parent.label)}
                   </SmartLink>
@@ -149,7 +149,7 @@ export function ChemicalClassDetailPage({ detail }: ChemicalClassDetailPageProps
   return (
     <PublicContentShell width="wide" focusTarget className="max-w-none 2xl:px-8">
       <div className="mx-auto max-w-3xl md:max-w-4xl">
-        <Button variant="ghostPill" size="pill" asChild className="mb-6">
+        <Button variant="secondary" shape="pill" size="pill" asChild className="mb-6">
           <SmartLink href="/chemical-classes">
             <Icon icon={icons.arrowLeft} size={16} />
             {t("Back to Class Tree")}

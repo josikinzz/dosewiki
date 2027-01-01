@@ -109,7 +109,7 @@ function DatasetChoices({
           <Button
             key={key}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             onClick={() => onChange(key)}
@@ -224,7 +224,7 @@ function BoardFinder({
   return (
     <div className="w-full max-w-md space-y-2">
       <div className="relative">
-        <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+        <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
         <Input
           ref={inputRef}
           type="search"

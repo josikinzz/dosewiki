@@ -64,7 +64,7 @@ export function ConvertLinksButton({
   return (
     <Button
       type="button"
-      variant="glass"
+      variant="secondary" shape="pill"
       size="quiet"
       className="min-h-11 [@media(pointer:fine)]:min-h-0"
       disabled={disabled || busy}
@@ -136,7 +136,7 @@ export function RestoreDiscardedChip({ onRestore, onForget }: { onRestore: () =>
       </Button>
       <Button
         type="button"
-        variant="iconGhost"
+        variant="ghost"
         size="icon"
         aria-label="Forget discarded text"
         title="Forget discarded text"
@@ -182,7 +182,7 @@ export function FieldConflictPanel({
         <span className="mt-2 flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="glass"
+            variant="secondary" shape="pill"
             size="quiet"
             className="h-auto max-w-full whitespace-normal text-left"
             onPointerDown={(event) => event.preventDefault()}
@@ -197,7 +197,7 @@ export function FieldConflictPanel({
           </Button>
           <Button
             type="button"
-            variant="pill"
+            variant="secondary" shape="pill"
             size="quiet"
             className="h-auto max-w-full whitespace-normal text-left"
             onPointerDown={(event) => event.preventDefault()}

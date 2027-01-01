@@ -93,9 +93,9 @@ function ArticleIndexRowItem({ article }: { article: ArticleIndexRow }) {
     <li className="theme-index-row">
       <SmartLink
         href={articleHref(article.slug)}
-        className="theme-index-row-link group flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 sm:flex-nowrap"
+        className="theme-index-row-link group flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card px-3 py-2.5 sm:flex-nowrap"
       >
-        <span className="theme-accent-heading shrink-0 text-[0.9375rem] font-medium transition group-hover:opacity-90">
+        <span className="theme-accent-heading shrink-0 text-base font-medium transition group-hover:opacity-90">
           {article.title}
         </span>
         {article.description ? (

@@ -34,7 +34,7 @@ export default async function InvitePage({ searchParams }: InvitePageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const initialCode = resolvedSearchParams?.code?.trim() ?? "";
   const inlineCodeClassName =
-    "rounded-md border border-subtle bg-subtle px-1.5 py-0.5 text-[0.92em] text-primary";
+    "rounded-control border border-subtle bg-subtle px-1.5 py-0.5 text-[0.92em] text-primary";
 
   return (
     <StatusPageShell

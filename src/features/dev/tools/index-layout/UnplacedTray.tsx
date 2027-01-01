@@ -103,7 +103,7 @@ export function UnplacedTray({ items, hiddenItems, onRequestMove, datasetLabel }
             {hiddenItems.length > 0 ? (
               <Button
                 type="button"
-                variant={showHidden ? "pillActive" : "outline"}
+                variant="outline" selected={showHidden}
                 size="sm"
                 aria-pressed={showHidden}
                 onClick={() => setShowHidden((previous) => !previous)}
@@ -115,7 +115,7 @@ export function UnplacedTray({ items, hiddenItems, onRequestMove, datasetLabel }
 
           {showFilter ? (
             <div className="relative">
-              <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+              <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 type="search"
                 value={query}
@@ -141,7 +141,7 @@ export function UnplacedTray({ items, hiddenItems, onRequestMove, datasetLabel }
           >
             <ul
               className={cn(
-                "grid min-h-[3rem] content-start gap-0.5 rounded-xl transition-colors sm:grid-cols-2 xl:max-h-[calc(100dvh-22rem)] xl:grid-cols-1 xl:overflow-y-auto",
+                "grid min-h-[3rem] content-start gap-0.5 rounded-card transition-colors sm:grid-cols-2 xl:max-h-[calc(100dvh-22rem)] xl:grid-cols-1 xl:overflow-y-auto",
                 isOver && "bg-dose-surface-muted",
               )}
               aria-label="Substances missing from this index"

@@ -19,7 +19,7 @@ import type { DraftNavigationGuard } from "@/features/contextual-editing/context
 
 const BANNERS_HIDDEN_NOTICE = (
   <p data-review-banners-hidden className="theme-text-faint flex items-center gap-1.5 text-xs">
-    <Icon icon="lucide:eye-off" size={12} aria-hidden />
+    <Icon icon="lucide:eye-off" size={14} aria-hidden />
     Warning banners are hidden in review.
   </p>
 );

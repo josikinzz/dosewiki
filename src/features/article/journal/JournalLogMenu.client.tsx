@@ -45,7 +45,7 @@ export function JournalLogMenu({
         <Icon
           icon="lucide:chevron-down"
           size={14}
-          className="transition-transform duration-[var(--motion-base)] group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          className="transition-transform duration-base group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">

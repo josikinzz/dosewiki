@@ -43,7 +43,7 @@ export function CitationFilterChoices({
           <Button
             key={filter}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             disabled={disabled}
@@ -155,7 +155,7 @@ export function CitationQueuePanel({
         <div className="relative">
           <Icon
             icon="lucide:search"
-            size={15}
+            size={16}
             className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
           />
           <Input
@@ -282,7 +282,7 @@ function ListSkeleton() {
         <div
           key={index}
           aria-hidden
-          className="space-y-2 rounded-xl px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
+          className="space-y-2 rounded-card px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
         >
           <span className="theme-skeleton-pulse block h-3.5 rounded-chip" style={{ width: `${72 - index * 9}%` }} />
           <span className="theme-skeleton-pulse block h-3 w-2/5 rounded-chip" />

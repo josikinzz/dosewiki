@@ -48,7 +48,7 @@ export function CodeSurface({
   return (
     <div
       className={cn(
-        "theme-text-secondary overflow-hidden rounded-xl border border-[color:var(--editor-code-border)] bg-[var(--editor-code-bg)]",
+        "theme-text-secondary overflow-hidden rounded-card border border-[color:var(--editor-code-border)] bg-[var(--editor-code-bg)]",
         className,
       )}
       {...props}

@@ -31,7 +31,7 @@ function SectionEdits({ fields, store }: { fields: SuggestionField[]; store: Rea
     </ReaderField>)}
     {additions.map((field, index) => (
       <ReaderField key={field.path} store={store} field={{ ...field, label: ARTICLE_SECTION_LABELS[field.section] }}>
-        <Icon icon="lucide:plus" size={15} />
+        <Icon icon="lucide:plus" size={16} />
         {index ? t(ARTICLE_SECTION_LABELS[field.section]) : t("Add information")}
       </ReaderField>
     ))}
@@ -151,16 +151,16 @@ function SessionControls({ source, store, onExit }: { source: SuggestionSource; 
       <div className={styles.tools}>
         <button type="button" data-reader-drawer="" aria-expanded={drawer} aria-label={t("Your edits")}
           onClick={() => patch({ drawer: !drawer })} className={styles.toggle}>
-          <Icon icon="lucide:pencil-line" size={17} /><span>{t("Editing")}</span>
-          <Icon icon={drawer ? "lucide:chevron-up" : "lucide:chevron-down"} size={15} />
+          <Icon icon="lucide:pencil-line" size={16} /><span>{t("Editing")}</span>
+          <Icon icon={drawer ? "lucide:chevron-up" : "lucide:chevron-down"} size={16} />
         </button>
         <span className={styles.guide}>{count ? t("Your edits are private until you submit them.") : t("Click any highlighted text to edit it.")}</span>
         <div className={styles.history}>
-          <Button type="button" variant="iconGhost" size="icon" aria-label={t("Undo")} title={t("Undo")} disabled={!canUndo} onClick={store.undo}>
-            <Icon icon="lucide:undo-2" size={17} />
+          <Button type="button" variant="ghost" size="icon" aria-label={t("Undo")} title={t("Undo")} disabled={!canUndo} onClick={store.undo}>
+            <Icon icon="lucide:undo-2" size={16} />
           </Button>
-          <Button type="button" variant="iconGhost" size="icon" aria-label={t("Redo")} title={t("Redo")} disabled={!canRedo} onClick={store.redo}>
-            <Icon icon="lucide:redo-2" size={17} />
+          <Button type="button" variant="ghost" size="icon" aria-label={t("Redo")} title={t("Redo")} disabled={!canRedo} onClick={store.redo}>
+            <Icon icon="lucide:redo-2" size={16} />
           </Button>
         </div>
         <Button type="button" variant="ghost" size="sm" className={styles.exit}
@@ -168,7 +168,7 @@ function SessionControls({ source, store, onExit }: { source: SuggestionSource; 
         <Button type="button" variant="accent" size="sm" className={styles.review} disabled={!count && !invalid}
           onClick={() => invalid ? chooseField(store.fields.get(invalid)!) : patch({ panel: "review", drawer: false })}>
           {invalid ? t("Check range") : !count ? t("Review") : count === 1 ? t("Review 1 edit") : t("Review {{count}} edits", { count })}
-          <Icon icon="lucide:arrow-right" size={15} />
+          <Icon icon="lucide:arrow-right" size={16} />
         </Button>
       </div>
       {drawer && <div className={styles.drawer}>

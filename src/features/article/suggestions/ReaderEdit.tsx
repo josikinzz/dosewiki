@@ -60,7 +60,7 @@ function Edition({ slug, locale, children }: { slug: string; locale: string; chi
   // opening a draft must not restart media or reset other interactive sections.
   const session = current?.slots(exit);
   const action = (
-    <Button data-edit-article type="button" variant="glass" size="pill" className="shrink-0 text-dose-accent-strong"
+    <Button data-edit-article type="button" variant="secondary" shape="pill" size="pill" className="shrink-0 text-dose-accent-strong"
       disabled={state === "loading"} aria-busy={state === "loading"} onClick={start}>
       <Icon icon={state === "loading" ? "lucide:loader-circle" : "lucide:pencil-line"} size={16}
         className={state === "loading" ? "motion-safe:animate-spin" : undefined} />

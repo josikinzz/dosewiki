@@ -47,10 +47,10 @@ function FactLink({ href, hint, children }: { href: string; hint?: string; child
         mail && "inline-flex max-w-full items-baseline gap-1.5",
       )}
     >
-      {mail ? <Icon icon="lucide:mail" size={13} className="shrink-0 self-start mt-1" /> : null}
+      {mail ? <Icon icon="lucide:mail" size={14} className="shrink-0 self-start mt-1" /> : null}
       {mail ? <span className="min-w-0">{children}</span> : children}
       {hint ? <span className="sr-only">{hint}</span> : null}
-      {mail ? null : <Icon icon="lucide:arrow-up-right" size={13} className="ml-1 inline-block align-[-0.125em]" />}
+      {mail ? null : <Icon icon="lucide:arrow-up-right" size={14} className="ml-1 inline-block align-[-0.125em]" />}
     </a>
   );
 }

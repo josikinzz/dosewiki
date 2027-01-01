@@ -35,7 +35,7 @@ export function ApplyPlaylistMenu({ corpusRows: _corpusRows, onApply }: ApplyPla
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="secondary" size="sm">
-          <Icon icon="lucide:list-music" size={15} />
+          <Icon icon="lucide:list-music" size={16} />
           Apply playlist
         </Button>
       </PopoverTrigger>
@@ -46,7 +46,7 @@ export function ApplyPlaylistMenu({ corpusRows: _corpusRows, onApply }: ApplyPla
         </p>
         {summary ? (
           <div
-            className="theme-text-muted rounded-md border border-[color:var(--editor-chip-border)] p-2 text-xs"
+            className="theme-text-muted rounded-control border border-[color:var(--editor-chip-border)] p-2 text-xs"
             role="status"
           >
             <p className="theme-text font-medium">{summary.title}</p>

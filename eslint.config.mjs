@@ -209,6 +209,16 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    plugins: {
+      'editor-guardrails': editorGuardrails,
+    },
+    rules: {
+      'editor-guardrails/design-scale': 'error',
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/**/*.test.{ts,tsx}'],
     ...nextPlugin.configs['core-web-vitals'],

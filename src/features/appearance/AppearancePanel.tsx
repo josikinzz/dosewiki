@@ -156,7 +156,7 @@ export function AppearancePanel({
                 setLetterSpacing(null);
                 setLineHeight(null);
               }}
-              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
+              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-control px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
             >
               <Icon icon="fluent:arrow-reset-24-filled" size={14} />
               <span>{t("Reset to defaults")}</span>
@@ -231,7 +231,7 @@ export function AppearancePanel({
                 setAccentHue(null);
                 setAccentChroma(null);
               }}
-              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
+              className="theme-focus-ring inline-flex h-9 items-center gap-2 rounded-control px-3 text-xs font-medium text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-secondary [@media(pointer:coarse)]:h-11"
             >
               <Icon icon="fluent:arrow-reset-24-filled" size={14} />
               <span>{t("Reset colors")}</span>
@@ -260,9 +260,9 @@ function TabSwapButton({
       aria-label={swapLabel}
       title={swapLabel}
       onClick={() => onSwap(target)}
-      className="theme-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-primary [@media(pointer:coarse)]:h-11"
+      className="theme-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-dose-text-muted transition-colors hover:bg-dose-surface-muted hover:text-dose-text-primary [@media(pointer:coarse)]:h-11"
     >
-      <Icon icon={target === "colour" ? "lucide:paintbrush" : "lucide:type"} size={18} />
+      <Icon icon={target === "colour" ? "lucide:paintbrush" : "lucide:type"} size={20} />
     </button>
   );
 }
@@ -292,10 +292,10 @@ function TypeSliderRow({
   return (
     <div data-appearance-type="" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-dose-text-muted">
+        <span className="text-2xs font-medium uppercase tracking-[0.08em] text-dose-text-muted">
           {label}
         </span>
-        <span className="text-[0.6875rem] font-medium tabular-nums text-dose-text-secondary">
+        <span className="text-2xs font-medium tabular-nums text-dose-text-secondary">
           {display}
         </span>
       </div>
@@ -409,8 +409,8 @@ function ColorAxisGroup({
           className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-inset ring-dose-ring"
           style={{ backgroundColor: dotColor }}
         />
-        <span className="text-[0.8125rem] font-semibold">{axisName}</span>
-        <span className="ml-auto tabular-nums text-[0.6875rem] font-medium text-dose-text-muted">
+        <span className="text-sm font-semibold">{axisName}</span>
+        <span className="ml-auto tabular-nums text-2xs font-medium text-dose-text-muted">
           {degrees}° · {percent}%
         </span>
         <ExpandButton

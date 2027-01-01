@@ -100,7 +100,7 @@ export function TagPane(props: TagPaneProps) {
         </p>
         {props.hiddenBySearch ? (
           <p className="theme-text-muted flex flex-wrap items-center gap-x-2 text-xs">
-            <Icon icon="lucide:eye-off" size={13} className="theme-text-faint" />
+            <Icon icon="lucide:eye-off" size={14} className="theme-text-faint" />
             <span>Your search hides this tag from the list; changes below still apply to it.</span>
             {props.onClearSearch ? (
               <Button type="button" variant="link" size="auto" className={cn("text-xs", TOUCH_HALO_Y)} onClick={props.onClearSearch}>
@@ -196,7 +196,7 @@ function ArticleRow({ articleRef }: { articleRef: TagArticleRef }) {
         {identifier}
         {href ? (
           <>
-            <Icon icon="lucide:external-link" size={13} className="theme-dev-link-row-chevron" />
+            <Icon icon="lucide:external-link" size={14} className="theme-dev-link-row-chevron" />
             <span className="sr-only">(opens in new tab)</span>
           </>
         ) : null}
@@ -242,7 +242,7 @@ function SimilarTags({ usage, registry, onViewChange, onRenameValueChange, renam
                 window.requestAnimationFrame(() => renameInputRef.current?.focus());
               }}
             >
-              <Icon icon="lucide:merge" size={13} />
+              <Icon icon="lucide:merge" size={14} />
               {`Merge into “${other.tag}”`}
             </Button>
           </li>
@@ -311,7 +311,7 @@ function RenameForm({ usage, registry, view, renameValue, onRenameValueChange, o
           hint.tone === "info" ? "theme-text-secondary font-medium" : "theme-text-muted",
         )}
       >
-        {merging ? <Icon icon="lucide:merge" size={13} className="theme-icon-accent mt-0.5 shrink-0" /> : null}
+        {merging ? <Icon icon="lucide:merge" size={14} className="theme-icon-accent mt-0.5 shrink-0" /> : null}
         <span className="min-w-0 max-w-[75ch] wrap-anywhere">{hint.text}</span>
       </p>
       <Button type="submit" variant="accent" size="sm" className="h-auto min-h-8 max-w-full py-1 whitespace-normal wrap-anywhere" disabled={isApplying || blocked} aria-busy={pending || undefined}>
@@ -442,7 +442,7 @@ export function TagDock({ notice, undo, onUndo, isApplying, applying, pendingArt
               </p>
               <Button type="button" variant="outline" size="xs" className="ml-auto" onClick={onReviewChanges}>
                 Review changes
-                <Icon icon="lucide:arrow-up" size={13} />
+                <Icon icon="lucide:arrow-up" size={14} />
               </Button>
             </>
           ) : null}

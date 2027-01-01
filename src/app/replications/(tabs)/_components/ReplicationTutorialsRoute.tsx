@@ -73,11 +73,11 @@ export function ReplicationTutorialsRoute() {
         <h2 className="sr-only">{t("Tutorials")}</h2>
 
         <SectionCard>
-          <p className="theme-text-secondary text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary text-lead leading-7">
             {t("This page serves as a dedicated index for information and resources on replicating specific subjective effects.")}
           </p>
 
-          <ul className="theme-text-secondary mt-6 space-y-4 text-[1.0625rem] leading-7 marker:text-dose-accent-muted">
+          <ul className="theme-text-secondary mt-6 space-y-4 text-lead leading-7 marker:text-dose-accent-muted">
             {TUTORIALS.map((tutorial) => (
               <li key={tutorial.href}>
                 <a
@@ -101,7 +101,7 @@ export function ReplicationTutorialsRoute() {
             ))}
           </ul>
 
-          <p className="theme-text-secondary mt-6 text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary mt-6 text-lead leading-7">
             {footageBefore}
             <a
               href="http://mitchmartinez.com/free-4k-red-epic-stock-footage/"
@@ -114,7 +114,7 @@ export function ReplicationTutorialsRoute() {
             {footageAfter}
           </p>
 
-          <p className="theme-text-secondary mt-6 text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary mt-6 text-lead leading-7">
             {audioBefore}
             <SmartLink href="/replications/audio" className={proseLinkClassName}>
               {t("audio replications")}

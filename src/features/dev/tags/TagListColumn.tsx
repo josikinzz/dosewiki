@@ -87,7 +87,7 @@ export const TagListColumn = forwardRef<HTMLElement, TagListColumnProps>(functio
             aria-label={reload === "busy" ? "Refreshing tags" : "Refresh tags"}
             title="Refresh tags"
           >
-            <Icon icon="lucide:refresh-cw" size={15} className={reload === "busy" ? "animate-spin motion-reduce:animate-none" : undefined} />
+            <Icon icon="lucide:refresh-cw" size={16} className={reload === "busy" ? "animate-spin motion-reduce:animate-none" : undefined} />
           </Button>
         </div>
       </div>
@@ -118,7 +118,7 @@ export const TagListColumn = forwardRef<HTMLElement, TagListColumnProps>(functio
             <Button
               key={field}
               type="button"
-              variant={selected ? "pillActive" : "ghostPill"}
+              variant="secondary" shape="pill" selected={selected}
               size="pill"
               aria-pressed={selected}
               onClick={() => onFieldChange(field)}
@@ -138,7 +138,7 @@ export const TagListColumn = forwardRef<HTMLElement, TagListColumnProps>(functio
       </div>
 
       <div className="relative">
-        <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+        <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
         <Input
           ref={searchRef}
           id="tag-search"

@@ -137,7 +137,7 @@ export function PlaylistsPanel({
       description="Build and save reusable visual sequences without changing any drug gallery. Apply to drugs is a separate, explicit one-time write to the selected stored galleries."
       actions={
         <Button type="button" variant="accent" size="sm" disabled={isSaving} onClick={controller.startNewPlaylist}>
-          <Icon icon="lucide:plus" size={15} />
+          <Icon icon="lucide:plus" size={16} />
           New playlist
         </Button>
       }
@@ -181,7 +181,7 @@ export function PlaylistsPanel({
             <p className="theme-text-muted text-xs">Open one to edit its order or apply it to drugs.</p>
           </div>
           <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={() => controller.reload()}>
-            <Icon icon="lucide:refresh-cw" size={15} />
+            <Icon icon="lucide:refresh-cw" size={16} />
             Refresh
           </Button>
         </div>
@@ -227,7 +227,7 @@ export function PlaylistsPanel({
               />
             </div>
             <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={controller.closeDraft}>
-              <Icon icon="lucide:x" size={15} />
+              <Icon icon="lucide:x" size={16} />
               Close
             </Button>
           </div>

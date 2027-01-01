@@ -63,7 +63,7 @@ function BlogIndexRow({ post }: { post: BlogPostViewModel }) {
     <li className="theme-index-row">
       <SmartLink
         href={getPublicRoutePath({ family: "blogPost", params: { slug: post.slug } })}
-        className="theme-index-row-link group block rounded-xl px-3 py-4"
+        className="theme-index-row-link group block rounded-card px-3 py-4"
       >
         <h2 className="theme-accent-heading text-lg font-semibold leading-snug transition group-hover:opacity-90">
           {post.title}

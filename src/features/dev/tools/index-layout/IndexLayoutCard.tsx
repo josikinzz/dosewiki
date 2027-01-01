@@ -40,7 +40,7 @@ function SlotList({
         <ul
           ref={setNodeRef}
           className={cn(
-            "-mb-1 min-h-[2.25rem] space-y-0.5 rounded-xl pb-1 transition-colors",
+            "-mb-1 min-h-[2.25rem] space-y-0.5 rounded-card pb-1 transition-colors",
             isOver && "bg-dose-surface-muted ring-1 ring-dose-accent-strong",
           )}
           aria-label={`${listLabel}, ${section.items.length} ${section.items.length === 1 ? "substance" : "substances"}`}

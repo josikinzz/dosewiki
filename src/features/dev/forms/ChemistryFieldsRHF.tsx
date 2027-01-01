@@ -118,7 +118,7 @@ export function ChemistryFieldsRHF({
           ))}
           <Button
             type="button"
-            variant="glass"
+            variant="secondary" shape="pill"
             size="pill"
             onClick={() => bindingSites.append({ target: "", tag: "", affinity: "", efficacy: "" })}
           >

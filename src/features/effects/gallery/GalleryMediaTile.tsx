@@ -157,14 +157,14 @@ export function GalleryMediaTile({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="group/frame block min-w-0 rounded-xl theme-focus-ring"
+        className="group/frame block min-w-0 rounded-card theme-focus-ring"
       >
         <div
           style={frameAspect === "natural" ? { aspectRatio: ratio } : undefined}
           className={cn(
-            "relative isolate block overflow-hidden rounded-xl border",
+            "relative isolate block overflow-hidden rounded-card border",
             "border-[color:var(--theme-border-subtle)] bg-[var(--theme-surface-strong)]",
-            "transition duration-300 group-hover/frame:border-[color:var(--theme-card-border-strong)]",
+            "transition duration-base group-hover/frame:border-[color:var(--theme-card-border-strong)]",
             "group-hover/frame:-translate-y-0.5 group-hover/frame:shadow-[var(--theme-elevation-tile-hover)]",
             "motion-reduce:transition-none motion-reduce:group-hover/frame:translate-y-0",
             frameClassName,
@@ -202,7 +202,7 @@ export function GalleryMediaTile({
                 maxWidth={GALLERY_TILE_MAX_RENDITION_WIDTH}
                 priority={priority}
                 className={cn(
-                  "absolute inset-0 h-full w-full object-cover text-transparent transition duration-[180ms]",
+                  "absolute inset-0 h-full w-full object-cover text-transparent transition duration-fast",
                   "group-hover/frame:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover/frame:scale-100",
                   poster === "ready" && !(showPreview && previewReady) ? "opacity-100" : "opacity-0",
                 )}
@@ -229,7 +229,7 @@ export function GalleryMediaTile({
               }}
               onError={() => setPreviewReady(false)}
               className={cn(
-                "pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-[180ms] motion-reduce:transition-none",
+                "pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover transition-opacity duration-fast motion-reduce:transition-none",
                 previewReady ? "opacity-100" : "opacity-0",
               )}
             />
@@ -239,7 +239,7 @@ export function GalleryMediaTile({
             className={cn(
               "pointer-events-none absolute right-2 top-2 z-[2] flex items-center gap-1 rounded-full",
               "bg-black/75 px-2 py-1",
-              "theme-media-tile-title text-[11px] font-medium leading-none tabular-nums",
+              "theme-media-tile-title text-2xs font-medium leading-none tabular-nums",
             )}
           >
             {isVideo ? (
@@ -251,7 +251,7 @@ export function GalleryMediaTile({
             ) : isAudio ? (
               <Icon icon="lucide:audio-lines" className="h-3 w-3" aria-hidden />
             ) : gifLike ? (
-              <span aria-hidden className="text-[10px] font-semibold tracking-wide">
+              <span aria-hidden className="text-2xs font-semibold tracking-wide">
                 GIF
               </span>
             ) : (

@@ -43,7 +43,7 @@ export default function SiteFeedbackPage() {
         <div className="flex items-start gap-2.5">
           <Icon
             icon="lucide:message-square-text"
-            size={18}
+            size={20}
             className="text-[var(--theme-accent-strong)] mt-0.5 shrink-0"
           />
           <p className="theme-text-secondary text-sm leading-relaxed">

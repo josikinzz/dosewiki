@@ -94,7 +94,7 @@ export function MediaRail({
   };
 
   const arrowClass =
-    cn("theme-media-rail-arrow absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 rounded-full transition-[opacity,transform] duration-[160ms] active:scale-95 disabled:opacity-0 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)]:inline-flex", TOUCH_ICON);
+    cn("theme-media-rail-arrow absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 rounded-full transition-[opacity,transform] duration-fast active:scale-95 disabled:opacity-0 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)]:inline-flex", TOUCH_ICON);
 
   const portrait =
     avatarUrl === undefined ? null : (
@@ -113,7 +113,7 @@ export function MediaRail({
         href={group.href}
         className={cn(
           HEADING_LINK_CLASS,
-          "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-md md:min-h-0",
+          "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-control md:min-h-0",
           focusRingClassName,
         )}
       >
@@ -127,7 +127,7 @@ export function MediaRail({
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            "group/heading inline-flex shrink-0 items-center rounded-sm max-md:hidden",
+            "group/heading inline-flex shrink-0 items-center rounded-chip max-md:hidden",
             focusRingClassName,
           )}
         >
@@ -167,7 +167,7 @@ export function MediaRail({
           portrait ? "items-center" : "items-baseline",
           masonry &&
             cn(
-              "sticky z-10 -mx-1 rounded-lg px-2 py-0.5 backdrop-blur-md theme-frosted-control-bar",
+              "sticky z-10 -mx-1 rounded-control px-2 py-0.5 backdrop-blur-md theme-frosted-control-bar",
               STICKY_LABEL_TOP,
             ),
         )}
@@ -233,7 +233,7 @@ export function MediaRail({
             <SmartLink
               href={viewAllHref}
               style={{ aspectRatio: "4 / 5" }}
-              className="theme-text-muted flex h-44 shrink-0 snap-start self-start flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--theme-border-strong)] bg-[var(--theme-surface-soft)] px-4 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] hover:border-[color:var(--theme-card-border-strong)] theme-focus-ring sm:h-52 motion-reduce:transition-none"
+              className="theme-text-muted flex h-44 shrink-0 snap-start self-start flex-col items-center justify-center gap-2 rounded-card border border-dashed border-[color:var(--theme-border-strong)] bg-[var(--theme-surface-soft)] px-4 text-sm font-medium transition-colors hover:text-[var(--theme-accent-strong)] hover:border-[color:var(--theme-card-border-strong)] theme-focus-ring sm:h-52 motion-reduce:transition-none"
             >
               <Icon icon="lucide:arrow-right" className="h-5 w-5" />
               {viewAllLabel}
@@ -243,7 +243,7 @@ export function MediaRail({
 
         <Button
           type="button"
-          variant="glass"
+          variant="secondary" shape="pill"
           size="icon"
           onClick={() => scrollByPage(-1)}
           disabled={!canScroll.left}
@@ -254,7 +254,7 @@ export function MediaRail({
         </Button>
         <Button
           type="button"
-          variant="glass"
+          variant="secondary" shape="pill"
           size="icon"
           onClick={() => scrollByPage(1)}
           disabled={!canScroll.right}

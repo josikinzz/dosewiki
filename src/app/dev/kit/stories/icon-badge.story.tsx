@@ -48,7 +48,7 @@ export const iconBadgeStory: StoryDef = {
         <div className="flex items-center gap-3">
           <IconBadge icon="lucide:zap" size={14} label="14px icon" />
           <IconBadge icon="lucide:zap" size={20} label="20px icon" />
-          <IconBadge icon="lucide:zap" size={26} label="26px icon" />
+          <IconBadge icon="lucide:zap" size={24} label="26px icon" />
         </div>
       ),
     },

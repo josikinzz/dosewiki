@@ -373,7 +373,7 @@ function IdlePane() {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon="lucide:pencil-line" size={18} className="theme-icon-accent shrink-0" />
+        <Icon icon="lucide:pencil-line" size={20} className="theme-icon-accent shrink-0" />
         Pick a report to edit
       </p>
       <SaveLine model="instant" />

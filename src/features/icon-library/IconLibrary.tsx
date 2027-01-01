@@ -136,7 +136,7 @@ function Details({ drawing, sprite, onClose }: { drawing: IconDrawing; sprite: s
           <h2 className="text-sm font-semibold wrap-anywhere">{drawing.label}</h2>
           <p className="theme-text-muted text-xs wrap-anywhere">{drawing.slug}</p>
         </div>
-        <Button type="button" variant="iconClose" size="icon" aria-label="Close icon details" onClick={onClose}>
+        <Button type="button" variant="ghost" size="icon" aria-label="Close icon details" onClick={onClose}>
           <Icon icon="lucide:x" />
         </Button>
       </div>
@@ -232,7 +232,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
               className="pr-11 pl-9"
             />
             {query ? (
-              <Button type="button" variant="iconClose" size="icon" aria-label="Clear search" className="absolute top-0 right-0" onClick={clearFilter}>
+              <Button type="button" variant="ghost" size="icon" aria-label="Clear search" className="absolute top-0 right-0" onClick={clearFilter}>
                 <Icon icon="lucide:x" />
               </Button>
             ) : null}
@@ -243,7 +243,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
                 key={group.id}
                 type="button"
                 size="sm"
-                variant={family === group.id ? "toggleActive" : "toggleInactive"}
+                variant="secondary" shape="pill" selected={family === group.id}
                 aria-pressed={family === group.id}
                 onClick={() => setFamily(group.id)}
               >
@@ -268,7 +268,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
           {shown.length === 0 ? (
             <p className="theme-text-secondary text-sm">
               No icons match “{query}”.{" "}
-              <Button type="button" variant="textLink" onClick={clearFilter}>Clear search</Button>
+              <Button type="button" variant="link" onClick={clearFilter}>Clear search</Button>
             </p>
           ) : null}
           {shown.map((group) => (
@@ -289,7 +289,7 @@ export function IconLibrary({ data }: { data: IconLibraryData }) {
                       className="theme-focus-ring theme-text-secondary flex h-full w-full flex-col items-center gap-2 rounded-control px-1.5 py-3 text-center hover:bg-dose-surface-muted hover:text-dose-accent-strong aria-pressed:bg-dose-surface-muted aria-pressed:text-dose-accent-strong"
                     >
                       <Icon icon={`josie:${drawing.slug}`} size={28} className="theme-text-primary shrink-0" />
-                      <span className="line-clamp-2 text-[0.6875rem] leading-tight wrap-anywhere">{drawing.label}</span>
+                      <span className="line-clamp-2 text-2xs leading-tight wrap-anywhere">{drawing.label}</span>
                     </button>
                   </li>
                 ))}

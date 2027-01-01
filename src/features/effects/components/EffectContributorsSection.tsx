@@ -34,7 +34,7 @@ export function EffectContributorsSection({
             {href ? (
               <SmartLink
                 href={href}
-                className="theme-accent-heading theme-focus-ring rounded-sm transition hover:opacity-90"
+                className="theme-accent-heading theme-focus-ring rounded-chip transition hover:opacity-90"
               >
                 {contributor}
               </SmartLink>

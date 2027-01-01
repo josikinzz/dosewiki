@@ -16,7 +16,7 @@ export function SessionLine({ icon, tone = "neutral", children, actions }: {
     <li className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-1 py-2 text-sm">
       <Icon
         icon={icon}
-        size={15}
+        size={16}
         aria-hidden
         className={cn(
           "mt-0.5 shrink-0",
@@ -46,7 +46,7 @@ export function SessionLink({ href, children, external = false }: { href: string
       <a href={href} target="_blank" rel="noreferrer" className={className}>
         {children}
         <span className="sr-only"> (opens in a new tab)</span>
-        <Icon icon="lucide:arrow-up-right" size={13} aria-hidden />
+        <Icon icon="lucide:arrow-up-right" size={14} aria-hidden />
       </a>
     );
   }

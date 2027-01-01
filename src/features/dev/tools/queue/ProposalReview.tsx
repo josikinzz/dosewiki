@@ -252,13 +252,13 @@ export function ProposalChanges({ proposal, headingLevel: Heading = "h4", headin
           markdown={otherDiff}
           id={`proposal-diff-${proposal._id}`}
           keyPrefix={proposal._id}
-          className="rounded-xl border border-dose-border"
+          className="rounded-card border border-dose-border"
         />
       ) : (
         <ProseDiff
           markdown={otherDiff}
           id={`proposal-diff-${proposal._id}`}
-          className="theme-public-card-subtle rounded-xl border px-4 py-3"
+          className="theme-public-card-subtle rounded-card border px-4 py-3"
         />
       ) : articlePatches.length > 0 ? null : (
         <p className="theme-text-faint text-sm">

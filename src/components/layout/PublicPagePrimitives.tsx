@@ -191,7 +191,7 @@ export function ContributorAvatar({
     <div className={cn("relative shrink-0", className)}>
       <div
         className={cn(
-          "theme-public-card-subtle theme-contributor-avatar relative overflow-hidden rounded-full border bg-gradient-to-br from-[var(--theme-avatar-gradient-from)] to-[var(--theme-avatar-gradient-to)] text-center font-semibold shadow-[var(--theme-elevation-avatar-inner)] transition duration-[var(--motion-base)] ease-[var(--ease-out)]",
+          "theme-public-card-subtle theme-contributor-avatar relative overflow-hidden rounded-full border bg-gradient-to-br from-[var(--theme-avatar-gradient-from)] to-[var(--theme-avatar-gradient-to)] text-center font-semibold shadow-[var(--theme-elevation-avatar-inner)] transition duration-base ease-out",
           lifted ? "shadow-[var(--theme-elevation-avatar-glow)]" : undefined,
           sizeConfig.frame,
         )}
@@ -202,13 +202,13 @@ export function ContributorAvatar({
             alt={`${name} avatar`}
             width={sizeConfig.imageSize}
             height={sizeConfig.imageSize}
-            className="h-full w-full object-cover transition duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            className="h-full w-full object-cover transition duration-base ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             draggable={false}
           />
         ) : (
           <span
             className={cn(
-              "flex h-full w-full items-center justify-center transition duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+              "flex h-full w-full items-center justify-center transition duration-base ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
               sizeConfig.text,
             )}
           >
@@ -263,7 +263,7 @@ export function ContributorCard({
       </div>
       <Icon
         icon="lucide:arrow-right"
-        className="theme-text-faint h-5 w-5 -translate-x-1 opacity-0 transition-[opacity,translate,color] duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+        className="theme-text-faint h-5 w-5 -translate-x-1 opacity-0 transition-[opacity,translate,color] duration-base ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
       />
     </SmartLink>
   );
@@ -377,7 +377,7 @@ export function TaxonomyGroupSection({
             >
               {group.items.map((item) => (
                 <li key={item.id}>
-                  <Button variant="listItem" size="listItem" asChild>
+                  <Button variant="row" size="listItem" asChild>
                     <SmartLink href={item.href} className="min-w-0">
                       <span className="theme-taxonomy-link-label min-w-0 break-words">
                         {item.label}
@@ -468,8 +468,8 @@ export function SearchResultCard({
 }: SearchResultCardProps) {
   return (
     <Button
-      variant="card"
-      size="card"
+      variant="row"
+      size="listItem"
       asChild
       className={cn(
         interactiveSurfaceVariants({ variant: "result" }),
@@ -491,7 +491,7 @@ export function SearchResultCard({
             {result.icon ? (
               <Icon
                 icon={result.icon}
-                size={18}
+                size={20}
                 className="theme-icon-accent shrink-0 opacity-80"
               />
             ) : null}
@@ -513,7 +513,7 @@ export function SearchResultCard({
             highlightedQuery={highlightedQuery}
           />
         </div>
-        <span className="theme-text-muted type-meta-label mt-1 hidden shrink-0 transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] group-hover:translate-x-0.5 sm:inline-flex">
+        <span className="theme-text-muted type-meta-label mt-1 hidden shrink-0 transition-transform duration-base ease-out group-hover:translate-x-0.5 sm:inline-flex">
           View
         </span>
       </SmartLink>

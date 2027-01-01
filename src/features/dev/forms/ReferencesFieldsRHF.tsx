@@ -559,7 +559,7 @@ export function ReferencesFieldsRHF({ embedded = false, highlightIndex = null }:
             key={field.id}
             data-reference-index={index}
             data-highlighted={highlightIndex === index ? "true" : undefined}
-            className={highlightIndex === index ? "scroll-mt-24 rounded-xl ring-2 ring-dose-warning" : "scroll-mt-24"}
+            className={highlightIndex === index ? "scroll-mt-24 rounded-card ring-2 ring-dose-warning" : "scroll-mt-24"}
           >
             <ReferenceEntryCard
               index={index}

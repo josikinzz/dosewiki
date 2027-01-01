@@ -103,7 +103,7 @@ function SortablePlaylistRow({
         {...attributes}
         {...listeners}
       >
-        <Icon icon="lucide:grip-vertical" size={15} />
+        <Icon icon="lucide:grip-vertical" size={16} />
       </Button>
       <ReplicationThumb row={row} className="aspect-square" enableVideoPreview />
       <MediaDetails row={row} />
@@ -373,11 +373,11 @@ export function VisualPlaylistComposer({
       <EditorToolbar variant="split">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="accent" size="sm" disabled={disabledProp || !isDirty} onClick={onSave}>
-            <Icon icon="lucide:save" size={15} />
+            <Icon icon="lucide:save" size={16} />
             Save playlist
           </Button>
           <Button type="button" variant="secondary" size="sm" disabled={disabledProp || !isDirty} onClick={onReset}>
-            <Icon icon="lucide:rotate-ccw" size={15} />
+            <Icon icon="lucide:rotate-ccw" size={16} />
             Discard changes
           </Button>
           <Button
@@ -389,7 +389,7 @@ export function VisualPlaylistComposer({
               if (!disabledProp) onOrderChange([]);
             }}
           >
-            <Icon icon="lucide:list-restart" size={15} />
+            <Icon icon="lucide:list-restart" size={16} />
             Clear playlist
           </Button>
         </div>

@@ -328,7 +328,7 @@ function CitationDock({
       </p>
       {frozen && !notice ? (
         <p className="theme-text-muted flex items-center gap-2 text-xs">
-          <Icon icon="lucide:circle-pause" size={13} className="theme-warning-text-strong shrink-0" />
+          <Icon icon="lucide:circle-pause" size={14} className="theme-warning-text-strong shrink-0" />
           Writes are paused right now; a decision will not save until they resume.
         </p>
       ) : null}
@@ -376,7 +376,7 @@ function CitationDock({
         </div>
       ) : bulk ? (
         <p className="theme-text-muted flex items-center gap-2 text-xs">
-          <Icon icon="lucide:circle-check" size={13} className="theme-icon-accent shrink-0" />
+          <Icon icon="lucide:circle-check" size={14} className="theme-icon-accent shrink-0" />
           Every row with a verified quote has been decided. Rows without one wait on new research.
         </p>
       ) : null}

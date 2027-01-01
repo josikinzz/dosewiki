@@ -263,7 +263,7 @@ export function ReviewRecommendationsLane({ linkedSlug = null, onReadyCountChang
           ) : null}
           {frozen && !notice ? (
             <p className="theme-text-muted flex items-center gap-2 text-xs">
-              <Icon icon="lucide:circle-pause" size={13} className="theme-warning-text-strong shrink-0" />
+              <Icon icon="lucide:circle-pause" size={14} className="theme-warning-text-strong shrink-0" />
               Writes are paused right now; an approval will not save until they resume.
             </p>
           ) : null}
@@ -374,7 +374,7 @@ function RowSkeletons() {
     <div aria-busy="true" className="space-y-1">
       <span className="sr-only">Loading review recommendations</span>
       {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} aria-hidden className="space-y-2 rounded-xl px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]">
+        <div key={index} aria-hidden className="space-y-2 rounded-card px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]">
           <span className="theme-skeleton-pulse block h-3.5 rounded-chip" style={{ width: `${48 - index * 8}%` }} />
           <span className="theme-skeleton-pulse block h-3 w-2/5 rounded-chip" />
         </div>

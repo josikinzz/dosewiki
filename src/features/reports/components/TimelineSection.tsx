@@ -53,9 +53,9 @@ export const TimelineSection = memo(function TimelineSection({
 
   return (
     <section className="relative">
-      <h2 id={id} className={`theme-navigation-target relative flex scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)] items-center gap-2.5 rounded-lg text-xl font-bold tracking-tight ${config.timeColor}`}>
+      <h2 id={id} className={`theme-navigation-target relative flex scroll-mt-[calc(var(--theme-header-height,4.25rem)+0.75rem)] items-center gap-2.5 rounded-control text-xl font-bold tracking-tight ${config.timeColor}`}>
         <span className={`theme-report-rail-marker absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${config.dotColor}`} />
-        <Icon icon={config.icon} size={22} />
+        <Icon icon={config.icon} size={24} />
         {t(config.label)}
       </h2>
       <ol data-report-timeline className="mt-5 flex flex-col gap-8">

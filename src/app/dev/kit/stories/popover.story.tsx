@@ -72,7 +72,7 @@ export const popoverStory: StoryDef = {
       render: () => (
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="iconGhost" size="icon" aria-label="Settings">
+            <Button variant="ghost" size="icon" aria-label="Settings">
               <Icon icon="lucide:settings-2" />
             </Button>
           </PopoverTrigger>
@@ -99,7 +99,7 @@ export const popoverStory: StoryDef = {
                 Display name
                 <input
                   defaultValue="2C-B"
-                  className="rounded-md border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-subtle)] px-2 py-1 text-sm text-[var(--theme-text-primary)] outline-none"
+                  className="rounded-control border border-[var(--theme-border-subtle)] bg-[var(--theme-surface-subtle)] px-2 py-1 text-sm text-[var(--theme-text-primary)] outline-none"
                 />
               </label>
               <Button type="button" variant="accent" size="sm">

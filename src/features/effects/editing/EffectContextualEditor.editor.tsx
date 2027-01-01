@@ -140,7 +140,7 @@ function EffectSession({ slug, pageProps }: Props) {
     section?.focus({ preventScroll: true });
   });
   return <>
-    <Button type="button" variant="iconGhost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label="Edit effect" title="Edit effect" onClick={() => { setOpen(true); if (!document) void load(); }}>
+    <Button type="button" variant="ghost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label="Edit effect" title="Edit effect" onClick={() => { setOpen(true); if (!document) void load(); }}>
       <Icon icon="lucide:pencil" size={16} aria-hidden />
     </Button>
     <ContextualEditorPanel
@@ -168,7 +168,7 @@ function EffectSession({ slug, pageProps }: Props) {
       {!document && !busy ? <Button onClick={() => void load()}>Retry loading</Button> : null}
       {draft ? <div ref={fieldsRef} className="min-w-0 space-y-6">
         <EditorToolbar variant="sticky" className="bg-[var(--editor-panel-bg)]">
-          <Button type="button" variant="iconGhost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label={preview ? "Close preview" : "Preview locally"} title={preview ? "Close preview" : "Preview locally"} aria-expanded={preview} disabled={!!parsed.error} onClick={() => { setPreview(value => !value); if (!preview) reveal("[data-effect-preview]"); }}>
+          <Button type="button" variant="ghost" size="sm" className={`w-8 shrink-0 p-0 ${TOUCH_ICON}`} aria-label={preview ? "Close preview" : "Preview locally"} title={preview ? "Close preview" : "Preview locally"} aria-expanded={preview} disabled={!!parsed.error} onClick={() => { setPreview(value => !value); if (!preview) reveal("[data-effect-preview]"); }}>
             <Icon icon={preview ? "lucide:eye-off" : "lucide:eye"} size={16} aria-hidden />
           </Button>
           <Button type="button" size="sm" disabled={!dirty || busy || !!parsed.error} onClick={() => { setReviewed(fingerprint); reveal("[data-effect-review]"); }}>Review</Button>

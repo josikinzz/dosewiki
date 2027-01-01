@@ -358,7 +358,7 @@ export function ReviewSubstancePicker({
                 By category
               </span>
               <Button
-                variant="textLink"
+                variant="link"
                 size="auto"
                 className={cn("text-xs", TOUCH_HALO)}
                 onClick={() => setAll(!allExpanded)}

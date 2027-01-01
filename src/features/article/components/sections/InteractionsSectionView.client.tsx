@@ -107,7 +107,7 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
         {groups.map((group) => (
           <div
             key={group.key}
-            className={`theme-interaction-group grid gap-y-2 rounded-xl p-4 wrap-anywhere ${group.borderClass} ${group.bgClass}`}
+            className={`theme-interaction-group grid gap-y-2 rounded-card p-4 wrap-anywhere ${group.borderClass} ${group.bgClass}`}
           >
             <div className="theme-interaction-heading flex flex-wrap items-center justify-between gap-2">
               <h3 className="theme-text-primary flex items-center gap-2 font-semibold">
@@ -117,7 +117,7 @@ export const InteractionsSectionView = memo(function InteractionsSectionView({
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[length:var(--type-size-chip-label)] font-semibold ${group.badgeClass}`}
               >
-                <Icon icon="lucide:shield-alert" size={12} className="shrink-0" />
+                <Icon icon="lucide:shield-alert" size={14} className="shrink-0" />
                 {t(group.priority)}
               </span>
             </div>

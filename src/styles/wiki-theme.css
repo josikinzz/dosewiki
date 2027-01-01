@@ -154,6 +154,7 @@ html[data-visual-style="wiki"][data-theme="dark"] {
   --theme-page-edge-vignette: transparent;
   --theme-home-glow-top: transparent;
   --theme-home-glow-bottom: transparent;
+  --theme-disabled-text: var(--w-subtle);
   --theme-text-primary: var(--w-text);
   --theme-text-secondary: var(--w-text);
   --theme-text-muted: var(--w-muted);
@@ -2432,7 +2433,7 @@ html[data-visual-style="wiki"]
     .theme-control-pill-quiet,
     .theme-badge-surface:where(:not(.theme-status-badge)),
     .theme-external-source-pill,
-    .theme-frosted-control,
+    .theme-frosted-control:where(:not([data-selected="true"])),
     .theme-frosted-control-bar,
     .theme-toggle-pill,
     .theme-author-avatar-placeholder
@@ -2457,7 +2458,7 @@ html[data-visual-style="wiki"]
     [class*="bg-\[var\(--theme-surface-muted\)\]"]:not(
       [class*="hover\:bg-\[var\(--theme-surface-muted\)\]"]
     )
-  ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
+  ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, [data-selected="true"], .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)) {
   background: var(--w-cell) !important;
   background-image: none !important;
   border: 1px solid var(--w-rule) !important;
@@ -2474,7 +2475,7 @@ html[data-visual-style="wiki"]
       .theme-control-pill-quiet,
       .theme-frosted-control-hover,
       .theme-toggle-pill
-    ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)):hover {
+    ):where(:not(.theme-name-chip, .theme-selected-control, .theme-toggle-control, [data-selected="true"], .theme-cta-accent, .theme-header-nav-link, #introduction *, :disabled)):hover {
     background: var(--w-paper) !important;
     border-color: var(--w-fill) !important;
     color: var(--w-link) !important;
@@ -2615,6 +2616,7 @@ html[data-visual-style="wiki"] .theme-toggle-control {
   color: var(--w-text);
 }
 
+html[data-visual-style="wiki"] .theme-button[data-selected="true"],
 html[data-visual-style="wiki"] .theme-toggle-control[data-state="on"] {
   background: var(--w-selected) !important;
   border-color: var(--w-fill) !important;

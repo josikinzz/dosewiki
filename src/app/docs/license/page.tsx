@@ -44,10 +44,10 @@ const SECTION_NUM_CLASS =
 const SECTION_CLASS = "scroll-mt-24";
 const MAJOR_SECTION_CLASS = "scroll-mt-24 pt-5";
 const SECTION_HEADING_CLASS =
-  "theme-accent-heading font-display text-[1.65rem] font-semibold tracking-tight";
+  "theme-accent-heading font-display text-2xl font-semibold tracking-tight";
 const PROSE_CLASS = "theme-text-secondary max-w-[68ch] leading-7";
 const CARD_LABEL_CLASS =
-  "theme-text-faint mb-2 text-[11px] font-semibold uppercase tracking-[0.16em]";
+  "theme-text-faint mb-2 text-2xs font-semibold uppercase tracking-[0.16em]";
 const CARD_TITLE_CLASS = "theme-accent-heading mb-1.5 text-base font-semibold";
 const LIST_CLASS =
   "theme-text-secondary space-y-2 leading-7 marker:text-dose-accent-muted";
@@ -64,15 +64,15 @@ const TABLE_BODY_CLASS =
 const TABLE_STICKY_HEAD_CLASS = "sticky left-0 z-20 bg-dose-surface-muted";
 const TABLE_STICKY_CELL_CLASS = "sticky left-0 z-10 bg-dose-surface";
 const PRE_CLASS =
-  "theme-text-secondary overflow-x-auto rounded-xl border border-dose-divider bg-dose-surface-muted p-4 font-mono text-[13px] leading-6 whitespace-pre-wrap";
-const MATRIX_BADGE_CLASS = "whitespace-nowrap text-[11px]";
+  "theme-text-secondary overflow-x-auto rounded-card border border-dose-divider bg-dose-surface-muted p-4 font-mono text-sm leading-6 whitespace-pre-wrap";
+const MATRIX_BADGE_CLASS = "whitespace-nowrap text-2xs";
 const ROW_GROUP_CLASS = "mt-6 overflow-hidden";
 const ROW_ITEM_CLASS =
   "grid gap-3 border-b border-dose-divider px-5 py-5 last:border-b-0 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6";
 const TIMELINE_ITEM_CLASS =
   "grid gap-3 border-b border-dose-divider px-5 py-4 last:border-b-0 sm:grid-cols-[9rem_7rem_minmax(0,1fr)] sm:gap-5";
 const TIMELINE_YEAR_LABEL_CLASS =
-  "theme-text-faint text-[10px] font-semibold uppercase tracking-[0.16em]";
+  "theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]";
 const TIMELINE_YEAR_CLASS =
   "theme-text-secondary text-sm font-semibold tabular-nums sm:mt-1";
 const SUBJECTIVE_EFFECT_ATTRIBUTION_TOTAL = subjectiveEffectsProvenance.inBoundaryTotal;
@@ -132,7 +132,7 @@ export default async function DocsLicensePage() {
           <p className="theme-text-muted text-base">
             <DocsInline>{t(copy.text("docs-license-header-tagline"))}</DocsInline>
           </p>
-          <p className="theme-text-secondary text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary text-lead leading-7">
             <DocsInline>{t(copy.text("docs-license-header-intro"))}</DocsInline>
           </p>
           <p className={PROSE_CLASS}>

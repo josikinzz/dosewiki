@@ -175,7 +175,7 @@ export function PlaylistWorks({ slugs, workCards, readOnly, busy, onChange, sear
 
         {unavailable.length > 0 ? (
           <div role="status" className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm text-dose-warning">
-            <Icon icon="lucide:triangle-alert" size={15} className="mt-0.5 shrink-0" />
+            <Icon icon="lucide:triangle-alert" size={16} className="mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1">
               {unavailable.length === 1 ? "1 entry is" : `${unavailable.length} entries are`} not a published work a playlist can hold, so saving leaves {unavailable.length === 1 ? "it" : "them"} out.
             </span>
@@ -188,7 +188,7 @@ export function PlaylistWorks({ slugs, workCards, readOnly, busy, onChange, sear
         ) : null}
         {workCards.error ? (
           <p role="status" className="theme-text-muted flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
-            <Icon icon="lucide:image-off" size={15} className="theme-text-faint mt-0.5 shrink-0" />
+            <Icon icon="lucide:image-off" size={16} className="theme-text-faint mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1">Thumbnails could not load: {workCards.error}</span>
             <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={workCards.retry}>
               Try again
@@ -323,7 +323,7 @@ function WorkRow({
       ) : (
         <span
           aria-hidden="true"
-          className="theme-replication-media-well theme-text-faint flex aspect-square w-12 shrink-0 items-center justify-center rounded-lg sm:w-14"
+          className="theme-replication-media-well theme-text-faint flex aspect-square w-12 shrink-0 items-center justify-center rounded-control sm:w-14"
         >
           <Icon icon={missing ? "lucide:image-off" : "lucide:image"} size={16} />
         </span>
@@ -334,7 +334,7 @@ function WorkRow({
           <span className="sr-only">, </span>
           {missing ? (
             <>
-              <Icon icon="lucide:triangle-alert" size={12} className="shrink-0" />
+              <Icon icon="lucide:triangle-alert" size={14} className="shrink-0" />
               <span>Not a published work. Saving leaves it out.</span>
             </>
           ) : (
@@ -510,7 +510,7 @@ function AddWorks({
       </h4>
       <EditorField label="Search works" htmlFor={searchId} description="By title, artist or slug. Only published works a playlist can hold appear.">
         <div className="relative">
-          <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+          <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             ref={searchRef}
             id={searchId}

@@ -85,7 +85,7 @@ export function WritingEditor({
       {contextual ? <p role="status" className="theme-text-muted text-sm">{controller.isDirty ? "Unsaved changes" : controller.baseline.status === "published" ? "Public document · no unsaved changes" : "Unpublished document · no unsaved changes"}</p> : null}
       <EditorToolbar label="Preview">
         <Button type="button" variant="outline" size="sm" aria-pressed={preview} onClick={() => setPreview(value => !value)}>
-          <Icon icon={preview ? "lucide:eye" : "lucide:eye-off"} size={15} />
+          <Icon icon={preview ? "lucide:eye" : "lucide:eye-off"} size={16} />
           Live preview
         </Button>
         <span className="theme-text-faint text-xs">
@@ -125,7 +125,7 @@ export function WritingEditor({
               ref={reviewButtonRef}
               onClick={() => setReviewed(fingerprint)}
             >
-              <Icon icon="lucide:save" size={15} />
+              <Icon icon="lucide:save" size={16} />
               Review changes
             </Button>
           ) : (
@@ -136,7 +136,7 @@ export function WritingEditor({
               disabled={!saveEnabled}
               onClick={() => void submitForReview()}
             >
-              <Icon icon="lucide:send" size={15} />
+              <Icon icon="lucide:send" size={16} />
               {saveState === "saving" ? "Submitting" : "Submit for review"}
             </Button>
           )}

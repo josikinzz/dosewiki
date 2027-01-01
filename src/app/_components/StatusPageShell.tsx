@@ -69,7 +69,7 @@ export function StatusPageShell({
           <div className="space-y-4">
             <span aria-hidden="true" className="theme-horizontal-divider block" />
             {complementHeading ? (
-              <p className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.24em]">
+              <p className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.24em]">
                 {complementHeading}
               </p>
             ) : null}

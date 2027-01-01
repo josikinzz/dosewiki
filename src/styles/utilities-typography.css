@@ -119,7 +119,7 @@
   }
 
   .focus-visible-ring:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: var(--theme-focus-offset);
   }
 

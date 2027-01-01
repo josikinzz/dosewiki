@@ -183,7 +183,7 @@ export function ReviewCommandBar({
 
   const renderEditState = () => (
     <p className="theme-text-muted flex items-center gap-1.5 text-xs">
-      <Icon icon={inlineEditActive ? "lucide:pencil-line" : "lucide:globe"} size={13} aria-hidden />
+      <Icon icon={inlineEditActive ? "lucide:pencil-line" : "lucide:globe"} size={14} aria-hidden />
       {inlineEditActive ? "Editing: tapping article text edits it." : "Reading the article as published."}
     </p>
   );
@@ -280,14 +280,14 @@ export function ReviewCommandBar({
                 ?? (inlineEditActive ? "Editing is on: clicking article text edits it. Press E to stop." : "Edit this article in place (E)")
             }
           >
-            <Icon icon={inlineEditActive ? "lucide:check" : "lucide:pencil-line"} size={15} aria-hidden />
+            <Icon icon={inlineEditActive ? "lucide:check" : "lucide:pencil-line"} size={16} aria-hidden />
             Edit
             <Kbd className="hidden xl:inline">E</Kbd>
           </Button>
 
           <div className="hidden items-center gap-1.5 lg:flex">
             <Button
-              variant={moleculePanelOpen ? "pillActive" : "ghost"}
+              variant="ghost" selected={moleculePanelOpen}
               size="sm"
               className={cn(toolButton, TOUCH_PILL)}
               onClick={toggleMoleculePanel}
@@ -297,14 +297,14 @@ export function ReviewCommandBar({
               aria-keyshortcuts="m"
               title={moleculePanelOpen ? "Hide the molecule depiction editor (M)" : "Edit the molecule depiction here (M)"}
             >
-              <Icon icon="lucide:hexagon" size={15} />
+              <Icon icon="lucide:hexagon" size={16} />
               <span className="sr-only xl:not-sr-only">Molecule</span>
               <span className="sr-only"> depiction editor</span>
               <Kbd className="hidden xl:inline">M</Kbd>
             </Button>
 
             <Button
-              variant={citationPanelOpen ? "pillActive" : "ghost"}
+              variant="ghost" selected={citationPanelOpen}
               size="sm"
               className={cn(toolButton, TOUCH_PILL)}
               onClick={toggleCitationPanel}
@@ -314,7 +314,7 @@ export function ReviewCommandBar({
               aria-keyshortcuts="c"
               title={citationPanelOpen ? "Hide the citation palette (C)" : "Sources and citation markers (C)"}
             >
-              <Icon icon="lucide:book-marked" size={15} />
+              <Icon icon="lucide:book-marked" size={16} />
               <span className="sr-only xl:not-sr-only">Citation</span>
               <span className="sr-only"> palette</span>
               <Kbd className="hidden xl:inline">C</Kbd>
@@ -325,8 +325,8 @@ export function ReviewCommandBar({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="iconGhost"
-                  size="auto"
+                  variant="ghost"
+                  size="iconInline"
                   className={TOUCH_ICON}
                   title="Open this article in another tool"
                   aria-label="Open this article in another tool"
@@ -340,8 +340,8 @@ export function ReviewCommandBar({
             <Popover>
               <PopoverTrigger asChild>
                 <Button
-                  variant="iconGhost"
-                  size="auto"
+                  variant="ghost"
+                  size="iconInline"
                   className={cn("relative", TOUCH_ICON)}
                   title={settingsChanged ? "Queue settings (some are off their defaults)" : "Queue settings"}
                   aria-label="Queue settings"
@@ -362,7 +362,7 @@ export function ReviewCommandBar({
 
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="iconGhost" size="auto" className={TOUCH_ICON} title="Class trophies" aria-label="Class trophies">
+                <Button variant="ghost" size="iconInline" className={TOUCH_ICON} title="Class trophies" aria-label="Class trophies">
                   <Icon icon="lucide:trophy" size={16} />
                 </Button>
               </PopoverTrigger>
@@ -373,8 +373,8 @@ export function ReviewCommandBar({
 
             <PopoverTrigger asChild>
               <Button
-                variant="iconGhost"
-                size="auto"
+                variant="ghost"
+                size="iconInline"
                 className={TOUCH_ICON}
                 title="What counts as reviewed, and the keys (?)"
                 aria-label="What counts as reviewed"
@@ -434,7 +434,7 @@ export function ReviewCommandBar({
 
       {inlineEditActive ? (
         <p className="theme-review-inline-edit-banner flex items-center gap-1.5 px-3 pb-1.5 text-xs lg:hidden">
-          <Icon icon="lucide:pencil-line" size={12} aria-hidden />
+          <Icon icon="lucide:pencil-line" size={14} aria-hidden />
           Editing is on: tapping article text edits it.
         </p>
       ) : null}

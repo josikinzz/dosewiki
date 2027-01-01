@@ -33,7 +33,7 @@ function EffectCreditTags({
             href={publicHref.effect(credit.slug)}
             data-testid="effect-credit-link"
             className={cn(
-              "inline-flex min-h-8 max-w-full items-center rounded-xl border border-dose-accent/30 bg-dose-accent/5 px-3 py-1.5",
+              "inline-flex min-h-8 max-w-full items-center rounded-card border border-dose-accent/30 bg-dose-accent/5 px-3 py-1.5",
               "text-sm font-medium leading-snug tracking-normal normal-case text-dose-accent-strong",
               "whitespace-normal break-words [overflow-wrap:anywhere]",
               "transition-colors hover:bg-dose-accent/10",

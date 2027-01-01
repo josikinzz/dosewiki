@@ -138,16 +138,16 @@ function DownloadPill({
           : t("Download {{filename}}", { filename })}
         title={revision ? `SHA-256: ${revision}` : undefined}
         data-download-revision={revision}
-        className="theme-control-pill theme-text-primary h-auto min-h-10 w-full justify-start gap-2.5 whitespace-normal rounded-[1.25rem] py-2 pl-3.5 pr-4"
+        className="theme-control-pill theme-text-primary h-auto min-h-10 w-full justify-start gap-2.5 whitespace-normal rounded-panel py-2 pl-3.5 pr-4"
       >
-        <Icon icon={icon} size={18} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
+        <Icon icon={icon} size={20} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
         <span
           data-download-row-text
           className="flex min-w-0 flex-1 flex-col items-start gap-x-3 gap-y-0.5 text-start min-[28rem]:flex-row min-[28rem]:flex-wrap min-[28rem]:items-baseline min-[28rem]:justify-between"
         >
           <span className="max-w-full break-all text-sm font-semibold leading-5">{filename}</span>
           {measuredStats ? (
-            <span className="theme-text-faint flex flex-wrap items-baseline gap-x-1 text-[0.6875rem] font-medium leading-4 tabular-nums">
+            <span className="theme-text-faint flex flex-wrap items-baseline gap-x-1 text-2xs font-medium leading-4 tabular-nums">
               <span>{entries}</span>
               <span className="theme-text-ghost" aria-hidden="true">·</span>
               <span>{size}</span>
@@ -243,7 +243,7 @@ export function JsonSyntaxHighlight({
         ))}
       </div>
       {truncated ? (
-        <div className="theme-json-preview-truncation mt-4 rounded-xl border px-4 py-3 font-sans text-xs font-medium">
+        <div className="theme-json-preview-truncation mt-4 rounded-card border px-4 py-3 font-sans text-xs font-medium">
           {truncatedNote}
         </div>
       ) : null}
@@ -388,7 +388,7 @@ export function AboutArchivePreview({
         ) : null}
       </section>
 
-      <div className="theme-card-surface theme-about-json-preview flex min-w-0 flex-col overflow-hidden rounded-2xl border">
+      <div className="theme-card-surface theme-about-json-preview flex min-w-0 flex-col overflow-hidden rounded-card border">
         <div className="theme-about-json-preview-header flex flex-col gap-2 border-b px-4 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 text-xs leading-4">
@@ -412,18 +412,18 @@ export function AboutArchivePreview({
               size="sm"
               onClick={handleCopyPreview}
               aria-describedby={previewTruncated ? "about-preview-truncation" : undefined}
-              className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-lg px-2.5 text-xs hover:bg-transparent"
+              className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-control px-2.5 text-xs hover:bg-transparent"
             >
-              <Icon icon={hasCopied ? "lucide:check" : "lucide:copy"} size={12} />
+              <Icon icon={hasCopied ? "lucide:check" : "lucide:copy"} size={14} />
               {copyLabel}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={handleShuffle}
-              className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-lg px-2.5 text-xs hover:bg-transparent"
+              className="theme-json-preview-action h-8 min-h-0 gap-1.5 rounded-control px-2.5 text-xs hover:bg-transparent"
             >
-              <Icon icon="lucide:dices" size={12} />
+              <Icon icon="lucide:dices" size={14} />
               {t("Shuffle")}
             </Button>
             </div>
@@ -431,7 +431,7 @@ export function AboutArchivePreview({
           {previewTruncated ? (
             <p
               id="about-preview-truncation"
-              className="theme-json-preview-truncation rounded-lg border px-3 py-2 text-xs font-medium leading-5"
+              className="theme-json-preview-truncation rounded-control border px-3 py-2 text-xs font-medium leading-5"
             >
               {t("Excerpt: the first {{count}} lines, so it is not valid JSON on its own.", {
                 count: ABOUT_PREVIEW_LINE_LIMIT.toLocaleString(),
@@ -465,7 +465,10 @@ export function AboutArchivePreview({
           <div
             ref={previewScrollRef}
             data-preview-scroll
-            className="absolute inset-0 overflow-auto py-4 pl-3 pr-4 custom-scrollbar sm:pr-6"
+            role="region"
+            aria-label={t("Preview")}
+            tabIndex={0}
+            className="theme-focus-ring-inset absolute inset-0 overflow-auto py-4 pl-3 pr-4 custom-scrollbar sm:pr-6"
           >
             <JsonSyntaxHighlight json={previewJson} truncated={previewTruncated} />
           </div>

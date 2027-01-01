@@ -80,7 +80,7 @@ export function PageLockControls({ locale, kind, slug, sourceVersion, page, tall
       <div className="flex flex-wrap items-center gap-2">
         {lock.locked ? (
           <EditorStatusPill tone="success" inline>
-            <Icon icon="lucide:lock" size={12} aria-hidden />
+            <Icon icon="lucide:lock" size={14} aria-hidden />
             Locked{lock.lockedBy ? ` by ${lock.lockedBy}` : ""}{lock.lockedAt ? <>, <When at={lock.lockedAt} /></> : null}
           </EditorStatusPill>
         ) : (

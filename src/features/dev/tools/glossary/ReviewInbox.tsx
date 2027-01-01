@@ -313,7 +313,7 @@ export function ReviewInbox({ locale, onOpen = openHref, onTotalChange, active =
   } else if (allClear) {
     paneBody = (
       <div className="space-y-3 px-4 py-6 sm:px-5">
-        <p className="theme-text-primary flex items-center gap-2 text-base font-semibold"><Icon icon="lucide:check-check" size={18} className="text-[color:var(--theme-success-text)]" />All clear</p>
+        <p className="theme-text-primary flex items-center gap-2 text-base font-semibold"><Icon icon="lucide:check-check" size={20} className="text-[color:var(--theme-success-text)]" />All clear</p>
         <p className="theme-text-secondary text-sm">Nothing needs a person right now. New findings, reader suggestions and changed English land here.</p>
         <details className="theme-text-muted text-xs">
           <summary className="cursor-pointer select-none">What was checked</summary>
@@ -327,7 +327,7 @@ export function ReviewInbox({ locale, onOpen = openHref, onTotalChange, active =
     paneBody = (
       <div className="space-y-3 px-4 py-6 sm:px-5">
         <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-          <Icon icon="lucide:languages" size={18} className="theme-icon-accent shrink-0" />
+          <Icon icon="lucide:languages" size={20} className="theme-icon-accent shrink-0" />
           Pick an item to review it here
         </p>
         <p className="theme-text-muted max-w-[62ch] text-sm">
@@ -399,7 +399,7 @@ export function ReviewInbox({ locale, onOpen = openHref, onTotalChange, active =
                   className={cn("theme-dev-link-row cursor-pointer space-y-1 rounded-control px-2.5 py-2.5", selected && "theme-dev-link-lead", focusRingClassName)}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <Icon icon={SCOPE_ICON[entry.scope]} size={13} className="theme-text-faint shrink-0" />
+                    <Icon icon={SCOPE_ICON[entry.scope]} size={14} className="theme-text-faint shrink-0" />
                     <span className="theme-text-muted shrink-0 text-xs">{INBOX_SCOPE_LABEL[entry.scope]}</span>
                     <EditorStatusPill tone={REASON_TONE[entry.reason] ?? "warning"} inline>{INBOX_REASON_LABEL[entry.reason]}</EditorStatusPill>
                   </div>

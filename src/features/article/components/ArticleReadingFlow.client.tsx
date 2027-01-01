@@ -83,7 +83,7 @@ export function ArticleOpening({
             ? "theme-article-lead scroll-mt-24"
             : reading?.inlineWarnings
               ? "theme-article-warned scroll-mt-6"
-              : "theme-article-hero relative scroll-mt-6 overflow-hidden rounded-2xl p-6 shadow-[var(--theme-elevation-2xl)] sm:p-8"
+              : "theme-article-hero relative scroll-mt-6 overflow-hidden rounded-card p-6 shadow-[var(--theme-elevation-2xl)] sm:p-8"
         }
       >
         {slots ? (

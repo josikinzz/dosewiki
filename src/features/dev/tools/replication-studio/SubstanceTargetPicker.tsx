@@ -163,7 +163,7 @@ export function SubstanceTargetPicker({
                             );
                           }}
                         >
-                          <Icon icon={active ? "lucide:check-square" : "lucide:square"} size={15} />
+                          <Icon icon={active ? "lucide:check-square" : "lucide:square"} size={16} />
                           <span className="min-w-0 flex-1 truncate font-medium">
                             {candidate.title}
                           </span>
@@ -207,7 +207,7 @@ export function SubstanceTargetPicker({
                   onSelectedSlugsChange(selectedSlugs.filter((slug) => slug !== candidate.slug))
                 }
               >
-                <Icon icon="lucide:x" size={12} />
+                <Icon icon="lucide:x" size={14} />
               </button>
             </span>
           ))

@@ -66,7 +66,7 @@ export function ReplicationStillStage({
         unoptimized
         sizes="100vw"
         className={cn(
-          "object-contain transition-transform duration-200 motion-reduce:transition-none",
+          "object-contain transition-transform duration-fast motion-reduce:transition-none",
           mediaClassName,
         )}
       />

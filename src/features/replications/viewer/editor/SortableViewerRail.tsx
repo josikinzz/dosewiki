@@ -64,7 +64,7 @@ function SortableRailItem({
         isDragging && "z-20 opacity-60",
       )}
     >
-      <span className="absolute left-1 top-1 z-10 grid min-w-5 place-items-center rounded-full bg-black/80 px-1 text-[10px] font-semibold theme-media-tile-creator">
+      <span className="absolute left-1 top-1 z-10 grid min-w-5 place-items-center rounded-full bg-black/80 px-1 text-2xs font-semibold theme-media-tile-creator">
         {index + 1}
       </span>
       <button
@@ -73,7 +73,7 @@ function SortableRailItem({
         aria-label={`View ${item.replication.title}`}
         onClick={() => onActivate(item.replication.slug)}
         className={cn(
-          "theme-media-thumbnail-border grid size-20 place-items-center overflow-hidden rounded-lg border bg-black/45 p-1 transition",
+          "theme-media-thumbnail-border grid size-20 place-items-center overflow-hidden rounded-control border bg-black/45 p-1 transition",
           active && "theme-media-thumbnail-selected",
         )}
       >
@@ -137,7 +137,7 @@ export function SortableViewerRail({
   return (
     <nav
       aria-label="Reorder carousel thumbnails"
-      className="theme-media-thumbnail-border absolute inset-x-3 bottom-3 z-20 rounded-xl border bg-black/80 px-3 pb-5 pt-3 theme-overlay-surface backdrop-blur-md motion-reduce:backdrop-blur-none sm:inset-x-6 sm:bottom-5"
+      className="theme-media-thumbnail-border absolute inset-x-3 bottom-3 z-20 rounded-card border bg-black/80 px-3 pb-5 pt-3 theme-overlay-surface backdrop-blur-md motion-reduce:backdrop-blur-none sm:inset-x-6 sm:bottom-5"
     >
       <div className="mb-2 flex items-center justify-between gap-3 text-xs theme-media-tile-creator">
         <span className="font-semibold uppercase tracking-[0.18em] theme-accent-emphasis">

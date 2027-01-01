@@ -24,10 +24,10 @@ export function MailingListPanel() {
     >
       {status === "success" ? (
         <p
-          className="theme-text-secondary flex items-center gap-2 text-[1.0625rem]"
+          className="theme-text-secondary flex items-center gap-2 text-lead"
           aria-live="polite"
         >
-          <Icon icon="lucide:check" size={18} className="text-dose-accent shrink-0" />
+          <Icon icon="lucide:check" size={20} className="text-dose-accent shrink-0" />
           You&rsquo;re on the list.
         </p>
       ) : (
@@ -44,7 +44,7 @@ export function MailingListPanel() {
               autoComplete="email"
               placeholder="you@example.com"
               onChange={(event) => setEmail(event.target.value)}
-              className="theme-text-primary min-w-0 flex-1 rounded-md border border-dose-border bg-transparent px-3 py-2 text-[1rem] placeholder:text-dose-text-ghost theme-field-focus"
+              className="theme-text-primary min-w-0 flex-1 rounded-control border border-dose-border bg-transparent px-3 py-2 text-base placeholder:text-dose-text-ghost theme-field-focus"
             />
             <Button
               type="submit"
@@ -62,7 +62,7 @@ export function MailingListPanel() {
             onChange={setWebsite}
           />
           {status === "error" ? (
-            <p className="mt-2 text-[0.9375rem] text-dose-danger" aria-live="polite">
+            <p className="mt-2 text-base text-dose-danger" aria-live="polite">
               {error}
             </p>
           ) : null}

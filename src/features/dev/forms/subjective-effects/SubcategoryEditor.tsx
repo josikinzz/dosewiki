@@ -85,8 +85,8 @@ export function SubcategoryEditor({
           <div className="flex flex-col gap-1 pt-1">
             <Button
               type="button"
-              variant="iconGhost"
-              size="auto"
+              variant="ghost"
+              size="iconInline"
               onClick={onMoveUp}
               disabled={!canMoveUp}
               className={SUBCATEGORY_MOVE_BUTTON_CLASS}
@@ -97,8 +97,8 @@ export function SubcategoryEditor({
             </Button>
             <Button
               type="button"
-              variant="iconGhost"
-              size="auto"
+              variant="ghost"
+              size="iconInline"
               onClick={onMoveDown}
               disabled={!canMoveDown}
               className={SUBCATEGORY_MOVE_BUTTON_CLASS}

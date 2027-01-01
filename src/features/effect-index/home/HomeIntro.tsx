@@ -30,7 +30,7 @@ export function HomeIntro({
   const expandedId = useId();
 
   return (
-    <section className="theme-text-secondary text-[1.0625rem] leading-7">
+    <section className="theme-text-secondary text-lead leading-7">
       <p>
         {renderInlineCopy(applyPlaceholders(copy.lead, { effectCount }), {
           linkClassName: homePanelLinkClassName,

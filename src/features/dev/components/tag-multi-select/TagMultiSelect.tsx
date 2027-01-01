@@ -90,7 +90,7 @@ export const TagMultiSelect = ({
         {label}
       </label>
       <div
-        className={`relative rounded-xl border border-[var(--theme-border-subtle)] bg-[var(--theme-field-surface)] px-3 py-2 transition focus-within:border-[var(--theme-text-secondary)] ${
+        className={`relative rounded-card border border-[var(--theme-border-subtle)] bg-[var(--theme-field-surface)] px-3 py-2 transition focus-within:border-[var(--theme-text-secondary)] ${
           disabled ? "opacity-60" : ""
         }`}
       >
@@ -132,7 +132,7 @@ export const TagMultiSelect = ({
           {shouldShowTriggerButton ? (
             <Button
               type="button"
-              variant="pill"
+              variant="secondary" shape="pill"
               size="icon"
               onClick={handleTriggerClick}
               aria-label={computedAddButtonLabel}

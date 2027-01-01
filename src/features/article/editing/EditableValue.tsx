@@ -717,7 +717,7 @@ export function EditableValue<T extends EditableValueInput = string>({
         data-editable-affordance="resting"
         data-changed={changed || undefined}
         className={cn(
-          "group relative cursor-text rounded-control transition-colors duration-150",
+          "group relative cursor-text rounded-control transition-colors duration-fast",
           frame.target,
           "motion-reduce:transition-none",
           TOUCH_PILL,
@@ -760,7 +760,7 @@ export function EditableValue<T extends EditableValueInput = string>({
         ) : null}
         <Icon
           icon="lucide:pencil-line"
-          size={12}
+          size={14}
           className={frame.pen}
         />
       </Wrapper>

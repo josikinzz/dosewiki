@@ -121,7 +121,7 @@ export function CaptionedImage({
               </div>
             )}
             {artist && (
-              <div className="theme-text-faint mt-0.5 text-[11px]">
+              <div className="theme-text-faint mt-0.5 text-2xs">
                 by{" "}
                 {artistCredit ?? (artistHref ? (
                   artistHrefExternal ? (

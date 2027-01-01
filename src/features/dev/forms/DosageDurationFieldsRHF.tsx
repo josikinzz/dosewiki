@@ -39,7 +39,7 @@ const DURATION_PLACEHOLDERS: Record<(typeof DURATION_STAGES)[number][0], string>
 };
 
 const ROUTE_MOVE_BUTTON_CLASS =
-  `theme-text-faint h-8 w-8 rounded-md p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed ${TOUCH_ICON}`;
+  `theme-text-faint h-8 w-8 rounded-control p-1 hover:bg-transparent disabled:opacity-30 disabled:cursor-not-allowed ${TOUCH_ICON}`;
 
 export type DosageDurationFieldsRHFProps = {
   idPrefix: string;
@@ -135,7 +135,7 @@ function RouteChecks({ checks }: { checks: RouteCheck[] }) {
         <ul className="space-y-1.5">
           {checks.map((check) => (
             <li key={check.message} className={cn("flex items-start gap-2 text-sm", check.tone === "danger" ? "theme-danger-text" : "theme-warning-text")}>
-              <Icon icon={check.tone === "danger" ? "lucide:octagon-alert" : "lucide:triangle-alert"} size={15} className="mt-0.5 shrink-0" aria-hidden />
+              <Icon icon={check.tone === "danger" ? "lucide:octagon-alert" : "lucide:triangle-alert"} size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>{check.message}</span>
             </li>
           ))}
@@ -277,8 +277,8 @@ export function DosageDurationFieldsRHF({ idPrefix }: DosageDurationFieldsRHFPro
                 <span className="flex items-center gap-1">
                   <Button
                     type="button"
-                    variant="iconGhost"
-                    size="auto"
+                    variant="ghost"
+                    size="iconInline"
                     onClick={() => handleMoveUp(index)}
                     disabled={index === 0}
                     className={ROUTE_MOVE_BUTTON_CLASS}
@@ -289,8 +289,8 @@ export function DosageDurationFieldsRHF({ idPrefix }: DosageDurationFieldsRHFPro
                   </Button>
                   <Button
                     type="button"
-                    variant="iconGhost"
-                    size="auto"
+                    variant="ghost"
+                    size="iconInline"
                     onClick={() => handleMoveDown(index)}
                     disabled={index === routeCount - 1}
                     className={ROUTE_MOVE_BUTTON_CLASS}
@@ -346,7 +346,7 @@ export function DosageDurationFieldsRHF({ idPrefix }: DosageDurationFieldsRHFPro
               </EditorFieldRow>
               <fieldset className="min-w-0 space-y-3">
                 <legend className={GROUP_LEGEND}>
-                  <Icon icon="lucide:chart-column-increasing" size={15} className="theme-icon-accent" aria-hidden />
+                  <Icon icon="lucide:chart-column-increasing" size={16} className="theme-icon-accent" aria-hidden />
                   Dose ranges
                 </legend>
                 <DoseUnitLine index={index} />
@@ -359,7 +359,7 @@ export function DosageDurationFieldsRHF({ idPrefix }: DosageDurationFieldsRHFPro
               </fieldset>
               <fieldset className="min-w-0 space-y-3">
                 <legend className={GROUP_LEGEND}>
-                  <Icon icon="lucide:chart-line" size={15} className="theme-icon-accent" aria-hidden />
+                  <Icon icon="lucide:chart-line" size={16} className="theme-icon-accent" aria-hidden />
                   Duration
                 </legend>
                 {index > 0 && <CopyDurationStages index={index} />}

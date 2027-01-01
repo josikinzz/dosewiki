@@ -52,7 +52,7 @@ function AxisRow({
 }
 
 const AXIS_ROW = "flex flex-wrap items-center justify-between gap-2 px-1.5 py-1";
-const AXIS_LABEL = "theme-text-muted text-[0.78125rem]";
+const AXIS_LABEL = "theme-text-muted text-xs";
 
 export function FlatnessControls({
   baselineValue,

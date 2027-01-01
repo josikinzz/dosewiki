@@ -143,13 +143,13 @@ export function LinkManager({
                         setPendingFocus({ index: Math.min(index, links.length - 2), control: "label" });
                       }}
                     >
-                      <Icon icon="lucide:trash-2" size={15} />
+                      <Icon icon="lucide:trash-2" size={16} />
                     </Button>
                   </span>
                 </fieldset>
                 {problem ? (
                   <p id={problemId} className="flex items-start gap-1.5 text-xs text-[color:var(--theme-danger-text)]">
-                    <Icon icon="lucide:circle-alert" size={12} className="mt-0.5 shrink-0" />
+                    <Icon icon="lucide:circle-alert" size={14} className="mt-0.5 shrink-0" />
                     {problem}
                   </p>
                 ) : null}
@@ -171,7 +171,7 @@ export function LinkManager({
           }}
           disabled={full}
         >
-          <Icon icon="lucide:plus" size={15} />
+          <Icon icon="lucide:plus" size={16} />
           Add link
         </Button>
         {full ? <p className="theme-text-faint text-xs">{`${MAX_LINKS} is the most a profile holds. Remove one to add another.`}</p> : null}

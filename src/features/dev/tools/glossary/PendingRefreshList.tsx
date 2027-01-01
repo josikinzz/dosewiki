@@ -9,7 +9,7 @@ export function PendingRefreshList({ rows, refreshed, review }: { rows: readonly
   const waiting = rows.filter((row) => row.pendingRefresh);
   return <div className="space-y-3">
     <p className="theme-text-secondary max-w-prose text-sm">These strings still use wording that an approved glossary term has replaced. The next site release updates them with the term. To keep the current wording on purpose, approve it in the one-at-a-time view; human approval is never refreshed.</p>
-    {refreshed ? null : <p className="flex items-start gap-2 text-xs text-[color:var(--theme-warning-text)]"><Icon icon="lucide:circle-alert" size={13} className="mt-px shrink-0" />The last site release could not refresh these strings because it ran offline. They change only in a later site release.</p>}
+    {refreshed ? null : <p className="flex items-start gap-2 text-xs text-[color:var(--theme-warning-text)]"><Icon icon="lucide:circle-alert" size={14} className="mt-px shrink-0" />The last site release could not refresh these strings because it ran offline. They change only in a later site release.</p>}
     {waiting.length === 0 ? <StateCard compact tone="success" icon="lucide:check-check" title="Nothing is waiting" description="No UI string disagrees with an approved glossary term in the current site release." /> : (
       <table aria-label="Waiting for glossary refresh" className="w-full text-left text-sm">
         <thead className="sr-only sm:not-sr-only"><tr className="theme-text-muted text-xs">

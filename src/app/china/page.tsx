@@ -100,7 +100,7 @@ export default async function DownloadsPage() {
         <div className="flex flex-col gap-2">
           <Button asChild variant="default" size="lg" className="justify-start self-start">
             <a href="/dosewiki-molecules.zip" download="dosewiki-molecules.zip">
-              <Icon icon="charm:download" size={18} aria-hidden="true" />
+              <Icon icon="charm:download" size={20} aria-hidden="true" />
               SVG
             </a>
           </Button>
@@ -133,7 +133,7 @@ export default async function DownloadsPage() {
           <div className="flex flex-col gap-2">
             <Button asChild variant="default" size="lg" className="justify-start self-start">
               <a href={translations.offline.href} download={translations.offline.file}>
-                <Icon icon="charm:download" size={18} aria-hidden="true" />
+                <Icon icon="charm:download" size={20} aria-hidden="true" />
                 HTML
               </a>
             </Button>

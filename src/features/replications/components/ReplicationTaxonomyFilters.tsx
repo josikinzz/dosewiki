@@ -86,7 +86,7 @@ export function ReplicationTaxonomyFilters({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="pill"
+          variant="secondary" shape="pill"
           size="auto"
           className={cn("relative", CONTROL_TRIGGER_CLASS, className)}
           onPointerEnter={() => void loadPanel()}
@@ -123,7 +123,7 @@ export function ReplicationTaxonomyFilters({
           {activeCount > 0 ? (
             <span
               aria-hidden
-              className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-dose-surface-muted px-1 text-[0.625rem] font-semibold leading-4 text-dose-accent-strong md:hidden"
+              className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-dose-surface-muted px-1 text-2xs font-semibold leading-4 text-dose-accent-strong md:hidden"
             >
               {activeCount}
             </span>
@@ -197,7 +197,7 @@ export function ReplicationActiveFilterChips({
         <li className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
-            variant="pill"
+            variant="secondary" shape="pill"
             size="pill"
             aria-label={t("Remove {{filter}} filter: {{value}}", {
               filter: t(MEDIA_LABEL),
@@ -222,7 +222,7 @@ export function ReplicationActiveFilterChips({
         <li className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
-            variant="pill"
+            variant="secondary" shape="pill"
             size="pill"
             aria-label={t("Remove year filter: {{value}}", {
               value: yearValueLabel(year, t),
@@ -246,7 +246,7 @@ export function ReplicationActiveFilterChips({
         <li key={key} className={ACTIVE_CHIP_ITEM_CLASS}>
           <Button
             type="button"
-            variant="pill"
+            variant="secondary" shape="pill"
             size="pill"
             aria-label={t("Remove {{filter}} filter: {{value}}", {
               filter: t(CHIP_LABELS[key]),

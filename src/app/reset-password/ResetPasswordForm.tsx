@@ -96,7 +96,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           />
           <Button
             type="button"
-            variant="iconGhost"
+            variant="ghost"
             size="quiet"
             onClick={() => setShowPassword((shown) => !shown)}
             aria-pressed={showPassword}

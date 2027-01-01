@@ -29,7 +29,7 @@ export const labelStory: StoryDef = {
           <input
             id="kit-label-dose"
             placeholder="e.g. 100 mg"
-            className="rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 py-2 text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)]"
+            className="rounded-control border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 py-2 text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)]"
           />
         </div>
       ),
@@ -45,7 +45,7 @@ export const labelStory: StoryDef = {
             id="kit-label-disabled"
             disabled
             placeholder="Disabled field"
-            className="peer rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 py-2 text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)] disabled:opacity-50"
+            className="peer rounded-control border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 py-2 text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)] disabled:opacity-50"
           />
           <Label htmlFor="kit-label-disabled">Locked field</Label>
         </div>

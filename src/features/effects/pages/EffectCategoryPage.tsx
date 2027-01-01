@@ -110,7 +110,7 @@ export function EffectCategoryPage({
         {tocItems.length > 0 ? <PublicTocStrip items={tocItems} /> : null}
 
         <div>
-          <Button variant="ghostPill" size="pill" asChild>
+          <Button variant="secondary" shape="pill" size="pill" asChild>
             <SmartLink href={backHref ?? publicHref.effects()}>
               <Icon icon="lucide:arrow-left" size={16} />
               {t("Back to Effects Index")}

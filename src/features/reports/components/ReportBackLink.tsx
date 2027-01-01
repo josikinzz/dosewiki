@@ -41,7 +41,7 @@ function withReportOrigin(Render: (props: { target: ReportBackTarget }) => React
 
 export const ReportBackLink = withReportOrigin(function BackButton({ target }) {
   return (
-    <Button variant="ghostPill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
+    <Button variant="secondary" shape="pill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
       <Link href={target.href}>
         <Icon icon="lucide:arrow-left" size={16} />
         <span className="min-w-0">{target.label}</span>
@@ -60,7 +60,7 @@ export const ReportFooterActions = withReportOrigin(function FooterActions({ tar
   );
 
   return (
-    <footer className="theme-report-dossier mt-2 flex flex-col gap-4 rounded-2xl px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="theme-report-dossier mt-2 flex flex-col gap-4 rounded-card px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
         <p className="theme-text-primary text-base font-semibold">{t('Lived through something similar?')}</p>
         <p className="theme-text-muted text-sm">
@@ -78,7 +78,7 @@ export const ReportFooterActions = withReportOrigin(function FooterActions({ tar
                 <span className="min-w-0">{target.label}</span>
               </Link>
             </Button>
-            <Button variant="ghostPill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
+            <Button variant="secondary" shape="pill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
               {submit}
             </Button>
           </>
@@ -87,7 +87,7 @@ export const ReportFooterActions = withReportOrigin(function FooterActions({ tar
             <Button variant="accent" size="pill" asChild className={`w-fit rounded-full ${WRAPPING_PILL_CLASS}`}>
               {submit}
             </Button>
-            <Button variant="ghostPill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
+            <Button variant="secondary" shape="pill" size="pill" asChild className={`w-fit ${WRAPPING_PILL_CLASS}`}>
               <Link href={publicHref.reports()}>
                 <Icon icon="lucide:library" size={16} />
                 <span className="min-w-0">{t('Browse more reports')}</span>

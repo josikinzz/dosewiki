@@ -46,7 +46,7 @@ export function FeedbackStatusChoices({
       <Button
         key={filter}
         type="button"
-        variant={selected ? "pillActive" : quiet ? "ghost" : "ghostPill"}
+        variant={quiet ? "ghost" : "secondary"} shape="pill" selected={selected}
         size="sm"
         aria-pressed={selected}
         onClick={() => onChange(filter)}
@@ -199,7 +199,7 @@ export function FeedbackQueueColumn<Item extends FeedbackQueueItem>(props: Feedb
         <div className="relative min-w-0 flex-1">
           <Icon
             icon="lucide:search"
-            size={15}
+            size={16}
             className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
           />
           <Input
@@ -242,7 +242,7 @@ export function FeedbackQueueColumn<Item extends FeedbackQueueItem>(props: Feedb
       </div>
       {contactSearch ? (
         <p id={`${searchId}-hint`} role="status" className="theme-text-muted flex gap-2 text-xs">
-          <Icon icon="lucide:shield" size={13} className="theme-text-faint mt-0.5 shrink-0" />
+          <Icon icon="lucide:shield" size={14} className="theme-text-faint mt-0.5 shrink-0" />
           <span>
             Contact details cannot be searched, so this search was not sent and the list shows everything under this
             status. Search by substance, page or the feedback text instead.
@@ -384,7 +384,7 @@ function ListSkeleton({ noun }: { noun: string }) {
         <div
           key={index}
           aria-hidden
-          className="space-y-2 rounded-xl px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
+          className="space-y-2 rounded-card px-3 py-3 [background:var(--theme-frosted-control-on-panel-bg)]"
         >
           <span className="theme-skeleton-pulse block h-3.5 rounded-chip" style={{ width: `${72 - index * 9}%` }} />
           <span className="theme-skeleton-pulse block h-3 w-2/5 rounded-chip" />

@@ -66,7 +66,7 @@ export function EffectTagInput({
     <div className="relative">
       <div
         className={cn(
-          "flex flex-wrap items-center gap-1.5 rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-field p-2",
+          "flex flex-wrap items-center gap-1.5 rounded-card border border-[color:var(--editor-panel-border)] theme-replication-field p-2",
           disabled ? "opacity-60" : undefined,
         )}
       >
@@ -139,7 +139,7 @@ export function EffectTagInput({
           id={`${id}-suggestions`}
           role="listbox"
           aria-label="Matching effects"
-          className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[color:var(--editor-panel-border)] theme-replication-suggestions p-1"
+          className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-card border border-[color:var(--editor-panel-border)] theme-replication-suggestions p-1"
         >
           {suggestions.map((option, index) => (
             // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- Keyboard focus and selection stay on the combobox via aria-activedescendant.
@@ -148,16 +148,17 @@ export function EffectTagInput({
               id={`${id}-option-${option.slug}`}
               role="option"
               aria-selected={index === activeIndex}
+              data-selected={index === activeIndex || undefined}
               className={buttonVariants({
-                variant: index === activeIndex ? "suggestionActive" : "suggestion",
-                size: "suggestion",
-                className: "cursor-pointer",
+                variant: "row",
+                size: "listItem",
+                className: "cursor-pointer justify-between",
               })}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => addTag(option.slug)}
             >
               <span className="truncate">{option.name}</span>
-              <span className="theme-text-faint font-mono text-[11px]">{option.slug}</span>
+              <span className="theme-text-faint font-mono text-2xs">{option.slug}</span>
             </li>
           ))}
         </ul>

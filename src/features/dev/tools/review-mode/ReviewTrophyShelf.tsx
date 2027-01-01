@@ -89,7 +89,7 @@ export function ReviewTrophyShelf({
                     trophy.earned && "theme-review-trophy-medallion--earned",
                   )}
                 >
-                  <Icon icon={trophy.icon} size={15} />
+                  <Icon icon={trophy.icon} size={16} />
                 </span>
                 <span
                   className={cn(

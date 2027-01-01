@@ -330,7 +330,7 @@ export function EditorList<T>({
         onScroll={handleScroll}
         onKeyDown={handleKeyDown}
         style={{ maxHeight }}
-        className="theme-dev-listbox min-h-0 overflow-y-auto overscroll-contain rounded-xl theme-focus-ring"
+        className="theme-dev-listbox min-h-0 overflow-y-auto overscroll-contain rounded-card theme-focus-ring"
       >
         {visible.length === 0 ? (
           <p className="theme-text-muted px-3 py-6 text-center text-sm">{emptyText}</p>
@@ -387,7 +387,7 @@ function TickBox<T>({ item, itemKey, multiSelect }: { item: T; itemKey: string; 
             : "theme-list-tick",
         )}
       >
-        {checked ? <Icon icon="lucide:check" size={12} /> : null}
+        {checked ? <Icon icon="lucide:check" size={14} /> : null}
       </span>
     </span>
   );

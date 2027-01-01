@@ -33,7 +33,7 @@ export const smartLinkStory: StoryDef = {
       render: () => (
         <SmartLink
           href="/effects"
-          className="theme-public-card theme-public-card-interactive block rounded-2xl border p-4 theme-focus-ring"
+          className="theme-public-card theme-public-card-interactive block rounded-card border p-4 theme-focus-ring"
         >
           <span className="theme-accent-heading text-sm font-semibold">
             Visual effects index

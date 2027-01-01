@@ -85,7 +85,7 @@ export function ExternalSourcePill({
       {href ? (
         <Icon
           icon="lucide:external-link"
-          size={13}
+          size={14}
           className="theme-external-link-badge-icon shrink-0"
         />
       ) : null}

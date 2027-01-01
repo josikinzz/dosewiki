@@ -29,7 +29,7 @@ export function EntryCard({
   return (
     <div
       className={cn(
-        "theme-entry-card space-y-3 rounded-lg border p-3 sm:p-4",
+        "theme-entry-card space-y-3 rounded-control border p-3 sm:p-4",
         className,
       )}
     >
@@ -49,7 +49,7 @@ export function EntryCard({
           {onRemove ? (
             <Button
               type="button"
-              variant="destructivePill"
+              variant="destructive" shape="pill"
               size="auto"
               onClick={onRemove}
               aria-label={removeLabel}

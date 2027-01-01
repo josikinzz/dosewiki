@@ -618,7 +618,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
             ) : null}
 
             <div className="relative">
-              <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+              <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 ref={searchRef}
                 type="search"
@@ -662,7 +662,7 @@ export function CopyStudioTab({ initialKey, canApprove }: CopyStudioTabProps) {
                 ) : null}
                 <Button
                   type="button"
-                  variant={editedOnly ? "pillActive" : "ghostPill"}
+                  variant="secondary" shape="pill" selected={editedOnly}
                   size="pill"
                   aria-pressed={editedOnly}
                   disabled={!catalogueReady}

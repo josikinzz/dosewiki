@@ -223,9 +223,9 @@ export function TripReportsExplorer({
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                variant="pill"
+                variant="secondary" shape="pill"
                 size="auto"
-                className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-160 data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:min-w-[9.75rem] md:w-auto md:[@media(pointer:coarse)]:min-w-[10rem]")}
+                className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-fast data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:min-w-[9.75rem] md:w-auto md:[@media(pointer:coarse)]:min-w-[10rem]")}
                 aria-label={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
                 title={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
               >
@@ -233,7 +233,7 @@ export function TripReportsExplorer({
                 <span className={cn(CONTROL_TRIGGER_LABEL_CLASS, "min-w-0 flex-1 truncate")}>{t(MODE_LABEL[viewMode])}</span>
                 <Icon
                   icon="lucide:chevron-down"
-                  className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-160 group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")}
+                  className={cn(CONTROL_TRIGGER_CHEVRON_CLASS, "transition-transform duration-fast group-data-[state=open]/report-control:rotate-180 motion-reduce:transition-none")}
                   aria-hidden
                 />
               </Button>
@@ -248,7 +248,7 @@ export function TripReportsExplorer({
                   <DropdownMenuRadioItem
                     key={mode}
                     value={mode}
-                    className={cn(CONTROL_MENU_ITEM_CLASS, "transition-colors duration-160 data-[state=checked]:bg-dose-surface-muted data-[state=checked]:text-dose-accent-strong motion-reduce:transition-none")}
+                    className={cn(CONTROL_MENU_ITEM_CLASS, "transition-colors duration-fast data-[state=checked]:bg-dose-surface-muted data-[state=checked]:text-dose-accent-strong motion-reduce:transition-none")}
                   >
                     {t(MODE_LABEL[mode])}
                   </DropdownMenuRadioItem>
@@ -355,7 +355,7 @@ export function TripReportsExplorer({
                     }}
                     className={cn(
                       focusRingClassName,
-                      "min-h-9 rounded-full px-3 text-xs font-semibold uppercase tracking-[0.1em] transition-colors duration-160 motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+                      "min-h-9 rounded-full px-3 text-xs font-semibold uppercase tracking-[0.1em] transition-colors duration-fast motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
                       selected
                         ? "theme-accent-heading bg-dose-surface-muted"
                         : "theme-text-faint hover:text-dose-text-secondary",
@@ -410,7 +410,7 @@ export function TripReportsExplorer({
                 : t("this search"),
             })}
           />
-          <Button type="button" variant="pill" size="pill" className="mt-4" onClick={clearNarrowing}>
+          <Button type="button" variant="secondary" shape="pill" size="pill" className="mt-4" onClick={clearNarrowing}>
             {t("Clear filters")}
           </Button>
         </div>
@@ -449,7 +449,7 @@ export function TripReportsExplorer({
         <p role="status" className="min-h-5 text-sm">
           {loading ? <span className="theme-feedback-enter">{t("Loading reports…")}</span> : null}
         </p>
-        {failed ? <div role="alert" className="theme-feedback-enter text-center"><p>{t("Unable to load reports.")}</p><Button variant="pill" onClick={retry}>{t("Retry")}</Button></div> : null}
+        {failed ? <div role="alert" className="theme-feedback-enter text-center"><p>{t("Unable to load reports.")}</p><Button variant="secondary" shape="pill" onClick={retry}>{t("Retry")}</Button></div> : null}
       </div>
     </div>
   );

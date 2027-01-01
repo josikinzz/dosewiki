@@ -95,14 +95,14 @@ function ExpandableNoteRow({
     <div className="mt-3">
       <div
         className={cn(
-          "theme-dose-detail-shell overflow-hidden rounded-lg",
+          "theme-dose-detail-shell overflow-hidden rounded-control",
           showPanel &&
             "ring-1 ring-[var(--theme-frosted-control-on-panel-hover-border)]",
         )}
       >
         <div
           className={cn(
-            "theme-dose-detail-row relative flex items-center justify-between rounded-lg px-3 py-1.5 text-sm",
+            "theme-dose-detail-row relative flex items-center justify-between rounded-control px-3 py-1.5 text-sm",
             showPanel && "rounded-b-none",
           )}
         >
@@ -197,12 +197,12 @@ export function DoseTiersTable({
             <div
               key={key}
               role="row"
-              className="theme-dose-tier-row relative overflow-hidden rounded-lg px-3 py-1.5 text-sm"
+              className="theme-dose-tier-row relative overflow-hidden rounded-control px-3 py-1.5 text-sm"
             >
               <div
                 aria-hidden="true"
                 data-dose-tier={key}
-                className="pointer-events-none absolute bottom-0 start-0 top-0 rounded-s-lg"
+                className="pointer-events-none absolute bottom-0 start-0 top-0 rounded-s-control"
               />
               <div className="relative flex items-center justify-between gap-3">
                 <span role="rowheader" className="theme-text-secondary font-medium">
@@ -291,7 +291,7 @@ export function DurationPanelView({
   const canEdit = editing !== null && routePath !== null;
 
   return (
-    <div className="theme-dose-duration-panel rounded-xl p-4">
+    <div className="theme-dose-duration-panel rounded-card p-4">
       <div className="mb-3 flex min-h-7 items-center justify-between gap-2">
         <h3 className="theme-text-primary flex items-center gap-2 text-sm font-semibold">
           <Icon
@@ -318,7 +318,7 @@ export function DurationPanelView({
               key={key}
               role="row"
               data-stage={key}
-              className="theme-duration-stage-row flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm"
+              className="theme-duration-stage-row flex items-center justify-between gap-3 rounded-control px-3 py-1.5 text-sm"
             >
               <span role="rowheader" className="theme-text-secondary font-medium">
                 {t(label)}

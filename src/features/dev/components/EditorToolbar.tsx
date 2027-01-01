@@ -113,9 +113,9 @@ export function EditorStatusPill({
   const content = (
     <>
       {loading ? (
-        <Icon icon="lucide:loader-2" size={13} className="shrink-0 animate-spin" />
+        <Icon icon="lucide:loader-2" size={14} className="shrink-0 animate-spin" />
       ) : icon ? (
-        <Icon icon={icon} size={13} className="shrink-0" />
+        <Icon icon={icon} size={14} className="shrink-0" />
       ) : null}
       {children}
     </>

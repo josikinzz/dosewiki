@@ -167,12 +167,12 @@ const SECTIONS: readonly StyleGuideSection[] = [
 ];
 
 const LIST_CLASS =
-  "theme-text-secondary list-disc space-y-3 pl-6 text-[1.0625rem] leading-7 marker:text-dose-text-ghost";
+  "theme-text-secondary list-disc space-y-3 pl-6 text-lead leading-7 marker:text-dose-text-ghost";
 
 function StyleGuideBodyContent({ body }: { body: StyleGuideBody }) {
   if (body.kind === "template") {
     return (
-      <p className="theme-text-secondary text-[1.0625rem] italic leading-7">
+      <p className="theme-text-secondary text-lead italic leading-7">
         &ldquo;{body.text}&rdquo;
       </p>
     );
@@ -180,7 +180,7 @@ function StyleGuideBodyContent({ body }: { body: StyleGuideBody }) {
 
   if (body.kind === "preferences") {
     return (
-      <dl className="theme-text-secondary space-y-3 text-[1.0625rem] leading-7">
+      <dl className="theme-text-secondary space-y-3 text-lead leading-7">
         {body.items.map((item) => (
           <div key={item.term} className="sm:flex sm:flex-wrap sm:gap-x-2">
             <dt>{item.context}</dt>

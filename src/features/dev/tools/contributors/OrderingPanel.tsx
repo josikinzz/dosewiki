@@ -471,7 +471,7 @@ export function OrderingPanel({
 
       {split.danglingSlugs.length > 0 ? (
         <p className="flex items-start gap-2 text-xs text-dose-warning">
-          <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
           <span>{`Curated but missing: ${split.danglingSlugs.join(", ")}. Saving drops ${split.danglingSlugs.length === 1 ? "this position" : "these positions"}.`}</span>
         </p>
       ) : null}

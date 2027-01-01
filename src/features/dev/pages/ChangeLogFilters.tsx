@@ -196,7 +196,7 @@ export function ChangeLogFilters({ controller, searchRef, nameFor, searchKey }: 
                 <Button
                   key={option.value}
                   type="button"
-                  variant={selected ? "pillActive" : "ghostPill"}
+                  variant="secondary" shape="pill" selected={selected}
                   size="pill"
                   aria-pressed={selected}
                   onClick={() => pickDate(option.value)}

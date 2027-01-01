@@ -258,7 +258,7 @@ export function EffectArticlePage({
                       <div
                         className={cn(
                           "effect-vcode-card-body prose prose-fuchsia max-w-none",
-                          "theme-text-secondary text-[0.9375rem] leading-[1.75]",
+                          "theme-text-secondary text-base leading-[1.75]",
                         )}
                       >
                         <VCodeRenderer

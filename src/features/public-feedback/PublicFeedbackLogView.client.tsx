@@ -143,7 +143,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("fixed")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-card text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -170,7 +170,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("planned")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-card text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -197,7 +197,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("other")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-card text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -224,7 +224,7 @@ export function PublicFeedbackLogView({
           <button
             type="button"
             onClick={() => setBucket("all")}
-            className="theme-focus-ring group rounded-[var(--radius-card)] text-start transition-transform active:translate-y-px"
+            className="theme-focus-ring group rounded-card text-start transition-transform active:translate-y-px"
           >
             <Surface
               variant="card"
@@ -262,7 +262,7 @@ export function PublicFeedbackLogView({
           <div className="relative w-full sm:w-64">
             <Icon
               icon="lucide:search"
-              size={15}
+              size={16}
               className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             />
             <input
@@ -271,7 +271,7 @@ export function PublicFeedbackLogView({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("Filter by substance or topic…")}
               aria-label={t("Filter feedback entries")}
-              className="theme-focus-ring theme-text-primary placeholder:theme-text-faint h-9 w-full rounded-[var(--radius-control)] border border-[var(--theme-border-subtle)] [background:var(--theme-field-surface)] pl-9 pr-8 text-sm"
+              className="theme-focus-ring theme-text-primary placeholder:theme-text-faint h-9 w-full rounded-control border border-[var(--theme-border-subtle)] [background:var(--theme-field-surface)] pl-9 pr-8 text-sm"
             />
             {query && (
               <button
@@ -315,7 +315,7 @@ export function PublicFeedbackLogView({
                           className="theme-focus-ring inline-flex items-center gap-1 rounded-full border border-[var(--theme-frosted-panel-border)] [background:var(--theme-frosted-control-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--theme-accent-strong)] transition-colors hover:[background:var(--theme-frosted-control-hover-bg)]"
                         >
                           {entry.substanceTitle}
-                          <Icon icon="lucide:arrow-up-right" size={12} />
+                          <Icon icon="lucide:arrow-up-right" size={14} />
                         </SmartLink>
                       ) : (
                         <Badge variant="outline">{t("Site-wide")}</Badge>
@@ -326,7 +326,7 @@ export function PublicFeedbackLogView({
                       </Badge>
 
                       <Badge variant={outcome.variant} className="gap-1">
-                        <Icon icon={outcome.icon} size={12} />
+                        <Icon icon={outcome.icon} size={14} />
                         {t(outcome.label)}
                       </Badge>
                     </div>
@@ -340,8 +340,8 @@ export function PublicFeedbackLogView({
                   </div>
 
                   <div className="space-y-1">
-                    <p className="theme-text-faint flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
-                      <Icon icon="lucide:message-square-quote" size={13} />
+                    <p className="theme-text-faint flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider">
+                      <Icon icon="lucide:message-square-quote" size={14} />
                       {t("What a reader flagged")}
                     </p>
                     <p className="theme-text-secondary text-sm leading-relaxed text-pretty">
@@ -353,10 +353,10 @@ export function PublicFeedbackLogView({
                     padding="sm"
                     className="border-l-2 border-l-[var(--theme-accent-strong)] space-y-1"
                   >
-                    <p className="theme-text-primary flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
+                    <p className="theme-text-primary flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider">
                       <Icon
                         icon={outcome.icon}
-                        size={13}
+                        size={14}
                         className={
                           entry.outcome === "fixed" || entry.outcome === "partially-fixed"
                             ? "text-[color:var(--theme-success-text)]"
@@ -385,7 +385,7 @@ export function PublicFeedbackLogView({
         <div className="flex items-start gap-2.5">
           <Icon
             icon="lucide:shield-check"
-            size={18}
+            size={20}
             className="theme-text-muted mt-0.5 shrink-0"
           />
           <p className="theme-text-secondary text-xs leading-relaxed text-pretty">

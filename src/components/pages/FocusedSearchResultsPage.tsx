@@ -215,11 +215,11 @@ export function FocusedSearchResultsPage({
                       ) : null}
                       <SmartLink
                         href={getMatchHref(match)}
-                        className="theme-search-suggestion flex h-auto w-full flex-col items-stretch justify-start gap-2.5 whitespace-normal rounded-xl border border-transparent bg-transparent px-4 py-4 text-start text-sm transition-[background-color,border-color,box-shadow,color] duration-200 theme-focus-ring sm:px-5"
+                        className="theme-search-suggestion flex h-auto w-full flex-col items-stretch justify-start gap-2.5 whitespace-normal rounded-card border border-transparent bg-transparent px-4 py-4 text-start text-sm transition-[background-color,border-color,box-shadow,color] duration-fast theme-focus-ring sm:px-5"
                         data-highlighted={isBestMatch}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="theme-search-suggestion-icon inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+                          <span className="theme-search-suggestion-icon inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control">
                             <Icon icon={getSuggestionIcon(match)} size={16} />
                           </span>
                           <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -233,7 +233,7 @@ export function FocusedSearchResultsPage({
                               <HighlightedText
                                 text={aliasPreview}
                                 query={highlightQuery}
-                                className="theme-search-suggestion-aliases min-w-0 truncate text-[0.6875rem] font-medium leading-4"
+                                className="theme-search-suggestion-aliases min-w-0 truncate text-2xs font-medium leading-4"
                                 markClassName="theme-search-highlight-mark"
                               />
                             ) : null}
@@ -253,7 +253,7 @@ export function FocusedSearchResultsPage({
                             <HighlightedText
                               text={descriptionText}
                               query={highlightQuery}
-                              className="theme-search-suggestion-secondary line-clamp-2 text-[0.8125rem] leading-5"
+                              className="theme-search-suggestion-secondary line-clamp-2 text-sm leading-5"
                               markClassName="theme-search-highlight-mark"
                             />
                           ) : null}

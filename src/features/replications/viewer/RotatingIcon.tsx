@@ -18,7 +18,7 @@ export function RotatingIcon({
       aria-hidden
       data-rotating-icon
       className={cn(
-        "grid place-items-center transition-transform duration-200 motion-reduce:transition-none",
+        "grid place-items-center transition-transform duration-fast motion-reduce:transition-none",
         rotated ? "rotate-90" : "rotate-0",
         className,
       )}

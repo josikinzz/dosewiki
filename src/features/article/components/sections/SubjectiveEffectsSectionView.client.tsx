@@ -120,10 +120,10 @@ export const SubjectiveEffectsSectionView = memo(
           <aside
             aria-label={t("Subjective effects stub notice")}
             role="note"
-            className="theme-subjective-stub-panel backdrop-safe relative isolate flex items-center gap-3 overflow-hidden rounded-2xl border px-3.5 py-2 sm:px-4 sm:py-2.5"
+            className="theme-subjective-stub-panel backdrop-safe relative isolate flex items-center gap-3 overflow-hidden rounded-card border px-3.5 py-2 sm:px-4 sm:py-2.5"
           >
             <span className="theme-subjective-stub-icon grid size-9 shrink-0 place-items-center rounded-full border sm:size-10">
-              <Icon icon="tabler:egg-cracked" size={22} className="shrink-0" />
+              <Icon icon="tabler:egg-cracked" size={24} className="shrink-0" />
             </span>
             <p className="theme-subjective-stub-copy text-sm font-medium leading-6 [text-wrap:pretty]">
               {t(subjectiveEffectsStubText)}

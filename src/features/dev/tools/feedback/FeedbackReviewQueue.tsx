@@ -764,7 +764,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
   const hiddenByList =
     selected && selectedIndex < 0 ? (
       <p className="flex flex-wrap items-center gap-x-2">
-        <Icon icon="lucide:eye-off" size={13} className="theme-text-faint shrink-0" />
+        <Icon icon="lucide:eye-off" size={14} className="theme-text-faint shrink-0" />
         <span>
           {matchesFilter(selected.status, activeFilter)
             ? "The list does not show this item right now."
@@ -801,7 +801,7 @@ export function FeedbackReviewQueue<Item extends FeedbackQueueItem>({
         >
           Reject
         </Button>
-        <Button type="button" variant="quiet" size="quiet" disabled={bulkPending} onClick={() => setChecked(new Set())}>
+        <Button type="button" variant="ghost" shape="pill" size="quiet" disabled={bulkPending} onClick={() => setChecked(new Set())}>
           Clear
         </Button>
       </div>

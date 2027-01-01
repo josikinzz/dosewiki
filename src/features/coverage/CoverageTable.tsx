@@ -33,7 +33,7 @@ import {
 export type CoverageMode = "content" | "citations";
 
 const TABLE_WRAP_CLASS =
-  "relative overflow-hidden rounded-2xl border border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent";
+  "relative overflow-hidden rounded-card border border-dose-card-border shadow-[var(--theme-elevation-xl)] after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-30 after:w-10 after:bg-gradient-to-l after:from-dose-surface after:to-transparent";
 const TABLE_SCROLL_CLASS = "max-h-[75vh] overflow-auto";
 const TABLE_CLASS = "w-full border-collapse text-left text-sm";
 const HEAD_ROW_CLASS = "border-b border-dose-divider bg-dose-surface-muted";
@@ -181,7 +181,7 @@ function ReviewDeadlineBanner({ rows }: { rows: CoverageRow[] }) {
   return (
     <Surface variant="public" padding="lg" radius="xl">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.16em]">
+        <h2 className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]">
           Launch review · deadline {REVIEW_DEADLINE.label}
         </h2>
         <span className="theme-text-faint text-xs tabular-nums">
@@ -468,7 +468,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
             <thead>
               <tr className={HEAD_ROW_CLASS}>
                 <th scope="col" className={CORNER_CELL_CLASS}>
-                  <span className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.16em]">
+                  <span className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]">
                     Substance
                   </span>
                 </th>
@@ -485,7 +485,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
                         size={16}
                         className="theme-text-faint"
                       />
-                      <span className="theme-text-secondary text-[10px] font-semibold uppercase tracking-[0.08em]">
+                      <span className="theme-text-secondary text-2xs font-semibold uppercase tracking-[0.08em]">
                         {column.shortLabel}
                       </span>
                     </span>
@@ -507,7 +507,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
                         size={16}
                         className="theme-text-faint"
                       />
-                      <span className="theme-text-secondary text-[10px] font-semibold uppercase tracking-[0.08em]">
+                      <span className="theme-text-secondary text-2xs font-semibold uppercase tracking-[0.08em]">
                         {column.shortLabel}
                       </span>
                     </span>
@@ -526,7 +526,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
                         <span className="flex min-w-0 items-baseline gap-1.5">
                           <SmartLink
                             href={`/${row.slug}`}
-                            className="theme-text-primary truncate rounded-sm text-sm hover:text-dose-accent-strong hover:underline theme-focus-ring"
+                            className="theme-text-primary truncate rounded-chip text-sm hover:text-dose-accent-strong hover:underline theme-focus-ring"
                           >
                             {row.name}
                           </SmartLink>
@@ -538,7 +538,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
                             aria-label={`Open ${row.name} article in a new tab`}
                             className="theme-text-faint shrink-0 self-center opacity-0 transition-opacity hover:text-dose-accent-strong focus-visible:opacity-100 group-hover/row:opacity-100"
                           >
-                            <Icon icon="ph:arrow-square-out" size={13} />
+                            <Icon icon="ph:arrow-square-out" size={14} />
                           </a>
                           <a
                             href={`/dev/articles/${row.slug}`}
@@ -548,18 +548,18 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
                             aria-label={`Open ${row.name} in the dev editor`}
                             className="theme-text-faint shrink-0 self-center opacity-0 transition-opacity hover:text-dose-accent-strong focus-visible:opacity-100 group-hover/row:opacity-100"
                           >
-                            <Icon icon="ph:pencil-simple" size={13} />
+                            <Icon icon="ph:pencil-simple" size={14} />
                           </a>
                         </span>
                         {mode === "citations" ? (
                           <span
-                            className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-dose-text-ghost"
+                            className="shrink-0 text-2xs uppercase tracking-[0.08em] text-dose-text-ghost"
                             title={bibliography.description}
                           >
                             {bibliography.label}
                           </span>
                         ) : row.visibility !== "public" ? (
-                          <span className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-dose-text-ghost">
+                          <span className="shrink-0 text-2xs uppercase tracking-[0.08em] text-dose-text-ghost">
                             {UNLISTED_LABEL[row.visibility]}
                           </span>
                         ) : null}
@@ -629,7 +629,7 @@ export function CoverageTable({ columns, rows }: CoverageTableProps) {
             <tfoot>
               <tr className={FOOT_ROW_CLASS}>
                 <th scope="row" className={FOOT_LABEL_CLASS}>
-                  <span className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.16em]">
+                  <span className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]">
                     {gapLabel}
                   </span>
                 </th>

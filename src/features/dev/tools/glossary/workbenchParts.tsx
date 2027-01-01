@@ -22,7 +22,7 @@ type SearchFieldProps = {
 export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ label, value, onChange, placeholder, description, className }, ref) {
   return (
     <div className={cn("relative", className)}>
-      <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+      <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
       <Input
         ref={ref}
         type="search"
@@ -75,7 +75,7 @@ export function ChoiceGrid<T extends string>({ label, choices, value, onChange, 
           <Button
             key={choice.value}
             type="button"
-            variant={selected ? "pillActive" : "ghostPill"}
+            variant="secondary" shape="pill" selected={selected}
             size="pill"
             aria-pressed={selected}
             aria-label={choice.short ? `${choice.label}${typeof choice.count === "number" ? `, ${choice.count}` : choice.count === null ? ", not loaded" : ""}` : undefined}

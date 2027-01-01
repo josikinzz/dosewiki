@@ -36,10 +36,10 @@ function BoardSkeleton() {
       {Array.from({ length: 6 }, (_, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 rounded-lg border border-[color:var(--editor-chip-border)] p-2"
+          className="flex items-center gap-3 rounded-control border border-[color:var(--editor-chip-border)] p-2"
         >
-          <SkeletonPulse width="w-5" height="h-5" tone="strong" className="rounded-md" />
-          <SkeletonPulse width="w-14" height="h-14" className="shrink-0 rounded-lg" />
+          <SkeletonPulse width="w-5" height="h-5" tone="strong" className="rounded-control" />
+          <SkeletonPulse width="w-14" height="h-14" className="shrink-0 rounded-control" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <SkeletonPulse width="w-1/2" height="h-3.5" tone="strong" />
             <SkeletonPulse width="w-1/3" height="h-3" />
@@ -196,7 +196,7 @@ export function SubstanceGalleryPanel({
               disabled={!save.isDirty || save.state === "saving" || exclusions.over}
               onClick={() => void save.persist(curation, save.expectedUpdatedAt)}
             >
-              <Icon icon="lucide:save" size={15} />
+              <Icon icon="lucide:save" size={16} />
               Save gallery
             </Button>
             <ApplyPlaylistMenu
@@ -206,7 +206,7 @@ export function SubstanceGalleryPanel({
             />
             <Button
               type="button"
-              variant="glass"
+              variant="secondary" shape="pill"
               size="icon"
               className={`h-8 w-8 ${TOUCH_ICON}`}
               disabled={!undo.canUndo}
@@ -214,11 +214,11 @@ export function SubstanceGalleryPanel({
               title="Undo (Cmd/Ctrl+Z)"
               onClick={undo.undo}
             >
-              <Icon icon="lucide:undo-2" size={15} />
+              <Icon icon="lucide:undo-2" size={16} />
             </Button>
             <Button
               type="button"
-              variant="glass"
+              variant="secondary" shape="pill"
               size="icon"
               className={`h-8 w-8 ${TOUCH_ICON}`}
               disabled={!undo.canRedo}
@@ -226,7 +226,7 @@ export function SubstanceGalleryPanel({
               title="Redo (Cmd/Ctrl+Shift+Z)"
               onClick={undo.redo}
             >
-              <Icon icon="lucide:redo-2" size={15} />
+              <Icon icon="lucide:redo-2" size={16} />
             </Button>
             <Button
               type="button"
@@ -235,7 +235,7 @@ export function SubstanceGalleryPanel({
               disabled={!save.isDirty || save.state === "saving"}
               onClick={save.discard}
             >
-              <Icon icon="lucide:rotate-ccw" size={15} />
+              <Icon icon="lucide:rotate-ccw" size={16} />
               Discard changes
             </Button>
             {save.expectedUpdatedAt ? (

@@ -279,7 +279,7 @@ export function WritingPane({
             aria-busy={saving || undefined}
             onClick={askSave}
           >
-            <Icon icon={canApprove ? (draft.status === "published" ? "lucide:upload" : "lucide:save") : "lucide:send"} size={15} />
+            <Icon icon={canApprove ? (draft.status === "published" ? "lucide:upload" : "lucide:save") : "lucide:send"} size={16} />
             {primaryLabel}
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={!isDirty || saving || uncertain || controller.readOnly} onClick={askDiscard}>
@@ -534,7 +534,7 @@ function DockBlocker({
     return (
       <div role="alert" className="theme-warning-text flex flex-wrap items-start gap-x-3 gap-y-2 text-xs">
         <p className="flex min-w-0 flex-1 basis-64 items-start gap-2">
-          <Icon icon="lucide:triangle-alert" size={13} className="mt-0.5 shrink-0" />
+          <Icon icon="lucide:triangle-alert" size={14} className="mt-0.5 shrink-0" />
           <span>
             <strong className="font-semibold">Publication has not been confirmed.</strong> Editing and discard are locked until you retry the original publication; it is sent exactly as before, never as a new save.
           </span>
@@ -549,7 +549,7 @@ function DockBlocker({
   if (!content) return null;
   return (
     <p className="theme-text-muted flex items-start gap-2 text-xs">
-      <Icon icon="lucide:info" size={13} className="theme-text-faint mt-0.5 shrink-0" />
+      <Icon icon="lucide:info" size={14} className="theme-text-faint mt-0.5 shrink-0" />
       <span>{content}</span>
     </p>
   );

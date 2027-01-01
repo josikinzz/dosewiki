@@ -271,7 +271,7 @@ export function Mermaid({ chart, title }: { chart: string; title?: string }) {
 
   return (
     <figure ref={figureRef} className="my-6">
-      <div className="theme-card-surface flex min-h-[300px] items-center justify-center overflow-auto rounded-2xl border p-6">
+      <div className="theme-card-surface flex min-h-[300px] items-center justify-center overflow-auto rounded-card border p-6">
         <div className="relative w-full">
           <div
             ref={canvasRef}
@@ -282,13 +282,13 @@ export function Mermaid({ chart, title }: { chart: string; title?: string }) {
           />
         </div>
         {error ? (
-          <pre className="theme-card-surface theme-text-secondary m-0 max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-xl border p-4 font-mono text-sm">
+          <pre className="theme-card-surface theme-text-secondary m-0 max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-card border p-4 font-mono text-sm">
             {`Diagram failed to render: ${error}\n\n${chart.trim()}`}
           </pre>
         ) : null}
       </div>
       {title ? (
-        <figcaption className="theme-text-muted mt-2.5 text-[0.8125rem] leading-5">
+        <figcaption className="theme-text-muted mt-2.5 text-sm leading-5">
           {title}
         </figcaption>
       ) : null}

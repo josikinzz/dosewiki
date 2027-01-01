@@ -43,7 +43,7 @@ export function ReviewBatchSignOff({
           className="theme-divider flex flex-col gap-2 rounded-card border px-4 py-2.5 text-sm sm:flex-row sm:items-center"
         >
           <p className="theme-text-secondary flex min-w-0 flex-1 items-center gap-2">
-            <Icon icon="lucide:list-checks" size={15} className="theme-text-faint shrink-0" aria-hidden />
+            <Icon icon="lucide:list-checks" size={16} className="theme-text-faint shrink-0" aria-hidden />
             <span>
               {count.toLocaleString()} {count === 1 ? "article" : "articles"} {filtered ? "in this view" : "in the queue"} {count === 1 ? "waits" : "wait"} for review.
               {frozen ? " Writes are paused, so bulk confirmation waits until they resume." : null}
@@ -62,7 +62,7 @@ export function ReviewBatchSignOff({
               setConfirming([...candidates]);
             }}
           >
-            <Icon icon="lucide:badge-check" size={15} />
+            <Icon icon="lucide:badge-check" size={16} />
             {running ? "Confirming…" : label}
           </Button>
         </section>

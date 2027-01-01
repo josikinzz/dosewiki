@@ -296,7 +296,7 @@ export function TripReportPortalTab({
   const hiddenByList =
     selected && queuePosition.index < 0 ? (
       <p className="flex flex-wrap items-center gap-x-2">
-        <Icon icon="lucide:eye-off" size={13} className="theme-text-faint shrink-0" />
+        <Icon icon="lucide:eye-off" size={14} className="theme-text-faint shrink-0" />
         <span>
           {bucket !== "all" && bucketOf(selected) !== bucket
             ? `${PORTAL_BUCKET_LABELS[bucket]} does not list ${selected.origin === "published" ? "published reports" : `${selected.intakeStatus === "published" ? "published" : selected.intakeStatus} submissions`}, so this one is not in the list now.`
@@ -351,7 +351,7 @@ export function TripReportPortalTab({
             >
               Reject
             </Button>
-            <Button type="button" variant="quiet" size="quiet" disabled={busy} onClick={() => setCheckedIds(new Set())}>
+            <Button type="button" variant="ghost" shape="pill" size="quiet" disabled={busy} onClick={() => setCheckedIds(new Set())}>
               Clear
             </Button>
           </div>
@@ -609,7 +609,7 @@ function IdlePane({
       {undo ? <p className="theme-text-muted text-sm">{undo}</p> : null}
       <EditorPanel variant="subtle" className="space-y-3 px-5 py-6">
         <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-          <Icon icon="lucide:notebook-pen" size={18} className="theme-icon-accent shrink-0" />
+          <Icon icon="lucide:notebook-pen" size={20} className="theme-icon-accent shrink-0" />
           {waiting ? "Pick a report to open it here" : filtered ? "Nothing in this view" : "Nothing to open"}
         </p>
         {waiting ? (

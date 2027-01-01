@@ -31,16 +31,16 @@ export const RAIL_SCROLL_PAGE_RATIO = 0.7;
 export const RAIL_EDGE_SLACK_PX = 4;
 
 export const RAIL_TAB_CLASS =
-  "theme-dev-rail-tab inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2 text-sm 2xl:px-2.5 font-medium transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45 [@media(pointer:coarse)]:min-h-11";
+  "theme-dev-rail-tab inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2 text-sm 2xl:px-2.5 font-medium transition-[background-color,color,box-shadow] duration-fast motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45 [@media(pointer:coarse)]:min-h-11";
 
 export const MENU_ROW_CLASS =
-  "theme-dev-rail-tab flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11";
+  "theme-dev-rail-tab flex min-h-9 w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm font-medium transition-[background-color,color,box-shadow] duration-fast motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11";
 const MENU_CONTENT_CLASS = "p-1.5 motion-reduce:animate-none";
 
 export const RAIL_GROUP_CAPTION_CLASS = "theme-dev-rail-group type-meta-label shrink-0 select-none";
 
 export const RAIL_ICON_BUTTON_CLASS =
-  `theme-dev-rail-button flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-200 motion-reduce:transition-none ${TOUCH_ICON}`;
+  `theme-dev-rail-button flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-colors duration-fast motion-reduce:transition-none ${TOUCH_ICON}`;
 export const INLINE_RAIL_TOTAL_LIMIT = 5;
 
 export function RailDivider({ className }: { className?: string }) {
@@ -131,11 +131,11 @@ export function ToolGlyph({ icon, className }: { icon: string; className?: strin
 }
 
 export function MenuChevron({ open }: { open: boolean }) {
-  return <Icon icon="lucide:chevron-down" size={14} className={cn("theme-text-faint shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />;
+  return <Icon icon="lucide:chevron-down" size={14} className={cn("theme-text-faint shrink-0 transition-transform duration-fast motion-reduce:transition-none", open && "rotate-180")} />;
 }
 
 function ExternalGlyph() {
-  return <Icon icon="lucide:arrow-up-right" size={13} className="theme-text-faint shrink-0" />;
+  return <Icon icon="lucide:arrow-up-right" size={14} className="theme-text-faint shrink-0" />;
 }
 
 function RailPill({ item, isActive, onTabChange, onOpenHref }: { item: ToolTabItem; isActive: boolean; onTabChange: (tab: DevModeTab) => void; onOpenHref?: (href: string) => void }) {
@@ -232,7 +232,7 @@ export function RailLockedMenu({ locked, showDivider = true }: { locked: readonl
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button type="button" className={cn(RAIL_TAB_CLASS, "theme-text-faint")}>
-            <Icon icon="lucide:lock" size={13} className="shrink-0" />
+            <Icon icon="lucide:lock" size={14} className="shrink-0" />
             <SpokenLabel visible="Locked" spoken={`Locked, ${locked.length} locked`} />
             <span aria-hidden className="tabular-nums">{locked.length}</span>
             <MenuChevron open={open} />

@@ -63,7 +63,7 @@
 
   .theme-dev-rail-tab:focus-visible,
   .theme-dev-rail-button:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: 2px;
   }
 
@@ -142,7 +142,7 @@
   }
 
   .theme-dev-link-row:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: -1px;
   }
 
@@ -202,7 +202,7 @@
 
   .theme-dev-sheet-search:focus-visible,
   .theme-dev-rail-search:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: 2px;
   }
 
@@ -308,7 +308,7 @@
   }
 
   .theme-replication-facet-heading:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: -2px;
   }
 
@@ -350,7 +350,7 @@
   }
 
   .theme-replication-list-row:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: -1px;
   }
 
@@ -359,7 +359,7 @@
   }
 
   .theme-replication-card:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: 2px;
   }
 
@@ -411,7 +411,7 @@
   }
 
   .theme-focus-ring-tight:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: 1px;
   }
 
@@ -564,7 +564,7 @@
   }
 
   .theme-editor-disclosure-trigger:focus-visible {
-    outline: 1px solid var(--theme-text-secondary);
+    outline: 2px solid var(--theme-text-secondary);
     outline-offset: 2px;
   }
 

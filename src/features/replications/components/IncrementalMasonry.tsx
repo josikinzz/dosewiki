@@ -122,7 +122,7 @@ export function IncrementalMasonry({
         >
           <Button
             type="button"
-            variant="pill"
+            variant="secondary" shape="pill"
             size="pill"
             onClick={() => setVisibleCount((count) => count + MASONRY_PAGE)}
             className="min-h-11 gap-1.5"

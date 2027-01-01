@@ -32,7 +32,7 @@ export function ReviewStatusBannerViewMarkup({
     <div
       role="status"
       className={cn(
-        "theme-article-stub-banner flex items-center gap-3 self-start rounded-xl border py-2 pl-2.5 pr-4",
+        "theme-article-stub-banner flex items-center gap-3 self-start rounded-card border py-2 pl-2.5 pr-4",
         className,
       )}
     >

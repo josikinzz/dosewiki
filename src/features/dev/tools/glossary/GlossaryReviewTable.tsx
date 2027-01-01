@@ -444,8 +444,8 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
               ))}
               {form.labelOnly ? <EditorStatusPill tone="info" inline icon="lucide:tag">Label only</EditorStatusPill> : null}
               {form.matchCase !== "auto" ? <EditorStatusPill tone="info" inline icon="lucide:type">{MATCH_CASE_LABEL[form.matchCase]}</EditorStatusPill> : null}
-              {form.usageNote.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:sticky-note" size={12} />Note</span> : null}
-              {form.reference.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:book-marked" size={12} />Source</span> : null}
+              {form.usageNote.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:sticky-note" size={14} />Note</span> : null}
+              {form.reference.trim() ? <span className="theme-text-muted inline-flex items-center gap-1"><Icon icon="lucide:book-marked" size={14} />Source</span> : null}
             </span>
           ) : null}
         </div>
@@ -565,13 +565,13 @@ function GlossaryTermRow({ row, editDrafts, gloss, usage, impact, canDefine, dis
             </Button>
           ) : null}
         >
-          {writing ? <span className="theme-text-muted inline-flex items-center gap-1.5 text-xs" aria-hidden><Icon icon="lucide:loader-circle" size={12} className="motion-safe:animate-spin" />Saving</span> : null}
+          {writing ? <span className="theme-text-muted inline-flex items-center gap-1.5 text-xs" aria-hidden><Icon icon="lucide:loader-circle" size={14} className="motion-safe:animate-spin" />Saving</span> : null}
         </ApprovalActions>
         <div role="status" className={notice ? `flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${notice.tone === "danger" ? "text-[color:var(--theme-danger-text)]" : "text-[color:var(--theme-success-text)]"}` : "sr-only"}>
           {notice ? (
             <>
               <span className="inline-flex items-start gap-1.5">
-                <Icon icon={notice.tone === "danger" ? (notice.frozen ? "lucide:circle-pause" : "lucide:circle-alert") : "lucide:circle-check"} size={13} className="mt-px shrink-0" />
+                <Icon icon={notice.tone === "danger" ? (notice.frozen ? "lucide:circle-pause" : "lucide:circle-alert") : "lucide:circle-check"} size={14} className="mt-px shrink-0" />
                 <span>{notice.message}</span>
               </span>
               {notice.conflict ? (
@@ -653,7 +653,7 @@ function GlossaryDefinition({ term, gloss, held, onSave }: GlossaryDefinitionPro
   return (
     <Button
       type="button"
-      variant="quiet"
+      variant="ghost" shape="pill"
       size="auto"
       className={`group -mx-1 inline-flex items-start gap-1.5 whitespace-normal rounded-control px-1 text-left text-xs font-normal leading-relaxed ${gloss ? "theme-text-secondary" : "theme-text-faint"}`}
       disabled={held}
@@ -661,7 +661,7 @@ function GlossaryDefinition({ term, gloss, held, onSave }: GlossaryDefinitionPro
     >
       <span>{gloss ?? "No definition yet"}</span>
       <span className="sr-only">{" "}(edit definition for {term})</span>
-      <Icon icon="lucide:pencil" size={12} className="mt-0.5 shrink-0 opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100" />
+      <Icon icon="lucide:pencil" size={14} className="mt-0.5 shrink-0 opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100" />
     </Button>
   );
 }

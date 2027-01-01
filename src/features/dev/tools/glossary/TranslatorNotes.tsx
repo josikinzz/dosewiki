@@ -138,7 +138,7 @@ function NoteSection({ state, row }: { state: TranslatorNotesState; row: Transla
     return (
       <div role="group" aria-label={`Translator's note: ${row.label}`} className="md:pl-[calc(50%+0.75rem)]">
         <Button size="sm" variant="ghost" className="theme-text-muted -ml-2 text-xs" aria-label={`Add translator's note under ${row.label}`} onClick={() => setOpen(true)}>
-          <Icon icon="lucide:plus" size={13} />
+          <Icon icon="lucide:plus" size={14} />
           Add translator&apos;s note
         </Button>
       </div>
@@ -147,7 +147,7 @@ function NoteSection({ state, row }: { state: TranslatorNotesState; row: Transla
   return (
     <div className="min-w-0 space-y-2 break-words rounded-card border border-dashed border-[color:var(--editor-panel-border)] p-3" role="group" aria-label={`Translator's note: ${row.label}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="theme-text-muted inline-flex items-center gap-1.5 text-xs"><Icon icon="lucide:sticky-note" size={13} />Translator&apos;s note · {row.label}</span>
+        <span className="theme-text-muted inline-flex items-center gap-1.5 text-xs"><Icon icon="lucide:sticky-note" size={14} />Translator&apos;s note · {row.label}</span>
         {mark ? <EditorStatusPill tone={mark.tone} inline>{mark.label}</EditorStatusPill> : null}
       </div>
       {row.approved !== null ? <p lang={state.locale} dir="auto" className="theme-text-primary whitespace-pre-wrap">{row.approved}</p> : null}

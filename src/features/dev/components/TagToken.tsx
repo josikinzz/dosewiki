@@ -15,15 +15,15 @@ export interface TagTokenProps extends HTMLAttributes<HTMLSpanElement> {
 
 const tagTokenVariantClasses: Record<NonNullable<TagTokenProps["variant"]>, string> = {
   default:
-    "gap-1.5 rounded-lg px-2.5 py-1 text-sm",
+    "gap-1.5 rounded-control px-2.5 py-1 text-sm",
   compact:
-    "gap-1 rounded-md px-1.5 py-0.5 text-xs",
+    "gap-1 rounded-control px-1.5 py-0.5 text-xs",
   interactive:
-    "gap-1.5 rounded-lg px-2.5 py-1 text-sm hover:border-[color:var(--editor-panel-border-strong)] hover:bg-[var(--editor-panel-bg-subtle)]",
+    "gap-1.5 rounded-control px-2.5 py-1 text-sm hover:border-[color:var(--editor-panel-border-strong)] hover:bg-[var(--editor-panel-bg-subtle)]",
   readonly:
-    "gap-1.5 rounded-lg px-2.5 py-1 text-sm opacity-80",
+    "gap-1.5 rounded-control px-2.5 py-1 text-sm opacity-80",
   danger:
-    "gap-1.5 rounded-lg border-[color:var(--theme-danger-border)] bg-[color:var(--theme-danger-bg)] px-2.5 py-1 text-sm text-[color:var(--theme-danger-text)]",
+    "gap-1.5 rounded-control border-[color:var(--theme-danger-border)] bg-[color:var(--theme-danger-bg)] px-2.5 py-1 text-sm text-[color:var(--theme-danger-text)]",
 };
 
 export function TagToken({
@@ -53,8 +53,8 @@ export function TagToken({
       {canRemove ? (
         <Button
           type="button"
-          variant="tagRemove"
-          size="auto"
+          variant="ghost" shape="pill"
+          size="iconInline"
           className={cn(
             TOUCH_HALO,
             removeTone === "danger" && "text-dose-danger hover:bg-[rgb(var(--c-rose)/0.16)] hover:text-dose-danger",

@@ -77,7 +77,7 @@ export function PanelIconButton({ onClick, children, active, className, ...rest 
   return (
     <Button
       type="button"
-      variant={active ? "pillActive" : "ghostPill"}
+      variant="secondary" shape="pill" selected={active}
       size="auto"
       onClick={onClick}
       className={cn(
@@ -143,7 +143,7 @@ export function PanelBadge({
       variant={variant}
       title={title}
       className={cn(
-        "shrink-0 px-1.5 py-0 text-[0.6875rem] font-semibold tracking-normal normal-case",
+        "shrink-0 px-1.5 py-0 text-2xs font-semibold tracking-normal normal-case",
         className,
       )}
     >
@@ -180,7 +180,7 @@ export function PanelButton({
       className={cn(
         TOUCH_PILL,
         PANEL_ICON[14],
-        "min-h-8 gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold",
+        "min-h-8 gap-1.5 rounded-control px-3 py-1.5 text-xs font-semibold",
         className,
       )}
       {...props}

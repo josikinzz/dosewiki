@@ -72,7 +72,7 @@ export function LayoutMoveDialog({ request, destinations, holds, publishingNote,
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
-          <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+          <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             type="search"
             value={query}

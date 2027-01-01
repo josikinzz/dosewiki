@@ -43,7 +43,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${proseLinkClassName} inline-flex items-center gap-0.5`}>
       {children}
-      <Icon icon="lucide:external-link" size={12} className="opacity-60" aria-hidden="true" />
+      <Icon icon="lucide:external-link" size={14} className="opacity-60" aria-hidden="true" />
     </a>
   );
 }
@@ -66,7 +66,7 @@ function PackDownload({ label, lang, file, noun }: { label: string; lang: string
     <div className="flex min-w-0 flex-col gap-2">
       <Button asChild variant="default" size="lg" className="justify-start">
         <a href={file.href} download={file.file} lang={lang}>
-          <Icon icon="charm:download" size={18} aria-hidden="true" />
+          <Icon icon="charm:download" size={20} aria-hidden="true" />
           {label}
         </a>
       </Button>
@@ -166,7 +166,7 @@ export function DownloadsCatalogue({
         >
           {FORMATS.map(({ value, zh, en, icon }) => (
             <ToggleGroupItem key={value} value={value} className={SEGMENT_CLASS}>
-              <Icon icon={icon} size={18} aria-hidden="true" />
+              <Icon icon={icon} size={20} aria-hidden="true" />
               <span className="flex flex-col items-start gap-0 leading-tight">
                 <span lang="zh-Hans">{zh}</span>
                 <span className="text-xs font-normal opacity-80">{en}</span>

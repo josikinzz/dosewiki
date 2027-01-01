@@ -65,7 +65,7 @@ export function TemplateInitialization({
           </p>
         </div>
         <Button variant="accent" onClick={onUseClassStructure} disabled={busy || !classStructureReady}>
-          <Icon icon={busy ? "lucide:loader-2" : "lucide:git-fork"} size={15} className={busy ? "animate-spin" : undefined} />
+          <Icon icon={busy ? "lucide:loader-2" : "lucide:git-fork"} size={16} className={busy ? "animate-spin" : undefined} />
           Use class structure
         </Button>
       </div>
@@ -92,7 +92,7 @@ export function TemplateInitialization({
           )}
         </EditorField>
         <Button variant="outline" onClick={onUseSmiles} disabled={busy || !smiles.trim()}>
-          <Icon icon={busy ? "lucide:loader-2" : "lucide:sparkles"} size={15} className={busy ? "animate-spin" : undefined} />
+          <Icon icon={busy ? "lucide:loader-2" : "lucide:sparkles"} size={16} className={busy ? "animate-spin" : undefined} />
           Use SMILES
         </Button>
       </div>
@@ -114,7 +114,7 @@ export function TemplateInitialization({
               searchPlaceholder="Search class members"
             />
             <Button variant="outline" onClick={onUseMember} disabled={busy || !memberReady}>
-              <Icon icon={busy ? "lucide:loader-2" : "lucide:copy"} size={15} className={busy ? "animate-spin" : undefined} />
+              <Icon icon={busy ? "lucide:loader-2" : "lucide:copy"} size={16} className={busy ? "animate-spin" : undefined} />
               Load member
             </Button>
           </div>
@@ -178,7 +178,7 @@ export function SubstanceCombobox({
           <span className="flex min-w-0 items-center gap-2">
             <Icon
               icon={mode === "substances" ? "lucide:pill" : "lucide:hexagon"}
-              size={15}
+              size={16}
               className="theme-text-faint shrink-0"
             />
             <span className={cn("truncate", !current && "theme-text-muted")}>{label}</span>
@@ -193,7 +193,7 @@ export function SubstanceCombobox({
               </EditorStatusPill>
             ) : null}
           </span>
-          <Icon icon="lucide:chevrons-up-down" size={15} className="theme-text-faint ml-2 shrink-0" />
+          <Icon icon="lucide:chevrons-up-down" size={16} className="theme-text-faint ml-2 shrink-0" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(26rem,90vw)] p-0" align="start">
@@ -221,7 +221,7 @@ export function SubstanceCombobox({
                   >
                     <Icon
                       icon="lucide:check"
-                      size={15}
+                      size={16}
                       className={cn("mr-2 shrink-0", selected === molecule.slug ? "opacity-100" : "opacity-0")}
                     />
                     <span className="truncate font-medium">{molecule.title}</span>

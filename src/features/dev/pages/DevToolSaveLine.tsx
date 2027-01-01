@@ -35,7 +35,7 @@ export function DevWriteStatus({ tab, canApprove, ready }: { tab: DevTabDescript
   const copy = saveLineCopy(tab.saveModel, saveDestinationFor(tab, canApprove));
   return (
     <p data-tone={copy.tone} className="theme-dev-write-status mt-2 flex items-start gap-2 px-1.5 text-sm">
-      <Icon icon={copy.icon} size={15} className="theme-dev-write-status-icon mt-0.5 shrink-0" />
+      <Icon icon={copy.icon} size={16} className="theme-dev-write-status-icon mt-0.5 shrink-0" />
       <span>
         <span className="theme-text-secondary font-medium">{copy.label}</span>{" "}
         <span>{copy.detail}</span>

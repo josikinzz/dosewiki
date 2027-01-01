@@ -141,7 +141,7 @@ export function HomeLanguageMenu({
       <DropdownMenu dir={direction}>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="quiet"
+            variant="ghost" shape="pill"
             size="auto"
             className={styles.trigger}
             aria-label={`${label} · ${current.nativeName}`}
@@ -165,7 +165,7 @@ export function HomeLanguageMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {locale !== "en" && (
-        <Button asChild variant="quiet" size="auto" className={styles.glossary}>
+        <Button asChild variant="ghost" shape="pill" size="auto" className={styles.glossary}>
           <SmartLink href={languageGlossaryHref(locale)} hrefLang={locale} aria-label={glossary} title={glossary}>
             <Icon icon="lucide:book-open" />
             <span className="max-sm:hidden">{glossary}</span>

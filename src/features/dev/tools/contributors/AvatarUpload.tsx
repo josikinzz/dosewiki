@@ -65,17 +65,17 @@ export function AvatarUpload({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onUploadClick}>
-              <Icon icon="lucide:image-up" size={15} />
+              <Icon icon="lucide:image-up" size={16} />
               {hasPicture ? "Replace picture" : "Upload a picture"}
             </Button>
             {avatarFile ? (
               <Button type="button" variant="ghost" size="sm" onClick={onClearSelection}>
-                <Icon icon="lucide:image-off" size={15} />
+                <Icon icon="lucide:image-off" size={16} />
                 Clear selected image
               </Button>
             ) : canRemove ? (
               <Button type="button" variant="ghostDestructive" size="sm" onClick={onRemoveAvatar}>
-                <Icon icon="lucide:trash-2" size={15} />
+                <Icon icon="lucide:trash-2" size={16} />
                 Remove avatar
               </Button>
             ) : null}

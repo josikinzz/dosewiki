@@ -86,7 +86,7 @@ function CuratedRow({
           <PositionNumber position={position} onStage={onStage} />
           {readOnly ? null : (
             <Button
-              variant="glass"
+              variant="secondary" shape="pill"
               size="icon"
               className="h-8 w-8 shrink-0 cursor-grab touch-none active:cursor-grabbing"
               aria-label={`Drag ${title} to reorder its priority`}
@@ -101,7 +101,7 @@ function CuratedRow({
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 ref={primaryActionRef}
-                variant="glass"
+                variant="secondary" shape="pill"
                 size="icon"
                 className="h-8 w-8"
                 disabled={priorityIndex === 0}
@@ -111,7 +111,7 @@ function CuratedRow({
                 <Icon icon="lucide:arrow-up" size={14} />
               </Button>
               <Button
-                variant="glass"
+                variant="secondary" shape="pill"
                 size="icon"
                 className="h-8 w-8"
                 disabled={priorityIndex === curatedCount - 1}
@@ -121,7 +121,7 @@ function CuratedRow({
                 <Icon icon="lucide:arrow-down" size={14} />
               </Button>
               <Button
-                variant="glass"
+                variant="secondary" shape="pill"
                 size="icon"
                 className="h-8 w-8"
                 disabled={priorityIndex === 0}
@@ -150,7 +150,7 @@ function CuratedRow({
 function GhostSlot({ position }: { position: number }) {
   return (
     <li className="list-none">
-      <div className="flex h-[4.75rem] items-center gap-3 rounded-lg border border-dashed border-[color:var(--editor-chip-border)] px-3">
+      <div className="flex h-[4.75rem] items-center gap-3 rounded-control border border-dashed border-[color:var(--editor-chip-border)] px-3">
         <PositionNumber position={position} onStage />
         <span className="theme-text-faint text-xs">Empty slot: nothing will fill this position.</span>
       </div>
@@ -282,7 +282,7 @@ export function GalleryBoardList({
             role="group"
             aria-label="Drop a priority row here to restore automatic ordering"
             className={cn(
-              "flex items-center gap-3 rounded-lg px-1 py-2",
+              "flex items-center gap-3 rounded-control px-1 py-2",
               MOTION,
               isOverUncurateZone && "bg-[var(--editor-panel-bg-subtle)]",
             )}

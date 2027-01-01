@@ -226,7 +226,7 @@ export const HeroSectionView = memo(function HeroSectionView({
     <>
       {showPreviewBadge && (
         <div className="type-chip-label theme-badge-surface absolute right-4 top-4 flex items-center gap-1.5 rounded-full px-2.5 py-1">
-          <Icon icon="lucide:eye" size={12} />
+          <Icon icon="lucide:eye" size={14} />
           {t("Preview")}
         </div>
       )}

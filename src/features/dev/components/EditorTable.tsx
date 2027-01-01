@@ -12,7 +12,7 @@ export type EditorTableProps = {
 
 export function EditorTable({ children, className }: EditorTableProps) {
   return (
-    <div className="rounded-xl border border-dose-border md:overflow-x-auto">
+    <div className="rounded-card border border-dose-border md:overflow-x-auto">
       <table role="table" className={cn("block w-full border-collapse text-left md:table", className)}>
         {children}
       </table>

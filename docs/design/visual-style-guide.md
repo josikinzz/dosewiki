@@ -31,7 +31,7 @@ Raw `black/*` utilities appear only in media scrims over imagery. The dose and p
 - `--font-family-body` is the readable sans stack for body copy, subsection titles, and dense data.
 - `--font-family-display` and the `font-display` utility carry the site face for the wordmark, hero moments, and top-level headings. `src/app/_fonts/dosewiki.ts` is the dose.wiki face. [Font swap](font-swap-howto.md) explains how to change it.
 - Uppercase microcopy has two recipes in `src/styles/utilities-typography.css`, both tracked at `--type-tracking-label` (0.16em): `type-meta-label` (12px) for standalone labels and group headings, and `type-chip-label` (11px) for text inside chips, pills, and badges.
-- `--text-*` and `--type-size-*` follow the reader's Text size setting. A literal size such as `text-[13px]` does not scale. The 16px field text that stops iOS zooming is the one literal size.
+- Dense labels use `text-2xs` (11px), captions `text-xs`, interface text `text-sm`, body `text-base` and long reading text `text-lead` (17px). These follow the reader's Text size setting. A literal size such as `text-[13px]` does not scale. The 16px field text that stops iOS zooming is the one literal size.
 
 ## Geometry
 
@@ -44,6 +44,8 @@ Corners are role tokens in `src/styles/base.css`, and `src/styles/pro-theme.css`
 | `rounded-card` | Cards, dialogs, popovers | 6px | 4px | 0px |
 | `rounded-panel` | State and hero panels | 12px | 6px | 0px |
 | `rounded-pill` | Capsules | 9999px | 9999px | 0px |
+
+Use these five roles instead of `rounded-md`, `rounded-xl` and the other generic steps. Lint rejects generic corners, literal text sizes and numeric durations in components.
 
 The roles nest in order, chip, control, card, panel, so an inner corner is never rounder than its container.
 
@@ -91,6 +93,8 @@ Keep keyboard focus visible independently of the resting edge. Check the same co
 | `--ease-out` | `cubic-bezier(0.25, 1, 0.5, 1)` | Every transition |
 | `--ease-loop` | `cubic-bezier(0.45, 0, 0.55, 1)` | Infinite loops |
 
+Components use `duration-fast`, `duration-base` and `duration-slow` for these values.
+
 The entrance utilities live in `src/styles/utilities-theme.css`, and each one respects `prefers-reduced-motion`.
 
 | Utility | Behavior |
@@ -106,4 +110,4 @@ Menu highlights are instant so they keep pace with arrow keys. `Button` settles 
 
 ## Icons
 
-`Icon` from `src/components/common/Icon.tsx` renders the self-hosted Josie Icons sprite. Use `josie:site-search` or a local alias such as `lucide:search`. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.
+`Icon` from `src/components/common/Icon.tsx` renders the self-hosted Josie Icons sprite. Use 14px beside small text, 16px in controls and body text, and 20px in headings and the site header. Larger sizes are for page titles and empty states. Use `josie:site-search` or a local alias such as `lucide:search`. `src/data/config/categoryIcons.ts` resolves category keys, and [category tag icons](category-tag-icons.md) explains how to change one.

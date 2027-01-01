@@ -277,7 +277,7 @@
 
 .hueHandle:focus-visible,
 .svHandle:focus-visible {
-  outline: 1px solid var(--theme-text-secondary);
+  outline: 2px solid var(--theme-text-secondary);
   outline-offset: 2px;
 }
 

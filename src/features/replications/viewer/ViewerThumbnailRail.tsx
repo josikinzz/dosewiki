@@ -199,7 +199,7 @@ export function ViewerThumbnailRail({
             aria-current={selected ? "true" : undefined}
             onClick={() => onSelect(itemIndex)}
             className={cn(
-              "relative block size-12 overflow-hidden rounded-md border transition-[border-color,opacity] duration-200 motion-reduce:transition-none sm:size-14",
+              "relative block size-12 overflow-hidden rounded-control border transition-[border-color,opacity] duration-fast motion-reduce:transition-none sm:size-14",
               selected
                 ? "theme-media-thumbnail-selected opacity-100"
                 : "theme-media-thumbnail-border opacity-65 hover:opacity-100",
@@ -241,7 +241,7 @@ export function ViewerThumbnailRail({
             )}
             <span
               aria-hidden
-              className="theme-media-tile-title absolute bottom-0 left-0 min-w-4 rounded-tr bg-black/85 px-1 py-0.5 text-[10px] font-semibold leading-none tabular-nums"
+              className="theme-media-tile-title absolute bottom-0 left-0 min-w-4 rounded-tr bg-black/85 px-1 py-0.5 text-2xs font-semibold leading-none tabular-nums"
             >
               <RotatingIcon rotated={rotated}>{itemIndex + 1}</RotatingIcon>
             </span>
@@ -259,7 +259,7 @@ export function ViewerThumbnailRail({
       inert={chromeHidden || undefined}
       aria-hidden={chromeHidden || undefined}
       className={cn(
-        "theme-media-thumbnail-border absolute inset-x-0 bottom-0 z-10 bg-black/75 px-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] transition-opacity duration-200 motion-reduce:transition-none sm:px-5 sm:py-2 [@media(max-height:500px)]:hidden",
+        "theme-media-thumbnail-border absolute inset-x-0 bottom-0 z-10 bg-black/75 px-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] transition-opacity duration-fast motion-reduce:transition-none sm:px-5 sm:py-2 [@media(max-height:500px)]:hidden",
         chromeHidden && "opacity-0",
       )}
     >

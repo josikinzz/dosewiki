@@ -51,7 +51,7 @@ function WarningList({
             type="button"
             onClick={() => setIsExpanded((value) => !value)}
             aria-expanded={isExpanded}
-            className="theme-editor-disclosure-trigger -mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 py-0.5 text-left"
+            className="theme-editor-disclosure-trigger -mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-control px-2 py-0.5 text-left"
           >
             <span className="min-w-0">{summary || title}</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-normal">

@@ -17,7 +17,7 @@ export function FontField({ initial, label, onChange }: FontFieldProps) {
   return (
     <div className={styles.lengthField}>
       <p
-        className="theme-text-secondary m-0 truncate text-[0.9375rem] leading-snug"
+        className="theme-text-secondary m-0 truncate text-base leading-snug"
         style={{ fontFamily: selected.stack || "inherit" }}
       >
         Handbook of Psychoactive Substances: 25 mg, oral

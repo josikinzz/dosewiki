@@ -72,5 +72,5 @@ export const SectionHeader = ({ title, description, icon }: SectionHeaderProps) 
 );
 
 export const CharacterCount = ({ value }: CharacterCountProps) => (
-  <p className="theme-text-faint text-[11px] text-right">{(value ?? "").length} characters</p>
+  <p className="theme-text-faint text-2xs text-right">{(value ?? "").length} characters</p>
 );

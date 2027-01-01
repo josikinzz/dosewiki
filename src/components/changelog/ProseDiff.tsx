@@ -74,7 +74,7 @@ function toBlocks(markdown: string): Block[] {
 const removedClass = "text-[color:var(--theme-accent-strong)] line-through decoration-[1.5px] decoration-current";
 const addedClass = "font-semibold text-[color:var(--theme-accent-strong)] no-underline";
 
-const sideLabelClass = "theme-text-faint mb-1 block text-[11px] font-semibold uppercase tracking-[0.15em]";
+const sideLabelClass = "theme-text-faint mb-1 block text-2xs font-semibold uppercase tracking-[0.15em]";
 const passageClass = "theme-text-secondary text-sm leading-relaxed [text-wrap:pretty]";
 
 const CONTEXT_WORDS = 8;

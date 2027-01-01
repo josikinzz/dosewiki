@@ -31,9 +31,9 @@ function LibraryPanelSection({ panel }: { panel: LibraryPanel }) {
                 <li key={item.href} className="theme-index-row">
                   <SmartLink
                     href={item.href}
-                    className="theme-index-row-link group -mx-3 flex flex-col gap-y-0.5 rounded-xl px-3 py-2.5"
+                    className="theme-index-row-link group -mx-3 flex flex-col gap-y-0.5 rounded-card px-3 py-2.5"
                   >
-                    <span className="theme-accent-heading text-[0.9375rem] font-medium leading-6 transition group-hover:opacity-90">
+                    <span className="theme-accent-heading text-base font-medium leading-6 transition group-hover:opacity-90">
                       {t(item.title)}
                     </span>{" "}
                     {item.description ? (

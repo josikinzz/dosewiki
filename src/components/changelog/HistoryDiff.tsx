@@ -38,7 +38,7 @@ export function HistoryDiff({ entryId, subjectSlug, id, prose = false, wholeEntr
   }, [entryId, subjectSlug, wholeEntry, attempt]);
 
   return <div id={id} className={className}>
-    {failed ? <div role="alert"><p>{t("Unable to load changes.")}</p><Button variant="quiet" onClick={() => setAttempt((value) => value + 1)}>{t("Retry")}</Button></div>
+    {failed ? <div role="alert"><p>{t("Unable to load changes.")}</p><Button variant="ghost" shape="pill" onClick={() => setAttempt((value) => value + 1)}>{t("Retry")}</Button></div>
       : !result ? <p role="status">{t("Loading changes…")}</p>
       : !result.markdown.trim() ? <p role="status">{t("No diff is available for this change.")}</p>
       : <div className="contents" lang="en" dir="ltr" data-source-language="en">

@@ -203,7 +203,7 @@ export function TermsWorkspace(props: TermsWorkspaceProps) {
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="theme-text-primary min-w-0 text-sm font-medium">{group.category.label}</span>
                           <span className="theme-dev-link-count shrink-0 text-xs tabular-nums" data-zero={left === 0 || undefined}>
-                            {left === 0 ? <Icon icon="lucide:check" size={13} className="text-[color:var(--theme-success-text)]" /> : `${left} left${filtered ? " overall" : ""}`}
+                            {left === 0 ? <Icon icon="lucide:check" size={14} className="text-[color:var(--theme-success-text)]" /> : `${left} left${filtered ? " overall" : ""}`}
                           </span>
                         </span>
                         <span className="flex items-center gap-2">

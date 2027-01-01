@@ -18,7 +18,7 @@ export function TranslationCredits({
   if (credits.length === 0 && names.length === 0) return null;
   return (
     <section aria-label={title} className={cn("space-y-2", className)}>
-      <h2 className="theme-text-faint text-[11px] font-semibold uppercase tracking-[0.24em]">{title}</h2>
+      <h2 className="theme-text-faint text-2xs font-semibold uppercase tracking-[0.24em]">{title}</h2>
       {credits.length > 0 ? (
         <ul className="space-y-1">
           {credits.map((credit) => (

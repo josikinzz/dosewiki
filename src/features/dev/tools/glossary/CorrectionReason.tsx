@@ -21,7 +21,7 @@ export function ReasonKindChips({ value, onChange, disabled, label = "Reason" }:
   return <div className="flex flex-col items-start gap-x-2 gap-y-1 sm:flex-row sm:flex-wrap sm:items-center">
     <span className="theme-text-secondary text-xs">{label}</span>
     <div className="grid grid-cols-2 gap-1 rounded-card border border-[color:var(--editor-panel-border)] bg-[var(--editor-panel-bg-subtle)] p-1 sm:inline-grid sm:grid-cols-4">
-      {CORRECTION_REASON_KINDS.map((kind) => <Button key={kind} type="button" size="pill" variant={value === kind ? "pillActive" : "ghostPill"} aria-pressed={value === kind} disabled={disabled}
+      {CORRECTION_REASON_KINDS.map((kind) => <Button key={kind} type="button" size="pill" variant="secondary" shape="pill" selected={value === kind} aria-pressed={value === kind} disabled={disabled}
         className="h-8 rounded-control px-2.5 text-xs [@media(pointer:coarse)]:min-h-11"
         onClick={() => onChange(kind)}>{CORRECTION_REASON_LABEL[kind]}</Button>)}
     </div>
@@ -139,7 +139,7 @@ function GlossaryProposal({ locale, mentions, initialTerm, disabled, onClose }: 
       setBusy(false);
     }
   }
-  return <section aria-label="Glossary proposal" className="space-y-2 rounded-md border border-[var(--theme-border-subtle)] p-2">
+  return <section aria-label="Glossary proposal" className="space-y-2 rounded-control border border-[var(--theme-border-subtle)] p-2">
     {mentions.length > 1 ? <div className="space-y-1">
       <label htmlFor={`${id}-term`} className="theme-text-secondary text-xs">Term</label>
       <EditorSelect id={`${id}-term`} selectSize="sm" value={term} disabled={disabled || busy} options={mentions.map((entry) => ({ value: entry.term, label: entry.term }))}

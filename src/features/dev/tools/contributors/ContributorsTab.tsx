@@ -260,7 +260,7 @@ export function ContributorsTab({
               {notice ? <Notice {...notice} dismiss={dismissNotice} className="text-sm" /> : null}
               {scope === "all" ? (
                 <div className="relative">
-                  <Icon icon="lucide:search" size={15} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Icon icon="lucide:search" size={16} className="theme-text-faint pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     ref={searchRef}
                     type="search"
@@ -405,7 +405,7 @@ function IdlePane({ loading }: { loading: boolean }) {
   return (
     <EditorPanel variant="subtle" className="space-y-3 px-5 py-6" aria-busy={loading || undefined}>
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon="lucide:id-card" size={18} className="theme-icon-accent shrink-0" />
+        <Icon icon="lucide:id-card" size={20} className="theme-icon-accent shrink-0" />
         {loading ? "Loading the directory" : "Pick a profile to view"}
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">
@@ -445,14 +445,14 @@ function ProfilePane({
         {onClose ? (
           <Button
             type="button"
-            variant="iconGhost"
+            variant="ghost"
             size="icon"
             className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
             onClick={onClose}
             aria-label={`Close ${name}`}
             title="Close"
           >
-            <Icon icon="lucide:x" size={18} />
+            <Icon icon="lucide:x" size={20} />
           </Button>
         ) : null}
         {onBackToList ? (
@@ -486,7 +486,7 @@ function ProfilePane({
             ) : null}
             {!canWrite ? (
               <span className="theme-text-faint inline-flex items-center gap-1 text-xs">
-                <Icon icon="lucide:lock" size={12} />
+                <Icon icon="lucide:lock" size={14} />
                 Read only
               </span>
             ) : null}

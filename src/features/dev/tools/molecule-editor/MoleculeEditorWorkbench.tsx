@@ -241,14 +241,14 @@ export function MoleculeEditorWorkbench({
       <header ref={headerRef} className="theme-portal-rule relative space-y-1.5 border-b px-4 py-3 sm:px-5">
         <Button
           type="button"
-          variant="iconGhost"
+          variant="ghost"
           size="icon"
           className={cn("absolute right-2 top-2 sm:right-3", TOUCH_ICON)}
           onClick={onClose}
           aria-label="Close structure"
           title="Close structure"
         >
-          <Icon icon="lucide:x" size={18} />
+          <Icon icon="lucide:x" size={20} />
         </Button>
         <div className="pr-12 lg:hidden">
           <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={onBackToList}>
@@ -287,7 +287,7 @@ export function MoleculeEditorWorkbench({
               className="theme-focus-ring theme-accent-underline inline-flex items-center gap-1 rounded-control text-xs font-medium text-dose-accent-strong underline-offset-4 hover:underline"
             >
               View live
-              <Icon icon="lucide:arrow-up-right" size={12} />
+              <Icon icon="lucide:arrow-up-right" size={14} />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
           ) : null}
@@ -299,7 +299,7 @@ export function MoleculeEditorWorkbench({
           <p role="status" className={cn("flex items-center gap-2 text-xs", engineStatus === "failed" ? "theme-danger-text" : "theme-text-muted")}>
             <Icon
               icon={engineStatus === "failed" ? "lucide:circle-alert" : "lucide:loader-circle"}
-              size={13}
+              size={14}
               className={engineStatus === "loading" ? "motion-safe:animate-spin" : undefined}
             />
             {engineStatus === "failed" ? "The drawing engine did not load." : "Loading the drawing engine"}
@@ -345,7 +345,7 @@ export function MoleculeEditorWorkbench({
                     disabled={!canTransform}
                     title="Reflect this depiction across its vertical centre line"
                   >
-                    <Icon icon="lucide:flip-horizontal-2" size={15} />
+                    <Icon icon="lucide:flip-horizontal-2" size={16} />
                     Flip left/right
                   </Button>
                   <Button
@@ -355,7 +355,7 @@ export function MoleculeEditorWorkbench({
                     disabled={!canTransform}
                     title="Reflect this depiction across its horizontal centre line"
                   >
-                    <Icon icon="lucide:flip-vertical-2" size={15} />
+                    <Icon icon="lucide:flip-vertical-2" size={16} />
                     Flip up/down
                   </Button>
                   <Button
@@ -365,12 +365,12 @@ export function MoleculeEditorWorkbench({
                     disabled={!canTransform || snapRequest !== null}
                     title="Rotate the whole depiction the small amount needed to sit its bonds back on the standard 30° drawing grid"
                   >
-                    <Icon icon="lucide:ruler" size={15} />
+                    <Icon icon="lucide:ruler" size={16} />
                     Straighten
                   </Button>
                   {pickModes ? (
                     <Button
-                      variant={bondPickActive ? "pillActive" : "outline"}
+                      variant="outline" selected={bondPickActive}
                       size="sm"
                       aria-pressed={bondPickActive}
                       onClick={() => {
@@ -392,13 +392,13 @@ export function MoleculeEditorWorkbench({
                             : "Then click a bond on the canvas; the whole depiction rotates so that bond is exactly vertical"
                       }
                     >
-                      <Icon icon={bondPickActive ? "lucide:x" : "lucide:align-center-vertical"} size={15} />
+                      <Icon icon={bondPickActive ? "lucide:x" : "lucide:align-center-vertical"} size={16} />
                       {bondPickActive ? "Cancel bond pick" : "Set bond vertical"}
                     </Button>
                   ) : null}
                   {pickModes ? (
                     <Button
-                      variant={boldToggleActive ? "pillActive" : "outline"}
+                      variant="outline" selected={boldToggleActive}
                       size="sm"
                       aria-pressed={boldToggleActive}
                       onClick={() => {
@@ -418,7 +418,7 @@ export function MoleculeEditorWorkbench({
                             : "Then click bonds on the canvas to draw them thicker, on the canvas, the preview, and the article alike"
                       }
                     >
-                      <Icon icon={boldToggleActive ? "lucide:check" : "lucide:bold"} size={15} />
+                      <Icon icon={boldToggleActive ? "lucide:check" : "lucide:bold"} size={16} />
                       {boldToggleActive ? "Done with bold" : "Bold bonds"}
                     </Button>
                   ) : null}
@@ -475,7 +475,7 @@ export function MoleculeEditorWorkbench({
                       className="absolute inset-2"
                     >
                       {drawingEnabled ? (
-                        <TracingOverlay layer={tracing} className="absolute inset-0 rounded-lg" />
+                        <TracingOverlay layer={tracing} className="absolute inset-0 rounded-control" />
                       ) : null}
                       {hasCanvas && coarsePointer && !drawingOn ? (
                         <TouchShield onDraw={() => setDrawingOn(true)} disabled={!canTransform} />
@@ -488,7 +488,7 @@ export function MoleculeEditorWorkbench({
                 {hasCanvas && computing ? (
                   <div className="theme-text-muted absolute inset-0 grid place-items-center bg-dose-surface-muted/70 text-sm">
                     <span role="status" className="inline-flex items-center gap-2">
-                      <Icon icon="lucide:loader-circle" size={15} className="motion-safe:animate-spin" />
+                      <Icon icon="lucide:loader-circle" size={16} className="motion-safe:animate-spin" />
                       Loading the structure
                     </span>
                   </div>
@@ -504,7 +504,7 @@ export function MoleculeEditorWorkbench({
                   </p>
                   <Button
                     type="button"
-                    variant={drawingOn ? "pillActive" : "outline"}
+                    variant="outline" selected={drawingOn}
                     size="sm"
                     aria-pressed={drawingOn}
                     disabled={!canTransform && !drawingOn}
@@ -516,7 +516,7 @@ export function MoleculeEditorWorkbench({
                       setDrawingOn((value) => !value);
                     }}
                   >
-                    <Icon icon={drawingOn ? "lucide:check" : "lucide:pencil"} size={15} />
+                    <Icon icon={drawingOn ? "lucide:check" : "lucide:pencil"} size={16} />
                     {drawingOn ? "Done drawing" : "Draw on the canvas"}
                   </Button>
                 </div>
@@ -583,7 +583,7 @@ export function MoleculeEditorWorkbench({
               onClick={onRequestRemove}
               disabled={!hasOverride || saving || computing}
             >
-              <Icon icon="lucide:trash-2" size={15} />
+              <Icon icon="lucide:trash-2" size={16} />
               Remove override
             </Button>
           </div>
@@ -640,7 +640,7 @@ export function MoleculeEditorWorkbench({
             aria-describedby={saveBlocker ? blockerId : undefined}
             aria-keyshortcuts="Meta+S Control+S"
           >
-            {saving ? <Icon icon="lucide:loader-circle" size={15} className="motion-safe:animate-spin" /> : null}
+            {saving ? <Icon icon="lucide:loader-circle" size={16} className="motion-safe:animate-spin" /> : null}
             {saving ? savingLabel : saveLabel}
             {saving ? null : <KeyCap>{saveKeyLabel}</KeyCap>}
           </Button>
@@ -652,7 +652,7 @@ export function MoleculeEditorWorkbench({
             disabled={!canRevertToSaved || saving}
             title="Discard canvas changes without publishing"
           >
-            <Icon icon="lucide:undo-2" size={15} />
+            <Icon icon="lucide:undo-2" size={16} />
             {hasOverride ? "Revert to saved" : "Discard changes"}
           </Button>
           {mode === "templates" && templateDoc ? (
@@ -668,7 +668,7 @@ export function MoleculeEditorWorkbench({
                   : "Preview this saved template against every rolled class member"
               }
             >
-              <Icon icon={templatePreparing ? "lucide:loader-circle" : "lucide:panels-top-left"} size={15} className={templatePreparing ? "motion-safe:animate-spin" : undefined} />
+              <Icon icon={templatePreparing ? "lucide:loader-circle" : "lucide:panels-top-left"} size={16} className={templatePreparing ? "motion-safe:animate-spin" : undefined} />
               Apply to class
             </Button>
           ) : null}
@@ -730,7 +730,7 @@ function TouchShield({ onDraw, disabled }: { onDraw: () => void; disabled: boole
   return (
     <div data-testid="canvas-touch-shield" className="absolute inset-0 z-20 grid place-items-end justify-center p-3">
       <Button type="button" variant="outline" size="sm" onClick={onDraw} disabled={disabled} className="bg-[var(--editor-panel-bg)]/95 shadow-[var(--theme-elevation-lg)] backdrop-blur">
-        <Icon icon="lucide:pencil" size={15} />
+        <Icon icon="lucide:pencil" size={16} />
         Tap to draw
       </Button>
     </div>
@@ -774,7 +774,7 @@ function UnreadableSnapshotCanvas({ mode }: { mode: EditorMode }) {
     <div className="absolute inset-0 grid place-items-center bg-dose-surface-muted p-6">
       <div className="max-w-xs text-center">
         <div className="theme-danger-text mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-dose-body">
-          <Icon icon="lucide:circle-alert" size={22} />
+          <Icon icon="lucide:circle-alert" size={24} />
         </div>
         <p className="theme-text-primary font-medium">
           {mode === "templates" ? "Saved template unreadable" : "Saved depiction unreadable"}
@@ -792,7 +792,7 @@ function NoStructureCanvas({ mode }: { mode: EditorMode }) {
     <div className="absolute inset-0 grid place-items-center bg-dose-surface-muted p-6">
       <div className="max-w-xs text-center">
         <div className="theme-text-faint mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-dose-body">
-          <Icon icon="lucide:flask-conical-off" size={22} />
+          <Icon icon="lucide:flask-conical-off" size={24} />
         </div>
         <p className="theme-text-primary font-medium">
           {mode === "templates" ? "Choose where this template starts" : "No structure to edit"}
@@ -811,7 +811,7 @@ export function MoleculeIdlePane({ mode, loading }: { mode: EditorMode; loading:
   return (
     <EditorPanel variant="subtle" className="hidden space-y-3 px-5 py-6 lg:block" aria-busy={loading || undefined}>
       <p className="theme-text-primary flex items-center gap-2 text-base font-semibold">
-        <Icon icon={loading ? "lucide:loader-circle" : "lucide:hexagon"} size={18} className={cn("theme-icon-accent shrink-0", loading && "motion-safe:animate-spin")} />
+        <Icon icon={loading ? "lucide:loader-circle" : "lucide:hexagon"} size={20} className={cn("theme-icon-accent shrink-0", loading && "motion-safe:animate-spin")} />
         {loading ? "Loading the list" : mode === "templates" ? "Pick a class" : mode === "classes" ? "Pick a class" : "Pick a substance"}
       </p>
       <p className="theme-text-muted max-w-[60ch] text-sm">

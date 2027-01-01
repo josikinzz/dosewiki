@@ -524,7 +524,7 @@ export function ThemeLab() {
       </div>
       {editInert && (
         <p className={styles.editorScopeNote}>
-          <Icon icon="lucide:info" size={13} />
+          <Icon icon="lucide:info" size={14} />
           <span>
             Switch to <strong>{editInertScope}</strong> to see this token. It only affects that scheme.
           </span>
@@ -532,7 +532,7 @@ export function ThemeLab() {
       )}
       {editTranslucent && !editInert && (
         <p className={styles.editorAlphaNote}>
-          <Icon icon="lucide:layers" size={13} />
+          <Icon icon="lucide:layers" size={14} />
           <span>
             Translucent ({Math.round(editAlpha * 100)}%): the color behind shows through, so changes here
             look like a tint. Raise Alpha, or edit the surface under it.
@@ -591,7 +591,7 @@ export function ThemeLab() {
           disabled={!resetCount}
           onClick={resetEditTarget}
         >
-          <Icon icon="lucide:rotate-ccw" size={13} />
+          <Icon icon="lucide:rotate-ccw" size={14} />
           {editIds.length > 1 ? `Reset overrides (${resetCount})` : "Reset this token"}
         </PanelButton>
         <PanelButton
@@ -630,7 +630,7 @@ export function ThemeLab() {
           Skip to export
         </PanelButton>
         <div className={styles.titleBlock}>
-          <Icon icon="lucide:palette" size={22} className={styles.titleMark} />
+          <Icon icon="lucide:palette" size={24} className={styles.titleMark} />
           <div>
             <h2 className={styles.title}>Theme Lab</h2>
             <p className={styles.subtitle}>
@@ -648,7 +648,7 @@ export function ThemeLab() {
             title="Pick a color from the page"
             onClick={togglePick}
           >
-            <Icon icon="lucide:pipette" size={15} />
+            <Icon icon="lucide:pipette" size={16} />
           </PanelIconButton>
           <PanelIconButton aria-label="Close Theme Lab" className={PANEL_ICON[16]} onClick={closePanel}>
             <Icon icon="lucide:x" size={16} />
@@ -658,7 +658,7 @@ export function ThemeLab() {
 
       {picking && (
         <p className={styles.pickBanner} role="status">
-          <Icon icon="lucide:pipette" size={13} />
+          <Icon icon="lucide:pipette" size={14} />
           <span>
             Click anything on the page to edit its color. <kbd>Esc</kbd> to cancel.
           </span>

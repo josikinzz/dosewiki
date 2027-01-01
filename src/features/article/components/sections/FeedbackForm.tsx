@@ -175,7 +175,7 @@ export function FeedbackForm({
 
   {state.kind === "error" ? (
     <Alert variant="destructive" role="none">
-      <Icon icon="lucide:circle-alert" size={18} />
+      <Icon icon="lucide:circle-alert" size={20} />
       <AlertTitle>{t("Feedback not sent")}</AlertTitle>
       <AlertDescription id={errorId}>
         <p>{t(state.message)}</p>
@@ -326,7 +326,7 @@ export function FeedbackPanel({ substanceSlug, substanceTitle, fieldPrefix, open
         role="none"
         className="theme-feedback-enter"
       >
-        <Icon icon="lucide:check" size={18} />
+        <Icon icon="lucide:check" size={20} />
         <AlertTitle>{t("Feedback received")}</AlertTitle>
         <AlertDescription>
           {t("Thanks! Your note is in the private editor queue.")}

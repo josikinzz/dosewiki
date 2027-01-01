@@ -266,7 +266,7 @@ const LEGALITY_DIAGRAM = `graph TD
   classDef pub fill:#15263e,stroke:#7dd3fc,color:#ddeefb`;
 
 const TABLE_CLASS = `${DOC_TABLE_CLASS} min-w-[760px]`;
-const SWATCH_CLASS = "h-3 w-3 shrink-0 rounded-[3px]";
+const SWATCH_CLASS = "h-3 w-3 shrink-0 rounded-chip";
 const LEGEND_CLASS = "mt-5 flex flex-wrap gap-x-5 gap-y-2";
 const LEGEND_ITEM_CLASS =
   "theme-text-muted flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em]";
@@ -279,13 +279,13 @@ const PIPELINE_ARROW_CLASS =
   "hidden shrink-0 items-center text-lg theme-icon-muted sm:flex";
 const PROMPT_META_CLASS = "theme-text-muted mb-3 text-sm leading-6";
 const PROMPT_BODY_CLASS =
-  "theme-text-secondary focus-visible-ring max-h-[480px] overflow-auto rounded-xl border border-dose-divider bg-dose-surface-muted p-4 font-mono text-[12px] leading-6 whitespace-pre-wrap break-words shadow-[var(--theme-elevation-inner)]";
+  "theme-text-secondary focus-visible-ring max-h-[480px] overflow-auto rounded-card border border-dose-divider bg-dose-surface-muted p-4 font-mono text-xs leading-6 whitespace-pre-wrap break-words shadow-[var(--theme-elevation-inner)]";
 const PULL_CLASS =
   "theme-accent-heading theme-accent-emphasis font-display my-8 border-l border-l-dose-accent-strong pl-5 text-xl font-medium leading-8";
 
 const DIVIDED_LIST_CLASS = "divide-y divide-dose-border";
 const DIVIDED_ITEM_CLASS = "px-5 py-5 sm:px-6";
-const NOTE_CLASS = `${DOC_PROSE_CLASS} text-[0.9375rem]`;
+const NOTE_CLASS = `${DOC_PROSE_CLASS} text-base`;
 
 function PromptBody({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -309,7 +309,7 @@ const STAGE_TONE: Record<StageTone, { accentVar: string; tag: string }> = {
   published: { accentVar: "#7dd3fc", tag: "Published" },
 };
 const STAGE_TAG_CLASS =
-  "theme-text-faint text-[0.6875rem] font-semibold uppercase tracking-[0.16em]";
+  "theme-text-faint text-2xs font-semibold uppercase tracking-[0.16em]";
 
 function PipelineStep({
   num,
@@ -414,14 +414,14 @@ export default async function DocsHowPage() {
           <h1 className="type-doc-title theme-accent-heading">
             {t(copy.text("docs-how-title"))}
           </h1>
-          <p className="theme-text-secondary text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary text-lead leading-7">
             Substance articles begin as pipeline drafts compiled from ten selected
             harm-reduction and reference sites. Code extracts dose and duration tables.
             A large language model (LLM) drafts the narrative sections from word-for-word
             excerpts of those sources. Separate automated citation workflows find references and check
             whether they support the draft&apos;s claims.
           </p>
-          <p className="theme-text-secondary mt-4 text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary mt-4 text-lead leading-7">
             We spent about a year building the pipeline, then months reviewing its
             output before publication. Every citation on the site was fetched and tested
             against the sentence it supports, and the markers that failed were removed,
@@ -433,7 +433,7 @@ export default async function DocsHowPage() {
             <SmartLink href="/about" className={proseLinkClassName}>About page</SmartLink>{" "}
             describes the project&apos;s history.
           </p>
-          <p className="theme-text-secondary mt-4 text-[1.0625rem] leading-7">
+          <p className="theme-text-secondary mt-4 text-lead leading-7">
             This page explains the production stages and publishes the extraction prompts
             and committed section prompts. Live section prompts can differ, and the
             citation and legality workflow prompts are not yet published here.
@@ -1796,7 +1796,7 @@ export default async function DocsHowPage() {
               <div className="flex items-center gap-2">
                 <Icon
                   icon="lucide:message-circle-question"
-                  size={18}
+                  size={20}
                   className="theme-accent-heading shrink-0"
                 />
                 <h3 className={DOC_SUBHEAD_BASE_CLASS}>Questions or corrections?</h3>
@@ -1814,7 +1814,7 @@ export default async function DocsHowPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <Icon icon="lucide:code" size={18} className="theme-accent-heading shrink-0" />
+                <Icon icon="lucide:code" size={20} className="theme-accent-heading shrink-0" />
                 <h3 className={DOC_SUBHEAD_BASE_CLASS}>How the site itself is built</h3>
               </div>
               <p className={`${NOTE_CLASS} mt-2`}>
@@ -1828,13 +1828,13 @@ export default async function DocsHowPage() {
 
         <Button
           asChild
-          variant="glass"
+          variant="secondary" shape="pill"
           size="icon"
           aria-label="Back to top"
           className="fixed bottom-5 right-5 z-30 shadow-[var(--theme-elevation-lg)] backdrop-blur min-[1200px]:hidden"
         >
           <a href="#main-content">
-            <Icon icon="lucide:arrow-up" size={18} />
+            <Icon icon="lucide:arrow-up" size={20} />
           </a>
         </Button>
       </StickyTocLayout>

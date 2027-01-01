@@ -43,6 +43,16 @@ export default {
         border: "hsl(var(--border) / 0.1)",
         input: "hsl(var(--input) / 0.1)",
       },
+      // The reader's text size scales these two like the built-in steps.
+      fontSize: {
+        "2xs": ["var(--type-size-chip-label)", { lineHeight: "1.45" }],
+        lead: ["var(--type-size-lead)", { lineHeight: "1.65" }],
+      },
+      transitionDuration: {
+        fast: "var(--motion-fast)",
+        base: "var(--motion-base)",
+        slow: "var(--motion-slow)",
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

@@ -32,7 +32,7 @@ function StepBadge({ icon, pending }: { icon: IconName; pending?: boolean }) {
     >
       <Icon
         icon={icon}
-        size={18}
+        size={20}
         className={pending ? undefined : "opacity-80"}
       />
     </span>
@@ -164,14 +164,14 @@ function RecentChangesDisclosure({
     <details className="group/changes mt-6 border-t border-dose-border pt-3">
       <summary
         className={cn(
-          "theme-focus-ring flex cursor-pointer list-none items-center gap-3 rounded-md py-1.5",
+          "theme-focus-ring flex cursor-pointer list-none items-center gap-3 rounded-control py-1.5",
           "[&::marker]:content-[''] [&::-webkit-details-marker]:hidden",
         )}
       >
         <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center sm:mt-0">
           <Icon
             icon="lucide:git-commit-horizontal"
-            size={18}
+            size={20}
             className="theme-icon-muted transition-colors group-open/changes:text-dose-accent-strong"
           />
         </span>

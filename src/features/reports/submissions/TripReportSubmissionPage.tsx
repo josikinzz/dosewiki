@@ -89,7 +89,7 @@ export function TripReportSubmissionPage() {
 const SubmissionHero = memo(function SubmissionHero() {
   return (
     <header className="space-y-4">
-      <Button variant="glass" size="pill" asChild className={cn("w-fit", touchTargetClassName)}>
+      <Button variant="secondary" shape="pill" size="pill" asChild className={cn("w-fit", touchTargetClassName)}>
         <SmartLink href={publicHref.reports()}>
           <Icon icon="lucide:arrow-left" size={16} />
           Trip reports
@@ -390,7 +390,7 @@ function TripReportSubmissionForm() {
           className="h-2 w-full overflow-hidden rounded-full bg-[var(--theme-field-surface)] sm:w-56"
         >
           <div
-            className="h-full w-full origin-left rounded-full bg-[var(--theme-accent-strong)] transition-transform duration-300 motion-reduce:transition-none"
+            className="h-full w-full origin-left rounded-full bg-[var(--theme-accent-strong)] transition-transform duration-base motion-reduce:transition-none"
             style={{ transform: `scaleX(${progress.ratio})` }}
           />
         </div>
@@ -475,9 +475,9 @@ function TripReportSubmissionForm() {
         </div>
         <Button type="submit" variant="accent" size="lg" disabled={result.kind === "submitting"} aria-busy={result.kind === "submitting"} className="min-w-48">
           {result.kind === "submitting" ? (
-            <Icon icon="lucide:loader-circle" className="animate-spin motion-reduce:animate-none" size={18} />
+            <Icon icon="lucide:loader-circle" className="animate-spin motion-reduce:animate-none" size={20} />
           ) : (
-            <Icon icon="lucide:send" size={18} />
+            <Icon icon="lucide:send" size={20} />
           )}
           <span className="grid">
             <span aria-hidden="true" className="invisible col-start-1 row-start-1">Submit report</span>
@@ -504,7 +504,7 @@ function SubmissionConfirmation({ children }: { children: ReactNode }) {
   return (
     <div ref={containerRef} className="theme-feedback-enter">
       <Alert variant="success" role="none">
-        <Icon icon="lucide:circle-check" size={18} />
+        <Icon icon="lucide:circle-check" size={20} />
         {children}
       </Alert>
     </div>
@@ -515,7 +515,7 @@ function PiruImportNoticeBanner({ notice, onDismiss }: { notice: PiruImportNotic
   const t = useT();
   return (
     <Alert className="theme-feedback-enter pr-14">
-      <Icon icon={notice === "imported" ? "lucide:notebook-pen" : "lucide:info"} size={18} />
+      <Icon icon={notice === "imported" ? "lucide:notebook-pen" : "lucide:info"} size={20} />
       <AlertDescription>
         {notice === "imported"
           ? t("Filled in from your Piru session. Check everything before you submit.")
@@ -523,8 +523,8 @@ function PiruImportNoticeBanner({ notice, onDismiss }: { notice: PiruImportNotic
       </AlertDescription>
       <Button
         type="button"
-        variant="iconGhost"
-        size="auto"
+        variant="ghost"
+        size="iconInline"
         className="absolute right-2 top-1/2 h-11 w-11 -translate-y-1/2"
         aria-label={t("Dismiss notice")}
         onClick={onDismiss}
@@ -562,7 +562,7 @@ function FormStatus({ result }: { result: SubmissionResult }) {
 
   return (
     <Alert variant="destructive" role="none">
-      <Icon icon="lucide:circle-alert" size={18} />
+      <Icon icon="lucide:circle-alert" size={20} />
       <AlertTitle>Submission failed</AlertTitle>
       <AlertDescription id={SUBMISSION_ERROR_ID}>
         <p>{result.message}</p>

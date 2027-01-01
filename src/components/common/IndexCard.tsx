@@ -83,7 +83,7 @@ function CardGlyphMenu({
           title={menuLabel}
           aria-label={menuLabel}
         >
-          <Icon icon={icon} size={26} className="theme-index-card-icon-glyph" />
+          <Icon icon={icon} size={24} className="theme-index-card-icon-glyph" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -198,7 +198,7 @@ export const IndexCard = memo(function IndexCard({
               />
             ) : (
               <span className="index-card-menu inline-flex size-10 shrink-0 items-center justify-center [@media(pointer:coarse)]:size-11">
-                <Icon icon={icon} size={26} className="theme-index-card-icon-glyph" />
+                <Icon icon={icon} size={24} className="theme-index-card-icon-glyph" />
               </span>
             )}
             <h2
@@ -246,7 +246,7 @@ export const IndexCard = memo(function IndexCard({
           aria-hidden={!isExpanded}
           inert={!isExpanded}
           className={cn(
-            "grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-[var(--motion-base)] motion-reduce:transition-none",
+            "grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-base motion-reduce:transition-none",
             isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >

@@ -112,7 +112,7 @@ function InboxLead({ total }: { total: InboxTotal }) {
           ) : null}
         </span>
       )}
-      <Icon icon="lucide:chevron-right" size={18} className="theme-dev-link-row-chevron shrink-0" />
+      <Icon icon="lucide:chevron-right" size={20} className="theme-dev-link-row-chevron shrink-0" />
     </a>
   );
 }
@@ -476,7 +476,7 @@ function ContributorProfileCard({ profileKey, delay }: { profileKey: string; del
                 <li key={check.label} className="flex min-h-11 items-center gap-3 px-2.5 py-2 text-sm">
                   <Icon
                     icon={complete ? "lucide:circle-check" : "lucide:circle-dashed"}
-                    size={18}
+                    size={20}
                     className={complete ? "theme-success-text-strong" : "theme-text-faint"}
                   />
                   <span className={complete ? "theme-text-muted" : "theme-text-primary font-medium"}>{check.label}</span>
