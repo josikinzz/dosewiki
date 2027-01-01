@@ -15,7 +15,7 @@ troubleshooting dose.wiki translations. For deep architecture details, see
 - **14 non-English locales** (`TRANSLATION_LOCALE_CODES` in
   `content/i18n/localeRegistry.json`):
   - **3 hosted subdomain mirrors** (`LIVE_LOCALE_CODES`: `zh-Hans`, `ru`, `fa`)
-    with ISR caches and immediate `translationCacheJobs` invalidation.
+    with ISR caches and immediate `publicCachePublications` invalidation.
   - **11 dynamic reader paths** (`/read/<code>`: `ar`, `cs`, `de`, `es`, `fr`,
     `hi`, `ja`, `ko`, `nl`, `pl`, `pt`) with `noindex, follow` and a 15-minute
     data cache (`PUBLIC_DATA_CACHE_REVALIDATE_SECONDS = 900`).
@@ -56,12 +56,22 @@ without writing to Postgres or calling the model when `--dry-run` is set.
 ### 2. Update UI strings / static message catalogs
 
 UI strings in React code and `/docs/*` do **not** auto-translate on deploy.
-After editing `content/i18n/messages/*.json` or adding UI strings:
+When adding new English UI strings, first preview and build the locale catalog
+with `translate:ui` (see
+[locale mirrors](../operations/locale-mirrors.md) for full catalog options):
+
+```bash
+bun run translate:ui -- --locale=<code> --live-copy --report
+bun run translate:ui -- --locale=<code> --live-copy --write
+```
+
+After editing `content/i18n/messages/*.json` directly (or after building
+catalogs), regenerate digests, client packs, and coverage manifests, then verify:
 
 ```bash
 bun run i18n:refresh-catalogs
 bun run test:workflow -- scripts/translation/ui-client-packs.test.ts
-bun run test -- lib/translation/uiCatalogPublication.test.ts
+bun run test -- src/i18n/catalogPublication.test.ts
 ```
 
 ### 3. Fix a validator rule or engine protection bug
@@ -79,11 +89,12 @@ bunx next typegen && bunx tsc --noEmit
 ### 4. Deterministic regex sweep across stored segments (no LLM call)
 
 Use `scripts/translation/sweep-segments.mjs` when fixing a clean mechanical
-defect across existing rows. Always dry-run first and require human approval +
-`--backup-out` before writing:
+defect across existing rows. The CLI accepts a single locale per invocation
+(run a separate reviewed sweep for each locale). Always dry-run first and
+require human approval + `--backup-out` before writing:
 
 ```bash
-bun scripts/translation/sweep-segments.mjs --locale=<code|all> --rules=<rules.json>
+bun scripts/translation/sweep-segments.mjs --locale=<code> --rules=<rules.json>
 ```
 
 ### 5. Monitor bulk runs and diagnose rejections (read-only Postgres)
@@ -95,11 +106,15 @@ bun scripts/translation/sweep-segments.mjs --locale=<code|all> --rules=<rules.js
   - `"translationJobs"` tracks queue state per `(locale, slug, mode)` with
     `completed_at`, `terminal_status` (`'rejected'` or `NULL`), `attempts`,
     `run_id`, and `last_error`.
-  - `"translationRejections"` retains historical rows — always filter by
-    `last_tried_at >= <epoch_ms>` (`bigint` epoch ms, not `timestamptz`) and
-    join against active `terminal_status = 'rejected'` jobs.
-  - `"translationCacheJobs"` deletes rows upon delivery (`COUNT(*) = 0` means
-    all public cache invalidations are delivered).
+  - `"translationRejections"` stores unresolved rejections per `(locale, hash)`
+    until a successful translation clears that hash. Include all unresolved rows
+    by default (joined against active `terminal_status = 'rejected'` jobs); only
+    filter by `last_tried_at` (`bigint` epoch ms, not `timestamptz`) when
+    scoping an investigation to a specific run.
+  - `"publicCachePublications"` is the active cache-invalidation outbox used by
+    the translation worker (check `pending = true` or non-null `deadLetteredAt`
+    for undelivered/failed publications rather than relying on the legacy
+    `"translationCacheJobs"` table).
 
 ### 6. Deploy translation worker or public changes
 
