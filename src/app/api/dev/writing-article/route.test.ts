@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TRANSLATION_LOCALE_CODES } from "@/i18n/localeRegistry.mjs";
 import { roleSessionFor } from "@/test/routeSession";
 import { DataWriteFrozenError } from "@server/runtime/dataWriteFreeze";
 import { PostgresError } from "@server/postgres/runtime/values";
@@ -34,6 +35,13 @@ describe("Writing request intent", () => {
     expect((await POST(request({ ...command, intent: "publish" }))).status).toBe(status);
     expect(mocks.publish).not.toHaveBeenCalled();
     expect(mocks.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("enqueues all translation locales when publishing a library article", async () => {
+    const response = await POST(request({ ...command, intent: "publish" }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.enqueue).toHaveBeenCalledWith(TRANSLATION_LOCALE_CODES, [`library/${document.slug}`]);
   });
 
   it("refuses an editor before writing", async () => {

@@ -18,6 +18,7 @@ source disagree, the source is right.
 | Release a build or change a host | [deployment](operations/deployment.md) |
 | Build or change shared UI | [UI kit](design/ui-kit.md) |
 | Read an approved glossary or check pending drafts | [Glossary API and snapshot command](operations/locale-mirrors.md#search-indexing-and-agent-access) |
+| Run, verify, or troubleshoot translations | [Translation agent runbook](workflows/translation-agent-runbook.md) |
 | Run a citation, legality, translation, or replication workflow | The matching row under [Workflows](#workflows) |
 
 ## Reference
@@ -78,6 +79,7 @@ source disagree, the source is right.
 | [workflows/trip-report-timeline.md](workflows/trip-report-timeline.md) | Lossless reshaping of flat trip reports onto the phase rail |
 | [workflows/article-source-quote-extraction.md](workflows/article-source-quote-extraction.md) | Shared contract for verbatim quote extraction from article sources |
 | [workflows/public-search.md](workflows/public-search.md) | Public search identity, localized matching, exact CAS lookup, and navigation freshness |
+| [workflows/translation-agent-runbook.md](workflows/translation-agent-runbook.md) | Quick operational runbook for agents running, updating, verifying, or deploying translations |
 | [workflows/translation-workbench.md](workflows/translation-workbench.md) | The `/dev/glossary` translation workbench: terms, interface text, articles, and publication evidence |
 | [workflows/public-language-glossaries.md](workflows/public-language-glossaries.md) | Public `/glossary` pages, locale mirrors, and reader suggestions |
 
