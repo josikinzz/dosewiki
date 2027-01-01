@@ -116,7 +116,7 @@ const MIRROR_CRAWLER_FILES = new Set([
 
 const API_LOCALE_CODES: readonly string[] = ["en", ...LIVE_LOCALE_CODES];
 const OPEN_DATA_UNCOMPRESSED_PREFIX = "/open-data/uncompressed";
-const OPEN_DATA_DOWNLOAD_PATH = /^\/open-data\/(?:[A-Za-z]+|[A-Za-z0-9-]+\/[A-Za-z]+)\.json$/;
+const ENGLISH_OPEN_DATA_DOWNLOAD_PATH = /^\/open-data\/[A-Za-z]+\.json$/;
 const INTERNAL_ONLY_PATH = new RegExp(`^(?:${AGENT_MARKDOWN_ROUTE_PREFIX}|${OPEN_DATA_UNCOMPRESSED_PREFIX})(?:/|$)`);
 const DISCOVERY_LINKS = [
   '</llms.txt>; rel="describedby"; type="text/plain"',
@@ -499,7 +499,7 @@ export async function middleware(request: NextRequest) {
       );
     }
     if (
-      OPEN_DATA_DOWNLOAD_PATH.test(requestPath)
+      ENGLISH_OPEN_DATA_DOWNLOAD_PATH.test(requestPath)
       && (request.method === "GET" || request.method === "HEAD")
       && !acceptsGzip(request.headers.get("accept-encoding"))
     ) {
