@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reviewPublicationTargets } from "@/app/api/dev/translation-narrative/narrativeRoutes";
-import { PUBLIC_DATA_CACHE_TAGS } from "../data/publicData.cacheTags";
+import { PUBLIC_DATA_CACHE_TAGS, publicTranslationTag } from "../data/publicData.cacheTags";
 import { resolvePublicationEffects } from "./publicCacheContract";
 import { isPublicationTarget, TRANSLATED_RECORD_KINDS } from "./publicationWire";
 
@@ -20,6 +20,11 @@ describe("translation publications", () => {
 
   it.each(KINDS)("publishes nothing for a %s in a language without a public site", (kind) => {
     expect(reviewPublicationTargets(kind, "example", "ko")).toEqual([]);
+  });
+
+  it("expires the tag a profile reader carries when the job slug is lowercase", () => {
+    const { tags } = resolvePublicationEffects(reviewPublicationTargets("profile", "alice", "ru"));
+    expect(tags).toContain(publicTranslationTag("ru", "profile", "ALICE"));
   });
 
   it("refuses malformed translated records", () => {

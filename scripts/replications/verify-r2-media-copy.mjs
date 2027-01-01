@@ -131,7 +131,7 @@ async function main() {
   const outputPath = path.resolve(getFlagValue(argv, "--output") ?? path.join(path.dirname(resultsPath), "r2-copy-verification.jsonl"));
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const prior = new Map(readJsonLines(outputPath).map((record) => [record.key, record]));
-  const pending = objects.filter((object) => !prior.has(object.key));
+  const pending = objects.filter((object) => prior.get(object.key)?.delivery_headers?.cache_control !== MEDIA_CACHE_CONTROL);
   let finished = objects.length - pending.length;
   console.log(`Objects: ${objects.length}; previously verified: ${finished}; pending: ${pending.length}`);
   await mapConcurrent(pending, concurrency, async (object) => {
