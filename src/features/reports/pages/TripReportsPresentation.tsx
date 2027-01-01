@@ -8,37 +8,27 @@ import { isolateFact, isolateLatinNames } from "@/components/i18n/bidi";
 import { icons } from "@/utils/iconNames";
 import { useT, useUiLocale } from "@/i18n/client";
 import { substanceNameMessageId } from "@/i18n/uiMessageDefinitions";
-import { cn } from "@/lib/utils";
+import { TOUCH_HALO_Y } from "@/components/ui/touchTargets";
 import type { ReportCardModel } from "@/types/tripReport";
 import { substanceIconName } from "@/utils/josieIcons";
 import { publicHref } from "@/utils/publicHref";
 import { formatDoseText } from "@/utils/factFormat";
 import { formatTripDateLabel } from "@/utils/tripReportDate";
 import { FeaturedStar } from "../components/FeaturedStar";
-import { COMPACT_TRIP_REPORT_CARD_CLASS } from "../components/TripReportCard";
 import { isReportTitle, reportSubstanceHref, type TripReportGroup } from "../domain/tripReportIndex";
 
 const REPORTS_STICKY_SCROLL_MARGIN =
   "scroll-mt-[calc(var(--site-header-height)+var(--site-header-sticky-gap)+var(--reports-controls-height,3.25rem)+0.75rem)]";
 
-export function SubmitReportTile() {
+export function SubmitReportLink() {
   const t = useT();
   return (
     <SmartLink
       href={publicHref.reportSubmission()}
-      className={cn(COMPACT_TRIP_REPORT_CARD_CLASS, "min-h-[4.25rem]")}
+      className={`${TOUCH_HALO_Y} theme-accent-heading theme-focus-ring inline-flex items-center gap-1.5 rounded-chip text-sm font-medium underline-offset-4 hover:underline`}
     >
-      <span className="theme-icon-accent flex size-8 shrink-0 items-center justify-center">
-        <Icon icon="lucide:file-pen-line" size={20} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <h3 className="theme-accent-heading text-sm font-medium transition group-hover:opacity-90">
-          {t("Submit a report")}
-        </h3>
-        <span className="theme-report-metadata-text mt-1 block text-xs">
-          {t("Stays private until an editor approves it.")}
-        </span>
-      </div>
+      <Icon icon="lucide:file-pen-line" size={16} aria-hidden />
+      {t("Submit a report")}
     </SmartLink>
   );
 }

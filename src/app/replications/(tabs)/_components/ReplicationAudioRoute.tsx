@@ -51,7 +51,7 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
   return (
     <>
       <ReplicationsTabNav />
-      <div className="mx-auto mt-8 w-full max-w-3xl">
+      <div className="mx-auto mt-8 w-full max-w-5xl">
         <h2 className="sr-only">{t("Audio")}</h2>
 
         {entries.length === 0 ? (
@@ -63,19 +63,19 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
             />
           </SectionCard>
         ) : (
-          <SectionCard>
-            <p className="theme-text-secondary text-lead leading-7">
+          <>
+            <p className="theme-text-secondary max-w-3xl text-lead leading-7">
               {t("Audio recreations of what a subjective effect sounds like, made by the artists credited on each clip.")}
             </p>
 
-            <p className="theme-text-faint mt-4 text-xs tabular-nums">
+            <p className="theme-text-faint mt-2 text-xs tabular-nums">
               {entries.length === 1 ? t("{{count}} clip", { count: entries.length }) : t("{{count}} clips", { count: entries.length })}
               {artistCount > 0
                 ? ` · ${artistCount === 1 ? t("{{count}} artist", { count: artistCount }) : t("{{count}} artists", { count: artistCount })}`
                 : ""}
             </p>
 
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {entries.map((entry) => (
                 <AudioReplicationCard
                   key={`${entry.effectSlug}-${entry.audio.title}`}
@@ -93,7 +93,7 @@ export async function ReplicationAudioRoute({ locale = null }: { locale?: LiveLo
             </div>
 
             <ReplicationRightsNote className="mt-8" />
-          </SectionCard>
+          </>
         )}
       </div>
     </>

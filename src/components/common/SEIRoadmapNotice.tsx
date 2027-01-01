@@ -16,7 +16,7 @@ export function SEIRoadmapNotice({
 }) {
   const t = useT();
   const [beforeLab, afterLab] = t(
-    "Legacy content. A statistically backed ontology from {{lab}} is coming soon.",
+    "Legacy content. A quantitatively backed ontology from {{lab}} is coming soon.",
   ).split("{{lab}}");
   return (
     <p

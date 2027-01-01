@@ -86,7 +86,7 @@ export function SortMenu({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="secondary" shape="pill"
+          variant="ghost" shape="pill"
           size="auto"
           className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-fast data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:w-[11.5rem] md:[@media(pointer:coarse)]:w-[11.5rem]")}
           aria-label={t("Sort order, {{order}}", { order: orderLabel })}
@@ -160,7 +160,7 @@ export function SubstanceFilterControl({
           <Button
             ref={triggerRef}
             type="button"
-            variant="secondary" shape="pill" selected={active !== null}
+            variant="ghost" shape="pill" selected={active !== null}
             size="auto"
             className={cn(
               CONTROL_TRIGGER_CLASS,

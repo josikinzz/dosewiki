@@ -86,7 +86,7 @@ export function ReplicationTaxonomyFilters({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="secondary" shape="pill"
+          variant="ghost" shape="pill"
           size="auto"
           className={cn("relative", CONTROL_TRIGGER_CLASS, className)}
           onPointerEnter={() => void loadPanel()}

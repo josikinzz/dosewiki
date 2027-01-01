@@ -8,7 +8,7 @@ import { t } from "@/i18n/server";
 const noticeMarkdownComponents = {
   ...publicMarkdownComponents,
   p: ({ node: _node, ...props }: { node?: unknown }) => (
-    <p className="theme-text-secondary mt-4 text-base leading-7 first:mt-0" {...props} />
+    <p className="theme-text-secondary mt-4 text-lead leading-8 first:mt-0" {...props} />
   ),
 };
 

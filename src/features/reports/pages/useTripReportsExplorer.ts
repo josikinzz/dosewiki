@@ -142,9 +142,9 @@ export function useTripReportsExplorer(initialPage: ReportBrowsePage, initialVie
     setRevealGroup(anchor);
   };
   return {
-    authorCount: page.authorCount, clearNarrowing, columnGate, featured: page.featured,
+    authorCount: page.authorCount, clearNarrowing, columnGate,
     handleQueryChange, handleSortChange, handleSubstanceChange, handleViewModeChange, isNarrowed,
-    oneColumn, panelRef, query, recentlyAdded: page.recentlyAdded, reportHref, searchInputRef,
+    oneColumn, panelRef, query, reportHref, searchInputRef,
     setShelfOverrides, shelfColumns, isShelfExpanded, sort, substanceFilter, groupFacets: page.groupFacets,
     loadSerial, revealGroup, setRevealGroup, jumpToGroup,
     substanceOptions: page.substanceOptions, viewMode, visibleReports,

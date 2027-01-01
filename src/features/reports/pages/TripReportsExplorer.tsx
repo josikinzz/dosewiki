@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { Icon, type IconName } from "@/components/common/Icon";
 import {
@@ -13,10 +13,10 @@ import { icons } from "@/utils/iconNames";
 import {
   CONTROL_MENU_ITEM_CLASS,
   CONTROL_TRIGGER_CHEVRON_CLASS,
+  CONTROL_SEARCH_CLASS,
   CONTROL_TRIGGER_CLASS,
   CONTROL_TRIGGER_LABEL_CLASS,
 } from "@/components/ui/controlBarTrigger";
-import { focusRingClassName } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +32,6 @@ import { cn } from "@/lib/utils";
 import type { ReportViewMode } from "@/types/tripReport";
 import type { PublicRouteEmptyState } from "@server/next/publicRouteOutcomes";
 import { REPORTS_INDEX_DEFAULT_VIEW, type ReportsIndexView } from "@/utils/indexViewRoutes";
-import { TripReportCard } from "../components/TripReportCard";
 import {
   REPORTS_TOOLBAR_CLASS,
   REPORTS_TOOLBAR_SEARCH_CLASS,
@@ -40,7 +39,7 @@ import {
   SortMenu,
   SubstanceFilterControl,
 } from "./TripReportsControls";
-import { ReportShelf, SubmitReportTile } from "./TripReportsPresentation";
+import { ReportShelf, SubmitReportLink } from "./TripReportsPresentation";
 import { useTripReportsExplorer } from "./useTripReportsExplorer";
 import type { ReportBrowsePage } from "../domain/reportBrowsePage";
 
@@ -65,15 +64,6 @@ const MODE_ICON: Record<ReportViewMode, IconName> = {
   author: "lucide:user",
 };
 
-
-
-type BandKey = "added" | "featured";
-
-const BAND_TABS: { key: BandKey; label: string }[] = [
-  { key: "added", label: msg("Recently added") },
-  { key: "featured", label: msg("Featured") },
-];
-
 export function TripReportsExplorer({
   browsingPage,
   substanceLinks,
@@ -83,11 +73,6 @@ export function TripReportsExplorer({
   initialView = REPORTS_INDEX_DEFAULT_VIEW,
 }: TripReportsExplorerProps) {
   const t = useT();
-  const [band, setBand] = useState<BandKey>("added");
-  const bandTabRefs = useRef<Record<BandKey, HTMLButtonElement | null>>({
-    added: null,
-    featured: null,
-  });
   const resultsRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -96,7 +81,6 @@ export function TripReportsExplorer({
     authorCount,
     clearNarrowing,
     columnGate,
-    featured,
     handleQueryChange,
     handleSortChange,
     handleSubstanceChange,
@@ -104,7 +88,6 @@ export function TripReportsExplorer({
     isNarrowed,
     panelRef,
     query,
-    recentlyAdded,
     reportHref,
     searchInputRef,
     setShelfOverrides,
@@ -122,9 +105,6 @@ export function TripReportsExplorer({
     visibleReports,
     total, filteredTotal, loading, failed, retry,
   } = useTripReportsExplorer(browsingPage, initialView, reportHrefPrefix, locale);
-  const bandTabs = featured.length > 0 ? BAND_TABS : BAND_TABS.slice(0, 1);
-  const activeBand = featured.length > 0 ? band : "added";
-  const bandReports = activeBand === "featured" ? featured : recentlyAdded;
   const previousReports = useRef(visibleReports);
   const renderedGroupCount = shelfColumns.reduce((sum, column) => sum + column.length, 0);
 
@@ -223,7 +203,7 @@ export function TripReportsExplorer({
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                variant="secondary" shape="pill"
+                variant="ghost" shape="pill"
                 size="auto"
                 className={cn(CONTROL_TRIGGER_CLASS, "group/report-control transition-colors duration-fast data-[state=open]:bg-dose-surface-muted motion-reduce:transition-none md:min-w-[9.75rem] md:w-auto md:[@media(pointer:coarse)]:min-w-[10rem]")}
                 aria-label={t("Group by: {{mode}}", { mode: t(MODE_LABEL[viewMode]) })}
@@ -271,7 +251,7 @@ export function TripReportsExplorer({
               onChange={(event) => handleQueryChange(event.target.value)}
               placeholder={t("Search reports…")}
               aria-label={t("Search these reports")}
-              className="h-10 pl-9 pr-11 [@media(pointer:coarse)]:h-11 md:h-9"
+              className={cn(CONTROL_SEARCH_CLASS, "h-10 pl-9 pr-11 [@media(pointer:coarse)]:h-11 md:h-9")}
             />
             {query ? (
               <Button
@@ -306,87 +286,25 @@ export function TripReportsExplorer({
         </div>
       </div>
 
-      <p
-        ref={summaryRef}
-        role="status"
-        className="theme-text-faint mx-auto mb-5 min-h-4 w-full max-w-4xl px-1 text-xs tabular-nums"
-      >
-        {isNarrowed
-          ? t("{{visible}} of {{total}} reports", {
-              visible: filteredTotal,
-              total,
-            })
-          : t("{{reports}} reports · {{substances}} substances · {{authors}} authors", {
-              reports: total,
-              substances: substanceOptions.length,
-              authors: authorCount,
-            })}
-      </p>
-
-      {isNarrowed ? null : (
-        <section aria-labelledby="reports-band-heading" className="mx-auto mb-8 w-full max-w-4xl">
-          <h2 id="reports-band-heading" className="sr-only">
-            {t("Report highlights")}
-          </h2>
-          <div role="tablist" aria-label={t("Report highlights")} className="theme-route-tabs-list mb-2.5 flex items-center gap-1.5">
-            {bandTabs.map((tab) => {
-              const selected = tab.key === activeBand;
-              return (
-                <button
-                  key={tab.key}
-                  ref={(node) => {
-                    bandTabRefs.current[tab.key] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`reports-band-tab-${tab.key}`}
-                  aria-selected={selected}
-                  data-state={selected ? "active" : "inactive"}
-                  aria-controls="reports-band-panel"
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setBand(tab.key)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
-                      return;
-                    }
-                    event.preventDefault();
-                    const index = bandTabs.findIndex((entry) => entry.key === tab.key);
-                    const step = event.key === "ArrowRight" ? 1 : -1;
-                    const next =
-                      bandTabs[(index + step + bandTabs.length) % bandTabs.length];
-                    setBand(next.key);
-                    bandTabRefs.current[next.key]?.focus();
-                  }}
-                  className={cn(
-                    focusRingClassName,
-                    "theme-selected-control min-h-9 rounded-full border px-3 text-sm font-medium transition-colors duration-fast motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
-                  )}
-                >
-                  {t(tab.label)}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            key={activeBand}
-            role="tabpanel"
-            id="reports-band-panel"
-            aria-labelledby={`reports-band-tab-${activeBand}`}
-            className="theme-tab-panel-enter grid min-h-[13.25rem] gap-2 sm:min-h-[8.75rem] sm:grid-cols-2 lg:min-h-[4.25rem] lg:grid-cols-3"
-          >
-            {bandReports.map((report) => (
-              <TripReportCard
-                key={report.slug}
-                report={report}
-                href={reportHref(report.slug)}
-                density="compact"
-                showFeatured={false}
-              />
-            ))}
-            <SubmitReportTile />
-          </div>
-        </section>
-      )}
+      <div className="mx-auto mb-6 flex w-full max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2">
+        <p
+          ref={summaryRef}
+          role="status"
+          className="theme-text-faint min-h-4 text-xs tabular-nums"
+        >
+          {isNarrowed
+            ? t("{{visible}} of {{total}} reports", {
+                visible: filteredTotal,
+                total,
+              })
+            : t("{{reports}} reports · {{substances}} substances · {{authors}} authors", {
+                reports: total,
+                substances: substanceOptions.length,
+                authors: authorCount,
+              })}
+        </p>
+        <SubmitReportLink />
+      </div>
 
       <div ref={resultsRef} aria-busy={loading}>
       {visibleReports.length === 0 ? (

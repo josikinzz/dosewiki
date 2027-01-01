@@ -100,6 +100,7 @@ import { IncrementalMasonry } from "./components/IncrementalMasonry";
 import {
   CONTROL_MENU_ITEM_CLASS,
   CONTROL_TRIGGER_CHEVRON_CLASS,
+  CONTROL_SEARCH_CLASS,
   CONTROL_TRIGGER_CLASS,
   CONTROL_TRIGGER_LABEL_CLASS,
 } from "@/components/ui/controlBarTrigger";
@@ -1108,7 +1109,7 @@ function GalleryExplorer({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant="secondary" shape="pill"
+                        variant="ghost" shape="pill"
                         size="auto"
                         className={CONTROL_TRIGGER_CLASS}
                         aria-label={t("Browse by: {{mode}}", { mode: t(MODE_LABEL[mode]) })}
@@ -1201,6 +1202,7 @@ function GalleryExplorer({
                       }}
                       placeholder={t("Search art, artists…")}
                       className={cn(
+                        CONTROL_SEARCH_CLASS,
                         "h-10 pl-9 [@media(pointer:coarse)]:h-11 md:h-9",
                         searching || queryWritePending ? "pr-10" : "pr-3",
                       )}
@@ -1246,7 +1248,7 @@ function GalleryExplorer({
                       <DropdownMenuTrigger asChild>
                         <Button
                           type="button"
-                          variant="secondary" shape="pill"
+                          variant="ghost" shape="pill"
                           size="auto"
                           className={cn(CONTROL_TRIGGER_CLASS, "max-md:hidden")}
                           aria-label={t("Order: {{order}}", { order: t(ORDER_LABEL[order]) })}

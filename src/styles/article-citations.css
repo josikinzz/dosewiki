@@ -29,6 +29,8 @@
   text-decoration: underline;
 }
 
+/* Plain figures: a ring here was cut off by the section's edge. */
+.theme-reference-number,
 .theme-reference-return.theme-citation-marker {
   background: none;
   box-shadow: none;

@@ -34,6 +34,10 @@
   display: none;
 }
 
+.theme-effect-note[data-estimated] > .theme-prose-disclosure {
+  display: none;
+}
+
 .theme-effect-note[data-measuring] > .theme-prose-disclosure {
   position: absolute;
 }
@@ -85,6 +89,9 @@
     /* Only fold long introductions in the multi-column layout. */
     .theme-effects-masonry:has(> section + section) .theme-effect-note {
       --note-lines: 6;
+
+      &[data-estimated]:not([data-measuring]) > [data-note-rest] { display: none; }
+      &[data-estimated] > .theme-prose-disclosure { display: inline-flex; }
     }
   }
 

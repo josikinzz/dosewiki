@@ -7,11 +7,11 @@ import { PUBLIC_DATA_CACHE_TAGS } from "@server/data/publicData.cacheTags";
 import { getLocalizedLeaves, getLocalizedLeavesRevision } from "@server/translation/localizedRecords";
 import { approvedTitles } from "@server/translation/approvedTitles";
 import { segmentHash } from "../../scripts/translation/segment-manifest.mjs";
-import { foldSparseGroups, groupTripReports, selectFeaturedReports, selectRecentlyAddedReports } from "../../src/features/reports/domain/tripReportIndex";
+import { foldSparseGroups, groupTripReports } from "../../src/features/reports/domain/tripReportIndex";
 import { DEFAULT_SORT_ID, SORT_OPTIONS, type ReportBrowsePage, type ReportBrowseQuery } from "../../src/features/reports/domain/reportBrowsePage";
 import { toReportCardModel, type ReportCardModel } from "../../src/types/tripReport";
 
-type CorpusFacets = Pick<ReportBrowsePage, "total" | "authorCount" | "substanceOptions" | "featured" | "recentlyAdded">;
+type CorpusFacets = Pick<ReportBrowsePage, "total" | "authorCount" | "substanceOptions">;
 interface Membership {
   ordered: { group: ReportBrowsePage["groups"][number]; report: ReportCardModel }[];
   groupFacets: ReportBrowsePage["groupFacets"];
@@ -46,8 +46,6 @@ function buildIndex(reports: ReportCardModel[]): BrowseIndex {
       total: reports.length,
       authorCount: new Set(reports.map((report) => report.subject.name)).size,
       substanceOptions: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })),
-      featured: selectFeaturedReports(reports, 5),
-      recentlyAdded: selectRecentlyAddedReports(reports, 5),
     },
     memberships: new Map(),
   };

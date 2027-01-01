@@ -91,7 +91,7 @@ export const DosageDurationSectionView = memo(
                         <Icon icon={route.icon} size={16} />
                       </span>
                     ) : null}
-                    <span className="relative">{t(route.label)}</span>
+                    <span className="relative wrap-normal">{t(route.label)}</span>
                   </TabsTrigger>
                 );
               })}

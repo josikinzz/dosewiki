@@ -10,20 +10,24 @@ import { useT } from "@/i18n/client";
 export function BetaDisclaimer({ className }: { className?: string }) {
   const t = useT();
 
+  const icon = (side: "start-0" | "end-0") => (
+    <Icon
+      icon="lucide:construction"
+      size="1.25rem"
+      className={cn("theme-beta-disclaimer-icon absolute top-1/2 -translate-y-1/2", side)}
+    />
+  );
+
   return (
     <span
       className={cn(
-        "theme-beta-disclaimer-shell mx-auto block w-fit",
+        "theme-beta-disclaimer-shell relative mx-auto block w-fit px-8 text-center",
         "max-md:max-w-[24rem] [text-wrap:pretty]",
         className,
       )}
     >
-      <Icon
-        icon="lucide:construction"
-        size="1.125rem"
-        className="theme-beta-disclaimer-icon me-1.5 inline-block align-[-0.22em]"
-      />
-      <span className="theme-text-muted">
+      {icon("start-0")}
+      <span className="theme-beta-disclaimer-text">
         {t(SITE_FLAVOR_CONFIG.flavor === "effectindex"
           ? "Substance entries are still in beta. They may contain inaccuracies and/or lack citations. See"
           : "dose.wiki is still in beta. Entries may contain inaccuracies and/or lack citations. See")}{" "}
@@ -35,6 +39,7 @@ export function BetaDisclaimer({ className }: { className?: string }) {
         </SmartLink>{" "}
         {t("for more info.")}
       </span>
+      {icon("end-0")}
     </span>
   );
 }

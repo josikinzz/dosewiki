@@ -31,6 +31,25 @@ button.index-card-menu:is(:hover, :focus-visible, [data-state="open"]) {
   color: var(--theme-accent-strong);
 }
 
+/* A name wraps between words, never inside one. */
+.index-card .index-card-name,
+.index-card .index-card-heading > [id],
+.index-card-section h3 > :first-child {
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+
+.index-card header {
+  container: index-card-head / inline-size;
+}
+
+/* Large text in a fixed column: give the name the room instead. */
+@container index-card-head (width < 15.5rem) {
+  .index-card .index-card-heading { gap: 0.25rem; font-size: var(--text-base); }
+  .index-card .theme-index-card-toggle { gap: 0.25rem; }
+  .index-card .index-card-menu { width: 2rem; }
+}
+
 .index-card-section + .index-card-section {
   margin-block-start: 1.25rem;
 }

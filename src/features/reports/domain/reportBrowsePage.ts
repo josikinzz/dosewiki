@@ -21,8 +21,6 @@ export interface ReportBrowsePage {
   filteredTotal: number;
   authorCount: number;
   substanceOptions: { name: string; count: number }[];
-  featured: ReportCardModel[];
-  recentlyAdded: ReportCardModel[];
 }
 export interface ReportBrowseQuery {
   view: ReportViewMode;
