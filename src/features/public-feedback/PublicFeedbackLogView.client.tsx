@@ -312,7 +312,7 @@ export function PublicFeedbackLogView({
                       {entry.substanceSlug && entry.substanceTitle ? (
                         <SmartLink
                           href={publicHref.substance(entry.substanceSlug)}
-                          className="theme-focus-ring inline-flex items-center gap-1 rounded-full border border-[var(--theme-frosted-panel-border)] [background:var(--theme-frosted-control-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--theme-accent-strong)] transition-colors hover:[background:var(--theme-frosted-control-hover-bg)]"
+                          className="theme-button-boxed theme-focus-ring inline-flex items-center gap-1 rounded-full border border-[var(--theme-frosted-panel-border)] [background:var(--theme-frosted-control-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--theme-accent-strong)] transition-colors hover:[background:var(--theme-frosted-control-hover-bg)]"
                         >
                           {entry.substanceTitle}
                           <Icon icon="lucide:arrow-up-right" size={14} />
