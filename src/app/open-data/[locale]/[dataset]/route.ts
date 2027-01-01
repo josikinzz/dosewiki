@@ -22,7 +22,7 @@ export async function GET(
   }
   const filename = `${name}.${locale.code}`;
   if (request.method === "HEAD") {
-    return new NextResponse(null, { headers: { ...downloadHeaders(filename, true), "Cache-Control": "no-store" } });
+    return new NextResponse(null, { headers: { ...downloadHeaders(filename, false), "Cache-Control": "no-store" } });
   }
   const document = await compressedDocument(filename, () => buildLocalizedOpenDataDocument(name, locale));
   return streamOpenDataDocumentResponse(filename, document);

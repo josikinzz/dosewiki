@@ -1,4 +1,3 @@
-import { gunzipSync } from "node:zlib";
 import { afterEach, expect, it, vi } from "vitest";
 import { OPEN_DATA_TRANSLATED_LOCALES } from "@server/open-data/localizedDatasets";
 import { GET, HEAD } from "./route";
@@ -26,6 +25,7 @@ it("validates HEAD without reading the corpus", async () => {
   const response = await HEAD(head, params("hi"));
   expect(response.status).toBe(200);
   expect(response.body).toBeNull();
+  expect(response.headers.has("Content-Encoding")).toBe(false);
   expect(response.headers.get("Content-Disposition")).toContain("SubstanceIndex.hi.json");
   expect(read).not.toHaveBeenCalled();
 });
@@ -36,13 +36,14 @@ it("streams all fourteen translated archives with mirror URLs and decoded byte c
   const hosts: Record<string, string> = { "zh-Hans": "zh", ru: "ru", fa: "fa" };
   for (const code of codes) {
     const response = await GET(request, params(code));
-    expect(response.headers.get("Content-Encoding")).toBe("gzip");
-    const bytes = gunzipSync(Buffer.from(await response.arrayBuffer()));
+    expect(response.headers.has("Content-Encoding")).toBe(false);
+    const bytes = Buffer.from(await response.arrayBuffer());
     expect(response.headers.get("X-Open-Data-Bytes")).toBe(String(bytes.length));
     const origin = hosts[code] ? `https://${hosts[code]}.dose.wiki` : `https://dose.wiki/read/${code}`;
     expect(JSON.parse(bytes.toString()).items[0].translation.url).toBe(origin + "/example");
-    const repeat = await GET(request, params(code));
-    expect(gunzipSync(Buffer.from(await repeat.arrayBuffer())).equals(bytes)).toBe(true);
+    const repeat = await GET(new Request(request.url), params(code));
+    expect(repeat.headers.has("Content-Encoding")).toBe(false);
+    expect(Buffer.from(await repeat.arrayBuffer()).equals(bytes)).toBe(true);
   }
   expect(read).toHaveBeenCalledTimes(14);
 });
