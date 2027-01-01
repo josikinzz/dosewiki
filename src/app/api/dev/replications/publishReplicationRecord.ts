@@ -1,4 +1,4 @@
-import { LIVE_LOCALE_CODES } from "@server/next/localeHostPolicy";
+import { TRANSLATION_LOCALE_CODES } from "@/i18n/localeRegistry.mjs";
 import type { PublicationTarget } from "@server/next/publicationWire";
 import { publishPublicCache } from "@server/next/publishPublicCache";
 import { enqueueTranslationJobs } from "@server/translation/segmentStore";
@@ -15,7 +15,7 @@ export async function publishReplicationRecords(
   targets: readonly PublicationTarget[],
 ): Promise<void> {
   try {
-    await enqueueTranslationJobs(LIVE_LOCALE_CODES, slugs.map((slug) => `replication/${slug}`));
+    await enqueueTranslationJobs(TRANSLATION_LOCALE_CODES, slugs.map((slug) => `replication/${slug}`));
   } catch (error) {
     console.warn("[replications] translation enqueue failed", {
       slugs,

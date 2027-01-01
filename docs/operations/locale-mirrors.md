@@ -7,7 +7,9 @@ Chinese and Russian. A new mirror needs its catalog, compact publication index,
 production build, and verified domain binding before it can serve readers.
 
 The translator review UI and release checks are documented in the
-[translation workbench runbook](../workflows/translation-workbench.md).
+[translation workbench runbook](../workflows/translation-workbench.md). For a
+compact command and troubleshooting reference, see the
+[translation agent runbook](../workflows/translation-agent-runbook.md).
 
 ## Public reader paths
 
@@ -20,9 +22,10 @@ overlay, English fallback and review notices. The library needs its compact
 publication index for each code. The generated interface catalogs retain their
 actual verification status.
 
-Reader paths are public with `noindex, follow`. They do not add mirror hosts,
-search alternates, scheduled translation jobs or API v1 locales. Adding a
-hosted mirror still follows [Adding a language](#adding-a-language). For a
+Reader paths are public with `noindex, follow`. English editorial edits enqueue
+incremental translation jobs for all 14 non-English locales (hosted mirrors and
+reader paths alike), while reader paths do not add mirror hosts, search
+alternates, or API v1 locales. Adding a hosted mirror still follows [Adding a language](#adding-a-language). For a
 reader release, test language switching, glossary links, localized search,
 an article with its English source link, and report pagination. Check RTL
 and compact phone layouts. Verify each new homepage and glossary against the

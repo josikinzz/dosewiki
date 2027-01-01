@@ -6,7 +6,7 @@ import { cronRoute } from "@server/http/cronAuthorization";
 import { dispatchPublicationSignal, type PublicationReceipt } from "@server/next/publicationDispatch";
 import { deliverDuePublications, type PublicationDeliveryRun, type PublicationOutboxRow } from "@server/next/publicationOutbox";
 import { getDataBackend } from "@server/postgres/runtime/backend";
-import { LIVE_LOCALE_CODES } from "@server/next/localeHostPolicy";
+import { TRANSLATION_LOCALE_CODES } from "@/i18n/localeRegistry.mjs";
 import { enqueueTranslationJobs } from "@server/translation/segmentStore";
 
 const claimDue = makeFunctionReference<"mutation", Record<string, never>, PublicationOutboxRow[]>("publicationRecovery:claimDue");
@@ -42,7 +42,7 @@ function reconcilePublications(client: ServerDataWriteClient): Promise<Publicati
       dispatch: (targets, revisions) => dispatchPublicationSignal(targets, "manual", { ...process.env, NODE_ENV: "production" }, revisions),
     },
     translations: {
-      enqueue: async (jobSlug, row) => { await enqueueTranslationJobs(LIVE_LOCALE_CODES, [jobSlug], { publication: { id: row._id, generation: row.generation } }); },
+      enqueue: async (jobSlug, row) => { await enqueueTranslationJobs(TRANSLATION_LOCALE_CODES, [jobSlug], { publication: { id: row._id, generation: row.generation } }); },
     },
   });
 }

@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { LIVE_LOCALE_CODES } from "@server/next/localeHostPolicy";
+import { TRANSLATION_LOCALE_CODES } from "@/i18n/localeRegistry.mjs";
 import {
   isPublicationTarget,
   type PublicationTarget,
@@ -57,7 +57,7 @@ export async function revalidateContributorSurfaces({
 
   if ((scope === "profile" || scope === "attribution") && profileJobSlugs.length > 0) {
     try {
-      await enqueueTranslationJobs(LIVE_LOCALE_CODES, profileJobSlugs);
+      await enqueueTranslationJobs(TRANSLATION_LOCALE_CODES, profileJobSlugs);
     } catch (error) {
       console.warn("[revalidateContributorSurfaces] translation enqueue failed", {
         slugs: profileJobSlugs,

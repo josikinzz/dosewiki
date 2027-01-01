@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const JOBS_PER_RUN = 1;
+const JOBS_PER_RUN = 4;
 const REQUEST_CONCURRENCY = 8;
 
 export type TranslationRefreshRun = TranslationWorkerRun;

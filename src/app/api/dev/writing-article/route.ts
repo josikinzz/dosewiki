@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { api } from "@server/postgres/runtime/api";
-import { LIVE_LOCALE_CODES } from "@server/next/localeHostPolicy";
+import { TRANSLATION_LOCALE_CODES } from "@/i18n/localeRegistry.mjs";
 import type { PublicationTarget } from "@server/next/publicationWire";
 import { publishPublicCache } from "@server/next/publishPublicCache";
 import { enqueueTranslationJobs } from "@server/translation/segmentStore";
@@ -89,7 +89,7 @@ export const POST = protectedRouteOperation<WritingArticleBody, ParsedWritingArt
       if (body.kind === "article") {
         targets.push({ kind: "library", slug: result.slug });
         try {
-          await enqueueTranslationJobs(LIVE_LOCALE_CODES, [`library/${result.slug}`]);
+          await enqueueTranslationJobs(TRANSLATION_LOCALE_CODES, [`library/${result.slug}`]);
         } catch (error) {
           console.warn("[writing-article] translation enqueue failed", {
             slug: result.slug,
