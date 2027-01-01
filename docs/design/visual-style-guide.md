@@ -10,7 +10,7 @@ Surface and Accent are independent appearance axes, and both work in Vivid, Clin
 
 Wiki keeps its own palette in `src/styles/wiki-theme.css`. The `--w-seed-*` values are the authored colors, and the Surface and Accent controls derive the live `--w-*` values from them: Accent rotates and scales the link and fill family, and Surface mixes the paper, cell, and rule family toward the chosen hue. `src/theme/wikiPalette.ts` names the seeds each control owns, and `bun run generate:appearance-css` fails when the stylesheet lacks one.
 
-Themes change how the site looks, never how it is laid out. What gets a box and what goes inside it, order, alignment, widths, spacing and the arrangement of chips, tabs, lists and tables are the same in Vivid, Clinical and Wiki. Themes may differ in color, typeface, corners, borders and fills, and link style. Write layout rules once in the shared sheets, not under `data-visual-style`. The one exception is Subjective Effects on substance articles, where Wiki lists the effects as bullets instead of chips.
+Themes change how the site looks, never how it is laid out. What gets a box and what goes inside it, order, alignment, widths, spacing and the arrangement of chips, tabs, lists and tables are the same in Vivid, Clinical and Wiki. Themes may differ in color, typeface, corners, borders and fills, and link style. Write layout rules once in the shared sheets, not under `data-visual-style`.
 
 The Wiki sheet loads outside the cascade layers, so a plain rule already beats component utilities. Use `!important` only to beat another forced rule. Style a component through its `.theme-*` class or state attribute, such as `.theme-button-boxed` or `data-selected`, and never by matching part of a utility class name.
 
