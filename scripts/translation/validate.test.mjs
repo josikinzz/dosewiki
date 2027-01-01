@@ -478,3 +478,46 @@ test("localized glossary forms respect case, endings and Arabic proclitics", () 
   assert.equal(carriesRendering("inactiva", "activo", undefined, { locale: "es" }), false);
   assert.equal(carriesRendering("lsd", "LSD", { matchCase: "exact" }, { locale: "de" }), false);
 });
+
+test("Korean particles attached to source Latin names do not trigger script leaks", () => {
+  const ko = resolveLocale("ko");
+  assert.deepEqual(
+    validateSegment({ source: "25N-NBOMe and MoDem are listed in Group B.", target: "25N-NBOMe의 효과와 MoDem에서 Group B의 규정이 적용된다.", locale: ko }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({ source: "Effects of zolpidem.", target: "졸피뎀의 한a글 효과와 xyz의 결과.", locale: ko }).defects.includes(DEFECT_CODES.SCRIPT_LEAK),
+  );
+});
+
+test("glossary validation respects contextKind just like prompt injection", () => {
+  const es = resolveLocale("es");
+  const glossary = { Drug: "Sustancia", Media: "Medios" };
+  const glossaryKinds = { Drug: "replication", Media: "replication" };
+  assert.deepEqual(
+    validateSegment({
+      source: "The drug received wide media coverage.",
+      target: "El fármaco recibió una amplia cobertura mediática.",
+      locale: es,
+      glossary,
+      glossaryKinds,
+      contextKind: "article",
+    }).defects,
+    [],
+  );
+  assert.ok(
+    validateSegment({
+      source: "Drug media example",
+      target: "Ejemplo de fármaco",
+      locale: es,
+      glossary,
+      glossaryKinds,
+      contextKind: "replication",
+    }).defects.includes(DEFECT_CODES.GLOSSARY_MISS),
+  );
+});
+
+test("SCRIPT_LEAK retry note mentions Traditional/Simplified only for zh-Hans", () => {
+  assert.match(retryNoteFor([DEFECT_CODES.SCRIPT_LEAK], { locale: "zh-Hans" }), /Simplified/);
+  assert.doesNotMatch(retryNoteFor([DEFECT_CODES.SCRIPT_LEAK], { locale: "ko" }), /Simplified|Traditional/);
+});
