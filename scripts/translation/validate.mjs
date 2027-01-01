@@ -48,11 +48,12 @@ export function linkTargets(text) {
 }
 
 const UNIT_SUFFIX =
-  /(\d)\s*-?\s*(fold|fach[A-Za-zÀ-ɏ]*|voudig[A-Za-zÀ-ɏ]*|krotn[A-Za-zÀ-ɏ]*|n[aá]sob[A-Za-zÀ-ɏ]*|kr[aá]t|maal|keer|mg|µg|μg|ug|mcg|ng|kg|g|ml|l|mol|nm|um|%|kilograms?|grams?|milligrams?|micrograms?|nanograms?|liters?|litres?|milliliters?|millilitres?|patients?|years?-old|months?-old|weeks?-old|days?-old|hours?-old|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?|months?|years?|Stunden?|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Minuten?|Sekunden?|Position|uur|uren|dagen|weken|jaar|jaren)(?![A-Za-zÀ-ɏ0-9])/giu;
+  /(\d)\s*-?\s*(fold|fach[A-Za-zÀ-ɏ]*|voudig[A-Za-zÀ-ɏ]*|krotn[A-Za-zÀ-ɏ]*|n[aá]sob[A-Za-zÀ-ɏ]*|kr[aá]t|maal|keer|mg|µg|μg|ug|mcg|ng|kg|g|ml|l|mol|nm|um|%|kilograms?|grams?|milligrams?|micrograms?|nanograms?|liters?|litres?|milliliters?|millilitres?|patients?|years?-old|months?-old|weeks?-old|days?-old|hours?-old|hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|days?|weeks?|months?|years?|Stunden?|Tage?n?|Wochen?|Monate?n?|Jahre?n?|Minuten?|Sekunden?|Position|positie|stoff?e?n?|remmers?|middel(?:en)?|preparat(?:en|e)?|jarig[A-Za-zÀ-ɏ]*|j[aä]hrig[A-Za-zÀ-ɏ]*|st[uü]ndig[A-Za-zÀ-ɏ]*|t[aä]gig[A-Za-zÀ-ɏ]*|w[oö]chig[A-Za-zÀ-ɏ]*|monatig[A-Za-zÀ-ɏ]*|dimensional[A-Za-zÀ-ɏ]*|let[eéýáí][A-Za-zÀ-ɏ]*|uur|uren|dagen|weken|jaar|jaren)(?![A-Za-zÀ-ɏ0-9])/giu;
 
 const CURRENCY_PREFIX =
   /(?<![A-Za-z0-9])(RM|US\$|A\$|C\$|NZ\$|HK\$|S\$|NT\$|CA\$|AU\$|CHF|EUR|GBP|USD|CAD|AUD|JPY|CNY|KRW|INR|PLN|CZK|SEK|NOK|DKK|BRL|MXN|ZAR|PHP|THB|IDR|MYR|VND)(?=\d)/g;
-const KINA_PREFIX = /(?<![A-Za-z0-9])K(?=\d{1,3}(?:,\d{3})+)/g;
+const KINA_PREFIX = /(?<![A-Za-z0-9])([KR])(?=\d{1,3}(?:,\d{3})+)/g;
+const RAND_SPACE_PREFIX = /(?<![A-Za-z0-9])R(\d{1,3}) (\d{3}\b)/g;
 
 const LOCANT_SET = /\d+(?:[,،]\d+)+-(?=\p{L}|\s|$|[.,;)])|\d+(?:[,،]\d+)+\s+(?=(?:positional\s+)?isomers?\b)/giu;
 
@@ -76,7 +77,8 @@ function stripNonMeasurementDigits(text, { stripChineseLocants = false } = {}) {
   let result = text
     .replace(CITE_MARKER, " ")
     .replace(CURRENCY_PREFIX, "$1 ")
-    .replace(KINA_PREFIX, "K ")
+    .replace(KINA_PREFIX, "$1 ")
+    .replace(RAND_SPACE_PREFIX, "R $1$2")
     .replace(/(?<![\d-])((?:18|19|20)\d\d)-(?=\p{L})/gu, "$1 ")
     .replace(UNIT_SUFFIX, "$1 $2 ")
     .replace(LOCANT_SET, " ")
@@ -434,7 +436,7 @@ export function proseWords(text) {
 const LEADING_PREDICATE = /(?:^|[.;:!?]\s+)\p{Lu}\p{Ll}+\s+(?:in|to)\s/u;
 const SHORT_FUNCTION_WORD = /(?<![\p{L}\p{N}'’.-])(?:as|at|be|by|if|is|it|or)(?![\p{L}\p{N}'’-])/u;
 const CITATION_CONTEXT = /\[cite:|§|\b(?:Acts?|Annex|Article|Class|Code|Conventions?|Decree|Law|List|Order|Ordinance|Part|Regulations?|Schedules?|Section|Statute)\b/;
-const FOREIGN_STATUTE = /(?<![\p{L}\p{N}])(?:Arrêté|Circulaire|Décret|Ordonnance|Code\s+pénal|Loi\s+(?:n|du)|RGD\s+du|Liste\s+des\s+substances|Tableau\s+[A-Z0-9IVX]|Decreto(?:-Lei)?|Resolución|Res\.\s*\d|Código\s+Penal|Ley\s+(?:n[°º.]?\s*\d|\d|General|Reguladora|Federal|Org[aá]nica|Nacional)|Lei\s+n|Acuerdo|Cuadro\s+[IVX0-9]|Listado\s+de|Lista\s+de\s+sustancias|Tabela|Verordnung|Gesetz|Anhang\s+[IVX0-9]|Ustawa|Rozporz[aą]dzenie|Wykaz\s+(?:substancji|nowych)|Zákon|Besluit|Opiumwet|Geneesmiddelenwet)(?![\p{L}\p{N}])/iu;
+const FOREIGN_STATUTE = /(?<![\p{L}\p{N}])(?:Arrêté|Circulaire|Décret|Ordonnance|Code\s+pénal|Loi\s+(?:n|du)|RGD\s+du|Liste\s+des\s+(?:substances|stup[eé]fiants)|Tableau\s+[A-Z0-9IVX]+|Decreto(?:-Lei)?|Resolución|Res\.\s*\d+|Código\s+Penal|Ley\s+(?:n[°º.]?\s*\d+|\d+|General|Reguladora|Federal|Org[aá]nica|Nacional)|Lei\s+n|Acuerdo|Cuadro\s+[IVX0-9]+|Listado\s+de|Lista\s+de\s+sustancias|Tabela|Verordnung|Gesetz|Anhang\s+[IVX0-9]+|Anlage\s+[IVX0-9]+|Ustawa|Rozporz[aą]dzenie|Wykaz\s+(?:substancji|nowych)|Zákon|Vyhl[aá][sš]ka|Besluit|Opiumwet|Geneesmiddelenwet)(?![\p{L}\p{N}])/iu;
 const NUMBERED_STATUTE = /§\s*\d|(?<![\p{L}\p{N}])(?:No\.?|Nr\.?|n[°º]|arts?\.?|sec\.?|subds?\.?)\s*\d|(?<![\p{L}\p{N}])(?:W\.S\.|C\.R\.S\.|U\.S\.C\.|Colo\.\s*Const\.|Minn\.\s*Stat\.)\s*(?:\d|[IVX]|art\.)|(?<![\p{L}\p{N}])(?:Schedule|Annex|Article|List|Table|Law|Code|Resolution|Decree|Act|Statute)\s+(?:[IVX]{1,4}|[A-Z]|\d)/i;
 const ENGLISH_CLAUSE_WORD = /\b(?:is|are|was|were|be|been|may|can|must|shall|has|have|had|does|do|did|not|only|under|which|that|this|these|those|from|with|without|carries|prohibits|allows|requires|applies|listed|controlled|banned|classified|regulated|scheduled|available|prescribed|possession|punishable|imprisonment)\b/i;
 
@@ -551,7 +553,7 @@ function hiddenSourceDigits(source) {
 const ROMAN_TOKEN = "(?:VIII|VII|III|II|IV|IX|VI|I|V|X)";
 const LEGAL_SEP = "(?:\\s*,\\s*(?:(?:and|or|et|und|y|e|i|a)\\s+)?|\\s+(?:and|or|to|through|et|und|y|e|i|a)\\s+|\\s*[-–—]\\s*)";
 const LEGAL_NUMERAL = new RegExp(
-  `\\b(?:schedules?|annexe?s?|class(?:es)?|parts?|pt\\.?|articles?|sections?|sec\\.?|tables?|tabelas?|tableaux?|tablas?|cuadros?|lists?|listas?|categor(?:y|ies)|groups?|grp\\.?|verzeichnis(?:se)?|anh[aä]nge?)\\s+(${ROMAN_TOKEN}(?:${LEGAL_SEP}${ROMAN_TOKEN})*)\\b`,
+  `\\b(?:schedules?|annexe?s?|anl(?:age)?n?|class(?:es)?|parts?|pt\\.?|articles?|sections?|sec\\.?|tables?|tabelas?|tableaux?|tablas?|cuadros?|lists?|listas?|categor(?:y|ies)|groups?|grp\\.?|verzeichnis(?:se)?|anh[aä]nge?|World\\s+War)\\s+(${ROMAN_TOKEN}(?:${LEGAL_SEP}${ROMAN_TOKEN})*)\\b`,
   "gi",
 );
 const ROMAN_VALUES = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
@@ -563,7 +565,7 @@ const TARGET_CENTURY_NUMBER =
   /(?<!\d)(\d{1,2})\s*(?:世纪|世紀|세기|(?:e|er|è|ème|th|st|nd|rd|वीं)?\s*(?:Jahrhundert|siècle|eeuw|století|wiek\p{L}*|век\p{L}*|सदी|शताब्दी)|\.?\s*(?:Jahrhundert|století|wiek\p{L}*|век\p{L}*))|(?:siglo|século|القرن)\s*(\d{1,2})(?!\d)/giu;
 const TARGET_MONTH_EXPRESSION = /(?<!\d)0?(1[0-2]|[1-9])\s*[月월]/gu;
 const CJK_SINGLE_UNIT_SOURCE = /\b(?:per|each|every|single|daily|weekly|monthly|yearly|annual(?:ly)?|a\s+(?:day|week|month|year|serving|dose|unit|time|person|tablet|capsule|visitor|further|year-long))\b/gi;
-const CJK_ONE_COUNTER = /(?<!\d)1\s*(?:回(?:分|あたり|につき)|単位(?:あたり|につき)|日|週|か月|ヶ月|カ月|年|회(?:당|분|\s*투여량당)|단위당|일|주|개월|년|天|周|个月)/gu;
+const CJK_ONE_COUNTER = /(?<!\d)1\s*(?:(?:回|投与|製剤|服用)?(?:単位|量|分)?(?:あたり|につき)|回分|日|週|か月|ヶ月|カ月|年|(?:회\s*)?(?:투여\s*단위|투여량|복용량|제공량|단위|회)당|회분|일|주|개월|년|天|周|个月)/gu;
 const SOURCE_EXPLICIT_ONE_PERIOD = /\b1\s*(?:day|week|month|year|dose|unit|serving)\b/gi;
 const ENGLISH_NUMBER_VALUES = new Map([
   ...[
