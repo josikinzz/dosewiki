@@ -757,3 +757,45 @@ test("PR #246 review hardening: locants, 百万, hidden Arabic commas, ReDoS, ce
     validateSegment({ source: "Excess sweating was reported after redosing.", target: "过量服用后出现多汗。", locale: zh }).defects.includes(DEFECT_CODES.CLINICAL_MISMATCH),
   );
 });
+
+test("PR #247 polish: multi-char Cuadro/Res citations, Anlage/World War II, Rand currency, and Dutch/German/Czech compounds", () => {
+  const es = resolveLocale("es");
+  const ja = resolveLocale("ja");
+  const ko = resolveLocale("ko");
+  const nl = resolveLocale("nl");
+  const de = resolveLocale("de");
+  const cs = resolveLocale("cs");
+
+  assert.deepEqual(
+    validateSegment({ source: "Cuadro III del anexo de la Ley 285", target: "Cuadro III del anexo de la Ley 285", locale: es }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Efecto similar (Res. 25/2022)", target: "Efecto similar (Res. 25/2022)", locale: es }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Listed in Anlage III; preparations up to 15 mg per dose unit are exempt.", target: "付表3に収載されており、1投与単位あたり15mg以下の製剤は免除される。", locale: ja }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Military Use in World War II up to 25 mg per dose unit.", target: "제2차 세계대전 당시 군사적 사용, 1회 투여 단위당 최대 25mg.", locale: ko }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Dealing carries up to R20 000.", target: "密売には最大20,000ランドの罰金が科される。", locale: ja }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "Listed as a Schedule 5 substance, a type 5 inhibitor at the 4 position.", target: "Vermeld als een Schedule 5-stof, een type 5-remmer op de 4-positie.", locale: nl }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "A 22-year-old watched a 3 hour long 2 dimensional film.", target: "Ein 22-Jähriger sah einen 3-stündigen 2-dimensionalen Film.", locale: de }).defects,
+    [],
+  );
+  assert.deepEqual(
+    validateSegment({ source: "A 22-year-old man was admitted.", target: "Byl přijat 22letý muž.", locale: cs }).defects,
+    [],
+  );
+});
