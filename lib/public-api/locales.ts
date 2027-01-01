@@ -8,7 +8,7 @@ import {
 export const PUBLIC_API_ORIGIN = "https://dose.wiki";
 export const PUBLIC_API_SOURCE_LOCALE = "en" as const;
 
-export type PublicApiLocale = { code: string; host: string };
+export type PublicApiLocale = { code: string; host: string; pathPrefix?: string | null };
 
 export const PUBLIC_API_LOCALES: readonly PublicApiLocale[] = Object.freeze([
   { code: PUBLIC_API_SOURCE_LOCALE, host: "dose.wiki" },
@@ -42,7 +42,7 @@ export function unsupportedLocaleError(value: string | null) {
 }
 
 export function localePageUrl(locale: PublicApiLocale, pathname: string): string {
-  return new URL(pathname, `https://${locale.host}`).toString();
+  return new URL((locale.pathPrefix ?? "") + pathname, `https://${locale.host}`).toString();
 }
 
 export function localeApiUrl(locale: PublicApiLocale, apiPath: string): string {

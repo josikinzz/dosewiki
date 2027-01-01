@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useT } from "@/i18n/client";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { glossaryLanguages } from "@/features/language-glossary/languageGlossary";
+import { homeLanguageEnglishLabel, languageLabels, orderHomeLanguages } from "@/features/language-glossary/languageChoices";
+import { isLocaleCode } from "@/i18n/localeRegistry.mjs";
+import { useT, useUiLocale } from "@/i18n/client";
 import { Icon, type IconName } from "../common/Icon";
 import { MoleculeImage } from "./MoleculeImage";
 import { Button } from "@/components/ui/button";
@@ -55,7 +59,7 @@ const DOWNLOADS: ReadonlyArray<{
 
 const MOLECULE_PREVIEW_SLUGS = ["lsd", "2c-b", "psilocin", "mdma", "ketamine", "caffeine"] as const;
 
-const FULL_RECORD_DOWNLOAD = DOWNLOADS.find((download) => download.key === "substances")!;
+const languages = orderHomeLanguages(glossaryLanguages);
 
 function readJsonString(json: string, key: string): string | null {
   const match = new RegExp(`^ {2}"${key}": ("(?:[^"\\\\]|\\\\.)*")`, "m").exec(json);
@@ -261,9 +265,22 @@ export function AboutArchivePreview({
   showMoleculePreview?: boolean;
 }) {
   const t = useT();
+  const locale = useUiLocale();
+  const uiLocale = isLocaleCode(locale) ? locale : "en";
+  const [choice, setChoice] = useState<string>();
+  const selectedLocale = choice ?? uiLocale;
   const visibleDownloads = DOWNLOADS.flatMap((download) => {
     const stats = downloads[download.key];
-    return stats ? [{ ...download, stats }] : [];
+    if (!stats) return [];
+    if (selectedLocale === "en" || download.key === "glossary" || download.key === "molecules") {
+      return [{ ...download, stats }];
+    }
+    return [{
+      ...download,
+      href: `/open-data/${selectedLocale}/${download.filename}`,
+      filename: download.filename.replace(".json", `.${selectedLocale}.json`),
+      stats: true as const,
+    }];
   });
   const moleculeStripVisible = showMoleculePreview ?? downloads.molecules !== undefined;
 
@@ -305,7 +322,7 @@ export function AboutArchivePreview({
   const previewJson = currentSnapshot?.json ?? JSON.stringify("No preview available.", null, 2);
   const previewTruncated = currentSnapshot?.truncated ?? false;
   const recordName = currentSnapshot ? previewRecordName(currentSnapshot.json) : null;
-  const fullRecordVisible = visibleDownloads.some((download) => download.key === FULL_RECORD_DOWNLOAD.key);
+  const fullRecord = visibleDownloads.find((download) => download.key === "substances");
   const copyLabel = hasCopied
     ? previewTruncated ? t("Excerpt copied") : t("Copied")
     : previewTruncated ? t("Copy excerpt") : t("Copy JSON");
@@ -338,6 +355,27 @@ export function AboutArchivePreview({
     <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-2">
+          {downloads.substances || downloads.effects || downloads.reports ? (
+            <Select value={selectedLocale} onValueChange={setChoice}>
+              <SelectTrigger aria-label={languageLabels[uiLocale]}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Icon icon="lucide:languages" size={18} className="theme-accent-emphasis shrink-0" aria-hidden="true" />
+                  <SelectValue />
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((language) => {
+                  const english = homeLanguageEnglishLabel(language);
+                  return (
+                    <SelectItem key={language.code} value={language.code} textValue={language.nativeName}>
+                      <bdi lang={language.code} dir={language.direction}>{language.nativeName}</bdi>
+                      {english ? <> · <bdi lang="en" dir="ltr">{english}</bdi></> : null}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          ) : null}
           {visibleDownloads.map((download) => (
             <DownloadPill
               key={download.filename}
@@ -436,15 +474,15 @@ export function AboutArchivePreview({
               {t("Excerpt: the first {{count}} lines, so it is not valid JSON on its own.", {
                 count: ABOUT_PREVIEW_LINE_LIMIT.toLocaleString(),
               })}
-              {fullRecordVisible ? (
+              {fullRecord ? (
                 <>
                   {" "}
                   <a
-                    href={FULL_RECORD_DOWNLOAD.href}
-                    download={FULL_RECORD_DOWNLOAD.filename}
+                    href={fullRecord.href}
+                    download={fullRecord.filename}
                     className="font-semibold underline underline-offset-2"
                   >
-                    {t("Download {{filename}}", { filename: FULL_RECORD_DOWNLOAD.filename })}
+                    {t("Download {{filename}}", { filename: fullRecord.filename })}
                   </a>
                   {" "}
                   {t("for the full record.")}

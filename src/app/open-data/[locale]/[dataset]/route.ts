@@ -4,15 +4,10 @@ import {
   buildLocalizedOpenDataDocument,
   isOpenDataDatasetName,
 } from "@server/open-data/localizedDatasets";
-import { openDataDocumentResponse } from "../../shared";
+import { streamOpenDataDocumentResponse } from "../../shared";
 
-export const revalidate = 86400;
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 export const maxDuration = 300;
-
-export function generateStaticParams() {
-  return [];
-}
 
 export async function GET(
   _request: Request,
@@ -24,5 +19,5 @@ export async function GET(
   if (!locale || !isOpenDataDatasetName(name)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  return openDataDocumentResponse(`${name}.${locale.code}`, await buildLocalizedOpenDataDocument(name, locale));
+  return streamOpenDataDocumentResponse(`${name}.${locale.code}`, await buildLocalizedOpenDataDocument(name, locale));
 }

@@ -134,8 +134,7 @@
         "src/app/ru/replications/artist/[key]/page.tsx",
         "src/app/effect/[effectSlug]/page.tsx",
         "src/app/blog/[slug]/page.tsx",
-        "src/app/glossary/[locale]/page.tsx",
-        "src/app/open-data/[locale]/[dataset]/route.ts"
+        "src/app/glossary/[locale]/page.tsx"
       ],
       "prefixes": [
         "src/app/dev/",

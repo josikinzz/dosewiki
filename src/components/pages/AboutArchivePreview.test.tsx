@@ -5,7 +5,7 @@ import { AboutArchivePreview, previewRecordName } from "./AboutArchivePreview";
 
 const format = (text: string, values?: Record<string, unknown>) =>
   text.replace(/{{\s*(\w+)\s*}}/g, (_, key: string) => String(values?.[key] ?? ""));
-vi.mock("@/i18n/client", () => ({ useT: () => format }));
+vi.mock("@/i18n/client", () => ({ useT: () => format, useUiLocale: () => "en" }));
 vi.mock("./MoleculeImage", () => ({ MoleculeImage: () => null }));
 
 const complete = { json: JSON.stringify({ id: "caffeine", title: "Caffeine" }, null, 2), truncated: false };

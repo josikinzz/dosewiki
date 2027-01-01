@@ -50,11 +50,16 @@ export async function readTranslations(locale: string, hashes: readonly string[]
   if (hashes.length === 0) return new Map();
   const snapshot = activeBuildCorpusSnapshot();
   if (snapshot) return snapshot.lookupTranslations(locale, hashes);
-  const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
-    'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
-    [locale, [...hashes]],
-  );
-  return new Map(rows.map((row) => [row.hash, row.target]));
+  const translations = new Map<string, string>();
+  const batchSize = 4096;
+  for (let start = 0; start < hashes.length; start += batchSize) {
+    const rows = await getPostgresClient().sql<{ hash: string; target: string }>(
+      'SELECT "hash", "target" FROM "translationSegments" WHERE "locale" = $1 AND "hash" = ANY($2::text[])',
+      [locale, hashes.slice(start, start + batchSize)],
+    );
+    for (const row of rows) translations.set(row.hash, row.target);
+  }
+  return translations;
 }
 
 type SqlReader = Pick<PostgresRuntimeClient, "sql">;

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { Readable } from "node:stream";
+import { createGzip, gzipSync } from "node:zlib";
 import { NextResponse } from "next/server";
 import {
   buildOpenDataDocument,
@@ -22,18 +23,27 @@ export function openDataDocumentResponse(
   const gzip = request ? acceptsGzip(request.headers.get("accept-encoding")) : true;
   const body = gzip ? new Uint8Array(gzipSync(json)) : json;
 
-  return new NextResponse(body, {
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...(gzip ? { "Content-Encoding": "gzip" } : {}),
-      Vary: "Accept-Encoding",
-      "Content-Disposition": `attachment; filename="${name}.json"`,
-      "Cache-Control": OPEN_DATA_CACHE_CONTROL,
-      "X-Open-Data-Count": String(count),
-      "X-Open-Data-Bytes": String(Buffer.byteLength(json)),
-      "X-Open-Data-Revision": createHash("sha256").update(json).digest("hex"),
-    },
+  return new NextResponse(body, { headers: documentHeaders(name, count, json, gzip) });
+}
+
+export function streamOpenDataDocumentResponse(name: string, { count, json }: { count: number; json: string }) {
+  const gzip = Readable.from([json]).pipe(createGzip());
+  return new NextResponse(Readable.toWeb(gzip) as ReadableStream<Uint8Array>, {
+    headers: documentHeaders(name, count, json, true),
   });
+}
+
+function documentHeaders(name: string, count: number, json: string, gzip: boolean) {
+  return {
+    "Content-Type": "application/json; charset=utf-8",
+    ...(gzip ? { "Content-Encoding": "gzip" } : {}),
+    Vary: "Accept-Encoding",
+    "Content-Disposition": `attachment; filename="${name}.json"`,
+    "Cache-Control": OPEN_DATA_CACHE_CONTROL,
+    "X-Open-Data-Count": String(count),
+    "X-Open-Data-Bytes": String(Buffer.byteLength(json)),
+    "X-Open-Data-Revision": createHash("sha256").update(json).digest("hex"),
+  };
 }
 
 export const OPEN_DATA_UNCOMPRESSED_PREFIX = "/open-data/uncompressed";

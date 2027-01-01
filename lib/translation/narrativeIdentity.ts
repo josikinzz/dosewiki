@@ -148,7 +148,7 @@ export function resolveNarrativeApprovals(kind: string, segments: readonly Segme
                 const entry = byId.get(id);
                 if (!entry || claimed.has(id) || entry.snapshot.source !== segment.source)
                     continue;
-                attach(segment, id, sameEnglishDecision(kind, segments, segment, entry.snapshot));
+                attach(segment, id, sameEnglishDecision(kind, page, segment, entry.snapshot));
                 break;
             }
         }
@@ -168,7 +168,7 @@ export function resolveNarrativeApprovals(kind: string, segments: readonly Segme
             if (open.length === 0 || open.length !== free.length)
                 continue;
             free.sort((a, b) => comparePositions(String(a.stored!.field), String(b.stored!.field)) || (a.id < b.id ? -1 : 1));
-            open.forEach((segment, index) => attach(segment, free[index].id, sameEnglishDecision(kind, segments, segment, free[index].snapshot)));
+            open.forEach((segment, index) => attach(segment, free[index].id, sameEnglishDecision(kind, page, segment, free[index].snapshot)));
         }
         for (const segment of page) {
             if (attached(segment))

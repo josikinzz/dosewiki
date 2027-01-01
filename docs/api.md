@@ -258,7 +258,7 @@ A glossary language with no approved rows yet returns an empty list; any other u
 
 ### Translated open data
 
-`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for a mirror locale. Items have the same shape as the English file plus the `translation` object above. Like the English files, each one is regenerated once a day by a scheduled request and served from cache in between.
+`https://dose.wiki/open-data/{locale}/{SubstanceIndex|EffectIndex|TripReports}.json` is the translated copy of each dataset for any of `zh-Hans`, `hi`, `es`, `ar`, `fr`, `pt`, `ru`, `fa`, `de`, `ja`, `ko`, `pl`, `nl`, and `cs`. Items have the same shape as the English file plus the `translation` object above. The translated page URL uses the mirror host or the corresponding `/read/{locale}` path. Downloads are cached for a day.
 
 ## Pagination
 
