@@ -56,7 +56,7 @@
       min-width: 0;
     }
 
-    html:not([data-visual-style="wiki"]) .theme-effects-masonry > section {
+    .theme-effects-masonry > section {
       margin: 0 0 0.875rem;
       padding: 0.875rem 1rem 1rem;
       border: 1px solid var(--theme-card-border, var(--theme-field-border));
@@ -85,13 +85,6 @@
     /* Only fold long introductions in the multi-column layout. */
     .theme-effects-masonry:has(> section + section) .theme-effect-note {
       --note-lines: 6;
-    }
-
-    html[data-visual-style="wiki"]
-      #subjective-effects
-      .theme-effects-masonry
-      > section {
-      margin-block: 0 1rem !important;
     }
   }
 

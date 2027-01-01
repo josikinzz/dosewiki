@@ -131,17 +131,6 @@
   margin-block-start: 0.375rem;
 }
 
-/* Reserve a single edge for the Wiki figure, including its caption. */
-html[data-visual-style="wiki"] #introduction .theme-article-structure:has(img) {
-  border: 1px solid var(--w-rule);
-  background: var(--w-figure);
-  padding-inline: 0.5rem;
-  @media (width < 768px) { margin-block: 0.5rem 0.875rem; }
-}
-html[data-visual-style="wiki"] #introduction .theme-structure-caption {
-  padding-block: 0.25rem;
-}
-
 /* Compact article. The caption stays attached to the structure. Only the
    opening metadata shares its row on tablet, leaving prose its own width. */
 @media (min-width: 768px) {

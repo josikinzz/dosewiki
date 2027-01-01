@@ -167,16 +167,6 @@
     background: var(--theme-body-bg);
     box-shadow: var(--theme-route-tab-well-shadow, none);
   }
-  html[data-visual-style="wiki"] .theme-article-infobox #dosage-duration.theme-single-route > .theme-route-label {
-    min-height: 2.25rem;
-    padding: 0.35rem 0.8rem;
-    gap: 0.4rem;
-    border-radius: 0;
-    font-weight: 700;
-  }
-  html[data-visual-style="wiki"] .theme-article-infobox #dosage-duration.theme-single-route > .theme-route-label .theme-route-label-icon {
-    color: var(--w-fill);
-  }
 }
 .theme-dose-panels { width: 100%; }
 .theme-dose-routes { container: dose-routes / inline-size; }
@@ -232,7 +222,7 @@
 
 /* Quantities share a tabular edge. When the value cannot fit, let it use
    the next line instead of stretching the other panel's grid track. */
-html:not([data-visual-style="wiki"]) #dosage-duration {
+#dosage-duration {
   --table-rule: var(--theme-frosted-panel-border);
   & .theme-dose-duration-panel h3 { font-size: calc(var(--text-sm) + 0.0625rem); }
   & .theme-dosage-mode-tabs ~ [role="tabpanel"] { margin-top: 0; }

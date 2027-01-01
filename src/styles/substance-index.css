@@ -143,29 +143,6 @@ html[data-visual-style="wiki"] .substance-index-disclaimer
   color: var(--w-danger) !important;
 }
 
-html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list {
-  --space: 0.25rem;
-}
-
-html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
-  padding: 0.4rem 0.125rem !important;
-  gap: 0.2rem !important;
-  min-height: 2.75rem !important;
-  font-size: var(--type-size-chip-label) !important;
-}
-
-@container substance-picker (min-width: 40em) {
-  html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
-    font-size: var(--text-xs) !important;
-  }
-}
-
-@container substance-picker (min-width: 80em) {
-  html[data-visual-style="wiki"] .substance-tabs.theme-route-tabs-list button.substance-tab {
-    font-size: var(--text-sm) !important;
-  }
-}
-
 /* Wiki's disabled-button reset otherwise brings back an empty search field's X. */
 html[data-visual-style="wiki"] .theme-home-search-clear[aria-hidden="true"] {
   visibility: hidden;

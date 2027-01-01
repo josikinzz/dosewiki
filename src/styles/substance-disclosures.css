@@ -105,7 +105,7 @@
   }
 }
 
-html[data-visual-style="wiki"] .theme-name-chip.theme-article-detail-chip[data-expanded] {
+html[data-visual-style="wiki"] #subjective-effects .theme-name-chip.theme-article-detail-chip[data-expanded] {
   display: grid !important;
   box-shadow: none;
   text-decoration: none;
