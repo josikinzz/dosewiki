@@ -925,7 +925,7 @@ html[data-visual-style="wiki"] #subjective-effects .flex.flex-wrap.gap-2 > .them
   break-inside: avoid;
   position: relative;
   padding-block: 0 !important;
-  padding-inline-start: 1.1em !important;
+  padding-inline: 1.1em 0 !important;
   margin: 0 0 0.15rem 0;
   font-size: var(--text-sm) !important;
   text-align: start;
@@ -965,6 +965,7 @@ html[data-visual-style="wiki"]
   min-width: 0 !important;
   min-height: 0 !important;
   transform: none !important;
+  translate: none !important;
   background: var(--w-text) !important;
   border-radius: 50% !important;
 }
